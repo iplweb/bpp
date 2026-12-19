@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 
 {% block extrahead %}
@@ -15,16 +16,16 @@
 </style>
 {% endblock %}
 
-{% block title %}Deduplikator Źródeł{% endblock %}
+{% block title %}{% translate "Deduplikator Źródeł" %}{% endblock %}
 
 {% block breadcrumbs %}
-    <li><a href="/">Strona główna</a></li>
-    <li><a href="{% url "deduplikator_zrodel:duplicate_sources" %}">Deduplikator źródeł</a></li>
+    <li><a href="/">{% translate "Strona główna" %}</a></li>
+    <li><a href="{% url "deduplikator_zrodel:duplicate_sources" %}">{% translate "Deduplikator źródeł" %}</a></li>
 {% endblock %}
 
 {% block content %}
 <div class="row column">
-    <h1>Deduplikator źródeł</h1>
+    <h1>{% translate "Deduplikator źródeł" %}</h1>
 
     {# ---- Panel skanowania ---- #}
     <div class="callout secondary">
@@ -33,7 +34,7 @@
                 <p>
                     <span class="fi-loop"></span>
                     Skanowanie w toku —
-                    <a href="{{ running_scan.get_absolute_url }}">zobacz postęp</a>.
+                    <a href="{{ running_scan.get_absolute_url }}">{% translate "zobacz postęp" %}</a>.
                 </p>
             {% else %}
                 <p>
@@ -46,7 +47,7 @@
                   style="margin-bottom:0;">
                 {% csrf_token %}
                 <button type="submit" class="button">
-                    <span class="fi-magnifying-glass"></span> Skanuj bazę
+                    <span class="fi-magnifying-glass"></span> {% translate "Skanuj bazę" %}
                 </button>
                 {% if scan %}
                     <span class="help-text" style="display:inline;">
@@ -60,13 +61,13 @@
             </form>
         {% endif %}
         <p class="help-text">
-            Skan obejmuje źródła z publikacjami i ministerialnym ID.
+            {% translate "Skan obejmuje źródła z publikacjami i ministerialnym ID." %}
         </p>
     </div>
 
     {% if not scan %}
         <div class="callout warning">
-            Brak wyników. Uruchom pierwsze skanowanie, aby znaleźć duplikaty źródeł.
+            {% translate "Brak wyników. Uruchom pierwsze skanowanie, aby znaleźć duplikaty źródeł." %}
         </div>
     {% else %}
         {# ---- Pasek: filtr statusu (lewo) + akcje globalne (prawo) ---- #}
@@ -76,7 +77,7 @@
                     <a href="?status=pending">Do sprawdzenia</a>
                 </li>
                 <li class="tabs-title {% if status == status_skipped %}is-active{% endif %}">
-                    <a href="?status=skipped">Odłożone</a>
+                    <a href="?status=skipped">{% translate "Odłożone" %}</a>
                 </li>
             </ul>
             <div class="dedup-toolbar__actions">
@@ -87,9 +88,9 @@
                     <span class="fi-prohibited"></span> Ignorowane
                 </a>
                 {% if candidates %}
-                    <a class="button tiny hollow"
+                    <a data-pobieranie class="button tiny hollow"
                        href="{% url 'deduplikator_zrodel:download_duplicates_xlsx' %}">
-                        <span class="fi-download"></span> Pobierz XLSX
+                        <span class="fi-download"></span> {% translate "Pobierz XLSX" %}
                     </a>
                 {% endif %}
             </div>
@@ -103,7 +104,7 @@
                       onsubmit="return confirm('Przywrócić wszystkie odłożone pary do listy „do sprawdzenia”?');">
                     {% csrf_token %}
                     <button type="submit" class="button tiny hollow">
-                        Przywróć wszystkie odłożone
+                        {% translate "Przywróć wszystkie odłożone" %}
                     </button>
                 </form>
             </p>
@@ -112,9 +113,9 @@
         <table class="hover">
             <thead>
                 <tr>
-                    <th>Źródło główne</th>
+                    <th>{% translate "Źródło główne" %}</th>
                     <th>Potencjalny duplikat</th>
-                    <th>Pewność</th>
+                    <th>{% translate "Pewność" %}</th>
                     <th>Akcje</th>
                 </tr>
             </thead>
@@ -130,12 +131,12 @@
                             </a>
                         </strong><br>
                         {% if c.main_zrodlo.pbn_uid.mniswId %}
-                            <span class="label success" title="Ma punktację ministerialną">
+                            <span class="label success" title="{% translate 'Ma punktację ministerialną' %}">
                                 mniswID: {{ c.main_zrodlo.pbn_uid.mniswId }}
                             </span>
                         {% else %}
-                            <span class="label alert" title="Brak ministerialnego ID">
-                                brak mniswID
+                            <span class="label alert" title="{% translate 'Brak ministerialnego ID' %}">
+                                {% translate "brak mniswID" %}
                             </span>
                         {% endif %}
                         <br>
@@ -154,12 +155,12 @@
                             </a>
                         </strong><br>
                         {% if c.duplicate_zrodlo.pbn_uid.mniswId %}
-                            <span class="label success" title="Ma punktację ministerialną">
+                            <span class="label success" title="{% translate 'Ma punktację ministerialną' %}">
                                 mniswID: {{ c.duplicate_zrodlo.pbn_uid.mniswId }}
                             </span>
                         {% else %}
-                            <span class="label alert" title="Brak ministerialnego ID">
-                                brak mniswID
+                            <span class="label alert" title="{% translate 'Brak ministerialnego ID' %}">
+                                {% translate "brak mniswID" %}
                             </span>
                         {% endif %}
                         <br>
@@ -183,7 +184,7 @@
                             <input type="hidden" name="zrodlo_id" value="{{ c.main_zrodlo.pk }}">
                             <input type="hidden" name="duplikat_id" value="{{ c.duplicate_zrodlo.pk }}">
                             <button type="submit" class="button tiny hollow secondary">
-                                Nie duplikat
+                                {% translate "Nie duplikat" %}
                             </button>
                         </form>
                         <form method="post"
@@ -211,7 +212,7 @@
                                   onsubmit="return confirm('Odłożyć tę parę na później?');">
                                 {% csrf_token %}
                                 <input type="hidden" name="candidate_id" value="{{ c.pk }}">
-                                <button type="submit" class="button tiny hollow">Odłóż</button>
+                                <button type="submit" class="button tiny hollow">{% translate "Odłóż" %}</button>
                             </form>
                         {% endif %}
                     </td>
@@ -220,9 +221,9 @@
                 <tr>
                     <td colspan="4">
                         {% if status == status_skipped %}
-                            Brak odłożonych par.
+                            {% translate "Brak odłożonych par." %}
                         {% else %}
-                            Brak par do sprawdzenia.
+                            {% translate "Brak par do sprawdzenia." %}
                         {% endif %}
                     </td>
                 </tr>

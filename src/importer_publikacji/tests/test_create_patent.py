@@ -146,12 +146,13 @@ def test_create_patent_unresolvable_rodzaj_prawa_left_blank(
 
 
 @pytest.mark.django_db
-def test_create_patent_holder_recorded_in_informacje(importer_user, statusy_korekt):
+def test_create_patent_holder_recorded_in_uprawnieni(importer_user, statusy_korekt):
     session = _make_patent_session(importer_user)
     common_fields = _common_fields()
 
     record = _create_patent(session, common_fields, session.normalized_data)
-    assert "ACME Corp" in record.informacje
+    assert record.uprawnieni == "ACME Corp"
+    assert "ACME Corp" not in (record.informacje or "")
 
 
 @pytest.mark.django_db

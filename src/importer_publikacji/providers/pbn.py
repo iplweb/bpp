@@ -1,12 +1,19 @@
 import logging
 import re
+import time
 
+from django.utils.translation import gettext as _
+from pbn_client.const import DELETED
+
+from import_common.normalization import normalize_numer_zeszytu
 from pbn_api.exceptions import (
     AccessDeniedException,
     HttpException,
     PraceSerwisoweException,
+    PublicationNotFound,
 )
 
+from .. import openaccess_pbn
 from . import (
     DataProvider,
     FetchedPublication,
@@ -70,12 +77,14 @@ def _get_pbn_client(uczelnia):
         ),
         reporter=bpp_reporter,
     )
-    return PBNClient(transport)
+    from ..pbn_siec import utwardz_klienta_pbn
+
+    return utwardz_klienta_pbn(PBNClient(transport))
 
 
 def _identyfikator_osoby(wartosc) -> str:
     """Identyfikator osoby w PBN, jeśli ``wartosc`` na niego wygląda."""
-    if isinstance(wartosc, str) and _PBN_UID_RE.match(wartosc.strip()):
+    if isinstance(wartosc, str) and _PBN_UID_RE.fullmatch(wartosc.strip()):
         return wartosc.strip()
     return ""
 
@@ -127,15 +136,36 @@ def _extract_authors(obj: dict, key: str = "authors") -> list[dict]:
 #: każda to osobne zapytanie do PBN, a praca może mieć setki autorów.
 LIMIT_DOCIAGANYCH_OSOB = 50
 
+#: Ile najwyżej sekund łącznie trwa dociąganie osób przy jednym imporcie.
+#: Autor, którego danych nie zdążono pobrać, powstanie bez odpowiednika
+#: w PBN — krok „Autorzy” pokazuje to wprost.
+LIMIT_CZASU_DOCIAGANIA_OSOB = 60
 
-def pobierz_brakujace_osoby(uczelnia, identyfikatory) -> int:
+
+def pobierz_brakujace_osoby(
+    uczelnia,
+    identyfikatory,
+    przygotuj_klienta=None,
+    znak_zycia=None,
+    limit_czasu=None,
+) -> int:
     """Pobierz z PBN osoby, których nie ma w lokalnej kopii danych PBN.
 
     Bez lokalnego wpisu osoby nowo tworzony autor nie może dostać
     odpowiednika w PBN, mimo że PBN podał jego identyfikator. Błąd PBN nie
     przerywa importu — autor powstanie wtedy bez odpowiednika, co krok
     „Autorzy” pokazuje wprost. Zwraca liczbę pobranych osób.
+
+    ``przygotuj_klienta`` — opcjonalna funkcja dostrajająca klienta PBN
+    (import spoza PBN przekazuje tu krótki timeout bez ponowień, FD#512).
+    ``znak_zycia`` — wołane przed każdą osobą; zadanie pobierania odświeża
+    nim sesję, żeby wolny PBN nie wyglądał jak zawieszone zadanie.
+    ``limit_czasu`` — łączny limit w sekundach (domyślnie
+    ``LIMIT_CZASU_DOCIAGANIA_OSOB``); po jego przekroczeniu pozostałe osoby
+    są pomijane.
     """
+    import requests
+
     from pbn_api.models import Scientist
     from pbn_integrator.utils.scientists import pobierz_i_zapisz_dane_jednej_osoby
 
@@ -154,14 +184,35 @@ def pobierz_brakujace_osoby(uczelnia, identyfikatory) -> int:
     except ValueError:
         logger.warning("Brak konfiguracji PBN — nie pobieram danych osób")
         return 0
+    if przygotuj_klienta is not None:
+        client = przygotuj_klienta(client)
 
+    if limit_czasu is None:
+        limit_czasu = LIMIT_CZASU_DOCIAGANIA_OSOB
+    start = time.monotonic()
     pobrane = 0
     for identyfikator in brakujace:
+        if time.monotonic() - start > limit_czasu:
+            logger.warning(
+                "PBN: dociąganie osób trwa ponad %s s — pomijam pozostałe (%s z %s)",
+                limit_czasu,
+                len(brakujace) - pobrane,
+                len(brakujace),
+            )
+            break
+        if znak_zycia is not None:
+            znak_zycia()
         try:
             pobierz_i_zapisz_dane_jednej_osoby(
                 client, identyfikator, from_institution_api=False
             )
-        except (HttpException, PraceSerwisoweException, AccessDeniedException) as e:
+        except (
+            HttpException,
+            PraceSerwisoweException,
+            AccessDeniedException,
+            # Brak połączenia z PBN to też nie powód, by przerwać import.
+            requests.RequestException,
+        ) as e:
             logger.warning(
                 "PBN: nie udało się pobrać osoby %s (%s) — przerywam dociąganie",
                 identyfikator,
@@ -172,19 +223,61 @@ def pobierz_brakujace_osoby(uczelnia, identyfikatory) -> int:
     return pobrane
 
 
-def _extract_keywords(obj: dict) -> list[str]:
-    """Spłaszcz wielojęzyczny słownik keywords do listy."""
+def _rozbij_slowa_kluczowe(wartosc) -> list[str]:
+    """Słowa kluczowe jednego języka jako lista.
+
+    PBN podaje je listą albo — często — jednym ciągiem „a, b, c” / „a; b; c”
+    (także jako jednoelementową listę). Dzielimy tak samo jak import z PBN
+    (``pbn_integrator.importer.helpers.pbn_keywords_to_slowa_kluczowe``),
+    zachowując kolejność."""
+    if isinstance(wartosc, list):
+        if len(wartosc) != 1:
+            return [s.strip() for s in wartosc if isinstance(s, str) and s.strip()]
+        wartosc = wartosc[0]
+    if not isinstance(wartosc, str):
+        return []
+    separator = "," if "," in wartosc else ";"
+    return [s.strip() for s in wartosc.split(separator) if s.strip()]
+
+
+def _slowa_kluczowe_wg_jezyka(obj: dict) -> dict[str, list[str]]:
+    """Słowa kluczowe z PBN w podziale na języki (``pol``, ``eng``…)."""
     keywords_dict = obj.get("keywords")
     if not keywords_dict or not isinstance(keywords_dict, dict):
-        return []
+        return {}
+    wynik = {}
+    for jezyk, wartosc in keywords_dict.items():
+        slowa = _rozbij_slowa_kluczowe(wartosc)
+        if slowa:
+            wynik[jezyk] = slowa
+    return wynik
 
-    result = []
-    for lang_keywords in keywords_dict.values():
-        if isinstance(lang_keywords, list):
-            result.extend(lang_keywords)
-        elif isinstance(lang_keywords, str):
-            result.append(lang_keywords)
+
+def _keywords_wg_jezyka(obj: dict) -> dict[str, str]:
+    """``{słowo kluczowe: kod języka}``, w kolejności z PBN."""
+    keywords_dict = obj.get("keywords")
+    if not keywords_dict or not isinstance(keywords_dict, dict):
+        return {}
+
+    result = {}
+    for jezyk, slowa in keywords_dict.items():
+        if isinstance(slowa, str):
+            slowa = [slowa]
+        elif not isinstance(slowa, list):
+            continue
+        if len(slowa) == 1 and isinstance(slowa[0], str):
+            # PBN miewa całą listę wpisaną jako jedno słowo.
+            slowa = re.split(r"[,;]", slowa[0])
+        for slowo in slowa:
+            slowo = str(slowo or "").strip()
+            if slowo:
+                result.setdefault(slowo, jezyk)
     return result
+
+
+def _extract_keywords(obj: dict) -> list[str]:
+    """Spłaszcz wielojęzyczny słownik keywords do listy."""
+    return list(_keywords_wg_jezyka(obj))
 
 
 def _extract_abstract(obj: dict) -> str | None:
@@ -197,6 +290,18 @@ def _extract_abstract(obj: dict) -> str | None:
         if value:
             return value
     return None
+
+
+def _streszczenia_wg_jezyka(obj: dict) -> dict[str, str]:
+    """Streszczenia z PBN w podziale na języki (``pol``, ``eng``…)."""
+    abstracts = obj.get("abstracts")
+    if not abstracts or not isinstance(abstracts, dict):
+        return {}
+    return {
+        kod: tekst
+        for kod, tekst in abstracts.items()
+        if isinstance(tekst, str) and tekst.strip()
+    }
 
 
 def _extract_license_url(obj: dict) -> str | None:
@@ -269,15 +374,70 @@ def _save_to_pbn_publication(pbn_uid: str, data: dict):
     zapisz_mongodb(data, Publication)
 
 
+def publikacja_z_obiektu_wersji(data: dict, obj: dict, uid: str) -> FetchedPublication:
+    """Zamień ``object`` jednej wersji publikacji PBN na ``FetchedPublication``.
+
+    ``data`` to cała odpowiedź PBN (wszystkie wersje), ``obj`` — ``object``
+    tej wersji, z której bierzemy dane: bieżącej (import) albo dowolnej
+    wcześniejszej (wzbogacanie rekordu, FD#517/FD#518).
+    """
+    journal = obj.get("journal") or {}
+
+    return FetchedPublication(
+        raw_data=data,
+        title=obj.get("title", ""),
+        doi=obj.get("doi"),
+        year=_extract_year(obj),
+        # Redaktorzy książki redagowanej (PBN ``editors``) — FD#619.
+        authors=dolacz_redaktorow(
+            _extract_authors(obj),
+            _extract_authors(obj, "editors"),
+            PBN_TYPE_MAP.get(obj.get("type", "")),
+        ),
+        source_title=journal.get("title"),
+        # ISSN bywa też wprost w obiekcie publikacji (książki w serii).
+        issn=_extract_issn(obj.get("issn") or journal.get("issn")),
+        e_issn=_extract_issn(journal.get("eissn")),
+        isbn=_extract_isbn(obj),
+        publisher=journal.get("publisher"),
+        publication_type=PBN_TYPE_MAP.get(obj.get("type", "")),
+        language=obj.get("mainLanguage"),
+        abstract=_extract_abstract(obj),
+        volume=obj.get("volume"),
+        # „0” to tryb ciągły, nie numer zeszytu (FD#742).
+        issue=normalize_numer_zeszytu(obj.get("issue")),
+        pages=obj.get("pagesFromTo"),
+        url=obj.get("publicUri"),
+        license_url=_extract_license_url(obj),
+        keywords=_extract_keywords(obj),
+        extra={
+            "pbn_uid": uid,
+            "keyword_languages": _keywords_wg_jezyka(obj),
+            # BPP trzyma słowa polskie i angielskie w osobnych polach.
+            "slowa_kluczowe_wg_jezyka": _slowa_kluczowe_wg_jezyka(obj),
+            # Wszystkie streszczenia z kodami języków (``abstract`` wyżej to
+            # tylko pierwsze — tyle potrzebuje kreator importu).
+            "streszczenia_wg_jezyka": _streszczenia_wg_jezyka(obj),
+            # Pozostałe dane Open Access (sposób udostępnienia, wersja
+            # tekstu, czas i data udostępnienia) — FD#722.
+            openaccess_pbn.KLUCZ: openaccess_pbn.blok_open_access(obj),
+        },
+    )
+
+
 @register_provider
 class PBNProvider(DataProvider):
+    #: Czytelny powód, dla którego ``fetch`` zwrócił ``None`` (np. praca
+    #: usunięta w PBN); zadanie pobierania pokazuje go redaktorowi.
+    powod_braku = None
+
     @property
     def name(self) -> str:
         return "PBN"
 
     @property
     def identifier_label(self) -> str:
-        return "PBN UID lub adres URL w repozytorium PBN"
+        return _("PBN UID lub adres URL w repozytorium PBN")
 
     @property
     def icon(self) -> str:
@@ -285,24 +445,24 @@ class PBNProvider(DataProvider):
 
     @property
     def landing_caption(self) -> str:
-        return "Pobierz dane z Polskiej Bibliografii Naukowej (PBN UID lub URL)."
+        return _("Pobierz dane z Polskiej Bibliografii Naukowej (PBN UID lub URL).")
 
     @property
     def input_placeholder(self) -> str:
-        return (
+        return _(
             "np. 5e709189878c28a04737dc6f"
             " lub https://pbn.nauka.gov.pl/core/#/publication/view/..."
         )
 
     @property
     def input_help_text(self) -> str:
-        return (
+        return _(
             "Podaj PBN UID publikacji (24-znakowy hex) lub wklej URL z pbn.nauka.gov.pl"
         )
 
     def validate_identifier(self, identifier: str) -> str | None:
         uid = identifier.strip()
-        if _PBN_UID_RE.match(uid):
+        if _PBN_UID_RE.fullmatch(uid):
             return uid
         m = _PBN_URL_RE.search(uid)
         if m:
@@ -322,10 +482,12 @@ class PBNProvider(DataProvider):
 
         try:
             data = client.get_publication_by_id(uid)
-        except HttpException as e:
-            if e.status_code == 404:
-                return None
-            raise
+        except PublicationNotFound:
+            self.komunikat_braku = (
+                f"W PBN nie ma pracy o identyfikatorze „{uid}”. Sprawdź, czy jest "
+                "wpisany w całości."
+            )
+            return None
         except PraceSerwisoweException:
             logger.warning(
                 "PBN: prace serwisowe podczas pobierania publikacji %s",
@@ -339,39 +501,28 @@ class PBNProvider(DataProvider):
         if data is None:
             return None
 
+        if data.get("status") == DELETED:
+            # Rekord BPP wskazywałby na pracę, której w PBN już nie ma.
+            self.powod_braku = (
+                "ta praca jest oznaczona jako usunięta w PBN — nie można "
+                "jej zaimportować."
+            )
+            return None
+
         # Zapisz do lokalnej bazy PBN
         _save_to_pbn_publication(uid, data)
 
-        obj = _get_current_version_object(data)
-        if obj is None:
-            return None
+        return publikacja_z_danych_pbn(data, uid)
 
-        journal = obj.get("journal") or {}
 
-        return FetchedPublication(
-            raw_data=data,
-            title=obj.get("title", ""),
-            doi=obj.get("doi"),
-            year=_extract_year(obj),
-            # Redaktorzy książki redagowanej (PBN ``editors``) — FD#619.
-            authors=dolacz_redaktorow(
-                _extract_authors(obj),
-                _extract_authors(obj, "editors"),
-                PBN_TYPE_MAP.get(obj.get("type", "")),
-            ),
-            source_title=journal.get("title"),
-            issn=_extract_issn(journal.get("issn")),
-            e_issn=_extract_issn(journal.get("eissn")),
-            isbn=_extract_isbn(obj),
-            publisher=journal.get("publisher"),
-            publication_type=PBN_TYPE_MAP.get(obj.get("type", "")),
-            language=obj.get("mainLanguage"),
-            abstract=_extract_abstract(obj),
-            volume=obj.get("volume"),
-            issue=obj.get("issue"),
-            pages=obj.get("pagesFromTo"),
-            url=obj.get("publicUri"),
-            license_url=_extract_license_url(obj),
-            keywords=_extract_keywords(obj),
-            extra={"pbn_uid": uid},
-        )
+def publikacja_z_danych_pbn(data: dict, uid: str) -> FetchedPublication | None:
+    """Zamień odpowiedź PBN (publikacja z wersjami) na dane importera.
+
+    Wydzielone z ``PBNProvider.fetch``, bo tych samych danych używa łączenie
+    źródeł (FD#512): import zaczęty od DOI dociąga z PBN to, czego nie ma
+    w CrossRef. ``None``, gdy publikacja nie ma bieżącej wersji.
+    """
+    obj = _get_current_version_object(data)
+    if obj is None:
+        return None
+    return publikacja_z_obiektu_wersji(data, obj, uid)

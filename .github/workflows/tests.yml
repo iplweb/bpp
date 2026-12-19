@@ -1,7 +1,7 @@
 name: Tests
 
 # Zmiany czysto dokumentacyjne (docs/, mkdocs.yml, .readthedocs.yaml,
-# skrypty zrzutow ekranu bin/docs-*.py, newsfragmenty) NIE uruchamiaja
+# skrypty zrzutow ekranu bin/zrzuty/**, newsfragmenty) NIE uruchamiaja
 # calej suity testow — buduje je wtedy tylko workflow
 # `Docs` (ma komplementarny `paths:`). Dzieki temu commit z sama
 # dokumentacja deployuje MkDocs na Pages, ale nie odpala ~10-min testow.
@@ -20,7 +20,7 @@ on:
       - .readthedocs.yaml
       # Skrypty zrzutow do dokumentacji (zadne testy ich nie importuja)
       # i newsfragmenty — same w sobie nie zmieniaja dzialania BPP.
-      - bin/docs-*.py
+      - bin/zrzuty/**
       - src/bpp/newsfragments/**
   pull_request:
     branches:
@@ -31,7 +31,7 @@ on:
       - .readthedocs.yaml
       # Skrypty zrzutow do dokumentacji (zadne testy ich nie importuja)
       # i newsfragmenty — same w sobie nie zmieniaja dzialania BPP.
-      - bin/docs-*.py
+      - bin/zrzuty/**
       - src/bpp/newsfragments/**
 
 concurrency:
@@ -65,7 +65,7 @@ jobs:
       # so the heavy toolchain the test jobs need is unnecessary for
       # linting. uv is only a fast launcher for pre-commit (via uvx).
       - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           # Patrz komentarz przy jobie `lock-check` — bez `version` setup-uv
           # bierze "latest", co czyni CI niedeterministycznym.
@@ -105,7 +105,13 @@ jobs:
         # hooki PO NAZWIE (`pre-commit run ruff`), więc lokalny hook
         # `ruff-piny-zsynchronizowane` nigdy by się w CI nie uruchomił.
         # Skrypt jest stdlib-only → goły `python3`, bez `uv sync`.
-        run: python3 bin/check-ruff-pin-sync.py
+        run: python3 bin/ci/check-ruff-pin-sync.py
+
+      - name: "XSS: nowe wstawki danych jako HTML (wobec baseline)"
+        # Lokalny hook `xss-sinki` nie uruchomi się w kroku niżej (ten odpala
+        # hooki po nazwie), więc sprawdzamy całe repo wobec
+        # bin/ci/xss-sinki-baseline.json. Stdlib-only → goły `python3`.
+        run: python3 bin/ci/check-xss-sinki.py --wszystkie
 
       - name: Ruff + ruff-format (via pre-commit — single source of truth)
         # Runs the SAME `ruff` and `ruff-format` hooks declared in
@@ -157,7 +163,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           # PIN OBOWIAZKOWY. Bez `version` setup-uv loguje "Could not
           # determine uv version from uv.toml or pyproject.toml. Falling back
@@ -199,7 +205,7 @@ jobs:
         xargs -a docker/bpp_base/build.txt sudo apt-get install -y
 
     - name: Install uv
-      uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       with:
         # Patrz komentarz przy jobie `lock-check`. Tu dochodzi drugi powod:
         # `uv sync --frozen` czyta uv.lock, wiec plywajaca wersja uv czyni
@@ -255,10 +261,31 @@ jobs:
     # drift jest rzadki, wiec sporadyczny "zmarnowany" build przy realnym
     # drifcie jest tanszy niz 37s na kazdym runie.
 
+    # Logowanie do Docker Huba jako my, jak w release-candidate.yml:
+    # setup-buildx pobiera moby/buildkit z Docker Huba, a na danych logowania
+    # samego runnera to potrafi paść („authentication required - incorrect
+    # username or password”, 16.12.2026). PR-y z forków i Dependabota nie mają
+    # sekretów, więc dla nich krok jest pomijany.
+    - name: Log in to Docker Hub
+      if: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && github.actor != 'dependabot[bot]' }}
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      with:
+        username: ${{ vars.DOCKER_USER }}
+        password: ${{ secrets.DOCKER_PAT }}
+
     - name: Set up Docker Buildx
       uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       with:
         driver: docker-container
+        # Docker Hub tnie pobrania limitem (429 Too Many Requests na python:3.14-*
+        # mimo zalogowania, 16.12.2026). Obrazy z docker.io BuildKit ciągnie przez
+        # mirror Google'a (mirror.gcr.io, bez limitów); czego mirror nie ma, idzie
+        # wprost z Docker Huba. Push (buildcache, obrazy) dalej trafia do docker.io.
+        # Sam obraz BuildKita też z mirrora (setup-buildx domyślnie ciągnie go z docker.io).
+        driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
+        buildkitd-config-inline: |
+          [registry."docker.io"]
+            mirrors = ["mirror.gcr.io"]
 
     - name: Log in to GHCR
       uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -404,6 +431,16 @@ jobs:
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+    - name: Log in to Docker Hub
+      # Pull db/redis jako my, nie anonimowo z IP runnera (16.12.2026:
+      # 429 Too Many Requests z auth.docker.io). Bez sekretów (forki,
+      # Dependabot) krok jest pomijany.
+      if: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && github.actor != 'dependabot[bot]' }}
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      with:
+        username: ${{ vars.DOCKER_USER }}
+        password: ${{ secrets.DOCKER_PAT }}
+
     - name: Log in to GHCR
       uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
       with:
@@ -467,7 +504,7 @@ jobs:
     - name: Start motyw-kompilator (konfigurator wyglądu)
       # Prawdziwa kompilacja motywów w testach — patrz skrypt.
       timeout-minutes: 3
-      run: bin/ci-motyw-kompilator.sh
+      run: bin/ci/ci-motyw-kompilator.sh
 
     - name: Tests (shard ${{ matrix.shard }}/${{ env.NUM_SHARDS }})
       timeout-minutes: 25
@@ -485,6 +522,106 @@ jobs:
             --splitting-algorithm least_duration \
             --durations-path .test_durations \
             --timeout 300
+
+    - name: Cleanup
+      if: always()
+      run: docker compose $COMPOSE_FILES down -v
+
+  tests-microsoft:
+    # Testy z markerem `uruchom_tylko_z_microsoft_auth` (i reszta logowania)
+    # wymagaja wlaczonego `microsoft_auth`, a ten wlacza sie tylko przy
+    # ustawionym MICROSOFT_AUTH_CLIENT_ID. Sharded job go nie ustawia, wiec
+    # te testy byly tam zawsze pomijane. Tu: ten sam obraz (venv z
+    # --all-extras, a wiec z office365), wlaczony Microsoft, wezszy zakres
+    # — pliki testow logowania/Microsoftu oraz django_bpp/tests
+    # i bpp/tests/test_views (widoki zalezne od backendu logowania).
+    name: Tests (Microsoft auth)
+    needs: prepare-image
+    if: |
+      !(github.ref == 'refs/heads/dev' && contains(github.event.head_commit.message, 'Merge tag'))
+      && !(github.ref == 'refs/heads/master' && startsWith(github.event.head_commit.message, 'Release v'))
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    permissions:
+      contents: read
+      packages: read
+
+    env:
+      TEST_RUNNER_IMAGE: ${{ needs.prepare-image.outputs.image }}
+      COMPOSE_FILES: -f docker-compose.test.yml -f docker-compose.test.ci.yml
+
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+    - name: Log in to Docker Hub
+      # Pull db/redis jako my, nie anonimowo z IP runnera (16.12.2026:
+      # 429 Too Many Requests z auth.docker.io). Bez sekretów (forki,
+      # Dependabot) krok jest pomijany.
+      if: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && github.actor != 'dependabot[bot]' }}
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      with:
+        username: ${{ vars.DOCKER_USER }}
+        password: ${{ secrets.DOCKER_PAT }}
+
+    - name: Log in to GHCR
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Prepare ci-output dir
+      run: mkdir -p ci-output
+
+    - name: Pull images (test-runner, db, redis)
+      run: |
+        n=0
+        until docker compose $COMPOSE_FILES pull test-runner db redis; do
+          n=$((n + 1))
+          if [ "$n" -ge 3 ]; then
+            echo "docker pull nie powiodl sie po $n probach" >&2
+            exit 1
+          fi
+          echo "pull padl (proba $n), ponawiam za 10s..." >&2
+          sleep 10
+        done
+
+    - name: Start services
+      run: docker compose $COMPOSE_FILES up -d db redis
+
+    - name: Wait for services
+      timeout-minutes: 2
+      run: |
+        until docker compose $COMPOSE_FILES exec db \
+            pg_isready -U bpp; do
+          echo "Waiting for PostgreSQL..."
+          sleep 2
+        done
+        until docker compose $COMPOSE_FILES exec redis \
+            redis-cli ping; do
+          echo "Waiting for Redis..."
+          sleep 2
+        done
+
+    - name: Start motyw-kompilator (konfigurator wyglądu)
+      timeout-minutes: 3
+      run: bin/ci/ci-motyw-kompilator.sh
+
+    - name: Tests (MICROSOFT_AUTH_CLIENT_ID ustawione)
+      timeout-minutes: 15
+      run: |
+        # Pliki testow wspominajace Microsoft (w tym wszystkie z markerem
+        # uruchom_tylko_z_microsoft_auth), bez testow przegladarkowych.
+        PLIKI=$(git grep -l -i -e microsoft -- 'src/*test_*.py' \
+          ':!src/integration_tests/' | tr '\n' ' ')
+        docker compose $COMPOSE_FILES run --rm \
+          -e MICROSOFT_AUTH_CLIENT_ID=testowy-klient \
+          test-runner uv run pytest \
+            -n auto \
+            --timeout 300 \
+            src/django_bpp/tests/ src/bpp/tests/test_views/ $PLIKI
 
     - name: Cleanup
       if: always()
@@ -511,7 +648,7 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
     - name: Set up Node
-      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: "24"
         cache: yarn

@@ -6,6 +6,7 @@ from celery.result import AsyncResult
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from bpp.models import Uczelnia
 from ewaluacja_common.okres import okres_dla_request
@@ -16,6 +17,7 @@ logger = logging.getLogger(__name__)
 
 
 @login_required
+@require_POST
 def reset_discipline_pins(request, pk):
     """Zleca reset przypięć dyscypliny (w latach wybranego okresu ewaluacji)
     + optymalizację w tle.
@@ -75,6 +77,7 @@ def reset_discipline_pins(request, pk):
 
 
 @login_required
+@require_POST
 def reset_all_pins(request):
     """
     Uruchamia zadanie Celery do resetowania przypięć dla wszystkich autorów uczelni.

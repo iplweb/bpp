@@ -1,10 +1,15 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 
+from django.utils.translation import gettext
+
 
 class InputMode:
     IDENTIFIER = "identifier"
     TEXT = "text"
+    #: Plik wysyłany w formularzu (PDF) — ``FetchView`` zapisuje go i jako
+    #: identyfikator przekazuje dostawcy klucz zapisanego pliku.
+    FILE = "file"
 
 
 @dataclass
@@ -103,6 +108,10 @@ class DataProvider(ABC):
     # Dostawcy zależni od konfiguracji PBN (``PbnProvider``) czytają z niej
     # credentiale; dostawcy niezależni (CrossRef, DSpace) ignorują.
     uczelnia = None
+    #: Pełny komunikat dla redaktora, gdy ``fetch`` zwrócił ``None``, bo
+    #: dostawca nie zna identyfikatora (zwykle literówka) — zamiast ogólnego
+    #: „Problem dostawcy”, który sugeruje awarię serwera.
+    komunikat_braku = None
 
     @property
     @abstractmethod
@@ -122,8 +131,9 @@ class DataProvider(ABC):
         żeby od razu podpowiedzieć operatorowi, czego dane źródło wymaga
         (np. „CrossRef — wyszukiwanie po numerze DOI"). Wartość opcji
         (``value`` radia) pozostaje równa ``name`` — zmienia się tylko
-        tekst widoczny dla użytkownika."""
-        return self.name
+        tekst widoczny dla użytkownika. Nazwa w języku strony (FD#745);
+        nazwy bez tłumaczenia (np. „CrossRef”) zostają bez zmian."""
+        return gettext(self.name)
 
     @property
     def input_mode(self) -> str:
@@ -154,6 +164,14 @@ class DataProvider(ABC):
         techniczny (patrz BibTeX, WWW) — providery mogą nadpisać
         zwięźlejszą, bardziej przystępną wersją."""
         return self.input_help_text
+
+    @classmethod
+    def dostepny(cls) -> bool:
+        """Czy dostawca ma być widoczny w importerze (np. skonfigurowana
+        usługa zewnętrzna). Niedostępnego nie ma na kafelkach ani w
+        formularzu, ale ``get_provider`` nadal go zwraca — dla sesji
+        rozpoczętych, zanim usługę wyłączono."""
+        return True
 
     def split_input(self, text: str) -> list["SplitRecord"]:
         """Rozbij surowe wejście na pojedyncze rekordy.
@@ -198,14 +216,21 @@ def get_provider(name: str, uczelnia=None) -> DataProvider:
     return provider
 
 
-def get_available_providers() -> list[str]:
+def get_all_providers() -> list[str]:
+    """Wszyscy dostawcy, także niedostępni — np. do filtrowania sesji."""
     return list(_providers.keys())
+
+
+def get_available_providers() -> list[str]:
+    return [name for name, cls in _providers.items() if cls.dostepny()]
 
 
 def get_providers_metadata() -> dict[str, dict]:
     """Zwraca metadane providerów dla formularza."""
     result = {}
     for name, cls in _providers.items():
+        if not cls.dostepny():
+            continue
         instance = cls()
         result[name] = {
             "name": name,

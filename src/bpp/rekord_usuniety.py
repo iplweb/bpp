@@ -21,11 +21,11 @@ turns it into the rendered 410 page.
 from django.apps import apps
 from django.contrib.contenttypes.models import ContentType
 from django.http import Http404
+from django.utils.translation import gettext_lazy as _
 
-_NIEDOSTEPNA = "została usunięta i nie jest już dostępna."
-_NIEDOSTEPNY = "został usunięty i nie jest już dostępny."
-_NIEDOSTEPNE = "zostało usunięte i nie jest już dostępne."
-_PUBLIKACJA = f"Publikacja, której szukasz, {_NIEDOSTEPNA}"
+# FD 669: całe zdania (bez sklejania końcówek), żeby dało się je
+# przetłumaczyć; ``gettext_lazy`` — tekst w języku strony przy wyświetleniu.
+_PUBLIKACJA = _("Publikacja, której szukasz, została usunięta i nie jest już dostępna.")
 
 #: Per-type sentence shown under the generic heading. Keys are
 #: ``Model._meta.model_name``; other models get ``KOMUNIKAT_DOMYSLNY``.
@@ -35,15 +35,23 @@ KOMUNIKATY = {
     "patent": _PUBLIKACJA,
     "praca_doktorska": _PUBLIKACJA,
     "praca_habilitacyjna": _PUBLIKACJA,
-    "autor": f"Autor, którego szukasz, {_NIEDOSTEPNY}",
-    "zrodlo": f"Źródło, którego szukasz, {_NIEDOSTEPNE}",
-    "wydawca": f"Wydawca, którego szukasz, {_NIEDOSTEPNY}",
-    "konferencja": f"Konferencja, której szukasz, {_NIEDOSTEPNA}",
-    "seria_wydawnicza": f"Seria wydawnicza, której szukasz, {_NIEDOSTEPNA}",
-    "uczelnia": f"Uczelnia, której szukasz, {_NIEDOSTEPNA}",
+    "autor": _("Autor, którego szukasz, został usunięty i nie jest już dostępny."),
+    "zrodlo": _("Źródło, którego szukasz, zostało usunięte i nie jest już dostępne."),
+    "wydawca": _("Wydawca, którego szukasz, został usunięty i nie jest już dostępny."),
+    "konferencja": _(
+        "Konferencja, której szukasz, została usunięta i nie jest już dostępna."
+    ),
+    "seria_wydawnicza": _(
+        "Seria wydawnicza, której szukasz, została usunięta i nie jest już dostępna."
+    ),
+    "uczelnia": _(
+        "Uczelnia, której szukasz, została usunięta i nie jest już dostępna."
+    ),
 }
 
-KOMUNIKAT_DOMYSLNY = f"Rekord, którego szukasz, {_NIEDOSTEPNY}"
+KOMUNIKAT_DOMYSLNY = _(
+    "Rekord, którego szukasz, został usunięty i nie jest już dostępny."
+)
 
 
 class RekordUsuniety(Exception):

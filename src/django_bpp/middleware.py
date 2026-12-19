@@ -1,12 +1,15 @@
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from django.conf import settings
-from django.contrib.auth import BACKEND_SESSION_KEY, REDIRECT_FIELD_NAME
+from django.contrib.auth import BACKEND_SESSION_KEY, REDIRECT_FIELD_NAME, logout
 from django.http import HttpResponse
 from django.shortcuts import resolve_url
 from django.urls import NoReverseMatch, Resolver404, resolve, reverse
 from django.utils.deprecation import MiddlewareMixin
 from django.utils.http import url_has_allowed_host_and_scheme
+from django_countdown.middleware import (
+    CountdownBlockingMiddleware as _CountdownBlockingMiddleware,
+)
 from password_policies.conf import settings as password_settings
 from password_policies.middleware import PasswordChangeMiddleware
 from password_policies.models import PasswordChangeRequired
@@ -60,6 +63,21 @@ class ConditionalPasswordChangeMiddleware(PasswordChangeMiddleware):
 # Headers that tell the front web server (nginx / Apache mod_xsendfile) to serve
 # the file itself. The application response then carries no body.
 OFFLOAD_HEADERS = ("X-Accel-Redirect", "X-Sendfile")
+
+
+class WylogujNieaktywnychMiddleware(MiddlewareMixin):
+    """Kończy sesję konta zablokowanego (``is_active=False``) w jej trakcie.
+
+    ``ModelBackend`` i backendy ORCID/OIDC same nie zwracają nieaktywnych
+    kont z ``get_user``, ale nie każdy backend to robi (np. LDAP). Ta warstwa
+    obejmuje wszystkie: konto nieaktywne jest wylogowywane przy pierwszym
+    żądaniu po blokadzie.
+    """
+
+    def process_request(self, request):
+        user = getattr(request, "user", None)
+        if user is not None and user.is_authenticated and not user.is_active:
+            logout(request)
 
 
 class OffloadedFileContentLengthMiddleware(MiddlewareMixin):
@@ -206,3 +224,26 @@ class HtmxLoginRedirectMiddleware(MiddlewareMixin):
             if url_has_allowed_host_and_scheme(path, allowed_hosts=allowed_hosts):
                 return path
         return request.get_full_path()
+
+
+#: Ścieżki, których blokada przerwy technicznej (django-countdown) nie zamyka.
+#: ``/health/`` odpytuje healthcheck kontenera appservera (bpp-deploy). Gdyby
+#: dostawał 503, kontener nie zostałby „healthy”, a wdrożenie czeka na
+#: „healthy”, zanim zdejmie blokadę — zakleszczenie.
+SCIEZKI_POZA_BLOKADA_COUNTDOWN = frozenset({"/health/"})
+
+
+class CountdownBlockingMiddleware(_CountdownBlockingMiddleware):
+    """Blokada django-countdown, ale z wyjątkiem dla sond healthcheck.
+
+    Pakiet ma na sztywno wpisaną listę wyjątków (``EXEMPT_PREFIXES``:
+    ``/admin/``, ``/static/``, ``/media/``) i nie daje jej rozszerzyć
+    ustawieniem, stąd podklasa.
+    """
+
+    def process_request(self, request):
+        # path_info, nie path — jak w pakiecie: pod prefiksem montowania
+        # request.path zawiera prefiks.
+        if request.path_info in SCIEZKI_POZA_BLOKADA_COUNTDOWN:
+            return None
+        return super().process_request(request)

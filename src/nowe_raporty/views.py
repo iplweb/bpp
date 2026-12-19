@@ -8,8 +8,10 @@ from django.shortcuts import get_object_or_404
 from django.template.context import RequestContext
 from django.template.response import TemplateResponse
 from django.urls import reverse
+from django.utils import translation
 from django.utils.functional import SimpleLazyObject, cached_property
 from django.utils.http import content_disposition_header, urlencode
+from django.utils.translation import gettext as _
 from django.views.generic import FormView, TemplateView
 from django.views.generic.detail import DetailView
 from django_tables2.export.export import TableExport
@@ -20,6 +22,7 @@ from formdefaults.helpers import FormDefaultsMixin
 from bpp.const import GR_RAPORTY_WYSWIETLANIE
 from bpp.models import Uczelnia
 from bpp.util.autor_spoza_uczelni import KOMUNIKAT_RAPORT_AUTORA_SPOZA_UCZELNI
+from bpp.util.uczelnia_scope import scope_rekord_do_uczelni
 from bpp.views.mixins import UczelniaSettingRequiredMixin
 
 from .docx_export import as_docx
@@ -94,6 +97,30 @@ class BaseGenerujView(TemplateView):
         return kwargs
 
 
+# Górna granica kolumny ``integer`` w PostgreSQL (klucze główne modeli).
+MAKS_PK = 2147483647
+# Wyłącznie cyfry ASCII: ``str.isdigit()`` i ``\d`` przepuszczają też cyfry
+# Unicode („²" — ``int()`` rzuca ValueError; „١٢" — ``int()`` daje 12, czyli
+# prawdziwy rekord). 10 cyfr wystarcza na cały zakres ``integer``, a przy
+# okazji odcina ValueError z limitu długości konwersji ``int()`` (>4300 cyfr).
+PK_WZORZEC = re.compile(r"[0-9]{1,10}")
+
+
+def _pk_z_parametru(wartosc):
+    """Zwraca pk z ręcznie edytowalnego parametru URL albo ``None``.
+
+    ``None`` = brak wstępnego wyboru; dotyczy też liczby spoza zakresu
+    ``integer`` — taki pk nie może istnieć, więc nie pytamy bazy.
+    """
+    wartosc = wartosc.strip()
+    if not PK_WZORZEC.fullmatch(wartosc):
+        return None
+    pk = int(wartosc)
+    if pk > MAKS_PK:
+        return None
+    return pk
+
+
 class GenerujRaportBase(DetailView):
     template_name = "nowe_raporty/generuj.html"
 
@@ -106,7 +133,10 @@ class GenerujRaportBase(DetailView):
 
     @property
     def title(self):
-        return f"Raport dla {self.object} za {self.okres}"
+        return _("Raport dla %(obiekt)s za %(okres)s") % {
+            "obiekt": self.object,
+            "okres": self.okres,
+        }
 
     def nazwa_pliku(self, rozszerzenie):
         """Opisowa, bezpieczna nazwa pliku eksportu: '<raport> - <obiekt> - <okres>'."""
@@ -182,6 +212,9 @@ class GenerujRaportBase(DetailView):
             )
 
             uczelnia = Uczelnia.objects.get_for_request(self.request)
+            # Multi-hosted: tylko prace uczelni z domeny (np. autor
+            # pracujący w dwóch uczelniach). Przy jednej uczelni — no-op.
+            base_queryset = scope_rekord_do_uczelni(base_queryset, uczelnia)
             if uczelnia is not None:
                 ukryte_statusy = uczelnia.ukryte_statusy("raporty")
                 if ukryte_statusy:
@@ -335,14 +368,21 @@ class RaportFormView(RaportDostepMixin, FormDefaultsMixin, FormView):
         return kwargs
 
     def get_initial(self):
-        initial = super().get_initial()
+        # FD 669: formdefaults zapisuje w bazie etykiety pól formularza
+        # i nadpisuje je, gdy się zmienią. Bez stałego języka każde wejście
+        # w wersji angielskiej przepisywałoby etykiety na angielskie (i z
+        # powrotem przy polskiej) — reprezentację formularza budujemy po polsku.
+        with translation.override(settings.LANGUAGE_CODE):
+            initial = super().get_initial()
         cfg = POZIOMY[self.definicja.poziom]
         if cfg.ma_pk and not initial.get("obiekt"):
             # #438: pracujemy na zawężonym querysecie poziomu (dla „wydziału" =
             # widoczne korzenie), nie ``cfg.model.objects.all()`` — inaczej
             # instalacja z 1 wydziałem, ale wieloma jednostkami, gubiła
             # auto-preselekcję ``obiekt`` (count liczył WSZYSTKIE jednostki).
-            queryset = cfg.obiekt_queryset()
+            queryset = cfg.obiekt_queryset(
+                Uczelnia.objects.get_for_request(self.request)
+            )
 
             # Wstępny wybór z querystringu — np. „Raport szczegółowy" ze
             # strony autora przekazuje ?obiekt=<pk>, dzięki czemu pole Select2
@@ -350,8 +390,11 @@ class RaportFormView(RaportDostepMixin, FormDefaultsMixin, FormView):
             # Szukamy w ``queryset``, nie w ``cfg.model`` — pk podrzucony w URL
             # spoza poziomu nie ma prawa przemycić obiektu, którego formularz
             # i tak by nie przyjął (ta sama zasada co w ``get_object``).
-            pk = self.request.GET.get("obiekt")
-            if pk:
+            # Tylko liczba: ``obiekt`` to ręcznie edytowalny parametr URL,
+            # a ``filter(pk="abc")`` rzuca ValueError (= 500). Śmieć traktujemy
+            # jak nieistniejący pk — formularz bez wstępnego wyboru.
+            pk = _pk_z_parametru(self.request.GET.get("obiekt", ""))
+            if pk is not None:
                 initial["obiekt"] = queryset.filter(pk=pk).first()
 
             if not initial.get("obiekt") and queryset.count() == 1:
@@ -364,7 +407,7 @@ class RaportFormView(RaportDostepMixin, FormDefaultsMixin, FormView):
         )
 
     def get_context_data(self, **kwargs):
-        kwargs["title"] = self.definicja.nazwa
+        kwargs["title"] = self.definicja.nazwa_wyswietlana
         kwargs["report"] = self.definicja.report
         kwargs["report_slug"] = self.definicja.report.slug
         kwargs["report_title"] = self.definicja.nazwa
@@ -377,7 +420,7 @@ class RaportGenerujView(RaportDostepMixin, GenerujRaportBase):
 
     @property
     def form_title(self):
-        return self.definicja.nazwa
+        return self.definicja.nazwa_wyswietlana
 
     def get_form_link_url(self):
         return reverse("nowe_raporty:raport_form", args=[self.definicja.slug])
@@ -389,7 +432,15 @@ class RaportGenerujView(RaportDostepMixin, GenerujRaportBase):
             # widoczne korzenie), nie z ``cfg.model`` — inaczej generujący URL
             # przyjąłby DOWOLNY pk Jednostki (walidacja jest tylko na polu
             # formularza, a bookmark celuje wprost w URL generowania).
-            obiekt = get_object_or_404(cfg.obiekt_queryset(), pk=self.kwargs["pk"])
+            pk = _pk_z_parametru(self.kwargs["pk"])
+            if pk is None:
+                # Wzorzec w urls.py przepuszcza 10 cyfr — powyżej zakresu
+                # ``integer`` rekord nie może istnieć.
+                raise Http404
+            obiekt = get_object_or_404(
+                cfg.obiekt_queryset(Uczelnia.objects.get_for_request(self.request)),
+                pk=pk,
+            )
             if (
                 self.definicja.poziom == DefinicjaRaportu.POZIOM_AUTOR
                 and obiekt.jest_spoza_uczelni(

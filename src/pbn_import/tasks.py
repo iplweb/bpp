@@ -40,7 +40,7 @@ def run_pbn_import(self, session_id, uczelnia_id=None):
 
         # Create PBN client
         try:
-            pbn_client = uczelnia.pbn_client(session.user.pbn_token)
+            pbn_client = uczelnia.pbn_client(session.user.pbn_token_dla(uczelnia))
         except Exception as e:
             # If PBN client cannot be created, check if we need to configure it
             zaloguj_polkniety_wyjatek(

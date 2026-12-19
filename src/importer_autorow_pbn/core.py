@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from django.db.models import Max
 from django.utils import timezone
+from django.utils.translation import gettext, ngettext
 
 from import_common.core import matchuj_autora
 from pbn_api.models import Scientist
@@ -26,11 +27,20 @@ def get_cache_status():
         "computed_at__max"
     ]
     if not latest:
-        return False, None, "Cache nie został jeszcze zbudowany"
+        return False, None, gettext("Cache nie został jeszcze zbudowany")
 
     age = timezone.now() - latest
     if age > timedelta(days=CACHE_VALIDITY_DAYS):
-        return False, latest, f"Cache wygasł ({age.days} dni temu)"
+        return (
+            False,
+            latest,
+            ngettext(
+                "Cache wygasł (%(dni)s dzień temu)",
+                "Cache wygasł (%(dni)s dni temu)",
+                age.days,
+            )
+            % {"dni": age.days},
+        )
 
     return True, latest, None
 

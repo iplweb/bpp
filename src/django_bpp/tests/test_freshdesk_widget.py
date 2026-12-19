@@ -172,3 +172,29 @@ def test_endpoint_uzytkownik_bez_emaila_404(client, django_user_model):
     user = baker.make(django_user_model, username="bezmaila", email="")
     client.force_login(user)
     assert client.get(reverse("freshdesk_widget_token")).status_code == 404
+
+
+@pytest.mark.django_db
+@override_settings(TESTING=False, **FRESHDESK)
+def test_szablon_jezyk_widgetu_en(rf):
+    # FD 669: widget Freshworks dostaje język strony (fwSettings.locale),
+    # a teksty przycisku pomocy są przetłumaczone.
+    from django.utils import translation
+
+    with translation.override("en"):
+        html = _render(rf, AnonymousUser())
+    assert 'data-locale="en"' in html
+    assert 'data-msg-loading="Loading..."' in html
+    assert "Click to go to support.iplweb.pl" in html
+    assert "Your identity could not be confirmed" in html
+
+
+@pytest.mark.django_db
+@override_settings(TESTING=False, **FRESHDESK)
+def test_szablon_jezyk_widgetu_pl(rf):
+    from django.utils import translation
+
+    with translation.override("pl"):
+        html = _render(rf, AnonymousUser())
+    assert 'data-locale="pl"' in html
+    assert 'data-msg-loading="Ładowanie..."' in html

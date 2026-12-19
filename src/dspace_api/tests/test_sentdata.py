@@ -96,3 +96,35 @@ def test_check_if_upload_needed_wykrywa_zmiane_plikow():
     assert SentToDSpace.objects.check_if_upload_needed(
         rec, uczelnia, data, bitstream_ids=[5, 9]
     )
+
+
+@pytest.mark.django_db
+def test_check_if_upload_needed_wpis_bez_uuid_to_plik_niewyslany():
+    """``{element_id: None}`` (stary, odrzucony upload) nie może uchodzić za
+    wysłany plik — inaczej eksport uznałby rekord za „bez zmian”."""
+    from dspace_api.models import SentToDSpace
+
+    rec = baker.make("bpp.Wydawnictwo_Ciagle")
+    uczelnia = baker.make("bpp.Uczelnia")
+    data = {"dc.title": [{"value": "T"}]}
+
+    SentToDSpace.objects.create_or_update_before_upload(rec, uczelnia, data)
+    SentToDSpace.objects.mark_as_successful(
+        rec,
+        uczelnia,
+        dspace_uuid="33333333-3333-3333-3333-333333333333",
+        bitstreams={"5": None},
+    )
+    assert SentToDSpace.objects.check_if_upload_needed(
+        rec, uczelnia, data, bitstream_ids=[5]
+    )
+
+    SentToDSpace.objects.mark_as_successful(
+        rec,
+        uczelnia,
+        dspace_uuid="33333333-3333-3333-3333-333333333333",
+        bitstreams={"5": "bs-uuid-5"},
+    )
+    assert not SentToDSpace.objects.check_if_upload_needed(
+        rec, uczelnia, data, bitstream_ids=[5]
+    )

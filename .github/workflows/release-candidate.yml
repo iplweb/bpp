@@ -43,6 +43,11 @@ on:
         description: Pomiń skan CVE (AWARYJNIE).
         type: boolean
         default: false
+      builder:
+        description: Gdzie budować obrazy (github = maszyny GitHuba, cloud = Docker Build Cloud)
+        type: choice
+        options: [github, cloud]
+        default: github
 
 concurrency:
   group: release
@@ -94,7 +99,7 @@ jobs:
           git fetch --tags origin dev
 
       - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           # Bez cache: w tym jobie uv służy wyłącznie do `uvx bumpver`
           # (drobne narzędzie w izolowanym env) — cache uv-a dawał tu
@@ -143,7 +148,7 @@ jobs:
             # z write-em. BUMP: podnos razem z pyproject.toml/uv.lock.
             # NIE dopisuj `2>/dev/null` — ukrylo by realny blad (patrz historia:
             # cichy exit 1 gdy sync sie sypal, bo stderr szedl do /dev/null).
-            CUR="v$(./bin/bpp-version.py)"
+            CUR="v$(./bin/ci/bpp-version.py)"
             BASE=$(uvx bumpver@2026.1132 test "$CUR" 'vYYYY0M.BUILD[-TAGNUM]' \
                    | awk '/PEP440/{print $NF}')
             # Guard: pusty BASE (np. bumpver test padł) dałby malformed
@@ -159,7 +164,7 @@ jobs:
             RELEASE_REF="$OPEN"
             git switch -C _rc "origin/$OPEN"
             git merge --no-ff --no-edit origin/dev
-            CUR_PEP=$(./bin/bpp-version.py)               # np. 202606.1394rc1
+            CUR_PEP=$(./bin/ci/bpp-version.py)               # np. 202606.1394rc1
             BASE=$(echo "$CUR_PEP" | sed -E 's/rc[0-9]+$//')
             RCN=$(echo "$CUR_PEP" | sed -E 's/.*rc([0-9]+)$/\1/')
             NEXT_RC=$((RCN + 1))
@@ -167,7 +172,7 @@ jobs:
               --set-version "v${BASE}-rc${NEXT_RC}"
           fi
 
-          PEP=$(./bin/bpp-version.py)            # np. 202606.1394rc2
+          PEP=$(./bin/ci/bpp-version.py)            # np. 202606.1394rc2
           git branch -M _rc "$RELEASE_REF"
           echo "version_tag=${PEP}" >> "$GITHUB_OUTPUT"
           echo "release_ref=${RELEASE_REF}" >> "$GITHUB_OUTPUT"
@@ -251,11 +256,31 @@ jobs:
       # sam odpalał całą suitę. Teraz obraz idzie do rejestru, żeby 12 runnerów
       # matrixa mogło go pullnąć zamiast budować 12×. Mirror kroków z
       # tests.yml → prepare-image.
+      # Logowanie do Docker Huba jako my (jak w promote.yml i
+      # build-docker-images.yml): setup-buildx pobiera moby/buildkit z Docker
+      # Huba, a na danych logowania samego runnera to potrafi paść
+      # („authentication required - incorrect username or password”).
+      - name: Log in to Docker Hub
+        if: ${{ !inputs.skip_tests && steps.bump.outputs.should_test == 'true' }}
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ vars.DOCKER_USER }}
+          password: ${{ secrets.DOCKER_PAT }}
+
       - name: Set up Docker Buildx
         if: ${{ !inputs.skip_tests && steps.bump.outputs.should_test == 'true' }}
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           driver: docker-container
+          # Docker Hub tnie pobrania limitem (429 Too Many Requests na python:3.14-*
+          # mimo zalogowania, 16.12.2026). Obrazy z docker.io BuildKit ciągnie przez
+          # mirror Google'a (mirror.gcr.io, bez limitów); czego mirror nie ma, idzie
+          # wprost z Docker Huba. Push (buildcache, obrazy) dalej trafia do docker.io.
+          # Sam obraz BuildKita też z mirrora (setup-buildx domyślnie ciągnie go z docker.io).
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
+          buildkitd-config-inline: |
+            [registry."docker.io"]
+              mirrors = ["mirror.gcr.io"]
 
       - name: Log in to GHCR
         if: ${{ !inputs.skip_tests && steps.bump.outputs.should_test == 'true' }}
@@ -376,6 +401,14 @@ jobs:
           # nie utrwalamy tokena w .git/config (zizmor: artipacked).
           persist-credentials: false
 
+      - name: Log in to Docker Hub
+        # Pull db/redis jako my, nie anonimowo z IP runnera (16.12.2026:
+        # 429 Too Many Requests z auth.docker.io).
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ vars.DOCKER_USER }}
+          password: ${{ secrets.DOCKER_PAT }}
+
       - name: Log in to GHCR
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
@@ -439,7 +472,7 @@ jobs:
       - name: Start motyw-kompilator (konfigurator wyglądu)
         # Prawdziwa kompilacja motywów w testach — patrz skrypt.
         timeout-minutes: 3
-        run: bin/ci-motyw-kompilator.sh
+        run: bin/ci/ci-motyw-kompilator.sh
 
       - name: Tests (shard ${{ matrix.shard }}/${{ env.NUM_SHARDS }})
         timeout-minutes: 25
@@ -482,5 +515,6 @@ jobs:
       channel: staging
       run_trivy: ${{ !inputs.skip_scan }}
       run_dependency_scan: ${{ !inputs.skip_scan }}
+      builder: ${{ inputs.builder || 'github' }}
     secrets:
       DOCKER_PAT: ${{ secrets.DOCKER_PAT }}

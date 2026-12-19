@@ -1,11 +1,12 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 
 {% block title %}Wysyłka oświadczeń do PBN - {{ block.super }}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li class="current">Wysyłka oświadczeń do PBN</li>
+    <li class="current">{% translate "Wysyłka oświadczeń do PBN" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -49,7 +50,7 @@
                 <div class="row">
                     <div class="medium-12 columns">
                         <label for="tytul">Tytul (zawiera):</label>
-                        <input type="text" id="tytul" name="tytul" value="{{ tytul }}" placeholder="Wpisz fragment tytulu...">
+                        <input type="text" id="tytul" name="tytul" value="{{ tytul }}" placeholder="{% translate "Wpisz fragment tytułu..." %}">
                     </div>
                 </div>
                 <div class="row">
@@ -95,25 +96,27 @@
             <div class="button-group">
                 <button id="start-fresh-btn" class="button success"
                         hx-post="{% url 'pbn_wysylka_oswiadczen:start' %}"
-                        hx-vals='{"rok_od": "{{ rok_od }}", "rok_do": "{{ rok_do }}", "tytul": "{{ tytul }}", "tylko_odpiete": "{{ tylko_odpiete|yesno:"true,false" }}", "resume_mode": "false"}'
+                        {# xss-ok: escapejs daje poprawne escapy JSON (\u0022), atrybut nie da się domknąć #}
+                        hx-vals='{"rok_od": "{{ rok_od|escapejs }}", "rok_do": "{{ rok_do|escapejs }}", "tytul": "{{ tytul|escapejs }}", "tylko_odpiete": "{{ tylko_odpiete|yesno:"true,false" }}", "resume_mode": "false"}'
                         hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
                         hx-swap="none"
-                        hx-on:htmx:after-request="handleStartResponse(event)">
+                        data-po-odpowiedzi="start">
                     <span class="fi-play"></span> Wyślij wybrane rekordy
                 </button>
 
                 {% if can_resume %}
                 <button id="resume-btn" class="button warning"
                         hx-post="{% url 'pbn_wysylka_oswiadczen:start' %}"
-                        hx-vals='{"rok_od": "{{ rok_od }}", "rok_do": "{{ rok_do }}", "tytul": "{{ tytul }}", "tylko_odpiete": "{{ tylko_odpiete|yesno:"true,false" }}", "resume_mode": "true"}'
+                        {# xss-ok: escapejs daje poprawne escapy JSON (\u0022), atrybut nie da się domknąć #}
+                        hx-vals='{"rok_od": "{{ rok_od|escapejs }}", "rok_do": "{{ rok_do|escapejs }}", "tytul": "{{ tytul|escapejs }}", "tylko_odpiete": "{{ tylko_odpiete|yesno:"true,false" }}", "resume_mode": "true"}'
                         hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
                         hx-swap="none"
-                        hx-on:htmx:after-request="handleStartResponse(event)">
+                        data-po-odpowiedzi="start">
                     <span class="fi-fast-forward"></span> Kontynuuj
                 </button>
                 {% endif %}
 
-                <a href="{% url 'pbn_wysylka_oswiadczen:export-excel' %}?rok_od={{ rok_od }}&rok_do={{ rok_do }}&tytul={{ tytul|urlencode }}&tylko_odpiete={{ tylko_odpiete|yesno:"true,false" }}" class="button secondary">
+                <a data-pobieranie href="{% url 'pbn_wysylka_oswiadczen:export-excel' %}?rok_od={{ rok_od }}&rok_do={{ rok_do }}&tytul={{ tytul|urlencode }}&tylko_odpiete={{ tylko_odpiete|yesno:"true,false" }}" class="button secondary">
                     <span class="fi-page-export"></span> Eksportuj do Excel
                 </a>
             </div>
@@ -198,6 +201,20 @@ function handleStartResponse(event) {
         errorContainer.style.display = 'block';
     }
 }
+
+// Obsługa odpowiedzi przycisków (start, kontynuacja, anulowanie) zamiast
+// atrybutów hx-on: htmx wykonuje je przez Function(), czego CSP bez
+// 'unsafe-eval' nie wpuści. Delegacja na document obejmuje też przycisk
+// „Anuluj” z podmienianego panelu statusu (_task_status.html).
+document.addEventListener('htmx:afterRequest', function(event) {
+    var elt = event.detail && event.detail.elt;
+    var rodzaj = elt && elt.getAttribute && elt.getAttribute('data-po-odpowiedzi');
+    if (rodzaj === 'start') {
+        handleStartResponse(event);
+    } else if (rodzaj === 'odswiez-status') {
+        refreshStatusPanel();
+    }
+});
 
 // Also start polling on page load if there's an active task
 document.addEventListener('DOMContentLoaded', function() {

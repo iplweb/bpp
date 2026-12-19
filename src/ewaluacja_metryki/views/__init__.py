@@ -17,6 +17,7 @@ from .list import MetrykiListView
 from .metryki_jednostek import (
     MetrykiJednostekListaView,
     MetrykiJednostkiView,
+    MetrykiJednostkiZPodjednostkamiView,
     MetrykiWydzialowListaView,
     MetrykiWydzialuView,
 )
@@ -46,6 +47,7 @@ __all__ = [
     "MetrykiJednostekListaView",
     "MetrykiJednostkiView",
     "MetrykiWydzialowListaView",
+    "MetrykiJednostkiZPodjednostkamiView",
     "MetrykiWydzialuView",
     # Generation views
     "UruchomGenerowanieView",

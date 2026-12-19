@@ -169,6 +169,18 @@ class Patent(
         "patentu zagranicznego.",
     )
 
+    pierwszenstwo_nr_zgloszenia = models.CharField(
+        "Pierwszeństwo z polskiego patentu o nr zgłoszenia",
+        max_length=255,
+        blank=True,
+        default="",
+        help_text="Numer zgłoszenia polskiego patentu, z którego patent "
+        "zagraniczny wywodzi pierwszeństwo, np. „P.123456”. Wpisz numer "
+        "ręcznie — także wtedy, gdy polski patent jest w bazie (numery nie "
+        "zawsze są takie same jak w polu „Numer zgłoszenia”). Wypełnij tylko "
+        "dla patentu zagranicznego.",
+    )
+
     autor_rekordu_klass = Patent_Autor
     autorzy = models.ManyToManyField(Autor, through=autor_rekordu_klass)
 
@@ -204,14 +216,25 @@ class Patent(
 
         self.uprawnieni = (self.uprawnieni or "").strip()
         self.kraj = (self.kraj or "").strip()
-        if self.kraj and self.typ_patentu != TypPatentu.ZAGRANICZNY:
-            raise ValidationError(
-                {
-                    "kraj": "Kraj podaje się tylko dla patentu zagranicznego "
+        self.pierwszenstwo_nr_zgloszenia = (
+            self.pierwszenstwo_nr_zgloszenia or ""
+        ).strip()
+        if self.typ_patentu != TypPatentu.ZAGRANICZNY:
+            bledy = {}
+            if self.kraj:
+                bledy["kraj"] = (
+                    "Kraj podaje się tylko dla patentu zagranicznego "
                     "— ustaw „Typ patentu” na „zagraniczny” albo wyczyść "
                     "to pole."
-                }
-            )
+                )
+            if self.pierwszenstwo_nr_zgloszenia:
+                bledy["pierwszenstwo_nr_zgloszenia"] = (
+                    "Pierwszeństwo z polskiego patentu podaje się tylko dla "
+                    "patentu zagranicznego — ustaw „Typ patentu” na "
+                    "„zagraniczny” albo wyczyść to pole."
+                )
+            if bledy:
+                raise ValidationError(bledy)
 
     def typ_patentu_z_krajem(self):
         """„zagraniczny / Kanada”, „polski” albo pusty napis."""
@@ -239,6 +262,15 @@ class Patent(
             ret.append(("s.", strony))
         if self.numer_zgloszenia:
             ret.append(("Nr zgłoszenia:", self.numer_zgloszenia))
+        # FD#449: we wzorcu patentu zagranicznego pierwszeństwo stoi tam,
+        # gdzie przy polskim numer zgłoszenia — przed datą zgłoszenia.
+        if self.pierwszenstwo_nr_zgloszenia:
+            ret.append(
+                (
+                    "Pierwszeństwo z polskiego patentu o nr zgłoszenia:",
+                    self.pierwszenstwo_nr_zgloszenia,
+                )
+            )
         for etykieta, data in (
             ("Data zgłoszenia:", self.data_zgloszenia),
             ("Data decyzji:", self.data_decyzji),
@@ -258,7 +290,9 @@ class Patent(
     # Cache framework by django-denorm-iplweb
     #
 
-    denorm_always_skip = ("ostatnio_zmieniony",)
+    # ``slug`` nie jest daną wejściową żadnego innego pola denorm —
+    # przeliczenie sluga nie może przeliczać opisu i punktacji rekordu.
+    denorm_always_skip = ("ostatnio_zmieniony", "slug")
 
     @denormalized(JSONField, blank=True, null=True)
     @depend_on_related(
@@ -310,6 +344,8 @@ class Patent(
     def opis_bibliograficzny_zapisani_autorzy_cache(self):
         return ", ".join([x.zapisany_jako for x in self.autorzy_dla_opisu()])
 
+    # Slug zależy tylko od tytułu (``get_slug``) — autorzy i źródło nie
+    # zmieniają adresu strony rekordu.
     @denormalized(
         models.SlugField,
         max_length=400,
@@ -317,14 +353,6 @@ class Patent(
         db_index=True,
         null=True,
         blank=True,
-    )
-    @depend_on_related(
-        "bpp.Patent_Autor",
-        only=("zapisany_jako", "kolejnosc"),
-    )
-    @depend_on_related(
-        "bpp.Autor",
-        only=("nazwisko", "imiona"),
     )
     @depend_on_fields("tytul_oryginalny")
     def slug(self):

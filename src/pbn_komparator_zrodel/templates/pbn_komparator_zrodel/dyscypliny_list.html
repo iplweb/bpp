@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load pbn_komparator_tags static %}
 
 {% block title %}
@@ -13,8 +14,8 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url 'pbn_komparator_zrodel:list' %}">Komparator źródeł BPP-PBN</a></li>
-    <li class="current">Dyscypliny</li>
+    <li><a href="{% url 'pbn_komparator_zrodel:list' %}">{% translate "Komparator źródeł BPP-PBN" %}</a></li>
+    <li class="current">{% translate "Dyscypliny" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -138,7 +139,7 @@
                     <div class="medium-4 columns">
                         <label>Szukaj (nazwa/ISSN):
                             <input type="text" name="search" value="{{ search }}"
-                                   placeholder="Szukaj w nazwie/ISSN...">
+                                   placeholder="{% translate "Szukaj w nazwie/ISSN..." %}">
                         </label>
                     </div>
                     <div class="medium-4 columns">
@@ -181,7 +182,7 @@
                         <span class="fi-refresh"></span> Przebuduj rozbieżności
                     </a>
                     {% if page_obj.paginator.count > 0 %}
-                    <a href="{% url 'pbn_komparator_zrodel:dyscypliny_eksport_xlsx' %}{% if filter_query_string %}?{{ filter_query_string }}{% endif %}"
+                    <a data-pobieranie href="{% url 'pbn_komparator_zrodel:dyscypliny_eksport_xlsx' %}{% if filter_query_string %}?{{ filter_query_string }}{% endif %}"
                        class="button success">
                         <span class="fi-download"></span> Eksport XLSX
                     </a>

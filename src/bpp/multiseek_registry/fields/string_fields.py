@@ -3,6 +3,7 @@
 from django.contrib.postgres.search import SearchQuery
 from django.db.models import Q
 from django.db.models.expressions import F
+from django.utils.translation import gettext_lazy as _
 from multiseek import logic
 from multiseek.logic import (
     DIFFERENT_ALL,
@@ -22,7 +23,7 @@ from .factories import create_string_query_object
 
 
 class TytulPracyQueryObject(BppMultiseekVisibilityMixin, StringQueryObject):
-    label = "Tytuł pracy"
+    label = _("Tytuł pracy")
     field_name = "tytul_oryginalny"
 
     def real_query(self, value, operation):
@@ -67,22 +68,22 @@ class TytulPracyQueryObject(BppMultiseekVisibilityMixin, StringQueryObject):
 
 # Simple string query objects created with factory function
 AdnotacjeQueryObject = create_string_query_object(
-    "Adnotacje", "adnotacje", public=False
+    _("Adnotacje"), "adnotacje", public=False
 )
-DOIQueryObject = create_string_query_object("DOI", "doi", public=False)
-InformacjeQueryObject = create_string_query_object("Informacje", "informacje")
-SzczegolyQueryObject = create_string_query_object("Szczegóły", "szczegoly")
-UwagiQueryObject = create_string_query_object("Uwagi", "uwagi")
+DOIQueryObject = create_string_query_object(_("DOI"), "doi", public=False)
+InformacjeQueryObject = create_string_query_object(_("Informacje"), "informacje")
+SzczegolyQueryObject = create_string_query_object(_("Szczegóły"), "szczegoly")
+UwagiQueryObject = create_string_query_object(_("Uwagi"), "uwagi")
 
 
 class ORCIDQueryObject(BppMultiseekVisibilityMixin, StringQueryObject):
-    label = "ORCID"
+    label = _("ORCID")
     ops = [EQUAL_NONE, DIFFERENT_NONE]
     field_name = "autorzy__autor__orcid"
 
 
 class ZrodloQueryObject(BppMultiseekVisibilityMixin, AutocompleteQueryObject):
-    label = "Źródło"
+    label = _("Źródło")
     ops = EQUALITY_OPS_NONE
     model = Zrodlo
     field_name = "zrodlo"
@@ -92,7 +93,7 @@ class ZrodloQueryObject(BppMultiseekVisibilityMixin, AutocompleteQueryObject):
 class WydawcaQueryObject(BppMultiseekVisibilityMixin, AutocompleteQueryObject):
     """Wydawca — razem z aliasami (prace zapisane pod aliasem też pasują)."""
 
-    label = "Wydawca"
+    label = _("Wydawca")
     ops = EQUALITY_OPS_MALE
     model = Wydawca
     field_name = "wydawca"

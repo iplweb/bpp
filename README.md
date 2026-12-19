@@ -40,6 +40,14 @@ Oprogramowanie dystrybuowane jest na zasadach otwartoźródłowej
 - System zgłaszania publikacji przez pracowników
 - Powiadomienia w czasie rzeczywistym
 
+## Znaki towarowe i dane zewnętrzne
+
+Web of Science, Journal Citation Reports, Journal Impact Factor (Clarivate),
+Scopus i CiteScore (Elsevier) są znakami towarowymi lub oznaczeniami należącymi
+do wskazanych podmiotów. Nazw używamy wyłącznie po to, żeby wskazać źródło
+danych; BPP nie jest z nimi powiązane ani przez nie wspierane. Za zgodność
+z licencją wczytywanych danych odpowiada instytucja, która z BPP korzysta.
+
 ## Integracje — BPP jako centralny hub danych
 
 BPP pełni rolę **centralnego punktu przyjmowania i obróbki publikacji**
@@ -159,7 +167,7 @@ Co robi `make prepare-developer-machine` (skrypty:
   na końcu `uv sync --frozen --no-install-project --all-extras` +
   `uv run playwright install --only-shell chromium`.
 - **Skanery bezpieczeństwa** (oba systemy): `trufflehog` (hook pre-commit)
-  oraz `grype`, `osv-scanner`, `trivy` i `jq` (`bin/scan-deps.sh`, lokalny
+  oraz `grype`, `osv-scanner`, `trivy` i `jq` (`bin/ci/scan-deps.sh`, lokalny
   gate CVE w `make release-candidate`). Na macOS z `brew`, na Linuksie
   `jq` z menedżera pakietów, a skanery z GitHub Releases w wersjach
   przypiętych w `bin/prepare-developer-machine/lib.sh` (do `~/.local/bin`,

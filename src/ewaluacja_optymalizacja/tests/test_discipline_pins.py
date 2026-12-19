@@ -216,7 +216,7 @@ def test_reset_discipline_pins_dispatches_task_and_redirects(
         ),
     ):
         mock_task.delay.return_value = MagicMock(id="test-task-id")
-        response = client.get(url)
+        response = client.post(url)
 
     mock_task.delay.assert_called_once_with(
         uczelnia.pk, dyscyplina.pk, admin_user.pk, okres_pk=okres_2022.pk
@@ -321,7 +321,7 @@ def test_reset_discipline_pins_no_unpinned_shows_warning(client, admin_user):
         "ewaluacja_optymalizacja:reset-discipline-pins",
         kwargs={"pk": dyscyplina.pk},
     )
-    response = client.get(url, follow=True)
+    response = client.post(url, follow=True)
 
     # Sprawdź czy NIE utworzono snapshotu
     assert SnapshotOdpiec.objects.count() == snapshot_count_before

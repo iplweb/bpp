@@ -281,8 +281,13 @@ def test_ponowienie_taska_nie_przesuwa_daty(importer_user):
     zgl.refresh_from_db()
     data_pierwsza = zgl.zaimportowano
 
-    session.status = ImportSession.Status.REVIEW
-    session.save(update_fields=["status"])
+    # Ponowne utworzenie po potwierdzeniu: zwykły ``save()`` nie cofa już
+    # statusu zakończonej sesji, więc przełączamy go UPDATE-em, jak
+    # ``CreateView``.
+    ImportSession.objects.filter(pk=session.pk).update(
+        status=ImportSession.Status.CREATING
+    )
+    session.refresh_from_db()
     _uruchom_task(session)
 
     zgl.refresh_from_db()
@@ -305,3 +310,19 @@ def test_task_pomija_soft_usuniete_zgloszenie(importer_user):
     z_bazy = type(zgl).global_objects.get(pk=zgl.pk)
     assert z_bazy.status == STATUS_NOWY
     assert z_bazy.zaimportowano is None
+
+
+@pytest.mark.django_db
+def test_mantis1288_mail_do_zglaszajacego_po_imporcie(
+    importer_user, rekord, django_capture_on_commit_callbacks
+):
+    from django.core import mail
+
+    zgl = _zgl(email="zglaszajacy@example.com")
+    session = _sesja(importer_user, zgloszenie=zgl)
+
+    with django_capture_on_commit_callbacks(execute=True):
+        assert oznacz_jako_zaimportowane(session, rekord) is True
+
+    assert [m.to for m in mail.outbox] == [["zglaszajacy@example.com"]]
+    assert rekord.get_absolute_url() in mail.outbox[0].body

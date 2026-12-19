@@ -168,9 +168,10 @@ def on_post_soft_delete(sender, instance, **kwargs):
 def on_post_restore(sender, instance, **kwargs):
     """Przywrócenie → ponowna wysyłka do PBN, punktacja i wpis audytu.
 
-    Niezakończony wpis kolejki blokuje przywrócenie (``restore()`` rzuca
-    ``RekordWKolejcePBN``), więc tutaj kolejka jest wolna. Do końca tej
-    wysyłki rekordu nie da się znów usunąć (ta sama reguła).
+    Czekające wycofanie z PBN ``restore()`` anuluje, a wpis właśnie
+    wysyłany blokuje przywrócenie (``RekordWKolejcePBN``), więc tutaj
+    kolejka jest wolna. Do końca tej wysyłki rekordu nie da się znów
+    usunąć (ta sama reguła).
 
     Punktację PRZELICZAMY, a nie odtwarzamy z kopii: wiersze
     ``Cache_Punktacja_*`` zostały skasowane, a przez czas pobytu w koszu

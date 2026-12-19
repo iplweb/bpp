@@ -159,6 +159,7 @@ class BppTemplateAdmin(TemplateAdmin):
             for elem in ostatnie_prace:
                 context = Context({"praca": elem.original})
                 lista_prac.append(
+                    # xss-ok: wynik safe_opis_bibliograficzny_html (nh3)
                     mark_safe(  # noqa: S308 - wynik po sanityzacji nh3
                         safe_opis_bibliograficzny_html(django_template.render(context))
                     )

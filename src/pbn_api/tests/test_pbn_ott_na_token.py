@@ -47,8 +47,9 @@ def test_ott_wymieniony_i_zapisany(uzytkownik, uczelnia):
         "ott-1",
     )
     uzytkownik.refresh_from_db()
-    assert uzytkownik.pbn_token == "tajny-token-123"
-    assert uzytkownik.pbn_token_updated is not None
+    assert uzytkownik.pbn_token_dla(uczelnia) == "tajny-token-123"
+    assert uzytkownik.pbn_token_updated_dla(uczelnia) is not None
+    assert "UTEST" in out
     assert "redaktor" in out
     assert "tajny-token-123" not in out
 
@@ -62,13 +63,13 @@ def test_pokaz_token_wypisuje_token(uzytkownik, uczelnia):
 
 
 @pytest.mark.django_db
-def test_token_bez_kontaktu_z_pbn(uzytkownik):
+def test_token_bez_kontaktu_z_pbn(uzytkownik, uczelnia):
     with patch(GET_USER_TOKEN) as mock_get:
         out = _run("--user", "redaktor", "--token", "przeniesiony-token")
 
     mock_get.assert_not_called()
     uzytkownik.refresh_from_db()
-    assert uzytkownik.pbn_token == "przeniesiony-token"
+    assert uzytkownik.pbn_token_dla(uczelnia) == "przeniesiony-token"
     assert "przeniesiony-token" not in out
 
 
@@ -85,7 +86,7 @@ def test_kolejka_uruchomiona_po_zapisie(
     ):
         _run("ott-1", "--user", "redaktor")
 
-    mock_delay.assert_called_once_with(uzytkownik.pk)
+    mock_delay.assert_called_once_with(uzytkownik.pk, uczelnia.pk)
 
 
 @pytest.mark.django_db
@@ -132,8 +133,7 @@ def test_blad_pbn(uzytkownik, uczelnia):
     with patch(GET_USER_TOKEN, side_effect=AuthenticationResponseError(b"x")):
         with pytest.raises(CommandError, match="OTT"):
             _run("ott-1", "--user", "redaktor")
-    uzytkownik.refresh_from_db()
-    assert not uzytkownik.pbn_token
+    assert not uzytkownik.tokeny_pbn.exists()
 
 
 @pytest.mark.django_db
@@ -141,5 +141,21 @@ def test_pusta_odpowiedz_pbn(uzytkownik, uczelnia):
     with patch(GET_USER_TOKEN, return_value=None):
         with pytest.raises(CommandError):
             _run("ott-1", "--user", "redaktor")
+    assert not uzytkownik.tokeny_pbn.exists()
+
+
+@pytest.mark.django_db
+def test_token_przy_wielu_uczelniach_wymaga_wskazania(uzytkownik, uczelnia):
+    """Token PBN jest osobny dla każdej uczelni — także ``--token`` musi
+    wiedzieć, dla której go zapisać."""
+    baker.make(Uczelnia, skrot="DRUGA")
+    with pytest.raises(CommandError, match="--uczelnia"):
+        _run("--user", "redaktor", "--token", "przeniesiony-token")
+    assert not uzytkownik.tokeny_pbn.exists()
+
+    _run("--user", "redaktor", "--token", "przeniesiony-token", "--uczelnia", "DRUGA")
     uzytkownik.refresh_from_db()
-    assert not uzytkownik.pbn_token
+    assert uzytkownik.pbn_token_dla(Uczelnia.objects.get(skrot="DRUGA")) == (
+        "przeniesiony-token"
+    )
+    assert uzytkownik.pbn_token_dla(uczelnia) == ""

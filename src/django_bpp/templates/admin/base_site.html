@@ -9,6 +9,11 @@
 {% endblock %}
 
 {% block extrahead %}
+    {# Zagnieżdżony blok — admin/login.html pomija extrahead z grappelli, a ten zachowuje. #}
+    {% block extrahead_base_site %}
+    {# Bez tego telefon renderuje admina jak ekran ~980 px i pomniejsza całość; #}
+    {# z nim działają style wąskiego ekranu z _admin-waskie-ekrany.scss. #}
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     {{ global_nav_form.media }}
 
     <!-- HTMX for AJAX functionality -->
@@ -46,6 +51,7 @@
             window.addEventListener('load', showPage);
         })();
     </script>
+    {% endblock %}
 {% endblock %}
 
 {% block nav-global %}
@@ -174,6 +180,8 @@
         <link rel="stylesheet" type="text/css" media="screen" href="{{ STATIC_URL }}bpp/css/admin-style.css"/>
         <link rel="stylesheet" type="text/css" media="screen" href="{{ STATIC_URL }}bpp/css/admin-menu.css"/>
         <link rel="stylesheet" type="text/css" media="screen" href="{{ STATIC_URL }}bpp/css/admin-themes.css"/>
+        {# Odstęp „×” (czyszczenie) od strzałki select2 — wspólne z frontem. #}
+        <link rel="stylesheet" type="text/css" media="screen" href="{{ STATIC_URL }}bpp/css/select2-czyszczenie.css"/>
 
         {# Style wydruku admina. CELOWO BEZ media="screen" — trzy arkusze #}
         {# wyzej sa screen-only, wiec nie da sie w nich umiescic regul #}
@@ -208,6 +216,13 @@
         <script type="text/javascript" src="{{ STATIC_URL }}bpp/js/admin-theme-switcher.js"></script>
         {# FD#626: menu redagowania na ekranie dotykowym (stuknięcie otwiera/zamyka). #}
         <script type="text/javascript" src="{{ STATIC_URL }}bpp/js/admin-menu-dotyk.js"></script>
+        {# Odstęp treści od nagłówka liczony z jego faktycznej wysokości. #}
+        <script type="text/javascript" src="{{ STATIC_URL }}bpp/js/admin-wysokosc-naglowka.js"></script>
+        <script type="text/javascript" src="{{ STATIC_URL }}bpp/js/admin-wylogowanie.js"></script>
+        {# Przycisk „Dodaj …” z menu importera publikacji na listach wydawnictw. #}
+        <script type="text/javascript" src="{{ STATIC_URL }}bpp/js/admin-dodaj-menu.js"></script>
+        <script type="text/javascript" src="{{ STATIC_URL }}bpp/js/blokada-wysylania.js"></script>
+        <script type="text/javascript" src="{{ STATIC_URL }}bpp/js/dal-blokada-podwojnego-tworzenia.js"></script>
     {% endcompress %}
 
     <script type="text/javascript">

@@ -1,0 +1,48 @@
+{# Zakładki kroków kreatora importu — `kroki` z tagu `kroki_importu` (kroki.py). #}
+{# Zrobione i następny krok są klikalne, bieżący wyróżniony, dalsze wyszarzone. #}
+{# Czerwony znacznik: problem blokujący przejście dalej (np. niedopasowani autorzy). #}
+{# data-sesja / data-indeks: kierunek przejścia między krokami (przejscia_krokow.js). #}
+{% load i18n %}<nav class="importer-kroki" aria-label="{% translate "Kroki importu" %}" data-sesja="{{ session.pk|default:'' }}">
+    <ol class="importer-kroki__lista">
+        {% for z in kroki.zakladki %}
+            <li class="importer-kroki__krok importer-kroki__krok--{{ z.stan }}{% if z.biezaca %} importer-kroki__krok--biezacy{% endif %}{% if z.problem %} importer-kroki__krok--problem{% endif %}"
+                data-krok="{{ z.klucz }}"
+                data-indeks="{{ forloop.counter0 }}">
+                {% if z.klikalna %}
+                    {# Ekran „Utworzono” (DoneView) to zawsze pełna strona — zwykły link. #}
+                    <a href="{{ z.url }}"
+                       {% if z.klucz != "done" and kroki.htmx %}hx-get="{{ z.url }}" hx-target="#importer-wizard"{% endif %}
+                       {% if z.problem %}title="{{ z.problem }}"{% endif %}>
+                        {% include "importer_publikacji/partials/_zakladka_tresc.html" %}
+                    </a>
+                {% else %}
+                    <span class="importer-kroki__nieaktywny"
+                          {% if z.biezaca %}aria-current="step"{% endif %}
+                          {% if z.problem %}title="{{ z.problem }}"{% endif %}>
+                        {% include "importer_publikacji/partials/_zakladka_tresc.html" %}
+                    </span>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ol>
+</nav>
+{% if kroki.tylko_do_odczytu and session.created_record_id and kroki.biezacy != "done" %}
+    {# Sesja zakończona: kroki to podgląd tego, co zaimportowano. #}
+    <div class="callout success importer-podglad" id="importer-podglad">
+        <span class="fi-lock"></span>
+        {% translate "Praca została już utworzona — poniżej dane z importu, tylko do odczytu." %}
+        {% with rekord=session.created_record %}
+            {% if rekord %}
+                <a href="{{ rekord.get_absolute_url }}">
+                    <span class="fi-eye"></span> {% blocktranslate trimmed with tytul=rekord|truncatechars:60 %}Pokaż rekord „{{ tytul }}”{% endblocktranslate %}
+                </a>
+            {% endif %}
+        {% endwith %}
+        {% if session.created_record_admin_url %}
+            &middot;
+            <a href="{{ session.created_record_admin_url }}">
+                <span class="fi-pencil"></span> {% translate "Edytuj w module redagowania" %}
+            </a>
+        {% endif %}
+    </div>
+{% endif %}

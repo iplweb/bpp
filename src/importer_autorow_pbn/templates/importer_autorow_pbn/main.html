@@ -1,69 +1,77 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 
-{% block title %}Importer autorów PBN - {{ block.super }}{% endblock %}
+{% block title %}{% translate "Importer autorów PBN" %} - {{ block.super }}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li class="current">Importer autorów PBN</li>
+    <li class="current">{% translate "Importer autorów PBN" %}</li>
 {% endblock %}
 
 {% block content %}
     <div class="row">
         <div class="large-12 columns">
-            <h1>Importer autorów PBN</h1>
-            <p class="lead">Naukowcy z PBN bez odpowiedników w BPP</p>
+            <h1>{% translate "Importer autorów PBN" %}</h1>
+            <p class="lead">{% translate "Naukowcy z PBN bez odpowiedników w BPP" %}</p>
 
-            {% include "includes/pbn_freshness_warning.html" with custom_message="Lista naukowców PBN opiera się na lokalnej kopii danych. Wyniki mogą być nieaktualne." %}
+            {% translate "Lista naukowców PBN opiera się na lokalnej kopii danych. Wyniki mogą być nieaktualne." as komunikat_swiezosci %}
+            {% include "includes/pbn_freshness_warning.html" with custom_message=komunikat_swiezosci %}
 
             {% if cache_is_valid %}
                 <div class="callout success small">
                     <span class="fi-check"></span>
-                    <strong>Cache dopasowań aktualny</strong>
+                    <strong>{% translate "Cache dopasowań aktualny" %}</strong>
                     {% if cache_last_computed %}
-                        (ostatnia przebudowa: {{ cache_last_computed|date:"Y-m-d H:i" }})
+                        ({% blocktranslate with data=cache_last_computed|date:"Y-m-d H:i" %}ostatnia przebudowa: {{ data }}{% endblocktranslate %})
                     {% endif %}
                     <a href="{% url 'importer_autorow_pbn:rebuild' %}" class="float-right">
-                        <span class="fi-refresh"></span> Zarządzaj cache'em
+                        <span class="fi-refresh"></span> {% translate "Zarządzaj cache'em" %}
                     </a>
                 </div>
             {% endif %}
 
             <div class="panel callout secondary">
-                <h5><i class="fi-info"></i> Informacje</h5>
-                <p>Ta strona pokazuje naukowców pobranych z API instytucji PBN, którzy nie mają jeszcze odpowiedników w bazie BPP.</p>
-                <p>Możesz:</p>
+                <h5><i class="fi-info"></i> {% translate "Informacje" %}</h5>
+                <p>{% translate "Ta strona pokazuje naukowców pobranych z API instytucji PBN, którzy nie mają jeszcze odpowiedników w bazie BPP." %}</p>
+                <p>{% translate "Możesz:" %}</p>
                 <ul>
-                    <li><strong>Utworzyć nowego autora</strong> - otworzy formularz w panelu administracyjnym z wypełnionymi danymi</li>
-                    <li><strong>Powiązać z istniejącym</strong> - jeśli system znalazł potencjalne dopasowanie</li>
-                    <li><strong>Ignorować na zawsze</strong> - naukowiec nie będzie więcej pokazywany na tej liście</li>
+                    <li>{% blocktranslate trimmed %}<strong>Utworzyć nowego autora</strong> - otworzy formularz w panelu administracyjnym z wypełnionymi danymi{% endblocktranslate %}</li>
+                    <li>{% blocktranslate trimmed %}<strong>Powiązać z istniejącym</strong> - jeśli system znalazł potencjalne dopasowanie{% endblocktranslate %}</li>
+                    <li>{% blocktranslate trimmed %}<strong>Ignorować na zawsze</strong> - naukowiec nie będzie więcej pokazywany na tej liście{% endblocktranslate %}</li>
                 </ul>
             </div>
 
             <div class="row">
                 <div class="medium-6 columns">
                     <div class="stat-box">
-                        <h4><i class="fi-torso"></i> Statystyki</h4>
-                        <p><strong>Nieprzypisani naukowcy:</strong> {{ total_unmatched }}</p>
-                        <p><strong>Naukowcy z dopasowaniem:</strong> {{ total_with_matches }}</p>
-                        <p><strong>Naukowcy bez dopasowania:</strong> {{ total_unmatched|add:"-"|add:total_with_matches }}</p>
-                        <p><strong>Ignorowani naukowcy:</strong> {{ total_ignored }}</p>
+                        <h4><i class="fi-torso"></i> {% translate "Statystyki" %}</h4>
+                        <p><strong>{% translate "Nieprzypisani naukowcy:" %}</strong> {{ total_unmatched }}</p>
+                        <p><strong>{% translate "Naukowcy z dopasowaniem:" %}</strong> {{ total_with_matches }}</p>
+                        {% if total_konflikty %}
+                            <p><strong>{% translate "Dopasowani do autora z innym profilem PBN:" %}</strong> {{ total_konflikty }}</p>
+                        {% endif %}
+                        {% if total_wiele_profili %}
+                            <p><strong>{% translate "Kilka profili PBN dopasowanych do jednego autora:" %}</strong> {{ total_wiele_profili }}</p>
+                        {% endif %}
+                        <p><strong>{% translate "Naukowcy bez dopasowania:" %}</strong> {{ total_bez_dopasowania }}</p>
+                        <p><strong>{% translate "Ignorowani naukowcy:" %}</strong> {{ total_ignored }}</p>
                         {% if total_ignored > 0 %}
                             <a href="/admin/importer_autorow_pbn/donotremind/" class="button small secondary" target="_blank">
-                                <i class="fi-eye"></i> Zobacz ignorowanych
+                                <i class="fi-eye"></i> {% translate "Zobacz ignorowanych" %}
                             </a>
                         {% endif %}
                     </div>
                 </div>
                 <div class="medium-6 columns">
                     <div class="panel">
-                        <h5><i class="fi-magnifying-glass"></i> Wyszukiwanie</h5>
+                        <h5><i class="fi-magnifying-glass"></i> {% translate "Wyszukiwanie" %}</h5>
                         <form method="get" action="">
                             <div class="input-group">
-                                <input type="text" name="q" value="{{ query }}" placeholder="Nazwisko, imię lub ORCID..." class="input-group-field">
+                                <input type="text" name="q" value="{{ query }}" placeholder="{% translate "Nazwisko, imię lub ORCID..." %}" class="input-group-field">
                                 <input type="hidden" name="pokaz_wszystkich" value="{{ pokaz_wszystkich }}">
                                 <div class="input-group-button">
-                                    <button type="submit" class="button"><i class="fi-magnifying-glass"></i> Szukaj</button>
+                                    <button type="submit" class="button"><i class="fi-magnifying-glass"></i> {% translate "Szukaj" %}</button>
                                 </div>
                             </div>
                         </form>
@@ -77,27 +85,27 @@
                         <label style="margin-bottom: 0;">
                             <input type="checkbox" id="pokaz-wszystkich-checkbox"
                                    {% if pokaz_wszystkich == "1" %}checked{% endif %}>
-                            Pokaż naukowców ze wszystkich instytucji
-                            <small class="text-muted">(domyślnie pokazywani są tylko pracownicy naszej uczelni)</small>
+                            {% translate "Pokaż naukowców ze wszystkich instytucji" %}
+                            <small class="text-muted">{% translate "(domyślnie pokazywani są tylko pracownicy naszej uczelni)" %}</small>
                         </label>
                     </div>
                 </div>
             </div>
 
-            {% if total_with_matches > 0 or total_unmatched > total_with_matches %}
+            {% if total_with_matches > 0 or total_bez_dopasowania > 0 %}
                 <div class="row">
                     <div class="large-12 columns">
                         <div class="panel">
-                            <h5><i class="fi-widget"></i> Akcje masowe</h5>
+                            <h5><i class="fi-widget"></i> {% translate "Akcje masowe" %}</h5>
                             <div class="button-group">
                                 {% if total_with_matches > 0 %}
                                     <button class="button success" id="link-all-btn">
-                                        <i class="fi-link"></i> Powiąż wszystkich z dopasowaniem ({{ total_with_matches }})
+                                        <i class="fi-link"></i> {% blocktranslate with liczba=total_with_matches %}Powiąż wszystkich z dopasowaniem ({{ liczba }}){% endblocktranslate %}
                                     </button>
                                 {% endif %}
-                                {% if total_unmatched > total_with_matches %}
+                                {% if total_bez_dopasowania > 0 %}
                                     <button class="button warning" id="create-all-unmatched-btn">
-                                        <i class="fi-plus"></i> Utwórz wszystkich bez dopasowania ({{ total_unmatched|add:"-"|add:total_with_matches }})
+                                        <i class="fi-plus"></i> {% blocktranslate with liczba=total_bez_dopasowania %}Utwórz wszystkich bez dopasowania ({{ liczba }}){% endblocktranslate %}
                                     </button>
                                 {% endif %}
                             </div>
@@ -110,12 +118,12 @@
                 <table class="hover">
                     <thead>
                         <tr>
-                            <th>Nazwisko i imię</th>
+                            <th>{% translate "Nazwisko i imię" %}</th>
                             <th>ORCID</th>
-                            <th>Tytuł</th>
-                            <th>Instytucja</th>
-                            <th>Sugerowane dopasowanie</th>
-                            <th>Akcje</th>
+                            <th>{% translate "Tytuł" %}</th>
+                            <th>{% translate "Instytucja" %}</th>
+                            <th>{% translate "Sugerowane dopasowanie" %}</th>
+                            <th>{% translate "Akcje" %}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -150,9 +158,30 @@
                                     {% endwith %}
                                 </td>
                                 <td>
-                                    {% if scientist.match_suggestion %}
+                                    {% if scientist.match_konflikt %}
+                                        <div class="callout warning small">
+                                            <strong>{% translate "Możliwe dopasowanie:" %}</strong><br>
+                                            <a href="{{ scientist.match_suggestion.get_absolute_url }}" target="_blank">
+                                                {{ scientist.match_suggestion }}
+                                            </a>
+                                            {% url "admin:pbn_api_scientist_change" scientist.match_suggestion.pbn_uid_id as url_profilu %}
+                                            {% blocktranslate trimmed with url=url_profilu pbn_uid=scientist.match_suggestion.pbn_uid_id %}
+                                            — ten autor ma już przypisany inny profil PBN
+                                            (<a href="{{ url }}" target="_blank">{{ pbn_uid }}</a>),
+                                            więc nie można go powiązać.
+                                            {% endblocktranslate %}
+                                            <br>
+                                            <small>
+                                                {% blocktranslate trimmed %}
+                                                Ta sama osoba: w PBN jest zdublowany profil —
+                                                zgłoś do PBN jego scalenie, a ten pomiń przyciskiem „Ignoruj”.
+                                                Inna osoba: użyj „Utwórz w BPP”.
+                                                {% endblocktranslate %}
+                                            </small>
+                                        </div>
+                                    {% elif scientist.match_suggestion %}
                                         <div class="callout success small">
-                                            <strong>Znaleziono dopasowanie:</strong><br>
+                                            <strong>{% translate "Znaleziono dopasowanie:" %}</strong><br>
                                             <a href="{{ scientist.match_suggestion.get_absolute_url }}" target="_blank">
                                                 {{ scientist.match_suggestion }}
                                             </a>
@@ -161,11 +190,11 @@
                                                     data-scientist-id="{{ scientist.mongoId }}"
                                                     data-autor-id="{{ scientist.match_suggestion.pk }}"
                                                     data-autor-name="{{ scientist.match_suggestion }}">
-                                                <i class="fi-link"></i> Powiąż
+                                                <i class="fi-link"></i> {% translate "Powiąż" %}
                                             </button>
                                         </div>
                                     {% else %}
-                                        <span class="text-muted">Brak dopasowania</span>
+                                        <span class="text-muted">{% translate "Brak dopasowania" %}</span>
                                     {% endif %}
                                 </td>
                                 <td>
@@ -173,14 +202,14 @@
                                         <a href="{{ scientist.create_url }}"
                                            class="button success"
                                            target="_blank"
-                                           title="Utwórz nowego autora w BPP">
-                                            <i class="fi-plus"></i> Utwórz w BPP
+                                           title="{% translate "Utwórz nowego autora w BPP" %}">
+                                            <i class="fi-plus"></i> {% translate "Utwórz w BPP" %}
                                         </a>
                                         <button class="button alert ignore-forever"
                                                 data-scientist-id="{{ scientist.mongoId }}"
                                                 data-scientist-name="{{ scientist.lastName }} {{ scientist.name }}"
-                                                title="Ignoruj tego naukowca na zawsze">
-                                            <i class="fi-x"></i> Ignoruj
+                                                title="{% translate "Ignoruj tego naukowca na zawsze" %}">
+                                            <i class="fi-x"></i> {% translate "Ignoruj" %}
                                         </button>
                                     </div>
                                 </td>
@@ -190,12 +219,12 @@
                 </table>
 
                 {% if is_paginated %}
-                    <nav aria-label="Pagination">
+                    <nav aria-label="{% translate "Stronicowanie" %}">
                         <ul class="pagination text-center" role="navigation">
                             {% if page_obj.has_previous %}
                                 <li class="pagination-previous">
                                     <a href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if pokaz_wszystkich == "1" %}&pokaz_wszystkich=1{% endif %}">
-                                        <span class="fi-arrow-left"></span> Poprzednia
+                                        <span class="fi-arrow-left"></span> {% translate "Poprzednia" %}
                                     </a>
                                 </li>
                                 <li><a href="?page=1{% if query %}&q={{ query }}{% endif %}{% if pokaz_wszystkich == "1" %}&pokaz_wszystkich=1{% endif %}">1</a></li>
@@ -206,10 +235,10 @@
                                     <li><a href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if pokaz_wszystkich == "1" %}&pokaz_wszystkich=1{% endif %}">{{ page_obj.previous_page_number }}</a></li>
                                 {% endif %}
                             {% else %}
-                                <li class="pagination-previous disabled">Poprzednia</li>
+                                <li class="pagination-previous disabled">{% translate "Poprzednia" %}</li>
                             {% endif %}
 
-                            <li class="current"><span class="show-for-sr">Jesteś na stronie</span> {{ page_obj.number }}</li>
+                            <li class="current"><span class="show-for-sr">{% translate "Jesteś na stronie" %}</span> {{ page_obj.number }}</li>
 
                             {% if page_obj.has_next %}
                                 {% if page_obj.next_page_number < page_obj.paginator.num_pages %}
@@ -221,19 +250,19 @@
                                 <li><a href="?page={{ page_obj.paginator.num_pages }}{% if query %}&q={{ query }}{% endif %}{% if pokaz_wszystkich == "1" %}&pokaz_wszystkich=1{% endif %}">{{ page_obj.paginator.num_pages }}</a></li>
                                 <li class="pagination-next">
                                     <a href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if pokaz_wszystkich == "1" %}&pokaz_wszystkich=1{% endif %}">
-                                        Następna <span class="fi-arrow-right"></span>
+                                        {% translate "Następna" %} <span class="fi-arrow-right"></span>
                                     </a>
                                 </li>
                             {% else %}
-                                <li class="pagination-next disabled">Następna</li>
+                                <li class="pagination-next disabled">{% translate "Następna" %}</li>
                             {% endif %}
                         </ul>
                     </nav>
                 {% endif %}
             {% else %}
                 <div class="callout primary">
-                    <h5>Brak nieprzypisanych naukowców</h5>
-                    <p>Wszyscy naukowcy z PBN zostali przypisani do autorów w BPP lub zignor owani.</p>
+                    <h5>{% translate "Brak nieprzypisanych naukowców" %}</h5>
+                    <p>{% translate "Wszyscy naukowcy z PBN zostali przypisani do autorów w BPP lub zignorowani." %}</p>
                 </div>
             {% endif %}
         </div>
@@ -241,67 +270,67 @@
 
     <!-- Modal for ignore confirmation -->
     <div class="reveal" id="ignoreModal" data-reveal>
-        <h3>Ignoruj naukowca</h3>
-        <p>Czy na pewno chcesz zignorować naukowca <strong id="ignore-scientist-name"></strong>?</p>
-        <p>Naukowiec nie będzie więcej pokazywany na liście nieprzypisanych.</p>
+        <h3>{% translate "Ignoruj naukowca" %}</h3>
+        <p>{% blocktranslate trimmed %}Czy na pewno chcesz zignorować naukowca <strong id="ignore-scientist-name"></strong>?{% endblocktranslate %}</p>
+        <p>{% translate "Naukowiec nie będzie więcej pokazywany na liście nieprzypisanych." %}</p>
         <form id="ignore-form">
-            <label>Powód (opcjonalny):
+            <label>{% translate "Powód (opcjonalny):" %}
                 <textarea name="reason" rows="3"></textarea>
             </label>
             <input type="hidden" id="ignore-scientist-id" name="scientist_id">
         </form>
         <div class="button-group">
-            <button class="button alert" id="confirm-ignore">Ignoruj</button>
-            <button class="button secondary" data-close>Anuluj</button>
+            <button class="button alert" id="confirm-ignore">{% translate "Ignoruj" %}</button>
+            <button class="button secondary" data-close>{% translate "Anuluj" %}</button>
         </div>
-        <button class="close-button" data-close aria-label="Zamknij" type="button">
+        <button class="close-button" data-close aria-label="{% translate "Zamknij" %}" type="button">
             <span aria-hidden="true">&times;</span>
         </button>
     </div>
 
     <!-- Modal for bulk link confirmation -->
     <div class="reveal" id="linkAllModal" data-reveal>
-        <h3>Powiąż wszystkich naukowców z dopasowaniem</h3>
-        <p>Czy na pewno chcesz automatycznie powiązać <strong>{{ total_with_matches }}</strong> naukowców PBN z ich sugerowanymi odpowiednikami w BPP?</p>
+        <h3>{% translate "Powiąż wszystkich naukowców z dopasowaniem" %}</h3>
+        <p>{% blocktranslate trimmed count liczba=total_with_matches %}Czy na pewno chcesz automatycznie powiązać <strong>{{ liczba }}</strong> naukowca PBN z jego sugerowanym odpowiednikiem w BPP?{% plural %}Czy na pewno chcesz automatycznie powiązać <strong>{{ liczba }}</strong> naukowców PBN z ich sugerowanymi odpowiednikami w BPP?{% endblocktranslate %}</p>
         <div class="callout warning">
-            <p><strong>Uwaga:</strong> Ta operacja powiąże wszystkich naukowców, którzy mają sugerowane dopasowanie.</p>
+            <p><strong>{% translate "Uwaga:" %}</strong> {% translate "Ta operacja powiąże wszystkich naukowców, którzy mają sugerowane dopasowanie." %}</p>
         </div>
         <div class="button-group">
-            <button class="button success" id="confirm-link-all">Powiąż wszystkich</button>
-            <button class="button secondary" data-close>Anuluj</button>
+            <button class="button success" id="confirm-link-all">{% translate "Powiąż wszystkich" %}</button>
+            <button class="button secondary" data-close>{% translate "Anuluj" %}</button>
         </div>
-        <button class="close-button" data-close aria-label="Zamknij" type="button">
+        <button class="close-button" data-close aria-label="{% translate "Zamknij" %}" type="button">
             <span aria-hidden="true">&times;</span>
         </button>
     </div>
 
     <!-- Modal for bulk create confirmation -->
     <div class="reveal" id="createAllModal" data-reveal>
-        <h3>Utwórz wszystkich naukowców bez dopasowania</h3>
-        <p>Czy na pewno chcesz automatycznie utworzyć <strong>{{ total_unmatched|add:"-"|add:total_with_matches }}</strong> nowych autorów w BPP?</p>
+        <h3>{% translate "Utwórz wszystkich naukowców bez dopasowania" %}</h3>
+        <p>{% blocktranslate trimmed count liczba=total_bez_dopasowania %}Czy na pewno chcesz automatycznie utworzyć <strong>{{ liczba }}</strong> nowego autora w BPP?{% plural %}Czy na pewno chcesz automatycznie utworzyć <strong>{{ liczba }}</strong> nowych autorów w BPP?{% endblocktranslate %}</p>
         <div class="callout warning">
-            <p><strong>Uwaga:</strong> Ta operacja utworzy nowych autorów dla wszystkich naukowców, którzy nie mają sugerowanego dopasowania.</p>
+            <p><strong>{% translate "Uwaga:" %}</strong> {% translate "Ta operacja utworzy nowych autorów dla wszystkich naukowców, którzy nie mają sugerowanego dopasowania." %}</p>
         </div>
         <div class="button-group">
-            <button class="button warning" id="confirm-create-all">Utwórz wszystkich</button>
-            <button class="button secondary" data-close>Anuluj</button>
+            <button class="button warning" id="confirm-create-all">{% translate "Utwórz wszystkich" %}</button>
+            <button class="button secondary" data-close>{% translate "Anuluj" %}</button>
         </div>
-        <button class="close-button" data-close aria-label="Zamknij" type="button">
+        <button class="close-button" data-close aria-label="{% translate "Zamknij" %}" type="button">
             <span aria-hidden="true">&times;</span>
         </button>
     </div>
 
     <!-- Modal for link confirmation -->
     <div class="reveal" id="linkModal" data-reveal>
-        <h3>Powiąż naukowca z autorem</h3>
-        <p>Czy na pewno chcesz powiązać naukowca PBN z autorem <strong id="link-autor-name"></strong>?</p>
+        <h3>{% translate "Powiąż naukowca z autorem" %}</h3>
+        <p>{% blocktranslate trimmed %}Czy na pewno chcesz powiązać naukowca PBN z autorem <strong id="link-autor-name"></strong>?{% endblocktranslate %}</p>
         <input type="hidden" id="link-scientist-id">
         <input type="hidden" id="link-autor-id">
         <div class="button-group">
-            <button class="button success" id="confirm-link">Powiąż</button>
-            <button class="button secondary" data-close>Anuluj</button>
+            <button class="button success" id="confirm-link">{% translate "Powiąż" %}</button>
+            <button class="button secondary" data-close>{% translate "Anuluj" %}</button>
         </div>
-        <button class="close-button" data-close aria-label="Zamknij" type="button">
+        <button class="close-button" data-close aria-label="{% translate "Zamknij" %}" type="button">
             <span aria-hidden="true">&times;</span>
         </button>
     </div>
@@ -356,6 +385,7 @@
 
             // Confirm ignore
             $('#confirm-ignore').on('click', function() {
+                var $przycisk = $(this).prop('disabled', true);
                 var scientistId = $('#ignore-scientist-id').val();
                 var reason = $('textarea[name="reason"]').val();
 
@@ -372,13 +402,16 @@
                             $('tr[data-scientist-id="' + scientistId + '"]').fadeOut();
                             $('#ignoreModal').foundation('close');
                             // Show success message
-                            alert('Naukowiec został zignorowany.');
+                            alert('{% filter escapejs %}{% translate "Naukowiec został zignorowany." %}{% endfilter %}');
                         } else if (response.status === 'already_ignored') {
-                            alert('Ten naukowiec jest już ignorowany.');
+                            alert('{% filter escapejs %}{% translate "Ten naukowiec jest już ignorowany." %}{% endfilter %}');
                         }
                     },
                     error: function() {
-                        alert('Wystąpił błąd podczas ignorowania naukowca.');
+                        alert('{% filter escapejs %}{% translate "Wystąpił błąd podczas ignorowania naukowca." %}{% endfilter %}');
+                    },
+                    complete: function() {
+                        $przycisk.prop('disabled', false);
                     }
                 });
             });
@@ -397,6 +430,7 @@
 
             // Confirm link
             $('#confirm-link').on('click', function() {
+                var $przycisk = $(this).prop('disabled', true);
                 var scientistId = $('#link-scientist-id').val();
                 var autorId = $('#link-autor-id').val();
 
@@ -412,11 +446,14 @@
                             // Reload the page to show updated data
                             location.reload();
                         } else {
-                            alert('Błąd: ' + response.message);
+                            alert('{% filter escapejs %}{% translate "Błąd:" %}{% endfilter %} ' + response.message);
                         }
                     },
                     error: function() {
-                        alert('Wystąpił błąd podczas powiązywania naukowca.');
+                        alert('{% filter escapejs %}{% translate "Wystąpił błąd podczas powiązywania naukowca." %}{% endfilter %}');
+                    },
+                    complete: function() {
+                        $przycisk.prop('disabled', false);
                     }
                 });
             });
@@ -428,10 +465,10 @@
 
             // Confirm link all
             $('#confirm-link-all').on('click', function() {
-                $(this).prop('disabled', true).text('Powiązywanie...');
+                $(this).prop('disabled', true).text('{% filter escapejs %}{% translate "Powiązywanie..." %}{% endfilter %}');
 
                 $.ajax({
-                    url: '{% url "importer_autorow_pbn:link_all_scientists" %}',
+                    url: '{% url "importer_autorow_pbn:link_all_scientists" %}' + window.location.search,
                     type: 'POST',
                     data: {
                         'csrfmiddlewaretoken': csrftoken
@@ -439,16 +476,16 @@
                     success: function(response) {
                         if (response.status === 'success') {
                             if (response.errors && response.errors.length > 0) {
-                                alert('Powiązano ' + response.linked_count + ' naukowców.\n\nBłędy:\n' + response.errors.join('\n'));
+                                alert('{% filter escapejs %}{% translate "Powiązano naukowców:" %}{% endfilter %} ' + response.linked_count + '\n\n{% filter escapejs %}{% translate "Błędy:" %}{% endfilter %}\n' + response.errors.join('\n'));
                             } else {
-                                alert('Pomyślnie powiązano ' + response.linked_count + ' naukowców.');
+                                alert('{% filter escapejs %}{% translate "Pomyślnie powiązano naukowców:" %}{% endfilter %} ' + response.linked_count);
                             }
                             location.reload();
                         }
                     },
                     error: function() {
-                        alert('Wystąpił błąd podczas powiązywania naukowców.');
-                        $('#confirm-link-all').prop('disabled', false).text('Powiąż wszystkich');
+                        alert('{% filter escapejs %}{% translate "Wystąpił błąd podczas powiązywania naukowców." %}{% endfilter %}');
+                        $('#confirm-link-all').prop('disabled', false).text('{% filter escapejs %}{% translate "Powiąż wszystkich" %}{% endfilter %}');
                     }
                 });
             });
@@ -460,10 +497,10 @@
 
             // Confirm create all
             $('#confirm-create-all').on('click', function() {
-                $(this).prop('disabled', true).text('Tworzenie...');
+                $(this).prop('disabled', true).text('{% filter escapejs %}{% translate "Tworzenie..." %}{% endfilter %}');
 
                 $.ajax({
-                    url: '{% url "importer_autorow_pbn:create_all_unmatched" %}',
+                    url: '{% url "importer_autorow_pbn:create_all_unmatched" %}' + window.location.search,
                     type: 'POST',
                     data: {
                         'csrfmiddlewaretoken': csrftoken
@@ -471,16 +508,16 @@
                     success: function(response) {
                         if (response.status === 'success') {
                             if (response.errors && response.errors.length > 0) {
-                                alert('Utworzono ' + response.created_count + ' autorów.\n\nBłędy:\n' + response.errors.join('\n'));
+                                alert('{% filter escapejs %}{% translate "Utworzono autorów:" %}{% endfilter %} ' + response.created_count + '\n\n{% filter escapejs %}{% translate "Błędy:" %}{% endfilter %}\n' + response.errors.join('\n'));
                             } else {
-                                alert('Pomyślnie utworzono ' + response.created_count + ' autorów.');
+                                alert('{% filter escapejs %}{% translate "Pomyślnie utworzono autorów:" %}{% endfilter %} ' + response.created_count);
                             }
                             location.reload();
                         }
                     },
                     error: function() {
-                        alert('Wystąpił błąd podczas tworzenia autorów.');
-                        $('#confirm-create-all').prop('disabled', false).text('Utwórz wszystkich');
+                        alert('{% filter escapejs %}{% translate "Wystąpił błąd podczas tworzenia autorów." %}{% endfilter %}');
+                        $('#confirm-create-all').prop('disabled', false).text('{% filter escapejs %}{% translate "Utwórz wszystkich" %}{% endfilter %}');
                     }
                 });
             });

@@ -48,6 +48,7 @@ def test_metryki_ukryte_dla_innego_autora(
     client, metryka, normal_django_user, autor_jan_nowak
 ):
     normal_django_user.autor = autor_jan_nowak
+    normal_django_user.autor_potwierdzony = True
     normal_django_user.save()
     client.force_login(normal_django_user)
     assert NAGLOWEK not in _tresc(client, metryka.autor)
@@ -58,6 +59,7 @@ def test_metryki_widoczne_dla_autora_na_wlasnej_stronie(
     client, metryka, normal_django_user
 ):
     normal_django_user.autor = metryka.autor
+    normal_django_user.autor_potwierdzony = True
     normal_django_user.save()
     client.force_login(normal_django_user)
     tresc = _tresc(client, metryka.autor)

@@ -1,6 +1,8 @@
 """Factory functions for creating query objects dynamically."""
 
+from django.conf import settings
 from django.db.models import Q
+from django.utils import translation
 from multiseek.logic import (
     DIFFERENT_ALL,
     EQUALITY_OPS_ALL,
@@ -13,6 +15,43 @@ from multiseek.logic import (
 )
 
 from bpp.multiseek_registry.mixins import BppMultiseekVisibilityMixin
+
+
+def wartosc_kanoniczna(wartosci, value):
+    """Polskie brzmienie (msgid) wartości z listy tłumaczonych ``wartosci``,
+    której ``value`` jest brzmieniem w DOWOLNYM języku interfejsu (FD 669);
+    ``None``, gdy ``value`` nie pasuje do żadnej wartości.
+
+    Kod pól porównuje wartości z polskimi napisami (``value == "artykuł"``),
+    a formularz przychodzi z wartością w języku, w którym go zbudowano.
+    """
+    for wartosc in wartosci:
+        for kod, _nazwa in settings.LANGUAGES:
+            with translation.override(kod):
+                if str(wartosc) == value:
+                    with translation.override("pl"):
+                        return str(wartosc)
+    return None
+
+
+def obiekt_slownika(queryset, value, pole="nazwa"):
+    """Pozycja słownika o nazwie ``value`` polskiej albo angielskiej
+    (``nazwa_en``) — lista wartości w wyszukiwarce pokazuje nazwy w języku
+    strony (FD 669); ``None``, gdy nic nie pasuje."""
+    model = queryset.model
+    warunek = Q(**{pole: value})
+    if pole == "nazwa" and any(f.name == "nazwa_en" for f in model._meta.fields):
+        warunek |= Q(nazwa_en=value)
+    return queryset.filter(warunek).order_by("pk").first()
+
+
+class TlumaczoneWartosciMixin:
+    """Pole z listą stałych wartości tłumaczonych (``values`` = leniwe napisy
+    z polskim msgid). ``value_from_web`` zwraca polskie brzmienie — tego
+    oczekują ``real_query`` i ``to_djangoql``."""
+
+    def value_from_web(self, value):
+        return wartosc_kanoniczna(self.values, value)
 
 
 class SafeDecimalQueryObject(DecimalQueryObject):
@@ -161,9 +200,20 @@ def create_valuelist_query_object(
         class_attrs["ops"] = ops
 
     def value_from_web(self, value):
-        return model.objects.get(**{name_field: value})
+        # Nazwa polska albo angielska (FD 669); brak = jak dawniej ``get()``.
+        obj = obiekt_slownika(model.objects.all(), value, name_field)
+        if obj is None:
+            raise model.DoesNotExist(value)
+        return obj
+
+    def value_to_web(self, value):
+        # Zapisana wartość (np. polska nazwa) → etykieta z listy w języku
+        # strony, żeby select trafił w opcję (FD 669).
+        obj = obiekt_slownika(model.objects.all(), value, name_field)
+        return value if obj is None else str(obj)
 
     class_attrs["value_from_web"] = value_from_web
+    class_attrs["value_to_web"] = value_to_web
 
     return type(
         f"{field_name.title().replace('_', '')}QueryObject",

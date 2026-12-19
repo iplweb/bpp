@@ -9,6 +9,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
 from django.shortcuts import redirect
 from django.urls import reverse
+from django.views.decorators.http import require_POST
 
 from bpp.models import Uczelnia
 from ewaluacja_common.okres import okres_dla_request
@@ -32,6 +33,7 @@ def _format_estimated_time(seconds):
 
 
 @login_required
+@require_POST
 def analyze_discipline_swap_opportunities(request):
     """
     Uruchamia zadanie analizy możliwości zamiany dyscyplin.

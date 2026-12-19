@@ -1,4 +1,5 @@
 import datetime
+import sys
 from pathlib import Path
 
 from django import shortcuts
@@ -11,29 +12,38 @@ except ImportError:
 
 from django.http import JsonResponse
 from django.http.response import HttpResponse, HttpResponseServerError
-from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import condition
+from django.views.decorators.http import condition, require_POST
 from django.views.decorators.vary import vary_on_headers
 from django.views.defaults import page_not_found, permission_denied
 from django_sendfile import sendfile
 
 from bpp.models import Uczelnia
 from bpp.util import sanitize_multiseek_title
+from bpp.views.cache_publiczny import cache_publiczny
 
 
+@cache_publiczny()
 def root(request):
     """Wyświetl stronę główną z pierwszą dostępną w bazie danych
     uczelnią, lub wyświetl komunikat jeżeli nie ma żadnych uczelni wpisanych do
-    bazy danych."""
+    bazy danych.
+
+    Dla anonimów strona idzie z ``cache_publiczny`` — tak jak
+    ``UczelniaView``, który renderuje ten sam szablon. Komunikat po
+    wylogowaniu (przekierowanie tutaj) obsługuje sam dekorator.
+    """
     uczelnia = Uczelnia.objects.get_for_request(request)
 
     if uczelnia is None:
         return shortcuts.render(request, "browse/brak_uczelni.html")
 
     # Użyj wspólnej funkcji z browse.py aby uniknąć duplikacji kodu
+    from bpp.liczniki_strony_glownej import liczniki_do_szablonu
     from bpp.views.browse import get_uczelnia_context_data
 
     context = get_uczelnia_context_data(uczelnia)
+    # FD#635: teksty liczników w języku strony, po cache'u kontekstu.
+    context["liczniki"] = liczniki_do_szablonu(context.get("liczniki_policzone"))
     context["show_zglos_button"] = uczelnia.sprawdz_uprawnienie(
         "formularz_zglaszania_publikacji", request
     )
@@ -70,8 +80,10 @@ def favicon(request):
     return odpowiedz
 
 
-@csrf_exempt
+@require_POST
 def update_multiseek_title(request):
+    """Zmiana tytułu raportu wyszukiwarki w sesji — tylko POST z tokenem
+    CSRF (JS: multiseek-tytul.js, multiseek-wyniki-ramka.js)."""
     v = sanitize_multiseek_title(request.POST.get("value"))
     request.session["MULTISEEK_TITLE"] = v
     return JsonResponse(v, safe=False)
@@ -129,6 +141,21 @@ def handler403(request, exception=None):
 
 
 def handler500(request):
+    # Wyczerpana pula połączeń poza widokiem (np. ``SiteResolutionMiddleware``
+    # pyta o ``Site`` przed widokiem, gdzie ``process_exception`` nie działa)
+    # — też 503 z ``Retry-After`` zamiast 500. Django woła ten handler
+    # wewnątrz ``except``, więc wyjątek jest w ``sys.exc_info()``.
+    from django_bpp.pula_polaczen import (
+        czy_wyczerpana_pula_polaczen,
+        odpowiedz_przeciazenia,
+        zglos_przeciazenie,
+    )
+
+    wyjatek = sys.exc_info()[1]
+    if czy_wyczerpana_pula_polaczen(wyjatek):
+        zglos_przeciazenie(request, wyjatek)
+        return odpowiedz_przeciazenia()
+
     # Serwuje pre-renderowany 500.html z STATIC_ROOT (generuje go
     # `generate_500_page` w fazie 2 entrypointu kontenera).
     # Renderowanie 50x.html w runtime było rekurencyjne: Django stdlib

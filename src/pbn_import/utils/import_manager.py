@@ -122,7 +122,7 @@ class ImportManager:
             self.session.save()
 
         # Get user token and recreate client
-        pbn_token = getattr(self.session.user, "pbn_token", None)
+        pbn_token = self.session.user.pbn_token_dla(uczelnia)
 
         if pbn_token and uczelnia.pbn_integracja:
             try:

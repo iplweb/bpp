@@ -2,18 +2,9 @@
 {% load prace %}
 
 {% block object-tools-items %}
-    {% if original.pbn_uid_id %}
-        {% link_do_pbn original.pbn_uid as pbn_url %}
-        {% if pbn_url %}
-            <li><a target="_blank" href="{{ pbn_url }}">PBN</a></li>
-        {% endif %}
-        {% with pi_url=original|link_do_pi:uczelnia %}
-            {% if pi_url %}
-                <li><a target="_blank" href="{{ pi_url }}">PI</a></li>
-            {% endif %}
-        {% endwith %}
-        <li><a target="_blank" href="/admin/pbn_api/publication/{{ original.pbn_uid_id }}/change">Kopia PBN</a></li>
-    {% endif %}
+    {% include "admin/wydawnictwo/menu_narzedzi.html" %}
+    {% include "admin/wydawnictwo/przyciski_pbn.html" %}
+    {% include "admin/wzbogacanie/przyciski.html" %}
     {% if original.pk %}
         <li><a
                 {% if original.autorzy.count > 25 %}
@@ -36,7 +27,9 @@
     {{ block.super }}
 
     {% include "admin/strona_tom_nr_zeszytu_button_handler.html" %}
-    {% include "admin/get_pbn_by_doi_button_handler.html" %}
+    {% include "admin/nr_zeszytu_tryb_ciagly_podpowiedz.html" %}
+    {% url "bpp:api_get_pbn_by_identifiers" as pobierz_z_pbn_url %}
+    {% include "admin/pobierz_z_pbn_button_handler.html" with url=pobierz_z_pbn_url model="ciagle" pola="doi www public_www isbn e_isbn tytul_oryginalny rok charakter_formalny wydawnictwo_nadrzedne" %}
     {% include "admin/copy_pbn_uid_button_handler.html" %}
     {% include "admin/liczba_arkuszy_wydawniczych.html" %}
     {% include "admin/uzupelnij_rok_wydawnictwo_ciagle_button_handler.html" %}
@@ -58,11 +51,12 @@
                 .addClass("grp-open");
 
             // Gramatyka
-            $('a').each(function () {
-                var html = $(this).html();
-                if (html.includes("Dodaj kolejne nagroda")) {
+            // Tylko węzły tekstowe — bez ponownego parsowania HTML-a linków.
+            $('a').contents().each(function () {
+                if (this.nodeType === Node.TEXT_NODE) {
+                    this.nodeValue = this.nodeValue.replace(
+                        'Dodaj kolejne nagroda', 'Dodaj kolejną nagrodę');
                 }
-                $(this).html(html.replace('Dodaj kolejne nagroda', 'Dodaj kolejną nagrodę'));
             });
 
 
@@ -152,6 +146,7 @@
 
                 wypelnij_pola_punktacji = "Wypełnij pola punktacji";
                 dodaj_punktacje_do_zrodla = "Dodaj punktację do źródła";
+                {# xss-ok: lista nazw pól modelu (POLA_PUNKTACJI) z kodu #}
                 names = {{ BPP_POLA_PUNKTACJI|safe }};
 
                 /*
@@ -191,9 +186,11 @@
                 $("#id_uzupelnij_punktacje").css("display", "none");
                 $("label[for=id_uzupelnij_punktacje]").css("display", "none");
                 $("#id_uzupelnij_punktacje").parent()
+                    {# xss-ok: stały znacznik z kodu, bez danych #}
                     .append('<input type="button" style="width: 200px;" class="grp-button" ' +
                         'id="id_wypelnij_pola_punktacji_button" ' +
                         'value="Uzupełnij punktację" />')
+                    {# xss-ok: stały znacznik z kodu, bez danych #}
                     .append('<input type="button" style="width: 200px; margin-left: 30px;" ' +
                         'class="grp-button" id="id_dodaj_punktacje_do_zrodla_button" ' +
                         'value="Dodaj punktację do źródła" />');
@@ -211,7 +208,12 @@
                         data[n] = $("#id_" + n).val();
                     });
 
+                    // Podwójne kliknięcie: do odpowiedzi drugie nie wychodzi.
+                    var przycisk = $(this).prop("disabled", true);
                     var y = $.ajax({type: "POST", url: url, data: data});
+                    y.always(function () {
+                        przycisk.prop("disabled", false);
+                    });
 
                     y.done(
                         function (res) {
@@ -277,6 +279,7 @@
 
                     z.done(
                         function (data) {
+                            {# xss-ok: lista nazw pól modelu (POLA_PUNKTACJI) z kodu #}
                             names = {{ BPP_POLA_PUNKTACJI|safe }};
 
                             names.forEach(function (n) {

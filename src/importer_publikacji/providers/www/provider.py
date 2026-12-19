@@ -1,6 +1,8 @@
 """Klasa ``WWWProvider`` — wpięcie ekstraktorów w pipeline DataProvider."""
 
 from bs4 import BeautifulSoup
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_noop
 
 from .. import (
     DataProvider,
@@ -12,7 +14,13 @@ from .body_abstracts import _extract_body_abstracts
 from .citation_meta import _extract_citation_meta
 from .dublin_core import _extract_dublin_core
 from .merge import _merge_sources
-from .network import _fetch_page, _validate_url, url_transport_error
+from .network import (
+    ZA_DUZA_STRONA_MESSAGE,
+    ZaDuzaStrona,
+    _fetch_page,
+    _validate_url,
+    url_transport_error,
+)
 from .omega_psir import (
     _detect_omega_psir,
     _fetch_omega_psir_jsonld,
@@ -26,11 +34,12 @@ from .schema_jsonld import _extract_schema_jsonld
 class WWWProvider(DataProvider):
     @property
     def name(self) -> str:
-        return "Pozostałe strony WWW"
+        # Nazwa jest kluczem (sesje w bazie) — tłumaczymy ją przy wyświetlaniu.
+        return gettext_noop("Pozostałe strony WWW")
 
     @property
     def identifier_label(self) -> str:
-        return "Adres URL strony z publikacją"
+        return _("Adres URL strony z publikacją")
 
     @property
     def icon(self) -> str:
@@ -38,7 +47,7 @@ class WWWProvider(DataProvider):
 
     @property
     def landing_caption(self) -> str:
-        return (
+        return _(
             "Wyciągnij dane ze strony publikacji (meta tagi, Dublin "
             "Core, Schema.org, Omega-PSIR)."
         )
@@ -53,7 +62,7 @@ class WWWProvider(DataProvider):
 
     @property
     def input_help_text(self) -> str:
-        return (
+        return _(
             "Wklej adres strony z danymi publikacji (tylko https, "
             "port 443). Obsługiwane źródła danych: "
             "citation_* meta tagi, Dublin Core, "
@@ -72,7 +81,11 @@ class WWWProvider(DataProvider):
         if not url:
             return None
 
-        page = _fetch_page(url)
+        try:
+            page = _fetch_page(url)
+        except ZaDuzaStrona:
+            self.komunikat_braku = ZA_DUZA_STRONA_MESSAGE
+            return None
         if page is None:
             return None
         _html, soup = page

@@ -1,7 +1,10 @@
 # Zaimportujmy wszystko
 from .abstract import *  # noqa
 from .autor import *  # noqa
+from .profil_autora import *  # noqa
+from .oryginal_zdjecia import *  # noqa
 from .wybrana_publikacja import *  # noqa
+from .identyfikator_autora import *  # noqa
 from .cache import *  # noqa
 from .dyscyplina_naukowa import *  # noqa
 from .eksport_autora import *  # noqa
@@ -62,3 +65,5 @@ from .motyw_wlasny import (  # noqa
     MotywWlasny,
     MotywZapisany,
 )
+from .stary_slug import StarySlug  # noqa
+from .tlumaczenie import Tlumaczenie  # noqa

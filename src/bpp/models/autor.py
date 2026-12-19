@@ -8,7 +8,6 @@ import logging
 import uuid
 from datetime import date, timedelta
 
-from autoslug import AutoSlugField
 from django.contrib.postgres.constraints import ExclusionConstraint
 from django.contrib.postgres.fields import (
     DateRangeField,
@@ -30,7 +29,8 @@ from django_softdelete.signals import post_restore, post_soft_delete
 from bpp import const
 from bpp.core import zbieraj_sloty
 from bpp.models import LinkDoPBNMixin, ModelZAdnotacjami, ModelZNazwa, NazwaISkrot
-from bpp.models.abstract import ModelZPBN_ID
+from bpp.models.abstract import ModelZPBN_ID, NazwaAngielska, SkrotAngielski
+from bpp.models.abstract.naming import _po_angielsku
 from bpp.models.soft_delete import (
     BppPkPrzedHardDeleteMixin,
     BppSoftDeleteQuerySet,
@@ -45,21 +45,48 @@ from bpp.models.soft_delete import (
     zapisz_przywrocenie,
 )
 from bpp.models.soft_delete_context import soft_delete_context
+from bpp.stary_slug import AutoSlugFieldZHistoria
 from bpp.util import FulltextSearchMixin, zaloguj_polkniety_wyjatek
-from bpp.util.biogram import FORMAT_MARKDOWN, FORMATY_BIOGRAMU
-from bpp.util.identyfikatory import (
-    GOOGLE_SCHOLAR_URL,
-    SCOPUS_URL,
-    WOS_URL,
-    google_scholar_id_validator,
-    scopus_author_id_validator,
-    wos_researcherid_validator,
+from bpp.util.biogram import (
+    FORMAT_HTML,
+    FORMATY_BIOGRAMU,
+    tytul_biogramu_wyswietlany,
 )
 
 logger = logging.getLogger(__name__)
 
 
-class Tytul(NazwaISkrot):
+class Tytul(NazwaISkrot, NazwaAngielska, SkrotAngielski):
+    # FD 669: po angielsku część tytułu stoi przed imieniem i nazwiskiem
+    # („Prof.”), a część po nich („PhD, DSc”). ``skrot_en`` (wspólny
+    # mixin słowników) zostaje dla zgodności, ale przy nazwisku go nie
+    # używamy.
+    skrot_en_przed = models.CharField(
+        "Skrót EN przed nazwiskiem",
+        max_length=128,
+        blank=True,
+        default="",
+        help_text="W wersji angielskiej przed imieniem i nazwiskiem, np. „Prof.”.",
+    )
+    skrot_en_po = models.CharField(
+        "Skrót EN po nazwisku",
+        max_length=128,
+        blank=True,
+        default="",
+        help_text="W wersji angielskiej po imieniu i nazwisku, po przecinku, "
+        "np. „PhD, DSc”. Oba pola puste = w wersji angielskiej po nazwisku "
+        "pokazuje się skrót polski.",
+    )
+
+    def skroty_przy_nazwisku(self):
+        """``(przed, po)`` — skróty tytułu przed imieniem i nazwiskiem i po
+        nich, w języku strony (FD 669). Po polsku cały skrót stoi po
+        nazwisku; po angielsku skróty EN, a gdy oba puste — polski skrót
+        po nazwisku."""
+        if _po_angielsku() and (self.skrot_en_przed or self.skrot_en_po):
+            return self.skrot_en_przed, self.skrot_en_po
+        return "", self.skrot
+
     class Meta:
         verbose_name = "tytuł"
         verbose_name_plural = "tytuły"
@@ -87,6 +114,15 @@ def autor_split_string(text):
         raise ValueError(text)
 
     return text[0], text[1]
+
+
+def nazwisko_i_imiona_z_tekstu(text):
+    """Nazwisko i imiona w postaci, w jakiej ``create_from_string`` je zapisze.
+
+    ``ValueError``, gdy tekst nie składa się co najmniej z dwóch wyrazów.
+    """
+    nazwisko, imiona = autor_split_string(text)
+    return nazwisko.title(), imiona.title()
 
 
 class AutorQuerySet(BppSoftDeleteQuerySet):
@@ -158,8 +194,8 @@ class AutorQuerySet(BppSoftDeleteQuerySet):
         jednostką sztuczną — skonfigurowaną ``Uczelnia.obca_jednostka`` ani
         jednostką o ujemnym pk („Błędna” ze starych wdrożeń).
 
-        Podobna granica jak w przeglądaniu autorów
-        (``pokazuj_autorow_obcych_w_przegladaniu_danych``), ale liczona dla
+        Podobna granica jak w indeksie autorów
+        (``widoczni_w_indeksie_autorow``), ale liczona dla
         uczelni z requestu — przy kilku uczelniach w jednej bazie pracownik
         uczelni A jest na stronach uczelni B autorem spoza uczelni. Celowo NIE
         wymagamy ``skupia_pracownikow=True``: jednostki „Doktoranci”,
@@ -204,6 +240,83 @@ class AutorQuerySet(BppSoftDeleteQuerySet):
         )
 
 
+def widoczni_w_indeksie_autorow(queryset, uczelnia):
+    """Zawęź autorów do zakresu indeksu autorów ``uczelnia`` (FD#706).
+
+    Pokazujemy autora, gdy jego przypisanie (``Autor_Jednostka``) albo
+    aktualna jednostka wskazuje:
+
+    - zwykłą jednostkę uczelni z ``indeks_autorow_uczelnie``,
+    - jednostkę sztuczną (``obca_jednostka``, pk < 0) uczelni
+      z ``indeks_autorow_obce_uczelnie``,
+
+    albo — przy ``pokazuj_autorow_bez_jednostki_w_przegladaniu_danych`` —
+    gdy autor nie ma żadnego przypisania ani aktualnej jednostki.
+
+    Przy ``indeks_autorow_ukryj_bylych_pracownikow`` pracownikiem jest autor
+    z aktualną jednostką albo TRWAJĄCYM przypisaniem do zwykłej jednostki
+    uczelni z ``indeks_autorow_uczelnie``; zakończone przypisania do
+    zwykłych jednostek się nie liczą. Były pracownik znika z indeksu, chyba
+    że łapie się jako autor z jednostki obcej.
+
+    Gdy zaznaczono wszystko (i nie ukrywamy byłych pracowników), filtr jest
+    pomijany (zapytanie jak dawniej).
+    """
+    from bpp.models.jednostka import Jednostka
+    from bpp.models.uczelnia import Uczelnia
+
+    wszystkie = set(Uczelnia.objects.values_list("pk", flat=True))
+    nasze = set(uczelnia.indeks_autorow_uczelnie.values_list("pk", flat=True))
+    obce = set(uczelnia.indeks_autorow_obce_uczelnie.values_list("pk", flat=True))
+    bez_jednostki = uczelnia.pokazuj_autorow_bez_jednostki_w_przegladaniu_danych
+    ukryj_bylych = uczelnia.indeks_autorow_ukryj_bylych_pracownikow
+
+    if bez_jednostki and not ukryj_bylych and nasze >= wszystkie and obce >= wszystkie:
+        return queryset
+
+    obce_jednostki = [
+        pk
+        for pk in Uczelnia.objects.values_list("obca_jednostka_id", flat=True)
+        if pk is not None
+    ]
+    sztuczna = Q(pk__lt=0) | Q(pk__in=obce_jednostki)
+    zwykle = Q(uczelnia__in=nasze) & ~sztuczna
+    obce_sztuczne = Q(uczelnia__in=obce) & sztuczna
+    jednostki = Jednostka.objects.filter(zwykle | obce_sztuczne).values("pk")
+    przypisania = Autor_Jednostka.objects.order_by()
+
+    if ukryj_bylych:
+        # Pracownik = aktualna jednostka albo TRWAJĄCE przypisanie do zwykłej
+        # jednostki (bez daty końca albo koniec dziś lub później — data końca
+        # włącznie, jak ``Jednostka.obecni_autorzy``). Samo
+        # ``aktualna_jednostka`` nie wystarczy: przy zatrudnieniu w uczelniach
+        # A i B trigger wybiera jedną jednostkę, więc osoba z aktualną
+        # jednostką w B znikałaby z indeksu A. Przypisania do jednostek
+        # obcych liczą się zawsze, także zakończone.
+        dzis = timezone.localdate()
+        przypisania_pracownikow = przypisania.filter(
+            Q(zakonczyl_prace__isnull=True) | Q(zakonczyl_prace__gte=dzis),
+            jednostka__in=Jednostka.objects.filter(zwykle).values("pk"),
+        )
+        przypisania_obcych = przypisania.filter(
+            jednostka__in=Jednostka.objects.filter(obce_sztuczne).values("pk")
+        )
+        warunek = (
+            Q(aktualna_jednostka__in=jednostki)
+            | Q(pk__in=przypisania_pracownikow.values("autor_id"))
+            | Q(pk__in=przypisania_obcych.values("autor_id"))
+        )
+    else:
+        warunek = Q(aktualna_jednostka__in=jednostki) | Q(
+            pk__in=przypisania.filter(jednostka__in=jednostki).values("autor_id")
+        )
+    if bez_jednostki:
+        warunek |= Q(aktualna_jednostka=None) & ~models.Exists(
+            Autor_Jednostka.objects.filter(autor=models.OuterRef("pk"))
+        )
+    return queryset.filter(warunek)
+
+
 def _jednostki_uczelni_bez_sztucznych(uczelnia):
     """Subquery pk jednostek ``uczelnia`` z pominięciem jednostek sztucznych
     (``Uczelnia.obca_jednostka``, pk < 0) — patrz ``autorzy_uczelni``."""
@@ -243,7 +356,7 @@ class AutorManager(FulltextSearchMixin, models.Manager.from_queryset(AutorQueryS
         managerze Uczelni).
         """
 
-        text = autor_split_string(text)
+        nazwisko, imiona = nazwisko_i_imiona_z_tekstu(text)
 
         # Sprawdź ustawienie w modelu Uczelnia, czy nowy autor ma być widoczny
         from bpp.models.uczelnia import Uczelnia
@@ -253,8 +366,8 @@ class AutorManager(FulltextSearchMixin, models.Manager.from_queryset(AutorQueryS
         pokazuj = uczelnia.nowy_autor_z_formularza_pokazuj if uczelnia else False
 
         return self.create(
-            nazwisko=text[0].title(),
-            imiona=text[1].title(),
+            nazwisko=nazwisko,
+            imiona=imiona,
             pokazuj_na_stronie_jednostki=pokazuj,
             pokazuj_w_rankingu=pokazuj,
         )
@@ -326,6 +439,8 @@ POMIJANE_RELACJE_KOSZA_AUTORA = frozenset(
         "bpp.Autor_Absencja.autor",
         "bpp.Autor_Jednostka.autor",
         "bpp.WybranaPublikacjaAutora.autor",
+        "bpp.Identyfikator_Autora.autor",
+        "bpp.OryginalZdjeciaAutora.autor",
         "bpp.Cache_Punktacja_Autora.autor",
         "bpp.AutorEksportTask.autor",
         "bpp.Opi_2012_Afiliacja_Do_Wydzialu.autor",
@@ -362,6 +477,28 @@ POMIJANE_RELACJE_KOSZA_AUTORA = frozenset(
 
 def _relacje_chronione_autora():
     return relacje_przychodzace(Autor, POMIJANE_RELACJE_KOSZA_AUTORA)
+
+
+def _tokeny_sluga(tekst):
+    from bpp.util.text import slugify_function
+
+    return {t for t in slugify_function(tekst or "").lower().split("-") if t}
+
+
+def slug_zawiera_ukryte_poprzednie_nazwisko(
+    slug, imiona, nazwisko, poprzednie_nazwiska, pokazuj_poprzednie_nazwiska
+):
+    """Czy slug (nadany, gdy powstawał też z poprzednich nazwisk) zawiera
+    poprzednie nazwisko, którego autor nie pokazuje publicznie."""
+    if pokazuj_poprzednie_nazwiska or not slug or not (poprzednie_nazwiska or ""):
+        return False
+    w_slugu = set(slug.lower().split("-"))
+    w_nazwie = _tokeny_sluga(f"{imiona} {nazwisko}")
+    for poprzednie in poprzednie_nazwiska.split(","):
+        tokeny = _tokeny_sluga(poprzednie) - w_nazwie
+        if tokeny and tokeny <= w_slugu:
+            return True
+    return False
 
 
 class Autor(
@@ -468,6 +605,16 @@ class Autor(
 
     email = models.EmailField("E-mail", max_length=128, blank=True, default="")
     www = models.URLField("WWW", max_length=1024, blank=True, default="")
+    telefon = models.CharField(
+        "Telefon",
+        max_length=50,
+        blank=True,
+        default="",
+        help_text="Własny numer telefonu autora, np. +48 81 448 60 00. "
+        "Numer do pokoju lub katedry wpisuje się przy powiązaniu autora "
+        "z jednostką. Widoczność na stronie autora ustawia się "
+        "w konfiguracji uczelni.",
+    )
 
     plec = models.ForeignKey(Plec, CASCADE, null=True, blank=True)
 
@@ -480,7 +627,7 @@ class Autor(
         blank=True,
         null=True,
         help_text="Zdjęcie profilowe autora. Przy zapisie przez formularz "
-        "jest przeskalowane do kwadratu.",
+        "jest przycinane do kwadratu albo portretu 3:4 i przeskalowane.",
     )
     biogram = models.TextField(
         "Biogram",
@@ -488,11 +635,22 @@ class Autor(
         default="",
         help_text="Notka biograficzna pokazywana na podstronie autora.",
     )
+    biogram_tytul = models.CharField(
+        "Tytuł sekcji biogramu",
+        max_length=100,
+        blank=True,
+        default="",
+        help_text="Nagłówek sekcji biogramu na podstronie autora, np. „O mnie” "
+        "albo „Nota biograficzna”. Puste pole oznacza „Biogram”.",
+    )
+    # Markdown mają już tylko biogramy przywrócone z dawnych wersji i z kosza;
+    # nowe są zawsze w HTML.
     biogram_format = models.CharField(
         "Format biogramu",
         max_length=4,
         choices=FORMATY_BIOGRAMU,
-        default=FORMAT_MARKDOWN,
+        default=FORMAT_HTML,
+        editable=False,
     )
     poprzednie_nazwiska = models.CharField(
         max_length=1024,
@@ -559,41 +717,6 @@ class Autor(
         "pbn_api.Scientist", null=True, blank=True, on_delete=SET_NULL
     )
 
-    # Profile w zewnętrznych serwisach — przechowujemy identyfikatory, linki
-    # budują właściwości ``*_url`` (por. ``bpp.util.identyfikatory``).
-    wos_researcherid = models.CharField(
-        "Web of Science ResearcherID",
-        max_length=20,
-        blank=True,
-        default="",
-        validators=[wos_researcherid_validator],
-        help_text="Np. A-1234-2008. Można wkleić cały adres profilu w WoS.",
-    )
-    scopus_author_id = models.CharField(
-        "Scopus Author ID",
-        max_length=20,
-        blank=True,
-        default="",
-        validators=[scopus_author_id_validator],
-        help_text="Np. 7004212771. Można wkleić cały adres profilu w Scopus.",
-    )
-    google_scholar_id = models.CharField(
-        "Identyfikator Google Scholar",
-        max_length=12,
-        blank=True,
-        default="",
-        validators=[google_scholar_id_validator],
-        help_text="Np. qc6CJjYAAAAJ. Można wkleić cały adres profilu w Google Scholar.",
-    )
-    url_profilu_uczelni = models.URLField(
-        "Adres profilu w portalu uczelni",
-        max_length=1024,
-        blank=True,
-        default="",
-        help_text="Pełny adres profilu w uczelnianym portalu (np. PPM). "
-        "Etykietę linku ustawia się w konfiguracji uczelni.",
-    )
-
     search = VectorField()
 
     # Kolejność ma znaczenie: pierwszy zdefiniowany menedżer jest domyślny.
@@ -607,8 +730,10 @@ class Autor(
 
     # ``manager_name="global_objects"``: unikalność sluga sprawdzana RAZEM
     # z koszem — autor w koszu zachowuje slug, nowy dostaje kolejny wariant.
-    slug = AutoSlugField(
-        populate_from="get_full_name",
+    # Slug nie zawiera poprzednich nazwisk — adres strony jest publiczny
+    # niezależnie od ``pokazuj_poprzednie_nazwiska``.
+    slug = AutoSlugFieldZHistoria(
+        populate_from="get_nazwa_do_sluga",
         unique=True,
         max_length=1024,
         manager_name="global_objects",
@@ -621,19 +746,22 @@ class Autor(
     def get_absolute_url(self):
         return reverse("bpp:browse_autor", args=(self.slug,))
 
-    @property
-    def wos_url(self):
-        return WOS_URL.format(self.wos_researcherid) if self.wos_researcherid else ""
+    @cached_property
+    def identyfikatory_do_wyswietlenia(self):
+        """Identyfikatory ze słownika typów (FD#708) — WoS, Scopus, Google
+        Scholar, portal uczelni, Most Wiedzy itd. Kolejność na stronie
+        ustala ``bpp.templatetags.identyfikatory_autora``.
+
+        Podgląd niezapisanego profilu podmienia tę listę w ``__dict__``.
+        """
+        if self.pk is None:
+            return []
+        return list(self.identyfikatory.select_related("typ"))
 
     @property
-    def scopus_url(self):
-        return SCOPUS_URL.format(self.scopus_author_id) if self.scopus_author_id else ""
-
-    @property
-    def google_scholar_url(self):
-        if not self.google_scholar_id:
-            return ""
-        return GOOGLE_SCHOLAR_URL.format(self.google_scholar_id)
+    def biogram_tytul_wyswietlany(self):
+        """Nagłówek sekcji biogramu na stronie autora (puste → „Biogram”)."""
+        return tytul_biogramu_wyswietlany(self.biogram_tytul)
 
     @cached_property
     def biogram_html(self):
@@ -756,7 +884,35 @@ class Autor(
             .exists()
         )
 
+    @property
+    def nazwa_z_tytulem(self):
+        """Części nazwy autora do pokazania na stronie (FD 669): słownik
+        ``przed`` (tytuł przed imieniem), ``nazwa`` (bez tytułu) i ``po``
+        (tytuł po nazwisku). Po polsku „Nazwisko Imiona” i cały tytuł po
+        nazwisku; po angielsku „Imiona Nazwisko”, a tytuł rozbity wg
+        ``Tytul.skroty_przy_nazwisku``. Jedno miejsce dla ``__str__``
+        i szablonów (lista współautorów)."""
+        if _po_angielsku():
+            nazwa = f"{self.imiona} {self.nazwisko}"
+        else:
+            nazwa = f"{self.nazwisko} {self.imiona}"
+        if self.poprzednie_nazwiska and self.pokazuj_poprzednie_nazwiska:
+            nazwa += f" ({self.poprzednie_nazwiska})"
+        if self.pseudonim:
+            nazwa += f" ({self.pseudonim})"
+        przed, po = ("", "")
+        if self.tytul is not None:
+            przed, po = self.tytul.skroty_przy_nazwisku()
+        return {"przed": przed, "nazwa": nazwa, "po": po}
+
     def __str__(self):
+        if _po_angielsku():
+            czesci = self.nazwa_z_tytulem
+            buf = " ".join(c for c in (czesci["przed"], czesci["nazwa"]) if c)
+            if czesci["po"]:
+                buf += ", " + czesci["po"]
+            return buf
+
         buf = f"{self.nazwisko} {self.imiona}"
 
         if self.poprzednie_nazwiska and self.pokazuj_poprzednie_nazwiska:
@@ -865,6 +1021,13 @@ class Autor(
     def save(self, *args, **kw):
         self.sort = (self.nazwisko.lower().replace("von ", "") + self.imiona).lower()
 
+        # Slug nadany dawniej z poprzednich nazwisk, które są teraz ukryte —
+        # pusty slug AutoSlugField wypełni od nowa (bez poprzednich nazwisk).
+        if self.slug_zawiera_ukryte_poprzednie_nazwisko():
+            self.slug = ""
+            if kw.get("update_fields") is not None:
+                kw["update_fields"] = {*kw["update_fields"], "slug"}
+
         # Soft-delete i restore MUSZĄ podbić ``ostatnio_zmieniony`` — ten sam
         # kontrakt PINNED, co w mixinach faz 01/02 (pełne uzasadnienie
         # w docstringu ``dopisz_znacznik_zmiany``). Bez tego autor zniknięty
@@ -875,10 +1038,18 @@ class Autor(
 
         ret = super().save(*args, **kw)
 
-        for jednostka in self.jednostki.all():
-            self.defragmentuj_jednostke(jednostka)
+        # Admin autora odkłada scalanie na po zapisie inline'ów
+        # (``AutorAdmin.save_model``/``save_related``): scalanie na stanie
+        # sprzed formsetu kasowało wiersze, które formset zaraz zapisywał.
+        # Poza adminem — bez zmian.
+        if not getattr(self, "_odloz_defragmentacje", False):
+            self.defragmentuj_jednostki()
 
         return ret
+
+    def defragmentuj_jednostki(self):
+        for jednostka in self.jednostki.all():
+            self.defragmentuj_jednostke(jednostka)
 
     def sprawdz_czy_mozna_do_kosza(self, *args, **kwargs):
         """Guard: autor wskazywany przez żywy rekord → ``ProtectedError``."""
@@ -1010,58 +1181,112 @@ class Autor(
         ):
             return True
 
+    def _poprzednie_nazwiska_do_pokazania(self):
+        """Poprzednie nazwiska do nazw wyświetlanych publicznie — puste,
+        gdy autor ich nie pokazuje (``pokazuj_poprzednie_nazwiska``)."""
+        if self.poprzednie_nazwiska and self.pokazuj_poprzednie_nazwiska:
+            return self.poprzednie_nazwiska
+        return ""
+
     def get_full_name(self):
         buf = f"{self.imiona} {self.nazwisko}"
-        if self.poprzednie_nazwiska:
-            buf += f" ({self.poprzednie_nazwiska})"
+        if poprzednie := self._poprzednie_nazwiska_do_pokazania():
+            buf += f" ({poprzednie})"
         return buf
 
     def get_full_name_surname_first(self):
+        return self._nazwa_nazwisko_najpierw(self._poprzednie_nazwiska_do_pokazania())
+
+    def get_full_name_surname_first_z_poprzednimi(self):
+        """Jak ``get_full_name_surname_first``, ale ZAWSZE z poprzednimi
+        nazwiskami — dla zalogowanych, którzy widzą je niezależnie od
+        ``pokazuj_poprzednie_nazwiska`` (opis tego pola)."""
+        return self._nazwa_nazwisko_najpierw(self.poprzednie_nazwiska)
+
+    def _nazwa_nazwisko_najpierw(self, poprzednie):
         buf = f"{self.nazwisko}"
-        if self.poprzednie_nazwiska:
-            buf += f" ({self.poprzednie_nazwiska})"
+        if poprzednie:
+            buf += f" ({poprzednie})"
         buf += f" {self.imiona}"
         return buf
 
-    def prace_w_latach(self):
-        """Zwraca lata, w których ten autor opracowywał jakiekolwiek prace."""
-        from bpp.models.cache import Rekord
+    def get_nazwa_do_sluga(self):
+        return f"{self.imiona} {self.nazwisko}"
 
-        return (
-            Rekord.objects.prace_autora(self)
-            .values_list("rok", flat=True)
-            .distinct()
-            .order_by("rok")
+    def slug_zawiera_ukryte_poprzednie_nazwisko(self):
+        """Czy bieżący slug zawiera poprzednie nazwisko, którego autor nie
+        pokazuje publicznie.
+
+        Sprawdzamy poprzednie nazwiska z obiektu ORAZ te zapisane w bazie
+        przed zapisem: wyłączenie flagi razem z wyczyszczeniem albo zmianą
+        ``poprzednie_nazwiska`` zostawiałoby inaczej w adresie nazwisko,
+        którego obiekt już nie zna."""
+        if self.pokazuj_poprzednie_nazwiska or not self.slug:
+            return False
+        poprzednie = [self.poprzednie_nazwiska or ""]
+        if self.pk is not None:
+            # ``_base_manager`` — także autor w koszu.
+            w_bazie = (
+                type(self)
+                ._base_manager.filter(pk=self.pk)
+                .values_list("poprzednie_nazwiska", flat=True)
+                .first()
+            )
+            if w_bazie:
+                poprzednie.append(w_bazie)
+        return slug_zawiera_ukryte_poprzednie_nazwisko(
+            self.slug,
+            self.imiona,
+            self.nazwisko,
+            ",".join(p for p in poprzednie if p),
+            self.pokazuj_poprzednie_nazwiska,
         )
 
-    def liczba_cytowan(self):
-        """Zwraca liczbę cytowań prac danego autora"""
+    def prace_w_latach(self, bez_statusow=()):
+        """Zwraca lata, w których ten autor opracowywał jakiekolwiek prace.
+
+        ``bez_statusow`` — PK statusów korekty, których prace pomijamy (np.
+        ukryte przed oglądającym profil, por. ``bpp.profil_autora_dane``)."""
         from bpp.models.cache import Rekord
 
-        return (
-            Rekord.objects.prace_autora(self)
-            .distinct()
-            .aggregate(s=Sum("liczba_cytowan"))["s"]
-        )
+        qs = Rekord.objects.prace_autora(self)
+        if bez_statusow:
+            qs = qs.exclude(status_korekty_id__in=list(bez_statusow))
+        return qs.values_list("rok", flat=True).distinct().order_by("rok")
 
-    def liczba_cytowan_afiliowane(self):
+    def liczba_cytowan(self, bez_statusow=()):
+        """Zwraca liczbę cytowań prac danego autora (bez prac o statusach
+        korekty z ``bez_statusow``)."""
+        from bpp.models.cache import Rekord
+
+        qs = Rekord.objects.prace_autora(self)
+        if bez_statusow:
+            qs = qs.exclude(status_korekty_id__in=list(bez_statusow))
+        return qs.distinct().aggregate(s=Sum("liczba_cytowan"))["s"]
+
+    def liczba_cytowan_afiliowane(self, bez_statusow=()):
         """Zwraca liczbę cytowań prac danego autora tam,
-        gdzie została podana afiliacja na jednostkę uczelni"""
+        gdzie została podana afiliacja na jednostkę uczelni (bez prac
+        o statusach korekty z ``bez_statusow``)."""
         from bpp.models.cache import Rekord
 
-        return (
-            Rekord.objects.prace_autora_z_afiliowanych_jednostek(self)
-            .distinct()
-            .aggregate(s=Sum("liczba_cytowan"))["s"]
-        )
+        qs = Rekord.objects.prace_autora_z_afiliowanych_jednostek(self)
+        if bez_statusow:
+            qs = qs.exclude(status_korekty_id__in=list(bez_statusow))
+        return qs.distinct().aggregate(s=Sum("liczba_cytowan"))["s"]
 
-    def jednostki_gdzie_ma_publikacje(self):
+    def jednostki_gdzie_ma_publikacje(self, bez_statusow=()):
+        """Jednostki z afiliacji autora w jego pracach (bez prac o statusach
+        korekty z ``bez_statusow``)."""
         from bpp.models import Autorzy, Jednostka
 
+        autorstwa = Autorzy.objects.filter(autor_id=self.pk)
+        if bez_statusow:
+            autorstwa = autorstwa.exclude(
+                rekord__status_korekty_id__in=list(bez_statusow)
+            )
         return Jednostka.objects.filter(
-            pk__in=Autorzy.objects.filter(autor_id=self.pk)
-            .values("jednostka_id")
-            .distinct()
+            pk__in=autorstwa.values("jednostka_id").distinct()
         )
 
     def historia_zatrudnienia(self, uczelnia=None):
@@ -1077,6 +1302,27 @@ class Autor(
             Autor_Jednostka.objects.filter(autor=self, rozpoczal_prace__isnull=False)
             .select_related("jednostka", "funkcja")
             .order_by("-rozpoczal_prace")
+        )
+        if uczelnia is not None and uczelnia.obca_jednostka_id is not None:
+            qs = qs.exclude(jednostka_id=uczelnia.obca_jednostka_id)
+        return qs
+
+    def telefony_w_jednostkach(self, uczelnia=None):
+        """Aktualne powiązania autora z jednostkami, które mają wpisany
+        telefon (podstrona autora, FD#667).
+
+        Aktualne = trwające dziś (bez daty końca albo z datą końca w
+        przyszłości; bez daty początku albo z datą początku w przeszłości).
+        Gdy znamy uczelnię — bez sztucznej „Obcej jednostki".
+        """
+        dzis = date.today()
+        qs = (
+            Autor_Jednostka.objects.filter(autor=self)
+            .exclude(telefon="")
+            .filter(Q(rozpoczal_prace__isnull=True) | Q(rozpoczal_prace__lte=dzis))
+            .filter(Q(zakonczyl_prace__isnull=True) | Q(zakonczyl_prace__gte=dzis))
+            .select_related("jednostka")
+            .order_by("jednostka__nazwa")
         )
         if uczelnia is not None and uczelnia.obca_jednostka_id is not None:
             qs = qs.exclude(jednostka_id=uczelnia.obca_jednostka_id)
@@ -1117,7 +1363,7 @@ class Autor(
         return OsobaZInstytucji.objects.filter(personId_id=self.pbn_uid_id).exists()
 
 
-class Funkcja_Autora(NazwaISkrot):
+class Funkcja_Autora(NazwaISkrot, NazwaAngielska, SkrotAngielski):
     """Funkcja autora w jednostce"""
 
     pokazuj_za_nazwiskiem = models.BooleanField(
@@ -1280,7 +1526,7 @@ class DateRange(Func):
 class Autor_Jednostka(models.Model):
     """Powiązanie autora z jednostką"""
 
-    # db_index=False: redundantny względem unique_together
+    # db_index=False: redundantny względem bpp_autor_jednostka_okres_unikalny
     # (autor, jednostka, rozpoczal_prace) — autor jest wiodącą kolumną tego
     # złożonego indeksu, więc auto-indeks FK jest zbędny.
     autor = models.ForeignKey("bpp.Autor", CASCADE, db_index=False)
@@ -1302,6 +1548,15 @@ class Autor_Jednostka(models.Model):
 
     podstawowe_miejsce_pracy = models.BooleanField(null=True, blank=True, default=None)
 
+    telefon = models.CharField(
+        "Telefon w jednostce",
+        max_length=50,
+        blank=True,
+        default="",
+        help_text="Numer telefonu autora w tej jednostce, np. do pokoju lub "
+        "katedry. Pokazywany przy jednostce na stronie autora.",
+    )
+
     grupa_pracownicza = models.ForeignKey(
         "bpp.Grupa_Pracownicza", SET_NULL, null=True, blank=True
     )
@@ -1315,8 +1570,19 @@ class Autor_Jednostka(models.Model):
         verbose_name = "powiązanie autor-jednostka"
         verbose_name_plural = "powiązania autor-jednostka"
         ordering = ["autor__nazwisko", "rozpoczal_prace", "jednostka__nazwa"]
-        unique_together = [("autor", "jednostka", "rozpoczal_prace")]
+        # Wszystkie trzy constrainty są DEFERRABLE INITIALLY IMMEDIATE: wszędzie
+        # działają natychmiast (``except IntegrityError`` w check-then-create
+        # na tym polega), a formset admina (``OkresyPracyFormSetMixin.save``)
+        # odracza je na czas swojego zapisu. Inaczej poprawny stan końcowy
+        # wysadzał pojedynczy UPDATE — np. przesunięcie granicy dwóch okresów
+        # albo przestawienie wierszy A→B, B→C (GlitchTip BPP-57).
         constraints = [
+            # Dawne ``unique_together`` — odraczalne musi być constraintem.
+            models.UniqueConstraint(
+                fields=("autor", "jednostka", "rozpoczal_prace"),
+                name="bpp_autor_jednostka_okres_unikalny",
+                deferrable=models.Deferrable.IMMEDIATE,
+            ),
             # unique_together powyzej deklaruje niezmiennik "jedno powiazanie
             # na trojke", ale w PostgreSQL NULL-e w indeksie unikalnym sa
             # wzajemnie rozroznialne — wiersze z rozpoczal_prace IS NULL nie
@@ -1325,10 +1591,16 @@ class Autor_Jednostka(models.Model):
             # dokladnie takie wiersze. Ten czesciowy indeks domyka luke;
             # dotyczy WYLACZNIE wierszy z NULL-owa data rozpoczecia, wiec
             # wielokrotne (datowane) okresy zatrudnienia sa nadal legalne.
-            models.UniqueConstraint(
-                fields=("autor", "jednostka"),
-                condition=models.Q(rozpoczal_prace__isnull=True),
+            # EXCLUDE zamiast częściowego UNIQUE: indeks unikalny z warunkiem
+            # nie może być odroczony, constraint EXCLUDE — tak.
+            ExclusionConstraint(
                 name="bpp_autor_jednostka_bez_daty_unikalne",
+                expressions=[
+                    ("autor", RangeOperators.EQUAL),
+                    ("jednostka", RangeOperators.EQUAL),
+                ],
+                condition=models.Q(rozpoczal_prace__isnull=True),
+                deferrable=models.Deferrable.IMMEDIATE,
             ),
             # Wariant PRZEDZIALOWY (poz. 1.7 audytu). ``dodaj_jednostke`` robi
             # check-then-create z predykatem przedzialowym — dwa rownolegle
@@ -1350,6 +1622,7 @@ class Autor_Jednostka(models.Model):
                     ),
                 ],
                 condition=models.Q(rozpoczal_prace__isnull=False),
+                deferrable=models.Deferrable.IMMEDIATE,
             ),
         ]
         app_label = "bpp"

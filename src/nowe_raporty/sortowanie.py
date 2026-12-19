@@ -12,12 +12,14 @@ rozjechaniem: formularz oferowałby wariant, którego widok nie zna, i raport po
 prostu wychodziłby posortowany domyślnie.
 """
 
+from django.utils.translation import gettext_lazy as _
+
 DOMYSLNE = "domyslne"
 WG_AUTOROW = "autorzy"
 
 WYBORY = [
-    (DOMYSLNE, "Rok (malejąco), potem opis bibliograficzny"),
-    (WG_AUTOROW, "Nazwiska autorów (alfabetycznie)"),
+    (DOMYSLNE, _("Rok (malejąco), potem opis bibliograficzny")),
+    (WG_AUTOROW, _("Nazwiska autorów (alfabetycznie)")),
 ]
 
 # ``opis_bibliograficzny_autorzy_cache`` to ArrayField ["Nazwisko Imiona", ...]

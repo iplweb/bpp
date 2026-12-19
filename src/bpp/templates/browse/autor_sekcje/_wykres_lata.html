@@ -1,3 +1,4 @@
+{% load i18n %}
 {# Wspólny wykres roczny. Oczekuje: nazwa, dane.dane (lista (rok, wartosc)), #}
 {# dane.maks, dane.etykieta, dane.miejsca (miejsca po przecinku etykiet; #}
 {# widthratio liczy z surowych wartości). Powyżej 10 punktów → liniowy #}
@@ -8,11 +9,11 @@
 {% with form_id="wykres-szukaj-"|add:nazwa|slugify %}
 <div class="author-info-section autor-page__sekcja autor-page__wykres">
     <h3><i class="fi-graph-bar autor-page__icon--mr-sm"></i>{{ nazwa }}</h3>
-    <form method="post"
+    <form method="post" data-bez-blokady
           id="{{ form_id }}"
           action="{% url "bpp:browse_build_search" %}"
           class="autor-page__wykres-form">
-        {# Brak {% csrf_token %} celowo — BuildSearch jest @csrf_exempt, #}
+        {# Brak {% csrf_token %} celowo — token dosyła token-wyszukiwania.js, #}
         {# a token blokowałby cache_publiczny strony autora (_ZAWIERA_CSRF). #}
         {# Strona autora: filtr po autorze. Jednostka/źródło przekazują #}
         {# szukaj_pola (lista par nazwa–wartość) i szukaj_tytul. #}
@@ -58,6 +59,9 @@
                               x1="0" y1="200" x2="1000" y2="200"/>
                         <line class="autor-page__wykres-siatka"
                               x1="0" y1="100" x2="1000" y2="100"/>
+                        {# Linia bazowa (poziom 0) — widoczna także przy zerach. #}
+                        <line class="autor-page__wykres-baza"
+                              x1="0" y1="0" x2="1000" y2="0"/>
                         <polyline class="autor-page__wykres-linia"
                                   fill="none"
                                   points="{% for rok, wartosc in dane.dane %}{% widthratio forloop.counter0 ostatni 1000 %},{% widthratio wartosc dane.maks 200 %} {% endfor %}"/>
@@ -81,8 +85,8 @@
                                 name="rok"
                                 value="{{ rok }}"
                                 class="autor-page__wykres-kolumna"
-                                title="{{ rok }}: {{ wartosc|floatformat:dane.miejsca }} {{ dane.etykieta }} — pokaż prace z {{ rok }} r."
-                                aria-label="Pokaż prace z {{ rok }} r."></button>
+                                title="{{ rok }}: {{ wartosc|floatformat:dane.miejsca }} {{ dane.etykieta }} — {% blocktranslate %}pokaż prace z {{ rok }} r.{% endblocktranslate %}"
+                                aria-label="{% blocktranslate %}Pokaż prace z {{ rok }} r.{% endblocktranslate %}"></button>
                     {% endfor %}
                 </div>
                 </div>
@@ -100,7 +104,8 @@
                 <span>0</span>
             </div>
             <div class="autor-page__wykres-lata autor-page__wykres-lata--siatka">
-                {# Górna linia siatki na wysokości najwyższego słupka. #}
+                {# Górna linia siatki na wysokości najwyższego słupka; linia #}
+                {# bazowa (oś X, poziom 0) to ::after kontenera (SCSS). #}
                 <span class="autor-page__wykres-siatka
                              autor-page__wykres-siatka--slupki"></span>
                 {% for rok, wartosc in dane.dane %}
@@ -110,13 +115,15 @@
                             name="rok"
                             value="{{ rok }}"
                             class="autor-page__slupek"
-                            title="{{ rok }}: {{ wartosc|floatformat:dane.miejsca }} {{ dane.etykieta }} — pokaż prace z {{ rok }} r.">
+                            title="{{ rok }}: {{ wartosc|floatformat:dane.miejsca }} {{ dane.etykieta }} — {% blocktranslate %}pokaż prace z {{ rok }} r.{% endblocktranslate %}">
                         <span class="autor-page__slupek-liczba">{{ wartosc|floatformat:dane.miejsca }}</span>
                         {# Udział w maksimum (0–100); wysokość pola słupków daje CSS #}
                         {# (--wykres-wys-slupkow) — mniejsza w połówce pary. #}
                         <span class="autor-page__slupek-bar"
                               style="--udzial: {% widthratio wartosc dane.maks 100 %}"></span>
-                        <span class="autor-page__slupek-rok">{{ rok }}</span>
+                        {# Rok poziomo; gdy słupek jest za wąski na cztery cyfry, #}
+                        {# CSS (container query) podmienia go na skrót „’24”. #}
+                        <span class="autor-page__slupek-rok"><span class="autor-page__slupek-rok-pelny">{{ rok }}</span><span class="autor-page__slupek-rok-krotki" aria-hidden="true">’{{ rok|stringformat:"d"|slice:"-2:" }}</span></span>
                     </button>
                 {% endfor %}
             </div>

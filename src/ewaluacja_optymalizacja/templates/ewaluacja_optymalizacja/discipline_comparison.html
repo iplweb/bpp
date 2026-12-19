@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load humanize %}
 {% load l10n %}
 
@@ -12,8 +13,8 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url 'ewaluacja_optymalizacja:index' %}">Optymalizacja ewaluacji</a></li>
-    <li class="current">Porównanie dyscyplin</li>
+    <li><a href="{% url 'ewaluacja_optymalizacja:index' %}">{% translate "Optymalizacja ewaluacji" %}</a></li>
+    <li class="current">{% translate "Porównanie dyscyplin" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -126,36 +127,41 @@ Plotly.setPlotConfig({locale: 'pl', showSendToCloud: false});
 // Prepare data for charts
 const disciplines = [
     {% for stats in discipline_stats %}
-        "{{ stats.discipline|truncatechars:30 }}"{% if not forloop.last %},{% endif %}
+        "{{ stats.discipline|truncatechars:30|escapejs }}"{% if not forloop.last %},{% endif %}
     {% endfor %}
 ];
 
 const nSlotsPercentages = [
     {% for stats in discipline_stats %}
+        {# xss-ok: liczba sformatowana w widoku (str(float)) #}
         {{ stats.n_slots_pct_js }}{% if not forloop.last %},{% endif %}
     {% endfor %}
 ];
 
 const nonNPercentages = [
     {% for stats in discipline_stats %}
+        {# xss-ok: liczba sformatowana w widoku (str(float)) #}
         {{ stats.non_n_slots_pct_js }}{% if not forloop.last %},{% endif %}
     {% endfor %}
 ];
 
 const lowMonoPercentages = [
     {% for stats in discipline_stats %}
+        {# xss-ok: liczba sformatowana w widoku (str(float)) #}
         {{ stats.low_mono_pct_js }}{% if not forloop.last %},{% endif %}
     {% endfor %}
 ];
 
 const nPoints = [
     {% for stats in discipline_stats %}
+        {# xss-ok: liczba sformatowana w widoku (str(float)) #}
         {{ stats.n_points_js }}{% if not forloop.last %},{% endif %}
     {% endfor %}
 ];
 
 const nonNPoints = [
     {% for stats in discipline_stats %}
+        {# xss-ok: liczba sformatowana w widoku (str(float)) #}
         {{ stats.non_n_points_js }}{% if not forloop.last %},{% endif %}
     {% endfor %}
 ];

@@ -329,6 +329,46 @@ def test_WydawnictwoPBNAdapter_slowa_kluczowe(pbn_wydawnictwo_zwarte_ksiazka):
     assert "best" in ret["languageData"]["keywords"][0]["keywords"]
 
 
+def _slowa(rekord):
+    ret = WydawnictwoPBNAdapter(rekord).pbn_get_json()
+    return {
+        k["lang"]: k["keywords"]
+        for k in ret.get("languageData", {}).get("keywords", [])
+    }, ret["mainLanguage"]
+
+
+@pytest.mark.django_db
+def test_WydawnictwoPBNAdapter_slowa_kluczowe_angielskie(
+    pbn_wydawnictwo_zwarte_ksiazka,
+):
+    """Wcześniej pole „język angielski” w ogóle nie trafiało do PBN."""
+    pbn_wydawnictwo_zwarte_ksiazka.slowa_kluczowe_eng = ["audit", " ", "risk"]
+    pbn_wydawnictwo_zwarte_ksiazka.save()
+    slowa, _ = _slowa(pbn_wydawnictwo_zwarte_ksiazka)
+    assert slowa == {"eng": ["audit", "risk"]}
+
+
+@pytest.mark.django_db
+def test_WydawnictwoPBNAdapter_slowa_kluczowe_oba_jezyki(
+    pbn_wydawnictwo_zwarte_ksiazka,
+):
+    pbn_wydawnictwo_zwarte_ksiazka.slowa_kluczowe.add("audyt")
+    pbn_wydawnictwo_zwarte_ksiazka.slowa_kluczowe_eng = ["audit"]
+    pbn_wydawnictwo_zwarte_ksiazka.save()
+    slowa, _ = _slowa(pbn_wydawnictwo_zwarte_ksiazka)
+    assert slowa == {"pol": ["audyt"], "eng": ["audit"]}
+
+
+@pytest.mark.django_db
+def test_WydawnictwoPBNAdapter_slowa_kluczowe_bez_angielskich_w_jezyku_pracy(
+    pbn_wydawnictwo_zwarte_ksiazka,
+):
+    """Stare zachowanie: same tagi idą w języku pracy."""
+    pbn_wydawnictwo_zwarte_ksiazka.slowa_kluczowe.add("best")
+    slowa, jezyk_pracy = _slowa(pbn_wydawnictwo_zwarte_ksiazka)
+    assert slowa == {jezyk_pracy: ["best"]}
+
+
 @pytest.mark.django_db
 def test_WydawnictwoPBNAdapter_streszczenia(pbn_wydawnictwo_zwarte_ksiazka):
     pbn_wydawnictwo_zwarte_ksiazka.streszczenia.create(

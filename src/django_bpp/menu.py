@@ -60,17 +60,30 @@ PBN_MENU = [
 ]
 
 
-DSPACE_MENU = [
+# Konfiguracja eksportu do DSpace — „Dane systemowe”.
+DSPACE_KONFIGURACJA_MENU = [
     ("Mapowania DSpace", "/admin/dspace_api/mapowanie_dspace/"),
+    ("Reguły kolekcji DSpace", "/admin/dspace_api/regula_kolekcji_dspace/"),
     ("Wysyłki do DSpace", "/admin/dspace_api/senttodspace/"),
 ]
+
+# Powiązania prac z repozytorium to praca redakcyjna — „Wprowadzanie danych”.
+DSPACE_ODPOWIEDNIKI_MENU = [
+    ("Odpowiedniki w DSpace", "/admin/dspace_api/odpowiednik_dspace/"),
+    (
+        "Wyszukiwanie odpowiedników w DSpace",
+        "/admin/dspace_api/dopasowanie_dspace/",
+    ),
+]
+
+DSPACE_MENU = [*DSPACE_KONFIGURACJA_MENU, *DSPACE_ODPOWIEDNIKI_MENU]
 
 
 SYSTEM_MENU = [
     ("Charaktery formalne", "/admin/bpp/charakter_formalny/"),
     ("Crossref Mapper", "/admin/bpp/crossref_mapper/"),
     ("Charakter PBN", "/admin/bpp/charakter_pbn/"),
-    *DSPACE_MENU,
+    *DSPACE_KONFIGURACJA_MENU,
     ("Dyscypliny naukowe", "/admin/bpp/dyscyplina_naukowa/"),
     ("Formularze - wartości domyślne", "/admin/formdefaults/formrepresentation/"),
     ("Funkcje w jednostce", "/admin/bpp/funkcja_autora/"),
@@ -97,7 +110,8 @@ SYSTEM_MENU_2 = [
     ("Stanowiska dydaktyczne", "/admin/bpp/stanowiskodydaktyczne/"),
     ("Statusy korekt", "/admin/bpp/status_korekty/"),
     ("Stopnie służbowe", "/admin/bpp/stopiensluzbowy/"),
-    ("Typy KBN", "/admin/bpp/typ_kbn/"),
+    ("Typy identyfikatorów autorów", "/admin/bpp/typ_identyfikatora_autora/"),
+    ("Typy MNiSW", "/admin/bpp/typ_kbn/"),
     ("Typy odpowiedzialności", "/admin/bpp/typ_odpowiedzialnosci/"),
     ("Tytuły", "/admin/bpp/tytul/"),
     ("Wydawcy", "/admin/bpp/wydawca/"),
@@ -127,6 +141,8 @@ WEB_MENU = [
     # Wygląd strony WWW (kolory, czcionki, menu) — konfigurator wyglądu
     # (superużytkownik, grupy „web” i „administracja”: bpp.konfigurator_dostep).
     KONFIGURATOR_WYGLADU,
+    # Własne tłumaczenia napisów strony angielskiej (FD 669).
+    ("Tłumaczenia (wersja angielska)", "/admin/bpp/tlumaczenie/"),
 ]
 
 STRUKTURA_MENU = [
@@ -149,11 +165,18 @@ ZGLOSZENIA_PUBLIKACJI_URL = "/admin/zglos_publikacje/zgloszenie_publikacji/"
 
 REDAKTOR_MENU = [
     ("Autorzy", "/admin/bpp/autor/"),
+    ("Profile autorów", "/admin/bpp/profilautora/"),
     (
         "Autorzy - udziały",
         "/admin/ewaluacja_liczba_n/iloscudzialowdlaautorazarok/",
     ),
     ("Źródła", "/admin/bpp/zrodlo/"),
+    # Logi przemapowań źródeł — tylko do odczytu (FD#508).
+    ("Przemapowania źródeł", "/admin/przemapuj_zrodlo/przemapowazrodla/"),
+    (
+        "Przemapowania źródeł PBN",
+        "/admin/przemapuj_zrodla_pbn/przemapowaniezrodla/",
+    ),
     ("Serie wydawnicze", "/admin/bpp/seria_wydawnicza/"),
     ("Konferencje", "/admin/bpp/konferencja/"),
     ("Wydawcy", "/admin/bpp/wydawca/"),
@@ -171,6 +194,11 @@ REDAKTOR_MENU = [
         "Rozbieżności dyscyplin źródeł",
         "/admin/rozbieznosci_dyscyplin/rozbieznoscizrodelview/",
     ),
+    (
+        "Pobieranie odpowiedników z PBN",
+        "/admin/pbn_integrator/pobieranieodpowiednikowpbn/",
+    ),
+    *DSPACE_ODPOWIEDNIKI_MENU,
     ("Zgłoszenia publikacji", ZGLOSZENIA_PUBLIKACJI_URL),
     ("Importer publikacji", "/importer_publikacji/"),
 ]
@@ -189,6 +217,7 @@ ADMIN_MENU = [
         "/admin/dynamic_admin_columns/modeladmin/",
     ),
     ("Wersje przeliczeń", "/admin/bpp/wersja_przeliczenia/"),
+    ("Dawne adresy stron", "/admin/bpp/staryslug/"),
 ]
 
 DOCKER_SERVICES_MENU = [
@@ -379,7 +408,8 @@ def _build_user_menu(user):
         )
 
     column1_children.append(
-        _styled_item(str(_("Log out")), reverse("admin:logout"), ["column-1"])
+        # Wylogowanie wymaga POST — link obsługuje bpp/js/admin-wylogowanie.js.
+        _styled_item(str(_("Log out")), "#wyloguj", ["column-1"])
     )
     column1_children.append(_styled_item("---", "#", ["theme-separator", "column-1"]))
     for theme_name, theme_key, css_class in THEME_ITEMS_COL1:

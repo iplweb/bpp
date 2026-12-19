@@ -50,4 +50,5 @@ def place_favicon(context):
     if not fav:
         return mark_safe("<!-- no favicon -->")
 
+    # xss-ok: rel z konfiguracji, rozmiar liczbowy, plik nazwany przez slugify
     return mark_safe(fav.as_html())

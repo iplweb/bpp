@@ -19,7 +19,7 @@ from model_bakery import baker
 from bpp.models import Autor, Autor_Dyscyplina, Autor_Jednostka
 from zglos_publikacje.forms import Zgloszenie_Publikacji_AutorForm
 from zglos_publikacje.models import Zgloszenie_Publikacji, Zgloszenie_Publikacji_Autor
-from zglos_publikacje.tests.tests_zglos_publikacje import (
+from zglos_publikacje.tests.test_zglos_publikacje import (
     _krok2_dane,
     _przejdz_do_kroku_danych,
 )
@@ -67,9 +67,7 @@ def test_autor_bez_przypisania_dyscyplina_z_ubieglego_roku_przechodzi(
 
 
 @pytest.mark.django_db
-def test_autor_bez_dyscyplin_nigdy_typowe_przechodza(
-    autor, jednostka, dyscyplina1
-):
+def test_autor_bez_dyscyplin_nigdy_typowe_przechodza(autor, jednostka, dyscyplina1):
     # Brak prac z dyscyplinami w bazie — podpowiedź to wszystkie dyscypliny.
     assert _form(autor, jednostka, dyscyplina1).is_valid()
 
@@ -78,7 +76,9 @@ def test_autor_bez_dyscyplin_nigdy_typowe_przechodza(
 def test_autor_z_przypisaniem_walidacja_bez_zmian(
     autor, jednostka, dyscyplina1, dyscyplina2
 ):
-    Autor_Dyscyplina.objects.create(autor=autor, rok=ROK, dyscyplina_naukowa=dyscyplina1)
+    Autor_Dyscyplina.objects.create(
+        autor=autor, rok=ROK, dyscyplina_naukowa=dyscyplina1
+    )
     assert _form(autor, jednostka, dyscyplina1).is_valid()
     form = _form(autor, jednostka, dyscyplina2)
     assert not form.is_valid()

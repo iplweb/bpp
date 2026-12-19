@@ -30,13 +30,40 @@ Importer otworzysz na dwa sposoby:
 
     ![Moduł redagowania: menu „Wprowadzanie danych” z pozycją „Importer publikacji”](../images/redaktor/importer-publikacji/02-menu-admin.png)
 
+Nad listą wydawnictw ciągłych i zwartych przycisk **„Dodaj wydawnictwo
+ciągłe”** (**„Dodaj wydawnictwo zwarte”**) ma z prawej strzałkę **▾**.
+Kliknięcie w napis otwiera pusty formularz, jak dotąd. Kliknięcie
+w strzałkę rozwija menu z tymi samymi źródłami, co kafelki na stronie
+importera (CrossRef po numerze DOI, PBN, BibTeX i kolejne, na końcu import
+wielu DOI) — wybór pozycji otwiera importer od razu na tym źródle. Strzałkę widzą
+użytkownicy z dostępem do importera. Dawny ekran
+„Pobierz z CrossRef” w module redagowania został usunięty — jego stare
+adresy (np. z zakładek przeglądarki) też prowadzą do importera, a numer
+DOI z adresu jest już wpisany w pole.
+
 ## Krok po kroku
 
 1. **Wybierz źródło danych.** Kliknij kafelek:
     - **CrossRef — wyszukiwanie po numerze DOI** — gdy znasz DOI pracy,
     - **PBN** — gdy praca jest już w Polskiej Bibliografii Naukowej,
+    - **PubMed — po numerze PMID, DOI albo PMCID** — dla prac
+      z czasopism medycznych i biologicznych: wpisz PMID (same cyfry,
+      np. `38123456`), PMCID (np. `PMC1234567`) albo DOI. Importer
+      zapisze w rekordzie także **PubMed ID** i **PubMed Central ID**,
     - **BibTeX** — gdy masz opis w formacie BibTeX (np. wyeksportowany
       z Zotero, Mendeleya, Google Scholar albo ze strony wydawcy).
+    - **EPO — patent po numerze publikacji** — gdy dodajesz patent
+      albo zgłoszenie patentowe i znasz jego numer (np. `PL123456B1`,
+      `EP1234567B1`); kafelek jest, gdy uczelnia skonfigurowała dostęp do
+      EPO — patrz [Patent z EPO](#patent-z-epo).
+
+    Jeśli masz **plik PDF** pracy, a pod nagłówkiem strony widzisz zdanie
+    „Masz plik PDF pracy? Przeciągnij go na to okno…” (i kafelek **„Plik
+    PDF”**), po prostu **przeciągnij plik w dowolne miejsce strony
+    importera** — BPP odczyta z niego tytuł, autorów, DOI i czasopismo,
+    a gdy znajdzie DOI, resztę uzupełni z CrossRef. Dane z PDF przejrzyj
+    uważnie: czasem na liście autorów trafi się nazwa instytucji.
+    Zdania i kafelka nie ma, gdy uczelnia nie włączyła tej opcji.
 
     Kafelki **DSpace** i **Pozostałe strony WWW** służą do importu ze
     strony pracy w repozytorium lub u wydawcy — opisuje je
@@ -63,7 +90,7 @@ Importer otworzysz na dwa sposoby:
 
     - **BibTeX** — wklej cały wpis (od `@article{` do zamykającego `}`)
       w pole **„Dane publikacji”** i kliknij **„Importuj”**. W przykładzie
-      importujemy artykuł z czasopisma „Acta Wiedźmińska”.
+      importujemy artykuł z czasopisma „Acta Sarmackie”.
 
         ![Import BibTeX: wklejony wpis i przycisk „Importuj”](../images/redaktor/importer-publikacji/06-bibtex.png)
 
@@ -75,9 +102,98 @@ Importer otworzysz na dwa sposoby:
         Do pola BibTeX możesz wkleić wiele wpisów jednocześnie. Importer
         utworzy wtedy listę **„Import wielu prac”**: każdą pracę
         importujesz osobno przyciskiem **„Importuj”** (tym samym
-        kreatorem co niżej) albo pomijasz.
+        kreatorem co niżej) albo pomijasz przyciskiem **„Pomiń”**
+        (cofnięcie: **„Przywróć”**). Oba przyciski zmieniają tylko dany
+        wiersz — strona się nie przeładowuje i zostaje w miejscu.
 
-3. **Weryfikacja danych publikacji.** Na górze widać, co importer odczytał
+    !!! tip "Wiele DOI naraz"
+        Listę numerów DOI wkleisz na ekranie **„Import wielu DOI”** —
+        patrz [Import wielu DOI naraz](#import-wielu-doi-naraz).
+
+3. **Sprawdź w innych źródłach** (ekran „Krok 2: Sprawdź w innych
+   źródłach”, przy imporcie z PBN — „Krok 2: Sprawdź w CrossRef”). Zaraz
+   po pobraniu danych importer pokazuje, co znalazł w drugim źródle.
+
+    **Źródła danych.** Zaraz po pobraniu danych importer sam sprawdza
+    drugie źródło i w niebieskiej ramce **„Źródła danych”** pokazuje, co
+    z niego wziął:
+
+    - przy imporcie po DOI, z BibTeX-a, ze strony WWW i z repozytorium —
+      szuka pracy **w PBN** po numerze DOI, a książki także po ISBN. Jeśli
+      ją znajdzie, rekord zostanie powiązany z tym **odpowiednikiem
+      w PBN** (odnośnik „pokaż w PBN”), a autorzy dostaną identyfikatory
+      osób z PBN — dzięki temu importer rozpozna ich w BPP nawet przy
+      innym zapisie nazwiska;
+    - przy imporcie **z PBN**, z BibTeX-a, ze strony WWW i z repozytorium
+      — gdy praca ma numer DOI, pobiera dane **z CrossRef** i uzupełnia np.
+      tytuł czasopisma, streszczenie, strony, licencję i numery ORCID
+      autorów;
+    - gdy praca jest w PBN — odczytuje **oświadczenia z profilu instytucji
+      w PBN** i podpowiada z nich dyscypliny autorów (patrz krok
+      „Dopasowanie autorów”).
+
+    Z drugiego źródła importer bierze **tylko to, czego brakuje** — danych
+    ze źródła, które wybrałeś, nie nadpisuje. Wiersz „Uzupełniono: …”
+    wymienia pola pochodzące z drugiego źródła. Wiersz „Tytuł w PBN: …”
+    (albo „Tytuł w CrossRef: …”) pozwala sprawdzić, czy to ta sama praca;
+    przy różnicy pojawia się czerwona etykieta „inny tytuł”. Jeśli drugiego źródła nie
+    dało się sprawdzić (np. PBN nie odpowiada albo uczelnia nie ma
+    skonfigurowanego dostępu), ramka podaje powód, np. „Nie udało się
+    połączyć z PBN (ProxyError)” (nazwa błędu w nawiasie pomaga
+    administratorowi), a import działa dalej na danych pierwszego źródła. Gdy w PBN jest kilka książek o tym samym
+    ISBN albo książka o innym tytule, importer niczego nie wiąże sam —
+    wskażesz właściwą pracę w tym kroku.
+
+    Czerwone ostrzeżenie **„Odpowiednik w PBN jest już zajęty”** oznacza,
+    że praca znaleziona w PBN jest już powiązana z innym rekordem w BPP
+    (odnośnik w ostrzeżeniu). To najpewniej ta sama praca — sprawdź, czy
+    nie tworzysz duplikatu. Jeśli mimo to utworzysz rekord, nie zostanie
+    on powiązany z PBN.
+
+    **Praca jest w PBN.** Zielona ramka **„Odpowiednik w PBN”** zestawia
+    dane z wybranego źródła z danymi z PBN (tytuł, rok, DOI, źródło, ISBN,
+    liczba autorów). Wybierz:
+
+    - **„Weź dane z PBN”** — importer pobiera pracę od nowa z PBN: tytuł,
+      autorów (od razu z identyfikatorami osób w PBN) i pozostałe dane.
+      Wybrane wcześniej źródło (np. CrossRef) uzupełni już tylko braki.
+      Dobre, gdy w PBN praca jest opisana pełniej albo poprawniej;
+    - **„Zostaw … i uzupełnij z PBN”** — zostają dane z wybranego źródła,
+      a PBN uzupełnia tylko braki.
+
+    W obu przypadkach rekord zostanie powiązany z tym odpowiednikiem
+    w PBN. Jeśli to inna praca, kliknij **„To nie ta praca — poszukaj
+    innej”**.
+
+    **Pracy nie powiązano z PBN.** Importer szuka jej w PBN po DOI,
+    tytule, ISBN (książki) i adresie WWW i pokazuje listę rekordów do
+    wyboru (**„Wybierz jako odpowiednik”**). Gdy w PBN jest kilka rekordów
+    wyglądających na tę samą pracę, pod głównym widać wcięte
+    **„Potencjalne duplikaty tego rekordu w PBN”**. Wyszukiwanie wymaga
+    zalogowania do PBN (**„Zaloguj się do PBN”**). Gdy wyszukiwanie nie
+    znalazło pracy, a wiesz, gdzie jest w PBN, wpisz jej PBN UID albo
+    wklej link do niej w PBN w polu pod listą i kliknij **„Wskaż jako
+    odpowiednik”**. Jeśli żaden rekord nie pasuje, kliknij **„Żadna z tych
+    prac — dalej bez powiązania z PBN”** (gdy lista jest pusta: **„Dalej”**)
+    — rekord powstanie bez powiązania z PBN.
+
+    ![Krok 2 „Sprawdź w innych źródłach”: ramka „Źródła danych”, prośba o zalogowanie do PBN i przycisk „Dalej”](../images/redaktor/importer-publikacji/06a-inne-zrodla.png)
+
+    **Zmiana lub usunięcie odpowiednika.** Gdy wyczyścisz wybór albo
+    wskażesz inną pracę, importer wycofuje wszystko, co wziął z poprzedniej
+    pracy w PBN: uzupełnione pola publikacji, identyfikatory osób, numery
+    ORCID i dyscypliny z oświadczeń. Dla nowo wskazanej pracy pobiera te
+    dane od nowa. Twoje własne decyzje zostają — ręcznie dopasowani autorzy
+    i ręcznie wybrane dyscypliny nie są ruszane. Jeśli któryś autor był
+    rozpoznany wyłącznie po identyfikatorze osoby z poprzedniej pracy,
+    importer wróci do kroku „Dopasowanie autorów” z komunikatem, ilu
+    autorów trzeba dopasować ponownie. Prac oznaczonych w PBN jako usunięte
+    nie da się wybrać na odpowiednik.
+    Odpowiednik zmienisz też później — w przeglądzie końcowym przy
+    „Odpowiednik w PBN” jest odnośnik **„zmień”** (albo **„wskaż
+    odpowiednik”**).
+
+4. **Weryfikacja danych publikacji.** Na górze widać, co importer odczytał
    (tytuł, DOI, źródło, tom, numer, strony, liczba autorów). Sprawdź te
    dane, a poniżej uzupełnij pola z gwiazdką:
     - **Rodzaj rekordu** — *Wydawnictwo ciągłe (artykuł)*,
@@ -87,19 +203,49 @@ Importer otworzysz na dwa sposoby:
     - **Charakter formalny**, **Typ MNiSW** i **Język**.
 
     Część pól może być już wypełniona — zielony komunikat „Na podstawie
-    typu … ustawiono …” mówi, co importer dobrał sam. Zawsze możesz to
+    typu … ustawiono …” mówi, co importer dobrał sam (charakter formalny,
+    a jeśli administrator ustawił go w mapowaniu typów CrossRef — także
+    typ MNiSW). Zawsze możesz to
     zmienić. Gdy zamiast niego widzisz szary komunikat „Na podstawie
     typu … zaznaczono rodzaj rekordu …”, importer rozpoznał tylko rodzaj
     rekordu (np. dla książki *Wydawnictwo zwarte*), a **Charakter
     formalny** musisz wybrać samodzielnie. Kliknij **„Dalej”**.
 
+    Jeśli pod polem **„Język”** widzisz komunikat „Źródło podaje język „…”,
+    który jest ukryty na listach wyboru”, importer wybrał język ukryty przez
+    administratora. Jeśli to właściwy język, zostaw go — komunikat mówi, czy
+    po utworzeniu rekordu język wróci na listy wyboru, czy pozostanie ukryty
+    (zależy to od [ustawienia uczelni](../administrator/ogolna.md#kody-jezykow-crossref)).
+    Jeśli nie, wybierz inny.
+
     ![Weryfikacja danych publikacji: odczytane dane, rodzaj rekordu, charakter formalny, typ MNiSW, język](../images/redaktor/importer-publikacji/07-weryfikacja.png)
 
-    Jeśli wpis zawiera DOI, na górze pojawi się propozycja
-    **„Pobierz z CrossRef (…)”**. Kliknij ją, gdy dane z BibTeX-a są
-    niepełne — bieżący import zostanie wtedy zastąpiony danymi z CrossRef.
+    Jeśli praca ma DOI, a import nie zaczął się od CrossRef, na górze jest
+    też przycisk **„Pobierz z CrossRef (…)”**. Brakujące pola importer
+    uzupełnia z CrossRef sam, więc przycisk przydaje się tylko wtedy, gdy
+    dane ze źródła, które wybrałeś, są **błędne** (np. zniekształcony
+    tytuł albo lista autorów ze strony WWW) — bieżący import zostanie
+    wtedy w całości zastąpiony danymi z CrossRef. Przycisku nie ma, gdy
+    CrossRef nie zna tego numeru DOI.
 
-4. **Dopasowanie źródła** (ekran „Krok 3: Dopasowanie źródła”). Dla
+    Przy imporcie z CrossRef w tabeli odczytanych danych jest też wiersz
+    **„Dostęp dnia”** — data utworzenia rekordu w CrossRef (pole
+    `created`). Trafi do pola **„Dostęp dnia (wolny dostęp)”**, gdy praca
+    ma licencję Creative Commons, a w każdym innym przypadku (inna
+    licencja albo brak licencji) do **„Dostęp dnia (płatny dostęp)”**.
+    Rok publikacji importer bierze z daty wydania (`published`), a gdy jej
+    brak — z `issued`, `published-online` albo `published-print`. Podtytuł
+    (`subtitle`) dopisuje do tytułu po dwukropku.
+
+    Rozwijana ramka **„Kategoryzacja pól z API”** pokazuje, co importer
+    zrobił z każdym polem odpowiedzi CrossRef: **„Wyodrębnione”** — pola
+    odczytane, **„Pominięte celowo — metadane techniczne Crossref”** — pola
+    opisujące sam wpis w rejestrze CrossRef (np. data indeksowania, numer
+    członka, prefiks DOI) albo dane, na które BPP nie ma miejsca (lista
+    cytowanej literatury); przy każdym jest powód pominięcia. Ich
+    pominięcie nie oznacza utraty danych publikacji.
+
+5. **Dopasowanie źródła** (ekran „Krok 4: Dopasowanie źródła”). Dla
    artykułu importer szuka w BPP czasopisma o **podobnej nazwie** do tej
    z danych źródłowych (widać ją w ramce „Źródło w danych dostawcy”).
    Sprawdź, czy w polu **„Źródło (czasopismo)”** jest właściwy tytuł —
@@ -113,7 +259,7 @@ Importer otworzysz na dwa sposoby:
     **wydawnictwo nadrzędne**, czyli książkę, w której rozdział się
     ukazał — patrz [niżej](#rozdział-wymaga-wydawnictwa-nadrzędnego).
 
-5. **Dopasowanie autorów.** To najważniejszy krok. Każdy autor z danych
+6. **Dopasowanie autorów.** To najważniejszy krok. Każdy autor z danych
    źródłowych ma kolorowy status w kolumnie **„Dopasowanie”**:
     - **dokładne** (zielony) — importer jednoznacznie znalazł tę osobę
       w BPP,
@@ -122,6 +268,14 @@ Importer otworzysz na dwa sposoby:
       „2 kandydatów”,
     - **niedopasowany** (czerwony) — tej osoby nie ma w BPP,
     - **ręczne** — dopasowanie ustawione przez Ciebie.
+
+    Autor z BPP, który ma **inny PBN UID** niż osoba w danych pracy, nie
+    jest dopasowywany — według PBN to ktoś inny, nawet przy tym samym
+    nazwisku czy ORCID. Wiersz zostaje „niedopasowany”, z nazwiskiem
+    i PBN UID tego autora. Kliknij **„Edytuj”** i utwórz nowego autora
+    albo — jeśli wiesz, że to ta sama osoba — wybierz go i zaznacz
+    **„Tak, wybieram osobę z innym PBN UID”**. Zbiorcze tworzenie
+    niedopasowanych autorów pomija takie wiersze.
 
     W kolumnach **„Jednostka”** i **„Dyscyplina”** widać, z jaką
     afiliacją i dyscypliną autor trafi do rekordu. Dyscyplina jest
@@ -156,7 +310,7 @@ Importer otworzysz na dwa sposoby:
     Przy każdym wierszu ze statusem innym niż „dokładne” kliknij
     **„Edytuj”**.
 
-6. **Wybierz właściwą osobę.** W oknie edycji, w sekcji **„Znalezieni
+7. **Wybierz właściwą osobę.** W oknie edycji, w sekcji **„Znalezieni
    kandydaci”**, kliknij osobę z właściwej jednostki (przy każdym
    kandydacie widać jednostkę i liczbę publikacji w BPP). Pola
    **„Autor w BPP”** i **„Jednostka”** wypełnią się same. Wybierz też
@@ -189,6 +343,16 @@ Importer otworzysz na dwa sposoby:
     (sesja importu #116, rekord #9398)”*. Autorowi, który ma już
     przypisanie na ten rok, importer niczego nie zmienia.
 
+    Uczelnia może to wyłączyć (ustawienie **„Importer prac: dopisuj
+    autorom brakujące dyscypliny”** w danych uczelni). Wtedy autor bez
+    przypisania na rok publikacji nie dostaje podpowiedzi (lista pokazuje
+    *„Brak przypisania dla roku …”*), a dyscyplina ze zgłoszenia ani
+    z oświadczenia w PBN nie jest mu przenoszona. Jeśli ma mimo to wybraną
+    dyscyplinę (np. sprzed zmiany ustawienia), wiersz pokazuje czerwoną
+    etykietę **„brak przypisania na rok …”** i pracy nie da się utworzyć.
+    Usuń wtedy dyscyplinę autora albo przypisz mu ją w module redagowania
+    (autor → „Powiązania autor-dyscyplina”).
+
     ![Okno edycji autora: lista kandydatów i przycisk „Zapisz”](../images/redaktor/importer-publikacji/10-kandydaci.png)
 
     Gdy nikt z listy nie pasuje, w polu **„Autor w BPP”** zacznij pisać
@@ -196,7 +360,42 @@ Importer otworzysz na dwa sposoby:
     („otwórz w module redagowania”, „otwórz stronę autora”, „strona
     w PBN”) pomagają upewnić się, że to ta osoba.
 
-7. **Autor, którego nie ma w BPP.** Otwórz **„Edytuj”** przy autorze
+    **Skąd dopasowanie i dyscyplina.** Pod etykietą dopasowania
+    („dokładne”, „luźne”) importer podaje, po czym rozpoznał autora:
+    *„po identyfikatorze PBN”*, *„po ORCID”* albo *„po imieniu
+    i nazwisku”*. Pod numerem ORCID (z danych dostawcy i przy autorze
+    z BPP) widać **PBN UID** osoby. Gdy bez pary zostaje dokładnie
+    jeden autor i dokładnie jedna osoba z PBN, przy autorze widać
+    **„W PBN bez pary została: …”** — przycisk **„Użyj”** wpisuje dane tej
+    osoby i dopasowuje autora od nowa. Sprawdź, czy to na pewno ona. Autorowi z BPP bez
+    odpowiednika w PBN ustawisz go przyciskiem **„PBN UID”** w kolumnie
+    „Akcje”. Kolumna ze źródłem dyscypliny pokazuje **„Z oświadczenia
+    w profilu instytucji w PBN”**, gdy dyscyplina pochodzi z oświadczenia
+    autora dla tej pracy w PBN. Takie oświadczenie rozstrzyga np. autora
+    z dwiema dyscyplinami. Aktualne oświadczenia importer pobiera z PBN,
+    jeśli jesteś zalogowany do PBN; w przeciwnym razie korzysta z kopii
+    danych PBN zapisanej w BPP.
+
+    Gdy źródła się różnią, przy autorze (w kolumnie z dyscypliną) pojawia
+    się ramka mówiąca, co jest w PBN, co w drugim źródle i co importer
+    przyjął:
+
+    - **żółte ostrzeżenie** — oświadczenie w PBN podaje dyscyplinę, której
+      autor nie ma w BPP wśród przypisań na rok pracy. Importer jej nie
+      przyjmuje (rekordu z taką dyscypliną nie da się zapisać) i zostawia
+      to, co wynika z przypisania. Sprawdź, który zapis jest właściwy:
+      popraw przypisanie dyscyplin autora w BPP albo oświadczenie w PBN —
+      PBN może nie przyjąć oświadczenia z inną dyscypliną niż dotychczasowa;
+    - **żółte ostrzeżenie „nie jest autorem uczelni”** — autor ma
+      oświadczenie w PBN, ale w BPP nie ma przypisania dyscypliny na rok
+      pracy i nie należy do żadnej jednostki uczelni. Importer nie przyjmuje
+      wtedy dyscypliny. Jeśli to pracownik uczelni, przypisz go do jednostki
+      uczelni i wybierz dyscyplinę przyciskiem „Edytuj”;
+    - **niebieska informacja** — oświadczenie w PBN podaje inną dyscyplinę
+      niż zgłoszenie publikacji. Pierwszeństwo ma PBN; jeśli właściwa jest
+      dyscyplina ze zgłoszenia, zmień ją przyciskiem „Edytuj”.
+
+8. **Autor, którego nie ma w BPP.** Otwórz **„Edytuj”** przy autorze
    „niedopasowanym” i kliknij **„Utwórz nowego autora”**. Nowa osoba
    powstanie w BPP z imieniem i nazwiskiem z danych źródłowych
    i zostanie przypisana do **obcej jednostki** (czyli jako autor spoza
@@ -244,34 +443,41 @@ Importer otworzysz na dwa sposoby:
     Autor, który w ogóle nie powinien trafić do rekordu (np. błędny wpis
     w danych źródłowych), usuniesz z importu przyciskiem **„Usuń”**.
 
-8. **Potwierdź autorów.** Gdy nie zostanie żaden niedopasowany autor,
+9. **Potwierdź autorów.** Gdy nie zostanie żaden niedopasowany autor,
    przycisk **„Potwierdź i przejdź dalej”** stanie się aktywny. Kliknij go.
 
     ![Wszyscy autorzy dopasowani; przycisk „Potwierdź i przejdź dalej”](../images/redaktor/importer-publikacji/12-autorzy-gotowe.png)
 
-9. **Punktacja** (ekran „Krok: Punktacja”). Importer proponuje punkty
+10. **Punktacja** (ekran „Krok: Punktacja”). Importer proponuje punkty
    MNiSW na podstawie punktacji czasopisma za rok publikacji (dla
    książek — poziomu wydawcy) i pokazuje, skąd je wziął. Popraw wartość
    w polu **„Punkty MNiSW”**, jeśli trzeba, albo zostaw ją pustą.
-   Czerwony komunikat o dyscyplinach HST przypomina, że w naukach
-   humanistycznych, społecznych i teologicznych próg może być wyższy.
-   Kliknij **„Dalej”**.
+   Dla książek i rozdziałów sugestia uwzględnia dyscypliny HST (nauki
+   humanistyczne, społeczne, teologiczne, o rodzinie) tak samo, jak
+   sprawdza je liczenie punktów dla dyscyplin:
+
+    - gdy **wszystkie** dyscypliny autorów są HST, importer od razu
+      proponuje punktację zwiększoną (np. redakcja monografii u wydawcy
+      z poziomu I: 40 pkt zamiast 20 pkt, monografia u wydawcy z poziomu
+      II: 300 pkt zamiast 200 pkt) i pisze o tym pod sugestią,
+    - gdy dyscypliny HST mieszają się z innymi, importer proponuje
+      punktację bazową, a żółty komunikat przypomina, żeby jej nie
+      zwiększać — zwiększenie dla autorów HST system policzy sam.
+
+    Kliknij **„Dalej”**.
 
     ![Krok „Punktacja”: sugerowana punktacja i pole „Punkty MNiSW”](../images/redaktor/importer-publikacji/13-punktacja.png)
-
-10. **Sprawdź w PBN** (krok opcjonalny). Importer może wyszukać tę pracę
-    w PBN po DOI, tytule i adresie WWW, żeby powiązać rekord z jej
-    odpowiednikiem i nie tworzyć w PBN duplikatu. Wymaga to zalogowania
-    do PBN (**„Zaloguj się do PBN”**). Jeśli nie chcesz tego robić,
-    kliknij **„Pomiń”** albo **„Dalej”**. Przy imporcie z PBN tego kroku
-    nie ma — odpowiednik jest znany od początku.
-
-    ![Krok „Sprawdź w PBN”: przyciski „Zaloguj się do PBN” i „Pomiń”](../images/redaktor/importer-publikacji/14-pbn-sprawdz.png)
 
 11. **Przegląd końcowy.** Sprawdź podsumowanie: dane publikacji, źródło
     i listę autorów z jednostkami i dyscyplinami. Jeśli coś się nie
     zgadza, cofnij się przyciskiem **„Wstecz”**. Gdy wszystko jest
     w porządku, przewiń na dół i kliknij **„Utwórz publikację”**.
+
+    Dane z PBN zawierają też informacje o otwartym dostępie: obok licencji
+    podsumowanie pokazuje tryb dostępu, wersję tekstu, czas i datę
+    udostępnienia — trafią do pól „OpenAccess: …” nowego rekordu. Wartość,
+    której nie ma w słowniku BPP, ma dopisek „nie zostanie zapisana
+    w rekordzie”; uzupełnij ją później ręcznie.
 
     ![Przegląd końcowy i przycisk „Utwórz publikację”](../images/redaktor/importer-publikacji/15-przeglad.png)
 
@@ -290,6 +496,127 @@ Importer otworzysz na dwa sposoby:
 Przerwany import możesz w każdej chwili dokończyć (**„Powrót do listy”**,
 potem **„Importy w toku / ostatnie”**) albo porzucić przyciskiem
 **„Anuluj import”**.
+
+## Patent z EPO
+
+Patent (także zgłoszenie patentowe i wzór użytkowy) pobierzesz z bazy
+Europejskiego Urzędu Patentowego — tej samej, którą pokazuje Espacenet.
+
+1. Na stronie głównej importera kliknij kafelek **„EPO — patent po
+   numerze publikacji”**.
+2. Wpisz numer publikacji w pole **„Numer publikacji patentu”**: kod
+   kraju, numer i — jeśli znasz — kod rodzaju. Spacje, kropki i ukośniki
+   nie przeszkadzają, np. `PL123456B1`, `PL 123456 B1`,
+   `EP 1 234 567 B1`, `EP1234567`, `WO 2020/123456 A1`. Kliknij
+   **„Pobierz dane”**.
+3. Importer sam ustawia rodzaj rekordu **Patent**. W kroku weryfikacji
+   sprawdź pola patentu: numer i datę zgłoszenia, numer prawa wyłącznego
+   i datę decyzji, rodzaj prawa (wynalazek, wzór użytkowy).
+4. Dopasuj twórców do autorów BPP jak przy każdym imporcie. EPO zapisuje
+   nazwiska wielkimi literami („NOWAK, Jan”) — importer zamienia je na
+   „Nowak”, ale nie zna afiliacji ani ORCID, więc dopasowanie idzie po
+   imieniu i nazwisku.
+
+Co warto wiedzieć:
+
+- **Kod rodzaju** decyduje, którą publikację dostaniesz: **B1/B2**
+  (patent udzielony; dla wzoru użytkowego **Y1**) wypełnia numer prawa
+  wyłącznego i datę decyzji, **A1/A2** (zgłoszenie) zostawia je puste.
+  Bez kodu importer bierze patent udzielony, a gdy go jeszcze nie ma —
+  zgłoszenie.
+- **Tytuł** jest po polsku, gdy EPO go ma (patenty PL), inaczej po
+  angielsku.
+- **Zgłaszający** (np. uczelnia) trafiają do pola „Uprawnieni”, a kraj
+  ochrony do pola „Informacje” jako „Kraj: …”.
+- Komunikat **„Europejski Urząd Patentowy nie zna publikacji …”** —
+  sprawdź numer; często pomaga wpisanie samego numeru bez kodu rodzaju
+  (np. `EP1234567` zamiast `EP1234567A1`).
+- Komunikat o **limicie zapytań EPO** — spróbuj później; przy limicie
+  tygodniowym daj znać administratorowi.
+
+## Import wielu DOI naraz
+
+Gdy masz listę numerów DOI (np. kilkadziesiąt prac z jednego roku), nie
+musisz wklejać ich pojedynczo. Kafelek **„Import wielu DOI”** na stronie
+głównej importera (albo odnośnik **„Zaimportuj wiele DOI naraz”** na ekranie
+importu po DOI) otwiera ekran z jednym polem **„Lista numerów DOI”**.
+
+1. **Wklej listę** — po jednym DOI w linii — i kliknij **„Pobierz dane”**.
+   Przyjmowany jest sam numer (`10.1234/abcd.2025.17`), adres
+   (`https://doi.org/10.1234/abcd.2025.17`) i zapis `doi:10.1234/…`.
+   Puste linie i powtórzenia są pomijane, wielkość liter nie ma znaczenia.
+   Jedno zlecenie może zawierać najwyżej **50 różnych DOI** — dłuższą listę
+   podziel na części; przy przekroczeniu limitu importer niczego nie
+   zaczyna, tylko prosi o podział.
+
+2. **Poczekaj na pobranie danych.** Otworzy się ekran **„Import wielu DOI —
+   paczka nr …”** z tabelą: jeden wiersz na jedno DOI. Dane pobierają się
+   w tle, kolejno, z bazy CrossRef; tabela odświeża się sama co kilka
+   sekund. Możesz zamknąć stronę i wrócić później — lista paczek jest pod
+   polem na ekranie „Import wielu DOI” (**„Ostatnie listy DOI”**).
+
+3. **Przeczytaj statusy.** Dla każdego DOI widać:
+    - kolumna **„Pobieranie”**: *W kolejce*, *Trwa pobieranie*, **Pobrano**
+      albo **Błąd pobierania** (z opisem — np. CrossRef nie zna tego DOI);
+      po rozpoczęciu pracy w kreatorze: *Pobrano — Zweryfikowano*,
+      *Pobrano — Dopasowano autorów* itd., a na końcu **Utworzono rekord**,
+    - kolumna **„W BPP”**: czerwona etykieta **„już jest w BPP”**
+      z odnośnikiem do istniejącego rekordu, gdy w bazie jest praca o tym
+      samym DOI (oznaczenie *[DOI]*) albo identycznym tytule (*[tytuł]*),
+    - kolumna **„W PBN”**: etykieta **„jest w PBN”** z odnośnikami
+      **„pokaż w PBN”** i **„importuj z PBN”**, gdy PBN zna pracę o tym DOI.
+      *„nie sprawdzono”* oznacza, że PBN nie odpowiedział albo uczelnia nie
+      ma skonfigurowanego dostępu do PBN.
+
+    Linia, w której nie było numeru DOI, też jest na liście — ze statusem
+    **„Nie rozpoznano DOI”**; nic nie znika po cichu.
+
+4. **Przejdź każdą pracę w kreatorze.** Przycisk **„Otwórz w kreatorze”**
+   otwiera zwykły import tej pracy — te same kroki co wyżej („Sprawdź
+   w innych źródłach”, weryfikacja, źródło, autorzy, punktacja, przegląd). Poprawiasz dane
+   i dopiero na końcu klikasz **„Utwórz publikację”**. **Importer nie
+   tworzy żadnego rekordu sam** — bez Twojego kliknięcia praca zostaje
+   tylko na liście. Po utworzeniu rekordu przycisk **„Wróć do paczki”**
+   prowadzi z powrotem do tabeli.
+
+   Prace można też przechodzić po kolei przyciskiem **„Importuj następną
+   pracę”** — jest nad tabelą i na ekranie końcowym kreatora, obok „Wróć
+   do paczki”. Otwiera pierwszą od góry pracę, która czeka na Ciebie:
+   pomija prace już utworzone, pominięte, z błędem, anulowane w kreatorze
+   i te, które jeszcze się pobierają, a pracę zaczętą wcześniej otwiera
+   w miejscu, w którym skończyłeś. Przycisk zawsze bierze pierwszą taką
+   pracę od góry listy — pracy, której nie chcesz importować, nie zostawiaj
+   w połowie, tylko oznacz ją „Pomiń”. Gdy w paczce nie ma już nic do
+   zrobienia, przycisku nie ma.
+   Ten sam przycisk jest na liście **„Import wielu prac”** (wpisy BibTeX).
+
+5. **Prace, których nie chcesz importować** (np. te „już w BPP”) oznacz
+   przyciskiem **„Pomiń”** — można to cofnąć przyciskiem **„Przywróć”**.
+   Oba przyciski zmieniają tylko dany wiersz i liczniki w nagłówku; strona
+   się nie przeładowuje i zostaje w miejscu, w którym pracujesz, więc
+   listę można przechodzić od góry do dołu, odhaczając kolejne prace.
+   Przy błędzie pobierania jest przycisk **„Ponów”**. Nagłówek paczki
+   pokazuje, ile rekordów już utworzono („Utworzono rekordów: 3 z 12”).
+
+Wszystkie prace z paczki są też zwykłymi pozycjami na liście **„Sesje
+importu”** — odnośnik **„Pokaż sesje importu tej paczki…”** otwiera tę
+listę z filtrem **„Nr paczki”**, który można łączyć z pozostałymi filtrami
+(np. „Tylko błędy importu”).
+
+!!! note "Co warto wiedzieć"
+    - Dane pochodzą z CrossRef. DOI zarejestrowane w innej agencji (np.
+      część DOI nadawanych przez DataCite) skończą się „Błędem
+      pobierania” — taką pracę zaimportuj osobno przez **Pozostałe strony
+      WWW**, **BibTeX** albo, jeśli jest w PBN, odnośnikiem „importuj
+      z PBN”.
+    - Kolumny „W BPP” i „W PBN” pokazują stan z chwili pobrania danych.
+      Kreator i tak sprawdza duplikaty w kroku weryfikacji, a pracę
+      w PBN — w kroku „Sprawdź w innych źródłach”.
+    - „importuj z PBN” otwiera osobny, pojedynczy import z PBN (w nowej
+      karcie). Pozycję w paczce możesz wtedy pominąć.
+    - Jeśli pobieranie w tle się zatrzyma (np. w trakcie aktualizacji
+      systemu), po kilku minutach nad tabelą pojawi się przycisk
+      **„Wznów pobieranie”**.
 
 ## Lista „Sesje importu”: filtry i zapamiętany widok
 
@@ -314,9 +641,15 @@ Nad tabelą są filtry: **„Data od”**, **„Data do”**, **„Tytuł”**, 
   (strona publikacji w BPP) i **„Edytuj”** (moduł redagowania). Jeśli
   utworzoną publikację później usunięto, w kolumnie widać „usunięty”,
   a import nadal liczy się jako „Z rekordem”.
+- **„Nr paczki”** — zostawia importy z jednej paczki („Import wielu
+  DOI” albo wielu wpisów BibTeX). Numer paczki widać pod tytułem pracy
+  („paczka nr 12”); odnośnik otwiera ekran tej paczki.
 
 Przycisk **„Reset”** czyści filtry (sortowanie zostaje). Kliknięcie
-nagłówka kolumny zmienia sortowanie.
+nagłówka kolumny zmienia sortowanie. Gdy tabela nie mieści się w oknie
+(węższe okno, większy tekst), przewija się w poziomie — dalsze kolumny,
+np. „Zmodyfikował” i przycisk „Kontynuuj”, są po przewinięciu tabeli
+w prawo.
 
 Lista pamięta ustawienia. Filtry i sortowanie są w adresie strony, więc
 odświeżenie (F5) i przycisk „Wstecz” w przeglądarce pokazują ten sam
@@ -378,16 +711,25 @@ wygląda poprawny.
 Najpewniej jest skopiować cały adres pracy z przeglądarki, gdy jest
 otwarta w PBN.
 
+### PubMed nie zna pracy
+
+PubMed indeksuje głównie czasopisma medyczne i biologiczne. Gdy importer
+odpowie *„PubMed nie zna pracy o DOI …”*, praca nie jest w PubMed — użyj
+kafelka **CrossRef** z tym samym DOI. *„PubMed nie zna numeru PMID …”*
+oznacza zwykle literówkę albo ucięty numer. Gdy jeden DOI ma w PubMed kilka
+rekordów (np. praca i jej erratum), importer wypisze ich numery PMID —
+wpisz PMID właściwej pracy.
+
 ### Nawiasy klamrowe LaTeX-a w BibTeX-ie
 
 Wpisy BibTeX często chronią wielkie litery klamrami, np.
-`title = {Badania {Kaer Morhen}}`, albo zapisują polskie znaki kodami
+`title = {Badania {Czarci Jar}}`, albo zapisują polskie znaki kodami
 LaTeX-a (`{\'o}`, `{\l}`). W **nazwiskach autorów** importer usuwa
 klamry i kody, ale razem z nimi znika znak diakrytyczny, a czasem cała
 litera (`{\'o}` daje „o”, `{\l}` znika) — sprawdź pisownię w kolumnie
 „Autor (dane dostawcy)” i w razie potrzeby popraw pole „Zapisany jako”.
 W **tytule** klamry i kody LaTeX-a **zostają** — trafiają
-dosłownie do tytułu rekordu („Badania {Kaer Morhen}”), a tytułu nie da
+dosłownie do tytułu rekordu („Badania {Czarci Jar}”), a tytułu nie da
 się poprawić w kreatorze.
 
 Najlepiej usunąć klamry z tytułu **przed** wklejeniem. Jeśli zauważysz je
@@ -419,6 +761,14 @@ rozdział się ukazał: **„Wydawnictwo nadrzędne (BPP)”** albo
 błąd *„Dla rozdziału wymagane jest wydawnictwo nadrzędne.”*, a gdy
 wypełnisz oba pola — *„Podaj tylko jedno: wydawnictwo nadrzędne lub
 wydawnictwo nadrzędne w PBN.”*
+
+Przy imporcie z CrossRef importer sam szuka książki po jej numerze DOI,
+który CrossRef podaje dla rozdziału (pole `relation` → `is-part-of`):
+najpierw w BPP, potem wśród publikacji PBN, i od razu ją wybiera. Nad
+polami widać wtedy komunikat *„Według CrossRef rozdział jest częścią
+pracy o DOI …”*, a gdy książki o tym DOI nie ma ani w BPP, ani w PBN —
+dodatkowo *„Nie ma jej w BPP ani wśród publikacji PBN — wybierz
+ręcznie.”*
 
 Jeśli książki nie ma jeszcze w BPP, **najpierw zaimportuj lub dodaj
 książkę**, a potem wróć do rozdziału (przerwany import znajdziesz

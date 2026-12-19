@@ -3,7 +3,7 @@
 Superużytkownik albo obsługa (``is_staff``) w grupie „web” lub
 „administracja”. Ta sama reguła dla widoków konfiguratora, trybu podglądu,
 przymiarki i linków w menu (strona: „redagowanie”, admin: „WWW”).
-„Zastosuj dla wszystkich” dodatkowo wymaga superużytkownika.
+„Zastosuj” dodatkowo wymaga superużytkownika.
 """
 
 from functools import wraps

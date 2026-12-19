@@ -83,7 +83,7 @@ NAGLOWKI: tuple[str, ...] = (
     "ORCID",
 )
 
-# Domyślne dyscypliny = te same co w ``bin/docs-demo-sloty.py``. Cel FTE
+# Domyślne dyscypliny = te same co w ``bin/zrzuty/dane/sloty.py``. Cel FTE
 # (suma etat × udział N na rok): trzy dyscypliny powyżej progu 12,
 # „nauki teologiczne" celowo poniżej (dyscyplina nieraportowana).
 DOMYSLNE_DYSCYPLINY: tuple[tuple[str, Decimal], ...] = (
@@ -116,7 +116,7 @@ _STANOWISKA_DYDAKTYCZNE = (("162", "Adiunkt"), ("164", "Wykładowca"))
 _TYTULY = ("dr", "dr", "dr hab.", "prof. dr hab.", "mgr")
 
 # Wiersze celowo błędne (``bledne_wiersze=True``):
-DYSCYPLINA_SPOZA_SLOWNIKA = "eliksirologia stosowana"
+DYSCYPLINA_SPOZA_SLOWNIKA = "szermierka stosowana"
 OSOBA_SPOZA_BPP = ("Nieznana", "Spoza-Bazy-Demo")
 OBCA_UCZELNIA_DOMYSLNA = "Uniwersytet Spoza Demo"
 

@@ -1,7 +1,7 @@
 from decimal import Decimal, InvalidOperation
 
 from django.db import models, transaction
-from django.http import JsonResponse
+from django.http import HttpResponseForbidden, JsonResponse
 from django.http.response import HttpResponseNotFound
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_exempt
@@ -11,7 +11,11 @@ from bpp.models import Autor, Autor_Dyscyplina, Uczelnia, Zrodlo
 from bpp.models.abstract import POLA_PUNKTACJI
 from bpp.models.praca_habilitacyjna import Praca_Habilitacyjna
 from bpp.models.zrodlo import Punktacja_Zrodla
-from bpp.permissions import WprowadzanieDanychRequiredMixin
+from bpp.permissions import (
+    WprowadzanieDanychRequiredMixin,
+    moze_korzystac_z_podpowiedzi_zgloszen,
+)
+from bpp.util.ukryte_statusy import widoczni_autorzy
 
 # Pola punktacji będące liczbami dziesiętnymi (DecimalField). Bibliotekarze
 # w Polsce naturalnie wpisują je z przecinkiem dziesiętnym ("3,2"), a
@@ -145,7 +149,47 @@ def ostatnia_jednostka(request, a):
             if uczelnia.obca_jednostka_id is not None:
                 return uczelnia.obca_jednostka
     else:
-        return jed
+        return jednostka_dla_uczelni(jed, uczelnia, autor=a)
+
+
+def jednostka_dla_uczelni(jed, uczelnia, autor=None):
+    """Jednostka, którą podpowiadamy dla pracy ``uczelnia``.
+
+    Serwer z kilkoma uczelniami (federacja): autor z aktualną jednostką
+    obcą INNEJ uczelni (np. „Obca jednostka UAFM” w pracy UV) dostaje
+    jednostkę obcą uczelni pracy — z cudzą obcą jednostką praca miałaby
+    afiliację do jednostki, która afiliacji nie przyjmuje.
+
+    FD#721: autor zatrudniony na dwóch uczelniach federacji, którego
+    aktualna jednostka należy do INNEJ uczelni, dostaje swoją jednostkę
+    na uczelni pracy (o ile podano ``autor`` i takie zatrudnienie ma).
+    To samo, gdy aktualną jednostką jest zaślepka importu („Jednostka
+    Domyślna …”), a autor ma na uczelni pracy prawdziwą jednostkę.
+    """
+    from bpp.jednostki_autora import (
+        jednostka_autora_na_uczelni,
+        jest_zaslepka_importu,
+    )
+
+    if (
+        autor is not None
+        and jed is not None
+        and uczelnia is not None
+        and (jed.uczelnia_id != uczelnia.pk or jest_zaslepka_importu(jed))
+    ):
+        na_uczelni = jednostka_autora_na_uczelni(autor, uczelnia)
+        if na_uczelni is not None:
+            return na_uczelni
+
+    if (
+        jed is not None
+        and jed.skupia_pracownikow is False
+        and uczelnia is not None
+        and uczelnia.obca_jednostka_id is not None
+        and jed.uczelnia_id != uczelnia.pk
+    ):
+        return uczelnia.obca_jednostka
+    return jed
 
 
 def ostatnia_dyscyplina(request, a, rok):
@@ -171,8 +215,10 @@ class OstatniaJednostkaIDyscyplinaView(View):
     """Zwraca jako JSON ostatnią jednostkę danego autora oraz ewentualnie jego
     dyscyplinę naukową, w sytuacji gdy jest ona jedna i określona na dany rok.
 
-    Widok jest ŚWIADOMIE w pełni publiczny — bez bramki uprawnień, bez bramki
-    logowania i bez CSRF. Każda z nich była tu osobnym błędem:
+    Widok jest ŚWIADOMIE dostępny bez roli redaktora, bez logowania i bez
+    CSRF — dla każdego, komu uczelnia udostępnia formularz zgłaszania prac
+    (ta sama reguła, co ``Dyscyplina_Naukowa_PrzypisanieAutocomplete``).
+    Każda z poniższych bramek była tu osobnym błędem:
 
     - ``WprowadzanieDanychRequiredMixin`` (``e892142ff``) → 403 dla każdego
       zgłaszającego bez roli redaktora (Rollbar #4283-4294 i ~19 bliźniaczych),
@@ -190,9 +236,10 @@ class OstatniaJednostkaIDyscyplinaView(View):
     - widok niczego nie MUTUJE — czyta ``Autor``/``Autor_Dyscyplina`` i zwraca
       JSON; CSRF chroni wyłącznie przed wymuszoną zmianą stanu, więc na
       czystym odczycie nie wnosi ochrony, a psuje konsumenta,
-    - nie ujawnia niczego nowego: te same dane (istnienie autora, jego aktualna
-      jednostka) anonim dostaje z publicznej, cache'owanej ``AutorView``
-      pod ``/bpp/autor/<pk>/``,
+    - nie-redaktor dostaje dane tylko autorów widocznych w wyszukiwaniu
+      (``pokazuj_w_wyszukiwaniu`` — tych samych, których podpowiada mu
+      formularz zgłoszenia); dla pozostałych odpowiedź jest taka, jak dla
+      nieistniejącego autora, a przy wyłączonym formularzu zgłoszeń — 403,
     - podpowiadanie dyscypliny i tak pozostaje pod kontrolą wdrożenia przez
       ``Uczelnia.podpowiadaj_dyscypliny`` (patrz :func:`ostatnia_dyscyplina`).
 
@@ -201,8 +248,14 @@ class OstatniaJednostkaIDyscyplinaView(View):
     """
 
     def post(self, request, *args, **kw):
+        if not moze_korzystac_z_podpowiedzi_zgloszen(request):
+            return HttpResponseForbidden()
+
+        autorzy = widoczni_autorzy(
+            Autor.objects.all(), request, lookup="pokazuj_w_wyszukiwaniu"
+        )
         try:
-            a = Autor.objects.get(pk=int(request.POST.get("autor_id", None)))
+            a = autorzy.get(pk=int(request.POST.get("autor_id", None)))
         except (Autor.DoesNotExist, TypeError, ValueError):
             return JsonResponse({"status": "error", "reason": "autor nie istnieje"})
 

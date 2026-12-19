@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load prace %}
 {% load static %}
 
@@ -8,29 +9,31 @@
       href="{% static 'deduplikator_autorow/css/deduplikator_autorow.css' %}">
 {% endblock %}
 
-{% block title %}Deduplikator autorów{% endblock %}
+{% block title %}{% translate "Deduplikator autorów" %}{% endblock %}
 
 {% block breadcrumbs %}
-    <li><a href="/">Strona główna</a></li>
-    <li><a href="{% url "deduplikator_autorow:duplicate_authors" %}">Deduplikator autorów</a></li>
+    <li><a href="/">{% translate "Strona główna" %}</a></li>
+    <li><a href="{% url "deduplikator_autorow:duplicate_authors" %}">{% translate "Deduplikator autorów" %}</a></li>
 {% endblock %}
 
 {% block content %}
+    {# Teksty dla skryptów strony (bieżący język) — patrz utils/teksty_js.py. #}
+    {{ teksty_js|json_script:"deduplikator-teksty" }}
     <div id="left-menu-container" class="deduplikator-autorow-page">
         <!-- Left Sidebar Menu -->
         <div class="left-menu-sidebar">
             <div class="left-menu-menu">
-                <ul class="accordion deduplikator-autorow__accordion" data-accordion data-allow-all-closed="true" data-multi-expand="true" role="region" aria-label="Panel boczny z opcjami">
+                <ul class="accordion deduplikator-autorow__accordion" data-accordion data-allow-all-closed="true" data-multi-expand="true" role="region" aria-label="{% translate "Panel boczny z opcjami" %}">
                     <!-- Status skanowania duplikatów -->
                     <li class="accordion-item is-active" data-accordion-item>
                         <a class="accordion-title deduplikator-autorow__accordion-title" href="#" aria-expanded="true">
-                            <span class="fi-magnifying-glass" aria-hidden="true"></span> Skanowanie duplikatów
+                            <span class="fi-magnifying-glass" aria-hidden="true"></span> {% translate "Skanowanie duplikatów" %}
                         </a>
                         <div class="accordion-content deduplikator-autorow__accordion-content" data-tab-content>
                             {% if running_scan %}
                                 <div id="scan-progress-container">
                                     <p class="deduplikator-autorow__status-text">
-                                        <strong>Status:</strong>
+                                        <strong>{% translate "Status:" %}</strong>
                                         <span class="deduplikator-autorow__status-running"><span class="fi-loop"></span> {{ running_scan.get_status_display }}</span>
                                     </p>
                                     <div class="deduplikator-autorow__progress-container">
@@ -40,24 +43,24 @@
                                         </div>
                                     </div>
                                     <p id="scan-progress-text" class="deduplikator-autorow__status-text--spaced">
-                                        {{ running_scan.progress_percent }}% ({{ running_scan.authors_scanned }}/{{ running_scan.total_authors_to_scan }} autorów)
+                                        {% blocktranslate with procent=running_scan.progress_percent zeskanowano=running_scan.authors_scanned wszystkich=running_scan.total_authors_to_scan %}{{ procent }}% ({{ zeskanowano }}/{{ wszystkich }} autorów){% endblocktranslate %}
                                     </p>
                                     <p id="scan-duplicates-text" class="deduplikator-autorow__status-text--spaced">
-                                        Znaleziono duplikatów: {{ running_scan.duplicates_found }}
+                                        {% blocktranslate with liczba=running_scan.duplicates_found %}Znaleziono duplikatów: {{ liczba }}{% endblocktranslate %}
                                     </p>
                                     <p id="scan-eta-text" class="deduplikator-autorow__status-text--muted">
-                                        <span class="fi-clock"></span> ETA: obliczanie...
+                                        <span class="fi-clock"></span> {% translate "ETA: obliczanie..." %}
                                     </p>
                                     {% if running_scan.phase %}
                                       <div class="deduplikator-autorow__scan-phase">
-                                        Faza: <strong>{{ running_scan.get_phase_display|default:running_scan.phase }}</strong>
+                                        {% translate "Faza:" %} <strong>{{ running_scan.get_phase_display|default:running_scan.phase }}</strong>
                                       </div>
                                     {% endif %}
                                     <form method="post" action="{% url 'deduplikator_autorow:cancel_scan' %}" class="deduplikator-autorow__form">
                                         {% csrf_token %}
                                         <button type="submit" class="button alert expanded small"
-                                                data-confirm="Czy na pewno chcesz anulować skanowanie?">
-                                            <span class="fi-x"></span> Anuluj skanowanie
+                                                data-confirm="{% translate "Czy na pewno chcesz anulować skanowanie?" %}">
+                                            <span class="fi-x"></span> {% translate "Anuluj skanowanie" %}
                                         </button>
                                     </form>
                                 </div>
@@ -65,6 +68,27 @@
                                     // Auto-refresh scan progress
                                     (function() {
                                         var scanId = {{ running_scan.pk }};
+                                        var T = JSON.parse(document.getElementById('deduplikator-teksty').textContent) || {};
+                                        function t(klucz, wartosci) {
+                                            var tekst = T[klucz] || klucz;
+                                            Object.keys(wartosci || {}).forEach(function(nazwa) {
+                                                tekst = tekst.split('%(' + nazwa + ')s').join(String(wartosci[nazwa]));
+                                            });
+                                            return tekst.split('%%').join('%');
+                                        }
+                                        function postep(data) {
+                                            return t('postep', {
+                                                procent: data.progress_percent,
+                                                zeskanowano: data.authors_scanned,
+                                                wszystkich: data.total_authors_to_scan
+                                            });
+                                        }
+                                        // Ikona + tekst; tekst wstawiany jako tekst, nie HTML.
+                                        function ustawEta(element, tekst) {
+                                            var ikona = document.createElement('span');
+                                            ikona.className = 'fi-clock';
+                                            element.replaceChildren(ikona, ' ' + tekst);
+                                        }
                                         var refreshInterval = setInterval(function() {
                                             fetch('{% url "deduplikator_autorow:scan_status" running_scan.pk %}')
                                                 .then(function(response) { return response.json(); })
@@ -76,9 +100,9 @@
                                                         // Update sidebar progress
                                                         document.getElementById('scan-progress-bar').style.width = data.progress_percent + '%';
                                                         document.getElementById('scan-progress-text').textContent =
-                                                            data.progress_percent + '% (' + data.authors_scanned + '/' + data.total_authors_to_scan + ' autorów)';
+                                                            postep(data);
                                                         document.getElementById('scan-duplicates-text').textContent =
-                                                            'Znaleziono duplikatów: ' + data.duplicates_found;
+                                                            t('znaleziono_duplikatow', {liczba: data.duplicates_found});
                                                         // Update ETA
                                                         var etaElement = document.getElementById('scan-eta-text');
                                                         if (etaElement && data.eta_seconds !== null) {
@@ -90,9 +114,9 @@
                                                             } else {
                                                                 etaStr = etaSecondsRest + ' s';
                                                             }
-                                                            etaElement.innerHTML = '<span class="fi-clock"></span> Pozostało: ~' + etaStr + ' (zakończenie ok. ' + data.eta_time + ')';
+                                                            ustawEta(etaElement, t('pozostalo', {czas: etaStr, godzina: data.eta_time}));
                                                         } else if (etaElement) {
-                                                            etaElement.innerHTML = '<span class="fi-clock"></span> ETA: obliczanie...';
+                                                            ustawEta(etaElement, t('eta_obliczanie'));
                                                         }
                                                         // Update main content progress (if exists)
                                                         var mainBar = document.getElementById('main-scan-progress-bar');
@@ -101,7 +125,7 @@
                                                             mainBar.style.width = data.progress_percent + '%';
                                                         }
                                                         if (mainText) {
-                                                            mainText.textContent = data.progress_percent + '% (' + data.authors_scanned + '/' + data.total_authors_to_scan + ' autorów)';
+                                                            mainText.textContent = postep(data);
                                                         }
                                                         // Update main ETA
                                                         var mainEtaElement = document.getElementById('main-scan-eta-text');
@@ -114,9 +138,9 @@
                                                             } else {
                                                                 etaStr = etaSecondsRest + ' s';
                                                             }
-                                                            mainEtaElement.innerHTML = '<span class="fi-clock"></span> Pozostało: ~' + etaStr + ' (zakończenie ok. ' + data.eta_time + ')';
+                                                            ustawEta(mainEtaElement, t('pozostalo', {czas: etaStr, godzina: data.eta_time}));
                                                         } else if (mainEtaElement) {
-                                                            mainEtaElement.innerHTML = '<span class="fi-clock"></span> ETA: obliczanie...';
+                                                            ustawEta(mainEtaElement, t('eta_obliczanie'));
                                                         }
                                                     }
                                                 })
@@ -128,45 +152,47 @@
                                 </script>
                             {% elif completed_scan %}
                                 <p class="deduplikator-autorow__status-text">
-                                    <strong>Ostatnie skanowanie:</strong><br>
+                                    <strong>{% translate "Ostatnie skanowanie:" %}</strong><br>
                                     {{ completed_scan.finished_at|date:"d.m.Y H:i" }}
                                 </p>
                                 <p class="deduplikator-autorow__status-text">
-                                    <strong>Status:</strong>
+                                    <strong>{% translate "Status:" %}</strong>
                                     <span class="deduplikator-autorow__status-completed"><span class="fi-check"></span> {{ completed_scan.get_status_display }}</span>
                                 </p>
                                 {% if completed_scan.okres %}
                                     <p class="deduplikator-autorow__status-text">
-                                        <strong>Priorytet wg okresu:</strong> {{ completed_scan.okres }}
+                                        <strong>{% translate "Priorytet wg okresu:" %}</strong> {{ completed_scan.okres }}
                                     </p>
                                 {% endif %}
                                 {% if okres_skanu_inny %}
                                     <p class="deduplikator-autorow__status-text callout warning small">
+                                        {% blocktranslate trimmed %}
                                         Kolejność kandydatów (priorytet: prace z lat okresu) policzono
                                         dla okresu {{ okres_skanu }}, a wybrany jest okres
                                         {{ rok_od }}–{{ rok_do }}. Uruchom nowe skanowanie, aby
                                         przeliczyć priorytety dla wybranego okresu.
+                                        {% endblocktranslate %}
                                     </p>
                                 {% endif %}
                                 <p class="deduplikator-autorow__status-text--spaced">
-                                    <strong>Znaleziono:</strong> {{ completed_scan.duplicates_found }} duplikatów<br>
-                                    <strong>Do sprawdzenia:</strong> {{ pending_candidates_count }}
+                                    <strong>{% translate "Znaleziono:" %}</strong> {% blocktranslate count liczba=completed_scan.duplicates_found %}{{ liczba }} duplikat{% plural %}{{ liczba }} duplikatów{% endblocktranslate %}<br>
+                                    <strong>{% translate "Do sprawdzenia:" %}</strong> {{ pending_candidates_count }}
                                 </p>
                                 <form method="post" action="{% url 'deduplikator_autorow:start_scan' %}" class="deduplikator-autorow__form">
                                     {% csrf_token %}
                                     <button type="submit" class="button primary expanded small"
-                                            data-confirm="Czy na pewno chcesz uruchomić nowe skanowanie? Poprzednie wyniki zostaną zastąpione.">
-                                        <span class="fi-refresh"></span> Uruchom nowe skanowanie
+                                            data-confirm="{% translate "Czy na pewno chcesz uruchomić nowe skanowanie? Poprzednie wyniki zostaną zastąpione." %}">
+                                        <span class="fi-refresh"></span> {% translate "Uruchom nowe skanowanie" %}
                                     </button>
                                 </form>
                             {% else %}
                                 <p class="deduplikator-autorow__status-text--muted">
-                                    Brak wyników skanowania. Uruchom skanowanie, aby znaleźć duplikaty autorów.
+                                    {% translate "Brak wyników skanowania. Uruchom skanowanie, aby znaleźć duplikaty autorów." %}
                                 </p>
                                 <form method="post" action="{% url 'deduplikator_autorow:start_scan' %}" class="deduplikator-autorow__form">
                                     {% csrf_token %}
                                     <button type="submit" class="button primary expanded small">
-                                        <span class="fi-magnifying-glass"></span> Uruchom skanowanie
+                                        <span class="fi-magnifying-glass"></span> {% translate "Uruchom skanowanie" %}
                                     </button>
                                 </form>
                             {% endif %}
@@ -177,7 +203,7 @@
                     <!-- Liczba autorów z duplikatami -->
                     <li class="accordion-item is-active" data-accordion-item>
                         <a class="accordion-title deduplikator-autorow__accordion-title" href="#" aria-expanded="true">
-                            <span class="fi-torsos-all" aria-hidden="true"></span> {{ pending_candidates_count }} duplikat{% if pending_candidates_count != 1 %}ów{% endif %} do sprawdzenia
+                            <span class="fi-torsos-all" aria-hidden="true"></span> {% blocktranslate count liczba=pending_candidates_count %}{{ liczba }} duplikat do sprawdzenia{% plural %}{{ liczba }} duplikatów do sprawdzenia{% endblocktranslate %}
                         </a>
                         <div class="accordion-content deduplikator-autorow__accordion-content--hidden" data-tab-content></div>
                     </li>
@@ -186,39 +212,39 @@
                     <!-- PBN Download Info -->
                     <li class="accordion-item" data-accordion-item>
                         <a class="accordion-title deduplikator-autorow__accordion-title" href="#">
-                            <span class="fi-download" aria-hidden="true"></span> Dane PBN
+                            <span class="fi-download" aria-hidden="true"></span> {% translate "Dane PBN" %}
                         </a>
                         <div class="accordion-content deduplikator-autorow__accordion-content" data-tab-content>
                             {% if latest_pbn_download %}
                                 <p class="deduplikator-autorow__status-text">
-                                    <strong>Ostatnie pobieranie:</strong><br>
+                                    <strong>{% translate "Ostatnie pobieranie:" %}</strong><br>
                                     {{ latest_pbn_download.started_at|date:"d.m.Y H:i" }}
                                 </p>
                                 <p class="deduplikator-autorow__status-text">
-                                    <strong>Status:</strong>
+                                    <strong>{% translate "Status:" %}</strong>
                                     {% if latest_pbn_download.status == 'completed' %}
-                                        <span class="deduplikator-autorow__status-completed"><span class="fi-check"></span> Zakończone</span>
+                                        <span class="deduplikator-autorow__status-completed"><span class="fi-check"></span> {% translate "Zakończone" %}</span>
                                     {% elif latest_pbn_download.status == 'running' %}
-                                        <span class="deduplikator-autorow__status-running"><span class="fi-loop"></span> W trakcie</span>
+                                        <span class="deduplikator-autorow__status-running"><span class="fi-loop"></span> {% translate "W trakcie" %}</span>
                                     {% else %}
-                                        <span class="deduplikator-autorow__status-error"><span class="fi-x"></span> Błąd</span>
+                                        <span class="deduplikator-autorow__status-error"><span class="fi-x"></span> {% translate "Błąd" %}</span>
                                     {% endif %}
                                 </p>
                                 {% if latest_pbn_download.completed_at %}
                                     <p class="deduplikator-autorow__status-text--spaced">
-                                        <strong>Zakończone:</strong><br>
+                                        <strong>{% translate "Zakończone:" %}</strong><br>
                                         {{ latest_pbn_download.completed_at|date:"d.m.Y H:i" }}
                                     </p>
                                 {% endif %}
                             {% else %}
                                 <p class="deduplikator-autorow__status-text--muted">
-                                    Brak informacji o pobraniu danych z PBN
+                                    {% translate "Brak informacji o pobraniu danych z PBN" %}
                                 </p>
                             {% endif %}
                             <a href="{% url 'pbn_downloader_app:main' %}"
                                class="button primary expanded small"
                                target="_blank">
-                                <span class="fi-refresh"></span> Pobierz dane z PBN
+                                <span class="fi-refresh"></span> {% translate "Pobierz dane z PBN" %}
                             </a>
                         </div>
                     </li>
@@ -227,14 +253,16 @@
                     {% if has_skipped_authors and not search_lastname %}
                     <li class="accordion-item is-active" data-accordion-item>
                         <a class="accordion-title deduplikator-autorow__accordion-title" href="#" aria-expanded="true">
-                            <span class="fi-loop" aria-hidden="true"></span> Nawigacja
+                            <span class="fi-loop" aria-hidden="true"></span> {% translate "Nawigacja" %}
                         </a>
                         <div class="accordion-content deduplikator-autorow__accordion-content" data-tab-content>
-                            <p class="deduplikator-autorow__status-text--spaced">Prześledzileś już kilku autorów.</p>
-                            <a href="{% url 'deduplikator_autorow:reset_skipped_authors' %}"
-                               class="button alert expanded small">
-                                Zacznij od początku
-                            </a>
+                            <p class="deduplikator-autorow__status-text--spaced">{% translate "Prześledzileś już kilku autorów." %}</p>
+                            <form method="post" action="{% url 'deduplikator_autorow:reset_skipped_authors' %}" class="deduplikator-autorow__form">
+                                {% csrf_token %}
+                                <button type="submit" class="button alert expanded small">
+                                    {% translate "Zacznij od początku" %}
+                                </button>
+                            </form>
                         </div>
                     </li>
                     {% endif %}
@@ -242,13 +270,13 @@
                     <!-- Pobierz XLSX -->
                     <li class="accordion-item" data-accordion-item>
                         <a class="accordion-title" href="#">
-                            <span class="fi-page-export" aria-hidden="true"></span> Pobierz XLSX duplikatów
+                            <span class="fi-page-export" aria-hidden="true"></span> {% translate "Pobierz XLSX duplikatów" %}
                         </a>
                         <div class="accordion-content" data-tab-content>
-                            <p class="deduplikator-autorow__status-text--spaced">Pobierz wszystkich autorów z duplikatami w formacie Excel.</p>
-                            <a href="{% url 'deduplikator_autorow:download_duplicates_xlsx' %}"
+                            <p class="deduplikator-autorow__status-text--spaced">{% translate "Pobierz wszystkich autorów z duplikatami w formacie Excel." %}</p>
+                            <a data-pobieranie href="{% url 'deduplikator_autorow:download_duplicates_xlsx' %}"
                                class="button success expanded deduplikator-autorow__button">
-                                <span class="fi-download"></span> Pobierz XLSX
+                                <span class="fi-download"></span> {% translate "Pobierz XLSX" %}
                             </a>
                         </div>
                     </li>
@@ -256,29 +284,29 @@
                     <!-- Nie-duplikaty: obejrzenie + reset w jednym panelu -->
                     <li class="accordion-item {% if not_duplicate_count > 0 %}is-active{% endif %}" data-accordion-item>
                         <a class="accordion-title" href="#" {% if not_duplicate_count > 0 %}aria-expanded="true"{% endif %}>
-                            <span class="fi-eye" aria-hidden="true"></span> Nie-duplikaty {% if not_duplicate_count > 0 %}(<span id="not-duplicate-count" data-count="{{ not_duplicate_count }}">{{ not_duplicate_count }}</span>){% else %}<span id="not-duplicate-count" data-count="0" style="display:none"></span>{% endif %}
+                            <span class="fi-eye" aria-hidden="true"></span> {% translate "Nie-duplikaty" %} {% if not_duplicate_count > 0 %}(<span id="not-duplicate-count" data-count="{{ not_duplicate_count }}">{{ not_duplicate_count }}</span>){% else %}<span id="not-duplicate-count" data-count="0" style="display:none"></span>{% endif %}
                         </a>
                         <div class="accordion-content{% if not_duplicate_count > 0 %} deduplikator-autorow__accordion-content{% endif %}" data-tab-content>
                             {% if not_duplicate_count > 0 %}
-                                <p class="deduplikator-autorow__status-text--spaced">Autorzy oznaczeni jako nie będący duplikatami.</p>
+                                <p class="deduplikator-autorow__status-text--spaced">{% translate "Autorzy oznaczeni jako nie będący duplikatami." %}</p>
                                 <p class="deduplikator-autorow__status-warning deduplikator-autorow__status-text--spaced">
-                                    <span class="fi-alert"></span> Obecnie: <span id="not-duplicate-count-text">{{ not_duplicate_count }}</span> oznaczonych
+                                    <span class="fi-alert"></span> {% blocktranslate %}Obecnie: <span id="not-duplicate-count-text">{{ not_duplicate_count }}</span> oznaczonych{% endblocktranslate %}
                                 </p>
                                 <a href="/admin/deduplikator_autorow/notaduplicate/"
                                    class="button secondary expanded small deduplikator-autorow__button-margin-bottom"
                                    target="_blank">
-                                    <span class="fi-magnifying-glass"></span> Otwórz listę
+                                    <span class="fi-magnifying-glass"></span> {% translate "Otwórz listę" %}
                                 </a>
                                 <form method="post" action="{% url 'deduplikator_autorow:reset_not_duplicates' %}" class="deduplikator-autorow__form">
                                     {% csrf_token %}
                                     <button type="submit"
                                             class="button alert expanded small"
-                                            data-confirm="Czy na pewno chcesz zresetować wszystkie oznaczenia nie-duplikatów? Tej operacji nie można cofnąć.">
-                                        <span class="fi-trash"></span> Zresetuj wszystkie
+                                            data-confirm="{% translate "Czy na pewno chcesz zresetować wszystkie oznaczenia nie-duplikatów? Tej operacji nie można cofnąć." %}">
+                                        <span class="fi-trash"></span> {% translate "Zresetuj wszystkie" %}
                                     </button>
                                 </form>
                             {% else %}
-                                <p class="deduplikator-autorow__status-text--muted">Brak autorów oznaczonych jako nie-duplikaty.</p>
+                                <p class="deduplikator-autorow__status-text--muted">{% translate "Brak autorów oznaczonych jako nie-duplikaty." %}</p>
                             {% endif %}
                         </div>
                     </li>
@@ -286,29 +314,29 @@
                     <!-- Ignorowani autorzy -->
                     <li class="accordion-item {% if ignored_authors_count > 0 %}is-active{% endif %}" data-accordion-item>
                         <a class="accordion-title" href="#">
-                            <span class="fi-prohibited" aria-hidden="true"></span> Ignorowani autorzy {% if ignored_authors_count > 0 %}({{ ignored_authors_count }}){% endif %}
+                            <span class="fi-prohibited" aria-hidden="true"></span> {% translate "Ignorowani autorzy" %} {% if ignored_authors_count > 0 %}({{ ignored_authors_count }}){% endif %}
                         </a>
                         <div class="accordion-content{% if ignored_authors_count > 0 %} deduplikator-autorow__accordion-content{% endif %}" data-tab-content>
-                            <p class="deduplikator-autorow__status-text--spaced">Autorzy pominięci w procesie deduplikacji.</p>
+                            <p class="deduplikator-autorow__status-text--spaced">{% translate "Autorzy pominięci w procesie deduplikacji." %}</p>
                             {% if ignored_authors_count > 0 %}
                                 <p class="deduplikator-autorow__status-warning deduplikator-autorow__status-text--spaced">
-                                    <span class="fi-alert"></span> Obecnie: {{ ignored_authors_count }} ignorowanych
+                                    <span class="fi-alert"></span> {% blocktranslate %}Obecnie: {{ ignored_authors_count }} ignorowanych{% endblocktranslate %}
                                 </p>
                                 <a href="/admin/deduplikator_autorow/ignoredscientist/"
                                    class="button secondary expanded small deduplikator-autorow__button-margin-bottom"
                                    target="_blank">
-                                    <span class="fi-list"></span> Zobacz listę
+                                    <span class="fi-list"></span> {% translate "Zobacz listę" %}
                                 </a>
                                 <form method="post" action="{% url 'deduplikator_autorow:reset_ignored_scientists' %}" class="deduplikator-autorow__form">
                                     {% csrf_token %}
                                     <button type="submit"
                                             class="button alert expanded small"
-                                            data-confirm="Czy na pewno chcesz zresetować wszystkich ignorowanych autorów? Tej operacji nie można cofnąć.">
-                                        <span class="fi-trash"></span> Zresetuj ignorowanych
+                                            data-confirm="{% translate "Czy na pewno chcesz zresetować wszystkich ignorowanych autorów? Tej operacji nie można cofnąć." %}">
+                                        <span class="fi-trash"></span> {% translate "Zresetuj ignorowanych" %}
                                     </button>
                                 </form>
                             {% else %}
-                                <p class="deduplikator-autorow__status-text--muted">Brak ignorowanych autorów.</p>
+                                <p class="deduplikator-autorow__status-text--muted">{% translate "Brak ignorowanych autorów." %}</p>
                             {% endif %}
                         </div>
                     </li>
@@ -317,16 +345,16 @@
                     {% if recent_merges %}
                     <li class="accordion-item" data-accordion-item>
                         <a class="accordion-title" href="#">
-                            <span class="fi-book" aria-hidden="true"></span> Ostatnie scalenia
+                            <span class="fi-book" aria-hidden="true"></span> {% translate "Ostatnie scalenia" %}
                         </a>
                         <div class="accordion-content" data-tab-content>
                             <div class="deduplikator-autorow__merge-list">
                                 {% for merge in recent_merges %}
                                     <div class="deduplikator-autorow__merge-item">
                                         <div class="deduplikator-autorow__merge-title">
-                                            {{ merge.duplicate_autor_str|default:"Duplikat" }}
+                                            {% translate "Duplikat" as duplikat_domyslny %}{{ merge.duplicate_autor_str|default:duplikat_domyslny }}
                                             <span class="fi-arrow-right"></span>
-                                            {{ merge.main_autor|default:"Główny" }}
+                                            {% translate "Główny" as glowny_domyslny %}{{ merge.main_autor|default:glowny_domyslny }}
                                         </div>
                                         <div class="deduplikator-autorow__merge-date">
                                             <span class="fi-calendar"></span> {{ merge.created_on|date:"d.m.Y H:i" }}
@@ -336,13 +364,13 @@
                                                 {{ merge.get_operation_type_display }}
                                             </span>
                                             {% if merge.publications_transferred > 0 %}
-                                                <span class="label small success">{{ merge.publications_transferred }} publikacji</span>
+                                                <span class="label small success">{% blocktranslate count liczba=merge.publications_transferred %}{{ liczba }} publikacja{% plural %}{{ liczba }} publikacji{% endblocktranslate %}</span>
                                             {% endif %}
                                             {% if merge.disciplines_transferred > 0 %}
-                                                <span class="label small primary">{{ merge.disciplines_transferred }} dyscyplin</span>
+                                                <span class="label small primary">{% blocktranslate count liczba=merge.disciplines_transferred %}{{ liczba }} dyscyplina{% plural %}{{ liczba }} dyscyplin{% endblocktranslate %}</span>
                                             {% endif %}
                                             {% if merge.warnings %}
-                                                <span class="label small warning" title="{{ merge.warnings|truncatewords:10 }}">ostrzeżenia</span>
+                                                <span class="label small warning" title="{{ merge.warnings|truncatewords:10 }}">{% translate "ostrzeżenia" %}</span>
                                             {% endif %}
                                         </div>
                                     </div>
@@ -351,7 +379,7 @@
                             <a href="/admin/deduplikator_autorow/logscalania/"
                                class="button secondary expanded small deduplikator-autorow__button--margin-top-large"
                                target="_blank">
-                                <span class="fi-list"></span> Zobacz wszystkie
+                                <span class="fi-list"></span> {% translate "Zobacz wszystkie" %}
                             </a>
                         </div>
                     </li>
@@ -367,10 +395,12 @@
 
             {% if completed_scan and completed_scan.status == "partial_completed" %}
               <div class="callout warning deduplikator-autorow__partial-banner">
-                <strong>Skanowanie częściowo zakończone:</strong>
+                <strong>{% translate "Skanowanie częściowo zakończone:" %}</strong>
+                {% blocktranslate trimmed %}
                 Faza ogólna została anulowana. Wyniki PBN są dostępne, ale duplikaty
                 ogólne nie zostały przeskanowane. Uruchom skan ponownie, aby zobaczyć
                 wszystkie duplikaty.
+                {% endblocktranslate %}
               </div>
             {% endif %}
 
@@ -385,7 +415,7 @@
             {% if glowny_autor or search_lastname %}
             <div class="deduplikator-autorow__top-bar">
               <div class="deduplikator-autorow__mode-filter">
-                <div class="button-group deduplikator-autorow__mode-buttons" role="tablist" aria-label="Filtr trybu wyników">
+                <div class="button-group deduplikator-autorow__mode-buttons" role="tablist" aria-label="{% translate "Filtr trybu wyników" %}">
                   <a href="?mode=pbn{% if q_search %}&amp;search_lastname={{ q_search }}{% endif %}"
                      role="tab"
                      aria-selected="{% if mode == 'pbn' %}true{% else %}false{% endif %}"
@@ -399,7 +429,7 @@
                      aria-selected="{% if mode == 'general' %}true{% else %}false{% endif %}"
                      class="button{% if mode == 'general' %} primary{% else %} hollow secondary{% endif %}">
                     <span class="fi-magnifying-glass" aria-hidden="true"></span>
-                    Ogólny
+                    {% translate "Ogólny" %}
                     <span class="deduplikator-autorow__mode-count">{{ pending_general_count }}</span>
                   </a>
                   <a href="?mode=both{% if q_search %}&amp;search_lastname={{ q_search }}{% endif %}"
@@ -407,7 +437,7 @@
                      aria-selected="{% if mode == 'both' or not mode %}true{% else %}false{% endif %}"
                      class="button{% if mode == 'both' or not mode %} primary{% else %} hollow secondary{% endif %}">
                     <span class="fi-list" aria-hidden="true"></span>
-                    Oba
+                    {% translate "Oba" %}
                   </a>
                 </div>
               </div>
@@ -418,7 +448,7 @@
                     role="search"
                     autocomplete="off">
                 <input type="hidden" name="mode" value="{{ mode }}">
-                <label for="search_lastname" class="show-for-sr">Szukaj autora po nazwisku</label>
+                <label for="search_lastname" class="show-for-sr">{% translate "Szukaj autora po nazwisku" %}</label>
                 <div class="input-group deduplikator-autorow__top-search-group">
                   <span class="input-group-label">
                     <span class="fi-magnifying-glass" aria-hidden="true"></span>
@@ -427,19 +457,19 @@
                          id="search_lastname"
                          name="search_lastname"
                          value="{{ q_search|default:'' }}"
-                         placeholder="Szukaj autora po nazwisku..."
+                         placeholder="{% translate "Szukaj autora po nazwisku..." %}"
                          class="input-group-field"
                          list="lastname-suggestions"
                          autocomplete="off">
                   <datalist id="lastname-suggestions"></datalist>
                   <div class="input-group-button">
-                    <button type="submit" class="button primary{% if q_search %} deduplikator-autorow__search-btn-flat-right{% endif %}">Szukaj</button>
+                    <button type="submit" class="button primary{% if q_search %} deduplikator-autorow__search-btn-flat-right{% endif %}">{% translate "Szukaj" %}</button>
                   </div>
                   {% if q_search %}
                   <div class="input-group-button">
                     <a href="?mode={{ mode }}"
                        class="button secondary"
-                       title="Wyczyść wyszukiwanie">
+                       title="{% translate "Wyczyść wyszukiwanie" %}">
                       <span class="fi-x" aria-hidden="true"></span>
                     </a>
                   </div>
@@ -447,8 +477,11 @@
                 </div>
                 {% if q_search and search_results_count is not None %}
                 <small class="deduplikator-autorow__top-search-info">
-                  Wynik dla "<strong>{{ q_search }}</strong>":
-                  {{ search_results_count }} autor{% if search_results_count != 1 %}ów{% endif %}
+                  {% blocktranslate count liczba=search_results_count trimmed %}
+                  Wynik dla "<strong>{{ q_search }}</strong>": {{ liczba }} autor
+                  {% plural %}
+                  Wynik dla "<strong>{{ q_search }}</strong>": {{ liczba }} autorów
+                  {% endblocktranslate %}
                 </small>
                 {% endif %}
               </form>
@@ -456,18 +489,19 @@
             {% endif %}
             {% endwith %}
 
-            {% include "includes/pbn_freshness_warning.html" with custom_message="Analiza duplikatów opiera się na lokalnej kopii danych autorów z PBN. Wyniki mogą być nieaktualne." %}
+            {% translate "Analiza duplikatów opiera się na lokalnej kopii danych autorów z PBN. Wyniki mogą być nieaktualne." as pbn_freshness_custom_message %}
+            {% include "includes/pbn_freshness_warning.html" with custom_message=pbn_freshness_custom_message %}
 
             <div class="grid-x grid-padding-x align-middle deduplikator-autorow__header">
                 <div class="cell auto">
-                    <h1>Deduplikator autorów</h1>
+                    <h1>{% translate "Deduplikator autorów" %}</h1>
                 </div>
                 <div class="cell shrink">
                     {% if not search_lastname and scientist %}
                         <div class="button-group">
                             {% if skip_count > 0 %}
                                 <a href="{% url 'deduplikator_autorow:duplicate_authors' %}?skip_count={{ skip_count|add:"-1" }}"
-                                   class="button secondary"><span class="fi-arrow-left"></span> Poprzedni autor</a>
+                                   class="button secondary"><span class="fi-arrow-left"></span> {% translate "Poprzedni autor" %}</a>
                             {% endif %}
                             <form method="post" action="{% url 'deduplikator_autorow:ignore_scientist' %}" class="deduplikator-autorow__form--inline">
                                 {% csrf_token %}
@@ -475,31 +509,31 @@
                                 <input type="hidden" name="reason" value="Pominięty przez użytkownika">
                                 <button type="submit"
                                         class="button warning"
-                                        data-confirm="Czy na pewno chcesz ignorować tego autora? Nie będzie więcej wyświetlany w deduplikatorze.">
-                                    <span class="fi-prohibited"></span> Ignoruj autora
+                                        data-confirm="{% translate "Czy na pewno chcesz ignorować tego autora? Nie będzie więcej wyświetlany w deduplikatorze." %}">
+                                    <span class="fi-prohibited"></span> {% translate "Ignoruj autora" %}
                                 </button>
                             </form>
                             <a href="{% url 'deduplikator_autorow:duplicate_authors' %}?skip_count={{ skip_count|add:"1" }}"
-                               class="button primary">Następny autor <span class="fi-arrow-right"></span></a>
+                               class="button primary">{% translate "Następny autor" %} <span class="fi-arrow-right"></span></a>
                         </div>
                     {% elif not search_lastname and glowny_autor %}
                         <div class="button-group">
                             {% if skip_count > 0 %}
                                 <a href="{% url 'deduplikator_autorow:duplicate_authors' %}?skip_count={{ skip_count|add:"-1" }}"
-                                   class="button secondary"><span class="fi-arrow-left"></span> Poprzedni autor</a>
+                                   class="button secondary"><span class="fi-arrow-left"></span> {% translate "Poprzedni autor" %}</a>
                             {% endif %}
                             <a href="{% url 'deduplikator_autorow:duplicate_authors' %}?skip_count={{ skip_count|add:"1" }}"
-                               class="button primary">Następny autor <span class="fi-arrow-right"></span></a>
+                               class="button primary">{% translate "Następny autor" %} <span class="fi-arrow-right"></span></a>
                         </div>
                     {% elif search_lastname and glowny_autor %}
                         <div class="button-group">
                             {% if search_has_prev %}
                                 <a href="?search_lastname={{ search_lastname }}&amp;mode={{ mode }}&amp;skip_count={{ skip_count|add:"-1" }}"
-                                   class="button secondary"><span class="fi-arrow-left"></span> Poprzedni</a>
+                                   class="button secondary"><span class="fi-arrow-left"></span> {% translate "Poprzedni" %}</a>
                             {% endif %}
                             {% if search_has_next %}
                             <a href="?search_lastname={{ search_lastname }}&amp;mode={{ mode }}&amp;skip_count={{ skip_count|add:"1" }}"
-                               class="button primary">Następny <span class="fi-arrow-right"></span></a>
+                               class="button primary">{% translate "Następny" %} <span class="fi-arrow-right"></span></a>
                             {% endif %}
                         </div>
                     {% endif %}
@@ -509,20 +543,20 @@
 
             {% if no_scan_available %}
                 <div class="callout primary deduplikator-autorow__callout-centered">
-                    <h3><span class="fi-magnifying-glass"></span> Uruchom skanowanie</h3>
-                    <p>Przed rozpoczęciem pracy z deduplikatorem, należy uruchomić skanowanie bazy danych w poszukiwaniu duplikatów autorów.</p>
-                    <p class="deduplikator-autorow__callout-hint">Skanowanie jest wykonywane w tle i może potrwać kilka minut w zależności od wielkości bazy.</p>
+                    <h3><span class="fi-magnifying-glass"></span> {% translate "Uruchom skanowanie" %}</h3>
+                    <p>{% translate "Przed rozpoczęciem pracy z deduplikatorem, należy uruchomić skanowanie bazy danych w poszukiwaniu duplikatów autorów." %}</p>
+                    <p class="deduplikator-autorow__callout-hint">{% translate "Skanowanie jest wykonywane w tle i może potrwać kilka minut w zależności od wielkości bazy." %}</p>
                     <form method="post" action="{% url 'deduplikator_autorow:start_scan' %}">
                         {% csrf_token %}
                         <button type="submit" class="button primary large">
-                            <span class="fi-magnifying-glass"></span> Uruchom skanowanie duplikatów
+                            <span class="fi-magnifying-glass"></span> {% translate "Uruchom skanowanie duplikatów" %}
                         </button>
                     </form>
                 </div>
             {% elif running_scan and not glowny_autor %}
                 <div class="callout secondary deduplikator-autorow__callout-centered">
-                    <h3><span class="fi-loop"></span> Skanowanie w toku...</h3>
-                    <p>Proszę czekać, skanowanie bazy w poszukiwaniu duplikatów jest w trakcie.</p>
+                    <h3><span class="fi-loop"></span> {% translate "Skanowanie w toku..." %}</h3>
+                    <p>{% translate "Proszę czekać, skanowanie bazy w poszukiwaniu duplikatów jest w trakcie." %}</p>
                     <div class="deduplikator-autorow__progress-wrapper">
                         <div id="main-scan-progress-bar"
                              class="deduplikator-autorow__progress-bar deduplikator-autorow__progress-bar--large"
@@ -530,37 +564,37 @@
                         </div>
                     </div>
                     <p id="main-scan-progress-text" class="deduplikator-autorow__status-text--large">
-                        {{ running_scan.progress_percent }}% ({{ running_scan.authors_scanned }}/{{ running_scan.total_authors_to_scan }} autorów)
+                        {% blocktranslate with procent=running_scan.progress_percent zeskanowano=running_scan.authors_scanned wszystkich=running_scan.total_authors_to_scan %}{{ procent }}% ({{ zeskanowano }}/{{ wszystkich }} autorów){% endblocktranslate %}
                     </p>
                     <p id="main-scan-eta-text" class="deduplikator-autorow__status-text--medium">
-                        <span class="fi-clock"></span> ETA: obliczanie...
+                        <span class="fi-clock"></span> {% translate "ETA: obliczanie..." %}
                     </p>
                     {% if running_scan.phase %}
                       <div class="deduplikator-autorow__scan-phase">
-                        Faza: <strong>{{ running_scan.get_phase_display|default:running_scan.phase }}</strong>
+                        {% translate "Faza:" %} <strong>{{ running_scan.get_phase_display|default:running_scan.phase }}</strong>
                       </div>
                     {% endif %}
-                    <p>Strona odświeży się automatycznie po zakończeniu skanowania.</p>
+                    <p>{% translate "Strona odświeży się automatycznie po zakończeniu skanowania." %}</p>
                 </div>
             {% elif not glowny_autor %}
                 {% if search_lastname %}
                 <div class="callout warning deduplikator-autorow__callout-centered">
-                    <h3><span class="fi-magnifying-glass"></span> Nie znaleziono takich autorów</h3>
-                    <p>Nie znaleziono kandydatów dla nazwiska „{{ search_lastname }}".</p>
+                    <h3><span class="fi-magnifying-glass"></span> {% translate "Nie znaleziono takich autorów" %}</h3>
+                    <p>{% blocktranslate %}Nie znaleziono kandydatów dla nazwiska „{{ search_lastname }}".{% endblocktranslate %}</p>
                     <a href="?mode={{ mode }}" class="button secondary deduplikator-autorow__callout-margin-top">
-                        <span class="fi-x"></span> Wyczyść wyszukiwanie
+                        <span class="fi-x"></span> {% translate "Wyczyść wyszukiwanie" %}
                     </a>
                 </div>
                 {% else %}
                 <div class="callout success deduplikator-autorow__callout-centered">
-                    <h3><span class="fi-check"></span> Gratulacje!</h3>
-                    <p><strong>Wszystkie duplikaty zostały już przetworzone.</strong></p>
-                    <p>Brak więcej duplikatów do sprawdzenia. Możesz uruchomić nowe skanowanie, aby sprawdzić czy pojawiły się nowi kandydaci.</p>
+                    <h3><span class="fi-check"></span> {% translate "Gratulacje!" %}</h3>
+                    <p><strong>{% translate "Wszystkie duplikaty zostały już przetworzone." %}</strong></p>
+                    <p>{% translate "Brak więcej duplikatów do sprawdzenia. Możesz uruchomić nowe skanowanie, aby sprawdzić czy pojawiły się nowi kandydaci." %}</p>
                     <form method="post" action="{% url 'deduplikator_autorow:start_scan' %}" class="deduplikator-autorow__callout-margin-top">
                         {% csrf_token %}
                         <button type="submit" class="button primary"
-                                data-confirm="Czy na pewno chcesz uruchomić nowe skanowanie?">
-                            <span class="fi-refresh"></span> Uruchom nowe skanowanie
+                                data-confirm="{% translate "Czy na pewno chcesz uruchomić nowe skanowanie?" %}">
+                            <span class="fi-refresh"></span> {% translate "Uruchom nowe skanowanie" %}
                         </button>
                     </form>
                 </div>
@@ -569,29 +603,29 @@
                 {% if glowny_autor %}
                     <div class="callout primary">
                         <h3 class="deduplikator-autorow__main-record-title">
-                            <span>Główny rekord autora</span>
+                            <span>{% translate "Główny rekord autora" %}</span>
                             {% if first_candidate %}
                                 {% if first_candidate.scan_mode == "pbn" %}
                                     <span class="deduplikator-autorow__badge deduplikator-autorow__badge--pbn"
-                                          title="Duplikat wykryty na podstawie danych PBN">
+                                          title="{% translate "Duplikat wykryty na podstawie danych PBN" %}">
                                         <span class="fi-link" aria-hidden="true"></span> PBN
                                     </span>
                                 {% else %}
                                     <span class="deduplikator-autorow__badge deduplikator-autorow__badge--general"
-                                          title="Duplikat wykryty przez analizę ogólną">
-                                        <span class="fi-magnifying-glass" aria-hidden="true"></span> ogólny
+                                          title="{% translate "Duplikat wykryty przez analizę ogólną" %}">
+                                        <span class="fi-magnifying-glass" aria-hidden="true"></span> {% translate "ogólny" %}
                                     </span>
                                 {% endif %}
                             {% endif %}
                         </h3>
                         <div class="grid-x grid-padding-x">
                             <div class="cell medium-4">
-                                <strong>Imię i nazwisko:</strong><br>
+                                <strong>{% translate "Imię i nazwisko:" %}</strong><br>
                                 <span class="deduplikator-autorow__author-name">
                                 <a href="{% url 'bpp:browse_autor' glowny_autor.pk %}" target="_blank"
                                    class="deduplikator-autorow__author-name--link">
                                     {% if glowny_autor.imiona %}{{ glowny_autor.imiona }}{% endif %}
-                                    {{ glowny_autor.nazwisko|default:"[brak nazwiska]" }}
+                                    {% translate "[brak nazwiska]" as brak_nazwiska %}{{ glowny_autor.nazwisko|default:brak_nazwiska }}
                                 </a>
                             </span><br/>
                                 <strong>BPP ID:</strong> {{ glowny_autor.pk }}<br/>
@@ -600,7 +634,7 @@
                                     <a href="https://orcid.org/{{ glowny_autor.orcid }}"
                                        target="_blank">{{ glowny_autor.orcid }}</a>
                                 {% else %}
-                                    brak
+                                    {% translate "brak" %}
                                 {% endif %}
                                 {% if glowny_autor.pbn_uid_id %}
                                     {% link_do_pbn glowny_autor as pbn_url %}
@@ -612,10 +646,11 @@
                                 {% endif %}
                             </div>
                             <div class="cell medium-4">
-                                <strong>Tytuł naukowy:</strong> {{ glowny_autor.tytul|default:"brak" }}<br/>
-                                <strong>Liczba publikacji:</strong><br>
+                                {% translate "brak" as brak %}
+                                <strong>{% translate "Tytuł naukowy:" %}</strong> {{ glowny_autor.tytul|default:brak }}<br/>
+                                <strong>{% translate "Liczba publikacji:" %}</strong><br>
                                 <span class="deduplikator-autorow__publication-count">
-                                {{ glowne_publikacje_count|default:0 }} publikacji
+                                {% blocktranslate count liczba=glowne_publikacje_count|default:0 %}{{ liczba }} publikacja{% plural %}{{ liczba }} publikacji{% endblocktranslate %}
                             </span>
                             </div>
                             <div class="cell medium-4">
@@ -623,18 +658,18 @@
                             </div>
                         </div>
 
-                        <h4>Dyscypliny głównego autora ({{ rok_od }}–{{ rok_do }}):</h4>
+                        <h4>{% blocktranslate %}Dyscypliny głównego autora ({{ rok_od }}–{{ rok_do }}):{% endblocktranslate %}</h4>
                         <div class="deduplikator-autorow__discipline-table">
                             <table class="deduplikator-autorow__table">
                                 <thead class="deduplikator-autorow__table-head">
                                     <tr>
-                                        <th class="deduplikator-autorow__table-cell">Rok</th>
-                                        <th class="deduplikator-autorow__table-cell">Dyscyplina</th>
+                                        <th class="deduplikator-autorow__table-cell">{% translate "Rok" %}</th>
+                                        <th class="deduplikator-autorow__table-cell">{% translate "Dyscyplina" %}</th>
                                         <th class="deduplikator-autorow__table-cell">%</th>
-                                        <th class="deduplikator-autorow__table-cell">Subdyscyplina</th>
+                                        <th class="deduplikator-autorow__table-cell">{% translate "Subdyscyplina" %}</th>
                                         <th class="deduplikator-autorow__table-cell">%</th>
-                                        <th class="deduplikator-autorow__table-cell">Rodzaj</th>
-                                        <th class="deduplikator-autorow__table-cell">Etat</th>
+                                        <th class="deduplikator-autorow__table-cell">{% translate "Rodzaj" %}</th>
+                                        <th class="deduplikator-autorow__table-cell">{% translate "Etat" %}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -659,7 +694,7 @@
                                     {% empty %}
                                         <tr>
                                             <td colspan="7" class="deduplikator-autorow__table-cell deduplikator-autorow__table-cell--center deduplikator-autorow__table-cell--muted">
-                                                Brak przypisanych dyscyplin dla lat {{ rok_od }}–{{ rok_do }}
+                                                {% blocktranslate %}Brak przypisanych dyscyplin dla lat {{ rok_od }}–{{ rok_do }}{% endblocktranslate %}
                                             </td>
                                         </tr>
                                     {% endfor %}
@@ -668,7 +703,7 @@
                         </div>
 
                         {% if glowne_publikacje %}
-                            <h4>{% if glowne_publikacje_count == 1 %}Publikacja{% else %}Publikacje{% endif %} głównego autora:{% if glowne_publikacje_year_range %}
+                            <h4>{% if glowne_publikacje_count == 1 %}{% translate "Publikacja głównego autora:" %}{% else %}{% translate "Publikacje głównego autora:" %}{% endif %}{% if glowne_publikacje_year_range %}
                                 <small class="deduplikator-autorow__year-hint">({{ glowne_publikacje_year_range }})</small>{% endif %}</h4>
                             <div class="deduplikator-autorow__publication-list">
                                 {% for publikacja in glowne_publikacje %}
@@ -676,6 +711,7 @@
                                         <small>
                                             <a href="{% url 'bpp:browse_praca_old' publikacja.content_type.model publikacja.pk.1 %}"
                                                target="_blank" class="deduplikator-autorow__publication-link">
+                                                {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
                                                 {{ publikacja.opis_bibliograficzny_cache|truncatewords_html:30|safe }}
                                             </a>
                                         </small>
@@ -690,9 +726,9 @@
                         <div class="grid-x grid-padding-x align-middle">
                             <div class="cell auto">
                                 <h3 class="deduplikator-autorow__duplicates-title">
-                                    Możliwe duplikaty
+                                    {% translate "Możliwe duplikaty" %}
                                     {% if confidence_band != 'all' and duplikaty_z_publikacjami|length != candidates_total_for_main %}
-                                        ({{ duplikaty_z_publikacjami|length }} z {{ candidates_total_for_main }})
+                                        ({% blocktranslate with widoczne=duplikaty_z_publikacjami|length wszystkich=candidates_total_for_main %}{{ widoczne }} z {{ wszystkich }}{% endblocktranslate %})
                                     {% else %}
                                         ({{ duplikaty_z_publikacjami|length }})
                                     {% endif %}
@@ -704,7 +740,7 @@
                                 <div id="merge-all-progress" class="deduplikator-autorow__merge-progress">
                                     <span class="label warning">
                                         <span class="fi-loop deduplikator-autorow__spinner"></span>
-                                        Scalanie... <span id="merge-progress-text">0/0</span> duplikatów
+                                        {% blocktranslate %}Scalanie... <span id="merge-progress-text">0/0</span> duplikatów{% endblocktranslate %}
                                     </span>
                                 </div>
                             </div>
@@ -717,7 +753,7 @@
                                             data-merge-all="true"
                                             data-skip-pbn="false"
                                             {% if not allow_merge_all %}aria-disabled="true"{% endif %}>
-                                        Scal wszystkie automatycznie
+                                        {% translate "Scal wszystkie automatycznie" %}
                                     </button>
                                     <button type="button"
                                             id="merge-all-no-pbn-btn"
@@ -725,7 +761,7 @@
                                             data-merge-all="true"
                                             data-skip-pbn="true"
                                             {% if not allow_merge_all %}aria-disabled="true"{% endif %}>
-                                        Scal wszystkie, nie wysyłaj do PBN
+                                        {% translate "Scal wszystkie, nie wysyłaj do PBN" %}
                                     </button>
                                 </div>
                             </div>
@@ -740,31 +776,31 @@
                         {% if candidates_high_for_main > 0 and candidates_low_for_main > 0 %}
                         <div class="grid-x grid-padding-x">
                             <div class="cell shrink">
-                                <div class="button-group deduplikator-autorow__confidence-buttons" role="tablist" aria-label="Filtr pewności (per autor)">
+                                <div class="button-group deduplikator-autorow__confidence-buttons" role="tablist" aria-label="{% translate "Filtr pewności (per autor)" %}">
                                     <a href="?{% if search_lastname %}search_lastname={{ search_lastname }}&amp;{% else %}skip_count={{ skip_count }}&amp;{% endif %}mode={{ mode }}&amp;confidence=all#mozliwe-duplikaty"
                                        role="tab"
                                        aria-selected="{% if confidence_band == 'all' %}true{% else %}false{% endif %}"
                                        class="button small{% if confidence_band == 'all' %} primary{% else %} hollow secondary{% endif %}"
-                                       title="Pokaż wszystkich kandydatów tego autora">
-                                        Wszyscy
+                                       title="{% translate "Pokaż wszystkich kandydatów tego autora" %}">
+                                        {% translate "Wszyscy" %}
                                         <span class="deduplikator-autorow__mode-count">{{ candidates_total_for_main }}</span>
                                     </a>
                                     <a href="?{% if search_lastname %}search_lastname={{ search_lastname }}&amp;{% else %}skip_count={{ skip_count }}&amp;{% endif %}mode={{ mode }}&amp;confidence=high#mozliwe-duplikaty"
                                        role="tab"
                                        aria-selected="{% if confidence_band == 'high' %}true{% else %}false{% endif %}"
                                        class="button small{% if confidence_band == 'high' %} primary{% else %} hollow secondary{% endif %}"
-                                       title="Tylko kandydaci z pewnością ≥ 50%">
+                                       title="{% translate "Tylko kandydaci z pewnością ≥ 50%" %}">
                                         <span class="fi-checkbox" aria-hidden="true"></span>
-                                        Pewniaki
+                                        {% translate "Pewniaki" %}
                                         <span class="deduplikator-autorow__mode-count">{{ candidates_high_for_main }}</span>
                                     </a>
                                     <a href="?{% if search_lastname %}search_lastname={{ search_lastname }}&amp;{% else %}skip_count={{ skip_count }}&amp;{% endif %}mode={{ mode }}&amp;confidence=low#mozliwe-duplikaty"
                                        role="tab"
                                        aria-selected="{% if confidence_band == 'low' %}true{% else %}false{% endif %}"
                                        class="button small{% if confidence_band == 'low' %} primary{% else %} hollow secondary{% endif %}"
-                                       title="Tylko kandydaci z pewnością < 50%">
+                                       title="{% translate "Tylko kandydaci z pewnością < 50%" %}">
                                         <span class="fi-alert" aria-hidden="true"></span>
-                                        Słabe
+                                        {% translate "Słabe" %}
                                         <span class="deduplikator-autorow__mode-count">{{ candidates_low_for_main }}</span>
                                     </a>
                                 </div>
@@ -786,18 +822,18 @@
                                            class="deduplikator-autorow__duplicate-name--link">
                                             {% if duplikat_data.autor.imiona %}
                                                 {{ duplikat_data.autor.imiona }}{% endif %}
-                                            {{ duplikat_data.autor.nazwisko|default:"[brak nazwiska]" }}
+                                            {% translate "[brak nazwiska]" as brak_nazwiska %}{{ duplikat_data.autor.nazwisko|default:brak_nazwiska }}
                                         </a>
                                     </span><br>
                                         <span class="label {% if duplikat_data.analiza.pewnosc > 50 %}success{% elif duplikat_data.analiza.pewnosc > 0 %}warning{% else %}alert{% endif %}">
-                                        Pewność: {{ duplikat_data.analiza.pewnosc }}%
+                                        {% blocktranslate with pewnosc=duplikat_data.analiza.pewnosc %}Pewność: {{ pewnosc }}%{% endblocktranslate %}
                                     </span>
                                     </div>
 
                                     <div class="grid-x grid-padding-x">
                                         <div class="cell medium-6">
-                                            <strong>Tytuł naukowy:</strong>
-                                            {{ duplikat_data.autor.tytul|default:"brak" }}
+                                            <strong>{% translate "Tytuł naukowy:" %}</strong>
+                                            {% translate "brak" as brak %}{{ duplikat_data.autor.tytul|default:brak }}
                                         </div>
                                         <div class="cell medium-6">
                                             <strong>BPP ID:</strong> {{ duplikat_data.autor.pk }}<br/>
@@ -806,7 +842,7 @@
                                                 <a href="https://orcid.org/{{ duplikat_data.autor.orcid }}"
                                                    target="_blank">{{ duplikat_data.autor.orcid }}</a>
                                             {% else %}
-                                                brak
+                                                {% translate "brak" %}
                                             {% endif %}
                                             {% if duplikat_data.autor.pbn_uid_id %}
                                                 {% link_do_pbn duplikat_data.autor as pbn_url %}
@@ -818,15 +854,15 @@
                                             {% endif %}
                                         </div>
                                         <div class="cell medium-12">
-                                            <strong>Liczba publikacji:</strong><br>
+                                            <strong>{% translate "Liczba publikacji:" %}</strong><br>
                                             <span class="deduplikator-autorow__duplicate-publication-count">
-                                            {{ duplikat_data.publikacje_count|default:0 }} publikacji
+                                            {% blocktranslate count liczba=duplikat_data.publikacje_count|default:0 %}{{ liczba }} publikacja{% plural %}{{ liczba }} publikacji{% endblocktranslate %}
                                         </span>
                                         </div>
                                     </div>
 
                                     <div class="deduplikator-autorow__reasons-section">
-                                        <h5>Powody podobieństwa:</h5>
+                                        <h5>{% translate "Powody podobieństwa:" %}</h5>
                                         <div class="deduplikator-autorow__reasons-chips">
                                             {% for powod in duplikat_data.analiza.powody_podobienstwa %}
                                                 <span class="deduplikator-autorow__reason-chip deduplikator-autorow__reason-chip--{{ powod.tone }}"
@@ -837,7 +873,7 @@
                                                 {% empty %}
                                                 <span class="deduplikator-autorow__reason-chip deduplikator-autorow__reason-chip--weak">
                                                     <span class="fi-info" aria-hidden="true"></span>
-                                                    Brak szczegółowych powodów
+                                                    {% translate "Brak szczegółowych powodów" %}
                                                 </span>
                                             {% endfor %}
                                         </div>
@@ -848,7 +884,7 @@
                                     {# 1. PODGLĄD — bez konsekwencji, tylko otwiera nowe karty #}
                                     <div class="deduplikator-autorow__action-group">
                                         <h6 class="deduplikator-autorow__action-group-title">
-                                            <span class="fi-eye" aria-hidden="true"></span> Podgląd
+                                            <span class="fi-eye" aria-hidden="true"></span> {% translate "Podgląd" %}
                                         </h6>
                                         <div class="button-group stacked">
                                             <a href="#"
@@ -857,7 +893,7 @@
                                                data-rok-od="{{ rok_od }}"
                                                data-rok-do="{{ rok_do }}"
                                                data-autor-id="{{ duplikat_data.autor.pk }}">
-                                                <span class="fi-page-multiple"></span> Pokaż wyd. ciągłe
+                                                <span class="fi-page-multiple"></span> {% translate "Pokaż wyd. ciągłe" %}
                                             </a>
                                             <a href="#"
                                                class="button small secondary deduplikator-autorow__button--full-width"
@@ -865,17 +901,17 @@
                                                data-rok-od="{{ rok_od }}"
                                                data-rok-do="{{ rok_do }}"
                                                data-autor-id="{{ duplikat_data.autor.pk }}">
-                                                <span class="fi-book"></span> Pokaż wyd. zwarte
+                                                <span class="fi-book"></span> {% translate "Pokaż wyd. zwarte" %}
                                             </a>
                                             <a href="/admin/bpp/autor/{{ duplikat_data.autor.pk }}/change/"
                                                target="_blank"
                                                class="button small secondary deduplikator-autorow__button--full-width">
-                                                <span class="fi-pencil"></span> Otwórz w redagowaniu
+                                                <span class="fi-pencil"></span> {% translate "Otwórz w redagowaniu" %}
                                             </a>
                                             <a href="{% url 'bpp:browse_autor' duplikat_data.autor.pk %}"
                                                target="_blank"
                                                class="button small secondary deduplikator-autorow__button--full-width">
-                                                <span class="fi-link"></span> Otwórz na stronie głównej
+                                                <span class="fi-link"></span> {% translate "Otwórz na stronie głównej" %}
                                             </a>
                                             {% if duplikat_data.autor.pbn_uid_id %}
                                             {% link_do_pbn duplikat_data.autor as pbn_url %}
@@ -883,7 +919,7 @@
                                             <a href="{{ pbn_url }}"
                                                target="_blank"
                                                class="button small secondary deduplikator-autorow__button--full-width">
-                                                <span class="fi-arrow-right"></span> Otwórz w PBN
+                                                <span class="fi-arrow-right"></span> {% translate "Otwórz w PBN" %}
                                             </a>
                                             {% endif %}
                                             {% endif %}
@@ -893,7 +929,7 @@
                                     {# 2. DECYZJA — czy w ogóle są duplikatami? #}
                                     <div class="deduplikator-autorow__action-group">
                                         <h6 class="deduplikator-autorow__action-group-title">
-                                            <span class="fi-checkbox" aria-hidden="true"></span> Decyzja
+                                            <span class="fi-checkbox" aria-hidden="true"></span> {% translate "Decyzja" %}
                                         </h6>
                                         <div class="button-group stacked">
                                             {% if duplikat_data.candidate_id %}
@@ -903,7 +939,7 @@
                                                     data-candidate-id="{{ duplikat_data.candidate_id }}"
                                                     data-duplicate-author="{{ duplikat_data.autor.pk }}">
                                                 <span class="fi-x" aria-hidden="true"></span>
-                                                Nie jest duplikatem głównego autora
+                                                {% translate "Nie jest duplikatem głównego autora" %}
                                             </button>
                                             {% else %}
                                             <button type="button"
@@ -912,14 +948,14 @@
                                                     data-scientist-pk="{{ duplikat_data.autor.pk }}"
                                                     data-duplicate-author="{{ duplikat_data.autor.pk }}">
                                                 <span class="fi-x" aria-hidden="true"></span>
-                                                Nie jest duplikatem głównego autora
+                                                {% translate "Nie jest duplikatem głównego autora" %}
                                             </button>
                                             {% endif %}
                                             {% if duplikat_data.publikacje_count == 0 %}
                                             <button class="button small alert deduplikator-autorow__button--full-width"
                                                     data-delete-author="{{ duplikat_data.autor.pk }}">
                                                 <span class="fi-trash" aria-hidden="true"></span>
-                                                Usuń autora (brak publikacji)
+                                                {% translate "Usuń autora (brak publikacji)" %}
                                             </button>
                                             {% endif %}
                                         </div>
@@ -928,7 +964,7 @@
                                     {# 3. SCALANIE — co zrobić, jeśli to duplikat #}
                                     <div class="deduplikator-autorow__action-group">
                                         <h6 class="deduplikator-autorow__action-group-title">
-                                            <span class="fi-arrows-compress" aria-hidden="true"></span> Scalanie
+                                            <span class="fi-arrows-compress" aria-hidden="true"></span> {% translate "Scalanie" %}
                                         </h6>
                                         <div class="button-group stacked">
                                             {% if glowny_autor_dyscypliny %}
@@ -939,9 +975,9 @@
                                                     data-main-author="{{ glowny_autor.pk }}"
                                                     data-duplicate-author="{{ duplikat_data.autor.pk }}"
                                                     data-candidate-id="{% if duplikat_data.candidate_id %}{{ duplikat_data.candidate_id }}{% endif %}">
-                                                <span class="button-text">Scal + ustaw dyscyplinę</span>
+                                                <span class="button-text">{% translate "Scal + ustaw dyscyplinę" %}</span>
                                                 <span class="spinner" style="display: none;">
-                                                    <i class="fi-loop deduplikator-autorow__spinner"></i> Scalanie...
+                                                    <i class="fi-loop deduplikator-autorow__spinner"></i> {% translate "Scalanie..." %}
                                                 </span>
                                             </button>
                                             <button type="button"
@@ -951,9 +987,9 @@
                                                     data-main-author="{{ glowny_autor.pk }}"
                                                     data-duplicate-author="{{ duplikat_data.autor.pk }}"
                                                     data-candidate-id="{% if duplikat_data.candidate_id %}{{ duplikat_data.candidate_id }}{% endif %}">
-                                                <span class="button-text">Scal + ustaw subdyscyplinę</span>
+                                                <span class="button-text">{% translate "Scal + ustaw subdyscyplinę" %}</span>
                                                 <span class="spinner" style="display: none;">
-                                                    <i class="fi-loop deduplikator-autorow__spinner"></i> Scalanie...
+                                                    <i class="fi-loop deduplikator-autorow__spinner"></i> {% translate "Scalanie..." %}
                                                 </span>
                                             </button>
                                             {% endif %}
@@ -964,9 +1000,9 @@
                                                     data-main-author="{{ glowny_autor.pk }}"
                                                     data-duplicate-author="{{ duplikat_data.autor.pk }}"
                                                     data-candidate-id="{% if duplikat_data.candidate_id %}{{ duplikat_data.candidate_id }}{% endif %}">
-                                                <span class="button-text">Scal bez zmian dyscyplin</span>
+                                                <span class="button-text">{% translate "Scal bez zmian dyscyplin" %}</span>
                                                 <span class="spinner" style="display: none;">
-                                                    <i class="fi-loop deduplikator-autorow__spinner"></i> Scalanie...
+                                                    <i class="fi-loop deduplikator-autorow__spinner"></i> {% translate "Scalanie..." %}
                                                 </span>
                                             </button>
                                             <button type="button"
@@ -976,9 +1012,9 @@
                                                     data-main-author="{{ glowny_autor.pk }}"
                                                     data-duplicate-author="{{ duplikat_data.autor.pk }}"
                                                     data-candidate-id="{% if duplikat_data.candidate_id %}{{ duplikat_data.candidate_id }}{% endif %}">
-                                                <span class="button-text">Scal, nie wysyłaj do PBN</span>
+                                                <span class="button-text">{% translate "Scal, nie wysyłaj do PBN" %}</span>
                                                 <span class="spinner" style="display: none;">
-                                                    <i class="fi-loop deduplikator-autorow__spinner"></i> Scalanie...
+                                                    <i class="fi-loop deduplikator-autorow__spinner"></i> {% translate "Scalanie..." %}
                                                 </span>
                                             </button>
                                         </div>
@@ -986,18 +1022,18 @@
                                 </div>
                             </div>
 
-                            <h5 class="deduplikator-autorow__section-title">Dyscypliny duplikatu ({{ rok_od }}–{{ rok_do }}):</h5>
+                            <h5 class="deduplikator-autorow__section-title">{% blocktranslate %}Dyscypliny duplikatu ({{ rok_od }}–{{ rok_do }}):{% endblocktranslate %}</h5>
                             <div class="deduplikator-autorow__discipline-section">
                                 <table class="deduplikator-autorow__table deduplikator-autorow__table--small">
                                     <thead class="deduplikator-autorow__table-head--light">
                                         <tr>
-                                            <th class="deduplikator-autorow__table-cell--small">Rok</th>
-                                            <th class="deduplikator-autorow__table-cell--small">Dyscyplina</th>
+                                            <th class="deduplikator-autorow__table-cell--small">{% translate "Rok" %}</th>
+                                            <th class="deduplikator-autorow__table-cell--small">{% translate "Dyscyplina" %}</th>
                                             <th class="deduplikator-autorow__table-cell--small">%</th>
-                                            <th class="deduplikator-autorow__table-cell--small">Subdyscyplina</th>
+                                            <th class="deduplikator-autorow__table-cell--small">{% translate "Subdyscyplina" %}</th>
                                             <th class="deduplikator-autorow__table-cell--small">%</th>
-                                            <th class="deduplikator-autorow__table-cell--small">Rodzaj</th>
-                                            <th class="deduplikator-autorow__table-cell--small">Etat</th>
+                                            <th class="deduplikator-autorow__table-cell--small">{% translate "Rodzaj" %}</th>
+                                            <th class="deduplikator-autorow__table-cell--small">{% translate "Etat" %}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -1022,7 +1058,7 @@
                                         {% empty %}
                                             <tr>
                                                 <td colspan="7" class="deduplikator-autorow__table-cell--small deduplikator-autorow__table-cell--center deduplikator-autorow__table-cell--muted">
-                                                    Brak przypisanych dyscyplin dla lat {{ rok_od }}–{{ rok_do }}
+                                                    {% blocktranslate %}Brak przypisanych dyscyplin dla lat {{ rok_od }}–{{ rok_do }}{% endblocktranslate %}
                                                 </td>
                                             </tr>
                                         {% endfor %}
@@ -1031,7 +1067,7 @@
                             </div>
 
                             {% if duplikat_data.publikacje %}
-                                <h5 class="deduplikator-autorow__section-title">{% if duplikat_data.publikacje_count == 1 %}Publikacja{% else %}Publikacje{% endif %} duplikatu:
+                                <h5 class="deduplikator-autorow__section-title">{% if duplikat_data.publikacje_count == 1 %}{% translate "Publikacja duplikatu:" %}{% else %}{% translate "Publikacje duplikatu:" %}{% endif %}
                                     {% if duplikat_data.publikacje_year_range %}
                                         <small class="deduplikator-autorow__year-hint">({{ duplikat_data.publikacje_year_range }})</small>{% endif %}
                                 </h5>
@@ -1041,6 +1077,7 @@
                                             <small class="deduplikator-autorow__publication-description">
                                                 <a href="{% url 'bpp:browse_praca' publikacja.pk.0 publikacja.pk.1 %}"
                                                    target="_blank" class="deduplikator-autorow__publication-link--muted">
+                                                    {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
                                                     {{ publikacja.opis_bibliograficzny_cache|truncatewords_html:25|safe }}
                                                 </a>
                                             </small>
@@ -1051,13 +1088,13 @@
                         </div>
                         {% empty %}
                         <div class="callout secondary">
-                            <p>Nie znaleziono duplikatów dla tego autora.</p>
+                            <p>{% translate "Nie znaleziono duplikatów dla tego autora." %}</p>
                         </div>
                     {% endfor %}
 
                 {% else %}
                     <div class="callout alert">
-                        <p><strong>Błąd:</strong> Nie można pobrać danych głównego autora.</p>
+                        <p><strong>{% translate "Błąd:" %}</strong> {% translate "Nie można pobrać danych głównego autora." %}</p>
                     </div>
                 {% endif %}
             {% endif %}
@@ -1065,7 +1102,22 @@
         </div>
     </div>
 
+    {# ID głównego autora dla skryptu niżej — przez json_script, bo bez autora #}
+    {# (skan w toku, brak kandydatów) surowa wstawka dawała `var x = ;`, #}
+    {# a SyntaxError wyłączał CAŁY skrypt strony. #}
+    {{ glowny_autor.pk|default:None|json_script:"deduplikator-glowny-autor-id" }}
     <script>
+        // Teksty w bieżącym języku (json_script na górze strony); t() podstawia
+        // placeholdery %(nazwa)s i zamienia %% na %.
+        var TEKSTY = JSON.parse(document.getElementById('deduplikator-teksty').textContent) || {};
+        function t(klucz, wartosci) {
+            var tekst = TEKSTY[klucz] || klucz;
+            Object.keys(wartosci || {}).forEach(function(nazwa) {
+                tekst = tekst.split('%(' + nazwa + ')s').join(String(wartosci[nazwa]));
+            });
+            return tekst.split('%%').join('%');
+        }
+
         // Move messages from base placeholder to local placeholder to respect sidebar layout
         function relocateMessages() {
             const baseMessages = document.getElementById('messagesPlaceholder');
@@ -1214,8 +1266,9 @@
             // Make AJAX call
             $.ajax({
                 url: '{% url "deduplikator_autorow:scal_autorow" %}',
-                type: 'GET',
+                type: 'POST',
                 dataType: 'json',
+                headers: {'X-CSRFToken': '{{ csrf_token }}'},
                 data: requestData,
                 complete: function(xhr, status) {
                     console.log('AJAX complete, status:', status, 'xhr:', xhr);
@@ -1237,10 +1290,10 @@
                                 $(this).remove();
 
                                 var countElement = document.querySelector('h3');
-                                if (countElement && countElement.textContent.includes('Możliwe duplikaty')) {
+                                if (countElement && countElement.textContent.includes(t('mozliwe_duplikaty'))) {
                                     var currentCount = parseInt(countElement.textContent.match(/\((\d+)\)/)[1]);
                                     var newCount = currentCount - 1;
-                                    countElement.textContent = 'Możliwe duplikaty (' + newCount + ')';
+                                    countElement.textContent = t('mozliwe_duplikaty') + ' (' + newCount + ')';
 
                                     if (newCount === 0) {
                                         setTimeout(function() {
@@ -1253,16 +1306,16 @@
 
                         // Show success message with details
                         if (channelsBroadcast && channelsBroadcast.addMessage) {
-                            var message = 'Autorzy zostali pomyślnie scaleni';
+                            var message = t('scaleni');
                             if (response.result) {
                                 if (response.result.total_updated) {
-                                    message += '\n• ' + response.result.total_updated + ' publikacji przeniesionych';
+                                    message += '\n• ' + t('publikacji_przeniesionych', {liczba: response.result.total_updated});
                                 }
                                 if (response.result.disciplines_transferred && response.result.disciplines_transferred.length > 0) {
-                                    message += '\n• ' + response.result.disciplines_transferred.length + ' dyscyplin przeniesionych';
+                                    message += '\n• ' + t('dyscyplin_przeniesionych', {liczba: response.result.disciplines_transferred.length});
                                 }
                                 if (response.result.warnings && response.result.warnings.length > 0) {
-                                    message += '\n• ' + response.result.warnings.length + ' ostrzeżeń';
+                                    message += '\n• ' + t('ostrzezen', {liczba: response.result.warnings.length});
                                 }
                             }
                             channelsBroadcast.addMessage({
@@ -1275,22 +1328,22 @@
                         // Error from server
                         console.log('Merge failed, response:', response);
 
-                        var errorMessage = 'Błąd podczas scalania autorów:\n\n';
+                        var errorMessage = t('blad_scalania_autorow') + '\n\n';
 
                         if (!response) {
-                            errorMessage += 'Brak odpowiedzi z serwera.';
+                            errorMessage += t('brak_odpowiedzi');
                         } else if (response.success === false) {
                             if (response.error) {
                                 errorMessage += response.error;
                             } else if (response.result && response.result.error) {
                                 errorMessage += response.result.error;
                             } else {
-                                errorMessage += 'Operacja nie powiodła się (success: false). Sprawdź logi serwera.';
+                                errorMessage += t('operacja_success_false');
                             }
                         } else if (response.error) {
                             errorMessage += response.error;
                         } else {
-                            errorMessage += 'Nieoczekiwana odpowiedź serwera: ' + JSON.stringify(response);
+                            errorMessage += t('nieoczekiwana_odpowiedz', {odpowiedz: JSON.stringify(response)});
                         }
 
                         if (card) {
@@ -1301,10 +1354,17 @@
 
                             var errorDiv = document.createElement('div');
                             errorDiv.className = 'callout alert merge-error-alert deduplikator-autorow__section-title';
-                            errorDiv.innerHTML = '<h5 style="margin-bottom: 10px;">Błąd scalania</h5>' +
-                                                '<p style="margin-bottom: 0;">' +
-                                                errorMessage.replace(/\n/g, '<br>') +
-                                                '</p>';
+                            // Komunikat pochodzi z serwera i może zawierać nazwy
+                            // z bazy — wstawiamy go jako tekst, nie HTML.
+                            var errorTitle = document.createElement('h5');
+                            errorTitle.style.marginBottom = '10px';
+                            errorTitle.textContent = t('blad_scalania');
+                            var errorText = document.createElement('p');
+                            errorText.style.marginBottom = '0';
+                            errorText.style.whiteSpace = 'pre-line';
+                            errorText.textContent = errorMessage;
+                            errorDiv.appendChild(errorTitle);
+                            errorDiv.appendChild(errorText);
 
                             var mainDiv = card.querySelector('.grid-x');
                             if (mainDiv) {
@@ -1347,10 +1407,10 @@
             var candidateId = target.dataset.candidateId || null;
 
             var messages = {
-                'standard': 'Czy jesteś pewny/a? W ten sposób przypiszesz wszystkie publikacje potencjalnego duplikatu autorowi głównemu, domyślnie z główną dyscypliną. Zostanie zlecona też wysyłka tych prac do PBN w tle. Tej operacji nie można cofnąć.',
-                'with-discipline': 'Czy jesteś pewny/a? Scalisz autorów i przypisz główną dyscyplinę autora głównego do prac bez dyscypliny. Zostanie zlecona wysyłka do PBN.',
-                'with-subdiscipline': 'Czy jesteś pewny/a? Scalisz autorów i przypisz subdyscyplinę autora głównego jako dyscyplinę dla prac bez dyscypliny. Zostanie zlecona wysyłka do PBN.',
-                'no-pbn': 'Czy jesteś pewny/a? W ten sposób przypiszesz wszystkie publikacje potencjalnego duplikatu autorowi głównemu, domyślnie z główną dyscypliną. Publikacje NIE zostaną wysłane do PBN. Tej operacji nie można cofnąć.'
+                'standard': t('potwierdz_standard'),
+                'with-discipline': t('potwierdz_z_dyscyplina'),
+                'with-subdiscipline': t('potwierdz_z_subdyscyplina'),
+                'no-pbn': t('potwierdz_bez_pbn')
             };
 
             if (!confirm(messages[action])) {
@@ -1441,6 +1501,7 @@
         // mogą wrócić do stanu aktywnego (wszyscy pozostali kandydaci ≥ 50%).
         // Działa przeciwnie też: jeśli ktoś usunie ostatni "dobry" wpis i zostały
         // tylko niskoprocentowe, przyciski wracają w stan disabled.
+        {# xss-ok: stała liczbowa z kodu (MIN_PEWNOSC_DO_WYSWIETLENIA) #}
         var MIN_PEWNOSC_THRESHOLD = {{ MIN_PEWNOSC_DO_WYSWIETLENIA|default:50 }};
         function refreshMergeAllAvailability() {
             var cards = document.querySelectorAll('[id^="duplicate-card-"]');
@@ -1453,7 +1514,7 @@
                 if (isNaN(p)) return;
                 if (p < minPewnosc) minPewnosc = p;
                 if (p < MIN_PEWNOSC_THRESHOLD) {
-                    lowConfidence.push((card.dataset.authorName || 'autor') + ' (' + p + '%)');
+                    lowConfidence.push((card.dataset.authorName || t('autor')) + ' (' + p + '%)');
                 }
             });
 
@@ -1543,7 +1604,7 @@
                                     var match = countElement.textContent.match(/\((\d+)\)/);
                                     if (match) {
                                         var newCount = parseInt(match[1]) - 1;
-                                        countElement.textContent = 'Możliwe duplikaty (' + newCount + ')';
+                                        countElement.textContent = t('mozliwe_duplikaty') + ' (' + newCount + ')';
                                         if (newCount === 0) {
                                             setTimeout(function() { window.location.reload(); }, 500);
                                             return;
@@ -1555,7 +1616,7 @@
                         }
                     } else {
                         target.disabled = false;
-                        var msg = (response && response.message) || 'Operacja nie powiodła się.';
+                        var msg = (response && response.message) || t('operacja_nie_powiodla');
                         if (channelsBroadcast && channelsBroadcast.addMessage) {
                             channelsBroadcast.addMessage({ cssClass: 'alert', text: msg, sound: true });
                         } else {
@@ -1565,7 +1626,7 @@
                 },
                 error: function(xhr) {
                     target.disabled = false;
-                    var msg = 'Błąd serwera podczas oznaczania jako nie-duplikat.';
+                    var msg = t('blad_oznaczania');
                     try {
                         var resp = xhr.responseJSON || JSON.parse(xhr.responseText);
                         if (resp && resp.message) msg = resp.message;
@@ -1585,7 +1646,7 @@
             if (!target) return;
 
             var authorId = target.dataset.deleteAuthor;
-            if (!confirm('Czy na pewno chcesz usunąć tego autora? Ta operacja jest nieodwracalna. Ta operacja NIE USUWA DANYCH AUTORA Z PBN.')) {
+            if (!confirm(t('potwierdz_usuniecie'))) {
                 e.preventDefault();
                 return;
             }
@@ -1623,20 +1684,9 @@
                 var namesAttr = group ? group.dataset.lowConfidenceNames : '';
                 var names = namesAttr ? namesAttr.split('||') : [];
                 var listHtml = names.length
-                    ? '\n\nAutorzy poniżej progu 50%:\n  • ' + names.join('\n  • ')
+                    ? '\n\n' + t('autorzy_ponizej_progu') + '\n  • ' + names.join('\n  • ')
                     : '';
-                alert(
-                    'Scalanie zbiorcze jest wyłączone dla tego głównego autora, '
-                    + 'ponieważ co najmniej jeden potencjalny duplikat ma pewność '
-                    + 'poniżej 50%.' + listHtml + '\n\n'
-                    + 'Co możesz zrobić, żeby przyciski wróciły:\n'
-                    + '  • Dodaj niepewnych autorów do "ignorowanych" (przycisk '
-                    + '"Ignoruj autora" w nagłówku),\n'
-                    + '  • lub scal/odrzuć ich ręcznie (przyciski w sekcji '
-                    + '"Decyzja" / "Scalanie" przy każdej karcie).\n\n'
-                    + 'Scalanie zbiorcze jest dostępne tylko, gdy WSZYSCY kandydaci '
-                    + 'mają pewność ≥ 50%.'
-                );
+                alert(t('scalanie_zbiorcze_wylaczone', {lista: listHtml}));
                 return;
             }
 
@@ -1648,7 +1698,12 @@
             // Collect all duplicate IDs
             var duplicateCards = document.querySelectorAll('[id^="duplicate-card-"]');
             var duplicateIds = [];
-            var mainAuthorId = {{ glowny_autor.pk }};
+            var mainAuthorId = JSON.parse(
+                document.getElementById('deduplikator-glowny-autor-id').textContent
+            );
+            if (mainAuthorId === null) {
+                return false;
+            }
 
             duplicateCards.forEach(function(card) {
                 var id = card.id.replace('duplicate-card-', '');
@@ -1656,20 +1711,15 @@
             });
 
             if (duplicateIds.length === 0) {
-                alert('Brak duplikatów do scalenia.');
+                alert(t('brak_duplikatow_do_scalenia'));
                 return false;
             }
 
             // Confirmation
-            var message = skipPbn
-                ? 'Czy na pewno chcesz scalić wszystkie ' + duplicateIds.length + ' duplikatów?\n\n' +
-                  'Publikacje NIE zostaną wysłane do PBN.\n\n' +
-                  'Operacja zostanie zatrzymana na pierwszym błędzie.\n\n' +
-                  'Tej operacji nie można cofnąć.'
-                : 'Czy na pewno chcesz scalić wszystkie ' + duplicateIds.length + ' duplikatów?\n\n' +
-                  'Publikacje zostaną wysłane do PBN.\n\n' +
-                  'Operacja zostanie zatrzymana na pierwszym błędzie.\n\n' +
-                  'Tej operacji nie można cofnąć.';
+            var message = t('potwierdz_scal_wszystkie', {liczba: duplicateIds.length}) + '\n\n' +
+                (skipPbn ? t('publikacje_nie_do_pbn') : t('publikacje_do_pbn')) + '\n\n' +
+                t('zatrzymanie_na_bledzie') + '\n\n' +
+                t('nie_mozna_cofnac');
 
             if (!confirm(message)) {
                 return false;
@@ -1713,8 +1763,9 @@
                 // Merge this duplicate
                 $.ajax({
                     url: '{% url "deduplikator_autorow:scal_autorow" %}',
-                    type: 'GET',
+                    type: 'POST',
                     dataType: 'json',
+                    headers: {'X-CSRFToken': '{{ csrf_token }}'},
                     data: {
                         'main_autor_id': mainAuthorId,
                         'duplicate_autor_id': duplicateId,
@@ -1767,16 +1818,16 @@
                 }
 
                 // Build error message
-                var errorMessage = 'Błąd podczas scalania duplikatu (ID: ' + duplicateId + '):\n\n';
+                var errorMessage = t('blad_scalania_duplikatu', {id: duplicateId}) + '\n\n';
                 if (response && response.error) {
                     errorMessage += response.error;
                 } else if (response && response.result && response.result.error) {
                     errorMessage += response.result.error;
                 } else {
-                    errorMessage += 'Nieznany błąd. Sprawdź logi serwera.';
+                    errorMessage += t('nieznany_blad');
                 }
 
-                errorMessage += '\n\nPomyślnie scalono: ' + (current - 1) + ' z ' + total + ' duplikatów.';
+                errorMessage += '\n\n' + t('pomyslnie_scalono', {scalono: current - 1, wszystkich: total});
 
                 alert(errorMessage);
 
@@ -1791,8 +1842,7 @@
                 if (channelsBroadcast && channelsBroadcast.addMessage) {
                     channelsBroadcast.addMessage({
                         cssClass: 'alert',
-                        text: 'Scalanie automatyczne zatrzymane na błędzie. Scalono ' + (current - 1) + ' z ' +
-                              total + ' duplikatów.',
+                        text: t('scalanie_zatrzymane', {scalono: current - 1, wszystkich: total}),
                         sound: true
                     });
                 }

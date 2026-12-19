@@ -1,28 +1,37 @@
 import logging
 import sys
 import unicodedata
+import uuid
 
 from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.files.storage import FileSystemStorage
-from django.db import transaction
+from django.db import connection, transaction
 from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import render
+from django.urls import reverse
+from django.utils import translation
 from django.utils.functional import cached_property
+from django.utils.translation import gettext, gettext_lazy
 from django.views.generic import TemplateView
+from formtools.wizard.forms import ManagementForm
 from formtools.wizard.views import SessionWizardView
 from messages_extends import messages
-from templated_email import send_templated_mail
 
 from bpp.const import PUSTY_ADRES_EMAIL, TO_AUTOR
 from bpp.core import zgloszenia_publikacji_emails
 from bpp.models import Typ_Odpowiedzialnosci, Uczelnia
 from bpp.models.wydawca import Wydawca
 from bpp.models.wydawnictwo_zwarte import Wydawnictwo_Zwarte
+from bpp.permissions import moze_wprowadzac_dane
+from bpp.poczta import wyslij_szablon
 from bpp.util import zaloguj_polkniety_wyjatek
 from bpp.views.mixins import UczelniaSettingRequiredMixin
 from bpp.zglaszanie_bledow import capture_exception, capture_message
+from django_bpp.db_locks import advisory_lock_id
+from import_common.grobid import grobid_dostepny
 from import_common.normalization import normalize_tytul_publikacji
 from pbn_api.models.publication import (
     Publication as PBN_Publication,
@@ -49,6 +58,8 @@ from zglos_publikacje.models import (
     Zgloszenie_Publikacji_Zalacznik,
     skroc_nazwe_pliku,
 )
+from zglos_publikacje.pdf_autorzy import wiersze_autorow
+from zglos_publikacje.powiadomienia import wyslij_potwierdzenie_odbioru
 from zglos_publikacje.storage import zglos_tmp_dir
 from zglos_publikacje.validators import (
     MAX_LICZBA_PLIKOW,
@@ -204,32 +215,36 @@ def _send_notification_email(publication_object, request):
         recipient_list = zgloszenia_publikacji_emails()
 
     try:
-        send_templated_mail(
-            template_name="nowe_zgloszenie",
-            from_email=getattr(
-                settings,
-                "DEFAULT_FROM_EMAIL",
-                "webmaster@localhost",
-            ),
-            headers={"reply-to": publication_object.email},
-            recipient_list=recipient_list,
-            context={
-                "object": publication_object,
-                "tytul_w_temacie": tytul_do_tematu(publication_object.tytul_oryginalny),
-                "site_url": request.get_host(),
-            },
-        )
+        # FD#672: nadawca i serwer SMTP uczelni, na której stronie złożono
+        # zgłoszenie. FD 669: mail do redakcji zawsze po polsku, także gdy
+        # zgłoszenie złożono w angielskiej wersji strony.
+        with translation.override("pl"):
+            wyslij_szablon(
+                Uczelnia.objects.get_for_request(request),
+                "nowe_zgloszenie",
+                recipient_list,
+                {
+                    "object": publication_object,
+                    "tytul_w_temacie": tytul_do_tematu(
+                        publication_object.tytul_oryginalny
+                    ),
+                    "site_url": request.get_host(),
+                },
+                headers={"reply-to": publication_object.email},
+            )
     except Exception:
         capture_exception(sys.exc_info())
 
         messages.add_message(
             request,
             messages.WARNING,
-            "Z uwagi na błąd wysyłania komunikatu"
-            " z powiadomieniem, zespół Biblioteki nie"
-            " został powiadomiony o dodaniu zgłoszenia."
-            " Prosimy wysłać e-mail bądź skontaktować"
-            " się drogą telefoniczną.",
+            gettext(
+                "Z uwagi na błąd wysyłania komunikatu"
+                " z powiadomieniem, zespół Biblioteki nie"
+                " został powiadomiony o dodaniu zgłoszenia."
+                " Prosimy wysłać e-mail bądź skontaktować"
+                " się drogą telefoniczną."
+            ),
         )
 
 
@@ -256,6 +271,30 @@ MODEL_FORMA_DOSTEPU_TO_FORM = {
 # replay-block). Trzymany w extra_data (NIE w sesji) — render_done po done()
 # i GET-restart robią storage.reset() → 1 PoW = 1 przebieg wizardu (sekcja B).
 ZGLOS_CAPTCHA_OK_KEY = "captcha_ok"
+
+# Identyfikator jednego przebiegu kreatora (extra_data, nadawany w kroku 0).
+# Po nim drugie, równoległe wysłanie ostatniego kroku rozpoznaje, że zgłoszenie
+# już zapisano (``render_done``).
+ZGLOS_PRZEBIEG_KEY = "przebieg"
+# Jak długo pamiętamy numer zgłoszenia zapisanego w danym przebiegu.
+PAMIEC_PRZEBIEGU_SEKUNDY = 60 * 60
+
+# Kod nie wie, dlaczego krok nie pasuje do stanu kreatora ani czy zgłoszenie
+# wcześniej wysłano — komunikaty podają możliwe przyczyny i warunek, nie fakt.
+KOMUNIKAT_NIEZGODNY_KROK = gettext_lazy(
+    "Nie można było przyjąć wysłanego kroku zgłoszenia: nie pasuje on do danych"
+    " zapamiętanych w tej sesji przeglądarki (na przykład sesja wygasła,"
+    " formularz otwarto od nowa albo w drugiej karcie, albo zgłoszenie już"
+    " zakończono). Dane z tego kroku nie zostały zapisane, a formularz zaczyna"
+    " się od początku. Jeśli przed chwilą wysłano to zgłoszenie i pojawiło się"
+    " potwierdzenie (na stronie albo e-mailem), nie trzeba wysyłać go drugi raz."
+)
+KOMUNIKAT_LINK_POPRAWY_NIEAKTUALNY = gettext_lazy(
+    "Nie można było przyjąć wysłanego kroku: link do poprawy zgłoszenia jest już"
+    " nieaktualny. Dane z tego kroku nie zostały zapisane. Jeśli przed chwilą"
+    " wysłano poprawione zgłoszenie i pojawiło się potwierdzenie (na stronie albo"
+    " e-mailem), nie trzeba wysyłać go drugi raz."
+)
 
 
 class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardView):
@@ -286,8 +325,17 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
     }
 
     object = None
+    # Czy to żądanie zapisało zgłoszenie (``object`` ustawia też poprawka).
+    zapisano = False
+
+    #: Ekran „Masz plik PDF pracy?” zamiast kafelków kroku 0 (ustawia ``get``).
+    ekran_pdf = False
 
     def get_template_names(self):
+        if self.ekran_pdf:
+            return ["zglos_publikacje/step_pdf.html"]
+        if self.steps.current == "0" and self._tryb_pdf():
+            return ["zglos_publikacje/step_rodzaj_z_pdf.html"]
         templates = {
             "0": "zglos_publikacje/step_rodzaj.html",
             "1": "zglos_publikacje/step_forma_dostepu.html",
@@ -321,6 +369,7 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
                 and not self.request.user.is_authenticated
                 and not self.storage.extra_data.get(ZGLOS_CAPTCHA_OK_KEY)
             )
+            kwargs["z_pdf"] = self._tryb_pdf()
         if step == "2":
             step0 = self.get_cleaned_data_for_step("0") or {}
             step1 = self.get_cleaned_data_for_step("1") or {}
@@ -347,12 +396,30 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
             # pliki tymczasowe nie są zapisywane (process_step_files woła się
             # tylko dla ważnego formularza).
             kwargs["limit_przekroczony"] = limit_wyczerpany(self.request)
+            plik = self._plik_z_pdf()
+            if plik:
+                kwargs["plik_z_pdf"] = plik["name"]
+                kwargs["rozmiar_z_pdf"] = plik.get("size") or 0
         if step == "3":
             # FD#640: formularz autora sprawdza „autora uczelni” względem
             # uczelni z requestu (multi-hosted).
             kwargs["form_kwargs"] = {
-                "uczelnia": Uczelnia.objects.get_for_request(self.request)
+                "uczelnia": Uczelnia.objects.get_for_request(self.request),
+                # FD#561: dla nie-redaktora autor ukryty w wyszukiwaniu może
+                # nie mieć dyscypliny (podpowiedź jej nie zwraca).
+                "ukryj_dane_ukrytych_autorow": not moze_wprowadzac_dane(
+                    self.request.user
+                ),
             }
+            # Autorzy z pliku PDF (z BPP i spoza BPP) — każdy we własnym
+            # wierszu (wartości początkowe z ``get_form_initial``). Lista
+            # z pliku jest narzucona (``z_pdf``): wiersze z pliku tylko do
+            # odczytu poza dyscypliną autorów z bazy i wskazaniem w bazie
+            # autora z uczelni; pod nimi można dopisać autorów z bazy.
+            rok = self.request.session.get(const.SESSION_KEY)
+            wiersze = self._autorzy_z_pdf(rok)
+            kwargs["wierszy"] = len(wiersze)
+            kwargs["z_pdf"] = bool(wiersze)
         if step == "4":
             # Krok opłat to też ModelForm na Zgloszenie_Publikacji → odpala
             # model.clean (walidacja opłat). Bez uczelni z requestu spada do
@@ -407,16 +474,107 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
             if ret:
                 return ret
 
+        if step == "0" and self._tryb_pdf():
+            return self._initial_z_pdf_rodzaj()
+
         if step == "2":
-            user = self.request.user
-            if user.is_authenticated and user.email != PUSTY_ADRES_EMAIL:
-                return {"email": user.email}
+            initial = self._initial_dane()
+            if initial:
+                return initial
 
         if step == "3":
             rok = self.request.session.get(const.SESSION_KEY)
+            wiersze = self._autorzy_z_pdf(rok)
+            if wiersze:
+                return wiersze
             return [{"rok": rok}] * 512
 
         return super().get_form_initial(step)
+
+    # --- Zgłoszenie zaczęte od pliku PDF ---------------------------------------
+
+    def _ekran_pdf_dostepny(self):
+        """Czy nowe zgłoszenie może zacząć się od pliku PDF: zalogowany
+        zgłaszający i włączony GROBID; poprawka zwróconego zgłoszenia — nie."""
+        return (
+            not self.kwargs.get("kod_do_edycji")
+            and self.request.user.is_authenticated
+            and grobid_dostepny()
+        )
+
+    def _dane_z_pdf(self):
+        """Dane z pliku PDF, od którego zaczęto zgłoszenie (``PdfStartView``),
+        albo ``None`` w zwykłym przebiegu."""
+        if not self._ekran_pdf_dostepny():
+            return None
+        return self.storage.extra_data.get(const.PDF_START_KEY) or None
+
+    def _tryb_pdf(self):
+        return self._dane_z_pdf() is not None
+
+    def _plik_z_pdf(self):
+        """Plik, od którego zaczęto zgłoszenie (wpis listy plików tymczasowych)."""
+        for info in self.storage.extra_data.get(self.PLIKI_EXTRA_KEY) or []:
+            if info.get("z_pdf"):
+                return info
+        return None
+
+    def _initial_z_pdf_rodzaj(self):
+        rozpoznanie = (self._dane_z_pdf() or {}).get("rozpoznanie") or {}
+        initial = {}
+        if rozpoznanie.get("rodzaj"):
+            initial["rodzaj"] = rozpoznanie["rodzaj"]
+        if rozpoznanie.get("forma"):
+            initial["forma_dostepu"] = rozpoznanie["forma"]
+        return initial
+
+    def _initial_dane(self):
+        """Wartości początkowe kroku „Dane”: e-mail konta i dane z PDF."""
+        initial = self._initial_z_pdf_dane()
+        user = self.request.user
+        if user.is_authenticated and user.email != PUSTY_ADRES_EMAIL:
+            initial["email"] = user.email
+        return initial
+
+    def _initial_z_pdf_dane(self):
+        """Wartości początkowe kroku „Dane” odczytane z pliku PDF."""
+        dane = self._dane_z_pdf()
+        if not dane:
+            return {}
+        initial = dict(dane.get("pola") or {})
+        rodzaj = (self.get_cleaned_data_for_step("0") or {}).get("rodzaj")
+        # Przy rozdziale źródłem jest książka — jej tytuł trafia do pola
+        # „Wydawnictwo nadrzędne (wpisz ręcznie)”.
+        if rodzaj == "ROZDZIAL" and dane.get("tytul_zrodla"):
+            initial["wydawnictwo_nadrzedne_tekst"] = dane["tytul_zrodla"]
+        return initial
+
+    def _kroki_widoczne(self):
+        """Kroki w kolejności, bez kroku „Dostęp”, gdy formę dostępu wybrano
+        razem z rodzajem (zgłoszenie zaczęte od PDF)."""
+        kroki = list(self.get_form_list())
+        if self._tryb_pdf():
+            kroki = [k for k in kroki if k != "1"]
+        return kroki
+
+    def _autorzy_z_pdf(self, rok):
+        """Wiersze kroku „Autorzy” dla autorów z pliku PDF — z BPP i spoza
+        BPP, w kolejności z pliku.
+
+        Tylko przy nowym zgłoszeniu — przy poprawce zwróconego zgłoszenia
+        krok pokazuje autorów zapisanych w zgłoszeniu.
+        """
+        if self.kwargs.get("kod_do_edycji"):
+            return []
+        pozycje = self.storage.extra_data.get(const.PDF_AUTORZY_KEY) or []
+        if not pozycje:
+            return []
+        # Ta sama reguła co w formularzu kroku 3 (``get_form_kwargs``).
+        return wiersze_autorow(
+            pozycje,
+            rok,
+            ukryj_dane_ukrytych_autorow=not moze_wprowadzac_dane(self.request.user),
+        )
 
     def process_step(self, form):
         if self.steps.current == "0":
@@ -425,12 +583,36 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
             # w extra_data zdejmuje pole przy rewalidacji w render_done.
             extra = self.storage.extra_data
             extra[ZGLOS_CAPTCHA_OK_KEY] = True
+            extra.setdefault(ZGLOS_PRZEBIEG_KEY, uuid.uuid4().hex)
             self.storage.extra_data = extra
+            forma = form.cleaned_data.get("forma_dostepu")
+            if forma:
+                # Zgłoszenie zaczęte od PDF: forma dostępu wybrana razem
+                # z rodzajem staje się danymi kroku 1 (``render_next_step``
+                # go pomija).
+                self.storage.set_step_data("1", {"1-forma_dostepu": [forma]})
         if self.steps.current == "2":
             self.request.session[const.SESSION_KEY] = form.cleaned_data.get("rok")
         return super().process_step(form)
 
-    PLIKI_EXTRA_KEY = "pliki_list"
+    PLIKI_EXTRA_KEY = const.PLIKI_EXTRA_KEY
+
+    def render_next_step(self, form, **kwargs):
+        # Zgłoszenie zaczęte od PDF: po ekranie „Sprawdź dane” (rodzaj
+        # i forma dostępu razem) od razu krok „Dane”.
+        if (
+            self.steps.current == "0"
+            and self._tryb_pdf()
+            and self.storage.get_step_data("1") is not None
+        ):
+            nowy = self.get_form(
+                "2",
+                data=self.storage.get_step_data("2"),
+                files=self.storage.get_step_files("2"),
+            )
+            self.storage.current_step = "2"
+            return self.render(nowy, **kwargs)
+        return super().render_next_step(form, **kwargs)
 
     def process_step_files(self, form):
         """Utrwal WYŁĄCZNIE zwalidowane pliki kroku 2; nie oddaj nic formtoolsowi.
@@ -469,21 +651,30 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
         ):
             return {}
 
-        # OTWARTY: pole `pliki` usunięte z formularza → plików nie oczekujemy.
-        # Wyczyść ew. tmp z wcześniejszego przejścia jako OGRANICZONY
-        # (scenariusz OGRANICZONY→krok 1→OTWARTY→koniec), inaczej
-        # `_process_files` doczepiłoby stare pliki do zgłoszenia otwartego.
+        # Bez pola `pliki` plików nie oczekujemy — wyczyść ew. tmp
+        # z wcześniejszego przejścia, inaczej `_process_files` doczepiłoby
+        # stare pliki do zgłoszenia.
         if "pliki" not in form.fields:
-            self._wyczysc_tmp_pliki()
+            self._wyczysc_tmp_pliki(zostaw_z_pdf=True)
             return {}
 
         files = form.files or {}
+        if not hasattr(files, "getlist") and form.forma_dostepu == "OTWARTY":
+            # OTWARTY: plik jest nieobowiązkowy i nie ma wymogu „pliki już
+            # zapisane” — wysłanie kroku bez pliku znaczy „bez załącznika”.
+            # Tmp z przejścia jako OGRANICZONY (OGRANICZONY → krok 1 →
+            # OTWARTY) nie może się doczepić. Plik, od którego zaczęto
+            # zgłoszenie (PDF), zostaje — jest załącznikiem przy każdej formie.
+            self._wyczysc_tmp_pliki(zostaw_z_pdf=True)
         if hasattr(files, "getlist"):
-            pliki = self._pliki_w_limicie(files.getlist("2-pliki"))
+            z_pdf = [p for p in [self._plik_z_pdf()] if p]
+            pliki = self._pliki_w_limicie(files.getlist("2-pliki"), zajete=z_pdf)
+            if not pliki and form.forma_dostepu == "OTWARTY":
+                self._wyczysc_tmp_pliki(zostaw_z_pdf=True)  # jw.
             if pliki:
                 # Wyczyść poprzednie tmp pliki (powrót do kroku 2).
-                self._wyczysc_tmp_pliki()
-                saved = []
+                self._wyczysc_tmp_pliki(zostaw_z_pdf=True)
+                saved = list(z_pdf)
                 for f in pliki:
                     tmp_name = self.file_storage.save(f.name, f)
                     saved.append(
@@ -503,7 +694,7 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
         # żadnego surowego klucza z request.FILES.
         return {}
 
-    def _pliki_w_limicie(self, pliki):
+    def _pliki_w_limicie(self, pliki, zajete=()):
         """Defensywny filtr: podlista mieszcząca się w limitach. NIE rzuca.
 
         Odrzuca pliki > MAX_ROZMIAR_PLIKU, przycina do MAX_LICZBA_PLIKOW
@@ -516,10 +707,11 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
         w_limicie = [f for f in pliki if f.size <= MAX_ROZMIAR_PLIKU]
         odrzucone_rozmiar = len(pliki) - len(w_limicie)
 
+        # ``zajete`` — pliki już dołączone (PDF, od którego zaczęto zgłoszenie).
         przyciete = []
-        suma = 0
+        suma = sum(info.get("size") or 0 for info in zajete)
         limit_laczny = max_laczny_rozmiar_plikow()
-        for f in w_limicie[:MAX_LICZBA_PLIKOW]:
+        for f in w_limicie[: MAX_LICZBA_PLIKOW - len(zajete)]:
             if suma + f.size > limit_laczny:
                 break
             suma += f.size
@@ -536,10 +728,17 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
             )
         return przyciete
 
-    def _wyczysc_tmp_pliki(self):
-        """Usuń tymczasowe pliki z poprzedniego submita kroku 2."""
+    def _wyczysc_tmp_pliki(self, zostaw_z_pdf=False):
+        """Usuń tymczasowe pliki z poprzedniego submita kroku 2.
+
+        ``zostaw_z_pdf`` — nie ruszaj pliku, od którego zaczęto zgłoszenie.
+        """
         extra = self.storage.extra_data
+        zostaja = []
         for info in extra.get(self.PLIKI_EXTRA_KEY, []) or []:
+            if zostaw_z_pdf and info.get("z_pdf"):
+                zostaja.append(info)
+                continue
             tmp_name = info.get("tmp_name")
             if not tmp_name:
                 continue
@@ -547,7 +746,7 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
                 self.file_storage.delete(tmp_name)
             except FileNotFoundError:
                 pass  # Już usunięty — nie problem
-        extra[self.PLIKI_EXTRA_KEY] = []
+        extra[self.PLIKI_EXTRA_KEY] = zostaja
         self.storage.extra_data = extra
 
     def get(self, request, *args, **kwargs):
@@ -556,21 +755,124 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
         # bo po resecie nie ma już listy `pliki_list` do skasowania → sieroty
         # w żywej sesji. `self.storage` istnieje (ustawione w dispatch);
         # pierwsze wejście (brak extra_data) → no-op, bezpieczne.
+        if request.GET.get("z_pdf") and self._tryb_pdf():
+            # Powrót z odczytu pliku (``PdfStartView``) — przebieg już
+            # zaczęty, bez restartu: ekran „Sprawdź dane” (albo bieżący krok
+            # przy odświeżeniu strony).
+            return self.render(
+                self.get_form(
+                    data=self.storage.current_step_data,
+                    files=self.storage.current_step_files,
+                )
+            )
         self._wyczysc_tmp_pliki()
-        kod_do_edycji = self.kwargs.get("kod_do_edycji")
-        if (
-            kod_do_edycji
-            and not Zgloszenie_Publikacji.objects.filter(
-                kod_do_edycji=kod_do_edycji
-            ).exists()
-        ):
+        if self._link_poprawy_nieaktualny():
             # Link do edycji zgłoszenia, którego nie ma albo jest w koszu
             # (``objects`` kosza nie widzi) — 404 od razu, nie dopiero po
             # przejściu dwóch kroków kreatora.
             raise Http404
+        # Zalogowany przy włączonym GROBID-zie zaczyna od pliku PDF; link
+        # „Nie mam pliku PDF” (``?bez_pdf=1``) prowadzi do kafelków kroku 0.
+        self.ekran_pdf = self._ekran_pdf_dostepny() and not request.GET.get("bez_pdf")
         return super().get(request, *args, **kwargs)
 
+    def post(self, *args, **kwargs):
+        # GlitchTip BPP-2Q: formtools bierze krok z żądania (management form)
+        # i nie sprawdza, czy sesja pamięta kroki poprzednie. Krok opłat bez
+        # kroku 0 kończył się ``KeyError: '4'`` (500), pozostałe renderowały
+        # się bez kontekstu albo po cichu pokazywały krok 0.
+        krok = self._krok_z_zadania()
+        # ``None`` = brak/uszkodzony management form → 400 z formtools.
+        if krok is not None and not self._krok_zgodny_ze_stanem(krok):
+            return self._wroc_na_poczatek(krok)
+        return super().post(*args, **kwargs)
+
+    def _krok_z_zadania(self):
+        """Krok, który obsłuży formtools — ta sama kolejność co w jego
+        ``post()``: najpierw cofnięcie, potem management form."""
+        cel = self.request.POST.get("wizard_goto_step")
+        if cel and cel in self.get_form_list():
+            return cel
+        management_form = ManagementForm(self.request.POST, prefix=self.prefix)
+        if not management_form.is_valid():
+            return None
+        return management_form.cleaned_data["current_step"]
+
+    def _krok_zgodny_ze_stanem(self, krok):
+        """Czy ``krok`` obowiązuje w tym przebiegu i sesja ma dane wszystkich
+        kroków przed nim. Same dane, bez ich ważności: formtools zapisuje tylko
+        kroki ważne, a na końcu i tak waliduje je ponownie."""
+        for klucz in self.get_form_list():
+            if klucz == krok:
+                return True
+            if self.storage.get_step_data(klucz) is None:
+                return False
+        return False
+
+    def _link_poprawy_nieaktualny(self):
+        kod_do_edycji = self.kwargs.get("kod_do_edycji")
+        return bool(
+            kod_do_edycji
+            and not Zgloszenie_Publikacji.objects.filter(
+                kod_do_edycji=kod_do_edycji
+            ).exists()
+        )
+
+    def _wroc_na_poczatek(self, krok):
+        """Przekieruj na początek kreatora z komunikatem.
+
+        Stan i pliki tymczasowe zeruje GET pod tym samym adresem. Zużyty link
+        do poprawy nie ma „początku” (GET → 404), a nowe zgłoszenie
+        zachęcałoby do wysłania duplikatu — wtedy strona główna."""
+        logger.info(
+            "Kreator zgłoszeń: krok %r niezgodny ze stanem"
+            " (bieżący krok w sesji: %r, zapamiętane kroki: %s)",
+            krok,
+            self.storage.current_step,
+            [k for k in self.form_list if self.storage.get_step_data(k) is not None],
+        )
+        if self._link_poprawy_nieaktualny():
+            messages.add_message(
+                self.request, messages.WARNING, KOMUNIKAT_LINK_POPRAWY_NIEAKTUALNY
+            )
+            return HttpResponseRedirect("/")
+        messages.add_message(self.request, messages.WARNING, KOMUNIKAT_NIEZGODNY_KROK)
+        return HttpResponseRedirect(self.request.path)
+
     def render_done(self, form, **kwargs):
+        przebieg = self.storage.extra_data.get(ZGLOS_PRZEBIEG_KEY)
+        if not przebieg:
+            # Kreator zaczęty przed wdrożeniem identyfikatora przebiegu.
+            return self._render_done(form, **kwargs)
+
+        # Podwójne kliknięcie „Zakończ i wyślij”: oba żądania mają ten sam stan
+        # sesji, więc drugie czeka na pierwsze (blokada do końca transakcji)
+        # i dostaje potwierdzenie zamiast drugiego zgłoszenia i drugiego maila.
+        klucz = f"zglos_publikacje:przebieg:{przebieg}"
+        with transaction.atomic():
+            with connection.cursor() as cur:
+                cur.execute(
+                    "SELECT pg_advisory_xact_lock(%s)", [advisory_lock_id(klucz)]
+                )
+            # Sprawdzane w bazie: numer mógł zapamiętać przebieg wycofany przy COMMIT.
+            pk = cache.get(klucz)
+            zapisane = pk and Zgloszenie_Publikacji.objects.filter(pk=pk).first()
+            if zapisane:
+                logger.info(
+                    "Kreator zgłoszeń: ponowne wysłanie zapisanego zgłoszenia %s", pk
+                )
+                self.storage.reset()
+                return render(
+                    self.request,
+                    "zglos_publikacje/sukces.html",
+                    {"object": zapisane},
+                )
+            odpowiedz = self._render_done(form, **kwargs)
+            if self.zapisano:
+                cache.set(klucz, self.object.pk, PAMIEC_PRZEBIEGU_SEKUNDY)
+            return odpowiedz
+
+    def _render_done(self, form, **kwargs):
         # B2: odporność na late-completion. Cleanup kasuje tmp po 24 h, a
         # sesja żyje 14 dni — user kończący wizard po > 24 h trafiłby na
         # FileNotFoundError w `_process_files` → HTTP 500. Sprawdzamy istnienie
@@ -588,16 +890,16 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
             self.storage.current_step = "2"
             messages.warning(
                 self.request,
-                "Wgrane pliki wygasły — wgraj ponownie.",
+                gettext("Wgrane pliki wygasły — wgraj ponownie."),
             )
             return self.render(self.get_form("2", data=self.storage.get_step_data("2")))
         return super().render_done(form, **kwargs)
 
     RODZAJ_ETYKIETY = {
-        "ARTYKUL": "artykuł",
-        "MONOGRAFIA": "książkę / monografię",
-        "ROZDZIAL": "rozdział",
-        "POZOSTALE": "inną publikację",
+        "ARTYKUL": gettext_lazy("artykuł"),
+        "MONOGRAFIA": gettext_lazy("książkę / monografię"),
+        "ROZDZIAL": gettext_lazy("rozdział"),
+        "POZOSTALE": gettext_lazy("inną publikację"),
     }
     RODZAJ_IKONY = {
         "ARTYKUL": "📄",
@@ -606,44 +908,50 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
         "POZOSTALE": "📎",
     }
     FORMA_ETYKIETY = {
-        "OTWARTY": "w otwartym dostępie",
-        "OGRANICZONY": "w ograniczonym dostępie",
+        "OTWARTY": gettext_lazy("w otwartym dostępie"),
+        "OGRANICZONY": gettext_lazy("w ograniczonym dostępie"),
     }
 
     def _tytul_strony(self):
         step0 = self.get_cleaned_data_for_step("0") or {}
         rodzaj = step0.get("rodzaj")
         if not rodzaj:
-            return "Zgłoś publikację"
+            return gettext("Zgłoś publikację")
 
-        tytul = "Zgłaszasz: " + self.RODZAJ_ETYKIETY.get(rodzaj, rodzaj)
+        tytul = gettext("Zgłaszasz: %(rodzaj)s") % {
+            "rodzaj": self.RODZAJ_ETYKIETY.get(rodzaj, rodzaj)
+        }
 
         step1 = self.get_cleaned_data_for_step("1") or {}
         forma = step1.get("forma_dostepu")
         if forma:
-            tytul += " " + self.FORMA_ETYKIETY.get(forma, forma)
+            tytul += " " + str(self.FORMA_ETYKIETY.get(forma, forma))
 
         return tytul
 
     BREADCRUMB_LABELS = {
-        "0": "Rodzaj",
-        "1": "Dostęp",
-        "2": "Dane",
-        "3": "Autorzy",
-        "4": "Płatności",
+        "0": gettext_lazy("Rodzaj"),
+        "1": gettext_lazy("Dostęp"),
+        "2": gettext_lazy("Dane"),
+        "3": gettext_lazy("Autorzy"),
+        "4": gettext_lazy("Płatności"),
     }
 
     def _wizard_breadcrumbs(self):
+        if self.ekran_pdf:
+            return [{"step": "0", "label": gettext("Plik PDF"), "current": True}]
         current = int(self.steps.current)
+        tryb_pdf = self._tryb_pdf()
         breadcrumbs = []
         for i in range(current + 1):
             step_str = str(i)
+            if tryb_pdf and step_str == "1":
+                continue  # forma dostępu wybrana razem z rodzajem
+            label = self.BREADCRUMB_LABELS.get(step_str, step_str)
+            if tryb_pdf and step_str == "0":
+                label = gettext("Rodzaj i dostęp")
             breadcrumbs.append(
-                {
-                    "step": step_str,
-                    "label": self.BREADCRUMB_LABELS.get(step_str, step_str),
-                    "current": i == current,
-                }
+                {"step": step_str, "label": label, "current": i == current}
             )
         return breadcrumbs
 
@@ -652,6 +960,22 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
             kwargs["rok"] = self.request.session.get(const.SESSION_KEY)
         kwargs["tytul_strony"] = self._tytul_strony()
         kwargs["wizard_breadcrumbs"] = self._wizard_breadcrumbs()
+        kroki = self._kroki_widoczne()
+        kwargs["numer_kroku"] = (
+            kroki.index(self.steps.current) + 1 if self.steps.current in kroki else 1
+        )
+        kwargs["liczba_krokow"] = len(kroki)
+        kwargs["poprzedni_krok"] = self.steps.prev
+        kwargs["ekran_pdf"] = self.ekran_pdf
+        if self.ekran_pdf:
+            kwargs["pdf_start_url"] = reverse("zglos_publikacje:pdf-start")
+        dane_z_pdf = self._dane_z_pdf()
+        if dane_z_pdf:
+            kwargs["dane_z_pdf"] = dane_z_pdf
+            kwargs["plik_z_pdf"] = self._plik_z_pdf()
+            if self.steps.current == "2":
+                # Krok „Dostęp” pominięty — wstecz od razu do rodzaju.
+                kwargs["poprzedni_krok"] = "0"
         # Add banner for all steps after step 0
         if self.steps.current != "0":
             step0 = self.get_cleaned_data_for_step("0") or {}
@@ -662,6 +986,20 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
                 )
                 kwargs["wybrany_rodzaj_ikona"] = self.RODZAJ_IKONY.get(rodzaj, "")
                 kwargs["wybrany_rodzaj_label"] = rodzaj_choices.get(rodzaj, rodzaj)
+        # Anonim przy włączonym GROBID-zie: podpowiedź pod weryfikacją, że po
+        # zalogowaniu zgłoszenie można zacząć od pliku PDF.
+        kwargs["pdf_po_zalogowaniu"] = (
+            not self.request.user.is_authenticated and grobid_dostepny()
+        )
+        # Uzupełnianie danych z PDF (GROBID) — tylko krok „Dane o publikacji”
+        # i tylko dla zalogowanych (endpoint i tak odmawia anonimom).
+        if (
+            self.steps.current == "2"
+            and self.request.user.is_authenticated
+            and grobid_dostepny()
+            and not dane_z_pdf
+        ):
+            kwargs["pdf_metadane_url"] = reverse("zglos_publikacje:pdf-metadane")
         return super().get_context_data(form, **kwargs)
 
     def done(self, form_list, **kwargs):
@@ -714,6 +1052,7 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
                 )
                 + f" (zgłaszający: {self.object.email})."
             )
+        self.zapisano = True
         return odpowiedz
 
     @transaction.atomic
@@ -781,6 +1120,10 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
         if self.request.user.is_authenticated and self.object.utworzyl_id is None:
             self.object.utworzyl = self.request.user
 
+        # FD 669: maile do zgłaszającego idą w języku strony, na której
+        # złożył (albo poprawił) zgłoszenie.
+        self.object.ustaw_jezyk_z_biezacego()
+
         if self.object.tytul_oryginalny:
             self.object.tytul_oryginalny = normalize_tytul_publikacji(
                 self.object.tytul_oryginalny
@@ -807,6 +1150,13 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
 
         transaction.on_commit(
             lambda: _send_notification_email(self.object, self.request)
+        )
+        # Mantis 1288: potwierdzenie odbioru dla zgłaszającego.
+        po_poprawkach = self.object.status == Zgloszenie_Publikacji.Statusy.PO_ZMIANACH
+        transaction.on_commit(
+            lambda: wyslij_potwierdzenie_odbioru(
+                self.object, self.request.get_host(), po_poprawkach=po_poprawkach
+            )
         )
 
         return render(

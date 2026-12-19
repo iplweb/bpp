@@ -25,7 +25,7 @@ bez logowania mogą zapisane formularze **wczytywać**, ale nie zapisywać.
     ![Formularz z dwoma warunkami i rozwiniętym menu „Formularz” z pozycją „Zapisz formularz…”](../images/uzytkownik/wyszukiwanie-precyzyjne-zapisane/01-zapisz-formularz.png)
 
 3. W okienku **„Nazwa formularza?”** wpisz nazwę, pod którą formularz
-   będzie widoczny na liście, np. „Katedra i Zakład Smoków i Draconidów —
+   będzie widoczny na liście, np. „Klinika Kartografii Kresowej —
    artykuły”.
    Nazwa nie może być pusta.
 4. Odpowiedz na pytanie **„Czy ten formularz powinien być dostępny dla

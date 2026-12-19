@@ -1,29 +1,54 @@
 """Author-related autocomplete views."""
 
 import json
+import logging
 from collections import OrderedDict
+from datetime import timedelta
 
 from braces.views import GroupRequiredMixin
 from dal import autocomplete
 from dal_select2_queryset_sequence.views import Select2QuerySetSequenceView
 from django import http
 from django.core.exceptions import ImproperlyConfigured
-from django.utils.safestring import mark_safe
+from django.db import IntegrityError, transaction
+from django.utils import timezone
+from django.utils.translation import gettext
 from queryset_sequence import QuerySetSequence
 
 from bpp.const import GR_WPROWADZANIE_DANYCH
 from bpp.jezyk_polski import warianty_zapisanego_nazwiska
 from bpp.models import Autor_Dyscyplina
-from bpp.models.autor import Autor, Autor_Jednostka
+from bpp.models.autor import Autor, Autor_Jednostka, nazwisko_i_imiona_z_tekstu
 from bpp.models.patent import Patent, Patent_Autor
 from bpp.models.wydawnictwo_ciagle import Wydawnictwo_Ciagle, Wydawnictwo_Ciagle_Autor
 from bpp.models.wydawnictwo_zwarte import Wydawnictwo_Zwarte, Wydawnictwo_Zwarte_Autor
-from bpp.permissions import moze_wprowadzac_dane
+from bpp.permissions import (
+    moze_korzystac_z_podpowiedzi_zgloszen,
+)
+from bpp.util.orm import build_fulltext_search_query
 from bpp.util.ukryte_statusy import widoczni_autorzy, wyklucz_ukryte_statusy
 from pbn_api.models import OsobaZInstytucji
 
-from .base import autocomplete_create_error
+from .base import autocomplete_create_error, naruszony_unikat
 from .mixins import SanitizedAutocompleteMixin
+
+logger = logging.getLogger(__name__)
+
+#: Unikat sluga autora — jedyny ``IntegrityError``, który „utwórz autora”
+#: traktuje jako równoległe utworzenie tej samej osoby.
+NAZWA_UNIKATU_SLUGA_AUTORA = "bpp_autor_slug_key"
+
+#: Opis wpisu w dzienniku zmian; po nim rozpoznajemy autorów dodanych z listy.
+OPIS_UTWORZENIA_Z_AUTOCOMPLETE = "Utworzono z formularza autocomplete"
+
+#: Drugie „utwórz” tej samej osoby przez tego samego użytkownika w tym czasie
+#: to podwójne kliknięcie. Krótko, bo dwie osoby o tym samym nazwisku są
+#: dopuszczalne i celowe dodanie drugiej ma działać.
+OKNO_PODWOJNEGO_KLIKNIECIA = timedelta(seconds=5)
+
+
+def _to_kolizja_sluga_autora(exc):
+    return naruszony_unikat(exc) == NAZWA_UNIKATU_SLUGA_AUTORA
 
 
 class AutorAutocompleteBase(
@@ -31,15 +56,80 @@ class AutorAutocompleteBase(
 ):
     """Base autocomplete for authors with PBN indicators."""
 
+    # Kolejność grup na liście. Jednostka obca (``skupia_pracownikow=False``)
+    # nie czyni nikogo pracownikiem uczelni — trafiają do niej autorzy spoza
+    # uczelni dodawani importem i ręcznie.
     GROUP_NASZA_UCZELNIA = 1
-    GROUP_HISTORYCZNIE = 2
-    GROUP_ZEWNETRZNI = 3
+    GROUP_FEDERACJA = 2
+    GROUP_HISTORYCZNIE = 3
+    GROUP_ZEWNETRZNI = 4
 
     GROUP_LABELS = {
         GROUP_NASZA_UCZELNIA: "✅ Autorzy z naszej uczelni",
+        GROUP_FEDERACJA: "🤝 Autorzy z innych uczelni federacji",
         GROUP_HISTORYCZNIE: "🏛️ Autorzy powiązani historycznie z naszą uczelnią",
-        GROUP_ZEWNETRZNI: "🌐 Autorzy zewnętrzni",
+        GROUP_ZEWNETRZNI: "🌐 Autorzy spoza uczelni",
     }
+
+    def _szukaj(self):
+        """Autorzy pasujący do ``q`` — bez rankingu.
+
+        ``Autor.objects.fulltext_filter`` dokłada ranking (liczbę autorstw
+        z ``GROUP BY`` po ``bpp_wydawnictwo_ciagle_autor``), który przy
+        ustalonej uczelni i tak przykrywa ``order_by`` po grupie i nazwisku.
+        Liczenie go było większością czasu zapytania, więc gdy sortujemy po
+        grupie, filtrujemy tym samym ``SearchQuery``, ale bez rankingu.
+        """
+        if not self.q:
+            return Autor.objects.all()
+        search_query = build_fulltext_search_query(
+            self.q, Autor.objects.fts_enable_websearch_on_minus_or_quote
+        )
+        if search_query is None:
+            return Autor.objects.none()
+        return Autor.objects.filter(**{Autor.objects.fts_field: search_query})
+
+    def _ma_jednostke_w_uczelni(self, uczelnia, tylko_pracownicze=False):
+        """Warunek „autor ma (lub miał) ``Autor_Jednostka`` w ``uczelnia``”.
+
+        Przy wpisanym ``q`` to podzapytanie skalarne z ``LIMIT 1``, liczone
+        tylko dla znalezionych autorów — po indeksie ``(autor_id, …)``.
+        ``EXISTS`` PostgreSQL zamienia na „hashed SubPlan”, czyli przy każdym
+        zapytaniu czyta CAŁĄ tabelę ``bpp_autor_jednostka`` i haszuje ją
+        (ok. 10 ms na kopii UMLub, niezależnie od liczby trafień); podzapytania
+        skalarnego haszować nie umie. Bez ``q`` (lista wszystkich autorów)
+        odwrotnie: jeden przebieg po tabeli jest tańszy niż sprawdzanie
+        każdego z kilkudziesięciu tysięcy autorów osobno, więc ``EXISTS``.
+        """
+        from django.db.models import Exists, OuterRef, Subquery
+        from django.db.models.lookups import IsNull
+
+        jednostki = Autor_Jednostka.objects.filter(
+            autor=OuterRef("pk"), jednostka__uczelnia=uczelnia
+        )
+        if tylko_pracownicze:
+            # Wpis w jednostce obcej uczelni to nie zatrudnienie.
+            jednostki = jednostki.filter(jednostka__skupia_pracownikow=True)
+        if not self.q:
+            return Exists(jednostki)
+        return IsNull(Subquery(jednostki.values("pk")[:1]), False)
+
+    def _tylko_zwiazani_z_uczelnia(self, qs, uczelnia):
+        """Zawężenie jak ``AutorQuerySet.kiedykolwiek_zwiazani``, bez JOIN-a.
+
+        ``kiedykolwiek_zwiazani`` łączy autora z ``bpp_autor_jednostka`` przez
+        ``OR`` i usuwa duplikaty ``DISTINCT``-em — na kopii UMLub to setki ms.
+        Tu ten sam warunek idzie przez ``_ma_jednostke_w_uczelni``, więc
+        duplikatów nie ma. ``uczelnia=None`` → pusto (fail-closed), jak tam.
+        """
+        from django.db.models import Q
+
+        if uczelnia is None:
+            return qs.none()
+        return qs.filter(
+            Q(aktualna_jednostka__uczelnia=uczelnia)
+            | Q(self._ma_jednostke_w_uczelni(uczelnia))
+        )
 
     def get_queryset(self):
         from django.db.models import (
@@ -51,12 +141,14 @@ class AutorAutocompleteBase(
             When,
         )
 
-        if self.q:
+        uczelnia = getattr(getattr(self, "request", None), "_uczelnia", None)
+
+        if uczelnia:
+            qs = self._szukaj()
+        elif self.q:
             qs = Autor.objects.fulltext_filter(self.q)
         else:
             qs = Autor.objects.all()
-
-        uczelnia = getattr(getattr(self, "request", None), "_uczelnia", None)
 
         # Multi-hosted (Track 7a): wskaźnik "✅ jest w PBN naszej instytucji"
         # ma odzwierciedlać instytucję PBN OGLĄDAJĄCEJ uczelni
@@ -77,27 +169,29 @@ class AutorAutocompleteBase(
         )
 
         if uczelnia:
-            ma_jednostke_w_naszej = Exists(
-                Autor_Jednostka.objects.filter(
-                    autor=OuterRef("pk"),
-                    jednostka__uczelnia=uczelnia,
-                )
-            )
             qs = qs.annotate(
-                ma_jednostke_w_naszej=ma_jednostke_w_naszej,
                 grupa_uczelnia=Case(
                     When(
                         aktualna_jednostka__uczelnia=uczelnia,
+                        aktualna_jednostka__skupia_pracownikow=True,
                         then=Value(self.GROUP_NASZA_UCZELNIA),
                     ),
+                    # Serwer z kilkoma uczelniami: pracownik innej z nich.
                     When(
-                        ma_jednostke_w_naszej=True,
+                        aktualna_jednostka__uczelnia__isnull=False,
+                        aktualna_jednostka__skupia_pracownikow=True,
+                        then=Value(self.GROUP_FEDERACJA),
+                    ),
+                    When(
+                        self._ma_jednostke_w_uczelni(uczelnia, tylko_pracownicze=True),
                         then=Value(self.GROUP_HISTORYCZNIE),
                     ),
                     default=Value(self.GROUP_ZEWNETRZNI),
                     output_field=IntegerField(),
                 ),
-            ).order_by("grupa_uczelnia", "nazwisko", "imiona")
+                # ``pk`` na końcu: autorzy o tym samym nazwisku i imionach
+                # mają stałą kolejność, więc strony Select2 się nie nakładają.
+            ).order_by("grupa_uczelnia", "nazwisko", "imiona", "pk")
 
         return qs
 
@@ -112,25 +206,43 @@ class AutorAutocompleteBase(
             grp_no = getattr(result, "grupa_uczelnia", self.GROUP_ZEWNETRZNI)
             groups.setdefault(grp_no, []).append(result)
 
+        # Select2 dociąga kolejne strony przy przewijaniu i dokleja je pod
+        # poprzednie. Grupa zaczęta na poprzedniej stronie nie może dostać
+        # nagłówka drugi raz — jej pozycje idą bez nagłówka, zaraz pod nią.
+        poprzednia = self._grupa_konca_poprzedniej_strony(context)
+
         output = []
         for grp_no, items in groups.items():
             if not items:
+                continue
+            dzieci = [
+                {
+                    "id": self.get_result_value(r),
+                    "text": self.get_result_label(r),
+                    "selected_text": self.get_selected_result_label(r),
+                }
+                for r in items
+            ]
+            if grp_no == poprzednia:
+                output.extend(dzieci)
                 continue
             output.append(
                 {
                     "id": None,
                     "text": self.GROUP_LABELS.get(grp_no, ""),
-                    "children": [
-                        {
-                            "id": self.get_result_value(r),
-                            "text": self.get_result_label(r),
-                            "selected_text": self.get_selected_result_label(r),
-                        }
-                        for r in items
-                    ],
+                    "children": dzieci,
                 }
             )
         return output
+
+    def _grupa_konca_poprzedniej_strony(self, context):
+        """Grupa ostatniego autora poprzedniej strony wyników (``None`` na
+        pierwszej stronie)."""
+        page_obj = context.get("page_obj")
+        if page_obj is None or page_obj.number <= 1:
+            return None
+        poprzedni = page_obj.paginator.object_list[page_obj.start_index() - 2]
+        return getattr(poprzedni, "grupa_uczelnia", self.GROUP_ZEWNETRZNI)
 
     def get_result_label(self, result):
         # Handle error objects or non-Autor instances
@@ -157,7 +269,9 @@ class AutorAutocompleteBase(
             ):
                 parts.append("🏛️ MNISW")
 
-        return mark_safe(" ".join(parts))
+        # Zwykły tekst: widżety tych podpowiedzi nie mają data-html, więc
+        # select2 wstawia etykietę jako tekst (bez mark_safe).
+        return " ".join(parts)
 
 
 class AutorAutocomplete(GroupRequiredMixin, AutorAutocompleteBase):
@@ -171,15 +285,47 @@ class AutorAutocomplete(GroupRequiredMixin, AutorAutocompleteBase):
     )
 
     def create_object(self, text):
+        try:
+            nazwisko, imiona = nazwisko_i_imiona_z_tekstu(text)
+        except ValueError:
+            return self.err
+
+        istniejacy = self._wlasnie_utworzony(nazwisko, imiona)
+        if istniejacy is not None:
+            return istniejacy
+
+        try:
+            # Autor i wpis w dzienniku zmian w jednej transakcji: równoległe
+            # żądanie, które przegra na unikacie sluga (czeka na ten COMMIT),
+            # widzi od razu oba i rozpozna po wpisie, kto dodał autora.
+            with transaction.atomic():
+                return self._utworz(text)
+        except IntegrityError as e:
+            if not _to_kolizja_sluga_autora(e):
+                raise
+            logger.info("Równoległe utworzenie autora %r: %s", text, e)
+
+        # Slug zajęło równoległe żądanie (AutoSlugField wybrał go przed jego
+        # COMMIT-em). To samo konto → podwójne kliknięcie, oddajemy tamtego
+        # autora. Inne konto albo inna osoba o tym samym slugu → nie zgadujemy.
+        istniejacy = self._wlasnie_utworzony(nazwisko, imiona)
+        if istniejacy is not None:
+            return istniejacy
+        return http.JsonResponse(
+            {
+                "error": "Autor o takim nazwisku i imieniu został właśnie dodany "
+                "przez kogoś innego. Wyszukaj ponownie i wybierz go z listy "
+                "albo, jeśli to inna osoba, utwórz ją jeszcze raz."
+            }
+        )
+
+    def _utworz(self, text):
         # Multi-hosted: nowy autor dziedziczy widoczność (``pokazuj``) z uczelni
         # Z REQUESTU (host), nie z pierwszej-z-brzegu.
         from bpp.models.uczelnia import Uczelnia
 
         uczelnia = Uczelnia.objects.get_for_request(getattr(self, "request", None))
-        try:
-            obj = Autor.objects.create_from_string(text, uczelnia=uczelnia)
-        except ValueError:
-            return self.err
+        obj = Autor.objects.create_from_string(text, uczelnia=uczelnia)
 
         from django.contrib.admin.models import ADDITION, LogEntry
         from django.contrib.contenttypes.models import ContentType
@@ -191,12 +337,38 @@ class AutorAutocomplete(GroupRequiredMixin, AutorAutocompleteBase):
                 object_id=str(obj.pk),
                 object_repr=str(obj)[:200],
                 action_flag=ADDITION,
-                change_message="Utworzono z formularza autocomplete",
+                change_message=OPIS_UTWORZENIA_Z_AUTOCOMPLETE,
             )
         except (AttributeError, TypeError):
-            pass
+            pass  # wywołanie bez żądania/użytkownika — nie ma kogo zapisać
 
         return obj
+
+    def _wlasnie_utworzony(self, nazwisko, imiona):
+        """Autor o tym nazwisku i imionach, którego TEN użytkownik dodał z listy
+        przed chwilą (``OKNO_PODWOJNEGO_KLIKNIECIA``) — albo ``None``."""
+        from django.contrib.admin.models import ADDITION, LogEntry
+        from django.contrib.contenttypes.models import ContentType
+
+        user = getattr(getattr(self, "request", None), "user", None)
+        if user is None:
+            return None
+
+        # ``list``: ``object_id`` jest tekstem, podzapytanie nie przejdzie typów.
+        pks = list(
+            LogEntry.objects.filter(
+                user_id=user.pk,
+                content_type_id=ContentType.objects.get_for_model(Autor).pk,
+                action_flag=ADDITION,
+                change_message=OPIS_UTWORZENIA_Z_AUTOCOMPLETE,
+                action_time__gte=timezone.now() - OKNO_PODWOJNEGO_KLIKNIECIA,
+            ).values_list("object_id", flat=True)
+        )
+        return (
+            Autor.objects.filter(pk__in=pks, nazwisko=nazwisko, imiona=imiona)
+            .order_by("-pk")
+            .first()
+        )
 
 
 class PublicAutorAutocomplete(AutorAutocompleteBase):
@@ -218,7 +390,7 @@ class PublicAutorAutocomplete(AutorAutocompleteBase):
 
         request = getattr(self, "request", None)
         uczelnia = Uczelnia.objects.get_for_request(request) if request else None
-        return super().get_queryset().kiedykolwiek_zwiazani(uczelnia)
+        return self._tylko_zwiazani_z_uczelnia(super().get_queryset(), uczelnia)
 
     def get_results(self, context):
         """Płaska lista wyników — bez optgroupów (kontrakt: brak duplikacji)."""
@@ -315,7 +487,7 @@ class ImportAutorAutocomplete(GroupRequiredMixin, AutorAutocompleteBase):
 
         request = getattr(self, "request", None)
         uczelnia = Uczelnia.objects.get_for_request(request) if request else None
-        return super().get_queryset().kiedykolwiek_zwiazani(uczelnia)
+        return self._tylko_zwiazani_z_uczelnia(super().get_queryset(), uczelnia)
 
     def get_results(self, context):
         """Płaska lista wyników — bez optgroupów (jak PublicAutorAutocomplete)."""
@@ -334,9 +506,16 @@ class ImportAutorAutocomplete(GroupRequiredMixin, AutorAutocompleteBase):
 
 
 class ZapisanyJakoAutocomplete(
-    SanitizedAutocompleteMixin, autocomplete.Select2ListView
+    GroupRequiredMixin, SanitizedAutocompleteMixin, autocomplete.Select2ListView
 ):
-    """Autocomplete for 'zapisany jako' field - author name variants."""
+    """Autocomplete for 'zapisany jako' field - author name variants.
+
+    Używany wyłącznie w formularzach autorów rekordu w adminie, więc dostępny
+    tylko dla grupy „wprowadzanie danych” (i superużytkownika) — warianty
+    obejmują poprzednie nazwiska autora.
+    """
+
+    group_required = GR_WPROWADZANIE_DANYCH
 
     def get(self, request, *args, **kwargs):
         # Celem spatchowania tej funkcji jest zmiana tekstu 'Create "%s"'
@@ -481,16 +660,7 @@ class Dyscyplina_Naukowa_PrzypisanieAutocomplete(
     """
 
     def _dostep_dozwolony(self, request):
-        from bpp.models import Uczelnia
-
-        if moze_wprowadzac_dane(request.user):
-            return True
-        uczelnia = Uczelnia.objects.get_for_request(request)
-        if uczelnia is None:
-            return True
-        return uczelnia.sprawdz_uprawnienie(
-            "formularz_zglaszania_publikacji", request, ignoruj_grupe="ignoruj_grupe"
-        )
+        return moze_korzystac_z_podpowiedzi_zgloszen(request)
 
     def dispatch(self, request, *args, **kwargs):
         if not self._dostep_dozwolony(request):
@@ -512,25 +682,25 @@ class Dyscyplina_Naukowa_PrzypisanieAutocomplete(
         if isinstance(autor, int) and not isinstance(autor, bool):
             return autor, None
         if autor is None or not isinstance(autor, str) or not autor.strip():
-            return None, "Podaj autora"
+            return None, gettext("Podaj autora")
 
         try:
             return int(autor), None
         except (TypeError, ValueError):
-            return None, "Nieprawidłowe ID autora"
+            return None, gettext("Nieprawidłowe ID autora")
 
     def _validate_rok(self, rok):
         """Validate and convert rok parameter."""
         if rok is None:
-            return None, "Podaj rok"
+            return None, gettext("Podaj rok")
 
         try:
             rok_int = int(rok)
         except (TypeError, ValueError):
-            return None, "Nieprawidłowy rok"
+            return None, gettext("Nieprawidłowy rok")
 
         if rok_int < 0 or rok_int > 9999:
-            return None, "Nieprawidłowy rok"
+            return None, gettext("Nieprawidłowy rok")
 
         return rok_int, None
 
@@ -544,13 +714,14 @@ class Dyscyplina_Naukowa_PrzypisanieAutocomplete(
         try:
             ad = przypisania.get(rok=rok, autor=autor)
         except Autor_Dyscyplina.DoesNotExist:
-            return None, f"Brak przypisania dla roku {rok}"
+            return None, gettext("Brak przypisania dla roku %(rok)s") % {"rok": rok}
 
         res = set()
         for elem in ["dyscyplina_naukowa", "subdyscyplina_naukowa"]:
             disc_id = getattr(ad, f"{elem}_id")
             if disc_id is not None:
-                res.add((disc_id, getattr(ad, elem).nazwa))
+                # FD 669: w wersji angielskiej nazwa angielska (jeśli jest).
+                res.add((disc_id, getattr(ad, elem).nazwa_wyswietlana))
 
         res = list(res)
         res.sort(key=lambda obj: obj[1])
@@ -584,9 +755,25 @@ class Dyscyplina_Naukowa_PrzypisanieAutocomplete(
             return None
 
         from bpp.models import Uczelnia
-        from bpp.util.typowe_dyscypliny import propozycja_dla_autora_bez_przypisania
+        from bpp.util.typowe_dyscypliny import (
+            MIEJSCE_IMPORTER,
+            MIEJSCE_ZGLOSZENIE,
+            dopisywanie_dyscyplin_dozwolone,
+            propozycja_dla_autora_bez_przypisania,
+        )
 
         uczelnia = Uczelnia.objects.get_for_request(self.request)
+        # Uczelnia z wyłączonym dopisywaniem dyscyplin w danym miejscu: bez
+        # podpowiedzi — lista jak dla każdego autora („Brak przypisania dla
+        # roku …”). ``miejsce`` przysyła klient; bez niego (stare klienty)
+        # obowiązuje ustawienie formularza zgłoszeń, dostępnego publicznie.
+        miejsce = (
+            MIEJSCE_IMPORTER
+            if self.forwarded.get("miejsce") == MIEJSCE_IMPORTER
+            else MIEJSCE_ZGLOSZENIE
+        )
+        if not dopisywanie_dyscyplin_dozwolone(miejsce, uczelnia):
+            return None
         return rok, propozycja_dla_autora_bez_przypisania(autor, rok, uczelnia)
 
     def get(self, request, *args, **kwargs):
@@ -595,10 +782,15 @@ class Dyscyplina_Naukowa_PrzypisanieAutocomplete(
             return super().get(request, *args, **kwargs)
 
         rok, propozycja = wynik
-        dzieci = [{"id": d.pk, "text": d.nazwa} for d in propozycja.dyscypliny]
+        dzieci = [
+            {"id": d.pk, "text": d.nazwa_wyswietlana} for d in propozycja.dyscypliny
+        ]
         if self.q:
             dzieci = [d for d in dzieci if self.q.lower() in d["text"].lower()]
-        etykieta = f"Autor nie ma dyscypliny na rok {rok} — {propozycja.opis_zrodla()}"
+        etykieta = gettext("Autor nie ma dyscypliny na rok %(rok)s — %(opis)s") % {
+            "rok": rok,
+            "opis": propozycja.opis_zrodla(),
+        }
         return http.JsonResponse(
             {
                 "results": [{"text": etykieta, "children": dzieci}],

@@ -10,7 +10,11 @@ from django.core.cache import cache
 from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import render
 from django.urls import reverse
+from django.utils.decorators import method_decorator
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.translation import gettext, gettext_lazy
 from django.views import View
+from django.views.decorators.cache import never_cache
 
 from django_bpp.external_auth import (
     EXTERNAL_AUTH_BACKENDS,
@@ -34,12 +38,40 @@ class HTMXAwareLoginView(LoginView):
 
 
 def _redirect_preserving_next(request, base_url):
+    """Przekieruj na ``base_url``, przekazując dalej ``next`` tylko wtedy,
+    gdy wskazuje na ten host (obcy adres jest pomijany)."""
     nxt = request.GET.get("next")
-    if nxt:
+    if nxt and url_has_allowed_host_and_scheme(
+        nxt, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
         return HttpResponseRedirect(f"{base_url}?{urlencode({'next': nxt})}")
     return HttpResponseRedirect(base_url)
 
 
+@method_decorator(never_cache, name="dispatch")
+class MicrosoftLoginRedirectView(View):
+    """Domyślne logowanie przy globalnym Microsofcie: odbicie na Microsoft
+    z ``next`` przefiltrowanym przez ``_redirect_preserving_next``.
+
+    Wcześniejszy ``RedirectView`` przekierowywał każdą metodę, także POST
+    (np. formularz lub zakładka wysyłające POST na ``/accounts/login/``).
+    POST zostaje więc obsłużony tak samo jak GET: bez czytania treści
+    żądania (``next`` tylko z adresu), sam redirect (303 → przeglądarka
+    przechodzi dalej GET-em), więc nic się nie zmienia po stronie serwera.
+    """
+
+    def get(self, request, *args, **kwargs):
+        return _redirect_preserving_next(
+            request, reverse("microsoft_auth:to-auth-redirect")
+        )
+
+    def post(self, request, *args, **kwargs):
+        response = self.get(request, *args, **kwargs)
+        response.status_code = 303
+        return response
+
+
+@method_decorator(never_cache, name="dispatch")
 class InstitutionalLoginView(View):
     """Per-uczelnia dyspozytor logowania (używany jako ``login_form``).
 
@@ -205,11 +237,11 @@ class SmartPasswordChangeView(View):
             return EXTERNAL_PROVIDER_URLS[backend]
         if backend == OIDC_BACKEND:
             return (
-                "system logowania uczelni (Keycloak)",
+                gettext_lazy("system logowania uczelni (Keycloak)"),
                 getattr(settings, "OIDC_ACCOUNT_CONSOLE_URL", "") or "",
             )
         # Nieznany zewnętrzny backend: nie wywalaj 500, pokaż ogólny komunikat.
-        return ("zewnętrznego dostawcę tożsamości", "")
+        return (gettext_lazy("zewnętrznego dostawcę tożsamości"), "")
 
     def dispatch(self, request, *args, **kwargs):
         backend = request.session.get(BACKEND_SESSION_KEY, "")
@@ -333,8 +365,10 @@ class RateLimitedPasswordResetFormView:
                 ip = get_client_ip(request) or "unknown"
                 if not cls._zuzyj_limit(f"pwreset-rl:{ip}", cls.RATELIMIT_MAX):
                     resp = HttpResponse(
-                        "Zbyt wiele żądań resetu hasła z tego adresu. "
-                        "Spróbuj ponownie później.",
+                        gettext(
+                            "Zbyt wiele żądań resetu hasła z tego adresu. "
+                            "Spróbuj ponownie później."
+                        ),
                         status=429,
                         content_type="text/plain; charset=utf-8",
                     )

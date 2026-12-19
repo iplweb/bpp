@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load crispy_forms_tags bpp_formdefaults static %}
 
 {% block extratitle %}
@@ -7,9 +8,9 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "bpp:browse_zrodla" %}">Źródła</a></li>
+    <li><a href="{% url "bpp:browse_zrodla" %}">{% translate "Źródła" %}</a></li>
     <li><a href="{% url "bpp:browse_zrodlo" zrodlo_zrodlowe.slug %}">{{ zrodlo_zrodlowe.nazwa }}</a></li>
-    <li class="current">Przemapuj źródło</li>
+    <li class="current">{% translate "Przemapuj źródło" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -82,11 +83,13 @@
                     </div>
                 </div>
 
+                {% if form.wyslac_do_pbn %}
                 <div class="grid-x grid-margin-x">
                     <div class="large-12 cell">
                         {{ form.wyslac_do_pbn|as_crispy_field }}
                     </div>
                 </div>
+                {% endif %}
 
                 <div class="grid-x grid-margin-x">
                     <div class="large-12 cell">

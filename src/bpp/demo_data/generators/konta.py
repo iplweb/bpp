@@ -78,6 +78,7 @@ def create_konta(*, autorzy: Iterable[Autor], manifest: Manifest, stdout) -> lis
                 None,
             )
             user.autor = wolny
+            user.autor_potwierdzony = wolny is not None
         user.save()
         grupy = list(Group.objects.filter(name__in=konto.grupy))
         brak = set(konto.grupy) - {g.name for g in grupy}

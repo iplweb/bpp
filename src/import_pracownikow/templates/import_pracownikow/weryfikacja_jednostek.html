@@ -1,11 +1,12 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block extratitle %}Import pracowników i jednostek — weryfikacja jednostek{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "import_pracownikow:index" %}">import pracowników i jednostek</a></li>
-    <li class="current">weryfikacja jednostek</li>
+    <li><a href="{% url "import_pracownikow:index" %}">{% translate "import pracowników i jednostek" %}</a></li>
+    <li class="current">{% translate "weryfikacja jednostek" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -242,8 +243,8 @@
         if (window.__bppWeryfikacjaJednostekInit) return;
         window.__bppWeryfikacjaJednostekInit = true;
 
-        var D_MAPUJ = "{{ DECYZJA_MAPUJ }}";
-        var D_AKCEPTUJ = "{{ DECYZJA_AKCEPTUJ }}";
+        var D_MAPUJ = "{{ DECYZJA_MAPUJ|escapejs }}";
+        var D_AKCEPTUJ = "{{ DECYZJA_AKCEPTUJ|escapejs }}";
 
         function pokaz(el, widoczny) {
             if (el) el.style.display = widoczny ? "" : "none";
@@ -265,7 +266,7 @@
                 window.jQuery(".js-wybrana").select2({
                     width: "100%",
                     allowClear: true,
-                    placeholder: "— wybierz jednostkę (dla „Mapuj”) —",
+                    placeholder: "{% filter escapejs %}{% translate "— wybierz jednostkę (dla „Mapuj”) —" %}{% endfilter %}",
                     language: "pl"
                 });
             }

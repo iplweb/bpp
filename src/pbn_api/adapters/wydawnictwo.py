@@ -10,7 +10,12 @@ from bpp.models import BazaModeluOdpowiedzialnosciAutorow, Uczelnia
 from bpp.models.wydawnictwo_ciagle import Wydawnictwo_Ciagle
 from bpp.models.wydawnictwo_zwarte import Wydawnictwo_Zwarte
 from bpp.util import strip_html
-from import_common.normalization import normalize_isbn, normalize_issn
+from bpp.util.text import streszczenie_bez_jats
+from import_common.normalization import (
+    normalize_isbn,
+    normalize_issn,
+    normalize_numer_zeszytu,
+)
 
 from ..exceptions import (
     AutorBezIdentyfikatoraPBN,
@@ -25,8 +30,11 @@ from .autor import AutorSimplePBNAdapter, AutorZDyscyplinaPBNAdapter
 from .wydawca import WydawcaPBNAdapter
 from .wydawnictwo_autor import (
     WydawnictwoAutorToStatementPBNAdapter,
+    autorstwa_uczelni,
     ostrzezenie_o_pominietych_oswiadczeniach,
     powiazania_bez_identyfikatora_osoby,
+    powiazania_do_oswiadczenia,
+    uczelnia_oswiadczen,
 )
 from .wydawnictwo_nadrzedne import WydawnictwoNadrzednePBNAdapter
 from .zrodlo import ZrodloPBNAdapter
@@ -137,6 +145,12 @@ class WydawnictwoPBNAdapter:
         if export_pk_zero is not None:
             self.export_pk_zero = export_pk_zero
 
+        # Przy kilku uczelniach: oświadczenia tylko autorów uczelni
+        # wysyłającej (``uczelnia_oswiadczen``); ``None`` = wszyscy.
+        self.uczelnia = uczelnia
+        _wlasna = uczelnia_oswiadczen(uczelnia)
+        self.uczelnia_oswiadczen_id = _wlasna.pk if _wlasna is not None else None
+
         if always_affiliate_to_uid is not None:
             self.always_affiliate_to_uid = always_affiliate_to_uid
 
@@ -221,10 +235,34 @@ class WydawnictwoPBNAdapter:
             )
 
         for elem in _lst:
+            if self._autor_innej_uczelni(elem):
+                # Oświadczenia autora innej uczelni PBN odrzuca — wysyła je
+                # jego uczelnia, na swój profil.
+                continue
             statement = WydawnictwoAutorToStatementPBNAdapter(elem).pbn_get_json()
             if statement:
                 statements.append(statement)
         return statements
+
+    def _oswiadczenia_tylko_innych_uczelni(self) -> bool:
+        """Kilka uczelni: praca ma oświadczenia (dyscypliny) wyłącznie
+        autorów INNYCH uczelni niż wysyłająca. Na profil tej uczelni nie
+        idzie wtedy żadne oświadczenie — praca trafia do samego repozytorium
+        PBN, bez profilu instytucji (decyzja właściciela), zamiast błędu
+        „brak oświadczeń”."""
+        if self.uczelnia_oswiadczen_id is None:
+            return False
+        return (
+            powiazania_do_oswiadczenia(self.original.autorzy_set)
+            .exclude(jednostka__uczelnia_id=self.uczelnia_oswiadczen_id)
+            .exists()
+        )
+
+    def _autor_innej_uczelni(self, elem) -> bool:
+        return (
+            self.uczelnia_oswiadczen_id is not None
+            and elem.jednostka.uczelnia_id != self.uczelnia_oswiadczen_id
+        )
 
     def pbn_get_api_statements(self):
         """
@@ -406,7 +444,9 @@ class WydawnictwoPBNAdapter:
         ):
             return
 
-        if self.always_affiliate_to_uid:
+        if self.always_affiliate_to_uid and not self._autor_innej_uczelni(elem):
+            # Afiliacja „na uczelnię” — tylko dla autorów uczelni wysyłającej;
+            # autor innej uczelni afiliuje do swojej jednostki.
             author["affiliations"] = [self.always_affiliate_to_uid]
             jednostki.add(self.fake_jednostka)
         elif jednostka.pbn_uid_id is not None:
@@ -479,10 +519,30 @@ class WydawnictwoPBNAdapter:
     def _build_issue(self) -> str | None:
         """Get issue number."""
         if hasattr(self.original, "numer_wydania"):
-            nr_wydania = self.original.numer_wydania()
+            # „0” to nie numer zeszytu (tryb ciągły w Crossrefie), FD#742.
+            nr_wydania = normalize_numer_zeszytu(self.original.numer_wydania())
             if nr_wydania:
                 return nr_wydania
         return None
+
+    def _build_journal_issue(self) -> dict | None:
+        """„Numer czasopisma” w sekcji Źródło w PBN (``journal.issue``).
+
+        Samo pole ``issue`` rekordu PBN zapisuje, ale nie podpina go jako
+        numeru czasopisma (FD#742). Wysyłamy tylko, gdy rekord ma wypełnione
+        pole „Nr zeszytu” — artykuł z samym tomem (tryb ciągły) zostaje bez
+        zmian. Numeru odczytanego z pola „Informacje” tu nie bierzemy:
+        parser bywa niecelny (np. „2023 vol. 12 100234” daje „100234”, czyli
+        numer artykułu), a błędny numer założyłby w PBN zły zeszyt.
+        """
+        number = normalize_numer_zeszytu(getattr(self.original, "nr_zeszytu", None))
+        if not number:
+            return None
+        ret = {"number": number}
+        if volume := self.nr_tomu():
+            ret["volume"] = volume
+        ret["year"] = str(self.original.rok)
+        return ret
 
     def _build_series_data(self, ret: dict) -> None:
         """Add series and numberInSeries to ret dict."""
@@ -539,16 +599,37 @@ class WydawnictwoPBNAdapter:
         return institutions if institutions else None
 
     def _build_keywords(self, main_language: str) -> list | None:
-        """Build languageData keywords section."""
-        if (
-            hasattr(self.original, "slowa_kluczowe")
-            and self.original.slowa_kluczowe.exists()
-        ):
-            slowa_kluczowe = list(
+        """Sekcja ``languageData.keywords``.
+
+        „Słowa kluczowe -- język angielski” idą jako ``eng``. Pole „język
+        polski” idzie jako ``pol``, gdy rekord ma też słowa angielskie; bez
+        nich — jak dotąd — w języku pracy (stare rekordy trzymały tam słowa
+        w języku pracy, np. angielskie z CrossRef).
+        """
+        tagi = []
+        if hasattr(self.original, "slowa_kluczowe"):
+            tagi = list(
                 self.original.slowa_kluczowe.all().values_list("name", flat=True)
             )
-            return [{"keywords": slowa_kluczowe, "lang": main_language}]
-        return None
+        angielskie = [
+            s.strip()
+            for s in (getattr(self.original, "slowa_kluczowe_eng", None) or [])
+            if s and s.strip()
+        ]
+        po_jezyku = {}
+        for jezyk, slowa in (
+            ("pol" if angielskie else main_language, tagi),
+            ("eng", angielskie),
+        ):
+            for slowo in slowa:
+                lista = po_jezyku.setdefault(jezyk, [])
+                if slowo not in lista:
+                    lista.append(slowo)
+        if not po_jezyku:
+            return None
+        return [
+            {"keywords": slowa, "lang": jezyk} for jezyk, slowa in po_jezyku.items()
+        ]
 
     def _build_abstracts(self) -> list | None:
         """Build languageData abstracts section."""
@@ -559,21 +640,19 @@ class WydawnictwoPBNAdapter:
 
         abstracts = []
         for streszczenie in self.original.streszczenia.all():
-            if streszczenie.jezyk_streszczenia_id is None:
-                streszczenie.jezyk_streszczenia = self.original.jezyk
+            jezyk = streszczenie.jezyk_streszczenia
+            # Bez języka albo w języku bez odpowiednika w PBN (FD#739: język
+            # bywa wykryty z treści) — jak język publikacji.
+            if jezyk is None or jezyk.pbn_uid_id is None:
+                jezyk = self.original.jezyk
 
-            if (
-                streszczenie.streszczenie is None
-                or not streszczenie.streszczenie.strip()
-            ):
+            # FD#739: bez znaczników JATS (streszczenia z CrossRef); inne
+            # teksty idą bez zmian. Puste po zdjęciu znaczników — pomijamy.
+            tekst = streszczenie_bez_jats(streszczenie.streszczenie)
+            if tekst is None or not tekst.strip():
                 continue
 
-            abstracts.append(
-                {
-                    "lang": streszczenie.jezyk_streszczenia.pbn_uid.code,
-                    "text": streszczenie.streszczenie,
-                }
-            )
+            abstracts.append({"lang": jezyk.pbn_uid.code, "text": tekst})
         return abstracts if abstracts else None
 
     def _build_language_data_extended(self, ret: dict) -> None:
@@ -656,7 +735,11 @@ class WydawnictwoPBNAdapter:
         wszystkich dróg wysyłki), a w formularzu i kolejce eksportu dodatkowo
         komunikat dla redaktora.
         """
-        autorzy = list(powiazania_bez_identyfikatora_osoby(self.original.autorzy_set))
+        autorzy = list(
+            powiazania_bez_identyfikatora_osoby(
+                autorstwa_uczelni(self.original.autorzy_set, self.uczelnia)
+            )
+        )
         if not autorzy:
             return
 
@@ -667,7 +750,9 @@ class WydawnictwoPBNAdapter:
             "Wysyłka do PBN rekordu %s (pk=%s): %s",
             self.original,
             self.original.pk,
-            ostrzezenie_o_pominietych_oswiadczeniach(self.original, autorzy),
+            ostrzezenie_o_pominietych_oswiadczeniach(
+                self.original, autorzy, uczelnia=self.uczelnia
+            ),
         )
 
     def _validate_export(self, ret: dict) -> None:
@@ -695,7 +780,11 @@ class WydawnictwoPBNAdapter:
         if not artykul_lub_rozdzial:
             return
 
-        if not ret.get("statements") and not self.pbn_wysylaj_bez_oswiadczen:
+        if (
+            not ret.get("statements")
+            and not self.pbn_wysylaj_bez_oswiadczen
+            and not self._oswiadczenia_tylko_innych_uczelni()
+        ):
             raise StatementsMissing(
                 "Nie wyślę rekordu artykułu lub rozdziału bez zadeklarowanych "
                 "oświadczeń autorów (dyscyplin). "
@@ -755,6 +844,8 @@ class WydawnictwoPBNAdapter:
         # Journal (for articles)
         if hasattr(self.original, "zrodlo"):
             ret["journal"] = ZrodloPBNAdapter(self.original.zrodlo).pbn_get_json()
+            if journal_issue := self._build_journal_issue():
+                ret["journal"]["issue"] = journal_issue
 
         # Authors, editors, translators, statements
         jednostki = self._build_authors_and_statements(ret)

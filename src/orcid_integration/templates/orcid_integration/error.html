@@ -1,22 +1,23 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block extratitle %}
-    Błąd logowania ORCID
+    {% translate "Błąd logowania ORCID" %}
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li class="current">Błąd logowania ORCID</li>
+    <li class="current">{% translate "Błąd logowania ORCID" %}</li>
 {% endblock %}
 
 {% block content %}
     <div class="grid-x align-center">
         <div class="large-6 medium-8 small-12 cell">
-            <h1>Błąd logowania ORCID</h1>
+            <h1>{% translate "Błąd logowania ORCID" %}</h1>
             <div class="callout alert">
                 <p>{{ message }}</p>
             </div>
-            <a href="/" class="button">Powrót na stronę główną</a>
+            <a href="/" class="button">{% translate "Powrót na stronę główną" %}</a>
         </div>
     </div>
 {% endblock %}

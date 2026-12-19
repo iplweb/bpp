@@ -1,7 +1,7 @@
 """Status superużytkownika w adminie użytkowników zarządzają wyłącznie
 superużytkownicy; staff z uprawnieniem ``change_bppuser`` nie widzi pola
-``is_superuser``, nie edytuje kont superużytkowników i nie nadaje uprawnień,
-których sam nie posiada."""
+``is_superuser``, nie edytuje kont superużytkowników i nie nadaje uprawnień
+bezpośrednich."""
 
 import pytest
 from django.contrib.auth.models import Permission
@@ -195,7 +195,9 @@ def test_odblokuj_logowanie_pomija_superuserow_dla_nie_superusera(client):
 
 
 @pytest.mark.django_db
-def test_nie_superuser_nie_nada_uprawnien_ktorych_nie_ma(client):
+def test_nie_superuser_nie_nada_uprawnien(client):
+    """Uprawnień bezpośrednich nie-superużytkownik nie nadaje wcale — nawet
+    tych, które sam ma (pole jest tylko do odczytu)."""
     operator = _staff("operator")
     inny = BppUser.objects.create_user(username="inny", password=HASLO)
     obce = Permission.objects.get(
@@ -207,13 +209,11 @@ def test_nie_superuser_nie_nada_uprawnien_ktorych_nie_ma(client):
     client.force_login(operator)
 
     res = client.get(reverse("admin:bpp_bppuser_change", args=(inny.pk,)))
-    qs = res.context["adminform"].form.fields["user_permissions"].queryset
-    assert wlasne in qs
-    assert obce not in qs
+    assert "user_permissions" not in res.context["adminform"].form.fields
 
     _zapisz_z_dodatkami(client, inny, user_permissions=[str(obce.pk), str(wlasne.pk)])
     inny.refresh_from_db()
-    assert not inny.user_permissions.filter(pk=obce.pk).exists()
+    assert not inny.user_permissions.exists()
 
 
 @pytest.mark.django_db
@@ -267,3 +267,53 @@ def test_nie_superuser_nie_doda_konta_superusera(client):
 
     nowy = BppUser.objects.get(username="nowy")
     assert not nowy.is_superuser
+
+
+@pytest.mark.django_db
+def test_nie_superuser_nie_wskaze_superusera_jako_tozsamosci_pbn(client):
+    superuser = baker.make(BppUser, username="szef", is_superuser=True)
+    inny = baker.make(BppUser, username="inny")
+    operator = _staff("operator")
+    client.force_login(operator)
+
+    url = reverse("admin:bpp_bppuser_change", args=(operator.pk,))
+    pole = client.get(url).context["adminform"].form.fields["przedstawiaj_w_pbn_jako"]
+    assert superuser not in pole.queryset
+    assert inny in pole.queryset
+
+    res = _zapisz_z_dodatkami(client, operator, przedstawiaj_w_pbn_jako=superuser.pk)
+
+    assert res.status_code == 200
+    assert "przedstawiaj_w_pbn_jako" in res.context["adminform"].form.errors
+    operator.refresh_from_db()
+    assert operator.przedstawiaj_w_pbn_jako_id is None
+
+
+@pytest.mark.django_db
+def test_nie_superuser_zachowa_dotychczasowa_tozsamosc_pbn(client):
+    """Wartość ustawiona wcześniej przez superużytkownika przeżywa zapis
+    formularza przez nie-superużytkownika, o ile pola nie zmienia."""
+    superuser = baker.make(BppUser, username="szef", is_superuser=True)
+    operator = _staff("operator")
+    operator.przedstawiaj_w_pbn_jako = superuser
+    operator.save()
+    client.force_login(operator)
+
+    res = _zapisz_z_dodatkami(client, operator, first_name="Zmienione")
+
+    assert res.status_code == 302
+    operator.refresh_from_db()
+    assert operator.first_name == "Zmienione"
+    assert operator.przedstawiaj_w_pbn_jako_id == superuser.pk
+
+
+@pytest.mark.django_db
+def test_superuser_moze_wskazac_superusera_jako_tozsamosc_pbn(admin_client):
+    drugi = baker.make(BppUser, username="szef2", is_superuser=True)
+    operator = _staff("operator")
+
+    res = _zapisz_z_dodatkami(admin_client, operator, przedstawiaj_w_pbn_jako=drugi.pk)
+
+    assert res.status_code == 302
+    operator.refresh_from_db()
+    assert operator.przedstawiaj_w_pbn_jako_id == drugi.pk

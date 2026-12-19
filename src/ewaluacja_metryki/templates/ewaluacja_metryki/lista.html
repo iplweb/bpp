@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load humanize %}
 {% load temperature_filters %}
 {% load url_utils %}
@@ -9,8 +10,8 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="/">Strona główna</a></li>
-    <li class="current">Metryki ewaluacyjne</li>
+    <li><a href="/">{% translate "Strona główna" %}</a></li>
+    <li class="current">{% translate "Metryki ewaluacyjne" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -53,7 +54,7 @@
                 {% endif %}
                 <div class="small-12 medium-3 columns">
                     <label><span class="fi-torso"></span> Nazwisko/Imię
-                        <input type="text" name="nazwisko" value="{{ request.GET.nazwisko }}" placeholder="Wpisz nazwisko lub imię" class="auto-submit-field">
+                        <input type="text" name="nazwisko" value="{{ request.GET.nazwisko }}" placeholder="{% translate "Wpisz nazwisko lub imię" %}" class="auto-submit-field">
                     </label>
                 </div>
 
@@ -142,7 +143,7 @@
                             <span class="fi-x"></span> Wyczyść filtry
                         </a>
                         {% if not autor_only_mode %}
-                        <a href="{% url 'ewaluacja_metryki:export_lista_xlsx' %}?{{ request.GET.urlencode }}" class="button warning ewaluacja-metryki__filter-btn">
+                        <a data-pobieranie href="{% url 'ewaluacja_metryki:export_lista_xlsx' %}?{{ request.GET.urlencode }}" class="button warning ewaluacja-metryki__filter-btn">
                             <span class="fi-download"></span> Pobierz XLSX
                         </a>
                         <a href="{% url 'ewaluacja_metryki:statystyki' %}" class="button success">
@@ -231,6 +232,9 @@
                                 {{ metryka.autor }}
                             </a>
                         </strong>
+                        {% if metryka.autor.aktualna_funkcja.pokazuj_za_nazwiskiem %}
+                            <br><small class="funkcja-autora">{{ metryka.autor.aktualna_funkcja.nazwa_wyswietlana }}</small>
+                        {% endif %}
                     </td>
                     <td>
                         {% if metryka.rodzaj_autora == " " %}

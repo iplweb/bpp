@@ -6,6 +6,7 @@ from celery.result import AsyncResult
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
+from django.views.decorators.http import require_POST
 
 from bpp.models import Uczelnia
 from ewaluacja_common.okres import okres_dla_request
@@ -113,6 +114,7 @@ def _handle_unpinning_task_success(request, task_id, result):
 
 
 @login_required
+@require_POST
 def analyze_unpinning_opportunities(request):
     """
     Uruchamia zadanie analizy możliwości odpinania prac wieloautorskich.
@@ -150,9 +152,10 @@ def analyze_unpinning_opportunities(request):
             task_id=status_unpinning.task_id,
         )
 
-    # Sprawdź czy przeliczanie metryk już trwa
+    # Sprawdź czy przeliczanie metryk już trwa — dla uczelni, której metryki
+    # za chwilę skasujemy i przeliczymy.
     status = StatusGenerowania.aktualny(
-        uczelnia=uczelnia_dla_odczytu(request), okres=okres_dla_request(request)
+        uczelnia=uczelnia, okres=okres_dla_request(request)
     )
 
     if status.w_trakcie:
@@ -164,8 +167,9 @@ def analyze_unpinning_opportunities(request):
 
     okres = okres_dla_request(request)
 
-    # Usuń stare metryki — tylko wybranego okresu (inne okresy zostają)
-    stare_metryki = MetrykaAutora.objects.filter(okres=okres)
+    # Usuń stare metryki — tylko tej uczelni i wybranego okresu (inne okresy
+    # i metryki pozostałych uczelni instalacji wielouczelnianej zostają).
+    stare_metryki = MetrykaAutora.objects.filter(uczelnia=uczelnia, okres=okres)
     metryki_count = stare_metryki.count()
     if metryki_count > 0:
         logger.info(f"Deleting {metryki_count} old metrics before recalculation...")
@@ -181,6 +185,9 @@ def analyze_unpinning_opportunities(request):
             rodzaje_autora=get_default_rodzaje_autora(),
             nadpisz=True,
             przelicz_liczbe_n=True,
+            # Jawnie: bez uczelnia_id zadanie bierze „jedyną” uczelnię
+            # i na instalacji wielouczelnianej kończy się błędem.
+            uczelnia_id=uczelnia.pk,
             okres_pk=okres.pk,
         ),  # Przelicz metryki z jawnymi parametrami
         run_unpinning_after_metrics_wrapper.s(  # Potem uruchom unpinning

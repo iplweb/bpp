@@ -1,12 +1,13 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load humanize %}
 
 {% block title %}Możliwości zamiany dyscyplin{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url 'ewaluacja_optymalizacja:index' %}">Optymalizacja ewaluacji</a></li>
-    <li class="current">Możliwości zamiany dyscyplin</li>
+    <li><a href="{% url 'ewaluacja_optymalizacja:index' %}">{% translate "Optymalizacja ewaluacji" %}</a></li>
+    <li class="current">{% translate "Możliwości zamiany dyscyplin" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -43,15 +44,17 @@
             </ul>
         </div>
 
+        {# Formularz akcji (POST + CSRF); przycisk wskazuje go atrybutem form= #}
+        <form id="analyze-discipline-swap-form" method="post" action="{% url 'ewaluacja_optymalizacja:analyze-discipline-swap' %}">{% csrf_token %}</form>
         <div class="button-group">
             <a href="{% url 'ewaluacja_optymalizacja:index' %}" class="button secondary">
                 <span class="fi-arrow-left"></span> Powrót
             </a>
-            <a href="{% url 'ewaluacja_optymalizacja:analyze-discipline-swap' %}"
+            <button form="analyze-discipline-swap-form" type="submit"
                class="button">
                 <span class="fi-refresh"></span> Przelicz ponownie
-            </a>
-            <a href="{% url 'ewaluacja_optymalizacja:discipline-swap-export-xlsx' %}?{% if selected_current_discipline %}current_discipline={{ selected_current_discipline }}&{% endif %}{% if selected_target_discipline %}target_discipline={{ selected_target_discipline }}&{% endif %}{% if only_sensible %}only_sensible=1&{% endif %}{% if selected_pub_type %}pub_type={{ selected_pub_type }}&{% endif %}{% if selected_rok %}rok={{ selected_rok }}&{% endif %}{% if selected_zrodlo_match %}zrodlo_match={{ selected_zrodlo_match }}{% endif %}"
+            </button>
+            <a data-pobieranie href="{% url 'ewaluacja_optymalizacja:discipline-swap-export-xlsx' %}?{% if selected_current_discipline %}current_discipline={{ selected_current_discipline }}&{% endif %}{% if selected_target_discipline %}target_discipline={{ selected_target_discipline }}&{% endif %}{% if only_sensible %}only_sensible=1&{% endif %}{% if selected_pub_type %}pub_type={{ selected_pub_type }}&{% endif %}{% if selected_rok %}rok={{ selected_rok }}&{% endif %}{% if selected_zrodlo_match %}zrodlo_match={{ selected_zrodlo_match }}{% endif %}"
                class="button success">
                 <span class="fi-page-export-csv"></span> Eksport do Excel
             </a>
@@ -76,7 +79,7 @@
         {% endif %}
 
         <!-- Filtry -->
-        <form method="GET"
+        <form method="get"
               action="{% url 'ewaluacja_optymalizacja:discipline-swap-list' %}"
               id="filterForm">
             <!-- Hidden inputs to preserve sorting when filtering -->

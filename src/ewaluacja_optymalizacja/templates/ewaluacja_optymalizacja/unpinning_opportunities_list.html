@@ -1,12 +1,13 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load humanize %}
 
 {% block title %}Możliwości odpinania prac wieloautorskich{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url 'ewaluacja_optymalizacja:index' %}">Optymalizacja ewaluacji</a></li>
-    <li class="current">Możliwości odpinania</li>
+    <li><a href="{% url 'ewaluacja_optymalizacja:index' %}">{% translate "Optymalizacja ewaluacji" %}</a></li>
+    <li class="current">{% translate "Możliwości odpinania" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -34,14 +35,17 @@
             </p>
         </div>
 
+        {# Formularze akcji (POST + CSRF); przyciski wskazują je atrybutem form= #}
+        <form id="analyze-unpinning-form" method="post" action="{% url 'ewaluacja_optymalizacja:analyze-unpinning' %}">{% csrf_token %}</form>
+        <form id="unpin-all-sensible-form" method="post" action="{% url 'ewaluacja_optymalizacja:unpin-all-sensible' %}">{% csrf_token %}</form>
         <div class="button-group">
             <a href="{% url 'ewaluacja_optymalizacja:index' %}" class="button secondary">
                 <span class="fi-arrow-left"></span> Powrót
             </a>
-            <a href="{% url 'ewaluacja_optymalizacja:analyze-unpinning' %}" class="button">
+            <button form="analyze-unpinning-form" type="submit" class="button">
                 <span class="fi-refresh"></span> Przelicz ponownie
-            </a>
-            <a href="{% url 'ewaluacja_optymalizacja:unpinning-export-xlsx' %}?{% if selected_dyscyplina %}dyscyplina={{ selected_dyscyplina }}&{% endif %}{% if selected_punktacja_zrodla %}punktacja_zrodla={{ selected_punktacja_zrodla }}&{% endif %}{% if only_sensible %}only_sensible=1{% endif %}" class="button success">
+            </button>
+            <a data-pobieranie href="{% url 'ewaluacja_optymalizacja:unpinning-export-xlsx' %}?{% if selected_dyscyplina %}dyscyplina={{ selected_dyscyplina }}&{% endif %}{% if selected_punktacja_zrodla %}punktacja_zrodla={{ selected_punktacja_zrodla }}&{% endif %}{% if only_sensible %}only_sensible=1{% endif %}" class="button success">
                 <span class="fi-page-export-csv"></span> Eksport do Excel
             </a>
             {% if request.GET.fullwidth %}
@@ -54,7 +58,7 @@
             </a>
             {% endif %}
             {% if sensible_count > 0 %}
-            <a href="{% url 'ewaluacja_optymalizacja:unpin-all-sensible' %}"
+            <button form="unpin-all-sensible-form" type="submit"
                class="button warning"
                data-confirm="Czy na pewno chcesz odpiąć wszystkie sensowne możliwości odpinania?
 
@@ -67,7 +71,7 @@ Ta operacja:
 
 Proces może potrwać 20-30 minut w zależności od liczby dyscyplin.">
                 <span class="fi-unlock"></span> Odepnij wszystkie sensowne ({{ sensible_count }})
-            </a>
+            </button>
             {% endif %}
         </div>
 
@@ -88,7 +92,7 @@ Proces może potrwać 20-30 minut w zależności od liczby dyscyplin.">
         {% endif %}
 
         <!-- Filtry -->
-        <form method="GET" action="{% url 'ewaluacja_optymalizacja:unpinning-list' %}" id="filterForm">
+        <form method="get" action="{% url 'ewaluacja_optymalizacja:unpinning-list' %}" id="filterForm">
             <!-- Hidden inputs to preserve sorting when filtering -->
             <input type="hidden" name="sort_by" value="{{ sort_by }}">
             <input type="hidden" name="sort_dir" value="{{ sort_dir }}">
@@ -158,6 +162,8 @@ Proces może potrwać 20-30 minut w zależności od liczby dyscyplin.">
             });
         </script>
 
+        {# Celowo domyka i otwiera znaczniki z base.html. #}
+        {# djlint:off H025 #}
         {% if request.GET.fullwidth %}
             {# Full-width mode: close .large-12.columns and .row divs, then break out of base.html containers #}
             </div>
@@ -175,6 +181,7 @@ Proces może potrwać 20-30 minut w zależności od liczby dyscyplin.">
             <div class="grid-x">
                 <div class="cell">
                     <div id="content">
+        {# djlint:on #}
         {% else %}
             {# Normal mode: table stays within .large-12.columns #}
             {% include 'ewaluacja_optymalizacja/_unpinning_opportunities_table.html' %}

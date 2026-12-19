@@ -1,5 +1,6 @@
 from django.contrib.auth.models import Group
 from django.db import models
+from django.utils.translation import gettext
 
 
 class DefinicjaRaportu(models.Model):
@@ -86,6 +87,16 @@ class DefinicjaRaportu(models.Model):
 
     def __str__(self):
         return self.nazwa
+
+    @property
+    def nazwa_wyswietlana(self):
+        """Nazwa na stronie publicznej w języku interfejsu (FD 669).
+
+        Nazwa to dana z bazy; domyślne nazwy z seedingu („Raport autorów”…)
+        są w katalogu tłumaczeń, więc w wersji angielskiej dostają
+        odpowiednik. Nazwa zmieniona przez redaktora zostaje bez zmian.
+        """
+        return gettext(self.nazwa) if self.nazwa else self.nazwa
 
     @property
     def ikona_menu(self):

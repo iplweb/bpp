@@ -62,6 +62,7 @@ def test_link_do_pbn_na_stronie_rekordu_uzywa_uczelni_z_hosta(
     )
     assert 'data-open-url="None"' not in content
     assert "data-open-url=None" not in content
+    assert 'href="None"' not in content
 
 
 @pytest.mark.django_db

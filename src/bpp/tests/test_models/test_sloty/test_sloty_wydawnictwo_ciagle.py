@@ -236,5 +236,5 @@ def test_slotkalkulator_wydawnictwo_ciagle_prog2_punkty_pkd(
 def test_ISlot_wydawnictwo_ciagle_bez_punktow_kbn(ciagle_z_dyscyplinami):
     ciagle_z_dyscyplinami.punkty_kbn = 0
 
-    with pytest.raises(CannotAdapt, match="nie pozwalają"):
+    with pytest.raises(CannotAdapt, match="0 punktów MNiSW"):
         ISlot(ciagle_z_dyscyplinami)

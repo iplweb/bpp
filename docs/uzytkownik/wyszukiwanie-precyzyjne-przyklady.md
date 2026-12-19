@@ -22,7 +22,7 @@ wpisz w ich miejsce swoje.
 
 | Spójnik | Pole | Operator | Wartość |
 |---|---|---|---|
-| | Nazwisko i imię | równe | Merigold Yennefer |
+| | Nazwisko i imię | równe | Billewicz Aleksandra |
 | i | Zakres lat | w zakresie | od 2020 do 2024 |
 | i | Charakter formalny ogólny | równy | artykuł |
 
@@ -34,8 +34,8 @@ wszystkie prace autora z tych lat.
 
 | Spójnik | Pole | Operator | Wartość |
 |---|---|---|---|
-| | Jednostka | równa | Katedra i Zakład Smoków i Draconidów |
-| i | Punkty MNiSW/MEiN | większy lub równy | 100 |
+| | Jednostka | równa | Klinika Kartografii Kresowej |
+| i | Punkty MNiSW | większy lub równy | 100 |
 
 Dla całego wydziału z katedrami wybierz wydział i operator
 **„równa+podrzędne”**. Do sprawdzenia sum punktów przełącz **Raport**
@@ -56,7 +56,7 @@ dyscypliny, nie pojawią się w wynikach.
 
 | Spójnik | Pole | Operator | Wartość |
 |---|---|---|---|
-| | Jednostka | równa+podrzędne | Wydział Alchemii |
+| | Jednostka | równa+podrzędne | Wydział Sarmacki |
 | i | OpenAccess: wersja tekstu | równy | Ostateczna wersja opublikowana |
 
 Zamiast wersji tekstu możesz użyć **„OpenAccess: licencja”** (np. CC-BY).
@@ -78,14 +78,14 @@ kolumnie, a na ostatniej stronie wyników wiersz **„Suma:”**.
 
 | Spójnik | Pole | Operator | Wartość |
 |---|---|---|---|
-| | Nazwisko i imię | równe | Merigold Yennefer |
-| i | Nazwisko i imię | **równe+wspólne** | z Aedirn Triss |
+| | Nazwisko i imię | równe | Billewicz Aleksandra |
+| i | Nazwisko i imię | **równe+wspólne** | Kurcewicz Adam |
 
 ![Dwa warunki „Nazwisko i imię”: drugi z operatorem „równe+wspólne”; podgląd pokazuje 12 wspólnych prac](../images/uzytkownik/wyszukiwanie-precyzyjne-przyklady/01-dwoch-wspolautorow.png)
 
 !!! warning "Dlaczego nie dwa razy „równe”?"
     Dwa warunki „równe” na autorach odnoszą się do **tej samej** osoby
-    w pracy — nikt nie jest jednocześnie Merigold i z Aedirn, więc
+    w pracy — nikt nie jest jednocześnie Billewicz i Kurcewicz, więc
     wynik byłby pusty. Operator **„równe+wspólne”** sprawdza drugiego
     autora niezależnie. Dla trzeciej osoby dodaj kolejny warunek
     „równe+wspólne”.
@@ -97,7 +97,7 @@ w sekcji najczęstszych współautorów.
 
 | Spójnik | Pole | Operator | Wartość |
 |---|---|---|---|
-| | Jednostka | równa | Katedra i Zakład Smoków i Draconidów |
+| | Jednostka | równa | Klinika Kartografii Kresowej |
 | **i nie** | Typ rekordu | równy | streszczenia |
 
 ![Warunek „Typ rekordu równy streszczenia” połączony spójnikiem „i nie” z warunkiem jednostki](../images/uzytkownik/wyszukiwanie-precyzyjne-przyklady/02-bez-streszczen.png)
@@ -111,7 +111,7 @@ warunek „Typ rekordu — różny — streszczenia” połączony spójnikiem �
 
 | Spójnik | Pole | Operator | Wartość |
 |---|---|---|---|
-| | Nazwisko i imię | równe | Merigold Yennefer |
+| | Nazwisko i imię | równe | Billewicz Aleksandra |
 | i | *ramka:* | | |
 | | ↳ Charakter formalny ogólny | równy | książka |
 | | ↳ **lub** Charakter formalny ogólny | równy | rozdział |
@@ -123,7 +123,7 @@ Drugi i trzeci warunek muszą być **w ramce** (przycisk „Dodaj ramkę”, pot
 
 Bez ramki warunki liczą się po kolei — „(autor i książka) lub rozdział” —
 i do wyników trafią **wszystkie rozdziały w bazie**, także innych autorów.
-W danych demonstracyjnych to 73 prace zamiast 17.
+W danych demonstracyjnych to 68 prac zamiast 8.
 
 ## 9. Prace bez DOI (po zalogowaniu)
 
@@ -145,11 +145,11 @@ fragmencie bazy.
 
 | Spójnik | Pole | Operator | Wartość |
 |---|---|---|---|
-| | Tytuł pracy | zawiera | srebrnych mieczy |
+| | Tytuł pracy | zawiera | szabli Wołodyjowskiego |
 | i | Rok | większy lub równy | 2023 |
 
 „Zawiera” w tytule szuka **całych słów w tej formie, w jakiej je wpiszesz**
-(„mieczy” znajdzie „mieczy”, ale nie „miecz”); wszystkie słowa muszą
+(„szabli” znajdzie „szabli”, ale nie „szabla”); wszystkie słowa muszą
 wystąpić w tytule, w dowolnej kolejności. Gdy znasz początek tytułu, użyj
 „zaczyna się od”.
 

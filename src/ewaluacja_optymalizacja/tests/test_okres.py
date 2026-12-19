@@ -237,6 +237,6 @@ def test_reset_all_pins_widok_przekazuje_okres_z_sesji(
         ),
     ):
         task.delay.return_value = MagicMock(id="abc")
-        admin_client.get(reverse("ewaluacja_optymalizacja:reset-all-pins"))
+        admin_client.post(reverse("ewaluacja_optymalizacja:reset-all-pins"))
 
     task.delay.assert_called_once_with(uczelnia.pk, okres_pk=okres_2026.pk)

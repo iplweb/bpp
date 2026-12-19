@@ -75,7 +75,7 @@ Pozostałe elementy:
 - **Najechanie na linię** pokazuje, kogo łączy i ile mają wspólnych
   publikacji.
 
-    ![Dymek nad linią: „Yennefer Merigold ↔ Triss z Aedirn, 12 wspólnych publikacji”](../images/uzytkownik/powiazania-autorow/05-linia-wspolne-prace.png)
+    ![Dymek nad linią: „Aleksandra Billewicz ↔ Adam Kurcewicz, 12 wspólnych publikacji”](../images/uzytkownik/powiazania-autorow/05-linia-wspolne-prace.png)
 
 - **Kliknięcie kółka** dorysowuje wokół niego dalszych współautorów tej
   osoby i otwiera w lewym górnym rogu **menu akcji**:
@@ -160,7 +160,8 @@ Przycisków „Zobacz sieć powiązań” nie ma, gdy:
 
 !!! note "Dla administratora: gdzie się to włącza"
     Dla całej uczelni — pole **„Pokazuj sieć powiązań autorów”** w sekcji
-    „Strona wizualna” rekordu uczelni (domyślnie włączone). Dla jednego
+    „Autorzy i przeglądanie danych” (zakładka „Wygląd”) rekordu
+    uczelni (domyślnie włączone). Dla jednego
     autora — pole **„Pokazuj sieć powiązań”** w formularzu autora:
     puste = jak w ustawieniu uczelni, „Tak”/„Nie” = nadpisuje je dla tej
     osoby. Wyłączona sieć jest niedostępna dla wszystkich, także pod
@@ -192,7 +193,7 @@ dwie osoby — albo ten sam człowiek wprowadzony do bazy dwa razy (duplikat).
    nazwisko.
 2. Obie pasujące osoby podświetlą się na żółto.
 
-    ![Wyszukiwanie „Eskel Hofmeier”: dwa podświetlone kółka z tym samym nazwiskiem](../images/uzytkownik/powiazania-autorow/08-szukaj-autora.png)
+    ![Wyszukiwanie „Andrzej Domaszewicz”: dwa podświetlone kółka z tym samym nazwiskiem](../images/uzytkownik/powiazania-autorow/08-szukaj-autora.png)
 
 3. Kliknij każde z kółek i wybierz **„Pokaż prace”** — porównaj jednostki,
    lata i tematy prac.

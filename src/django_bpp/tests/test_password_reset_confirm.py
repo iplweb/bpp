@@ -1,20 +1,16 @@
 import pytest
-from django.core import signing
 from django.urls import reverse
-from django.utils.encoding import force_bytes
-from django.utils.http import urlsafe_base64_encode
 from model_bakery import baker
 
 from bpp.models import BppUser
+from django_bpp.reset_hasla import parametry_linku
 
 pytestmark = pytest.mark.django_db
 
 
 def _reset_url(user):
-    # Same signing scheme as password_policies' PasswordResetForm.save().
-    _, timestamp, signature = signing.TimestampSigner().sign(user.password).split(":")
-    uid = urlsafe_base64_encode(force_bytes(user.pk))
-    return reverse("password_reset_confirm", args=(uid, timestamp, signature))
+    # Ten sam link, który wysyła BppPasswordResetForm.save().
+    return reverse("password_reset_confirm", args=parametry_linku(user))
 
 
 def test_password_reset_confirm_has_password_manager_hints(client):
@@ -24,7 +20,7 @@ def test_password_reset_confirm_has_password_manager_hints(client):
     user.set_password("wrzos-kaktus-lipa-7")  # pragma: allowlist secret
     user.save()
 
-    response = client.get(_reset_url(user))
+    response = client.get(_reset_url(user), follow=True)
 
     html = response.content.decode()
     assert response.status_code == 200

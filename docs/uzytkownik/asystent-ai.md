@@ -8,13 +8,13 @@ językiem, zamiast odsyłać Cię do formularza wyszukiwania.
 
 Przykładowe pytania, które można zadać asystentowi po podłączeniu:
 
-- „Ile artykułów opublikowała Klinika Szlaku Wiedźmińskiego w 2024 roku
+- „Ile artykułów opublikowała Klinika Kartografii Kresowej w 2024 roku
   i ile mają łącznie punktów?”
 - „Znajdź moje publikacje z lat 2022–2024 i ułóż je w listę do
   sprawozdania.”
-- „Pokaż szczegóły pracy o DOI 10.1965/demo.2024.163: autorów, źródło
+- „Pokaż szczegóły pracy o DOI 10.3480/demo.2024.163: autorów, źródło
   i punkty.”
-- „W jakich czasopismach publikowała Yennefer Merigold w ostatnich
+- „W jakich czasopismach publikowała Aleksandra Billewicz w ostatnich
   trzech latach?”
 
 !!! note "Asystent tylko czyta"
@@ -75,7 +75,7 @@ Ogólny przebieg jest podobny w każdym programie:
 1. W ustawieniach programu znajdź miejsce na własne konektory lub serwery
    MCP i wybierz dodanie nowego.
 2. Wpisz nazwę (strona podaje ją w tabeli **„Parametry serwera”**, np.
-   `bpp-akm`) i wklej skopiowany adres serwera.
+   `bpp-ars`) i wklej skopiowany adres serwera.
 3. Zatwierdź. Jeśli to dostęp z logowaniem, program otworzy okno
    przeglądarki z logowaniem do BPP (krok 4).
 4. Sprawdź, czy asystent widzi narzędzia bibliografii — np. zapytaj go
@@ -93,8 +93,12 @@ strona BPP pisze o tym przy instrukcji dla Claude.
 Przy dostępie z logowaniem program AI otworzy w przeglądarce stronę BPP.
 Zaloguj się (jeśli trzeba) i na ekranie **„Autoryzacja aplikacji”**
 sprawdź **adres przekierowania** — to adres programu, któremu dajesz
-dostęp (np. `claude.ai`). Jeśli go rozpoznajesz, kliknij **„Zezwól na
-odczyt”**; w przeciwnym razie kliknij **„Odmów”**.
+dostęp (np. `claude.ai`) — oraz **konto**, na które jesteś zalogowany
+(ekran je podaje; asystent działa z uprawnieniami tego konta). Ekran mówi
+też wprost, o jaki dostęp prosi program: **„tylko do odczytu”** (nie może
+niczego dodać, zmienić ani usunąć) albo **„odczyt i zapis”**. Jeśli
+rozpoznajesz adres, kliknij **„Zezwól tylko na odczyt”**; w przeciwnym
+razie kliknij **„Odmów”**.
 
 ![Ekran „Autoryzacja aplikacji”: adres przekierowania claude.ai i przycisk „Zezwól na odczyt”](../images/uzytkownik/asystent-ai/04-zgoda.png)
 
@@ -131,6 +135,50 @@ Jeśli administrator udostępnił API bibliografii tylko zalogowanym,
 dostęp publiczny nie zwróci danych — wtedy potrzebny jest dostęp
 z logowaniem.
 
+## Dodawanie i poprawianie prac przez asystenta {#redagowanie-przez-asystenta}
+
+Redaktor (grupa „wprowadzanie danych”) może poprosić asystenta o **zapis**
+— np. wkleić PDF artykułu i napisać „wrzuć mi to do bazy”, poprawić tom
+i strony w istniejącej pracy, dołączyć plik z pełnym tekstem albo cofnąć
+pracę do wcześniejszej wersji. Dotyczy to artykułów (wydawnictw ciągłych)
+oraz książek i rozdziałów (wydawnictw zwartych).
+
+Jak to działa:
+
+1. Asystent najpierw **dopasowuje** dane z bazą: autorów, czasopismo
+   i ewentualne duplikaty. Gdy autora nie da się jednoznacznie wskazać,
+   pyta Cię, o którą osobę chodzi. Jeśli Twoja uczelnia ma włączony
+   [odczyt danych z PDF (GROBID)](../administrator/odczyt-pdf-grobid.md),
+   asystent odczytuje metadane wklejonego PDF-a tą usługą — tytuł, autorów
+   z ORCID i afiliacjami, DOI, czasopismo — i od razu dostaje dopasowanie;
+   bez GROBID-a przepisuje dane z treści pliku sam.
+2. Potem pokazuje **podgląd**: jak będzie wyglądał rekord, kto zostanie
+   dopisany jako autor, co się zmieni, oraz ostrzeżenia (np. „w bazie jest
+   już praca o tym DOI”). W bazie nic się jeszcze nie zmienia.
+3. Zapis następuje dopiero, gdy **potwierdzisz** podgląd. BPP odrzuci zapis,
+   którego nie poprzedził podgląd, różniący się od pokazanego albo
+   wykonany, gdy ktoś inny zdążył zmienić ten rekord.
+
+Każdy zapis trafia do **historii zmian** rekordu z Twoim nazwiskiem i nazwą
+programu (np. „API / MCP — Claude”). Historię zobaczysz w module
+redagowania, a każdą zmianę cofniesz tam przyciskiem „Przywróć tę wersję”
+albo prosząc o to asystenta.
+
+Warunki:
+
+- administrator włączył zapis dla uczelni (patrz niżej),
+- Twoje konto jest w grupie „wprowadzanie danych” (albo jest kontem
+  superużytkownika),
+- przy podłączaniu asystenta na ekranie zgody zaznaczono potwierdzenie
+  „Rozumiem, że asystent AI może popełniać błędy…” i wybrano **„Zezwól na
+  odczyt i zapis”** (bez zaznaczenia BPP nie da zgody na zapis). Ekran
+  ostrzega, że asystenci AI mylą się — potrafią źle odczytać plik, pomylić
+  autorów albo czasopismo — więc sprawdzaj podgląd przed zatwierdzeniem. Asystent podłączony wcześniej, tylko do odczytu,
+  dostanie przy próbie zapisu odmowę — odłącz go i podłącz ponownie.
+
+Plik dołączony przez asystenta jest domyślnie **niejawny** (widoczny tylko
+w module redagowania). Jawnym staje się wyłącznie na Twoją wyraźną prośbę.
+
 ## Prywatność: co widzi asystent
 
 - Asystent widzi **tylko dane bibliograficzne**, które BPP udostępnia
@@ -157,7 +205,7 @@ w BPP, otwiera `/mcp/` (strona pokazuje teraz dostęp z logowaniem),
 kopiuje wiadomość z sekcji **„Najprościej”** i wkleja ją asystentowi.
 Asystent sam dodaje serwer, otwiera przeglądarkę, a ona klika **„Zezwól na
 odczyt”**. Teraz może zapytać: „Ile artykułów z 2024 roku ma Klinika
-Szlaku Wiedźmińskiego i ile łącznie mają punktów?”.
+Kartografii Kresowej i ile łącznie mają punktów?”.
 
 **Strona mówi, że serwer jest wyłączony.** Zamiast instrukcji widać
 tylko zdanie „Serwer MCP jest wyłączony dla tej uczelni.” — instytucja
@@ -188,7 +236,8 @@ Serwer MCP jest domyślnie **włączony**. Wyłącza się go dla całej uczelni:
 
 1. Przejdź do **Redagowanie → Struktura → Uczelnia** i kliknij nazwę swojej
    uczelni.
-2. Rozwiń sekcję **„Serwer MCP dla asystentów AI (/mcp)”**.
+2. Otwórz zakładkę **„Udostępnianie danych”**, sekcja **„Serwer MCP dla
+   asystentów AI (/mcp)”**.
 3. Odznacz **„Włącz serwer MCP dla asystentów AI (/mcp)”** i kliknij
    **Zapisz**.
 
@@ -201,3 +250,12 @@ czyta dane przez REST API, więc gdy API jest wyłączone, asystent i tak nie
 dostanie danych — zobacz [REST API (/api/v1/)](../administrator/rest-api.md).
 Warunkiem działania jest też prawidłowy certyfikat SSL z kompletnym
 łańcuchem.
+
+### Zapis przez asystentów AI
+
+Dodawanie i poprawianie prac przez asystentów AI (i przez REST API) jest
+domyślnie **wyłączone**. Włącza się je w **Redagowanie → Struktura →
+Uczelnia**, w sekcji REST API, polem **„Pozwól redagować rekordy przez API
+i asystentów AI (zapis)”**. Nawet po włączeniu zapisywać mogą tylko konta
+z uprawnieniami redaktora, a każdy zapis jest widoczny w historii zmian
+rekordu.

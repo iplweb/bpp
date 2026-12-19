@@ -15,6 +15,8 @@ from django import forms
 from django.db.models import Q
 from django.shortcuts import render
 from django.template.loader import render_to_string
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 
 from bpp.models import Crossref_Mapper
 
@@ -28,29 +30,33 @@ _POLISH_DIACRITICS = set("ąćęłńóśźżĄĆĘŁŃÓŚŹŻ")
 
 STEP_FETCH = "importer_publikacji/partials/step_fetch.html"
 STEP_VERIFY = "importer_publikacji/partials/step_verify.html"
+STEP_KLASYFIKACJA = "importer_publikacji/partials/step_klasyfikacja.html"
 STEP_SOURCE = "importer_publikacji/partials/step_source.html"
 STEP_AUTHORS = "importer_publikacji/partials/step_authors.html"
 STEP_PUNKTACJA = "importer_publikacji/partials/step_punktacja.html"
-STEP_PBN = "importer_publikacji/partials/step_pbn.html"
+STEP_ZRODLA = "importer_publikacji/partials/step_zrodla.html"
 STEP_REVIEW = "importer_publikacji/partials/step_review.html"
 STEP_DONE = "importer_publikacji/partials/step_done.html"
+STEP_PONOWNE_UTWORZENIE = "importer_publikacji/partials/step_ponowne_utworzenie.html"
 STEP_LANDING = "importer_publikacji/partials/step_landing.html"
 INDEX = "importer_publikacji/index.html"
 SESSIONS_PARTIAL = "importer_publikacji/partials/session_list.html"
 BATCH_DETAIL = "importer_publikacji/partials/batch_detail.html"
+BATCH_DETAIL_DOI = "importer_publikacji/partials/batch_detail_doi.html"
+STEP_WIELE_DOI = "importer_publikacji/partials/step_wiele_doi.html"
 BREADCRUMBS_OOB = "importer_publikacji/partials/_breadcrumbs_oob.html"
 
 # Sortowanie listy sesji: pole ORM → etykieta kolumny (w komunikacie
 # o zapamiętanym widoku, FD#615). Kolumny tabeli niosą ``data-sort-key``
 # z tymi samymi kluczami — klik w nagłówek odsyła je w parametrze ``sort``.
 SESSIONS_SORT_LABELS = {
-    "created": "Data",
-    "normalized_data__title": "Tytuł",
-    "normalized_data__doi": "DOI / Identyfikator",
-    "provider_name": "Źródło",
-    "status": "Status",
-    "created_by__username": "Utworzył",
-    "modified_by__username": "Zmodyfikował",
+    "created": gettext_lazy("Data"),
+    "normalized_data__title": gettext_lazy("Tytuł"),
+    "normalized_data__doi": gettext_lazy("DOI / Identyfikator"),
+    "provider_name": gettext_lazy("Źródło"),
+    "status": gettext_lazy("Status"),
+    "created_by__username": gettext_lazy("Utworzył"),
+    "modified_by__username": gettext_lazy("Zmodyfikował"),
 }
 SESSIONS_ALLOWED_SORTS = {
     klucz for pole in SESSIONS_SORT_LABELS for klucz in (pole, f"-{pole}")
@@ -68,6 +74,7 @@ SESSIONS_FILTER_KEYS = (
     "status",
     "etap_bledu",
     "rekord",
+    "paczka",
     "created_by",
     "modified_by",
 )
@@ -104,6 +111,24 @@ def _detect_language(title, abstract=None):
         return None
 
 
+def jezyk_tekstu(tekst):
+    """Kod języka (ISO 639-1) dłuższego tekstu, np. streszczenia, albo None.
+
+    FD#739: bez heurystyki polskich znaków z ``_detect_language`` — jedno
+    „Kraków” w angielskim streszczeniu nie czyni go polskim. Ziarno
+    ``langdetect`` jest stałe, żeby wynik był powtarzalny (podgląd
+    i zatwierdzenie wzbogacania liczą go dwa razy)."""
+    if not tekst or not str(tekst).strip():
+        return None
+    from langdetect import DetectorFactory, LangDetectException, detect
+
+    DetectorFactory.seed = 0
+    try:
+        return detect(str(tekst))
+    except LangDetectException:
+        return None
+
+
 def _with_breadcrumbs_oob(response, request, session=None):
     """Dołącz out-of-band breadcrumbs do odpowiedzi HTMX."""
     oob = render_to_string(
@@ -117,7 +142,12 @@ def _with_breadcrumbs_oob(response, request, session=None):
 
 def _render_full_page(request, step_template, context):
     """Renderuj pełną stronę z danym krokiem w wizardzie."""
+    from ..providers.pdf import NAZWA, PdfProvider
+
     context["step_template"] = step_template
+    # Upuszczanie PDF-a na okno (dostawca „Plik PDF”, gdy GROBID włączony).
+    if PdfProvider.dostepny():
+        context["pdf_provider"] = NAZWA
     return render(request, INDEX, context)
 
 
@@ -228,6 +258,7 @@ _SESSIONS_SIMPLE_FILTERS = {
     "created_by": "created_by",
     "modified_by": "modified_by",
     "etap_bledu": "last_failed_stage",
+    "paczka": "batch_entry__parent_id",
 }
 # Filtr „Rekord wynikowy”: wartość → ``created_record_id__isnull``.
 _SESSIONS_REKORD_ISNULL = {"jest": False, "brak": True}
@@ -267,7 +298,7 @@ def _sessions_queryset(request, params=None):
     if params is None:
         params = request.GET
     qs = ImportSession.objects.select_related(
-        "created_by", "modified_by", "created_record_content_type"
+        "created_by", "modified_by", "created_record_content_type", "batch_entry"
     ).prefetch_related("created_record")
     # Izolacja multi-host: redaktor widzi tylko sesje swojej uczelni (uwaga #3).
     qs = scope_import_do_uczelni(qs, request)
@@ -314,6 +345,9 @@ def _sessions_filters_description(form, sort):
                 continue
             if isinstance(pole, forms.ModelChoiceField):
                 tekst = wartosc.get_username()
+            elif nazwa == "provider_name":
+                # Nazwa dostawcy jest kluczem w bazie — tłumaczymy tylko opis.
+                tekst = _(str(wartosc))
             elif isinstance(pole, forms.ChoiceField):
                 etykiety = dict(pole.choices)
                 if isinstance(wartosc, list):
@@ -326,8 +360,11 @@ def _sessions_filters_description(form, sort):
                 tekst = str(wartosc)
             opis.append(f"{pole.label}: {tekst}")
     if sort != SESSIONS_DEFAULT_SORT:
-        kierunek = "malejąco" if sort.startswith("-") else "rosnąco"
-        opis.append(f"Sortowanie: {SESSIONS_SORT_LABELS[sort.lstrip('-')]}, {kierunek}")
+        kierunek = _("malejąco") if sort.startswith("-") else _("rosnąco")
+        opis.append(
+            _("Sortowanie: %(kolumna)s, %(kierunek)s")
+            % {"kolumna": SESSIONS_SORT_LABELS[sort.lstrip("-")], "kierunek": kierunek}
+        )
     return opis
 
 
@@ -368,6 +405,19 @@ def _in_progress_sessions_count(request) -> int:
     return scope_import_do_uczelni(qs, request).count()
 
 
+def _ostatni_otwarty_import(request):
+    """Ostatnio zmieniana, nieukończona sesja importu tego użytkownika
+    (założona albo ostatnio zmieniana przez niego) w uczelni oglądającego —
+    albo ``None``. Cel linku „Przejdź do ostatniego otwartego…”."""
+    user = request.user
+    if not user.is_authenticated:
+        return None
+    qs = ImportSession.objects.exclude(status__in=_SESSION_DONE_STATUSES).filter(
+        Q(created_by=user) | Q(modified_by=user)
+    )
+    return scope_import_do_uczelni(qs, request).order_by("-modified").first()
+
+
 def _in_progress_batches_count(request) -> int:
     """Liczba paczek (``MultipleWorksImport``), które nie są w całości
     przetworzone (nie wszystkie wpisy zaimportowane lub pominięte) — w uczelni
@@ -378,25 +428,21 @@ def _in_progress_batches_count(request) -> int:
     return sum(1 for batch in qs if not batch.progress["done"])
 
 
-def _polish_plural(n: int, one: str, few: str, many: str) -> str:
-    """Polska odmiana rzeczownika po liczebniku (1 / 2-4 / 5+, z wyjątkiem
-    "nastek" 12-14, które biorą formę "many" mimo końcówki 2-4)."""
-    if n == 1:
-        return one
-    if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14):
-        return few
-    return many
-
-
 def _landing_context(request):
     """Kontekst kafelkowej strony głównej importera: lista dostawców danych
     (z ikoną i krótkim podpisem „co i skąd") oraz licznik importów w toku
     (pojedynczych sesji + paczek) do slim-baru pod kafelkami."""
+    from ..providers.pdf import NAZWA as NAZWA_PDF
+
     count = _in_progress_sessions_count(request) + _in_progress_batches_count(request)
+    providers = get_providers_metadata()
     return {
-        "providers": list(get_providers_metadata().values()),
+        "providers": list(providers.values()),
+        # Podpowiedź o przeciąganiu PDF-a — tylko gdy kafelek PDF jest
+        # widoczny (GROBID skonfigurowany).
+        "pdf_dostepny": NAZWA_PDF in providers,
         "in_progress_count": count,
-        "in_progress_label": _polish_plural(count, "import", "importy", "importów"),
+        "ostatni_import": _ostatni_otwarty_import(request),
         "kontekst_qs": _kontekst_wejscia_qs(
             request.GET.get("zgloszenie"),
             request.GET.get("zgloszenia_filtry"),

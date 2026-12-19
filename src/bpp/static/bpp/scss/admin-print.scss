@@ -82,7 +82,7 @@
     color: #000 !important;
   }
 
-  // Baner serwera testowego wstrzykuje `body { background-image: url(...) }`
+  // Tlo serwera testowego wstrzykuje `body { background-image: ... }`
   // inline w admin/base.html — inline style bije selektor, stad !important
   // wyzej nie wystarczy dla `background-image`; deklarujemy osobno.
   body {

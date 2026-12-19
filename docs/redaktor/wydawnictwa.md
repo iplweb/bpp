@@ -59,6 +59,56 @@ mają w tym polu wpisany miesiąc i rok (bez zmyślonego dnia). Jeśli PBN
 podaje sam rok, BPP nie wpisuje daty — uzupełnij ją ręcznie przed wysyłką
 do PBN (raport kompletności danych POL-on pokaże taki brak).
 
+## Surowe dane badawcze {#dane-badawcze}
+
+Wydawnictwa ciągłe i zwarte, prace doktorskie i habilitacyjne mają w sekcji
+**„Ekstra informacje”** pole **„Surowe dane badawcze”**. Wpisz w nie link
+do zbioru danych, na których oparto pracę — np. zbioru w repozytorium
+RepOD — w jednej z dwóch postaci:
+
+- pełny adres, np. `https://doi.org/10.18150/ABCDEF` albo adres strony
+  zbioru danych,
+- sam DOI zbioru, np. `10.18150/ABCDEF` — BPP sam zrobi z niego link
+  `https://doi.org/…`.
+
+Na stronie pracy link pojawia się w karcie **„Linki zewnętrzne”** jako
+**„Surowe dane badawcze”**. Jego miejsce na liście (albo ukrycie) ustawia
+administrator uczelni — patrz
+[Linki zewnętrzne na stronie pracy](uczelnia.md#linki-zewnetrzne).
+Link trafia też do REST API (pole `dane_badawcze`), do metadanych strony
+pracy (Dublin Core, schema.org) i do eksportu do repozytorium DSpace
+(pole `dc.relation.uri`). Do PBN nie jest wysyłany — PBN nie ma pola na
+dane badawcze. Patenty tego pola nie mają.
+
+## Opis bibliograficzny artykułu — rok, tom, numer, strony {#opis-artykulu}
+
+W opisie bibliograficznym artykułu (wydawnictwa ciągłego) po nazwie
+źródła stoi treść pola **„Informacje”**, a dalej pola **„Szczegóły”**
+i **„Uwagi”**.
+
+Gdy pole „Informacje” jest **puste** — tak zwykle wyglądają rekordy
+zaimportowane z PBN albo przez importer publikacji — opis składa się
+z pól **„Rok”**, **„Tom”**, **„Nr zeszytu”** i **„Strony”**:
+
+> **Architektura a natura.** [AUT.] JAN KOWALSKI. *Państwo
+> i Społeczeństwo* 2026, t. 26, nr 3, s. 12-34. DOI: 10.31749/…
+
+- Puste pole nie zostawia w opisie śladu (np. bez numeru zeszytu:
+  „2026, t. 26, s. 12-34”).
+- Numer zeszytu „0” jest traktowany jak puste pole. Tak Crossref
+  oznacza artykuły wydawane w trybie ciągłym, bez zeszytów; na stronie
+  publikacji przy źródle pojawia się wtedy dopisek „(publikacja w trybie
+  ciągłym)”, a w formularzu edycji pod polem „Nr zeszytu” — podpowiedź,
+  że pole można zostawić puste.
+- Jeśli wpisano „Szczegóły” (np. „s. 12-34”), strony są brane z nich,
+  a nie z pola „Strony” — żeby się nie powtarzały.
+- Jeśli pole „Informacje” jest wypełnione, opis zawiera dokładnie to, co
+  w nim wpisano; pola „Rok”, „Tom”, „Nr zeszytu” i „Strony” nie są wtedy
+  do opisu dokładane.
+
+Uczelnia, która ma własny szablon opisu bibliograficznego, zachowuje swój
+szablon — opisana wyżej zmiana dotyczy szablonu domyślnego.
+
 ## Patenty — pola i opis bibliograficzny {#patenty}
 
 Formularz patentu (**Redagowanie → Patenty**) ma, obok pól wspólnych
@@ -73,12 +123,19 @@ z innymi rekordami, pola właściwe tylko patentom:
 | „Rodzaj prawa” | słownik: patent, wzór użytkowy, wzór przemysłowy… |
 | „Typ patentu” | `polski` albo `zagraniczny` — klasyfikacja niezależna od rodzaju prawa |
 | „Kraj” | kraj udzielenia prawa; pojawia się w formularzu po wybraniu typu `zagraniczny` |
+| „Pierwszeństwo z polskiego patentu o nr zgłoszenia” | numer zgłoszenia polskiego patentu, z którego patent zagraniczny wywodzi pierwszeństwo (np. `P.123456`); pojawia się w formularzu po wybraniu typu `zagraniczny` |
 | „Wydzial” | jednostka uczelni, z którą patent jest powiązany (m.in. do raportów) |
 | „Uprawnieni” | podmioty uprawnione z patentu, także spoza uczelni — wpisane tak, jak mają się pojawić w opisie |
 | „Strony” | zakres stron w publikatorze |
 
-Wszystkie pola patentowe są opcjonalne. „Kraj” można wypełnić wyłącznie
-przy typie `zagraniczny` — w innym wypadku formularz zgłosi błąd przy tym polu.
+Wszystkie pola patentowe są opcjonalne. „Kraj” oraz „Pierwszeństwo
+z polskiego patentu o nr zgłoszenia” można wypełnić wyłącznie przy typie
+`zagraniczny` — w innym wypadku formularz zgłosi błąd przy wypełnionym polu.
+
+Numer w polu „Pierwszeństwo z polskiego patentu o nr zgłoszenia” wpisuje się
+ręcznie, także wtedy, gdy polski patent jest w bazie — pole nie tworzy
+odnośnika do jego rekordu, a numer nie musi być taki sam jak w polu „Numer
+zgłoszenia”.
 
 ### Opis bibliograficzny patentu
 
@@ -89,8 +146,9 @@ Opis bibliograficzny patentu składa się z pól w takiej kolejności:
 3. „Uprawnieni”,
 4. twórcy,
 5. „Informacje”, „Szczegóły”, „Uwagi” — jak w pozostałych rekordach,
-6. „Strony” (z przedrostkiem `s.`), „Numer zgłoszenia”, „Data zgłoszenia”,
-   „Data decyzji”, „Data opublikowania”,
+6. „Strony” (z przedrostkiem `s.`), „Numer zgłoszenia”, „Pierwszeństwo
+   z polskiego patentu o nr zgłoszenia”, „Data zgłoszenia”, „Data decyzji”,
+   „Data opublikowania”,
 7. adres WWW, poprzedzony słowami `Opublikowano w:` (jeśli wypełniono
    zarówno „Adres WWW (płatny dostęp)”, jak i „Adres WWW (wolny dostęp)”,
    w opisie jest ten drugi).
@@ -102,6 +160,13 @@ Przykład:
 > JAN NOWAK. W: WUP 06/25. Nr zgłoszenia: P.654321, Data zgłoszenia:
 > 14.06.2022, Data decyzji: 13.11.2024, Data opublikowania: 10.02.2025.
 > Opublikowano w: https://example.com/wup06_2025.pdf
+
+Przykład patentu zagranicznego (z pierwszeństwem z polskiego zgłoszenia):
+
+> CA1234567. **Method of obtaining a chemical compound.** Uniwersytet X,
+> Warszawa, PL. [AUT.] ANNA KOWALSKA. Pierwszeństwo z polskiego patentu
+> o nr zgłoszenia: P.654321, Data zgłoszenia: 14.06.2022, Data
+> opublikowania: 19.09.2023. Opublikowano w: https://example.com/CA1234567
 
 Pole niewypełnione nie zostawia w opisie żadnego śladu — ani etykiety, ani
 przecinka. Patent, w którym nie wypełniono żadnego z pól patentowych ani

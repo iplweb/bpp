@@ -260,7 +260,7 @@ def test_po_przerwaniu_mozna_uruchomic_analize_ponownie(admin_client, uczelnia, 
         "ewaluacja_optymalizacja.tasks.analyze_discipline_swap_task.delay",
         return_value=MagicMock(id="zadanie-nowe"),
     ) as delay:
-        odpowiedz = admin_client.get(
+        odpowiedz = admin_client.post(
             reverse("ewaluacja_optymalizacja:analyze-discipline-swap")
         )
 
@@ -351,7 +351,7 @@ def test_odpinanie_sensownych_zostawia_slad_juz_przy_zleceniu(admin_client, ucze
     """Wcześniej status zapisywało dopiero samo zadanie — gdy nie wystartowało,
     strona postępu kręciła się bez końca i strażnik nie miał czego anulować."""
     with patch(WYSLIJ, side_effect=_wyslane) as wyslij:
-        odpowiedz = admin_client.get(
+        odpowiedz = admin_client.post(
             reverse("ewaluacja_optymalizacja:unpin-all-sensible")
         )
 
@@ -366,7 +366,7 @@ def test_odpinanie_sensownych_ktore_nie_wystartowalo_jest_anulowane(
     admin_client, uczelnia, martwy
 ):
     with patch(WYSLIJ, side_effect=_wyslane):
-        url_statusu = admin_client.get(
+        url_statusu = admin_client.post(
             reverse("ewaluacja_optymalizacja:unpin-all-sensible")
         ).url
     StatusOdpinaniaWszystkich.objects.filter(pk=1).update(
@@ -383,7 +383,7 @@ def test_odpinanie_sensownych_w_toku_przekierowuje_na_status(admin_client, uczel
     _trwa(StatusOdpinaniaWszystkich)
 
     with patch(POWOD, return_value=None), patch(WYSLIJ) as wyslij:
-        odpowiedz = admin_client.get(
+        odpowiedz = admin_client.post(
             reverse("ewaluacja_optymalizacja:unpin-all-sensible")
         )
 
@@ -397,7 +397,7 @@ def test_odpinanie_sensownych_po_przerwaniu_mozna_uruchomic_ponownie(
     _trwa(StatusOdpinaniaWszystkich)
 
     with patch(WYSLIJ, side_effect=_wyslane) as wyslij:
-        admin_client.get(reverse("ewaluacja_optymalizacja:unpin-all-sensible"))
+        admin_client.post(reverse("ewaluacja_optymalizacja:unpin-all-sensible"))
 
     wyslij.assert_called_once()
     status = StatusOdpinaniaWszystkich.objects.get(pk=1)
@@ -409,7 +409,7 @@ def test_odpinanie_sensownych_zwalnia_slot_gdy_zadanie_juz_jest(admin_client, uc
     from celery_singleton import DuplicateTaskError
 
     with patch(WYSLIJ, side_effect=DuplicateTaskError("już jest", "inne")):
-        admin_client.get(reverse("ewaluacja_optymalizacja:unpin-all-sensible"))
+        admin_client.post(reverse("ewaluacja_optymalizacja:unpin-all-sensible"))
 
     assert not StatusOdpinaniaWszystkich.objects.get(pk=1).w_trakcie
 

@@ -86,7 +86,7 @@ def test_zglos_publikacje_drugi_autor_dyscyplina(
 
     # Krok 3: autorzy
     n = 1
-    admin_page.click("#add-form")
+    admin_page.click("#dodaj-autora-z-bazy")
     admin_page.wait_for_selector(f"#id_3-{n}-autor", state="visible")
     set_select2_value(
         admin_page,
@@ -142,7 +142,7 @@ def test_zglos_publikacje_ograniczony_dostep(
 
     # Krok 3: autorzy
     n = 1
-    admin_page.click("#add-form")
+    admin_page.click("#dodaj-autora-z-bazy")
     admin_page.wait_for_selector(f"#id_3-{n}-autor", state="attached", timeout=10000)
 
     admin_page.locator(f"#id_3-{n}-autor").scroll_into_view_if_needed()
@@ -191,11 +191,11 @@ def test_zglos_publikacje_wiele_klikniec(
     )
 
     # Krok 3: autorzy - kliknij "dodaj" 3 razy
-    admin_page.click("#add-form")
+    admin_page.click("#dodaj-autora-z-bazy")
     admin_page.wait_for_selector("#id_3-0-autor", state="visible")
-    admin_page.click("#add-form")
+    admin_page.click("#dodaj-autora-z-bazy")
     admin_page.wait_for_selector("#id_3-1-autor", state="visible")
-    admin_page.click("#add-form")
+    admin_page.click("#dodaj-autora-z-bazy")
     admin_page.wait_for_selector("#id_3-2-autor", state="visible")
 
     # NIE ZASTĘPOWAĆ przez set_select2_value: test ma potwierdzać, że po
@@ -274,7 +274,7 @@ def test_fd640_dyscyplina_ukryta_dla_autora_spoza_uczelni(
 
 # Pełna integracja zgłoszenia z plikami (1 i wiele) jest pokryta
 # webtest-owymi testami `test_pelny_formularz_ograniczony_*`
-# w `tests_zglos_publikacje.py`. Browser tu nie jest potrzebny
+# w `test_zglos_publikacje.py`. Browser tu nie jest potrzebny
 # (a wprowadza flakiness przy autouzupełnianiu jednostki przez
 # autorform_dependant.js).
 

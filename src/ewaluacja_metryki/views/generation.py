@@ -10,7 +10,7 @@ from raport_slotow.uczelnia_helper import uczelnia_dla_odczytu
 
 from ..brak_metryk import uruchom_generowanie_metryk
 from ..models import StatusGenerowania
-from .mixins import ma_pelne_uprawnienia_ewaluacji, ma_uprawnienia_ewaluacji
+from .mixins import EwaluacjaStatusRequiredMixin, ma_pelne_uprawnienia_ewaluacji
 
 
 @method_decorator(
@@ -108,8 +108,7 @@ class UruchomGenerowanieView(View):
         return redirect("ewaluacja_metryki:lista")
 
 
-@method_decorator(user_passes_test(ma_uprawnienia_ewaluacji), name="dispatch")
-class StatusGenerowaniaView(View):
+class StatusGenerowaniaView(EwaluacjaStatusRequiredMixin, View):
     """Widok zwracający status generowania jako JSON (dla AJAX)"""
 
     def get(self, request, *args, **kwargs):
@@ -152,8 +151,7 @@ class StatusGenerowaniaView(View):
         )
 
 
-@method_decorator(user_passes_test(ma_uprawnienia_ewaluacji), name="dispatch")
-class StatusGenerowaniaPartialView(View):
+class StatusGenerowaniaPartialView(EwaluacjaStatusRequiredMixin, View):
     """Widok zwracający częściowy HTML ze statusem generowania dla HTMX"""
 
     def get(self, request, *args, **kwargs):

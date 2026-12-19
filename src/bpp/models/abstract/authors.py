@@ -325,8 +325,21 @@ class BazaModeluOdpowiedzialnosciAutorow(models.Model):
         self._waliduj_oswiadczenia_ken()
 
 
+def autorzy_z_prefetchu(praca):
+    """Lista autorów podstawiona przez ``prefetch_dane_strony_rekordu`` albo
+    ``None``, gdy jej nie ma (wtedy trzeba zapytać bazę)."""
+    attr = getattr(praca, "PREFETCH_AUTORZY_ATTR", None)
+    if attr is None:
+        return None
+    return getattr(praca, attr, None)
+
+
 class MaProcentyMixin:
     def ma_procenty(self):
+        # Strona rekordu ma już wszystkich autorów w pamięci — bez EXISTS.
+        wpisy = autorzy_z_prefetchu(self)
+        if wpisy is not None:
+            return any(wpis.procent for wpis in wpisy)
         return (
             self.autorzy_set.filter(procent__isnull=False).exclude(procent=0).exists()
         )

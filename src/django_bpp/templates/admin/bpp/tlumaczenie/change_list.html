@@ -1,0 +1,12 @@
+{% extends "admin/change_list.html" %}
+
+{# Tłumaczenia z panelu (FD 669): pomoc i przejście do tekstów bez tłumaczenia. #}
+{% block object-tools-items %}
+    <li><a href="{% url 'admin:bpp_tlumaczenie_bez_tlumaczenia' %}">🔎 Teksty bez tłumaczenia angielskiego</a></li>
+    {{ block.super }}
+{% endblock %}
+
+{% block content_title %}
+    {{ block.super }}
+    <p class="help">{{ pomoc_tlumaczen }}</p>
+{% endblock %}

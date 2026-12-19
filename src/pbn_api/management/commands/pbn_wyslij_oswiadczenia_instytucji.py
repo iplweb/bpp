@@ -32,6 +32,7 @@ from bpp.models import Wydawnictwo_Ciagle, Wydawnictwo_Zwarte
 from bpp.util import zaloguj_polkniety_wyjatek
 from pbn_api.adapters.wydawnictwo import WydawnictwoPBNAdapter
 from pbn_api.adapters.wydawnictwo_autor import (
+    autorstwa_uczelni,
     ostrzezenie_o_pominietych_oswiadczeniach,
     powiazania_bez_identyfikatora_osoby,
 )
@@ -169,10 +170,13 @@ def process_single_publication(  # noqa: C901
 
     # FD#509: autor bez odpowiednika w PBN i bez ORCID — jego oświadczenie
     # by przepadło, więc tej pracy nie ruszamy (nic nie kasujemy w PBN).
-    bez_identyfikatora = list(
-        powiazania_bez_identyfikatora_osoby(publication.autorzy_set)
-    )
     uczelnia = getattr(pbn_client, "uczelnia", None)
+    # Przy kilku uczelniach liczą się tylko autorzy uczelni wysyłającej.
+    bez_identyfikatora = list(
+        powiazania_bez_identyfikatora_osoby(
+            autorstwa_uczelni(publication.autorzy_set, uczelnia)
+        )
+    )
     wolno_bez_identyfikatora = (
         getattr(uczelnia, "pbn_wysylaj_bez_identyfikatora_autora", False) is True
     )
@@ -180,7 +184,7 @@ def process_single_publication(  # noqa: C901
         # Uczelnia pozwala wysyłać mimo braku identyfikatora: oświadczenia
         # idą niepełne — zostaw ślad „M z N” na ekranie i w wyniku.
         result["warning"] = ostrzezenie_o_pominietych_oswiadczeniach(
-            publication, bez_identyfikatora
+            publication, bez_identyfikatora, uczelnia=uczelnia
         )
         if stdout and style and progress_lock:
             with progress_lock:
@@ -217,7 +221,7 @@ def process_single_publication(  # noqa: C901
                 )
         return result
 
-    if not json_data:
+    if not json_data or not json_data.get("statements"):
         result["success"] = True  # No data to send is considered success
         return result
 

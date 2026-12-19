@@ -460,7 +460,7 @@ class ImportPracownikow(LiveOperation):
         ``Autor_Jednostka``: subquery z NULL-em daje SQL ``NOT IN (…, NULL)``
         → pusty zbiór (regresja §9). Kryteria wykluczeń: jednostka zarządzana
         automatycznie, nie-obca, powiązanie aktywne, autor ma aktualną
-        jednostkę. „Nie-obca” działa dwuwarstwowo: wykluczamy autorów, których
+        jednostkę i nie leży w koszu. „Nie-obca” działa dwuwarstwowo: wykluczamy autorów, których
         aktualna (podstawowa) jednostka to obca, ORAZ pojedyncze powiązania
         wskazujące NA obcą jednostkę (np. zagraniczna współafiliacja publikacji
         u autora zatrudnionego w realnej jednostce) — takich afiliacji nie
@@ -472,10 +472,21 @@ class ImportPracownikow(LiveOperation):
         pary_z_pliku = self.pary_z_pliku()
 
         qry = (
-            Autor_Jednostka.objects.exclude(autor__aktualna_jednostka=None)
+            # Autor w koszu nie jest „osobą spoza pliku" — nie proponujemy
+            # odpięcia jego zatrudnień (integracja i tak by je pominęła).
+            Autor_Jednostka.objects.filter(autor__deleted_at__isnull=True)
+            .exclude(autor__aktualna_jednostka=None)
             .exclude(jednostka__zarzadzaj_automatycznie=False)
             .exclude(zakonczyl_prace__lte=today)
         )
+
+        if uczelnia is not None:
+            # FD 729: w instalacji z kilkoma uczelniami plik dotyczy pracowników
+            # JEDNEJ uczelni — powiązań z jednostkami innych uczelni nie wolno
+            # proponować do odpięcia (zakończyłoby to zatrudnienie ludziom,
+            # których plik w ogóle nie obejmuje). ``None`` (uczelnia nieustalona)
+            # — bez zawężenia, jak dotąd.
+            qry = qry.filter(jednostka__uczelnia=uczelnia)
 
         if uczelnia is not None and uczelnia.obca_jednostka_id is not None:
             qry = qry.exclude(
@@ -554,6 +565,26 @@ class ImportPracownikow(LiveOperation):
             )
             .values_list("autor_id", "jednostka_id")
             .distinct()
+        )
+
+    def jednostki_innej_uczelni(self, jednostka_ids):
+        """Podzbiór ``jednostka_ids`` należący do INNEJ uczelni niż uczelnia
+        importu (FD 730, federacja: wiele uczelni w jednej bazie).
+
+        Przepięcie prac wolno robić tylko z jednostek uczelni importu — autor
+        zatrudniony w dwóch uczelniach (np. UAFM i Vizja) może mieć aktualną
+        jednostkę w tej drugiej, a jej afiliacji import nie może ruszać. Gdy
+        uczelni importu nie da się ustalić (``uczelnia_do_integracji`` →
+        ``None``) — pusty zbiór, czyli zachowanie jak dotąd. Jedno zapytanie
+        dla całego zbioru (bez N+1)."""
+        uczelnia = self.uczelnia_do_integracji()
+        ids = {j for j in jednostka_ids if j is not None}
+        if uczelnia is None or not ids:
+            return set()
+        return set(
+            Jednostka.objects.filter(pk__in=ids)
+            .exclude(uczelnia=uczelnia)
+            .values_list("pk", flat=True)
         )
 
     def liczniki_ludzi_z_xls(self):
@@ -1831,8 +1862,23 @@ class ImportPracownikowOdpiecie(models.Model):
         on_delete=models.CASCADE,
         verbose_name="powiązanie autor-jednostka",
     )
+    POWOD_AUTOR_W_KOSZU = "autor_w_koszu"
+    POWOD_POMINIECIA_CHOICES = [
+        (POWOD_AUTOR_W_KOSZU, "Pominięto autora w koszu"),
+    ]
+
     zaznaczone = models.BooleanField(default=False)
     wykonane = models.BooleanField(default=False)
+    # Zaznaczone odpięcie, którego integracja świadomie NIE wykonała. Decyzja
+    # jest ostateczna dla tego importu: ponowna integracja go nie wykona,
+    # także gdy autora w międzyczasie przywrócono z kosza.
+    powod_pominiecia = models.CharField(
+        "powód pominięcia",
+        max_length=32,
+        choices=POWOD_POMINIECIA_CHOICES,
+        blank=True,
+        default="",
+    )
 
     class Meta:
         verbose_name = "odpięcie autora spoza pliku (import pracowników)"
@@ -2175,7 +2221,9 @@ class ImportPracownikowStanowisko(models.Model):
         return f"{self.nazwa_zrodlowa} ({self.tryb} → {self.decyzja})"
 
 
-def wiersz_kwalifikuje_do_przepiecia(autor_id, stara_id, jednostka_id, pary_z_pliku):
+def wiersz_kwalifikuje_do_przepiecia(
+    autor_id, stara_id, jednostka_id, pary_z_pliku, *, jednostki_innej_uczelni
+):
     """Czy wiersz kwalifikuje się do przepięcia prac (§10 D6/D7, F1/F2/F3).
 
     Wspólny warunek dla podglądu (kolumna/toggle/bulk) i fazy commit — MUSI
@@ -2186,12 +2234,18 @@ def wiersz_kwalifikuje_do_przepiecia(autor_id, stara_id, jednostka_id, pary_z_pl
     True gdy: autor ustawiony, stara i nowa jednostka ustawione (F2) i różne
     (jest co przepiąć), a para ``(autor_id, stara_id)`` NIE jest parą Z PLIKU
     (stara jednostka nie jest potwierdzona jako aktywny etat w innym wierszu —
-    inaczej „pułapka drugiego etatu”, F1).
+    inaczej „pułapka drugiego etatu”, F1), a stara jednostka NIE należy do
+    innej uczelni niż uczelnia importu (``jednostki_innej_uczelni`` z
+    ``ImportPracownikow.jednostki_innej_uczelni``, FD 730 — afiliacje innej
+    uczelni federacji zostają nietknięte). Parametr jest obowiązkowy, żeby
+    żadne wywołanie nie pominęło tego warunku.
     """
     if autor_id is None or stara_id is None or jednostka_id is None:
         return False
     if stara_id == jednostka_id:
         return False
     if (autor_id, stara_id) in pary_z_pliku:
+        return False
+    if stara_id in jednostki_innej_uczelni:
         return False
     return True

@@ -21,7 +21,7 @@ from importer_publikacji.tests.test_views_create_publication import (
 from importer_publikacji.views import _create_publication
 from importer_publikacji.views.authors import _prefill_dyscypliny_z_zgloszen
 from zglos_publikacje.models import Zgloszenie_Publikacji
-from zglos_publikacje.tests.tests_zglos_publikacje import (
+from zglos_publikacje.tests.test_zglos_publikacje import (
     _krok2_dane,
     _przejdz_do_kroku_danych,
 )

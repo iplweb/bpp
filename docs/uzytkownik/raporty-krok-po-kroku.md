@@ -65,7 +65,8 @@ rocznego.
 !!! tip "Raport jednej osoby — szybciej ze strony autora"
     Na stronie autora, w sekcji **„Raport autora”**, są gotowe odnośniki:
     **raport za bieżący rok**, **za ostatnie 4 lata** i **raport
-    szczegółowy**.
+    szczegółowy**. Uczelnia może ukryć odnośnik „za ostatnie 4 lata”
+    (np. gdy dane z wcześniejszych lat są niepełne).
 
 ## Ranking autorów {#ranking-autorow}
 

@@ -12,7 +12,11 @@ from django.db.models.fields import BLANK_CHOICE_DASH
 from django.forms import NullBooleanField
 from django.forms.widgets import HiddenInput
 
-from bpp.admin.crossref_api_helpers import KorzystaZCrossRefAPIAutorInlineMixin
+from bpp.admin.helpers import WspolneListyWyboruFormSetMixin
+from bpp.admin.helpers.autocomplete_zbiorczo import (
+    AutocompleteZbiorczoFormSetMixin,
+    ModelSelect2Zbiorczo,
+)
 from bpp.admin.zglos_publikacje_helpers import KorzystaZNumeruZgloszeniaInlineMixin
 from bpp.jezyk_polski import warianty_zapisanego_nazwiska
 from bpp.models import (
@@ -59,20 +63,32 @@ class DynamicAdminFilterMixin:
         """
         Zwraca liczbę obiektów dla danego query stringa filtru jako plain text.
 
-        Wynik jest cache'owany na 1 godzinę (3600s) z uwzględnieniem pełnego query stringa.
-        Różne kombinacje filtrów mają różne cache keys.
+        Wynik jest cache'owany na 1 godzinę (3600s) z uwzględnieniem pełnego query stringa
+        i użytkownika. Różne kombinacje filtrów mają różne cache keys.
+
+        Wymaga uprawnienia do oglądania listy (jak sama changelista).
 
         Używane przez HTMX do lazy loadingu liczników w filtrach admin changelist.
         """
+        from django.core.exceptions import PermissionDenied
         from django.http import HttpResponse
 
+        # Licznik zdradza liczbę rekordów pasujących do wyszukiwania — wolno
+        # go pytać tylko temu, kto może oglądać listę tych rekordów.
+        if not self.has_view_or_change_permission(request):
+            raise PermissionDenied
+
         try:
-            # Wygeneruj unikalny cache key bazując na modelu i query stringu
+            # Wygeneruj unikalny cache key bazując na modelu i query stringu.
+            # Klucz zawiera użytkownika: queryset changelisty zależy od jego
+            # uprawnień (np. zawężenie do uczelni), więc wynik policzony dla
+            # jednej osoby nie może trafić do innej.
             query_string = request.GET.urlencode()
             query_hash = md5(query_string.encode()).hexdigest()
             model_label = self.model._meta.label
             site_pk = getattr(getattr(request, "site", None), "pk", 0)
-            cache_key = f"filter_count_{site_pk}_{model_label}_{query_hash}"
+            user_pk = getattr(request.user, "pk", None) or 0
+            cache_key = f"filter_count_{site_pk}_{user_pk}_{model_label}_{query_hash}"
 
             # Sprawdź czy wynik jest już w cache
             count = cache.get(cache_key)
@@ -142,6 +158,19 @@ def get_first_typ_odpowiedzialnosci():
     return Typ_Odpowiedzialnosci.objects.filter(skrot="aut.").first()
 
 
+def domyslna_afiliacja_nowego_autora():
+    """Domyślna wartość „afiliuje” dla nowego wiersza autora.
+
+    Formularz inline nie dysponuje requestem (świadomie — to UI-default
+    nowego wiersza), więc czytamy JEDYNĄ uczelnię (single → ona; 0/>1 →
+    None → neutralny default True). NIE zgadujemy pierwszej-z-brzegu.
+    """
+    uczelnia = Uczelnia.objects.get_single_uczelnia_or_none()
+    if uczelnia is None:
+        return True
+    return uczelnia.domyslnie_afiliuje
+
+
 def generuj_formularz_dla_autorow(  # noqa
     baseModel,
     include_rekord=False,
@@ -153,14 +182,18 @@ def generuj_formularz_dla_autorow(  # noqa
                 widget=HiddenInput, queryset=baseModel.rekord.get_queryset()
             )
 
+        # Wybraną pozycję widżety autocomplete czytają jednym zapytaniem na
+        # cały formset (``ModelSelect2Zbiorczo``), a jej etykieta
+        # (``__str__``) czyta tytuł autora i uczelnię jednostki — stąd
+        # JOIN-y w querysetach.
         autor = forms.ModelChoiceField(
-            queryset=Autor.objects.all(),
-            widget=autocomplete.ModelSelect2(url="bpp:autor-autocomplete"),
+            queryset=Autor.objects.select_related("tytul"),
+            widget=ModelSelect2Zbiorczo(url="bpp:autor-autocomplete"),
         )
 
         jednostka = forms.ModelChoiceField(
-            queryset=Jednostka.objects.all(),
-            widget=autocomplete.ModelSelect2(url="bpp:jednostka-autocomplete"),
+            queryset=Jednostka.objects.select_related("uczelnia"),
+            widget=ModelSelect2Zbiorczo(url="bpp:jednostka-autocomplete"),
         )
 
         kierunek_studiow = forms.ModelChoiceField(
@@ -174,7 +207,7 @@ def generuj_formularz_dla_autorow(  # noqa
         if include_dyscyplina:
             dyscyplina_naukowa = forms.ModelChoiceField(
                 queryset=Dyscyplina_Naukowa.objects.all(),
-                widget=autocomplete.ModelSelect2(
+                widget=ModelSelect2Zbiorczo(
                     forward=["autor", "rok"],
                     url="bpp:dyscyplina-naukowa-przypisanie-autocomplete",
                 ),
@@ -198,17 +231,14 @@ def generuj_formularz_dla_autorow(  # noqa
             "Wyklucza Upoważnienie PBN. ",
         )
 
-        def __init__(self, *args, **kwargs):  # noqa
+        def __init__(self, *args, domyslnie_afiliuje=None, **kwargs):  # noqa
             super().__init__(*args, **kwargs)
 
-            # Ustaw inicjalną wartość dla pola 'afiliuje'. Formularz inline nie
-            # dysponuje requestem (świadomie — to UI-default nowego wiersza),
-            # więc czytamy JEDYNĄ uczelnię (single → ona; 0/>1 → None →
-            # neutralny default True). NIE zgadujemy pierwszej-z-brzegu.
-            domyslnie_afiliuje = True
-            uczelnia = Uczelnia.objects.get_single_uczelnia_or_none()
-            if uczelnia is not None:
-                domyslnie_afiliuje = uczelnia.domyslnie_afiliuje
+            # Inicjalna wartość pola 'afiliuje'. Formset autorów liczy ją raz
+            # i podaje każdemu wierszowi; formularz użyty samodzielnie liczy
+            # ją sam.
+            if domyslnie_afiliuje is None:
+                domyslnie_afiliuje = domyslna_afiliacja_nowego_autora()
             self.fields["afiliuje"].initial = domyslnie_afiliuje
 
             # Nowy rekord
@@ -384,14 +414,49 @@ def sprawdz_powtorzona_kolejnosc(formset):
         raise forms.ValidationError(KOMUNIKAT_POWTORZONA_KOLEJNOSC)
 
 
+MAKSYMALNA_ILOSC_AUTOROW_W_FORMULARZU = 25
+
+
+class BazowyFormsetAutorow(
+    AutocompleteZbiorczoFormSetMixin,
+    WspolneListyWyboruFormSetMixin,
+    forms.BaseInlineFormSet,
+):
+    """Część formsetu autorów publikacji odpowiedzialna za wydajność."""
+
+    # Typ odpowiedzialności i kierunek studiów: ta sama lista w każdym
+    # wierszu — przy 25 autorach ~75 zapytań o te same słowniki.
+    pola_ze_wspolna_lista = ("typ_odpowiedzialnosci", "kierunek_studiow")
+
+    # Wybrany autor, jednostka i dyscyplina: jedno zapytanie na pole
+    # zamiast jednego na wiersz.
+    pola_autocomplete_zbiorczo = ("autor", "jednostka", "dyscyplina_naukowa")
+
+    def get_queryset(self):
+        # Formset woła ``get_queryset()`` wielokrotnie (przy liczeniu
+        # formularzy i budowie KAŻDEGO z nich). Nowy wycinek przy każdym
+        # wywołaniu to nowe zapytanie — przy 25 autorach było ich ~140
+        # i ~2300 utworzonych obiektów na jedno otwarcie formularza.
+        # Wycinek liczymy więc raz na formset (jak ``LimitingFormset``).
+        # ``select_related``: formularz czyta ``instance.autor`` (warianty
+        # „zapisany jako”), a nagłówek wiersza (``__str__``) autora z tytułem
+        # i skrót jednostki — bez JOIN-ów to odczyty w każdym wierszu.
+        if not hasattr(self, "_queryset_ograniczony"):
+            qs = super().get_queryset().select_related("autor__tytul", "jednostka")
+            self._queryset_ograniczony = qs[:MAKSYMALNA_ILOSC_AUTOROW_W_FORMULARZU]
+        return self._queryset_ograniczony
+
+    def get_form_kwargs(self, index):
+        # Jedno ustalenie uczelni na formset zamiast jednego na wiersz.
+        kwargs = super().get_form_kwargs(index)
+        if not hasattr(self, "_domyslnie_afiliuje"):
+            self._domyslnie_afiliuje = domyslna_afiliacja_nowego_autora()
+        kwargs.setdefault("domyslnie_afiliuje", self._domyslnie_afiliuje)
+        return kwargs
+
+
 def generuj_inline_dla_autorow(baseModel, include_dyscyplina=True):
-    MAKSYMALNA_ILOSC_AUTOROW_W_FORMULARZU = 25
-
-    class baseModel_AutorFormset(forms.BaseInlineFormSet):
-        def get_queryset(self):
-            qs = super().get_queryset()
-            return qs[:MAKSYMALNA_ILOSC_AUTOROW_W_FORMULARZU]
-
+    class baseModel_AutorFormset(BazowyFormsetAutorow):
         def clean(self):
             # ``BaseModelFormSet.clean()`` to jedyne miejsce, z którego Django
             # woła ``validate_unique()`` -- sprawdzenie unikalności MIĘDZY
@@ -434,7 +499,6 @@ def generuj_inline_dla_autorow(baseModel, include_dyscyplina=True):
 
     class baseModel_AutorInline(
         KorzystaZNumeruZgloszeniaInlineMixin,
-        KorzystaZCrossRefAPIAutorInlineMixin,
         baseClass,
     ):
         model = baseModel
@@ -478,7 +542,7 @@ class KolumnyZeSkrotamiMixin:
     def typ_kbn__skrot(self, obj):
         return obj.typ_kbn.skrot
 
-    typ_kbn__skrot.short_description = "typ MNiSW/MEiN"
+    typ_kbn__skrot.short_description = "typ MNiSW"
     typ_kbn__skrot.admin_order_field = "typ_kbn__skrot"
 
 

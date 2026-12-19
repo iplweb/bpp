@@ -3,6 +3,7 @@
 import logging
 
 from django.db.models import Q
+from django.utils.translation import gettext_lazy as _
 from multiseek.logic import (
     AUTOCOMPLETE,
     DIFFERENT,
@@ -35,7 +36,7 @@ logger = logging.getLogger(__name__)
 class JednostkaQueryObject(
     BppMultiseekVisibilityMixin, ForeignKeyDescribeMixin, AutocompleteQueryObject
 ):
-    label = "Jednostka"
+    label = _("Jednostka")
     type = AUTOCOMPLETE
     ops = [
         EQUAL_FEMALE,
@@ -61,7 +62,7 @@ class JednostkaQueryObject(
         elif operation == EQUAL_PLUS_SUB_FEMALE:
             ret = Q(autorzy__jednostka__in=value.get_family())
 
-        elif operation in EQUAL_PLUS_SUB_UNION_FEMALE:
+        elif operation == EQUAL_PLUS_SUB_UNION_FEMALE:
             q = Autorzy.objects.filter(jednostka__in=value.get_family()).values(
                 "rekord_id"
             )
@@ -122,7 +123,7 @@ class JednostkaQueryObject(
 
 
 class AktualnaJednostkaAutoraQueryObject(JednostkaQueryObject):
-    label = "Aktualna jednostka dowolnego autora"
+    label = _("Aktualna jednostka dowolnego autora")
     type = AUTOCOMPLETE
     ops = [
         EQUAL_FEMALE,
@@ -143,7 +144,7 @@ class AktualnaJednostkaAutoraQueryObject(JednostkaQueryObject):
         elif operation == EQUAL_PLUS_SUB_FEMALE:
             ret = Q(autorzy__autor__aktualna_jednostka__in=value.get_family())
 
-        elif operation in EQUAL_PLUS_SUB_UNION_FEMALE:
+        elif operation == EQUAL_PLUS_SUB_UNION_FEMALE:
             q = Autorzy.objects.filter(
                 autor__aktualna_jednostka__in=value.get_family()
             ).values("rekord_id")
@@ -171,7 +172,7 @@ class PierwszaJednostkaQueryObject(JednostkaQueryObject):
         UNION_FEMALE,
         EQUAL_PLUS_SUB_UNION_FEMALE,
     ]
-    label = "Pierwsza jednostka"
+    label = _("Pierwsza jednostka")
     field_name = "pierwsza_jednostka"
 
     def real_query(self, value, operation):
@@ -183,7 +184,7 @@ class PierwszaJednostkaQueryObject(JednostkaQueryObject):
         elif operation == EQUAL_PLUS_SUB_FEMALE:
             ret = Q(autorzy__jednostka__in=value.get_family(), autorzy__kolejnosc=0)
 
-        elif operation in EQUAL_PLUS_SUB_UNION_FEMALE:
+        elif operation == EQUAL_PLUS_SUB_UNION_FEMALE:
             q = Autorzy.objects.filter(
                 jednostka__in=value.get_family(), kolejnosc=0
             ).values("rekord_id")
@@ -209,7 +210,7 @@ class WydzialQueryObject(
     # (poddrzewo) + ``jednostka=value`` (prace samego korzenia). Operatory
     # męskie (EQUAL/DIFFERENT/UNION) zostają. Pole rejestrowane ZAWSZE;
     # widoczność per-uczelnia przez ``option_enabled`` (``uzywaj_wydzialow``).
-    label = "Wydział"
+    label = _("Wydział")
     type = AUTOCOMPLETE
     ops = [EQUAL, DIFFERENT, UNION]
     model = Jednostka
@@ -291,7 +292,7 @@ class WydzialQueryObject(
 
 
 class PierwszyWydzialQueryObject(WydzialQueryObject):
-    label = "Pierwszy wydział"
+    label = _("Pierwszy wydział")
     field_name = "pierwszy_wydzial"
 
     def real_query(self, value, operation):
@@ -329,7 +330,7 @@ class JednostkaNadrzednaQueryObject(WydzialQueryObject):
     # rozjechałaby zapisane wyszukiwania. Rozłączność z „Wydział" po fladze:
     # „Wydział" widoczne gdy ``uzywaj_wydzialow``, to pole — gdy NIE
     # ``uzywaj_wydzialow`` i istnieje poddrzewo.
-    label = "Jednostka nadrzędna"
+    label = _("Jednostka nadrzędna")
     field_name = "jednostka_nadrzedna"
 
     def option_enabled(self, request=None):
@@ -349,7 +350,7 @@ class RodzajJednostkiQueryObject(BppMultiseekVisibilityMixin, ValueListQueryObje
     # PERSYSTENCJI zapisanych wyszukiwań (identycznie jak przy
     # ``WydzialQueryObject.field_name == "wydzial"`` mimo zmiany semantyki
     # pola), nie nazwa kolumny/lookupu.
-    label = "Rodzaj jednostki"
+    label = _("Rodzaj jednostki")
     field_name = "rodzaj_jednostki"
 
     def _values(self):

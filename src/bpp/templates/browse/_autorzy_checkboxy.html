@@ -1,3 +1,4 @@
+{% load i18n %}
 {# Lista autorów jako checkboxy name=autor (wyszukiwarka jednostki), w #}
 {# kolumnach; ludzik → strona autora, gdy ją ma. Oczekuje: autorzy; #}
 {# opcjonalnie funkcja=True (dopisz funkcję za nazwiskiem). #}
@@ -15,7 +16,7 @@
                 {% if autor.pokazuj_strone_autora %}
                     <a href="{% url "bpp:browse_autor" autor.slug %}"
                        class="autor-page__unit-link"
-                       title="Zobacz profil autora"><i class="fi-torso autor-page__unit-icon"></i></a>
+                       title="{% translate "Zobacz profil autora" %}"><i class="fi-torso autor-page__unit-icon"></i></a>
                 {% endif %}
             </label>
         </li>

@@ -1,9 +1,9 @@
 """Publication-related autocomplete views."""
 
-from braces.views import LoginRequiredMixin
+from braces.views import GroupRequiredMixin
 from dal import autocomplete
 
-from bpp.const import CHARAKTER_OGOLNY_KSIAZKA
+from bpp.const import CHARAKTER_OGOLNY_KSIAZKA, GR_WPROWADZANIE_DANYCH
 from bpp.models.wydawnictwo_ciagle import Wydawnictwo_Ciagle
 from bpp.models.wydawnictwo_zwarte import Wydawnictwo_Zwarte
 from bpp.util.isbn import filtruj_tytul_lub_isbn
@@ -35,24 +35,40 @@ class Wydawnictwo_NadrzedneAutocomplete(
 
 
 class Wydawnictwo_CiagleAdminAutocomplete(
-    SanitizedAutocompleteMixin, LoginRequiredMixin, autocomplete.Select2QuerySetView
+    GroupRequiredMixin, SanitizedAutocompleteMixin, autocomplete.Select2QuerySetView
 ):
-    """Admin autocomplete for continuous publications."""
+    """Admin autocomplete for continuous publications.
+
+    Podpowiedzi „adminowe” — tylko dla grupy „wprowadzanie danych”
+    (i superużytkownika); rekordy o ukrytych statusach odfiltrowane tak,
+    jak na stronie rekordu.
+    """
+
+    group_required = GR_WPROWADZANIE_DANYCH
 
     def get_queryset(self):
         qs = Wydawnictwo_Ciagle.objects.all().order_by("tytul_oryginalny", "pk")
+        qs = wyklucz_ukryte_statusy(qs, getattr(self, "request", None))
         if self.q:
             qs = qs.filter(tytul_oryginalny__icontains=self.q)
         return qs
 
 
 class Wydawnictwo_ZwarteAdminAutocomplete(
-    SanitizedAutocompleteMixin, LoginRequiredMixin, autocomplete.Select2QuerySetView
+    GroupRequiredMixin, SanitizedAutocompleteMixin, autocomplete.Select2QuerySetView
 ):
-    """Admin autocomplete for monographic publications."""
+    """Admin autocomplete for monographic publications.
+
+    Podpowiedzi „adminowe” — tylko dla grupy „wprowadzanie danych”
+    (i superużytkownika); rekordy o ukrytych statusach odfiltrowane tak,
+    jak na stronie rekordu.
+    """
+
+    group_required = GR_WPROWADZANIE_DANYCH
 
     def get_queryset(self):
         qs = Wydawnictwo_Zwarte.objects.all().order_by("tytul_oryginalny", "pk")
+        qs = wyklucz_ukryte_statusy(qs, getattr(self, "request", None))
         if self.q:
             qs = qs.filter(tytul_oryginalny__icontains=self.q)
         return qs
@@ -74,12 +90,16 @@ class PublicWydawnictwo_NadrzedneAutocomplete(Wydawnictwo_NadrzedneAutocomplete)
         # Publiczna wyszukiwarka dla wydawnictw nadrzędnych powinna wyszukiwać wyłącznie rekordy,
         # które są już wydawnictwami nadrzędnymi dla jakichś rekordów:
 
+        request = getattr(self, "request", None)
+        # Liczą się tylko rozdziały widoczne dla oglądającego — inaczej
+        # podpowiedź zdradzałaby, że książka ma rozdział o ukrytym statusie.
+        rozdzialy = wyklucz_ukryte_statusy(
+            Wydawnictwo_Zwarte.objects.exclude(wydawnictwo_nadrzedne_id=None), request
+        )
         qs = Wydawnictwo_Zwarte.objects.filter(
-            pk__in=Wydawnictwo_Zwarte.objects.exclude(wydawnictwo_nadrzedne_id=None)
-            .values_list("wydawnictwo_nadrzedne_id")
-            .distinct()
+            pk__in=rozdzialy.values_list("wydawnictwo_nadrzedne_id").distinct()
         ).order_by("tytul_oryginalny", "pk")
-        qs = wyklucz_ukryte_statusy(qs, getattr(self, "request", None))
+        qs = wyklucz_ukryte_statusy(qs, request)
 
         if self.q:
             qs = filtruj_tytul_lub_isbn(

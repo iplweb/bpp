@@ -9,6 +9,7 @@ from django.utils.translation import ngettext
 from bpp.admin.helpers.pbn_api.gui import (
     sprobuj_wyslac_do_pbn_gui,
 )
+from bpp.admin.helpers.pbn_api.uprawnienia import akcja_wysylajaca_do_pbn
 from bpp.models import Status_Korekty, Uczelnia
 from bpp.views.cache_publiczny import uniewaznij_cache_publiczny
 from bpp.wersjonowanie import (
@@ -84,7 +85,13 @@ def _zapisz_logentry(user_id, model, obiekty, komentarz):
 
 
 def zmien_hurtowo_z_historia(
-    request, queryset, zmiany, komentarz, select_related=(), pola_repr=None
+    request,
+    queryset,
+    zmiany,
+    komentarz,
+    select_related=(),
+    pola_repr=None,
+    warunek_pod_blokada=None,
 ):
     """Ustaw ``zmiany`` (pole → wartość) w rekordach ``queryset`` jednym
     ``UPDATE`` i zostaw po tym ślad w „Historii” każdego zmienionego rekordu.
@@ -107,6 +114,10 @@ def zmien_hurtowo_z_historia(
     * pola ``auto_now`` (``ostatnio_zmieniony``), które ``update()`` pomija,
       dostają bieżący czas — synchronizacja przyrostowa przez API
       (``?ostatnio_zmieniony_after=``) widzi zmianę.
+
+    ``warunek_pod_blokada`` — funkcja ``queryset → queryset`` zawężająca
+    zmianę do rekordów spełniających warunek sprawdzany pod blokadą wierszy,
+    w tej samej transakcji co ``UPDATE`` (patrz komentarz w kodzie).
 
     Liczba zapytań nie zależy od liczby rekordów (poza partiami INSERT
     ``LogEntry`` po ``PARTIA_LOGENTRY``). ``select_related`` — relacje
@@ -136,6 +147,27 @@ def zmien_hurtowo_z_historia(
 
     wersjonowany = reversion.is_registered(model)
     with transaction.atomic():
+        if warunek_pod_blokada is not None:
+            # Warunek, który musi być prawdziwy W CHWILI zmiany (np. „pozycja
+            # słownika jest nieużywana”). Blokujemy wiersze (``FOR UPDATE``)
+            # i sprawdzamy warunek już pod blokadą: wstawienie rekordu
+            # wskazującego na zablokowany wiersz czeka na nasz COMMIT
+            # (klucz obcy bierze ``FOR KEY SHARE``), więc między
+            # sprawdzeniem a ``UPDATE`` nic nie może zacząć go używać.
+            zablokowane = list(
+                model._default_manager.select_for_update()
+                .filter(pk__in=pks)
+                .order_by("pk")
+                .values_list("pk", flat=True)
+            )
+            pks = list(
+                warunek_pod_blokada(model._default_manager.filter(pk__in=zablokowane))
+                .exclude(**zmiany)
+                .order_by()
+                .values_list("pk", flat=True)
+            )
+            if not pks:
+                return 0
         follow = ()
         if wersjonowany:
             # Stan sprzed zmiany dla rekordów bez historii — żeby dało się
@@ -233,6 +265,7 @@ ustaw_w_trakcie_korekty.short_description = "Ustaw status korekty: w trakcie kor
 ustaw_w_trakcie_korekty.allowed_permissions = ("change",)
 
 
+@akcja_wysylajaca_do_pbn
 def wyslij_do_pbn(modeladmin, request, queryset):
     count = queryset.count()
     if count > 10:
@@ -251,6 +284,7 @@ def wyslij_do_pbn(modeladmin, request, queryset):
 wyslij_do_pbn.short_description = "Wyślij do PBN"
 
 
+@akcja_wysylajaca_do_pbn
 def wyslij_do_pbn_w_tle(modeladmin, request, queryset):
     count = queryset.count()
     if count > 2000:
@@ -292,6 +326,87 @@ def wyslij_do_pbn_w_tle(modeladmin, request, queryset):
 
 
 wyslij_do_pbn_w_tle.short_description = "Wyślij do PBN w tle"
+
+
+def _zlec_pobranie_odpowiednikow(modeladmin, request, queryset, rodzaj):
+    """Utwórz zlecenie grupowego pobrania odpowiedników z PBN i uruchom je
+    w tle. Odczyt z PBN — nic nie jest do PBN wysyłane."""
+    from django.contrib.contenttypes.models import ContentType
+    from django.urls import reverse
+    from django.utils.html import format_html
+
+    from pbn_integrator.models import PobieranieOdpowiednikowPBN
+    from pbn_integrator.pobieranie_odpowiednikow import MAKS_REKORDOW
+    from pbn_integrator.tasks import pobierz_odpowiedniki_z_pbn
+
+    # Rekordy, które mają już odpowiednik, nie wchodzą do zlecenia.
+    pks = list(
+        dict.fromkeys(
+            queryset.filter(pbn_uid_id__isnull=True)
+            .order_by()
+            .values_list("pk", flat=True)[: MAKS_REKORDOW + 1]
+        )
+    )
+    if not pks:
+        modeladmin.message_user(
+            request,
+            "Wszystkie zaznaczone rekordy mają już odpowiednik w PBN — "
+            "nie ma czego szukać.",
+            messages.WARNING,
+        )
+        return
+    if len(pks) > MAKS_REKORDOW:
+        modeladmin.message_user(
+            request,
+            f"Jednym zleceniem można wyszukać odpowiedniki dla najwyżej "
+            f"{MAKS_REKORDOW} rekordów bez odpowiednika w PBN. Zawęź listę "
+            f"filtrami i powtórz akcję. Niczego nie zlecono.",
+            messages.ERROR,
+        )
+        return
+
+    zlecenie = PobieranieOdpowiednikowPBN.objects.create(
+        zlecil=request.user,
+        uczelnia=Uczelnia.objects.get_for_request(request),
+        rodzaj=rodzaj,
+        content_type=ContentType.objects.get_for_model(queryset.model),
+        identyfikatory=pks,
+    )
+    transaction.on_commit(lambda: pobierz_odpowiedniki_z_pbn.delay(zlecenie.pk))
+    url = reverse(
+        "admin:pbn_integrator_pobieranieodpowiednikowpbn_change", args=(zlecenie.pk,)
+    )
+    modeladmin.message_user(
+        request,
+        format_html(
+            "Zlecono wyszukiwanie odpowiedników w PBN dla {} {}. Zadanie "
+            'działa w tle — <a href="{}">zobacz postęp i raport</a>.',
+            len(pks),
+            ngettext("rekordu", "rekordów", len(pks)),
+            url,
+        ),
+        messages.SUCCESS,
+    )
+
+
+def pobierz_odpowiedniki_z_pbn_w_tle(modeladmin, request, queryset):
+    _zlec_pobranie_odpowiednikow(modeladmin, request, queryset, "publikacje")
+
+
+pobierz_odpowiedniki_z_pbn_w_tle.short_description = (
+    "Pobierz odpowiedniki z PBN (w tle)"
+)
+pobierz_odpowiedniki_z_pbn_w_tle.allowed_permissions = ("change",)
+
+
+def pobierz_odpowiedniki_autorow_z_pbn_w_tle(modeladmin, request, queryset):
+    _zlec_pobranie_odpowiednikow(modeladmin, request, queryset, "autorzy")
+
+
+pobierz_odpowiedniki_autorow_z_pbn_w_tle.short_description = (
+    "Pobierz odpowiedniki z PBN (w tle)"
+)
+pobierz_odpowiedniki_autorow_z_pbn_w_tle.allowed_permissions = ("change",)
 
 
 KOMUNIKAT_POKAZANO_JEDNOSTKI_RANKING = (

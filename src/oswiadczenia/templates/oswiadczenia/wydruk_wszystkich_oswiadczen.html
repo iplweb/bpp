@@ -1,3 +1,4 @@
+{% load i18n %}
 {% load oswiadczenia_tags %}<body onload="window.print()" onfocus="window.close()">
 <style>
     @media print {
@@ -11,6 +12,6 @@
     {# Pusty <footer> = podział strony przy wydruku (styl wyżej). #}
     {# djlint:off H020 #}<footer></footer>{# djlint:on #}
 {% empty %}
-    <p>Brak oswiadczen do wydruku.</p>
+    <p>{% translate "Brak oswiadczen do wydruku." %}</p>
 {% endfor %}
 </body>

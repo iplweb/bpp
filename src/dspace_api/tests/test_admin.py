@@ -389,7 +389,15 @@ def test_odtworz_grupy_tworzy_grupe_eksportu_dspace():
     ) == {
         ("dspace_api", f"{akcja}_{model}")
         for akcja in ("add", "change", "delete", "view")
-        for model in ("mapowanie_dspace", "senttodspace")
+        for model in (
+            "mapowanie_dspace",
+            "regula_kolekcji_dspace",
+            "przeliczenie_kolekcji_dspace",
+            "senttodspace",
+            "odpowiednik_dspace",
+            "dopasowanie_dspace",
+            "propozycja_odpowiednika_dspace",
+        )
     }
 
 

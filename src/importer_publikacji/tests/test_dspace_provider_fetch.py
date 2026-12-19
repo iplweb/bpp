@@ -27,7 +27,7 @@ from ._dspace_provider_samples import (
 # DSpace fetch idzie teraz przez wspólny safe_get (guard SSRF w
 # providers.www.network). safe_get woła requests.get z network.requests
 # (ten sam globalny moduł), więc patchujemy get właśnie tam.
-_REQUESTS_GET = "importer_publikacji.providers.www.network.requests.get"
+_REQUESTS_GET = "bpp.util.bezpieczny_http._wyslij_get"
 
 
 @pytest.fixture(autouse=True)
@@ -75,13 +75,11 @@ def test_fetch_dspace7_success(mock_get):
     assert pub.extra["alternative_title"] == "Alternative Title"
     assert pub.extra["handle_url"] == ("https://repo.example.com/handle/123/456")
 
-    mock_get.assert_called_once_with(
-        f"{BASE_URL}/server/api/core/items/{SAMPLE_UUID}",
-        timeout=15,
-        allow_redirects=False,
-        headers=None,
-        stream=True,
+    assert mock_get.call_count == 1
+    assert (
+        mock_get.call_args.args[0] == f"{BASE_URL}/server/api/core/items/{SAMPLE_UUID}"
     )
+    assert mock_get.call_args.kwargs["allow_redirects"] is False
 
 
 @patch(_REQUESTS_GET)
@@ -265,13 +263,12 @@ def test_fetch_dspace6_success(mock_get):
     assert pub.pages == "195-205"
     assert pub.keywords == ["veterinary"]
 
-    mock_get.assert_called_once_with(
-        "https://dspace.piwet.pulawy.pl/rest/handle/123456789/922?expand=metadata",
-        timeout=15,
-        allow_redirects=False,
-        headers=None,
-        stream=True,
+    assert mock_get.call_count == 1
+    assert (
+        mock_get.call_args.args[0]
+        == "https://dspace.piwet.pulawy.pl/rest/handle/123456789/922?expand=metadata"
     )
+    assert mock_get.call_args.kwargs["allow_redirects"] is False
 
 
 @patch(_REQUESTS_GET)

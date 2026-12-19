@@ -2,7 +2,7 @@ from dal import autocomplete
 from django import forms
 from django.contrib import admin
 from django.forms.utils import flatatt
-from django.utils.safestring import mark_safe
+from django.utils.html import format_html
 from mptt.forms import TreeNodeChoiceField
 from reversion_compare.admin import CompareVersionAdmin
 from taggit.forms import TextareaTagWidget
@@ -15,6 +15,7 @@ from bpp.admin.filters import (
     OstatnioZmienionePrzezFilter,
     PBN_UID_IDObecnyFilter,
     PBNStatusFilter,
+    PublikacjaBiezacejUczelniFilter,
     UtworzonePrzezFilter,
     ZrodloUsunieteWPBNFilter,
 )
@@ -41,9 +42,15 @@ from bpp.admin.helpers.mixins import (
 )
 from bpp.admin.helpers.openaccess import OpenAccessDataUdostepnieniaFormMixin
 from bpp.admin.helpers.pbn_api.gui import sprobuj_policzyc_sloty
+from bpp.admin.helpers.pbn_api.uprawnienia import WysylkaDoPBNAdminMixin
 from bpp.admin.helpers.widgets import (
     COMMA_DECIMAL_FIELD_OVERRIDE,
     NIZSZE_TEXTFIELD_Z_MAPA_ZNAKOW,
+)
+from bpp.admin.helpers.wyszukiwanie import (
+    WyszukiwanieBezDistinctMixin,
+    WyszukiwaniePomijaPolaLiczboweMixin,
+    WyszukiwanieTrygramoweMixin,
 )
 from bpp.admin.nagroda import NagrodaInline
 from bpp.models import (  # Publikacja_Habilitacyjna
@@ -60,13 +67,15 @@ from bpp.models import (  # Publikacja_Habilitacyjna
 # Proste tabele
 from bpp.models.konferencja import Konferencja
 from bpp.models.wydawnictwo_ciagle import Wydawnictwo_Ciagle_Autor
-from crossref_bpp.mixins import AdminCrossrefAPIMixin, AdminCrossrefPBNAPIMixin
+from crossref_bpp.mixins import StaryCrossrefNaImporterMixin
 from dspace_api.actions import wyslij_do_dspace, wyslij_do_dspace_w_tle
 from dspace_api.admin_mixins import DSpaceLinkAdminMixin
+from importer_publikacji.wzbogacanie.admin import WzbogacanieRekorduAdminMixin
 from pbn_api.models import Publication
 
 from . import BaseBppAdminMixin
 from .actions import (
+    pobierz_odpowiedniki_z_pbn_w_tle,
     ustaw_po_korekcie,
     ustaw_przed_korekta,
     ustaw_w_trakcie_korekty,
@@ -74,10 +83,6 @@ from .actions import (
     wyslij_do_pbn_w_tle,
 )
 from .core import KolumnyZeSkrotamiMixin, generuj_inline_dla_autorow
-from .crossref_api_helpers import (
-    KorzystaZCrossRefAPIStreszczenieInlineMixin,
-    UzupelniajWstepneDanePoCrossRefAPIMixin,
-)
 
 # Widget do automatycznego uzupełniania punktacji wydawnictwa ciągłego
 from .element_repozytorium import (
@@ -100,6 +105,10 @@ from .helpers.mixins import (
     OptionalPBNSaveMixin,
     RestrictDeletionWhenPBNUIDSetMixin,
 )
+from .helpers.ukryte_slowniki import (
+    FormularzZUkrytymiSlownikami,
+    ZachowajUkrytaPozycjeSlownikaMixin,
+)
 from .helpers.wersje import HistoriaWersjiMixin
 from .xlsx_export import resources
 from .xlsx_export.mixins import EksportDanychZFormatowanieMixin, ExportActionsMixin
@@ -118,8 +127,10 @@ class Button(forms.Widget):
     def render(self, name, value, attrs=None, renderer=None):
         final_attrs = self.build_attrs(self.attrs, dict(type="button", name=name))
 
-        return mark_safe(
-            f'<input type="button"{flatatt(final_attrs)} value="{final_attrs["label"]}" />'
+        return format_html(
+            '<input type="button"{} value="{}" />',
+            flatatt(final_attrs),
+            final_attrs["label"],
         )
 
 
@@ -141,7 +152,10 @@ class CleanDOIWWWPublicWWWMixin:
 
 
 class Wydawnictwo_CiagleForm(
-    OpenAccessDataUdostepnieniaFormMixin, CleanDOIWWWPublicWWWMixin, forms.ModelForm
+    ZachowajUkrytaPozycjeSlownikaMixin,
+    OpenAccessDataUdostepnieniaFormMixin,
+    CleanDOIWWWPublicWWWMixin,
+    forms.ModelForm,
 ):
     zrodlo = forms.ModelChoiceField(
         queryset=Zrodlo.objects.all(),
@@ -208,6 +222,7 @@ class Wydawnictwo_CiagleForm(
             "pubmed_id",
             "pmc_id",
             "doi",
+            "dane_badawcze",
             "recenzowana",
             "impact_factor",
             "punkty_kbn",
@@ -267,14 +282,14 @@ class Wydawnictwo_Ciagle_Zewnetrzna_Baza_DanychForm(forms.ModelForm):
 
 class Wydawnictwo_Ciagle_TytulInline(admin.StackedInline):
     model = Wydawnictwo_Ciagle_Tytul
+    form = FormularzZUkrytymiSlownikami
     extra = 0
     fields = ["jezyk", "kod_jezyka_pbn", "tytul"]
 
 
-class Wydawnictwo_Ciagle_StreszczenieInline(
-    KorzystaZCrossRefAPIStreszczenieInlineMixin, admin.StackedInline
-):
+class Wydawnictwo_Ciagle_StreszczenieInline(admin.StackedInline):
     model = Wydawnictwo_Ciagle_Streszczenie
+    form = FormularzZUkrytymiSlownikami
     extra = 0
     fields = ["jezyk_streszczenia", "streszczenie"]
 
@@ -286,19 +301,24 @@ class Wydawnictwo_Ciagle_Zewnetrzna_Baza_DanychInline(admin.StackedInline):
 
 
 class Wydawnictwo_CiagleAdmin(
+    # Pierwszy: stare adresy „Pobierz z CrossRef” → importer publikacji.
+    StaryCrossrefNaImporterMixin,
+    WysylkaDoPBNAdminMixin,
+    WzbogacanieRekorduAdminMixin,
     OdroczPunktyDyscyplinMixin,
     BlokujRekordPrzedZapisemMixin,
     DSpaceLinkAdminMixin,
     ConstanceScoringFieldsMixin,
     BppDjangoQLSearchMixin,
+    # Po DjangoQL: obejmuje zwykłe wyszukiwanie (patrz docstring mixinu).
+    WyszukiwanieBezDistinctMixin,
+    WyszukiwaniePomijaPolaLiczboweMixin,
+    WyszukiwanieTrygramoweMixin,
     OptionalPBNSaveMixin,
     KolumnyZeSkrotamiMixin,
     AdnotacjeZDatamiOrazPBNMixin,
     BaseBppAdminMixin,
     UzupelniajWstepneDanePoNumerzeZgloszeniaMixin,
-    UzupelniajWstepneDanePoCrossRefAPIMixin,
-    AdminCrossrefAPIMixin,
-    AdminCrossrefPBNAPIMixin,
     EksportDanychZFormatowanieMixin,
     ExportActionsMixin,
     BppDynamicColumnsMixin,
@@ -311,16 +331,6 @@ class Wydawnictwo_CiagleAdmin(
 ):
     change_list_template = "admin/bpp/wydawnictwo_ciagle/change_list.html"
     import_export_change_list_template = "admin/bpp/wydawnictwo_ciagle/change_list.html"
-
-    crossref_templates = {
-        "form": "admin/bpp/wydawnictwo_ciagle/crossref_pobierz.html",
-        "show": "admin/bpp/wydawnictwo_ciagle/crossref_pokaz.html",
-    }
-
-    crossref_pbn_templates = {
-        "form": "admin/bpp/wydawnictwo_ciagle/crossref_pbn_pobierz.html",
-        "show": "admin/bpp/wydawnictwo_ciagle/crossref_pbn_pokaz.html",
-    }
 
     resource_classes = [resources.Wydawnictwo_CiagleResource]
     bibtex_resource_class = resources.Wydawnictwo_CiagleBibTeXResource
@@ -339,6 +349,7 @@ class Wydawnictwo_CiagleAdmin(
         ustaw_przed_korekta,
         wyslij_do_pbn,
         wyslij_do_pbn_w_tle,
+        pobierz_odpowiedniki_z_pbn_w_tle,
         wyslij_do_dspace,
         wyslij_do_dspace_w_tle,
     ]
@@ -407,6 +418,7 @@ class Wydawnictwo_CiagleAdmin(
         PBNStatusFilter,
         ZrodloUsunieteWPBNFilter,
         BezJakichkolwiekDyscyplinFilter,
+        PublikacjaBiezacejUczelniFilter,
     ]
 
     autocomplete_fields = [

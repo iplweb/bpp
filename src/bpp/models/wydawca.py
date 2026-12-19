@@ -1,4 +1,3 @@
-from autoslug import AutoSlugField
 from denorm import CountField, denormalized, depend_on_related
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -7,6 +6,7 @@ from django.db.models import JSONField
 from bpp.fields import YearField
 from bpp.models import ModelZNazwa, ModelZPBN_UID
 from bpp.models.soft_delete import BppSoftDeleteSlownikMixin
+from bpp.stary_slug import AutoSlugFieldZHistoria
 from bpp.util.text import slugify_wydawca
 
 
@@ -35,7 +35,7 @@ class Wydawca(BppSoftDeleteSlownikMixin, ModelZNazwa, ModelZPBN_UID):
     )
 
     # Slug nigdy nie składa się z samych cyfr — patrz ``slugify_wydawca``.
-    slug = AutoSlugField(
+    slug = AutoSlugFieldZHistoria(
         populate_from="nazwa",
         unique=True,
         max_length=512,

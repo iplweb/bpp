@@ -20,6 +20,9 @@ Safari na iPhonie — te testy pilnują logiki skryptu i układu, a nie
 zachowania konkretnej przeglądarki.
 """
 
+import json
+import re
+
 import pytest
 from playwright.sync_api import Page, expect
 
@@ -38,7 +41,10 @@ TABLET = dict(
     has_touch=True,
 )
 
-POZYCJE_MENU = "#example-menu ul.dropdown.menu > li"
+# Pozycje samego menu — bez list przełącznika języka, pigułki trybu
+# kolorów i ułatwień dostępu (.bpp-pigulka-miejsce), które też są
+# ul.dropdown.menu, a przełącznik języka ma w li dwa odnośniki.
+POZYCJE_MENU = "#example-menu .top-bar-left > ul.dropdown.menu > li"
 PODMENU = "xpath=./ul | ./div"
 # Dłużej niż opóźnione chowanie podmenu po zjechaniu kursorem (500 ms):
 # podmenu otwarte dotykiem ma po tym czasie nadal być otwarte.
@@ -58,6 +64,35 @@ def _otworz_strone(page: Page, url: str) -> None:
     if ikona.is_visible():
         ikona.tap()
     page.locator("#example-menu").wait_for(state="visible")
+    _czekaj_na_koniec_animacji(page)
+
+
+def _stuknij_pasek_tytulowy_obok(page: Page) -> None:
+    """Stuknięcie w puste miejsce paska tytułowego — między napisem „Menu”
+    (który sam przełącza menu) a przyciskami po prawej."""
+    x, y = page.evaluate(
+        """() => {
+        const napis = document.querySelector('.title-bar .title-bar-title')
+            .getBoundingClientRect();
+        const prawe = document.querySelector('.title-bar .bpp-pigulka-miejsce')
+            .getBoundingClientRect();
+        return [(napis.right + prawe.left) / 2, napis.top + napis.height / 2];
+    }"""
+    )
+    page.touchscreen.tap(x, y)
+
+
+# Animacje menu na telefonie (top-bar-menu-animacja.js i przejścia CSS
+# w menu) — dopiero po nich wymiary i położenie pozycji są ostateczne.
+ANIMACJE_MENU = """() => document.getAnimations().filter((a) => {
+    const cel = a.effect && a.effect.target;
+    return cel && cel.closest && cel.closest('#example-menu')
+        && a.playState === 'running';
+})"""
+
+
+def _czekaj_na_koniec_animacji(page: Page) -> None:
+    page.wait_for_function(f"() => ({ANIMACJE_MENU})().length === 0")
 
 
 def _pozycja(page: Page, nazwa: str):
@@ -77,10 +112,12 @@ def _podmenu(pozycja):
 def _oczekuj_otwarte(podmenu) -> None:
     expect(podmenu).to_be_visible()
     expect(podmenu).to_have_css("opacity", "1")
+    _czekaj_na_koniec_animacji(podmenu.page)
 
 
 def _oczekuj_zamkniete(podmenu) -> None:
     expect(podmenu).to_be_hidden()
+    _czekaj_na_koniec_animacji(podmenu.page)
 
 
 def _linki_poza_ekranem(podmenu) -> list[str]:
@@ -112,11 +149,13 @@ def test_telefon_menu_wielokolumnowe_miesci_sie_i_da_sie_wybrac_pozycje(
 
     # Wszystkie pozycje (obie kolumny) mieszczą się na szerokość ekranu...
     assert _linki_poza_ekranem(podmenu) == []
-    # ...a podmenu nie wychodzi poniżej ekranu (reszta przewija się w nim).
-    dol = podmenu.evaluate("e => e.getBoundingClientRect().bottom")
-    assert dol <= TELEFON["viewport"]["height"]
+    # ...a menu nie wychodzi poniżej ekranu (reszta przewija się w nim).
+    dol = admin_page.locator("#example-menu").evaluate(
+        "e => e.getBoundingClientRect().bottom"
+    )
+    assert dol <= TELEFON["viewport"]["height"] + 1
 
-    # Ostatnia pozycja drugiej kolumny: trzeba do niej przewinąć podmenu.
+    # Ostatnia pozycja drugiej kolumny: trzeba do niej przewinąć menu.
     link = podmenu.locator("ul.column-2 li a").last
     cel = link.get_attribute("href")
     link.tap()
@@ -136,8 +175,8 @@ def test_telefon_stukniecie_obok_i_ponowne_stukniecie_zamyka_menu(
     _oczekuj_otwarte(podmenu)
     expect(operacje.locator("> a")).to_have_attribute("aria-expanded", "true")
 
-    # Stuknięcie poza menu (napis „Menu” na pasku tytułowym) zamyka.
-    admin_page.locator(".title-bar-title").tap()
+    # Stuknięcie poza menu (puste miejsce paska tytułowego) zamyka.
+    _stuknij_pasek_tytulowy_obok(admin_page)
     _oczekuj_zamkniete(podmenu)
     expect(operacje.locator("> a")).to_have_attribute("aria-expanded", "false")
 
@@ -199,7 +238,7 @@ def test_telefon_zwykle_podmenu_zamyka_ponowne_stukniecie_i_stukniecie_obok(
 
     _stuknij(przegladaj)
     _oczekuj_otwarte(podmenu)
-    admin_page.locator(".title-bar-title").tap()
+    _stuknij_pasek_tytulowy_obok(admin_page)
     _oczekuj_zamkniete(podmenu)
 
     _stuknij(przegladaj)
@@ -464,3 +503,246 @@ def test_tablet_ma_podpowiedz_klawisza_w_szybkim_wyszukiwaniu(
     _otworz_strone(admin_page, channels_live_server.url)
 
     assert _podpowiedz_klawisza_widoczna(admin_page)
+
+
+# --- akordeon na telefonie
+
+
+def _prostokat(lokator) -> dict:
+    return lokator.evaluate(
+        """(e) => {
+            const r = e.getBoundingClientRect();
+            return {left: r.left, right: r.right, top: r.top, bottom: r.bottom};
+        }"""
+    )
+
+
+@pytest.mark.browser_context_args(**TELEFON)
+def test_telefon_menu_jest_akordeonem(channels_live_server, admin_page: Page, uczelnia):
+    """Po stuknięciu „Menu” pozycje stoją jedna pod drugą na całą szerokość
+    (wcześniej układały się obok siebie w kratkę), a stuknięcie pozycji
+    rozwija jej podmenu POD nią — kolejne pozycje zjeżdżają w dół, zamiast
+    być przykryte panelem."""
+    _otworz_strone(admin_page, channels_live_server.url)
+
+    pozycje = [
+        _prostokat(li.locator("> a"))
+        for li in admin_page.locator(POZYCJE_MENU).all()
+        if li.locator("> a").is_visible()
+    ]
+    assert len(pozycje) > 3
+    szerokosc = TELEFON["viewport"]["width"]
+    for poprzednia, nastepna in zip(pozycje, pozycje[1:], strict=False):
+        assert nastepna["top"] >= poprzednia["bottom"] - 1
+        assert abs(nastepna["left"] - poprzednia["left"]) <= 1
+    for r in pozycje:
+        assert r["right"] - r["left"] > 0.9 * szerokosc
+        assert r["bottom"] - r["top"] >= 44
+
+    przegladaj = _pozycja(admin_page, "przeglądaj")
+    raporty = _pozycja(admin_page, "raporty")
+    podmenu = _podmenu(przegladaj)
+    raporty_przed = _prostokat(raporty)
+
+    _stuknij(przegladaj)
+    _oczekuj_otwarte(podmenu)
+    rozwiniete = _prostokat(podmenu)
+    assert rozwiniete["top"] >= _prostokat(przegladaj.locator("> a"))["bottom"] - 1
+    # Następna pozycja zjechała pod rozwinięte podmenu.
+    assert _prostokat(raporty)["top"] >= rozwiniete["bottom"] - 1
+    # Pozycje podmenu wygodne do stuknięcia palcem.
+    wysokosci = podmenu.locator("a").evaluate_all(
+        "(a) => a.map((e) => e.getBoundingClientRect().height)"
+    )
+    assert wysokosci and min(wysokosci) >= 44, wysokosci
+
+    # Ponowne stuknięcie zwija; reszta wraca na miejsce.
+    _stuknij(przegladaj)
+    _oczekuj_zamkniete(podmenu)
+    assert abs(_prostokat(raporty)["top"] - raporty_przed["top"]) <= 1
+
+    # Blok wielokolumnowy też rozwija się pod swoją pozycją.
+    ewaluacja = _pozycja(admin_page, "ewaluacja")
+    _stuknij(ewaluacja)
+    blok = _podmenu(ewaluacja)
+    _oczekuj_otwarte(blok)
+    assert _prostokat(blok)["top"] >= _prostokat(ewaluacja.locator("> a"))["bottom"] - 1
+    _stuknij(ewaluacja)
+    _oczekuj_zamkniete(blok)
+
+
+def _animacje_podmenu(podmenu) -> int:
+    return podmenu.evaluate("(e) => e.getAnimations().length")
+
+
+@pytest.mark.browser_context_args(**TELEFON)
+def test_telefon_akordeon_rozwija_i_zwija_sie_z_animacja(
+    channels_live_server, admin_page: Page, uczelnia
+):
+    """Rozwijanie i zwijanie podmenu oraz całego menu jest animowane —
+    wysokość zmienia się płynnie, a zwijane podmenu znika dopiero po
+    animacji (nie dostaje od razu ``display: none``)."""
+    _otworz_strone(admin_page, channels_live_server.url)
+    # Animacje 10× wolniej — sprawdzenia „w trakcie” nie zależą od tego,
+    # jak szybko odpowiada obciążona maszyna.
+    cdp = admin_page.context.new_cdp_session(admin_page)
+    cdp.send("Animation.enable")
+    cdp.send("Animation.setPlaybackRate", {"playbackRate": 0.1})
+    przegladaj = _pozycja(admin_page, "przeglądaj")
+    podmenu = _podmenu(przegladaj)
+
+    _stuknij(przegladaj)
+    assert _animacje_podmenu(podmenu) > 0
+    _oczekuj_otwarte(podmenu)
+    pelna = _prostokat(podmenu)["bottom"] - _prostokat(podmenu)["top"]
+
+    # Zwijanie: zaraz po stuknięciu podmenu jest jeszcze widoczne
+    # i niższe niż rozwinięte, a po animacji znika.
+    _stuknij(przegladaj)
+    assert _animacje_podmenu(podmenu) > 0
+    expect(przegladaj).to_have_class(re.compile(r"\bbpp-zwijanie\b"))
+    admin_page.wait_for_timeout(500)  # ok. 1/5 animacji przy 10× wolniej
+    assert podmenu.evaluate("(e) => getComputedStyle(e).display") == "block"
+    assert 0 < _prostokat(podmenu)["bottom"] - _prostokat(podmenu)["top"] < pelna
+    _oczekuj_zamkniete(podmenu)
+    expect(przegladaj).not_to_have_class(re.compile(r"\bbpp-zwijanie\b"))
+
+    # Całe menu: zamknięcie ikoną też jest animowane.
+    menu = admin_page.locator("#example-menu")
+    admin_page.locator(".title-bar .menu-icon").tap()
+    assert menu.evaluate("(e) => e.getAnimations().length") > 0
+    expect(menu).to_be_hidden()
+    expect(admin_page.locator(".title-bar .menu-icon")).to_have_attribute(
+        "aria-expanded", "false"
+    )
+
+
+@pytest.mark.browser_context_args(**TELEFON, reduced_motion="reduce")
+def test_telefon_akordeon_bez_animacji_przy_ograniczonym_ruchu(
+    channels_live_server, admin_page: Page, uczelnia
+):
+    """``prefers-reduced-motion: reduce``: podmenu rozwija się i zwija od
+    razu, bez animacji."""
+    _otworz_strone(admin_page, channels_live_server.url)
+    przegladaj = _pozycja(admin_page, "przeglądaj")
+    podmenu = _podmenu(przegladaj)
+
+    _stuknij(przegladaj)
+    assert _animacje_podmenu(podmenu) == 0
+    _oczekuj_otwarte(podmenu)
+
+    _stuknij(przegladaj)
+    assert podmenu.evaluate("(e) => getComputedStyle(e).display") == "none"
+
+
+# --- wybór pozycji prowadzącej do strony (telefon)
+
+# Zapisuje w sessionStorage stan menu z chwili opuszczania strony (pagehide):
+# czy menu i podmenu były jeszcze otwarte, a wybrana pozycja podświetlona.
+ZAPISZ_STAN_PRZY_WYJSCIU = """(href) => {
+    const a = document.querySelector(`#example-menu a[href="${href}"]`);
+    window.addEventListener('pagehide', () => {
+        const li = a.closest('li');
+        sessionStorage.setItem('stan-menu', JSON.stringify({
+            menu: getComputedStyle(document.getElementById('example-menu')).display,
+            podmenu: getComputedStyle(a.closest('ul')).display,
+            wybrane: li.classList.contains('bpp-wybrane'),
+            busy: a.getAttribute('aria-busy'),
+            pasek: getComputedStyle(li, '::after').content,
+        }));
+    });
+}"""
+
+
+def _przejdz_pozycja_i_odczytaj_stan(page: Page, link, przytrzymaj_ms=800) -> dict:
+    """Stuknij link w menu; odpowiedź serwera wstrzymaj na chwilę (wolna
+    strona) i zwróć stan menu z chwili opuszczania strony."""
+    cel = link.get_attribute("href")
+    # Strona główna pobiera kafle z wyprzedzeniem (speculationrules) — takie
+    # żądanie omija przechwytywanie, a przejście nie czekałoby na serwer.
+    page.evaluate(
+        "document.querySelectorAll('script[type=speculationrules]')"
+        ".forEach((s) => s.remove())"
+    )
+    page.evaluate(ZAPISZ_STAN_PRZY_WYJSCIU, cel)
+    wstrzymane = []
+    page.route(lambda url: url.endswith(cel), lambda route: wstrzymane.append(route))
+    if page.viewport_size["width"] < 640:
+        link.tap(no_wait_after=True)
+    else:
+        link.click(no_wait_after=True)
+    page.wait_for_timeout(przytrzymaj_ms)
+    assert wstrzymane, "przejście nie dotarło do serwera"
+    wstrzymane[0].continue_()
+    page.unroute_all()
+    page.wait_for_url(f"**{cel}")
+    return json.loads(page.evaluate("sessionStorage.getItem('stan-menu')"))
+
+
+@pytest.mark.browser_context_args(**TELEFON)
+def test_telefon_wybrana_pozycja_podswietlona_az_do_przejscia(
+    channels_live_server, admin_page: Page, uczelnia
+):
+    """Po stuknięciu pozycji prowadzącej do strony menu się nie zamyka:
+    wybrana pozycja jest podświetlona z paskiem postępu aż do opuszczenia
+    strony (wcześniej Foundation od razu zwijało podmenu)."""
+    _otworz_strone(admin_page, channels_live_server.url)
+    przegladaj = _pozycja(admin_page, "przeglądaj")
+    _stuknij(przegladaj)
+    _oczekuj_otwarte(_podmenu(przegladaj))
+
+    link = _podmenu(przegladaj).locator("a", has_text="autorzy")
+    stan = _przejdz_pozycja_i_odczytaj_stan(admin_page, link)
+    assert stan == {
+        "menu": "flex",
+        "podmenu": "block",
+        "wybrane": True,
+        "busy": "true",
+        "pasek": '""',
+    }
+
+
+@pytest.mark.browser_context_args(**TELEFON)
+def test_telefon_powrot_wstecz_zdejmuje_wybor_i_zamyka_menu(
+    channels_live_server, admin_page: Page, uczelnia
+):
+    """Strona przywrócona z pamięci przeglądarki (bfcache, przycisk
+    „Wstecz”) wraca bez podświetlonej pozycji i z zamkniętym menu."""
+    _otworz_strone(admin_page, channels_live_server.url)
+    przegladaj = _pozycja(admin_page, "przeglądaj")
+    _stuknij(przegladaj)
+    _oczekuj_otwarte(_podmenu(przegladaj))
+    link = _podmenu(przegladaj).locator("a", has_text="autorzy")
+    link.evaluate(
+        "(a) => { a.closest('li').classList.add('bpp-wybrane');"
+        " a.setAttribute('aria-busy', 'true'); }"
+    )
+
+    admin_page.evaluate(
+        "window.dispatchEvent(new PageTransitionEvent('pageshow', {persisted: true}))"
+    )
+
+    expect(admin_page.locator("#example-menu .bpp-wybrane")).to_have_count(0)
+    expect(link).not_to_have_attribute("aria-busy", "true")
+    expect(admin_page.locator("#example-menu")).to_be_hidden()
+    expect(_podmenu(przegladaj)).to_be_hidden()
+    expect(admin_page.locator(".title-bar .menu-icon")).to_have_attribute(
+        "aria-expanded", "false"
+    )
+
+
+def test_komputer_wybrana_pozycja_bez_podswietlenia(
+    channels_live_server, admin_page: Page, uczelnia
+):
+    """Na komputerze kliknięcie pozycji nie podświetla jej — ładowanie
+    pokazuje sama przeglądarka."""
+    admin_page.set_viewport_size({"width": 1280, "height": 800})
+    _otworz_strone(admin_page, channels_live_server.url)
+    przegladaj = _pozycja(admin_page, "przeglądaj")
+    przegladaj.locator("> a").hover()
+    _oczekuj_otwarte(_podmenu(przegladaj))
+
+    link = _podmenu(przegladaj).locator("a", has_text="autorzy")
+    stan = _przejdz_pozycja_i_odczytaj_stan(admin_page, link)
+    assert stan["wybrane"] is False
+    assert stan["busy"] is None

@@ -3,9 +3,15 @@ import json
 from django import template
 from django.utils.html import escape
 from django.utils.safestring import mark_safe
+from django.utils.translation import gettext
 from pbn_client.error_record import parse
 
 register = template.Library()
+
+
+def _etykieta(tekst: str) -> str:
+    """Pogrubiona etykieta w bieżącym języku (np. „Opis:”), escapowana."""
+    return f"<strong>{escape(tekst)}</strong>"
 
 
 @register.filter(name="format_json")
@@ -44,6 +50,8 @@ def _format_error_list(
 ) -> str:
     """Format a list of PBN errors into HTML."""
     html_parts = []
+    kod_bledu = _etykieta(gettext("Kod błędu:"))
+    opis = _etykieta(gettext("Opis:"))
 
     # For MERYTORYCZNY errors, skip redundant header
     if rodzaj_bledu != "MERYT":
@@ -60,12 +68,11 @@ def _format_error_list(
             if error_code_pbn:
                 html_parts.append(
                     f'<div class="pbn-error-detail">'
-                    f"<strong>Kod błędu:</strong> {escape(error_code_pbn)}</div>"
+                    f"{kod_bledu} {escape(error_code_pbn)}</div>"
                 )
             if error_desc:
                 html_parts.append(
-                    f'<div class="pbn-error-detail">'
-                    f"<strong>Opis:</strong> {escape(error_desc)}</div>"
+                    f'<div class="pbn-error-detail">{opis} {escape(error_desc)}</div>'
                 )
 
     html_parts.append(
@@ -77,10 +84,9 @@ def _format_error_list(
 def _format_details(details) -> list[str]:
     """Format error details into HTML parts."""
     html_parts = []
+    szczegoly = _etykieta(gettext("Szczegóły:"))
     if isinstance(details, dict):
-        html_parts.append(
-            '<div class="pbn-error-detail"><strong>Szczegóły:</strong></div>'
-        )
+        html_parts.append(f'<div class="pbn-error-detail">{szczegoly}</div>')
         for key, val in details.items():
             val_str = (
                 ", ".join(str(v) for v in val) if isinstance(val, list) else str(val)
@@ -91,8 +97,7 @@ def _format_details(details) -> list[str]:
             )
     else:
         html_parts.append(
-            f'<div class="pbn-error-detail">'
-            f"<strong>Szczegóły:</strong> {escape(details)}</div>"
+            f'<div class="pbn-error-detail">{szczegoly} {escape(details)}</div>'
         )
     return html_parts
 
@@ -113,6 +118,8 @@ def _format_error_object(
     nagłówek + endpoint (jak dla pustej listy/stringa wcześniej).
     """
     html_parts = []
+    wiadomosc = _etykieta(gettext("Wiadomość:"))
+    opis = _etykieta(gettext("Opis:"))
 
     # For MERYTORYCZNY errors, skip redundant header/message/description
     # and show only the validation details
@@ -125,13 +132,13 @@ def _format_error_object(
         if isinstance(error, dict) and "message" in error:
             html_parts.append(
                 f'<div class="pbn-error-detail">'
-                f"<strong>Wiadomość:</strong> {escape(error['message'])}</div>"
+                f"{wiadomosc} {escape(error['message'])}</div>"
             )
 
         if isinstance(error, dict) and "description" in error:
             html_parts.append(
                 f'<div class="pbn-error-detail">'
-                f"<strong>Opis:</strong> {escape(error['description'])}</div>"
+                f"{opis} {escape(error['description'])}</div>"
             )
 
     # Always show details (this is what users need for MERYTORYCZNY errors)
@@ -187,7 +194,9 @@ def format_pbn_error(value, rodzaj_bledu=None):
         if rec.kind == "http" and rec.status_code is not None:
             rendered = _render_http_error(rec, rodzaj_bledu)
             if rendered is not None:
+                # xss-ok: _render_http_error escapuje każdą wartość
                 return mark_safe(rendered)
+        # xss-ok: wartość przez escape()
         return mark_safe(
             f'<div class="pbn-error-text">'
             f"{escape(rec.message or rec.fallback_line)}</div>"
@@ -195,12 +204,14 @@ def format_pbn_error(value, rodzaj_bledu=None):
 
     # Brak linii wyjątku PBN (goła krotka / plaintext) → surowa ostatnia linia.
     if rec.exception_line is None:
+        # xss-ok: wartość przez escape()
         return mark_safe(
             f'<div class="pbn-error-text">{escape(rec.fallback_line)}</div>'
         )
 
     # Linia z modułem PBN, ale bez rozpoznanej klasy (brak ``:``).
     if rec.exception_type is None:
+        # xss-ok: wartość przez escape()
         return mark_safe(
             f'<div class="pbn-error-text">{escape(rec.exception_line)}</div>'
         )
@@ -209,8 +220,10 @@ def format_pbn_error(value, rodzaj_bledu=None):
     if rec.kind == "http" and rec.status_code is not None:
         rendered = _render_http_error(rec, rodzaj_bledu)
         if rendered is not None:
+            # xss-ok: _render_http_error escapuje każdą wartość
             return mark_safe(rendered)
         # Body nie jest poprawnym JSON-em — pokaż surowo.
+        # xss-ok: każda wartość przez escape()
         return mark_safe(
             f'<div class="pbn-error-text">'
             f"{escape(rec.exception_type)}: HTTP {escape(str(rec.status_code))} "
@@ -218,6 +231,7 @@ def format_pbn_error(value, rodzaj_bledu=None):
         )
 
     # Prosty wyjątek (np. StatementsMissing).
+    # xss-ok: każda wartość przez escape()
     return mark_safe(
         f'<div class="pbn-error-text">'
         f"{escape(rec.exception_type)}: {escape(rec.message or '')}</div>"

@@ -1,9 +1,10 @@
+{% load i18n %}
 {% load humanize %}
 
 {% if not task_ready %}
     <!-- Task in progress -->
     <div class="callout warning">
-        <h4><span class="fi-loop"></span> Zadanie w trakcie wykonywania</h4>
+        <h4><span class="fi-loop"></span> {% translate "Zadanie w trakcie wykonywania" %}</h4>
 
         {% if info %}
             <div class="progress large" role="progressbar"
@@ -26,7 +27,7 @@
             <p>Inicjalizacja...</p>
         {% endif %}
 
-        <p><em>Status odświeża się automatycznie co 5 sekund.</em></p>
+        <p>{% translate "<em>Status odświeża się automatycznie co 5 sekund.</em>" %}</p>
     </div>
 
 {% elif error %}

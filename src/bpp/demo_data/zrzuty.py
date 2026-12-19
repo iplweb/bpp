@@ -1,7 +1,7 @@
 """Obiekty danych demo, które pokazują zrzuty ekranu dokumentacji.
 
-Wspólne dla skryptów przygotowujących dane (``bin/docs-demo-*.py``) i dla
-scenariuszy zrzutów (``bin/docs-screenshots.py``, który pobiera słownik
+Wspólne dla skryptów przygotowujących dane (``bin/zrzuty/dane/*.py``) i dla
+scenariuszy zrzutów (``bin/zrzuty/docs-screenshots.py``, który pobiera słownik
 :func:`obiekty` poleceniem ``manage.py obiekty_demo_zrzutow``). Dzięki temu
 skrypt przygotowujący dane i scenariusz zrzutu wybierają TEN SAM obiekt.
 
@@ -9,12 +9,12 @@ Zasady wyboru — nic po pk ani po nazwie wylosowanej przez generator danych
 demo (pk zależą od tego, czy baza była już zapełniana; nazwy jednostek
 i czasopism zależą od puli nazw motywu i ``--seed``):
 
-- autorzy obowiązkowi motywu „wiedzmin” (Yennefer Merigold, Margarita
-  Merigold, Regis z Cintry…) — po imieniu i nazwisku, bo motyw tworzy ich
-  zawsze; Yennefer — przez konto ``yennefer``,
+- autorzy obowiązkowi motywu „trylogia” (Aleksandra Billewicz, Helena
+  Kurcewicz, Andrzej Kmicic…) — po imieniu i nazwisku, bo motyw tworzy ich
+  zawsze; Aleksandra Billewicz — przez konto ``olenka``,
 - poza tym pierwsze alfabetycznie obiekty spełniające warunek (przy remisie
   niższe pk),
-- obiekty tworzone przez skrypty ``docs-demo-*`` — po tym, co skrypt
+- obiekty tworzone przez skrypty ``bin/zrzuty/dane/*.py`` — po tym, co skrypt
   ustawia (ISSN z wykazu, ORCID, stały tytuł).
 
 Brak potrzebnych danych kończy się ``SystemExit`` z czytelnym komunikatem.
@@ -25,7 +25,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.db import models
 from django.db.models import Count, F
 
-from bpp.demo_data.themes.wiedzmin import WIEDZMIN
+from bpp.demo_data.themes.trylogia import TRYLOGIA
 from bpp.models import (
     Autor,
     BppUser,
@@ -38,40 +38,40 @@ from bpp.models import (
 INSTRUKCJA = "wygeneruj dane wg docs/deweloper/zrzuty-ekranu.md"
 
 # Czasopisma z wymyślonego wykazu ministerialnego (WYKAZ_DEMO_WIERSZE
-# w bin/docs-screenshots.py) — bez „Zoologii Brokilońskiej”, której celowo
-# w BPP nie ma. bin/docs-demo-import-list-ministerialnych.py nadaje te nazwy
+# w bin/zrzuty/docs-screenshots.py) — bez „Hippologii Stepowej”, której celowo
+# w BPP nie ma. bin/zrzuty/dane/import-list-ministerialnych.py nadaje te nazwy
 # i ISSN-y kolejnym alfabetycznie czasopismom spoza wykazu.
 ZRODLA_Z_WYKAZU = [
-    ("Acta Wiedźmińska", "6746-8071"),
-    ("Annales Aretuzańska", "9770-3482"),
-    ("Folia Temerska", "7109-3248"),
-    ("Studia Aretuzańska", "4990-913X"),
-    ("Acta Oxenfurcka", "4936-183X"),
-    ("Przegląd Temerska", "9938-6774"),
+    ("Acta Sarmackie", "6746-8071"),
+    ("Annales Laudańskie", "9770-3482"),
+    ("Folia Kresowe", "7109-3248"),
+    ("Studia Laudańskie", "4990-913X"),
+    ("Acta Zbaraskie", "4936-183X"),
+    ("Roczniki Kresowe", "9938-6774"),
 ]
-ISSN_ACTA_WIEDZMINSKA = "6746-8071"
-ISSN_FOLIA_TEMERSKA = "7109-3248"
+ISSN_ACTA_SARMACKIE = "6746-8071"
+ISSN_FOLIA_KRESOWE = "7109-3248"
 
-# Rekord czasopisma z PBN, który bin/docs-demo-duplikaty.py podpina do
+# Rekord czasopisma z PBN, który bin/zrzuty/dane/duplikaty.py podpina do
 # zdublowanego czasopisma (rozpoznajemy po nim oryginał).
 MONGO_ID_ZDUBLOWANEGO_ZRODLA = "5e709189878c28a04737dc6f"
 
-# Tytuł pracy z 2027 r. tworzonej przez bin/docs-demo-nowy-rok.py.
-TYTUL_PRACY_2027 = "Eliksiry wiedźmińskie w nowym okresie ewaluacji"
+# Tytuł pracy z 2027 r. tworzonej przez bin/zrzuty/dane/nowy-rok.py.
+TYTUL_PRACY_2027 = "Fortele Zagłoby w nowym okresie ewaluacji"
 
 # Osoby spoza BPP do plików importu: pierwsza z listy, której nie ma w bazie.
 NIEOBECNI_IMPORTER = [
-    ("Zoltan", "Chivay"),
-    ("Sheala", "de Tancarville"),
-    ("Fringilla", "Vigo"),
+    ("Zydor", "Luśnia"),
+    ("Jan", "Motowidło"),
+    ("Paweł", "Harasimowicz"),
 ]
 NIEOBECNI_IMPORT_PRACOWNIKOW = [
-    ("Vilgefortz", "z Roggeveen"),
-    ("Lydia", "van Bredevoort"),
-    ("Artorius", "Vigo"),
+    ("Eustachy", "Muszalski"),
+    ("Adam", "Nienaszyniec"),
+    ("Marcin", "Snitko"),
 ]
 # Nowa jednostka z pliku importu pracowników (jej jeszcze nie ma w BPP).
-NOWA_JEDNOSTKA_IMPORTU = "Pracownia Eliksirów Bojowych"
+NOWA_JEDNOSTKA_IMPORTU = "Pracownia Łucznictwa Stepowego"
 
 
 def brak(co):
@@ -87,7 +87,15 @@ def autor(imiona, nazwisko):
     return a
 
 
-def autor_konta(username="yennefer"):
+def autorzy_obowiazkowi():
+    """Autorzy obowiązkowi motywu (queryset)."""
+    wynik = Autor.objects.none()
+    for imiona, nazwisko in TRYLOGIA.autorzy_obowiazkowi:
+        wynik |= Autor.objects.filter(imiona=imiona, nazwisko=nazwisko)
+    return wynik
+
+
+def autor_konta(username="olenka"):
     """Autor powiązany z kontem demo (krok 2 w docs/deweloper/zrzuty-ekranu.md)."""
     u = BppUser.objects.filter(username=username, autor__isnull=False).first()
     if u is None:
@@ -95,16 +103,16 @@ def autor_konta(username="yennefer"):
     return u.autor
 
 
-def yennefer():
-    return autor_konta("yennefer")
+def olenka():
+    return autor_konta("olenka")
 
 
-def margarita():
-    return autor("Margarita", "Merigold")
+def helena():
+    return autor("Helena", "Kurcewicz")
 
 
-def regis():
-    return autor("Regis", "z Cintry")
+def kmicic():
+    return autor("Andrzej", "Kmicic")
 
 
 def aktualna_jednostka(a):
@@ -121,7 +129,7 @@ def wydzialy():
 
 
 def wydzial_zgloszen():
-    """Wydział, którego zgłoszenia obsługuje redaktor ``vesemir``."""
+    """Wydział, którego zgłoszenia obsługuje redaktor ``skrzetuski``."""
     w = wydzialy().first()
     if w is None:
         brak("wydział")
@@ -171,15 +179,15 @@ def imiennicy(nazwisko, imiona):
 
 
 def autor_z_imiennikiem():
-    """Autor do przemapowania prac (bin/docs-demo-przemapowanie-prac-autora.py).
+    """Autor do przemapowania prac (bin/zrzuty/dane/przemapowanie-prac-autora.py).
 
     Pierwsze alfabetycznie imię i nazwisko noszone przez co najmniej dwie
-    osoby (bez Geralta z Rivii — jego duplikaty tworzy
-    bin/docs-demo-duplikaty.py); spośród nich osoba z największą liczbą prac
+    osoby (bez Michała Wołodyjowskiego — jego duplikaty tworzy
+    bin/zrzuty/dane/duplikaty.py); spośród nich osoba z największą liczbą prac
     w czasopismach (przy remisie: niższe pk).
     """
     for nazwisko, imiona in grupy_imiennikow():
-        if (nazwisko, imiona) == ("z Rivii", "Geralt"):
+        if (nazwisko, imiona) == ("Wołodyjowski", "Michał"):
             continue
         return (
             Autor.objects.filter(nazwisko=nazwisko, imiona=imiona)
@@ -209,10 +217,10 @@ def nieobecny(kandydaci):
 def imiennicy_importera():
     """Para imienników do importera publikacji (wybór osoby po jednostce):
     druga alfabetycznie grupa imienników o różnych jednostkach (pierwszą
-    bierze przemapowanie prac autora), bez Geralta z Rivii."""
+    bierze przemapowanie prac autora), bez Michała Wołodyjowskiego."""
     grupy = []
     for nazwisko, imiona in grupy_imiennikow():
-        if (nazwisko, imiona) == ("z Rivii", "Geralt"):
+        if (nazwisko, imiona) == ("Wołodyjowski", "Michał"):
             continue
         osoby = imiennicy(nazwisko, imiona)
         jednostki = {o.aktualna_jednostka_id for o in osoby}
@@ -226,19 +234,17 @@ def imiennicy_importera():
 def autorzy_pomocniczy():
     """Autorzy, których skrypty mogą zmieniać „w tle” (np. ukryć profil,
     przenieść do koła naukowego) bez psucia innych zrzutów: bez autorów
-    obowiązkowych motywu, bez imienników (w tym duplikatów Geralta z Rivii),
-    bez współautorów Yennefer, bez osób jednostki Margarity Merigold (import
-    pracowników) i bez autorów z dyscypliną w latach 2022–2025 (liczba N,
-    sloty)."""
-    qs = Autor.objects.all()
-    for imiona, nazwisko in WIEDZMIN.autorzy_obowiazkowi:
-        qs = qs.exclude(imiona=imiona, nazwisko=nazwisko)
+    obowiązkowych motywu, bez imienników (w tym duplikatów Michała
+    Wołodyjowskiego), bez współautorów Aleksandry Billewicz, bez osób
+    jednostki Heleny Kurcewicz (import pracowników) i bez autorów
+    z dyscypliną w latach 2022–2025 (liczba N, sloty)."""
+    qs = Autor.objects.exclude(pk__in=autorzy_obowiazkowi().values("pk"))
     for nazwisko, imiona in grupy_imiennikow():
         qs = qs.exclude(imiona=imiona, nazwisko=nazwisko)
-    y = BppUser.objects.filter(username="yennefer").values("autor_id")
-    m = margarita()
+    y = BppUser.objects.filter(username="olenka").values("autor_id")
+    m = helena()
     return (
-        qs.exclude(nazwisko="z Rivii")
+        qs.exclude(nazwisko="Wołodyjowski")
         .exclude(wydawnictwo_ciagle_autor__rekord__autorzy_set__autor__in=y)
         .exclude(aktualna_jednostka_id=m.aktualna_jednostka_id)
         .exclude(autor_dyscyplina__rok__range=(2022, 2025))
@@ -251,10 +257,10 @@ def autorzy_pomocniczy():
 
 def import_pracownikow():
     """Osoby do wymyślonego pliku importu pracowników (scenariusz
-    ``import-pracownikow``; bin/docs-demo-admin-import-pracownikow.py zostawia
+    ``import-pracownikow``; bin/zrzuty/dane/admin-import-pracownikow.py zostawia
     „Zarządzaj automatycznie” tylko na tej jednostce).
 
-    - jednostka = obecna jednostka Margarity Merigold (pierwsza osoba pliku),
+    - jednostka = obecna jednostka Heleny Kurcewicz (pierwsza osoba pliku),
     - „po BPP ID” = pierwsza alfabetycznie osoba tej jednostki, która ma
       imiennika w innej jednostce,
     - „wielu kandydatów” = pierwsza alfabetycznie grupa imienników spoza tej
@@ -264,7 +270,7 @@ def import_pracownikow():
       autorów obowiązkowych motywu,
     - osoba i jednostka spoza BPP.
     """
-    m = margarita()
+    m = helena()
     jedn = aktualna_jednostka(m)
     if jedn.wydzial is None:
         brak(f"wydział jednostki „{jedn}”")
@@ -282,7 +288,7 @@ def import_pracownikow():
     # bez osób z imiennikami (dopasowanie po nazwisku byłoby niejednoznaczne)
     # i bez autorów obowiązkowych motywu — po nich sięgają inne scenariusze,
     # a ten może ich odpiąć od jednostki
-    obowiazkowi = set(WIEDZMIN.autorzy_obowiazkowi)
+    obowiazkowi = set(TRYLOGIA.autorzy_obowiazkowi)
     reszta = [
         o
         for o in osoby
@@ -299,7 +305,7 @@ def import_pracownikow():
     wielu = None
     for nazwisko, imiona in grupy_imiennikow():
         grupa = imiennicy(nazwisko, imiona)
-        if (nazwisko, imiona) != ("z Rivii", "Geralt") and all(
+        if (nazwisko, imiona) != ("Wołodyjowski", "Michał") and all(
             g.aktualna_jednostka_id not in (None, jedn.pk) for g in grupa
         ):
             wielu = grupa[0]
@@ -312,7 +318,7 @@ def import_pracownikow():
     return {
         "jednostka": jedn,
         "wydzial": jedn.wydzial,
-        "margarita": m,
+        "helena": m,
         "po_id": po_id,
         "w_pliku": reszta[: n - 2],
         "spoza_pliku": reszta[n - 2 : n],
@@ -329,7 +335,7 @@ def zrodlo_po_issn(issn):
     if z is None:
         brak(
             f"czasopismo o ISSN {issn} (uruchom "
-            "bin/docs-demo-import-list-ministerialnych.py)"
+            "bin/zrzuty/dane/import-list-ministerialnych.py)"
         )
     return z
 
@@ -347,7 +353,7 @@ def issn_zdublowane():
 
 
 def zrodlo_do_zdublowania():
-    """Czasopismo z największą liczbą prac (bin/docs-demo-duplikaty.py) — bez
+    """Czasopismo z największą liczbą prac (bin/zrzuty/dane/duplikaty.py) — bez
     czasopism z wykazu ministerialnego, żeby duplikat nie zmieniał zrzutów
     importu wykazu."""
     z = (
@@ -364,40 +370,44 @@ def zrodlo_do_zdublowania():
 
 
 def zrodla_zdublowane():
-    """(oryginał, duplikat) utworzone przez bin/docs-demo-duplikaty.py."""
+    """(oryginał, duplikat) utworzone przez bin/zrzuty/dane/duplikaty.py."""
     org = Zrodlo.objects.filter(pbn_uid_id=MONGO_ID_ZDUBLOWANEGO_ZRODLA).first()
     if org is None:
-        brak("zdublowane czasopismo (uruchom bin/docs-demo-duplikaty.py)")
+        brak("zdublowane czasopismo (uruchom bin/zrzuty/dane/duplikaty.py)")
     dup = (
         Zrodlo.objects.filter(issn=org.issn, nazwa=org.nazwa.upper())
         .exclude(pk=org.pk)
         .first()
     )
     if dup is None:
-        brak("duplikat czasopisma (uruchom bin/docs-demo-duplikaty.py)")
+        brak("duplikat czasopisma (uruchom bin/zrzuty/dane/duplikaty.py)")
     return org, dup
 
 
 # --- autorzy i prace ----------------------------------------------------------
 
 
-def geralt():
-    """„Geralt z Rivii” z ORCID — główny rekord z bin/docs-demo-duplikaty.py."""
+def wolodyjowski():
+    """„Michał Wołodyjowski” z ORCID — główny rekord
+    z bin/zrzuty/dane/duplikaty.py."""
     g = (
-        Autor.objects.filter(nazwisko="z Rivii", imiona="Geralt")
+        Autor.objects.filter(nazwisko="Wołodyjowski", imiona="Michał")
         .exclude(orcid=None)
         .exclude(orcid="")
         .first()
     )
     if g is None:
-        brak("Geralt z Rivii z ORCID (uruchom bin/docs-demo-duplikaty.py)")
+        brak("Michał Wołodyjowski z ORCID (uruchom bin/zrzuty/dane/duplikaty.py)")
     return g
 
 
 def autor_do_zdublowania():
-    """Autor, z którego bin/docs-demo-duplikaty.py robi „Geralta z Rivii”."""
+    """Autor, z którego bin/zrzuty/dane/duplikaty.py robi „Michała
+    Wołodyjowskiego” — nie autor obowiązkowy motywu (tych pokazują inne
+    zrzuty)."""
     g = (
         Autor.objects.filter(aktualna_jednostka__isnull=False)
+        .exclude(pk__in=autorzy_obowiazkowi().values("pk"))
         .annotate(prac=Count("wydawnictwo_ciagle_autor"))
         .filter(prac__gte=3)
         .order_by("nazwisko", "imiona", "pk")
@@ -408,8 +418,8 @@ def autor_do_zdublowania():
     return g
 
 
-def bledna_jednostka_geralta(g):
-    """Jednostka, pod którą trafiły prace duplikatu „G. z Rivii”."""
+def bledna_jednostka_wolodyjowskiego(g):
+    """Jednostka, pod którą trafiły prace duplikatu „M. Wołodyjowski”."""
     return inne_jednostki(aktualna_jednostka(g), 1)[0]
 
 
@@ -450,16 +460,16 @@ def rekord_ze_slotami(a):
         .first()
     )
     if r is None:
-        brak(f"praca autora {a} z policzonymi slotami (bin/docs-demo-sloty.py)")
+        brak(f"praca autora {a} z policzonymi slotami (bin/zrzuty/dane/sloty.py)")
     return r
 
 
 def rekord_oswiadczen():
-    """Praca z 2023 r. z dyscypliną Regisa z Cintry (bin/docs-demo-oswiadczenia.py):
+    """Praca z 2023 r. z dyscypliną Andrzeja Kmicica (bin/zrzuty/dane/oswiadczenia.py):
     pierwsza (po pk) praca trzech autorów, w której jest drugi; gdy takiej nie
     ma — pierwsza, w której jest drugi lub dalszy. Zwraca (praca, indeks
-    Regisa wśród autorów pracy)."""
-    r = regis()
+    Kmicica wśród autorów pracy)."""
+    r = kmicic()
     wca = (
         Wydawnictwo_Ciagle_Autor.objects.filter(
             autor=r, rekord__rok=2023, dyscyplina_naukowa__isnull=False
@@ -474,7 +484,7 @@ def rekord_oswiadczen():
         if idx >= 1:
             kandydaci.append((w.autorow != 3, idx != 1, w.rekord.pk, w.rekord, idx))
     if not kandydaci:
-        brak("praca z 2023 r., w której Regis z Cintry nie jest pierwszym autorem")
+        brak("praca z 2023 r., w której Andrzej Kmicic nie jest pierwszym autorem")
     kandydaci.sort(key=lambda k: k[:3])
     return kandydaci[0][3], kandydaci[0][4]
 
@@ -482,7 +492,7 @@ def rekord_oswiadczen():
 def _dyscypliny_zgodne(rekord):
     """Czy każdy autor z dyscypliną ma ją (albo subdyscyplinę) przypisaną na
     rok pracy — inaczej formularz pracy nie da się zapisać (rozbieżności
-    tworzy np. bin/docs-demo-rozbieznosci-dyscyplin.py)."""
+    tworzy np. bin/zrzuty/dane/rozbieznosci-dyscyplin.py)."""
     from bpp.models import Autor_Dyscyplina
 
     for wa in rekord.autorzy_set.exclude(dyscyplina_naukowa=None):
@@ -501,8 +511,7 @@ def _dyscypliny_zgodne(rekord):
 def rekord_pbn():
     """Artykuł z 2024 r. bez odpowiednika w PBN (do przycisków wysyłki):
     pierwszy po pk, w którym jest autor z przypiętą dyscypliną, afiliujący,
-    bez odpowiednika w PBN — wtedy wysyłka pokazuje ostrzeżenie „autor nie
-    posiada odpowiednika w PBN” — i którego dyscypliny autorów są zgodne
+    bez odpowiednika w PBN, i którego dyscypliny autorów są zgodne
     z przypisaniami (scenariusz zapisuje formularz pracy)."""
     kandydaci = (
         Wydawnictwo_Ciagle.objects.filter(
@@ -521,11 +530,11 @@ def rekord_pbn():
     for r in kandydaci:
         if _dyscypliny_zgodne(r):
             return r
-    brak("artykuł z 2024 r. z autorem z dyscypliną (bin/docs-demo-sloty.py)")
+    brak("artykuł z 2024 r. z autorem z dyscypliną (bin/zrzuty/dane/sloty.py)")
 
 
 def prace_pbn():
-    """Prace z lat 2023–2024, z których bin/docs-demo-pbn.py robi kolejkę
+    """Prace z lat 2023–2024, z których bin/zrzuty/dane/pbn.py robi kolejkę
     wysyłki do PBN (pierwsze po pk): (16 artykułów, 3 prace zwarte)."""
     from bpp.models import Wydawnictwo_Zwarte
 
@@ -556,22 +565,19 @@ def rekord_czasopisma(zrodlo, rok):
 def praca_2027():
     r = Wydawnictwo_Ciagle.objects.filter(tytul_oryginalny=TYTUL_PRACY_2027).first()
     if r is None:
-        brak("praca z 2027 r. (uruchom bin/docs-demo-nowy-rok.py)")
+        brak("praca z 2027 r. (uruchom bin/zrzuty/dane/nowy-rok.py)")
     return r
 
 
 def liczba_n_autorzy(dyscyplina, ile, lata=range(2022, 2026)):
     """Pierwsi (po pk) autorzy z ``dyscyplina`` w każdym roku z ``lata``,
     liczeni do N (aktualna jednostka skupia pracowników). Po pk, nie
-    alfabetycznie: bin/docs-demo-duplikaty.py zmienia jednemu autorowi
+    alfabetycznie: bin/zrzuty/dane/duplikaty.py zmienia jednemu autorowi
     nazwisko, a wybór ma być ten sam przed tym skryptem i po nim. Bez autorów
-    obowiązkowych motywu — ich pokazują inne zrzuty (np. Yennefer na pół
-    etatu zmieniłaby jej stronę i raporty)."""
-    obowiazkowi = Autor.objects.none()
-    for imiona, nazwisko in WIEDZMIN.autorzy_obowiazkowi:
-        obowiazkowi |= Autor.objects.filter(imiona=imiona, nazwisko=nazwisko)
+    obowiązkowych motywu — ich pokazują inne zrzuty (np. Aleksandra Billewicz
+    na pół etatu zmieniłaby jej stronę i raporty)."""
     wynik = list(
-        Autor.objects.exclude(pk__in=obowiazkowi.values("pk"))
+        Autor.objects.exclude(pk__in=autorzy_obowiazkowi().values("pk"))
         .filter(
             aktualna_jednostka__skupia_pracownikow=True,
             autor_dyscyplina__rok__in=lata,
@@ -584,12 +590,12 @@ def liczba_n_autorzy(dyscyplina, ile, lata=range(2022, 2026)):
     if len(wynik) < ile:
         brak(
             f"{ile} autorów z dyscypliną „{dyscyplina}” w latach "
-            f"{lata.start}-{lata.stop - 1} (z krokiem bin/docs-demo-sloty.py)"
+            f"{lata.start}-{lata.stop - 1} (z krokiem bin/zrzuty/dane/sloty.py)"
         )
     return wynik
 
 
-# bin/docs-demo-liczba-n-faq.py: (dyscyplina, ilu autorów, lata). Osoby
+# bin/zrzuty/dane/liczba-n-faq.py: (dyscyplina, ilu autorów, lata). Osoby
 # „biotechnologii” wybieramy po latach 2024–2025, bo skrypt usuwa pierwszej
 # z nich lata 2022–2023 („zatrudniona od 2024”) — ta sama reguła wskazuje ją
 # więc i przed, i po zmianach skryptu.
@@ -599,21 +605,22 @@ LICZBA_N_BIOTECHNOLOGIA = ("biotechnologia", 2, range(2024, 2026))
 
 def imiennicy_w_sieci(a):
     """Imię i nazwisko noszone przez co najmniej dwie osoby widoczne w sieci
-    powiązań autora (domyślny widok: głębokość 2, 15 współautorów) —
+    powiązań autora (głębokość 2, 10 współautorów na węzeł — tyle ustawia
+    scenariusz ``powiazania-autorow``) —
     pierwsze alfabetycznie. Wyszukiwarka grafu podświetla wtedy dwa kółka."""
     from powiazania_autorow.queries import _autorzy_widocznej_sieci
 
-    widoczni = _autorzy_widocznej_sieci(a.pk, depth=2, topn=15)
+    widoczni = _autorzy_widocznej_sieci(a.pk, depth=2, topn=10)
     for nazwisko, imiona in grupy_imiennikow():
         if sum(o.pk in widoczni for o in imiennicy(nazwisko, imiona)) >= 2:
             return imiona, nazwisko
     brak(
         f"dwie osoby o tym samym imieniu i nazwisku w sieci powiązań {a} "
-        "(bin/docs-demo-powiazania-autorow.py)"
+        "(bin/zrzuty/dane/powiazania-autorow.py)"
     )
 
 
-# --- duplikaty publikacji (bin/docs-demo-duplikaty-publikacji.py) -------------
+# --- duplikaty publikacji (bin/zrzuty/dane/duplikaty-publikacji.py) -------------
 
 ROK_DUPLIKATOW_PUBLIKACJI = 2024
 
@@ -634,7 +641,7 @@ def _z_autorami(qs, ile):
 
 
 def duplikaty_publikacji():
-    """Prace z 2024 r., które bin/docs-demo-duplikaty-publikacji.py wprowadza
+    """Prace z 2024 r., które bin/zrzuty/dane/duplikaty-publikacji.py wprowadza
     drugi raz: pierwsze alfabetycznie (po tytule) spełniające warunek. Reguły
     wskazują te same prace także po uruchomieniu skryptu (kopie mają mniej
     autorów albo wyższe pk)."""
@@ -701,7 +708,7 @@ def zgloszenie_artykulu():
 
 def zgloszenie_ksiazki():
     """Zgłoszenie monografii „do obsługi” (pierwsze alfabetycznie);
-    bin/docs-demo-obsluga-zgloszen.py dokłada mu plik PDF i usuwa adres WWW."""
+    bin/zrzuty/dane/obsluga-zgloszen.py dokłada mu plik PDF i usuwa adres WWW."""
     Z = _zgloszenia()
     z = _do_obslugi().filter(rodzaj_zglaszanej_publikacji=Z.Rodzaje.MONOGRAFIA).first()
     if z is None:
@@ -738,16 +745,16 @@ def slowo_wyszukiwania():
     brak("słowo wspólne dla nazwy jednostki i tytułu pracy")
 
 
-# Miejsca z motywu „wiedzmin”, które bywają w tytułach prac.
+# Miejsca z motywu „trylogia”, które bywają w tytułach prac.
 MIEJSCA_W_TYTULACH = (
-    "Brokilon",
-    "Novigrad",
-    "Oxenfurt",
-    "Wyzim",
-    "Cintr",
-    "Skellig",
-    "Kaer Morhen",
-    "Zerrikani",
+    "Zbaraż",
+    "Kiejdan",
+    "Kamieńc",
+    "Chreptio",
+    "Wodokt",
+    "Taurog",
+    "Zamości",
+    "Rozłog",
 )
 
 
@@ -769,8 +776,8 @@ def slowo_tytulow():
     brak("słowo wspólne dla tytułów prac w czasopismach i książek")
 
 
-# Konta demo z docs/deweloper/zrzuty-ekranu.md i skryptów docs-demo-*.
-KONTA_DEMO = ("yennefer", "filippa", "vesemir", "regis")
+# Konta demo z docs/deweloper/zrzuty-ekranu.md i skryptów bin/zrzuty/dane/*.py.
+KONTA_DEMO = ("olenka", "krystyna", "skrzetuski", "zagloba")
 
 # Okres ewaluacji pokazywany na zrzutach (liczba N, metryki, optymalizacja,
 # dwudyscyplinowcy). Bez wyboru ekrany ewaluacji pokazują okres zawierający
@@ -809,7 +816,7 @@ def slowo_do_wyszukania(a):
     )
 
 
-# --- dla bin/docs-screenshots.py ---------------------------------------------
+# --- dla bin/zrzuty/docs-screenshots.py ---------------------------------------------
 
 
 def _autor(a):
@@ -852,7 +859,7 @@ def _sprobuj(fn):
 
 def obiekty():
     """Słownik (JSON) z obiektami, które pokazują scenariusze zrzutów."""
-    y = yennefer()
+    y = olenka()
     y_jedn = aktualna_jednostka(y)
 
     def importer():
@@ -869,7 +876,7 @@ def obiekty():
         return {
             "jednostka": d["jednostka"].nazwa,
             "wydzial": d["wydzial"].nazwa,
-            "margarita": _autor(d["margarita"]),
+            "helena": _autor(d["helena"]),
             "po_id": _autor(d["po_id"]),
             "w_pliku": [_autor(a) for a in d["w_pliku"]],
             "spoza_pliku": [_autor(a) for a in d["spoza_pliku"]],
@@ -879,15 +886,23 @@ def obiekty():
         }
 
     def oswiadczenia():
+        from bpp.models import Autor_Dyscyplina
+
         rekord, idx = rekord_oswiadczen()
-        return {"rekord": _rekord(rekord), "indeks_regisa": idx}
+        ad = Autor_Dyscyplina.objects.get(autor=kmicic(), rok=rekord.rok)
+        return {
+            "rekord": _rekord(rekord),
+            "indeks_kmicica": idx,
+            # etykieta filtra „dyscyplina” na liście wydruku oświadczeń
+            "dyscyplina": str(ad.dyscyplina_naukowa),
+        }
 
     def duplikaty():
-        g = geralt()
+        g = wolodyjowski()
         org, dup = zrodla_zdublowane()
         return {
-            "geralt": _autor(g),
-            "bledna_jednostka": bledna_jednostka_geralta(g).nazwa,
+            "wolodyjowski": _autor(g),
+            "bledna_jednostka": bledna_jednostka_wolodyjowskiego(g).nazwa,
             "zrodlo": _zrodlo(org),
             "zrodlo_duplikat": _zrodlo(dup),
         }
@@ -897,13 +912,13 @@ def obiekty():
         return {"autor": _autor(a), "imiennik": _autor(drugi_imiennik(a))}
 
     def wykaz():
-        acta = zrodlo_po_issn(ISSN_ACTA_WIEDZMINSKA)
+        acta = zrodlo_po_issn(ISSN_ACTA_SARMACKIE)
         return {
             "acta": _zrodlo(acta),
             "acta_rekord_2024": _sprobuj(
                 lambda: _rekord(rekord_czasopisma(acta, 2024))
             ),
-            "folia": _zrodlo(zrodlo_po_issn(ISSN_FOLIA_TEMERSKA)),
+            "folia": _zrodlo(zrodlo_po_issn(ISSN_FOLIA_KRESOWE)),
         }
 
     def liczba_n():
@@ -915,11 +930,11 @@ def obiekty():
         }
 
     return {
-        "yennefer": _autor(y),
-        "yennefer_jednostka": _jednostka(y_jedn),
-        "yennefer_wspolautor": _autor(wspolautor(y)),
-        "margarita": _autor(margarita()),
-        "regis": _autor(regis()),
+        "olenka": _autor(y),
+        "olenka_jednostka": _jednostka(y_jedn),
+        "olenka_wspolautor": _autor(wspolautor(y)),
+        "helena": _autor(helena()),
+        "kmicic": _autor(kmicic()),
         "wydzial_zgloszen": wydzial_zgloszen().nazwa,
         "slowo_wyszukiwania": slowo_wyszukiwania(),
         "slowo_tytulow": slowo_tytulow(),

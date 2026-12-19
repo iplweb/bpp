@@ -71,6 +71,7 @@ class PatentSerializer(
             "rodzaj_prawa",
             "typ_patentu",
             "kraj",
+            "pierwszenstwo_nr_zgloszenia",
             "wdrozenie",
             "wydzial",
             "uprawnieni",
@@ -82,6 +83,7 @@ class PatentSerializer(
             "jezyk_alt",
             "charakter_formalny",
             "typ_kbn",
+            "typ_mnisw",
             #
             "www",
             "dostep_dnia",
@@ -92,6 +94,7 @@ class PatentSerializer(
             #
             "impact_factor",
             "punkty_kbn",
+            "punkty_mnisw",
             #
             "informacje",
             "szczegoly",

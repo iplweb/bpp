@@ -1,12 +1,14 @@
 {% extends "base.html" %}
+{% load i18n %}
+{% load static %}
 
 {% block extratitle %}
-    {{ tytul_strony|default:"Zgłoś publikację" }}
+    {% if tytul_strony %}{{ tytul_strony }}{% else %}{% translate "Zgłoś publikację" %}{% endif %}
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "zglos_publikacje:nowe_zgloszenie" %}">Zgłoś publikację</a></li>
+    <li><a href="{% url "zglos_publikacje:nowe_zgloszenie" %}">{% translate "Zgłoś publikację" %}</a></li>
     {% for bc in wizard_breadcrumbs %}
         {% if bc.current %}
             <li class="disabled">{{ bc.label }}</li>
@@ -24,7 +26,7 @@
 {% block content %}
     {% load bpp_formdefaults %}
     <h1>{{ tytul_strony }}</h1>
-    <p class="subheader">Formularz umożliwia zgłoszenie publikacji do biblioteki.</p>
+    <p class="subheader">{% translate "Formularz umożliwia zgłoszenie publikacji do biblioteki." %}</p>
 
     <div class="formdefaults-wrap">{% bpp_formdefaults_button wizard.form %}</div>
     <form action="" method="post" id="form-container" enctype="multipart/form-data">
@@ -32,7 +34,11 @@
         {{ wizard.management_form }}
 
         <fieldset class="fieldset">
-            <legend>Krok {{ wizard.steps.step1 }} z {{ wizard.steps.count }}</legend>
+            {% if ekran_pdf %}
+                <legend>{% translate "Zgłoszenie z pliku PDF" %}</legend>
+            {% else %}
+                <legend>{% blocktranslate with numer=numer_kroku|default:wizard.steps.step1 liczba=liczba_krokow|default:wizard.steps.count %}Krok {{ numer }} z {{ liczba }}{% endblocktranslate %}</legend>
+            {% endif %}
 
             {% if wybrany_rodzaj_label %}
                 <div class="wizard-wybor-info">
@@ -46,66 +52,29 @@
 
         {% block wizard_buttons %}
         <div class="wizard-nav">
-            {% if wizard.steps.prev %}
+            {% if poprzedni_krok %}
                 <button name="wizard_goto_step" type="submit"
                         class="wizard-nav-btn" formnovalidate
-                        value="{{ wizard.steps.prev }}">
+                        value="{{ poprzedni_krok }}">
                     <span class="tile-icon">⬅️</span>
-                    <span class="tile-title">Poprzedni krok</span>
+                    <span class="tile-title">{% translate "Poprzedni krok" %}</span>
                 </button>
             {% endif %}
             {% if wizard.steps.next %}
-                <button type="submit" class="wizard-nav-btn{% if not wizard.steps.prev %} nav-single{% endif %}"
+                <button type="submit" class="wizard-nav-btn{% if not poprzedni_krok %} nav-single{% endif %}"
                         id="id-wizard-submit">
                     <span class="tile-icon">➡️</span>
-                    <span class="tile-title">Następny krok</span>
+                    <span class="tile-title">{% translate "Następny krok" %}</span>
                 </button>
             {% else %}
-                <button type="submit" class="wizard-nav-btn{% if not wizard.steps.prev %} nav-single{% endif %}"
+                <button type="submit" class="wizard-nav-btn{% if not poprzedni_krok %} nav-single{% endif %}"
                         id="id-wizard-submit">
                     <span class="tile-icon">✅</span>
-                    <span class="tile-title">Zakończ i wyślij</span>
+                    <span class="tile-title">{% translate "Zakończ i wyślij" %}</span>
                 </button>
             {% endif %}
         </div>
         {% endblock %}
     </form>
-    <script>
-        document.querySelectorAll('.wizard-bc-link').forEach(
-            function(link) {
-                link.addEventListener('click', function(e) {
-                    e.preventDefault();
-                    var step = this.dataset.step;
-                    var form = document.getElementById(
-                        'form-container'
-                    );
-                    var input = document.createElement('input');
-                    input.type = 'hidden';
-                    input.name = 'wizard_goto_step';
-                    input.value = step;
-                    form.appendChild(input);
-                    form.noValidate = true;
-                    form.submit();
-                });
-            }
-        );
-
-        // Fix ENTER key submitting with "Poprzedni krok" instead of "Następny krok"
-        // This only affects steps with form inputs (step 2+: dane, autorzy, etc.)
-        var form = document.getElementById('form-container');
-        var submitButton = document.getElementById('id-wizard-submit');
-        var prevButtons = document.querySelectorAll('button[name="wizard_goto_step"]');
-
-        if (form && submitButton && prevButtons.length > 0) {
-            form.addEventListener('keydown', function(e) {
-                // If ENTER is pressed in an input field
-                if (e.key === 'Enter' && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) {
-                    // Prevent default form submission
-                    e.preventDefault();
-                    // Click the submit button instead
-                    submitButton.click();
-                }
-            });
-        }
-    </script>
+    <script src="{% static 'bpp/js/zglos-kreator.js' %}"></script>
 {% endblock %}

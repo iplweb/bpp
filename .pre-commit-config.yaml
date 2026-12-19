@@ -8,7 +8,7 @@ repos:
       # A lower pin here caused pre-commit to accept an I001 layout that
       # ruff 0.15.x (used by CI) rejected — the diff was invisible
       # locally until GitHub Actions failed.
-      rev: v0.17.6
+      rev: v0.17.7
       hooks:
         - id: ruff
           args: ["--fix", "--exit-non-zero-on-fix"]
@@ -97,7 +97,9 @@ repos:
             # .test_durations to celowy, generowany plik danych pytest-split
             # (~450K, rosnie z liczba testow — same dlugie node-id dominuja
             # rozmiar). Hook ma lapac PRZYPADKOWE bloby, nie ten plik.
-            exclude: ^\.test_durations$
+            # THIRD_PARTY_LICENSES.txt (~1,8 MB) to generowane teksty licencji
+            # skladnikow zewnetrznych (bin/ci/third-party-licenses.py).
+            exclude: ^(\.test_durations|THIRD_PARTY_LICENSES\.txt)$
         -   id: check-merge-conflict
         -   id: check-case-conflict
         -   id: debug-statements
@@ -111,7 +113,7 @@ repos:
         # language: python → izolowany, stdlib-only venv (bez uv sync).
         - id: django-comments-jednoliniowe
           name: Django {# #} jednoliniowe (inaczej tekst wycieka do HTML)
-          entry: python bin/check-django-template-comments.py
+          entry: python bin/ci/check-django-template-comments.py
           language: python
           files: \.html$
           exclude: |
@@ -122,6 +124,18 @@ repos:
               | src/django_bpp/static/500\.html$
               | src/bpp/static/500\.html$
             )
+
+        # Nowe miejsca, w których dane mogą trafić do strony jako HTML
+        # (innerHTML, .html(), |safe, mark_safe...). Istniejące wystąpienia
+        # są w bin/ci/xss-sinki-baseline.json; świadomy wyjątek: komentarz
+        # `xss-ok: <powód>`. Wykluczenia plików (vendor, testy, migracje)
+        # siedzą w samym skrypcie, żeby CI (--wszystkie) liczyło to samo.
+        # Opis: docs/deweloper/ochrona-przed-xss.md.
+        - id: xss-sinki
+          name: "XSS: nowe wstawki danych jako HTML (JS, szablony, Python)"
+          entry: python bin/ci/check-xss-sinki.py
+          language: python
+          files: \.(js|html|py)$
 
         # Ruff jest przypięty w DWÓCH miejscach, które muszą być równe:
         # `ruff==X` w extrze [dev] w pyproject.toml (to ruff z `uv run
@@ -137,7 +151,7 @@ repos:
         # pilnowaną przez build. language: python → stdlib-only venv.
         - id: ruff-piny-zsynchronizowane
           name: "ruff: pin w pyproject == rev w .pre-commit-config"
-          entry: python bin/check-ruff-pin-sync.py
+          entry: python bin/ci/check-ruff-pin-sync.py
           language: python
           pass_filenames: false
           always_run: true
@@ -162,9 +176,12 @@ repos:
         # CI (--from-ref/--to-ref, ten sam przypięty ruff), więc "przechodzi
         # lokalnie, pada w CI" znika. Nie da się tego złapać na pre-commit:
         # commit widzi tylko swoje staged pliki, nie cały zakres gałęzi.
+        #
+        # Fetch BEZ --depth (inaczej niż w CI): w zwykłym klonie płytki fetch
+        # ucina historię całego repo, wspólną dla wszystkich worktree.
         - id: ruff-zakres-galezi
           name: ruff + ruff-format na zakresie origin/dev..HEAD (jak CI)
-          entry: bash -c 'git fetch --no-tags -q --depth=100 origin dev || true; pre-commit run ruff --from-ref origin/dev --to-ref HEAD --show-diff-on-failure && pre-commit run ruff-format --from-ref origin/dev --to-ref HEAD --show-diff-on-failure'
+          entry: bash -c 'git fetch --no-tags -q origin dev || echo "Nie udało się odświeżyć origin/dev — sprawdzam względem lokalnej kopii." >&2; pre-commit run ruff --from-ref origin/dev --to-ref HEAD --show-diff-on-failure && pre-commit run ruff-format --from-ref origin/dev --to-ref HEAD --show-diff-on-failure'
           language: system
           stages: ["pre-push"]
           pass_filenames: false

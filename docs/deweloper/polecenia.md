@@ -27,11 +27,11 @@ docker compose up db redis -d
 **Admin credentials for Playwright tests:**
 - Username: `admin`
 - Password: `foobar123`
-- Reset script: `bin/ustaw-domyslne-haslo-admina.sh`
+- Reset script: `bin/baza/ustaw-domyslne-haslo-admina.sh`
 
 If login fails during Playwright tests, reset the admin password first:
 ```bash
-bin/ustaw-domyslne-haslo-admina.sh
+bin/baza/ustaw-domyslne-haslo-admina.sh
 ```
 Note: The script requires `expect` to be installed on the system.
 
@@ -58,12 +58,14 @@ Note: The script requires `expect` to be installed on the system.
   potomnymi i kontenerem PG) i zapisuje go w `.pytest-xdist-memory.json`
   (gitignored, osobno dla każdego `-m`); podsumowanie `xdist-memory` na końcu
   przebiegu pokazuje rachunek. Na Linuksie test leci pod `systemd-run ...
-  MemoryMax` (`bin/memory_guard.sh`), żeby przekroczenie zabiło pytest, a nie
-  zamroziło maszynę; na macOS zamiast tego watchdog pluginu. Nadpisanie:
+  MemoryMax` (`bin/ci/memory_guard.sh`), żeby przekroczenie zabiło pytest, a nie
+  zamroziło maszynę; scope trafia do `pytest.slice` (ten sam, którego używa
+  plugin [pytest-systemd-slice](https://github.com/mpasternak/pytest-systemd-slice),
+  więc plugin nie przenosi przebiegu i limit zostaje w mocy); na macOS zamiast tego watchdog pluginu. Nadpisanie:
   `XDIST_N=6`; wyłączenie limitu: `XDIST_GUARD=`; wyłączenie pluginu:
   `XDIST_MEMORY=`.
 - `make xdist-bench` - Benchmark liczby workerów na TEJ maszynie
-  (`bin/xdist_bench.py`): pełna suita bez Playwright kolejno z kilkoma `-n`
+  (`bin/testy/xdist_bench.py`): pełna suita bez Playwright kolejno z kilkoma `-n`
   (domyślnie z liczby rdzeni, np. 8,12,16,20,24,32 na 16C/32T), najlepsze
   zapisuje w `.pytest-xdist-bench.json` (gitignored; klucz: hostname + model
   CPU, osobno dla każdego `-m`). „Najlepsze" = najmniej workerów w granicy 3%
@@ -139,10 +141,27 @@ Note: The script requires `expect` to be installed on the system.
   - To modify the error page, edit `src/bpp/templates/50x.html` and run
     `make generate-500-page`
 
+## Cache stron publicznych dla anonimów
+
+Gotowe strony HTML dla niezalogowanych (`bpp.views.cache_publiczny`) mają
+dzienne liczniki w Redisie. Na serwerze klienta:
+
+```bash
+python src/manage.py cache_publiczny_statystyki          # ostatnie 7 dni
+python src/manage.py cache_publiczny_statystyki --dni 30
+```
+
+Pierwsza tabela: per host ile żądań anonimów dostało gotową stronę (HIT),
+a ile trzeba było wyrenderować (MISS). Druga: które modele unieważniały cały
+cache i ile razy. Unieważnienie jest wspólne dla wszystkich uczelni na
+serwerze, więc gdy któryś model kasuje cache setki razy dziennie, HIT% spada
+wszystkim — to sygnał do zawężenia unieważniania. Na dev/test (DummyCache)
+polecenie nie ma czego pokazać.
+
 ## Running a local script on a client's server
 
 ```bash
-scripts/bpp-remote-shell bpp.example.edu.pl my_script.py --some-arg value
+bin/bpp-remote-shell bpp.example.edu.pl my_script.py --some-arg value
 ```
 
 Streams a local Python script over SSH into the Django shell of a remote
@@ -176,6 +195,7 @@ make pr PR=856                      # pobierz PR, przygotuj worktree, uruchom ru
 make pr PR=856 ARGS="--no-celery"   # dodatkowe flagi dla `run-site run`
 make pr PR=856 DUMP=example         # na najnowszym backupie z ~/Backups/*example*/
 make pr PR=856 DUMP=~/x.sql.gz      # ... albo na konkretnym pliku dumpa
+make pr PR=856 DUMP=demo            # ... albo na gotowej bazie demo (Trylogia)
 make pr PR=856 DUMP=none            # goła baza mimo ustawionego BPP_PR_DUMP
 make pr PR=856 NO_RUN=1             # tylko przygotuj worktree, bez run-site
 make pr-list                        # worktree PR-ów, backupy do DUMP=, otwarte PR-y
@@ -197,9 +217,14 @@ Co robi `make pr` (`bin/pr-worktree.sh`):
    `make assets` zrobi `yarn install`.
 5. `uv sync --frozen` — każdy worktree ma własne `.venv` (wspólne `.venv`
    przez symlink psuje editable install głównego checkoutu).
-6. `uv run run-site run` — losowe porty i świeże testcontainers, więc
-   można to odpalić obok własnego dev-stacka, a baza po migracjach PR-a
-   nie przecieka nigdzie dalej. `make assets` robi hook run-site.
+6. `uv run run-site run --port <N>` — serwer na porcie równym numerowi
+   PR-a (PR 1388 → http://localhost:1388/); gdy zajęty — ta sama liczba
+   z „1” z przodu (8088 → 18088), a gdy i ten jest zajęty (albo numer
+   PR-a < 1024) — port losowy. Jawne `ARGS="--port …"` ma
+   pierwszeństwo. Bazy i Redis to świeże testcontainers na losowych
+   portach, więc można to odpalić obok własnego dev-stacka, a baza po
+   migracjach PR-a nie przecieka nigdzie dalej. `make assets` robi hook
+   run-site.
 
 **Dane do testowania.** Bez `DUMP` run-site stawia gołą bazę z baseline.
 `DUMP=<host>` bierze najnowszy `db-backup-*` (`.tar.gz` z `pg_dump -Fd`,

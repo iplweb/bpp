@@ -58,6 +58,14 @@ def komunikat_orcid(session, orcid):
     )
 
 
+def komunikat_pbn_uid(session, pbn_uid):
+    """Treść wpisu historii, gdy importer ustawił autorowi odpowiednik w PBN."""
+    return (
+        f"Ustawiono odpowiednik w PBN {pbn_uid} przez importer publikacji "
+        f"({_szczegoly_sesji(session)})"
+    )
+
+
 def komunikat_dyscypliny(session, record, dyscyplina, rok, user):
     """Treść wpisu historii, gdy importer przypisał autorowi dyscyplinę na
     rok pracy, bo autor nie miał żadnej (FD#620)."""

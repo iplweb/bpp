@@ -45,7 +45,12 @@ def zgloszenie(db):
         status=Zgloszenie_Publikacji.Statusy.NOWY,
         kod_do_edycji=uuid.uuid4(),
     )
-    baker.make(Zgloszenie_Publikacji_Autor, rekord=zgl, rok=2024)
+    baker.make(
+        Zgloszenie_Publikacji_Autor,
+        rekord=zgl,
+        rok=2024,
+        _fill_optional=["autor", "jednostka"],
+    )
     baker.make(
         Zgloszenie_Publikacji_Zalacznik,
         zgloszenie=zgl,
@@ -381,11 +386,11 @@ def test_dodaj_publikacje_ze_zgloszenia_z_kosza_nie_wypelnia_danych(
 
 
 @pytest.mark.django_db
-def test_importer_nie_bierze_dyscyplin_ze_zgloszenia_z_kosza(zgloszenie):
+def test_importer_nie_bierze_dyscyplin_ze_zgloszenia_z_kosza(zgloszenie, admin_user):
     from importer_publikacji.models import ImportSession
     from importer_publikacji.views.authors import _zgloszenie_dla_prefilla
 
-    sesja = baker.make(ImportSession, zgloszenie=zgloszenie)
+    sesja = baker.make(ImportSession, zgloszenie=zgloszenie, created_by=admin_user)
     assert _zgloszenie_dla_prefilla(sesja) == zgloszenie
 
     zgloszenie.delete(reason="test")

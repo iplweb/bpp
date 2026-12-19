@@ -4,7 +4,6 @@ from braces.views import GroupRequiredMixin, LoginRequiredMixin
 from dal import autocomplete
 from django.contrib.postgres.search import TrigramSimilarity
 from django.db.models.query_utils import Q
-from django.utils.safestring import mark_safe
 from queryset_sequence import QuerySetSequence
 from taggit.models import Tag
 
@@ -27,6 +26,7 @@ from .base import (
     NazwaMixin,
     NazwaTrigramMixin,
     autocomplete_create_error,
+    utworz_lub_istniejacy,
 )
 from .mixins import SanitizedAutocompleteMixin
 
@@ -152,7 +152,13 @@ class WydawcaAutocomplete(
     qset = Wydawca.objects.all()
 
     def create_object(self, text):
-        return self.get_queryset().create(nazwa=text.strip())
+        return utworz_lub_istniejacy(
+            Wydawca,
+            text.strip(),
+            # Unikaty „nazwa” i „slug” (slug liczony z nazwy) — baza zgłasza
+            # ten, który sprawdzi pierwszy.
+            ("bpp_wydawca_nazwa_key", "bpp_wydawca_slug_966f7806_uniq"),
+        )
 
 
 class PublicWydawcaAutocomplete(
@@ -205,6 +211,11 @@ class Seria_WydawniczaAutocomplete(
 
     create_field = "nazwa"
     qset = Seria_Wydawnicza.objects.all()
+
+    def create_object(self, text):
+        return utworz_lub_istniejacy(
+            Seria_Wydawnicza, text.strip(), ("bpp_seria_wydawnicza_nazwa_key",)
+        )
 
 
 class OrganPrzyznajacyNagrodyAutocomplete(
@@ -321,7 +332,9 @@ class ZrodloAutocomplete(GroupRequiredMixin, PublicZrodloAutocomplete):
                     # Using Foundation Icon for ministry/government building
                     parts.append("🏛️ MNiSW")
 
-        return mark_safe(" ".join(parts))
+        # Zwykły tekst: widżety tych podpowiedzi nie mają data-html, więc
+        # select2 wstawia etykietę jako tekst (bez mark_safe).
+        return " ".join(parts)
 
     def create_object(self, text):
         try:
@@ -332,7 +345,11 @@ class ZrodloAutocomplete(GroupRequiredMixin, PublicZrodloAutocomplete):
                 " rodzaju źródła 'periodyk'"
             )
 
-        return self.get_queryset().create(nazwa=text.strip(), rodzaj=rz)
+        # Nazwa źródła nie jest unikalna; kolizja sluga znaczy, że równoległe
+        # żądanie właśnie dodało źródło (AutoSlugField nie widział go przed COMMIT).
+        return utworz_lub_istniejacy(
+            Zrodlo, text.strip(), ("bpp_zrodlo_slug_key",), rodzaj=rz
+        )
 
 
 class ZrodloAutocompleteNoCreate(ZrodloAutocomplete):

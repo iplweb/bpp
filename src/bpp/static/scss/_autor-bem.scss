@@ -69,28 +69,40 @@
     gap: 10px;
   }
 
-  // Identifier card (callout)
-  &__id-card {
-    background: #f8f9fa;
-    border: 1px solid #e9ecef;
-    border-radius: 6px;
-    padding: 12px;
+  #identyfikatory-autora {
+    scroll-margin-top: 8rem;
+  }
+
+  &__id-list {
+    list-style: none;
     margin: 0;
-    text-align: center;
-    min-width: 120px;
-    // Klik w kafel (poza linkiem) kopiuje wartość — autor-identyfikatory.js.
-    position: relative;
+  }
+
+  // Sam BPP ID (autor bez innych identyfikatorów) — drobny tekst zamiast
+  // sekcji z nagłówkiem.
+  &__bpp-id {
+    font-size: 0.75rem;
+    color: #6c757d;
+    margin: 0.5rem 0 0;
+  }
+
+  &__id-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+    align-items: center;
+    gap: 0.5rem;
+    border-bottom: 1px solid #e9ecef;
+    padding: 0.25rem 0.5rem;
     cursor: copy;
-    transition: border-color 0.2s ease, background 0.2s ease;
+    overflow-wrap: anywhere;
 
     &:hover {
-      border-color: #c5ccd3;
+      background: rgba($anchor-color, 0.06);
     }
   }
 
-  &__id-card--skopiowano {
-    border-color: #2e7d32;
-    background: #eef7ee;
+  &__id-row--skopiowano {
+    background: rgba(#2e7d32, 0.12);
   }
 
   &__id-polon {
@@ -100,11 +112,10 @@
     white-space: nowrap;
   }
 
-  // Przycisk kopiowania w rogu kafla (dostępny z klawiatury).
   &__id-kopiuj {
-    position: absolute;
-    top: 4px;
-    right: 6px;
+    position: relative;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
     color: #7f8c8d;
     font-size: 0.85rem;
     cursor: copy;
@@ -123,29 +134,32 @@
   &__id-kopiuj-status {
     position: absolute;
     right: 100%;
-    margin-right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
     white-space: nowrap;
     font-size: 0.7rem;
     color: #2e7d32;
+    background: var(--tc-pow-2, #fff);
+
+    &:empty {
+      display: none;
+    }
   }
 
   &__id-label {
     color: #2c3e50;
     font-weight: 600;
     font-size: 0.85rem;
-    margin-bottom: 4px;
   }
 
   &__id-link {
     color: $anchor-color;
     text-decoration: none;
-    font-family: monospace;
     font-size: 0.9rem;
   }
 
   &__id-value {
     color: #7f8c8d;
-    font-family: monospace;
     font-size: 0.9rem;
   }
 
@@ -475,10 +489,14 @@
     }
   }
 
+  // Kwadrat albo portret 3:4 (kadr wybrany w edytorze zdjęcia) — wysokość
+  // wg zdjęcia; wyższe od portretu (wgrane z pominięciem edytora) przycina
+  // object-fit.
   &__avatar {
     width: 100%;
     max-width: 220px;
-    aspect-ratio: 1 / 1;
+    height: auto;
+    max-height: calc(220px * 4 / 3);
     object-fit: cover;
     border-radius: 8px;
     box-shadow: 0 1px 6px rgba(0, 0, 0, 0.25);
@@ -653,9 +671,12 @@
     justify-content: flex-start;
     padding-top: 10px;
 
+    // „0” wyśrodkowane na linii bazowej: nad wierszem lat (--wykres-wys-roku),
+    // cofnięte o pół wysokości własnej linii tekstu.
     span:last-child {
       margin-top: auto;
-      padding-bottom: 1.5rem;
+      line-height: 1;
+      padding-bottom: calc(var(--wykres-wys-roku, 1.4rem) - 0.35rem);
     }
   }
 
@@ -678,6 +699,20 @@
   &__wykres-lata--siatka {
     position: relative;
     flex: 1 1 auto;
+
+    // Linia bazowa (oś X, poziom 0) tuż nad wierszem lat — bez niej słupki
+    // „0” (min. 2 px) i niskie wyglądają, jakby wisiały w powietrzu.
+    // currentColor: kolor tekstu karty, więc działa w jasnym i ciemnym
+    // trybie oraz w motywach z konfiguratora bez osobnych reguł.
+    &::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: var(--wykres-wys-roku, 1.4rem);
+      border-top: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+      pointer-events: none;
+    }
   }
 
   // Górna linia siatki dla słupków: pozioma kreska na poziomie maks.
@@ -710,6 +745,9 @@
     font: inherit;
     color: inherit;
     cursor: pointer;
+    // Szerokość słupka decyduje, czy rok zmieści się w czterech cyfrach
+    // (patrz &__slupek-rok-krotki).
+    container-type: inline-size;
 
     &:hover,
     &:focus-visible {
@@ -735,11 +773,34 @@
     border-radius: 2px 2px 0 0;
   }
 
+  // Wiersz lat pod linią bazową: stała wysokość (--wykres-wys-roku), z której
+  // liczą się też linia bazowa i „0” na osi Y; odstęp od słupka to padding.
   &__slupek-rok {
     display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: var(--wykres-wys-roku, 1.4rem);
+    padding-top: 0.4rem;
     font-size: 0.7rem;
-    margin-top: 3px;
-    transform: rotate(-45deg);
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  &__slupek-rok-krotki {
+    display: none;
+  }
+
+  // Za wąski słupek na „2024” (wiele lat w wąskiej karcie, telefon) —
+  // skrót „’24” zamiast obracania etykiety.
+  @container (max-width: 1.9rem) {
+    &__slupek-rok-pelny {
+      display: none;
+    }
+
+    &__slupek-rok-krotki {
+      display: inline;
+    }
   }
 
   &__slupek-liczba {
@@ -826,7 +887,7 @@
   &__karta {
     display: flow-root;
     height: 100%;
-    padding: 1rem 1.25rem;
+    padding: 1.5rem 1.75rem;
     background: #fff;
     border: 1px solid #e3e6ea;
     border-radius: 6px;
@@ -869,6 +930,7 @@
   &__wykresy-pozycja {
     min-width: 0;
   }
+
 
   // W połówce pary (wykresy dobrane do samotnej sekcji) — zawsze jeden pod
   // drugim; obok siebie słupki z podpisami lat nie mieszczą się i wyjeżdżają.
@@ -1004,6 +1066,14 @@
       box-shadow: none !important;
       transform: none !important;
     }
+  }
+
+  // Linia bazowa wariantu liniowego (poziom 0), jak ::after słupków.
+  &__wykres-baza {
+    stroke: currentColor;
+    stroke-opacity: 0.45;
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
   }
 
   &__wykres-linia {
@@ -1197,4 +1267,84 @@
 // Podpis źródła ma sens dopiero, gdy dane już są.
 .radon-osiagniecia[data-radon-laduje] .radon-osiagniecia__zrodlo {
   display: none;
+}
+
+// Sekcja RAD-on stoi w karcie (FD#712). Gdy RAD-on nie ma danych,
+// radon-profil.js ukrywa samą sekcję — bez tego zostałaby pusta ramka.
+.autor-page__karta:has(> .radon-osiagniecia[hidden]) {
+  display: none;
+}
+
+// Treść biogramu (FD 659) — na stronie autora i w podglądzie na żywo na
+// stronie „Mój profil”. Tekst wyjustowany, z dzieleniem wyrazów (szablony
+// dają `lang="pl"`, bez tego przeglądarka nie dzieli). Nagłówki z edytora
+// są pogrubione i mniejsze od nagłówka sekcji „Biogram”. Selektory z dwiema
+// klasami, żeby wygrać z `.author-info-section h3` (nagłówek sekcji)
+// i resetem nagłówków Foundation (`$header-font-weight: normal`).
+.autor-page__biogram-sekcja .autor-page__biogram-tresc,
+#biogram-podglad.autor-page__biogram-tresc {
+  p,
+  li,
+  blockquote,
+  dd {
+    text-align: justify;
+    hyphens: auto;
+  }
+
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-weight: bold;
+    line-height: 1.3;
+    margin: 1rem 0 0.5rem;
+    text-align: left;
+  }
+
+  > :first-child {
+    margin-top: 0;
+  }
+
+  h2 {
+    font-size: 1.25rem;
+  }
+
+  h3 {
+    font-size: 1.125rem;
+  }
+
+  h4,
+  h5,
+  h6 {
+    font-size: 1rem;
+  }
+
+  strong,
+  b {
+    font-weight: bold;
+  }
+}
+
+// Karta afiliacji bez pary (na cały pas): podsekcje w kolumnach, żeby krótka
+// treść (jednostka + jeden identyfikator) nie zostawiała pustej prawej
+// połowy. W połówce pary kolumna jest jedna (za wąsko na dwie).
+.autor-page__pas-cela:not(.autor-page__pas-cela--polowka) .autor-page__afiliacja {
+  columns: 18rem 3;
+  column-gap: 2.5rem;
+
+  .author-info-section {
+    break-inside: avoid;
+  }
+
+  // Sam BPP ID (drobny tekst) pod kolumnami, nie jako osobna kolumna.
+  .autor-page__bpp-id {
+    column-span: all;
+  }
+
+  // Separatory między podsekcjami przelewają się na szczyt kolejnej
+  // kolumny jako wiszące kreski; kolumny same oddzielają treść.
+  .shaded-hr-div-small {
+    display: none;
+  }
 }

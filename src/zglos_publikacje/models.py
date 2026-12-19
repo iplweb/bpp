@@ -5,8 +5,10 @@ from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
+from django.core.validators import RegexValidator
 from django.db import models
 from django.db.models import Q
+from django.utils.translation import get_language, gettext, gettext_lazy
 
 from bpp.models import Autor_Dyscyplina, Uczelnia
 from bpp.models.abstract import (
@@ -109,6 +111,16 @@ class Zgloszenie_Publikacji(
 
     kod_do_edycji = models.UUIDField(editable=False, unique=True, null=True, blank=True)
     przyczyna_zwrotu = models.TextField(blank=True, default="")
+
+    #: FD 669: język strony, na której złożono (albo ostatnio poprawiono)
+    #: zgłoszenie — w nim idą maile do zgłaszającego. Puste = polski.
+    jezyk = models.CharField(
+        "Język zgłoszenia",
+        max_length=10,
+        blank=True,
+        default="",
+        editable=False,
+    )
 
     zgoda_na_publikacje_pelnego_tekstu = models.BooleanField(
         "Zgoda na publikację pełnego tekstu", default=False
@@ -332,10 +344,27 @@ class Zgloszenie_Publikacji(
     def pokazuj_przycisk_wydawnictwo_ciagle(self) -> bool:
         return self.rodzaj_zglaszanej_publikacji == self.Rodzaje.ARTYKUL
 
+    def ustaw_jezyk_z_biezacego(self):
+        """Zapamiętaj język bieżącego żądania jako język zgłoszenia (FD 669)."""
+        self.jezyk = get_language() or ""
+
+    @property
+    def jezyk_maili(self) -> str:
+        """Język maili do zgłaszającego: ``en`` albo ``pl`` (FD 669).
+
+        Pusta albo nieznana wartość (np. zgłoszenia sprzed tej zmiany) — polski.
+        """
+        return "en" if (self.jezyk or "").lower().startswith("en") else "pl"
+
     @property
     def czy_zaimportowane(self) -> bool:
         """Czy zgłoszenie zostało domknięte przez importer prac (FD#443)."""
         return self.status == Zgloszenie_Publikacji.Statusy.ZAIMPORTOWANY
+
+
+KOMUNIKAT_DYSCYPLINA_UKRYTEGO = gettext_lazy(
+    "Dyscyplinę tego autora uzupełni redakcja. Pozostaw to pole puste."
+)
 
 
 class Zgloszenie_Publikacji_Autor(
@@ -348,6 +377,55 @@ class Zgloszenie_Publikacji_Autor(
 
     rok = models.PositiveSmallIntegerField()
 
+    # Autor spoza BPP: zgłaszający (albo odczyt pliku PDF) podaje osobę,
+    # której nie ma w bazie — wtedy ``autor`` jest pusty, a osobę opisują
+    # pola tekstowe niżej. Wiersz zostaje na swoim miejscu listy autorów
+    # (``kolejnosc``), przeplatany z autorami z BPP. Autora w BPP zakłada
+    # (albo dopasowuje) dopiero redakcja przy przyjmowaniu zgłoszenia.
+    autor = models.ForeignKey(
+        "bpp.Autor",
+        models.PROTECT,
+        null=True,
+        blank=True,
+        help_text="Puste dla autora spoza BPP (patrz imiona i nazwisko).",
+    )
+    jednostka = models.ForeignKey(
+        "bpp.Jednostka",
+        models.PROTECT,
+        null=True,
+        blank=True,
+        help_text="Wymagana dla autora z BPP; autor spoza BPP jej nie ma.",
+    )
+    imiona = models.CharField(
+        "Imiona (autor spoza BPP)", max_length=512, blank=True, default=""
+    )
+    nazwisko = models.CharField(
+        "Nazwisko (autor spoza BPP)", max_length=256, blank=True, default=""
+    )
+    orcid = models.CharField(
+        "ORCID (autor spoza BPP)",
+        max_length=19,
+        blank=True,
+        default="",
+        validators=[
+            RegexValidator(
+                regex=r"^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$",
+                message=gettext_lazy(
+                    "Identyfikator ORCID to 4 grupy po 4 znaki oddzielone "
+                    "myślnikami, np. 0000-0002-1825-0097."
+                ),
+                code="orcid_invalid_format",
+            ),
+        ],
+    )
+    afiliacja = models.CharField(
+        "Afiliacja (autor spoza BPP)",
+        max_length=1024,
+        blank=True,
+        default="",
+        help_text="Afiliacja podana przez zgłaszającego albo odczytana z PDF.",
+    )
+
     # FD#640: zgłoszenie to dane niezweryfikowane — zapis autora zgłoszenia NIE
     # zakłada mu powiązania z jednostką. Wcześniej wybranie jednostki uczelni
     # przy autorze obcym dopisywało go do niej (stawała się jego „aktualną
@@ -359,9 +437,58 @@ class Zgloszenie_Publikacji_Autor(
         verbose_name = "autor w zgłoszeniu publikacji"
         verbose_name_plural = "autorzy w zgłoszeniu publikacji"
         ordering = ("kolejnosc",)
+        constraints = [
+            # Autor z BPP (z jednostką) albo autor spoza BPP: z nazwiskiem,
+            # bez jednostki.
+            models.CheckConstraint(
+                condition=(
+                    models.Q(autor__isnull=False, jednostka__isnull=False)
+                    | (
+                        models.Q(autor__isnull=True, jednostka__isnull=True)
+                        & ~models.Q(nazwisko="")
+                    )
+                ),
+                name="zgloszenie_autor_z_bpp_albo_nazwisko",
+                violation_error_message=gettext_lazy(
+                    "Wybierz autora z bazy (z jednostką) albo wpisz nazwisko "
+                    "autora spoza BPP."
+                ),
+            ),
+        ]
 
     def __str__(self):
-        return f"autor {self.autor} dla zgłoszenia publikacji {self.rekord.tytul_oryginalny}"
+        return (
+            f"autor {self.nazwa_autora()} dla zgłoszenia publikacji "
+            f"{self.rekord.tytul_oryginalny}"
+        )
+
+    @property
+    def spoza_bpp(self) -> bool:
+        """Autor spoza BPP — opisany tylko tekstem (bez ``autor``)."""
+        return self.autor_id is None
+
+    def nazwa_autora(self) -> str:
+        """Imiona i nazwisko: autora z BPP albo wpisane tekstem."""
+        if self.autor_id is not None:
+            return str(self.autor)
+        return f"{self.imiona} {self.nazwisko}".strip()
+
+    def opis_autora_spoza_bpp(self) -> str:
+        """„Imiona Nazwisko (ORCID …; afiliacja …)” — do admina i komunikatów."""
+        dodatki = []
+        if self.orcid:
+            dodatki.append(f"ORCID {self.orcid}")
+        if self.afiliacja:
+            dodatki.append(self.afiliacja)
+        nazwa = self.nazwa_autora()
+        return f"{nazwa} ({'; '.join(dodatki)})" if dodatki else nazwa
+
+    def save(self, *args, **kw):
+        if self.autor_id is None and not self.zapisany_jako:
+            # Wiersz autora spoza BPP pokazuje się jak zapis nazwiska
+            # (np. baner kandydatów w importerze publikacji).
+            self.zapisany_jako = self.nazwa_autora()[:512]
+        return super().save(*args, **kw)
 
     def uczelnia_zgloszenia(self):
         """Uczelnia, do której trafia zgłoszenie.
@@ -379,7 +506,10 @@ class Zgloszenie_Publikacji_Autor(
 
     def autor_jest_autorem_uczelni(self):
         """FD#640: dyscyplinę i jednostkę uczelni określamy wyłącznie
-        autorom uczelni (``Autor.jest_autorem_uczelni``)."""
+        autorom uczelni (``Autor.jest_autorem_uczelni``). Autor spoza BPP
+        nie jest autorem uczelni — jeszcze go w bazie nie ma."""
+        if self.autor_id is None:
+            return False
         return self.autor.jest_autorem_uczelni(self.uczelnia_zgloszenia())
 
     def jednostka_jest_jednostka_uczelni(self):
@@ -443,36 +573,92 @@ class Zgloszenie_Publikacji_Autor(
         if obca_id is not None and jednostka is not None and jednostka.pk == obca_id:
             return None
         if obca_id is None:
-            return (
-                f"Autor {autor} nie jest autorem uczelni — można go zgłosić "
+            return gettext(
+                "Autor %(autor)s nie jest autorem uczelni — można go zgłosić "
                 "tylko z obcą jednostką uczelni, a uczelnia nie ma jej "
                 "ustawionej. Skontaktuj się z biblioteką lub redakcją (obcą "
                 "jednostkę ustawia się w module redagowania: Uczelnia → "
                 "„Obca jednostka”)."
-            )
-        return (
-            f"Autor {autor} nie jest autorem uczelni (nie jest ani nie był "
+            ) % {"autor": autor}
+        return gettext(
+            "Autor %(autor)s nie jest autorem uczelni (nie jest ani nie był "
             "przypisany do żadnej jej jednostki) — można go przypisać "
-            f"wyłącznie do jednostki „{uczelnia.obca_jednostka}”."
-        )
+            "wyłącznie do jednostki „%(jednostka)s”."
+        ) % {"autor": autor, "jednostka": uczelnia.obca_jednostka}
 
-    def clean(self):
-        if self.autor_id is None:
-            raise ValidationError({"autor": "Wybierz jakiegoś autora"})
+    def _clean_autor_spoza_bpp(self):
+        if not self.nazwisko.strip():
+            raise ValidationError(
+                {
+                    "autor": gettext(
+                        "Wybierz autora z bazy albo wpisz nazwisko autora spoza BPP."
+                    )
+                }
+            )
+        # Autor spoza BPP nie jest autorem uczelni (FD#640): bez dyscypliny
+        # i bez jednostki — te ustala redakcja, zakładając autora w BPP.
+        if self.dyscyplina_naukowa_id is not None:
+            raise ValidationError(
+                {
+                    "dyscyplina_naukowa": gettext(
+                        "Dla autora spoza BPP nie podaje się "
+                        "dyscypliny. Pozostaw to pole puste."
+                    )
+                }
+            )
+        if self.jednostka_id is not None:
+            raise ValidationError(
+                {
+                    "jednostka": gettext(
+                        "Dla autora spoza BPP nie podaje się "
+                        "jednostki. Pozostaw to pole puste."
+                    )
+                }
+            )
 
-        if not self.autor_jest_autorem_uczelni():
-            # FD#640: autorowi spoza uczelni nie określamy dyscypliny — ani
-            # nie wymagamy jej, ani nie przyjmujemy. Jednostkę (tylko obca)
-            # sprawdza formularz — ``blad_jednostki_autora_spoza_uczelni``.
-            if self.dyscyplina_naukowa_id is not None:
-                raise ValidationError(
-                    {
-                        "dyscyplina_naukowa": f"Autor {self.autor} nie jest "
+    def _clean_autor_ukryty(self):
+        """Autor ukryty w wyszukiwaniu (``pokazuj_w_wyszukiwaniu=False``,
+        FD#561), zgłaszany przez kogoś, kto nie widzi danych ukrytych autorów.
+        Podpowiedź dyscypliny nic mu nie zwraca, więc dyscyplina jest
+        opcjonalna — uzupełni ją redakcja przy imporcie zgłoszenia. Dyscypliny
+        nie przyjmujemy wcale, a komunikat nie zależy od przypisań autora:
+        inaczej walidacja zdradzałaby, jakie dyscypliny autor ma na dany rok."""
+        if self.dyscyplina_naukowa_id is not None:
+            raise ValidationError({"dyscyplina_naukowa": KOMUNIKAT_DYSCYPLINA_UKRYTEGO})
+
+    def _clean_autor_spoza_uczelni(self):
+        # FD#640: autorowi spoza uczelni nie określamy dyscypliny — ani
+        # nie wymagamy jej, ani nie przyjmujemy. Jednostkę (tylko obca)
+        # sprawdza formularz — ``blad_jednostki_autora_spoza_uczelni``.
+        if self.dyscyplina_naukowa_id is not None:
+            raise ValidationError(
+                {
+                    "dyscyplina_naukowa": gettext(
+                        "Autor %(autor)s nie jest "
                         "autorem uczelni (nie jest ani nie był przypisany do "
                         "żadnej jej jednostki) — dla autorów spoza uczelni "
                         "nie podaje się dyscypliny. Pozostaw to pole puste."
-                    }
-                )
+                    )
+                    % {"autor": self.autor}
+                }
+            )
+
+    def clean(self):
+        if self.autor_id is None:
+            self._clean_autor_spoza_bpp()
+            return
+
+        # Flagę ustawia formularz zgłoszenia (``Zgloszenie_Publikacji_AutorForm``)
+        # dla zgłaszającego bez uprawnień redaktorskich.
+        if (
+            getattr(self, "ukryj_dane_ukrytych_autorow", False)
+            and not self.autor.pokazuj_w_wyszukiwaniu
+        ):
+            self._clean_autor_ukryty()
+            return
+
+        if not self.autor_jest_autorem_uczelni():
+            self._clean_autor_spoza_uczelni()
             return
 
         przypisanie_na_rok_istnieje = Autor_Dyscyplina.objects.filter(
@@ -483,8 +669,12 @@ class Zgloszenie_Publikacji_Autor(
         if przypisanie_na_rok_istnieje and self.dyscyplina_naukowa_id is None:
             raise ValidationError(
                 {
-                    "dyscyplina_naukowa": f"Autor {self.autor} ma przypisaną przynajmniej jedną dyscyplinę na rok "
-                    f"{self.rok} i z tego powodu to pole nie może być puste. "
+                    "dyscyplina_naukowa": gettext(
+                        "Autor %(autor)s ma przypisaną przynajmniej jedną "
+                        "dyscyplinę na rok %(rok)s i z tego powodu to pole nie "
+                        "może być puste. "
+                    )
+                    % {"autor": self.autor, "rok": self.rok}
                 }
             )
 
@@ -509,9 +699,12 @@ class Zgloszenie_Publikacji_Autor(
                     return
                 raise ValidationError(
                     {
-                        "dyscyplina_naukowa": f"Autor {self.autor} nie ma "
-                        f"przypisanej dyscypliny na rok {self.rok}. Wybierz "
-                        "dyscyplinę z podpowiadanej listy."
+                        "dyscyplina_naukowa": gettext(
+                            "Autor %(autor)s nie ma "
+                            "przypisanej dyscypliny na rok %(rok)s. Wybierz "
+                            "dyscyplinę z podpowiadanej listy."
+                        )
+                        % {"autor": self.autor, "rok": self.rok}
                     }
                 )
 
@@ -526,8 +719,15 @@ class Zgloszenie_Publikacji_Autor(
             except Autor_Dyscyplina.DoesNotExist as e:
                 raise ValidationError(
                     {
-                        "dyscyplina_naukowa": f"Autor {self.autor} nie ma przypisania na "
-                        f"rok {self.rok} do dyscypliny {self.dyscyplina_naukowa}."
+                        "dyscyplina_naukowa": gettext(
+                            "Autor %(autor)s nie ma przypisania na "
+                            "rok %(rok)s do dyscypliny %(dyscyplina)s."
+                        )
+                        % {
+                            "autor": self.autor,
+                            "rok": self.rok,
+                            "dyscyplina": self.dyscyplina_naukowa,
+                        }
                     }
                 ) from e
 

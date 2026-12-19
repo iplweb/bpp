@@ -64,3 +64,32 @@
     border-color: #ef6c00;
   }
 }
+
+// Pole statusu pod przyciskiem „Zapisz” w oknie wartości domyślnych
+// (wypełnia je bpp/js/formdefaults-modal.js).
+.fd-status {
+  margin: 0.5rem 0 0 0;
+  font-size: 0.9rem;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.fd-status-ok {
+  color: #1b5e20;
+  background: #e8f5e9;
+  border-left: 4px solid #43a047;
+  padding: 0.4em 0.75em;
+}
+
+.fd-status-blad {
+  color: #8b0000;
+  background: #fdecea;
+  border-left: 4px solid #d32f2f;
+  padding: 0.4em 0.75em;
+}
+
+.fd-modal form[aria-busy="true"] {
+  cursor: progress;
+}

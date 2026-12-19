@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load user_in_group %}
 
 {% block extratitle %}
@@ -16,27 +17,27 @@
     <div class="callout alert" data-blad-zrodla-danych>
         <h4>
             <i class="fi-alert" aria-hidden="true" style="margin-right: 6px;"></i>
-            Nie udało się wygenerować raportu
+            {% translate "Nie udało się wygenerować raportu" %}
         </h4>
         <p>
-            Zapytanie w jednym ze źródeł danych tego raportu jest niepoprawne.
+            {% translate "Zapytanie w jednym ze źródeł danych tego raportu jest niepoprawne." %}
         </p>
         {% if request.user.is_superuser or request.user|has_group:"raporty" %}
-            <p>Popraw je w module redagowania („Źródła danych”). Szczegóły błędu:</p>
+            <p>{% translate "Popraw je w module redagowania („Źródła danych”). Szczegóły błędu:" %}</p>
             <pre>{{ blad_zrodla_danych.blad }}</pre>
-            <p>Zapytanie:</p>
+            <p>{% translate "Zapytanie:" %}</p>
             <pre>{{ blad_zrodla_danych.query }}</pre>
             {% if report %}
                 <a class="button primary"
                    target="_blank"
                    href="{% url "admin:flexible_reports_report_change" report.pk %}">
                     <i class="fi-page-edit" aria-hidden="true" style="margin-right: 4px;"></i>
-                    otwórz do edycji
+                    {% translate "otwórz do edycji" %}
                 </a>
             {% endif %}
             {% include "nowe_raporty/_zrodla_danych.html" with otwarte=True %}
         {% else %}
-            <p>Skontaktuj się z administratorem lub redaktorem systemu.</p>
+            <p>{% translate "Skontaktuj się z administratorem lub redaktorem systemu." %}</p>
         {% endif %}
     </div>
 {% endblock %}

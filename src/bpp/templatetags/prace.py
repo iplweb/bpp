@@ -1,8 +1,12 @@
 import json
 
 from django.template import Library
-from django.utils.html import format_html
+from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
+from django.utils.translation import get_language
+from django.utils.translation import gettext as _
+
+from import_common.normalization import normalize_numer_zeszytu
 
 register = Library()
 
@@ -115,6 +119,7 @@ def safe_streszczenie(value):
     """
     from bpp.util import safe_streszczenie_html
 
+    # xss-ok: wynik sanityzacji nh3
     return mark_safe(safe_streszczenie_html(value))
 
 
@@ -128,6 +133,7 @@ def safe_szczegoly(value):
     """
     from bpp.util import safe_html, sanityzuj_jesli_html
 
+    # xss-ok: wynik sanityzacji nh3
     return mark_safe(sanityzuj_jesli_html(value, safe_html) or "")
 
 
@@ -140,6 +146,7 @@ def safe_opis(value):
     """
     from bpp.util import safe_opis_html, sanityzuj_jesli_html
 
+    # xss-ok: wynik sanityzacji nh3
     return mark_safe(sanityzuj_jesli_html(value, safe_opis_html) or "")
 
 
@@ -156,7 +163,78 @@ def safe_tytul(value):
     """
     from bpp.util import safe_tytul_html
 
+    # xss-ok: wynik sanityzacji nh3
     return mark_safe(safe_tytul_html(value))
+
+
+@register.filter(name="tekst_bez_html")
+def tekst_bez_html(value):
+    """Czysty tekst tytułu: bez znaczników HTML i bez encji.
+
+    Dla atrybutów i danych dla skryptów (np. tytuł do udostępnienia) — samo
+    ``|striptags`` zostawia encje (``&amp;``), które autoescape uciekałby
+    drugi raz. Wynik NIE jest oznaczony jako bezpieczny: autoescape go ucieka.
+    """
+    from bpp.util import tekst_bez_html as _tekst_bez_html
+
+    return _tekst_bez_html(value)
+
+
+@register.filter(name="nazwa_pliku_bibtex")
+def nazwa_pliku_bibtex(praca):
+    """Krótka nazwa pliku .bib (atrybut ``download`` w menu „Udostępnij”);
+    ta sama, co w Content-Disposition widoku ``bibtex_view``."""
+    from bpp.util import nazwa_pliku_bibtex as _nazwa
+
+    return _nazwa(praca)
+
+
+class _PolaRekordu(dict):
+    """Pola pracy do szablonów strony rekordu: brakujące pole to ``None``.
+
+    Szablony strony rekordu są wspólne dla wszystkich typów publikacji
+    i pytają o pola, których dany typ nie ma (np. ``wydawca`` w artykule,
+    ``zrodlo`` w książce). Nieudany lookup w szablonie Django jest drogi:
+    wyjątek, ``dir()`` całego modelu (setki atrybutów), drugi wyjątek —
+    ok. 1,2 ms na stronę lokalnie. Słownik z ``__missing__`` rozwiązuje
+    lookup od razu (``obiekt[klucz]`` to pierwsza próba szablonu); wartość
+    to ``getattr(praca, nazwa, None)`` zapamiętane na czas renderu.
+    """
+
+    __slots__ = ("_praca",)
+
+    def __init__(self, praca):
+        super().__init__()
+        self._praca = praca
+
+    def __missing__(self, nazwa):
+        wartosc = getattr(self._praca, nazwa, None)
+        self[nazwa] = wartosc
+        return wartosc
+
+
+@register.filter(name="pola_rekordu")
+def pola_rekordu(praca):
+    return _PolaRekordu(praca)
+
+
+@register.simple_tag(takes_context=True)
+def metadane_cytowan(context, praca, autorzy, rekord=None):
+    """Metadane cytowań rekordu (``bpp.metadane_cytowan.MetadaneCytowan``).
+
+    Wydawnictwo nadrzędne bierzemy wyłącznie z ``nadrzedne_widoczne``
+    (kontekst widoku) — bez niego tytuł ukrytej książki nie trafia do
+    metadanych rozdziału.
+    """
+    from bpp.metadane_cytowan import MetadaneCytowan
+
+    return MetadaneCytowan(
+        praca,
+        autorzy,
+        request=context.get("request"),
+        nadrzedne=context.get("nadrzedne_widoczne"),
+        rekord=rekord,
+    )
 
 
 @register.filter(name="jsonify")
@@ -187,6 +265,7 @@ def jsonify(value):
         .replace(" ", "\\u2028")
         .replace(" ", "\\u2029")
     )
+    # xss-ok: <, >, & zamienione na \uXXXX (jak json_script)
     return mark_safe(result)
 
 
@@ -275,6 +354,7 @@ def opis_bibliograficzny_cache(pk):
     from bpp.models.cache import Rekord
 
     try:
+        # xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3
         return mark_safe(Rekord.objects.get(pk=pk).opis_bibliograficzny_cache)
     except Rekord.DoesNotExist:
         pass
@@ -334,8 +414,9 @@ def generate_coins(praca, autorzy):  # noqa
         coins_data.append(f"rft.volume={quote(str(praca.tom))}")
 
     # Issue
-    if hasattr(praca, "numer_zeszytu") and praca.numer_zeszytu:
-        coins_data.append(f"rft.issue={quote(str(praca.numer_zeszytu))}")
+    # „0” = tryb ciągły, nie numer zeszytu (FD#742).
+    if nr_zeszytu := normalize_numer_zeszytu(getattr(praca, "nr_zeszytu", None)):
+        coins_data.append(f"rft.issue={quote(nr_zeszytu)}")
 
     # Pages — pierwsza_strona/ostatnia_strona to metody, więc trzeba je
     # wywołać; bez () do title= wyciekał repr bound-methody (FD#420).
@@ -369,6 +450,7 @@ def generate_coins(praca, autorzy):  # noqa
     coins_string = "&".join(coins_data)
 
     # Return the complete COinS span
+    # xss-ok: każda wartość przez urllib.parse.quote
     return mark_safe(f'<span class="Z3988" title="{coins_string}"></span>')
 
 
@@ -409,8 +491,90 @@ def autorzy_skrocony(context, praca, uczelnia=None):
     return praca.autorzy_dla_opisu_skrocony(uczelnia=uczelnia, zwijaj=zwijaj)
 
 
+def _imie_nazwisko_z_tytulem(osoba):
+    """„Imię Nazwisko” z tytułem do dymka: po polsku cały tytuł przed
+    imieniem („dr Jan Kowalski”), po angielsku wg
+    ``Tytul.skroty_przy_nazwisku`` („Prof. Jan Kowalski, PhD”)."""
+    tytul = getattr(osoba, "tytul", None)
+    przed, po = ("", "")
+    if tytul is not None:
+        przed, po = tytul.skroty_przy_nazwisku()
+        if get_language() != "en":
+            przed, po = po, ""
+    czesci = [przed, osoba.imiona or "", osoba.nazwisko or ""]
+    pelne = " ".join(c for c in czesci if c)
+    if pelne and po:
+        pelne += ", " + po
+    return pelne
+
+
+def opis_afiliacji_autora(autor):
+    """Linie dymka przy nazwisku autora na stronie rekordu (FD#671):
+    pełne imię i nazwisko z tytułem naukowym, afiliacja autora W TEJ PRACY
+    (jednostka i uczelnia z przypisania autor–rekord, nie bieżące
+    zatrudnienie), dyscyplina, jeśli jest, oraz ORCID, jeśli jest.
+
+    Zwraca listę napisów (pusta = nie ma czego pokazać). Czyta wyłącznie
+    pola relacji, które strona rekordu ma już dociągnięte (``autor.tytul``,
+    ``jednostka``, ``jednostka.uczelnia``, ``dyscyplina_naukowa``) — bez
+    dodatkowych zapytań.
+    ``getattr`` z domyślnymi wartościami, bo doktorat/habilitacja podsuwają
+    sztucznego autora bez części tych pól.
+    """
+    linie = []
+    osoba = getattr(autor, "autor", None)
+    if osoba is not None:
+        # Na liście autor bywa zapisany z inicjałem — w dymku pełne dane.
+        pelne = _imie_nazwisko_z_tytulem(osoba)
+        if pelne:
+            linie.append(pelne)
+
+    jednostka = getattr(autor, "jednostka", None)
+    if jednostka is not None:
+        if jednostka.skupia_pracownikow:
+            uczelnia = getattr(jednostka, "uczelnia", None)
+            miejsce = jednostka.nazwa_wyswietlana
+            if uczelnia is not None:
+                miejsce = f"{miejsce}, {uczelnia.nazwa_wyswietlana}"
+            if getattr(autor, "afiliuje", True):
+                linie.append(_("Afiliacja: %(miejsce)s") % {"miejsce": miejsce})
+            else:
+                linie.append(
+                    _("Jednostka: %(miejsce)s (bez afiliacji)") % {"miejsce": miejsce}
+                )
+        else:
+            # Obca jednostka — przypisanie do uczelni byłoby mylące.
+            linie.append(
+                _("Jednostka: %(miejsce)s") % {"miejsce": jednostka.nazwa_wyswietlana}
+            )
+
+    dyscyplina = getattr(autor, "dyscyplina_naukowa", None)
+    if dyscyplina is not None:
+        tekst = _("Dyscyplina: %(nazwa)s") % {"nazwa": dyscyplina.nazwa_wyswietlana}
+        if not getattr(autor, "przypieta", True):
+            tekst += " " + _("(odpięta)")
+        linie.append(tekst)
+
+    orcid = getattr(osoba, "orcid", None) if osoba is not None else None
+    if orcid:
+        linie.append(f"ORCID: {orcid}")
+    return linie
+
+
+def _href_autora(autor, links):
+    """Adres, do którego prowadzi nazwisko autora na liście (albo ``None``)."""
+    from django.urls import reverse
+
+    if links == "admin":
+        return reverse("admin:bpp_autor_change", args=[autor.autor.pk])
+    if links == "normal" and autor.autor.pokazuj_strone_autora:
+        # Autor ze schowaną stroną: samo nazwisko, bez linku do 404.
+        return reverse("bpp:browse_autor", args=[autor.autor.slug])
+    return None
+
+
 @register.simple_tag
-def autor_nazwa(autor, links="", pokaz_pozycje=False):
+def autor_nazwa(autor, links="", pokaz_pozycje=False, prefiks="a"):
     """Renderuje pojedynczego autora na liście na stronie rekordu: nazwisko
     (opcjonalnie linkowane do admina/strony autora), z wyróżnieniem "naszego"
     autora oraz opcjonalnym numerem pozycji.
@@ -418,37 +582,66 @@ def autor_nazwa(autor, links="", pokaz_pozycje=False):
     Zwraca bezpieczny HTML bez otaczających białych znaków — w przeciwieństwie
     do ``{% include %}``, które (przez wymuszony przez pre-commit newline na
     końcu pliku) wstawiało spację przed przecinkiem między autorami.
-    """
-    from django.urls import reverse
 
+    Gdy znamy afiliację/dyscyplinę autora w tej pracy, nazwisko dostaje dymek
+    (FD#671): widoczny po najechaniu myszą, po przejściu klawiaturą (focus)
+    i po stuknięciu (obsługa dotyku w JS strony rekordu), powiązany z
+    nazwiskiem przez ``aria-describedby``, więc czytnik ekranu odczyta go
+    jako opis. ``prefiks`` rozróżnia identyfikatory dymków, gdy ten sam autor
+    jest renderowany na dwóch listach (skróconej i pełnej).
+    """
     klasa = "author-name"
     if not links:
         klasa += " praca-mono__author-name"
     if getattr(autor, "czy_nasz", False):
         klasa += " praca-mono__author-name--nasz"
 
-    nazwa = format_html(
-        '<span class="{}">{}</span>', klasa, (autor.zapisany_jako or "").upper()
-    )
+    linie = opis_afiliacji_autora(autor)
+    dymek_id = None
+    if linie:
+        numer = getattr(autor, "pk", None) or getattr(autor, "pozycja", None) or 0
+        dymek_id = f"afiliacja-{prefiks}-{numer}"
 
-    if links == "admin":
+    tekst = (autor.zapisany_jako or "").upper()
+    href = _href_autora(autor, links)
+
+    if href is not None:
+        nazwa = format_html('<span class="{}">{}</span>', klasa, tekst)
+        if dymek_id:
+            nazwa = format_html(
+                '<a href="{}" aria-describedby="{}">{}</a>', href, dymek_id, nazwa
+            )
+        else:
+            nazwa = format_html('<a href="{}">{}</a>', href, nazwa)
+    elif dymek_id:
+        # Bez linku nazwisko musi być osiągalne klawiaturą, żeby dymek dało
+        # się otworzyć fokusem.
         nazwa = format_html(
-            '<a href="{}">{}</a>',
-            reverse("admin:bpp_autor_change", args=[autor.autor.pk]),
-            nazwa,
+            '<span class="{}" tabindex="0" aria-describedby="{}">{}</span>',
+            klasa,
+            dymek_id,
+            tekst,
         )
-    elif links == "normal" and autor.autor.pokazuj_strone_autora:
-        # Autor ze schowaną stroną: samo nazwisko, bez linku do 404.
-        nazwa = format_html(
-            '<a href="{}">{}</a>',
-            reverse("bpp:browse_autor", args=[autor.autor.slug]),
-            nazwa,
-        )
+    else:
+        nazwa = format_html('<span class="{}">{}</span>', klasa, tekst)
 
     pozycja = getattr(autor, "pozycja", None)
     if pokaz_pozycje and pozycja:
         nazwa = format_html(
             '{} <span class="praca-mono__author-pozycja">({}.)</span>', nazwa, pozycja
+        )
+
+    if dymek_id:
+        tresc = format_html_join(
+            " ", '<span class="author-tip__linia">{}</span>', ((x,) for x in linie)
+        )
+        nazwa = format_html(
+            '<span class="author-tip" data-author-tip>{}'
+            '<span class="author-tip__dymek" role="tooltip" id="{}">{}</span>'
+            "</span>",
+            nazwa,
+            dymek_id,
+            tresc,
         )
     return nazwa
 

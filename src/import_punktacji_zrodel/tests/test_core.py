@@ -41,7 +41,7 @@ def _make_import(admin_user, **kw):
 def test_dry_run_nic_nie_zapisuje(admin_user, jcr_xlsx_path):
     from bpp.models import Punktacja_Zrodla, Zrodlo
 
-    zrodlo = baker.make(Zrodlo, nazwa="LANCET", issn="0140-6736")
+    zrodlo = baker.make(Zrodlo, nazwa="ALFA TESTOWA", issn="1111-1111")
     imp = _make_import(admin_user, zapisz_zmiany_do_bazy=False)
     analyze_jcr_file(jcr_xlsx_path, imp, MockProgress(imp))
 
@@ -56,12 +56,12 @@ def test_dry_run_nic_nie_zapisuje(admin_user, jcr_xlsx_path):
 def test_commit_zapisuje_if_i_kwartyl(admin_user, jcr_xlsx_path):
     from bpp.models import Punktacja_Zrodla, Zrodlo
 
-    zrodlo = baker.make(Zrodlo, nazwa="LANCET", issn="0140-6736")
+    zrodlo = baker.make(Zrodlo, nazwa="ALFA TESTOWA", issn="1111-1111")
     imp = _make_import(admin_user, zapisz_zmiany_do_bazy=True)
     analyze_jcr_file(jcr_xlsx_path, imp, MockProgress(imp))
 
     pz = Punktacja_Zrodla.objects.get(zrodlo=zrodlo, rok=2025)
-    assert pz.impact_factor == Decimal("109.000")
+    assert pz.impact_factor == Decimal("12.500")
     assert pz.kwartyl_w_wos == 1
 
 
@@ -69,9 +69,9 @@ def test_commit_zapisuje_if_i_kwartyl(admin_user, jcr_xlsx_path):
 def test_bez_zmian_gdy_wartosci_rowne(admin_user, jcr_xlsx_path):
     from bpp.models import Zrodlo
 
-    zrodlo = baker.make(Zrodlo, nazwa="LANCET", issn="0140-6736")
+    zrodlo = baker.make(Zrodlo, nazwa="ALFA TESTOWA", issn="1111-1111")
     zrodlo.punktacja_zrodla_set.create(
-        rok=2025, impact_factor=Decimal("109.000"), kwartyl_w_wos=1
+        rok=2025, impact_factor=Decimal("12.500"), kwartyl_w_wos=1
     )
     imp = _make_import(admin_user, zapisz_zmiany_do_bazy=True)
     analyze_jcr_file(jcr_xlsx_path, imp, MockProgress(imp))
@@ -93,14 +93,14 @@ def test_niedopasowane_zrodlo(admin_user, jcr_xlsx_path):
 def test_toggle_kwartyl_off(admin_user, jcr_xlsx_path):
     from bpp.models import Punktacja_Zrodla, Zrodlo
 
-    zrodlo = baker.make(Zrodlo, nazwa="LANCET", issn="0140-6736")
+    zrodlo = baker.make(Zrodlo, nazwa="ALFA TESTOWA", issn="1111-1111")
     imp = _make_import(
         admin_user, zapisz_zmiany_do_bazy=True, importuj_kwartyl_wos=False
     )
     analyze_jcr_file(jcr_xlsx_path, imp, MockProgress(imp))
 
     pz = Punktacja_Zrodla.objects.get(zrodlo=zrodlo, rok=2025)
-    assert pz.impact_factor == Decimal("109.000")
+    assert pz.impact_factor == Decimal("12.500")
     assert pz.kwartyl_w_wos is None  # nie ruszony
 
 
@@ -133,7 +133,7 @@ def test_ignoruj_zrodla_bez_odpowiednika_dopasowane_sa_raportowane(
     # Pasujące źródło nadal dostaje wiersz raportu, nawet z flagą True
     from bpp.models import Zrodlo
 
-    baker.make(Zrodlo, nazwa="LANCET", issn="0140-6736")
+    baker.make(Zrodlo, nazwa="ALFA TESTOWA", issn="1111-1111")
     imp = _make_import(
         admin_user,
         zapisz_zmiany_do_bazy=False,

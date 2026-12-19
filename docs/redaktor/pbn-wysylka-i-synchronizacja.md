@@ -115,8 +115,10 @@ które łatwo było przeoczyć.)
 Co zrobić — do wyboru:
 
 1. kliknij autora na liście i w jego formularzu ustaw **Odpowiednik
-   w PBN** (osobę z PBN; przy wielu autorach pomoże **importer autorów
-   PBN** z menu PBN), albo
+   w PBN** — najprościej przyciskiem
+   [„Pobierz z PBN”](autorzy.md#pobierz-z-pbn); przy wielu autorach
+   zaznacz ich na liście autorów i użyj akcji **„Pobierz odpowiedniki
+   z PBN (w tle)”** albo **importera autorów PBN** z menu PBN, albo
 2. wpisz autorowi **Identyfikator ORCID** — wtedy oświadczenie pójdzie
    z ORCID-em; PBN przypisze je do osoby, jeśli zna ten ORCID,
 3. jeżeli ta osoba **nie powinna** być oświadczana w tej pracy — w pracy,
@@ -148,6 +150,88 @@ Administrator może sprawdzić, ilu prac i autorów to dotyczy, poleceniem
 `python src/manage.py pbn_oswiadczenia_bez_identyfikatora` (opcje
 `--rok-od`, `--rok-do`, `--uczelnia-id`, `--szczegoly`); polecenie niczego
 nie zmienia i nie łączy się z PBN.
+
+#### Importer autorów PBN: „ten autor ma już przypisany inny profil PBN” {#importer-inny-profil-pbn}
+
+Importer autorów PBN pokazuje naukowców PBN, których nie ma jeszcze w BPP,
+i podpowiada pasującego autora BPP (po ORCID, identyfikatorach albo po
+imieniu i nazwisku). Jeżeli podpowiedziany autor jest już powiązany
+z **innym** profilem w PBN, nie da się go powiązać drugi raz — autor w BPP
+ma jeden **Odpowiednik w PBN**. Importer pokazuje wtedy żółtą ramkę
+„Możliwe dopasowanie: … — ten autor ma już przypisany inny profil PBN”
+z numerem tego profilu, bez przycisku **Powiąż**. Takich naukowców nie
+liczy też **Powiąż wszystkich z dopasowaniem** ani **Utwórz wszystkich bez
+dopasowania**; w statystykach są osobno, jako „Dopasowani do autora z innym
+profilem PBN”.
+
+Co zrobić:
+
+- **to ta sama osoba** — w PBN istnieje zdublowany profil; zgłoś w PBN
+  scalenie obu profili, a do tego czasu pomiń nowy profil przyciskiem
+  **Ignoruj**,
+- **to inna osoba o tym samym nazwisku** — kliknij **Utwórz w BPP**.
+
+Jeżeli do **jednego** autora bez profilu PBN pasuje **kilka** profili PBN,
+**Powiąż wszystkich z dopasowaniem** nie wiąże żadnego z nich i wymienia je
+w podsumowaniu. Właściwy profil wybierz przyciskiem **Powiąż** przy jednym
+z nich; pozostałe zostaną potem oznaczone żółtą ramką jak wyżej.
+
+Przyciski zbiorcze działają na liście, którą widać na stronie: po wpisaniu
+nazwiska w **Szukaj** obejmują tylko wyniki wyszukiwania, a przy wyłączonym
+**Pokaż naukowców ze wszystkich instytucji** — tylko pracowników uczelni.
+
+#### Autor zatrudniony w uczelni według PBN, a w BPP „spoza uczelni” {#autor-pbn-jednostka-domyslna}
+
+PBN (i POL-on) podaje zatrudnienie naukowca tylko na poziomie uczelni, bez
+wydziału ani jednostki. Autor utworzony w BPP z profilu PBN (krok **Import
+autorów** w imporcie z PBN albo **Utwórz w BPP** / **Utwórz wszystkich bez
+dopasowania** w importerze autorów PBN) trafia więc do **jednostki
+domyślnej** uczelni, w której PBN podaje bieżące zatrudnienie (np.
+„Jednostka Domyślna UAFM”), z datami rozpoczęcia i zakończenia pracy z PBN. Właściwą
+jednostkę ustawia potem import kadrowy (**Import pracowników**) albo
+redaktor w formularzu autora.
+
+Starsze wersje BPP nie robiły tego przypisania: autor bez prac wyglądał na
+autora spoza uczelni („Autor spoza uczelni” na jego stronie), choć w PBN był
+pracownikiem. Takie rekordy uzupełnia polecenie administratora
+`python src/manage.py przypisz_autorow_pbn_do_jednostki_domyslnej`
+(bez `--wykonaj` tylko pokazuje listę; `--uczelnia SKRÓT` zawęża do jednej
+uczelni). Autorzy, którzy mają już jakiekolwiek przypisanie do jednostki
+uczelni (także zakończone), nie są ruszani; przypisanie tylko do jednostki
+obcej nie wystarcza. Podgląd pokazuje też wiersz „aktualna jednostka: X → Y”
+przy autorach, którym przypisanie zmieni aktualną jednostkę — np. osobie
+z jednostką innej uczelni, którą PBN podaje jako zatrudnioną także tutaj.
+
+### Tom i numer zeszytu artykułu („Numer czasopisma” w PBN) {#numer-czasopisma}
+
+Przy artykule BPP wysyła do PBN tom i numer zeszytu z pól **„Tom”**
+i **„Nr zeszytu”** (gdy są puste, odczytuje je z pola **„Informacje”**).
+Jeśli praca ma wypełnione pole **„Nr zeszytu”**, BPP wypełnia w PBN także
+**„Numer czasopisma”** w sekcji **„Źródło”** (numer, tom i rok), więc nie
+trzeba go dodawać w PBN ręcznie. Numeru odczytanego z „Informacji” BPP do
+„Numeru czasopisma” nie bierze: odczyt tego pola bywa niecelny (np. z „2023
+vol. 12 100234” wychodzi numer „100234”, a to numer artykułu), a błędny
+numer założyłby w PBN zły zeszyt. Żeby „Numer czasopisma” się wypełnił,
+wpisz numer w pole „Nr zeszytu”.
+
+Gdy pole „Nr zeszytu” jest puste, „Numer czasopisma” w PBN zostaje pusty,
+a tom trafia do PBN jak dotąd („Numer tomu” w danych podstawowych). Tak
+jest np. w czasopismach publikujących w trybie ciągłym: artykuł ma tylko
+tom i numer artykułu (np. `e01726178`), a zeszytów nie ma.
+Crossref oznacza takie artykuły numerem zeszytu „0”. BPP traktuje „0”
+jak brak numeru: nie wpisują go importer publikacji (z Crossrefu i z PBN),
+import z PBN ani przycisk „Uzupełnij strony, tom, nr zeszytu”, a z prac, które
+już go mają, nie jest wysyłany do PBN.
+
+Gdy pole **„Strony”** jest puste, BPP wysyła do PBN strony odczytane z pola
+**„Szczegóły”**. Numer artykułu wpisany tam w całości (np. `e01726178`, tak
+wpisuje go importer publikacji z Crossrefu) trafia do PBN jako „Strony od–do”
+bez zmian, razem z literą na początku. Za numer artykułu BPP uznaje tylko
+pojedynczą wartość „e” + cyfry. Zakres z literami (np. `e79-e82`, `S12-S19`)
+to strony i trafia do PBN w całości; zapis typu `s12` to strona 12.
+PBN nie ma osobnego pola na numer artykułu. W samym BPP to nie są strony,
+więc przycisk „Uzupełnij strony, tom, nr zeszytu” w formularzu pracy nie
+wpisuje numeru artykułu do pola „Strony” — zostawia je puste.
 
 ### W PBN jest mniej autorów niż w BPP {#mniej-autorow-w-pbn}
 
@@ -187,35 +271,116 @@ instytucji, BPP niczego nie porównuje (nie sięga po dane pobrane wcześniej).
 Porównanie liczy razem autorów, redaktorów i tłumaczy. BPP niczego przy
 tym w PBN nie poprawia — tylko pokazuje różnicę.
 
-### Praca jest już w PBN — „Pobierz po ISBN” i „Pobierz po DOI” {#pobierz-po-isbn-doi}
+### Praca jest już w PBN — przycisk „Pobierz z PBN” {#pobierz-po-isbn-doi}
 
 Jeżeli praca (albo książka, z której pochodzi rozdział) jest już w PBN, nie
 wysyłaj jej drugi raz — powiąż ją z istniejącym rekordem. Przy pustym polu
-**Odpowiednik w PBN** są przyciski **„Pobierz po ISBN”** (wydawnictwa
-zwarte) i **„Pobierz po DOI”**. BPP szuka rekordu po wartości z pola
-„ISBN” (gdy puste — „E-ISBN”) albo „DOI”:
+**Odpowiednik w PBN** jest jeden przycisk **„🔎 Pobierz z PBN”** (dawniej
+osobne „Pobierz po DOI” i „Pobierz po ISBN”). Nie wybierasz, według czego
+szukać — BPP próbuje po kolei wszystkiego, co jest w formularzu:
 
-- najpierw w danych z PBN już pobranych do BPP i w pracach BPP, które mają
-  ustawiony odpowiednik w PBN — to trwa chwilę,
-- jeżeli tam nic nie ma — w PBN, po kilku zapisach tego samego numeru:
-  ISBN bez myślników i z myślnikami, w odmianie 13- i 10-cyfrowej; DOI tak,
-  jak je wpisano, i małymi literami. Adres `https://doi.org/` przed DOI nie
-  przeszkadza.
+1. **DOI**,
+2. **Adres WWW** i **Publiczny adres WWW** (porównanie z adresem pracy
+   w PBN; `http://`/`https://` i końcowy ukośnik nie mają znaczenia; sam
+   adres strony wydawcy, bez ścieżki do pracy, nie jest brany pod uwagę),
+3. **ISBN** i **E-ISBN** (wydawnictwa zwarte).
 
-Rok pracy nie zawęża wyszukiwania (rok w PBN bywa inny), tylko ustawia na
-początku listy rekordy z tego samego roku. Znaleziony rekord pojawia się
-w wyszukiwarce pola **Odpowiednik w PBN** — **wybierz go sam**; przyciski
-niczego nie wiążą automatycznie. Przy każdym rekordzie w nawiasie jest jego
-rodzaj w PBN, np. `[książka]` albo `[rozdział]`.
+Każdy identyfikator jest szukany najpierw w danych z PBN już pobranych do
+BPP i w pracach BPP, które mają ustawiony odpowiednik — to trwa chwilę.
+Jeżeli tam nic nie ma, BPP pyta serwer PBN: o DOI tak, jak je wpisano,
+i małymi literami (adres `https://doi.org/` przed DOI nie przeszkadza),
+o ISBN bez myślników i z myślnikami, w odmianie 13- i 10-cyfrowej. Po
+adresie WWW serwer PBN szukać nie pozwala, więc adres jest sprawdzany tylko
+w danych pobranych do BPP.
+
+Wynik pojawia się **pod przyciskiem** (bez wyskakujących okienek):
+
+| Co widzisz | Co to znaczy |
+|---|---|
+| ✅ „Znaleziono po: DOI … Wstawiono: …” | rekord wskazany jednoznacznie — jest już w polu **Odpowiednik w PBN**. **Zapisz pracę**, żeby go zachować |
+| 👉 lista rekordów z przyciskami **„Wybierz”** | BPP coś znalazło, ale nie ma pewności (kilka rekordów, inny tytuł albo inny rodzaj niż w formularzu) — wybierz właściwy; przy każdym jest tytuł, rok i rodzaj w PBN. Lista ma najwyżej 10 pozycji: najpierw rekordy o zgodnym tytule, potem z rokiem z formularza |
+| ℹ️ „Nie udało się znaleźć odpowiednika w PBN (sprawdzono: …)” | pod żadnym z wymienionych identyfikatorów PBN tej pracy nie zna |
+| ℹ️ „Uzupełnij DOI, adres WWW lub ISBN…” | formularz nie ma żadnego identyfikatora, po którym da się szukać |
+
+BPP wstawia rekord bez pytania tylko wtedy, gdy nie ma żadnej wątpliwości:
+
+- **rodzaj rekordu się zgadza** — artykuł w BPP z artykułem w PBN, książka
+  z książką, rozdział z rozdziałem. Rodzaj pracy BPP bierze z formularza
+  (wydawnictwo ciągłe to artykuł; w zwartym decyduje **Charakter formalny**
+  i to, czy wskazano **Wydawnictwo nadrzędne**), **oraz**
+- **DOI** wskazuje dokładnie jeden rekord albo rekord znaleziony po
+  **adresie WWW / ISBN** ma **ten sam tytuł** co praca w formularzu.
+
+W każdym innym przypadku — także gdy rodzaju nie da się ustalić (np. nowe
+wydawnictwo zwarte bez wybranego charakteru formalnego) — rekord trafia na
+listę do wyboru. Jeżeli jedyną przeszkodą jest nieustalony rodzaj pracy,
+pod listą zobaczysz podpowiedź 💡: **„Wybierz »Charakter formalny«, żeby BPP
+mogło samo wstawić pasujący rekord”** (wybierz charakter i kliknij przycisk
+ponownie) albo — gdy charakter jest wybrany, ale nie jest ani książką, ani
+rozdziałem — wyjaśnienie, że w takim przypadku rekord zawsze wybierasz
+ręcznie. Rekordy **usunięte w PBN** są pomijane. Przycisk niczego
+nie zapisuje — zmiana
+trafia do bazy dopiero, gdy zapiszesz pracę. Gdy praca **ma już**
+odpowiednik w PBN, przycisku nie ma (wraca po wyczyszczeniu pola).
+
+Jeśli pod wynikiem jest dopisek o logowaniu do PBN — BPP przeszukało tylko
+dane już pobrane; zaloguj się do PBN (menu **PBN → autoryzuj**) i kliknij
+jeszcze raz, żeby sprawdzić także serwer PBN. Dopisek **„Serwer PBN nie
+odpowiada”** znaczy to samo z innego powodu: BPP czeka na PBN najwyżej
+kilkadziesiąt sekund i pokazuje wynik z danych już pobranych — spróbuj
+ponownie później.
+
+Ten sam przycisk jest w formularzu **autora** (patrz
+[Autorzy](autorzy.md#pobierz-z-pbn)), **źródła** (szuka po ISSN, E-ISSN
+i nazwie) oraz **wydawcy** (po nazwie) — tam BPP szuka w słownikach PBN
+pobranych do BPP, a pozycje z wykazu ministerialnego pokazuje pierwsze (⭐).
 
 !!! warning "Rozdział i książka mają ten sam ISBN"
 
-    Rozdział nosi ISBN książki, więc „Pobierz po ISBN” w rozdziale znajdzie
-    zwykle **książkę**. Nie wybieraj rekordu `[książka]` jako odpowiednika
-    rozdziału. Rozdział wprowadź z **wydawnictwem nadrzędnym** (książką),
-    książce ustaw odpowiednik w PBN, a rozdział wyślij do PBN — albo, jeśli
-    rozdział już jest w PBN, wybierz rekord `[rozdział]` (najprościej znaleźć
-    go przyciskiem „Pobierz po DOI”, jeśli rozdział ma własne DOI).
+    Rozdział nosi ISBN książki, więc po samym ISBN BPP znajdzie zwykle
+    **książkę** — podobnie, gdy rozdziałowi wpisano DOI książki albo
+    zatytułowano go jak cały tom. Dlatego rekord `BOOK` nigdy nie jest
+    wstawiany rozdziałowi sam, tylko trafia na listę do wyboru. Nie wybieraj rekordu `BOOK` jako
+    odpowiednika rozdziału. Rozdział wprowadź z **wydawnictwem nadrzędnym**
+    (książką), książce ustaw odpowiednik w PBN, a rozdział wyślij do PBN —
+    albo, jeśli rozdział już jest w PBN, wybierz rekord `CHAPTER`.
+
+### Odpowiedniki dla wielu prac naraz {#pobierz-odpowiedniki-grupowo}
+
+Na liście **wydawnictw ciągłych** i **wydawnictw zwartych** zaznacz prace
+i z listy akcji wybierz **„Pobierz odpowiedniki z PBN (w tle)”**. BPP dla
+każdej zaznaczonej pracy bez odpowiednika robi to samo, co przycisk
+„Pobierz z PBN”, ale w tle — możesz pracować dalej. To jest **pobieranie**:
+do PBN nic nie jest wysyłane.
+
+- Po zleceniu zobaczysz komunikat z odnośnikiem **„zobacz postęp
+  i raport”**. Strona odświeża się sama; po zakończeniu dostaniesz
+  powiadomienie. Wszystkie swoje zlecenia znajdziesz w module redagowania,
+  w menu **Wprowadzanie danych → Pobieranie odpowiedników z PBN**.
+- Jednym zleceniem można objąć najwyżej **500 prac** bez odpowiednika —
+  przy większej liczbie zawęź listę filtrami (np. rokiem) i powtórz.
+- Prace, które mają już odpowiednik, są pomijane.
+
+Raport dzieli prace na grupy:
+
+| Grupa | Co się stało |
+|---|---|
+| ✅ Znaleziono i ustawiono odpowiednik | praca dostała odpowiednik (w raporcie: po czym); w **Historii** pracy jest wpis „PBN UID ustawiony automatycznie (grupowo) po: …” |
+| 👉 Do ręcznego wyboru | kilku kandydatów albo dopasowanie niepewne (inny tytuł, inny albo nieustalony rodzaj rekordu — np. ISBN lub DOI książki przy rozdziale; praca zmieniona w trakcie wyszukiwania) — **niczego nie ustawiono**; otwórz pracę z raportu i wybierz przyciskiem „Pobierz z PBN”. Gdy jedynym powodem jest charakter formalny, który nie mówi, czy praca jest książką, czy rozdziałem, raport to dopisuje |
+| ⚠️ Odpowiednik przypisany do innego rekordu | znaleziony rekord PBN ma już inna praca w BPP (także w koszu) — to zwykle duplikat; niczego nie ustawiono |
+| ❌ Nie znaleziono odpowiednika | PBN nie zna pracy pod sprawdzonymi identyfikatorami |
+| ✏️ Brak danych do wyszukania | praca nie ma DOI, adresu WWW ani ISBN — uzupełnij |
+| 🔌 Błąd połączenia z PBN | serwer PBN nie odpowiedział — zleć akcję ponownie dla tych prac |
+
+Gdy zadanie zostanie przerwane (np. restart serwera) i przez 15 minut nie ma
+postępu, strona zlecenia pokaże **„Zlecenie zostało przerwane”** i przycisk
+**„🔁 Ponów zlecenie”** — dotychczasowy raport zostaje, zadanie dokończy
+pozostałe prace.
+
+Żeby BPP mogło pytać serwer PBN, musisz być **zalogowany do PBN** (menu
+**PBN → autoryzuj**) w chwili zlecania. Bez tego zadanie przeszuka tylko
+dane już pobrane do BPP, a raport to zaznaczy („tylko w lokalnej kopii
+danych z PBN”).
 
 ### Wysyłka w tle
 
@@ -362,18 +527,87 @@ ostrzegają).
 
 | Narzędzie (menu PBN) | Na co odpowiada |
 |---|---|
-| **komparator PBN** | przegląd za okres ewaluacji 2022–2025: ile prac **nigdy nie wysłano** do PBN, prace **w PBN nieistniejące w BPP**, prace i autorzy **skasowani w PBN**, a nadal powiązani w BPP, źródła skasowane w PBN, liczba rozbieżności dyscyplin; każdy kafelek ma przycisk **„Pokaż w module redagowania”** z gotową listą |
+| **komparator PBN** | przegląd za wybrany okres ewaluacji: ile prac **nigdy nie wysłano** do PBN, prace **w PBN nieistniejące w BPP**, prace i autorzy **skasowani w PBN**, a nadal powiązani w BPP, źródła skasowane w PBN, liczba rozbieżności dyscyplin; każdy kafelek ma przycisk **„Pokaż w module redagowania”** z gotową listą |
 | **komparator publikacji PBN** | prace powiązane z PBN, których **dane się różnią** (tytuł, rok, DOI, ISBN, ISSN, WWW, liczba autorów; dodatkowe pola do wyboru); tabela „Wartość w BPP / Wartość w PBN”, eksport do XLSX |
 | **komparator źródeł PBN** | czasopisma z inną **punktacją** albo **dyscyplinami** niż w PBN; „Ustaw punkty wg PBN” przepisuje punkty z PBN |
 | **komparator udziałów PBN** („Problemy PBN”) | rozbieżności **dyscyplin** autorów w pracach między BPP a oświadczeniami w PBN oraz oświadczenia z PBN, którym w BPP brakuje autora, powiązania autora z pracą albo samej pracy |
-| **źródła skasowane w PBN** | źródła usunięte w PBN, do przemapowania na aktualne |
+| **źródła skasowane w PBN** | źródła usunięte w PBN, do przemapowania na aktualne (zob. [Przemapowanie źródeł](przemapowanie-zrodel.md)) |
 
 ![Komparator PBN: sekcja „Publikacje - rozbieżności między PBN a BPP”](../images/redaktor/pbn-wysylka-i-synchronizacja/12-komparator-pbn.png)
 
-Komparator publikacji przegląda **do 100 prac każdego typu naraz** —
-przy dużej bazie zawęź lata albo wyszukaj po tytule, DOI lub ISBN.
+Komparator PBN, komparator publikacji, komparator źródeł i komparator
+udziałów („Problemy PBN”) mają pod ścieżką nawigacji **pasek „Okres
+ewaluacji”** (2022–2025 albo 2026–2030; domyślnie okres bieżący). Wybrany
+okres wyznacza lata, dla których strona liczy dane, jest zapamiętywany
+i widać go w adresie strony, więc link można komuś wysłać. W komparatorze
+publikacji, źródeł i udziałów pola **„Rok od” / „Rok do”** są domyślnie
+wypełnione latami wybranego okresu — można wpisać w nie własny zakres.
+Kliknięcie innego okresu na pasku przywraca lata tego okresu i wraca na
+pierwszą stronę listy (pozostałe filtry zostają).
+
+W instalacji BPP obsługującej więcej niż jedną uczelnię „Problemy PBN”
+pokazują tylko oświadczenia instytucji bieżącej uczelni. Uczelnia musi mieć
+w tym celu ustawiony identyfikator PBN — administrator robi to w module
+redagowania: **Uczelnia** → pole **„Odpowiednik w PBN”**. Bez niego zamiast
+listy pojawia się komunikat, że nie da się ustalić, które oświadczenia
+dotyczą tej uczelni. W instalacji z jedną uczelnią nic nie trzeba ustawiać.
+
+W takiej instalacji także **komparator PBN** i **komparator publikacji PBN**
+pokazują tylko rekordy uczelni, pod której adresem pracujesz (nad listą
+widać napis „Pokazuję tylko rekordy uczelni …”):
+
+- praca BPP należy do uczelni, gdy ma co najmniej jednego autora
+  z jednostki tej uczelni — prace wspólne kilku uczelni widać u każdej
+  z nich;
+- publikacja i naukowiec z PBN należą do uczelni, gdy PBN wiąże je z jej
+  instytucją (oświadczenie, publikacja instytucji, zatrudnienie) albo gdy
+  ich odpowiednik w BPP należy do uczelni.
+
+Kafelki komparatora PBN prowadzą do list w module redagowania z włączonym
+filtrem **„uczelnia: tylko …”** (po prawej stronie listy), więc lista
+pokazuje te same rekordy co licznik. Źródła skasowane w PBN, zduplikowani
+autorzy i komparator źródeł są wspólne dla wszystkich uczelni.
+
+Komparator publikacji pokazuje **gotowe wyniki ostatniego przeliczenia** —
+nad listą widać „Stan na …” (datę przeliczenia). Przycisk **Przelicz
+porównanie** uruchamia w tle porównanie **wszystkich** prac powiązanych
+z PBN (bez limitu liczby prac) z lokalną kopią danych PBN; na stronie postępu
+widać pasek z liczbą porównanych prac, a po zakończeniu wraca się do listy.
+Do czasu zakończenia lista pokazuje poprzednie wyniki. Zmiany wprowadzone
+w BPP i dane pobrane z PBN po przeliczeniu pojawią się dopiero po kolejnym
+przeliczeniu. Lista jest stronicowana, a filtry (lata, typ, wyszukiwana
+fraza, wybór porównywanych pól) i eksport do XLSX obejmują całość wyników,
+nie jedną stronę. Przeliczenie niczego nie wysyła do PBN. Jeśli dane
+którejś pracy mają w PBN nietypową postać, nad listą pojawia się „Nie udało
+się porównać: N” — pozostałe prace i pola są porównane. Przeliczanie
+przerwane (np. restartem serwera) strona rozpoznaje po kilku minutach bez
+postępu i pozwala uruchomić je ponownie; dotychczasowe wyniki zostają.
 Komparatory źródeł i udziałów mają przycisk **Przebuduj** — przelicza
 rozbieżności po pobraniu nowych danych.
+
+### Komparator publikacji PBN — jak porównywane są pola {#komparator-publikacji-pola}
+
+Komparator publikacji porównuje pola tak samo jak
+[„Wzbogać z PBN”](wzbogacanie-rekordu.md) w formularzu rekordu — to jedna
+reguła porównywania, więc oba narzędzia pokazują te same różnice. Dla
+pojedynczej pracy z listy wygodniej użyć „Wzbogać z PBN”: tam wybrane pola
+można od razu przenieść do BPP.
+
+| Pole | Co jest różnicą, a co nie |
+|---|---|
+| Tytuł | znaczniki HTML, encje (`&amp;`), podwójne odstępy i kropka na końcu nie są różnicą (po żadnej stronie); wielkość liter jest |
+| Rok, Tom, Numer zeszytu | różnicą jest także wartość wpisana tylko po jednej stronie; tom jest porównywany także dla wydawnictw zwartych |
+| DOI | liczy się sam numer — adres `https://doi.org/…` i wielkość liter nie są różnicą |
+| Strony | zakres stron z PBN; półpauza zamiast łącznika i odstępy wokół niego nie są różnicą |
+| ISSN, ISBN | kreski, odstępy i wielkość znaku kontrolnego „X” nie są różnicą; numer wpisany w BPP w polu e-ISSN / e-ISBN (albo odwrotnie) jest zgodny; numer, który ma tylko jedna strona, jest różnicą — osobno dla „ISSN” i „e-ISSN”, „ISBN” i „e-ISBN” |
+| URL/WWW | adres z PBN wpisany w BPP w którymkolwiek z pól adresu (płatny / wolny dostęp) jest zgodny; końcowy „/” nie jest różnicą; adres w BPP przy braku adresu w PBN jest różnicą |
+| Język | kod języka z PBN jest zamieniany na język ze słownika BPP (język powiązany z językiem PBN w „Dane systemowe → Języki”); kod spoza słownika jest pokazany wprost |
+| Słowa kluczowe | porównywane są zbiory słów — kolejność i wielkość liter nie mają znaczenia; osobno słowa języka głównego („Słowa kluczowe”) i angielskie („Słowa kluczowe (ang.)”); słowa podane w PBN jednym ciągiem są dzielone po przecinku albo średniku |
+| Streszczenie | każde streszczenie z PBN osobno, z nazwą języka: zgodne, gdy rekord ma streszczenie o tym samym tekście (znaczniki HTML bez znaczenia); inne w tym samym języku albo brak w tym języku to różnica |
+
+Liczba autorów, wydawca, konferencja, miejsce wydania, seria i punkty są
+porównywane jak wcześniej. Wartości dłuższe niż 300 znaków (streszczenia)
+są na liście skracane.
 
 ## Komunikat → co zrobić {#komunikaty}
 
@@ -395,7 +629,7 @@ ten sam powód bywa poprzedzony nazwą błędu, np. `DOIorWWWMissing:`).
 | „Autor … nie ma odpowiednika w PBN — jego oświadczenie zostanie wysłane z identyfikatorem ORCID …” | informacja: autor ma ORCID, ale nie jest powiązany z osobą w PBN | nic; jeśli oświadczenia tej osoby nie widać potem w PBN, ustaw autorowi **Odpowiednik w PBN** |
 | „Wygląda na to, że wydawnictwo nadrzędne tego rekordu nie posiada odpowiednika w PBN …” | rozdział, którego książka nie jest jeszcze w PBN | najpierw wyślij książkę (albo ustaw jej **Odpowiednik w PBN**), potem rozdział |
 | „Rekord … został odrzucony przez PBN z powodu błędów walidacji danych: …” / w kolejce „Blad po stronie PBN -- kod 400” | PBN nie przyjął danych; lista pod spodem mówi, które pole | popraw wskazane pole, np. `openAccess.releaseDate` „Data udostępnienia w otwartym dostępie jest wymagana!” — uzupełnij dane otwartego dostępu |
-| `NOT_UNIQUE_PUBLICATION_ISBN_ISMN` „Publikacja o identycznym ISBN już istnieje!” | ta książka już jest w PBN (także: rozdział z ISBN-em książki wysyłany jako osobna książka) | nie wysyłaj jej drugi raz — powiąż pracę z istniejącą w PBN (pole **Odpowiednik w PBN**, przycisk [„Pobierz po ISBN”](#pobierz-po-isbn-doi)); rozdział wprowadź z wydawnictwem nadrzędnym |
+| `NOT_UNIQUE_PUBLICATION_ISBN_ISMN` „Publikacja o identycznym ISBN już istnieje!” | ta książka już jest w PBN (także: rozdział z ISBN-em książki wysyłany jako osobna książka) | nie wysyłaj jej drugi raz — powiąż pracę z istniejącą w PBN (pole **Odpowiednik w PBN**, przycisk [„Pobierz z PBN”](#pobierz-po-isbn-doi)); rozdział wprowadź z wydawnictwem nadrzędnym |
 | „… obiekt po stronie serwera PBN jest zablokowany. Spróbuj ponownie za jakiś czas.” / w kolejce „Zasób zablokowany w PBN (HTTP 423), ponawiam wysyłkę za kilka minut...” | ktoś (albo inny proces) właśnie zmienia tę pracę w PBN | poczekaj; kolejka ponowi sama |
 | „Po stronie PBN trwają prace serwisowe …” / „Prace serwisowe w PBN, spróbuję za kilka godzin” | przerwa techniczna PBN | poczekaj; kolejka ponowi sama |
 | „Identyczne dane rekordu … zostały wgrane do PBN w dniu … Nie aktualizuję w PBN API.” | od ostatniej wysyłki nic się nie zmieniło | nic — praca jest aktualna; aby mimo to wysłać, zmień coś w pracy albo poproś administratora o usunięcie wpisu o wysłanych danych |

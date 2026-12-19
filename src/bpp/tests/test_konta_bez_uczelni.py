@@ -108,10 +108,16 @@ def test_front_renderuje_link_jako_html(client, uczelnia1, uczelnia2):
     response = _zaloguj(client, "szef", next_url="/")
 
     tresc = response.content.decode()
-    # Szablon frontu przekazuje komunikat przez escapejs do pola ``html``:
-    # SafeString -> ``\u003Ca href=...``; escapowany tekst dałby ``&lt;a``.
-    assert "\\u003Ca href\\u003D\\u0022/admin/bpp/bppuser/" in tresc
-    assert "&amp;lt;a href" not in tresc
+    # Komunikat-SafeString trafia do pola ``html`` bloku JSON jako link;
+    # escapowany tekst dałby ``&lt;a``.
+    from bpp.tests.helpers import komunikaty_ze_strony
+
+    komunikaty, surowy = komunikaty_ze_strony(tresc)
+    assert any(
+        '<a href="/admin/bpp/bppuser/' in k["html"] for k in komunikaty
+    ), komunikaty
+    assert not any("&lt;a href" in k["html"] for k in komunikaty)
+    assert "<a href" not in surowy  # w bloku JSON jako \u003Ca
 
 
 @pytest.mark.django_db

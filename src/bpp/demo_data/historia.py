@@ -13,6 +13,8 @@ from django.contrib.admin.models import ADDITION, LogEntry
 from django.contrib.contenttypes.models import ContentType
 
 from bpp.demo_data.manifest import Manifest
+from bpp.demo_data.progress import zglos_postep
+from bpp.demo_data.themes.registry import nazwa_motywu
 
 #: Modele, dla których zapisujemy wpis „utworzono" — rekordy z własną
 #: stroną w adminie (i przyciskiem „Historia"), wraz z relacjami potrzebnymi
@@ -46,11 +48,15 @@ MODELE_Z_HISTORIA = (
 )
 
 
+#: Opis kroku dla paska postępu kreatora (``ETAPY_GENERATORA``).
+DESC_HISTORII = "Historia rekordów"
+
+
 def komentarz_utworzenia(*, seed, motyw) -> str:
     seed_txt = f"seed={seed}" if seed is not None else "seed losowy"
     return (
         "Utworzono poleceniem create_demo_data "
-        f"(dane demonstracyjne, motyw={motyw}, {seed_txt})"
+        f"(dane demonstracyjne, motyw: {nazwa_motywu(motyw)}, {seed_txt})"
     )
 
 
@@ -82,7 +88,8 @@ def zapisz_historie_utworzenia(
     from bpp.wersjonowanie import zapisz_wersje_utworzenia
 
     podsumowanie = {}
-    for label, select_related in MODELE_Z_HISTORIA:
+    for idx, (label, select_related) in enumerate(MODELE_Z_HISTORIA):
+        zglos_postep(DESC_HISTORII, idx, len(MODELE_Z_HISTORIA))
         pks = _pks_z_historia(manifest, label)
         if not pks:
             continue
@@ -107,6 +114,7 @@ def zapisz_historie_utworzenia(
                     user.pk, obiekty, ADDITION, change_message=komentarz
                 )
             podsumowanie[label] = podsumowanie.get(label, 0) + len(obiekty)
+    zglos_postep(DESC_HISTORII, len(MODELE_Z_HISTORIA), len(MODELE_Z_HISTORIA))
     return podsumowanie
 
 

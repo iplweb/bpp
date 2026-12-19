@@ -5,7 +5,6 @@ import sys
 import time
 
 from django.contrib.contenttypes.models import ContentType
-from django.core.mail import mail_admins
 from django.db import transaction
 from django.db.models import Model
 from pbn_client.const import (
@@ -14,6 +13,7 @@ from pbn_client.const import (
 )
 from pbn_client.statements import StatementsMixin
 
+from bpp.poczta import mail_admins_uczelni
 from bpp.zglaszanie_bledow import capture_exception
 from pbn_api.adapters.wydawnictwo import (
     OplataZaWydawnictwoPBNAdapter,
@@ -436,6 +436,7 @@ class PublicationSyncMixin(StatementsMixin):
                 )
             return
 
+        skasowano_wszystkie = False
         if only_in_pbn:
             if kasuj_selektywnie:
                 # Zbuduj listę oświadczeń do usunięcia z PBN (pełne dict-y
@@ -454,8 +455,13 @@ class PublicationSyncMixin(StatementsMixin):
                 except CannotDeleteStatementsException:
                     # PBN mówi że nie ma oświadczeń — akceptowalne, kontynuuj
                     pass
+                skasowano_wszystkie = True
 
-        if only_in_intended:
+        # Po skasowaniu wszystkich oświadczeń (tryb batch) trzeba odtworzyć
+        # pełen zestaw lokalny, także gdy w PBN było tylko „za dużo” (np.
+        # oświadczenia autorów innej uczelni) i ``only_in_intended`` jest puste
+        # — inaczej znikają też poprawne oświadczenia.
+        if only_in_intended or (skasowano_wszystkie and intended):
             if kasuj_selektywnie:
                 # Selective (kroki 3 i 4b algorytmu): wyślij TYLKO oświadczenia
                 # brakujące w PBN (``only_in_intended``). Nie dublujemy już
@@ -497,7 +503,12 @@ class PublicationSyncMixin(StatementsMixin):
         except NoPBNUIDException:
             capture_exception(sys.exc_info())
 
-        mail_admins("Serwer PBN nie zwrocil ID publikacji", msg, fail_silently=True)
+        mail_admins_uczelni(
+            self.uczelnia,
+            "Serwer PBN nie zwrocil ID publikacji",
+            msg,
+            fail_silently=True,
+        )
 
     def _download_statements_with_retry(
         self, publication, objectId, notificator, max_tries=3
@@ -581,8 +592,11 @@ class PublicationSyncMixin(StatementsMixin):
         except PBNUIDChangedException:
             capture_exception(sys.exc_info())
 
-        mail_admins(
-            "Zmiana PBN UID publikacji przez serwer PBN", message, fail_silently=True
+        mail_admins_uczelni(
+            self.uczelnia,
+            "Zmiana PBN UID publikacji przez serwer PBN",
+            message,
+            fail_silently=True,
         )
 
         PBNOdpowiedziNiepozadane.objects.create(
@@ -629,7 +643,8 @@ class PublicationSyncMixin(StatementsMixin):
         except PBNUIDSetToExistentException:
             capture_exception(sys.exc_info())
 
-        mail_admins(
+        mail_admins_uczelni(
+            self.uczelnia,
             "Ustawienie ISTNIEJĄCEGO JUŻ W BAZIE PBN UID publikacji przez serwer PBN",
             message,
             fail_silently=True,

@@ -7,6 +7,7 @@ from celery.result import AsyncResult
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import render
+from django.views.decorators.http import require_POST
 
 from ewaluacja_common.okres import okres_dla_request
 from raport_slotow.uczelnia_helper import uczelnia_dla_odczytu
@@ -195,6 +196,7 @@ def denorm_progress(request):
 
 
 @login_required
+@require_POST
 def trigger_denorm_flush(request):
     """
     Endpoint do ręcznego wyzwolenia flush_via_queue gdy denorm się zawiesi.
@@ -203,8 +205,5 @@ def trigger_denorm_flush(request):
     """
     from denorm.tasks import flush_via_queue
 
-    if request.method == "POST":
-        flush_via_queue.delay()
-        return JsonResponse({"status": "ok", "message": "Flush triggered"})
-
-    return JsonResponse({"status": "error", "message": "POST required"}, status=405)
+    flush_via_queue.delay()
+    return JsonResponse({"status": "ok", "message": "Flush triggered"})

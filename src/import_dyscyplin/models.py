@@ -4,6 +4,7 @@ from django.core.serializers.json import DjangoJSONEncoder
 from django.db import IntegrityError, models, transaction
 from django.db.models import CASCADE, Count, JSONField, Q
 from django.urls import reverse
+from django.utils.html import escape, format_html
 from django_fsm import GET_STATE, FSMField, transition
 from model_utils.models import TimeStampedModel
 
@@ -622,9 +623,25 @@ class Import_Dyscyplin_Row(models.Model):
             if ret[elem] == " ()":
                 ret[elem] = ""
 
+        # DataTables wstawia te wartości do tabeli jako HTML, a pochodzą one
+        # z importowanego pliku i z bazy (nazwiska, nazwy jednostek) —
+        # escapujemy je tutaj, przy wyjściu.
+        for elem in (
+            "nazwisko",
+            "imiona",
+            "jednostka",
+            "wydzial",
+            "info",
+            "dyscyplina",
+            "subdyscyplina",
+        ):
+            if ret[elem] is not None:
+                ret[elem] = escape(ret[elem])
+
         if self.autor is not None:
             ret["autor_slug"] = self.autor.slug
-            ret["dopasowanie_autora"] = "<a target=_blank href='{}'>{} {}</a>".format(
+            ret["dopasowanie_autora"] = format_html(
+                "<a target=_blank href='{}'>{} {}</a>",
                 reverse("bpp:browse_autor", args=(self.autor.slug,)),
                 self.autor.nazwisko,
                 self.autor.imiona,
