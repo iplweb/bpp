@@ -143,6 +143,15 @@ def test_fd742_numer_artykulu_w_szczegolach(szczegoly, expected):
     assert wez_zakres_stron(szczegoly) == expected
 
 
+def test_fd742_numer_artykulu_dlugi_ciag_spacji_szybko():
+    """Alert CodeQL: długi ciąg spacji po numerze nie może zawiesić wzorca."""
+    import time
+
+    start = time.monotonic()
+    wez_zakres_stron("e1" + " " * 50_000 + "x")
+    assert time.monotonic() - start < 1
+
+
 @pytest.mark.django_db
 def test_fd742_numer_artykulu_jako_strony_w_pbn(
     pbn_wydawnictwo_ciagle_z_autorem_z_dyscyplina,

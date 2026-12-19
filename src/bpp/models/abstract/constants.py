@@ -26,7 +26,10 @@ strony_regex = re.compile(
 # (importer z Crossrefu wpisuje tak „article-number”). Bez tego wzorca
 # alt_strony_regex wyciąga same cyfry i gubi literę (FD#742).
 numer_artykulu_regex = re.compile(
-    r"^\s*(?P<poczatek>[a-z]{1,3}\d+)(-(?P<koniec>[a-z]{1,3}\d+)|)\s*\.?\s*$",
+    # Bez \s* na brzegach: spacje i kropkę na końcu obcina wez_zakres_stron
+    # (str.strip), bo sąsiednie \s*\.?\s* dawało wzorzec o czasie
+    # wielomianowym na długich ciągach spacji (alert CodeQL).
+    r"(?P<poczatek>[a-z]{1,3}\d+)(?:-(?P<koniec>[a-z]{1,3}\d+))?",
     flags=re.IGNORECASE,
 )
 

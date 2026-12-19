@@ -74,7 +74,7 @@ def wez_zakres_stron(szczegoly):
 
         return f"{d['poczatek']}"
 
-    res = numer_artykulu_regex.search(szczegoly)
+    res = numer_artykulu_regex.fullmatch(szczegoly.strip().rstrip(".").rstrip())
     if res is not None:
         return ret(res)
 
