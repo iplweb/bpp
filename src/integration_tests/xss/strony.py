@@ -199,7 +199,7 @@ STRONY_ZALOGOWANE = [
     _modul("bpp:profil-edycja"),
     _modul("bpp:profil-wybrane-publikacje"),
     _modul("bpp:ranking_autorow_formularz"),
-    _modul("bpp:zapytanie", SKRYPTY_INLINE),
+    _modul("bpp:zapytanie"),
     _modul("deduplikator_autorow:duplicate_authors", SKRYPTY_INLINE),
     _modul("ewaluacja_dwudyscyplinowcy:index"),
     _modul("ewaluacja_liczba_n:index", SKRYPTY_INLINE),
