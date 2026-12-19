@@ -11,6 +11,7 @@
 #
 # Wywoływane przez targety Makefile:
 #   make pr PR=856                  # pobierz/odśwież PR i uruchom run-site
+#                                   # (port = numer PR-a; zajęty → „1” z przodu)
 #   make pr PR=856 NO_RUN=1         # tylko przygotuj worktree
 #   make pr PR=856 DUMP=example     # run-site na najnowszym backupie hosta
 #   make pr PR=856 DUMP=plik.sql.gz # ... albo na konkretnym pliku dumpa
@@ -159,6 +160,33 @@ prepare_node_modules() {
     fi
 }
 
+# Stały port = numer PR-a (PR 1388 → http://localhost:1388/), łatwo
+# zapamiętać, który stack jest którym. Gdy zajęty — ta sama liczba z „1”
+# z przodu (8088 → 18088). Tylko porty ≥ 1024 (niższe wymagają roota);
+# gdy oba zajęte, run-site losuje. Jawne --port w ARGS ma pierwszeństwo.
+port_wolny() {
+    ! (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null
+}
+
+port_dla_pr() {
+    local pr=$1
+    shift
+    local arg port
+    for arg in "$@"; do
+        [[ "$arg" == --port || "$arg" == --port=* ]] && return 1
+    done
+    for port in "$pr" "1$pr"; do
+        (( port >= 1024 && port <= 65535 )) || continue
+        if port_wolny "$port"; then
+            echo "$port"
+            return 0
+        fi
+        echo "Port $port zajęty." >&2
+    done
+    echo "Brak wolnego portu z numerem PR-a — run-site wylosuje inny." >&2
+    return 1
+}
+
 cmd_start() {
     local pr=${1:-}
     require_pr_number "$pr"
@@ -233,13 +261,18 @@ cmd_start() {
     if [[ -n "$no_run" ]]; then
         echo
         echo "Gotowe. Worktree: $wt"
-        echo "Uruchomienie: cd $wt && uv run run-site run"
+        echo "Uruchomienie: cd $wt && uv run run-site run --port $pr"
         return
     fi
 
     local cmd=(uv run --frozen run-site run)
     [[ -n "$dump" ]] && cmd+=(--from-dump "$dump")
     cmd+=(${runsite_args[@]+"${runsite_args[@]}"})
+    local port
+    if port=$(port_dla_pr "$pr" ${runsite_args[@]+"${runsite_args[@]}"}); then
+        cmd+=(--port "$port")
+        echo "Port: $port (numer PR-a) — http://localhost:$port/"
+    fi
     echo "-> cd $wt && ${cmd[*]}"
     cd "$wt"
     exec "${cmd[@]}"

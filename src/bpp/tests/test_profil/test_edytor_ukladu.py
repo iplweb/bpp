@@ -98,7 +98,7 @@ def test_render_zawiera_kafelek_dla_kazdej_sekcji_katalogu():
     widget = EdytorUkladuWidget()
     html = widget.render("uklad_profilu_autora", None)
     for typ in KATALOG_SEKCJI:
-        assert typ.nazwa in html, f"brak kafelka dla {typ.klucz}"
+        assert str(typ.nazwa) in html, f"brak kafelka dla {typ.klucz}"
 
 
 @pytest.mark.django_db
@@ -146,7 +146,7 @@ def test_render_dolacza_sekcje_spoza_zapisanej_wartosci():
     widget = EdytorUkladuWidget()
     html = widget.render("uklad_profilu_autora", wartosc)
     for typ in KATALOG_SEKCJI:
-        assert typ.nazwa in html
+        assert str(typ.nazwa) in html
 
 
 @pytest.mark.django_db

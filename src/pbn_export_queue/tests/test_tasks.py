@@ -1,5 +1,5 @@
 from datetime import timedelta
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 from django.contrib.contenttypes.models import ContentType
@@ -719,3 +719,131 @@ def test_report_technical_errors_staly_fingerprint(mocker, admin_user, settings)
         "pbn-export-queue-technical-errors",
         "bpp.example.edu.pl",
     ]
+
+
+@pytest.fixture
+def dwie_uczelnie_kolejki(uczelnia, db):
+    from django.contrib.sites.models import Site
+
+    from bpp.models import Uczelnia
+
+    site, _ = Site.objects.get_or_create(
+        domain="druga.testserver", defaults={"name": "druga"}
+    )
+    druga = Uczelnia.objects.create(skrot="DR", nazwa="Druga uczelnia", site=site)
+    return uczelnia, druga
+
+
+@pytest.mark.django_db
+def test_kolejka_ponow_po_zalogowaniu_tylko_wpisy_tej_uczelni(
+    wydawnictwo_ciagle, wydawnictwo_zwarte, dwie_uczelnie_kolejki, mocker
+):
+    """Token PBN jest osobny dla każdej uczelni: zalogowanie dla jednej nie
+    ponawia wpisów drugiej (z jej punktu widzenia nadal nie ma tokenu)."""
+    pierwsza, druga = dwie_uczelnie_kolejki
+    user = baker.make("bpp.BppUser")
+    wspolne = dict(
+        zamowil=user, retry_after_user_authorised=True, wysylke_zakonczono=None
+    )
+    w_pierwszej = baker.make(
+        PBN_Export_Queue,
+        rekord_do_wysylki=wydawnictwo_ciagle,
+        uczelnia=pierwsza,
+        **wspolne,
+    )
+    baker.make(
+        PBN_Export_Queue,
+        rekord_do_wysylki=wydawnictwo_zwarte,
+        uczelnia=druga,
+        **wspolne,
+    )
+    task = mocker.patch("pbn_export_queue.tasks.task_sprobuj_wyslac_do_pbn")
+
+    kolejka_ponow_wysylke_prac_po_zalogowaniu(user.pk, pierwsza.pk)
+
+    task.delay.assert_called_once_with(w_pierwszej.pk)
+
+
+@pytest.mark.django_db
+def test_kolejka_ponow_po_zalogowaniu_stara_wiadomosc_przy_kilku_uczelniach(
+    wydawnictwo_ciagle, dwie_uczelnie_kolejki, mocker
+):
+    """Wiadomość ze starą sygnaturą (bez uczelni) w trakcie wdrożenia: przy
+    kilku uczelniach nie wiadomo, której dotyczy token — nic nie ponawiamy."""
+    pierwsza, _ = dwie_uczelnie_kolejki
+    user = baker.make("bpp.BppUser")
+    baker.make(
+        PBN_Export_Queue,
+        rekord_do_wysylki=wydawnictwo_ciagle,
+        zamowil=user,
+        uczelnia=pierwsza,
+        retry_after_user_authorised=True,
+        wysylke_zakonczono=None,
+    )
+    task = mocker.patch("pbn_export_queue.tasks.task_sprobuj_wyslac_do_pbn")
+
+    kolejka_ponow_wysylke_prac_po_zalogowaniu(user.pk)
+
+    task.delay.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_kolejka_ponow_po_zalogowaniu_jedna_uczelnia_bierze_wpisy_legacy(
+    wydawnictwo_ciagle, uczelnia, mocker
+):
+    user = baker.make("bpp.BppUser")
+    legacy = baker.make(
+        PBN_Export_Queue,
+        rekord_do_wysylki=wydawnictwo_ciagle,
+        zamowil=user,
+        uczelnia=None,
+        retry_after_user_authorised=True,
+        wysylke_zakonczono=None,
+    )
+    task = mocker.patch("pbn_export_queue.tasks.task_sprobuj_wyslac_do_pbn")
+
+    kolejka_ponow_wysylke_prac_po_zalogowaniu(user.pk, uczelnia.pk)
+
+    task.delay.assert_called_once_with(legacy.pk)
+
+
+@pytest.mark.django_db
+def test_brak_tokenu_dla_uczelni_wpisu_czeka_na_logowanie(
+    uczelnia, admin_user, wydawnictwo_ciagle
+):
+    """Konto ma token PBN innej uczelni, a nie tej z wpisu: wpis nie kończy
+    się błędem, tylko czeka na zalogowanie do PBN na stronie tej uczelni
+    (i rusza sam po nim — ``kolejka_ponow_wysylke_prac_po_zalogowaniu``)."""
+    from django.contrib.sites.models import Site
+
+    from bpp.models import Uczelnia
+
+    druga = Uczelnia.objects.create(
+        skrot="DR",
+        nazwa="Druga",
+        site=Site.objects.create(domain="druga.testserver", name="druga"),
+    )
+    admin_user.zapisz_pbn_token(druga, "token-" + "drugiej")
+    wpis = baker.make(
+        PBN_Export_Queue,
+        zamowil=admin_user,
+        uczelnia=uczelnia,
+        rekord_do_wysylki=wydawnictwo_ciagle,
+    )
+
+    cli = "bpp.admin.helpers.pbn_api.cli"
+    with (
+        patch(f"{cli}.sprawdz_czy_ustawiono_wysylke_tego_charakteru_formalnego"),
+        patch(
+            f"{cli}.sprawdz_wysylke_do_pbn_w_parametrach_uczelni",
+            return_value=uczelnia,
+        ),
+        patch.object(Uczelnia, "pbn_client") as pbn_client,
+    ):
+        status = wpis._wyslij_zajety()
+
+    assert status == SendStatus.RETRY_AFTER_USER_AUTHORISED
+    pbn_client.assert_not_called()
+    wpis.refresh_from_db()
+    assert wpis.retry_after_user_authorised is True
+    assert wpis.zakonczono_pomyslnie is None

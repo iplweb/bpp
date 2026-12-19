@@ -24,6 +24,11 @@ function copyBibTeXToClipboard() {
 }
 
 function fallbackBibTeXCopy(content, feedbackElement) {
+    // FD 669: msgid po polsku; po angielsku z katalogu jsi18n-en.js
+    // (window.gettext). ``_`` lokalne — nie zasłania globalnych bibliotek.
+    function _(tekst) {
+        return window.gettext ? window.gettext(tekst) : tekst;
+    }
     // Create temporary textarea for fallback copy
     var tempTextarea = document.createElement('textarea');
     tempTextarea.value = content;
@@ -39,7 +44,7 @@ function fallbackBibTeXCopy(content, feedbackElement) {
         document.execCommand('copy');
         showBibTeXCopyFeedback(feedbackElement);
     } catch (err) {
-        alert('Nie można skopiować do schowka. Proszę zaznacz tekst i skopiuj ręcznie (Ctrl+C).');
+        alert(_('Nie można skopiować do schowka. Proszę zaznacz tekst i skopiuj ręcznie (Ctrl+C).'));
     } finally {
         document.body.removeChild(tempTextarea);
     }

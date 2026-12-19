@@ -615,7 +615,6 @@ def test_grace_binds_pure_oidc_account(db, settings):
         is_staff=False,
         is_superuser=False,
         is_active=True,
-        pbn_token="",
     )
     u.set_unusable_password()
     u.save()
@@ -629,7 +628,7 @@ def test_grace_binds_via_create_user_path(db, settings):
     # Pełna ścieżka: create_user deleguje do grace przed fail-closed, więc
     # kolizja e-maila NIE blokuje związania starego konta.
     settings.OIDC_GRACE_BIND_ENABLED = True
-    u = baker.make("bpp.BppUser", email="old@x.pl", is_staff=False, pbn_token="")
+    u = baker.make("bpp.BppUser", email="old@x.pl", is_staff=False)
     u.set_unusable_password()
     u.save()
     b = _backend()
@@ -640,7 +639,7 @@ def test_grace_binds_via_create_user_path(db, settings):
 
 def test_grace_skips_account_with_group(db, settings):
     settings.OIDC_GRACE_BIND_ENABLED = True
-    u = baker.make("bpp.BppUser", email="old@x.pl", is_staff=False, pbn_token="")
+    u = baker.make("bpp.BppUser", email="old@x.pl", is_staff=False)
     u.set_unusable_password()
     u.save()
     u.groups.add(baker.make("auth.Group"))
@@ -650,7 +649,7 @@ def test_grace_skips_account_with_group(db, settings):
 
 def test_grace_skips_staff_account(db, settings):
     settings.OIDC_GRACE_BIND_ENABLED = True
-    u = baker.make("bpp.BppUser", email="old@x.pl", is_staff=True, pbn_token="")
+    u = baker.make("bpp.BppUser", email="old@x.pl", is_staff=True)
     u.set_unusable_password()
     u.save()
     b = _backend()
@@ -659,9 +658,30 @@ def test_grace_skips_staff_account(db, settings):
 
 def test_grace_skips_account_with_usable_password(db, settings):
     settings.OIDC_GRACE_BIND_ENABLED = True
-    u = baker.make("bpp.BppUser", email="old@x.pl", is_staff=False, pbn_token="")
+    u = baker.make("bpp.BppUser", email="old@x.pl", is_staff=False)
     u.set_password("secret")
     u.save()
+    b = _backend()
+    assert b._try_grace_bind(_grace_claims()) is None
+
+
+@pytest.mark.parametrize("rodzaj", ["uczelni", "nieodszyfrowany"])
+def test_grace_skips_account_used_for_pbn(db, settings, uczelnia, rodzaj):
+    """Konto z tokenem PBN (dowolnej uczelni, także zaszyfrowanym innym
+    kluczem) nie jest „czystym” kontem — bez grace-bind."""
+    from django.db import connection
+
+    settings.OIDC_GRACE_BIND_ENABLED = True
+    u = baker.make("bpp.BppUser", email="old@x.pl", is_staff=False)
+    u.set_unusable_password()
+    u.save()
+    wiersz = u.zapisz_pbn_token(uczelnia, "dummy")
+    if rodzaj == "nieodszyfrowany":
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "UPDATE bpp_pbntokenuzytkownika SET token = %s WHERE id = %s",
+                ["gAAAAAinny-klucz", wiersz.pk],
+            )
     b = _backend()
     assert b._try_grace_bind(_grace_claims()) is None
 
@@ -675,7 +695,7 @@ def test_grace_skips_when_disabled(db, settings):
 
 def test_grace_skips_untrusted_email(db, settings):
     settings.OIDC_GRACE_BIND_ENABLED = True
-    u = baker.make("bpp.BppUser", email="old@x.pl", is_staff=False, pbn_token="")
+    u = baker.make("bpp.BppUser", email="old@x.pl", is_staff=False)
     u.set_unusable_password()
     u.save()
     b = _backend()
@@ -687,7 +707,7 @@ def test_grace_skips_cross_realm_linked(db, settings):
     from oidc_integration.models import OIDCIdentity
 
     settings.OIDC_GRACE_BIND_ENABLED = True
-    u = baker.make("bpp.BppUser", email="old@x.pl", is_staff=False, pbn_token="")
+    u = baker.make("bpp.BppUser", email="old@x.pl", is_staff=False)
     u.set_unusable_password()
     u.save()
     OIDCIdentity.objects.create(user=u, issuer="https://other", sub="Z")
@@ -1071,11 +1091,11 @@ def test_grace_wiaze_superusera_z_grupami_uprawnieniami_i_pbn(db, settings):
         email="profesor@uczelnia.example.org",
         is_staff=True,
         is_superuser=True,
-        # Wartości bez znaczenia — liczy się tylko to, że pola są NIEPUSTE
-        # (w torze bez trybu uprzywilejowanego każde z nich dyskwalifikuje
-        # konto). Celowo placeholdery, nie ciągi wyglądające na poświadczenia.
-        pbn_token="dummy",
     )
+    # Wartości bez znaczenia — liczy się tylko to, że są (w torze bez trybu
+    # uprzywilejowanego każda z nich dyskwalifikuje konto). Celowo
+    # placeholdery, nie ciągi wyglądające na poświadczenia.
+    u.zapisz_pbn_token(baker.make("bpp.Uczelnia"), "dummy")
     u.set_password("secret")
     u.groups.add(baker.make("auth.Group"))
     u.save()

@@ -46,6 +46,7 @@ from .fees import (
 
 # Identifier models
 from .identifiers import (
+    ModelZDanymiBadawczymi,
     ModelZDOI,
     ModelZISBN,
     ModelZISSN,
@@ -72,8 +73,10 @@ from .metadata import (
 from .naming import (
     DwaTytuly,
     ModelZNazwa,
+    NazwaAngielska,
     NazwaISkrot,
     NazwaWDopelniaczu,
+    SkrotAngielski,
 )
 
 # Open Access models
@@ -139,10 +142,12 @@ from .titles import (
 from .utils import (
     ImpactFactorField,
     get_liczba_arkuszy_wydawniczych,
+    jest_numerem_artykulu,
     nie_zawiera_adresu_doi_org,
     nie_zawiera_http_https,
     parse_informacje,
     parse_informacje_as_dict,
+    strony_do_pola_strony,
     wez_zakres_stron,
 )
 
@@ -171,6 +176,8 @@ __all__ = [
     "nie_zawiera_http_https",
     "parse_informacje",
     "parse_informacje_as_dict",
+    "jest_numerem_artykulu",
+    "strony_do_pola_strony",
     "wez_zakres_stron",
     # Models and Mixins
     "BazaModeluOdpowiedzialnosciAutorow",
@@ -192,6 +199,7 @@ __all__ = [
     "ModelZAdnotacjami",
     "ModelZCharakterem",
     "ModelZDOI",
+    "ModelZDanymiBadawczymi",
     "ModelZISBN",
     "ModelZISSN",
     "ModelZInformacjaZ",
@@ -218,7 +226,9 @@ __all__ = [
     "ModelZeSzczegolami",
     "ModelZeZnakamiWydawniczymi",
     "NazwaISkrot",
+    "NazwaAngielska",
     "NazwaWDopelniaczu",
+    "SkrotAngielski",
     "NieMaProcentowMixin",
     "RekordBPPBaza",
     "Wydawnictwo_Baza",

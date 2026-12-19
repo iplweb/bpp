@@ -1,17 +1,18 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block title %}
-    Eksport publikacji autora
+    {% translate "Eksport publikacji autora" %}
 {% endblock %}
 
 {% block content %}
 <div class="row">
     <div class="medium-8 medium-centered columns">
-        <h2>Eksport publikacji autora</h2>
+        <h2>{% translate "Eksport publikacji autora" %}</h2>
 
         <div class="callout">
-            <p><strong>Autor:</strong> {{ autor }}</p>
-            <p><strong>Format:</strong> {{ nazwa_formatu }}</p>
+            <p><strong>{% translate "Autor:" %}</strong> {{ autor }}</p>
+            <p><strong>{% translate "Format:" %}</strong> {% translate nazwa_formatu %}</p>
         </div>
 
         {# Zadanie startuje dopiero POST-em — GET (np. crawler idący po linkach) #}
@@ -23,7 +24,7 @@
                     {{ form.non_field_errors }}
                     {% if zachec_do_logowania %}
                         <p>
-                            <a class="button small" href="{% url "login_form" %}?next={{ request.get_full_path|urlencode }}">Zaloguj się</a>
+                            <a class="button small" href="{% url "login_form" %}?next={{ request.get_full_path|urlencode }}">{% translate "Zaloguj się" %}</a>
                         </p>
                     {% endif %}
                 </div>
@@ -33,7 +34,7 @@
                     {{ form.captcha }}
                     {% if form.captcha.errors %}
                         <div class="callout alert">
-                            Weryfikacja nie powiodła się — poczekaj, aż się zakończy, i spróbuj ponownie.
+                            {% translate "Weryfikacja nie powiodła się — poczekaj, aż się zakończy, i spróbuj ponownie." %}
                         </div>
                     {% endif %}
                 </div>
@@ -43,13 +44,13 @@
             <button type="submit"
                     class="button primary"
                     {% if form.captcha %}hidden data-czeka-na-altcha{% endif %}>
-                <span class="fi-download"></span> Generuj plik {{ nazwa_formatu }}
+                <span class="fi-download"></span> {% translate nazwa_formatu as nazwa_formatu_t %}{% blocktranslate with nazwa_formatu=nazwa_formatu_t %}Generuj plik {{ nazwa_formatu }}{% endblocktranslate %}
             </button>
         </form>
 
         <p>
             <a href="{{ autor.get_absolute_url }}" class="button secondary">
-                <span class="fi-arrow-left"></span> Powrót do strony autora
+                <span class="fi-arrow-left"></span> {% translate "Powrót do strony autora" %}
             </a>
         </p>
     </div>

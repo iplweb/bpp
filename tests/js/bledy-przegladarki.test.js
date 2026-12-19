@@ -71,7 +71,7 @@ describe("beforeSend", () => {
     const obce = () => ({
         exception: {
             values: [
-                { type: "E", value: "x", stacktrace: { frames: [{ filename: "https://cdn.userway.org/w.js" }] } },
+                { type: "E", value: "x", stacktrace: { frames: [{ filename: "https://cdn.example.net/w.js" }] } },
             ],
         },
     });
@@ -87,6 +87,55 @@ describe("beforeSend", () => {
         });
         expect(beforeSend(obce())).not.toBeNull();
         expect(console.warn).toHaveBeenCalled();
+    });
+
+    describe("skutek nieudanej paczki skryptów", () => {
+        // Skrypt inline strony: ramka z adresem strony i numerem linii, czyli
+        // zgłoszenie, które filtr obcych skryptów uznaje za nasze.
+        const brak = (value, type = "ReferenceError") => ({
+            exception: {
+                values: [
+                    {
+                        type,
+                        value,
+                        stacktrace: {
+                            frames: [{ filename: window.location.href, lineno: 8 }],
+                        },
+                    },
+                ],
+            },
+        });
+
+        afterEach(() => {
+            delete window.bppNieudaneZasoby;
+            delete window.jQuery;
+        });
+
+        test.each([
+            "$ is not defined",
+            "jQuery is not defined",
+            "Can't find variable: $",
+            "Can't find variable: jQuery",
+        ])("paczka nie zadziałała — %s odpada", (komunikat) => {
+            window.bppNieudaneZasoby = [{ url: "x", opis: "nie pobrano" }];
+            expect(beforeSend(brak(komunikat))).toBeNull();
+        });
+
+        test("jQuery jest — zgłoszenie przechodzi", () => {
+            window.bppNieudaneZasoby = [];
+            window.jQuery = () => {};
+            expect(beforeSend(brak("$ is not defined"))).not.toBeNull();
+        });
+
+        test("strona bez zbierania (admin) — zgłoszenie przechodzi", () => {
+            expect(beforeSend(brak("$ is not defined"))).not.toBeNull();
+        });
+
+        test("inny błąd przy braku paczki — przechodzi", () => {
+            window.bppNieudaneZasoby = [];
+            expect(beforeSend(brak("foo is not defined"))).not.toBeNull();
+            expect(beforeSend(brak("$ is not defined", "TypeError"))).not.toBeNull();
+        });
     });
 
     test("awaria czyszczenia wysyła okrojone, nie surowe", () => {

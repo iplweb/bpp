@@ -1,7 +1,8 @@
 """Historia slugów obiektów z publicznym adresem (autor, jednostka, …).
 
 Gdy slug obiektu się zmienia (``rebuild_slugs``, zapis autora z ukrytym
-poprzednim nazwiskiem, migracja danych), dawny adres strony ma dalej
+poprzednim nazwiskiem, migracja danych, zmiana tytułu publikacji albo
+przeliczenie slugów publikacji po skróceniu), dawny adres strony ma dalej
 prowadzić do obiektu — widok przeglądania przekierowuje go (301) na adres
 z bieżącym slugiem, zamiast odpowiadać 404. Logika zapisu i odczytu
 historii: ``bpp.stary_slug``.
@@ -34,6 +35,12 @@ class StarySlug(models.Model):
 
     slug = models.CharField("Dawny slug", max_length=1024)
     utworzono = models.DateTimeField("Data zmiany", auto_now_add=True)
+
+    # Wejścia na dawny adres (przekierowania 301) — czy stare linki są
+    # jeszcze używane. Zwiększane atomowo (``F() + 1``) przez
+    # ``bpp.stary_slug``.
+    licznik_trafien = models.PositiveIntegerField("Liczba wejść", default=0)
+    ostatnie_trafienie = models.DateTimeField("Ostatnie wejście", null=True, blank=True)
 
     class Meta:
         verbose_name = "dawny slug"

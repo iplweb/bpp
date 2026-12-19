@@ -4,6 +4,7 @@ from urllib.parse import urlencode
 from django.http import HttpResponseRedirect
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext_lazy
 from django.views.generic import FormView
 from django_filters.views import FilterView
 from django_tables2 import SingleTableMixin
@@ -26,7 +27,7 @@ class ParametryRaportEwaluacjaUpowaznienia(
     template_name = "raport_slotow/index.html"
     form_class = ParametryRaportSlotowEwaluacjaForm
     uczelnia_attr = "pokazuj_raport_slotow_uczelnia"
-    title = "Raport ewaluacja upoważnienia"
+    title = gettext_lazy("Raport ewaluacja upoważnienia")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

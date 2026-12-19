@@ -1,3 +1,4 @@
+{% load i18n %}
 {# Element pollujacy: zastepuje SAM SIEBIE (outerHTML) odpowiedzia. #}
 {# Dopoki zadanie trwa serwer zwraca ten partial (z hx-trigger) -> poll #}
 {# leci dalej. Gdy IMPORT_FAILED serwer zwraca task_error.html (bez #}
@@ -16,7 +17,7 @@
         <p style="margin-bottom: 0.25rem;">
             <strong>{{ info.progress|default:0 }}%</strong>
             {% if info.counter_display %}
-                — etap: {{ info.counter_display }}
+                — {% translate "etap:" %} {{ info.counter_display }}
             {% endif %}
         </p>
 
@@ -27,12 +28,12 @@
                  style="width: {{ info.progress|default:0 }}%"></div>
         </div>
 
-        <p style="margin-top: 0.5rem;"><em>Status odświeża się co 3 sekundy. Możesz zostać na stronie lub wrócić — zadanie wykonuje się w tle.</em></p>
+        <p style="margin-top: 0.5rem;"><em>{% translate "Status odświeża się co 3 sekundy. Możesz zostać na stronie lub wrócić — zadanie wykonuje się w tle." %}</em></p>
     </div>
 {% else %}
     <div class="callout warning">
-        <h4><span class="fi-loop"></span> Inicjalizacja zadania...</h4>
-        <p>Trwa rozpoczynanie. Strona odświeży się automatycznie.</p>
+        <h4><span class="fi-loop"></span> {% translate "Inicjalizacja zadania..." %}</h4>
+        <p>{% translate "Trwa rozpoczynanie. Strona odświeży się automatycznie." %}</p>
     </div>
 {% endif %}
 </div>

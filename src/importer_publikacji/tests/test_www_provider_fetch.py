@@ -16,7 +16,7 @@ from ._www_provider_samples import (
 )
 
 
-@patch("importer_publikacji.providers.www.requests.get")
+@patch("bpp.util.bezpieczny_http._wyslij_get")
 def test_fetch_citation_page(mock_get):
     mock_get.return_value = _mock_response(text=SAMPLE_HTML_CITATION)
 
@@ -47,7 +47,7 @@ def test_fetch_citation_page(mock_get):
     assert "citation_meta" in pub.raw_data["sources_used"]
 
 
-@patch("importer_publikacji.providers.www.requests.get")
+@patch("bpp.util.bezpieczny_http._wyslij_get")
 def test_fetch_omega_psir_url(mock_get):
     """Omega-PSIR URL → JSON-LD + HTML dane połączone."""
     hex32 = "a" * 32
@@ -74,7 +74,7 @@ def test_fetch_omega_psir_url(mock_get):
     assert "citation_meta" in pub.raw_data["sources_used"]
 
 
-@patch("importer_publikacji.providers.www.requests.get")
+@patch("bpp.util.bezpieczny_http._wyslij_get")
 def test_fetch_http_error(mock_get):
     mock_get.return_value = _mock_response(status_code=404)
 
@@ -83,7 +83,7 @@ def test_fetch_http_error(mock_get):
     assert pub is None
 
 
-@patch("importer_publikacji.providers.www.requests.get")
+@patch("bpp.util.bezpieczny_http._wyslij_get")
 def test_fetch_connection_error(mock_get):
     mock_get.side_effect = __import__("requests").exceptions.ConnectionError()
 
@@ -92,7 +92,7 @@ def test_fetch_connection_error(mock_get):
     assert pub is None
 
 
-@patch("importer_publikacji.providers.www.requests.get")
+@patch("bpp.util.bezpieczny_http._wyslij_get")
 def test_fetch_timeout(mock_get):
     mock_get.side_effect = __import__("requests").exceptions.Timeout()
 
@@ -101,7 +101,7 @@ def test_fetch_timeout(mock_get):
     assert pub is None
 
 
-@patch("importer_publikacji.providers.www.requests.get")
+@patch("bpp.util.bezpieczny_http._wyslij_get")
 def test_fetch_no_title(mock_get):
     html = "<html><head></head><body>No data</body></html>"
     mock_get.return_value = _mock_response(text=html)
@@ -111,7 +111,7 @@ def test_fetch_no_title(mock_get):
     assert pub is None
 
 
-@patch("importer_publikacji.providers.www.requests.get")
+@patch("bpp.util.bezpieczny_http._wyslij_get")
 def test_fetch_minimal_title_only(mock_get):
     html = """
     <html><head>
@@ -144,7 +144,7 @@ def test_fetch_empty_string():
     assert pub is None
 
 
-@patch("importer_publikacji.providers.www.requests.get")
+@patch("bpp.util.bezpieczny_http._wyslij_get")
 def test_fetch_dc_only(mock_get):
     """Strona z tylko Dublin Core meta tagami."""
     mock_get.return_value = _mock_response(text=SAMPLE_HTML_DC)
@@ -163,7 +163,7 @@ def test_fetch_dc_only(mock_get):
     assert pub.abstract == "Abstrakt badania nad polimerem."
 
 
-@patch("importer_publikacji.providers.www.requests.get")
+@patch("bpp.util.bezpieczny_http._wyslij_get")
 def test_fetch_og_only(mock_get):
     """Strona z tylko OpenGraph — minimalny fallback."""
     mock_get.return_value = _mock_response(text=SAMPLE_HTML_OG)
@@ -177,7 +177,7 @@ def test_fetch_og_only(mock_get):
     assert pub.doi is None
 
 
-@patch("importer_publikacji.providers.www.requests.get")
+@patch("bpp.util.bezpieczny_http._wyslij_get")
 def test_fetch_schema_jsonld_only(mock_get):
     """Strona z Schema.org JSON-LD."""
     mock_get.return_value = _mock_response(text=SAMPLE_HTML_SCHEMA_JSONLD)
@@ -198,7 +198,7 @@ def test_fetch_schema_jsonld_only(mock_get):
     assert pub.pages == "50-60"
 
 
-@patch("importer_publikacji.providers.www.requests.get")
+@patch("bpp.util.bezpieczny_http._wyslij_get")
 def test_fetch_mixed_sources(mock_get):
     """Pola z wielu źródeł łączone razem."""
     mock_get.return_value = _mock_response(text=SAMPLE_HTML_MIXED)

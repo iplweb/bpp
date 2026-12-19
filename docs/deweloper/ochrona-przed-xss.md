@@ -5,7 +5,7 @@ z importów (PBN, Crossref, DataCite, pliki) i od zgłaszających. Każde z tych
 pól musi trafić na stronę jako **tekst**. Dwie warstwy pilnują, żeby błędy
 tej klasy nie wracały:
 
-1. reguła pre-commit `xss-sinki` (`bin/check-xss-sinki.py`) — statycznie,
+1. reguła pre-commit `xss-sinki` (`bin/ci/check-xss-sinki.py`) — statycznie,
    na zmienianych plikach;
 2. testy z „trującymi” danymi (`src/integration_tests/xss/`) — w przeglądarce
    i przez klienta Django, na działających stronach.
@@ -41,7 +41,7 @@ stałe `gettext("...")`) reguła nie zgłasza.
 ### Istniejące wystąpienia: baseline
 
 Wszystko, co było w kodzie przy wprowadzeniu reguły, jest zapisane w
-`bin/xss-sinki-baseline.json`: plik, kod reguły, odcisk linii (SHA-1
+`bin/ci/xss-sinki-baseline.json`: plik, kod reguły, odcisk linii (SHA-1
 znormalizowanej treści, bez numeru linii) i licznik. Takie miejsca nie
 blokują commita, ale:
 
@@ -52,7 +52,7 @@ blokują commita, ale:
 - po poprawieniu miejsca skrypt przypomina o odświeżeniu baseline:
 
 ```bash
-python bin/check-xss-sinki.py --aktualizuj-baseline
+python bin/ci/check-xss-sinki.py --aktualizuj-baseline
 ```
 
 Baseline ma tylko maleć. Nie dopisuj do niego nowych miejsc przez
@@ -85,9 +85,9 @@ jest błędem.
 ### Uruchamianie
 
 ```bash
-python bin/check-xss-sinki.py PLIK...        # tak woła pre-commit
-python bin/check-xss-sinki.py --wszystkie    # całe repo (krok w CI)
-python bin/check-xss-sinki.py --pokaz        # lista wszystkich trafień, z baseline
+python bin/ci/check-xss-sinki.py PLIK...        # tak woła pre-commit
+python bin/ci/check-xss-sinki.py --wszystkie    # całe repo (krok w CI)
+python bin/ci/check-xss-sinki.py --pokaz        # lista wszystkich trafień, z baseline
 ```
 
 W CI krok „XSS: nowe wstawki danych jako HTML” w jobie „Lint changed files”

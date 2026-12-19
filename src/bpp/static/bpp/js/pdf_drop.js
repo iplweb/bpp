@@ -65,7 +65,8 @@
 
     window.bpp.pdfDrop = function (opcje) {
         var aktywny = opcje.aktywny || function () { return true; };
-        var napis = opcje.napis || "Upuść plik PDF";
+        var napis = opcje.napis ||
+            (window.gettext ? window.gettext("Upuść plik PDF") : "Upuść plik PDF");
         var nakladka = null;
         var licznik = 0;
 

@@ -79,6 +79,14 @@ końcowy mówi, dla której uczelni token sprawdzono. Konfiguracja z serwera
 (`--get-pbn-token-from`, `--konfiguracja-z`) przenosi aplikacje wszystkich
 uczelni naraz, parując je po skrócie.
 
+Token PBN użytkownika jest osobny dla każdej uczelni (PBN wydaje go
+w ramach aplikacji). Konfiguracja z serwera przenosi tokeny wszystkich
+uczelni, każdy do lokalnej uczelni o tym samym skrócie. Z serwera na
+starszej wersji BPP (jeden token na konto) skrypt nie zgaduje: przy jednej
+uczelni przypisuje token jej, przy kilku pyta PBN, dla której uczelni token
+działa. `--tylko-sprawdz` bez `--uczelnia` pokazuje stan tokenu każdej
+uczelni.
+
 ### Backup w formacie katalogowym
 
 Nocny backup z `bpp-deploy` to `db-backup-<TS>.tar.gz` z katalogiem
@@ -144,7 +152,8 @@ Przeglądarkę instalujesz raz: `make playwright-install`.
 
 ## Klucz szyfrowania
 
-`Uczelnia.pbn_app_token` i `BppUser.pbn_token` są szyfrowane kluczem
+`Uczelnia.pbn_app_token` i tokeny PBN użytkowników
+(`PBNTokenUzytkownika.token`) są szyfrowane kluczem
 `DJANGO_BPP_FIELD_ENCRYPTION_KEY`. W kopii bazy z serwera leżą szyfrogramy
 zrobione kluczem serwera; lokalny klucz jest inny, więc oba pola **czytają
 się jako puste** (bez wyjątku — w logu pojawia się ostrzeżenie
@@ -293,6 +302,59 @@ Skrypt bierze połączenie z bazą z pliku `.run-site-config` działającego
 
 Końcowe sprawdzenie to jedno zapytanie tylko-do-odczytu (pierwsza strona
 publikacji profilu instytucji). Token nie jest nigdzie wypisywany.
+
+## Test na serwerze testowym PBN (PBN Alpha)
+
+Poprawki zmieniające to, co BPP wysyła do PBN, warto przed scaleniem
+sprawdzić na serwerze demonstracyjnym PBN: `https://pbn-micro-alpha.opi.org.pl`.
+Ma ten sam schemat API co produkcja, a prace wysłane tam nie trafiają do
+prawdziwego PBN.
+
+Testujemy **lokalny BPP z gałęzi** (`run-site` w worktree), nie staging —
+staging ma kod z ostatniego RC.
+
+Potrzebne:
+
+- aplikacja zarejestrowana w PBN Alpha (nazwa i token aplikacji) — w adminie
+  uczelni: „Adres API w PBN” = adres Alpha, „Nazwa aplikacji w PBN”,
+  „Token aplikacji w PBN”;
+- konto osoby w PBN Alpha z rolą w instytucji, do której należy aplikacja.
+
+Dane aplikacji i kont trzymamy w menedżerze haseł zespołu — nie w repo,
+nie w notatkach, nie w czacie.
+
+Przebieg:
+
+1. `uv run run-site run --no-browser --port <numer PR-a>` w worktree gałęzi.
+2. W adminie (albo w shellu `bin/run-site-manage.py`) uczelnia z adresem
+   Alpha i danymi aplikacji.
+3. Logowanie: [ręczny kod OTT](#wariant-awaryjny-reczny-kod-ott) — adres zwrotny
+   aplikacji wskazuje zwykle serwer uczelni, więc kod przenosimy z paska
+   adresu.
+4. Obiekty, do których praca się odwołuje (czasopismo, instytucja, osoba,
+   słownik dyscyplin), pobieramy z Alpha klientem PBN, np.
+   `client.get_journal_by_id(...)`, `client.sync_disciplines()`, i zapisujemy
+   lokalnie (`pbn_integrator.utils.mongodb_ops.zapisz_mongodb`).
+5. Rekordy testowe z tytułem zaczynającym się od „Test BPP …” (łatwo je potem
+   znaleźć w Alpha). Praca musi mieć DOI albo adres WWW. Sprawdź obie ścieżki:
+   bez oświadczeń (autor bez dyscypliny, uczelnia z „Wysyłaj prace bez
+   oświadczeń”) i z oświadczeniem (autor z odpowiednikiem w PBN, afiliacją
+   do jednostki z `pbn_uid` instytucji i przypiętą dyscypliną) — tę drugą
+   mają uczelnie na produkcji.
+6. Wysyłka `client.sync_publication(rekord)` — ok. minuty na rekord.
+7. Wynik: `client.get_publication_by_id(objectId)` oraz interfejs
+   `https://pbn-micro-alpha.opi.org.pl/core/#/publication/view/<objectId>/current`
+   (działa bez logowania).
+
+!!! note "Odczyt nie zawsze ma ten sam kształt co zapis"
+    PBN przyjmuje „Numer czasopisma” jako `journal.issue`, a w odczycie
+    publikacji zwraca go jako `journalIssue` i powiązanie
+    `relationships.links.ISSUE` — w `journal` go nie ma. Sprawdzając, czy
+    PBN coś zapisał, oglądaj cały obiekt wersji i powiązania.
+
+Ponowna wysyłka tej samej pracy zachowuje `objectId` i dokłada nową wersję
+(`versions`, `current: true`) — tak sprawdzisz poprawki danych prac, które
+już są w PBN.
 
 ## Gdzie to jest w kodzie
 

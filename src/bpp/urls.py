@@ -10,13 +10,6 @@ from bpp.views.api import (
     UploadPunktacjaZrodlaView,
 )
 from bpp.views.api.clarivate import GetWoSAMRInformation
-from bpp.views.api.crossref import (
-    UstawiORCIDAutoraView,
-    UstawNrZeszytuView,
-    UstawStreszczenieView,
-    UstawStronyView,
-    UstawTomView,
-)
 from bpp.views.api.pbn_odpowiednik import (
     PobierzOdpowiednikAutoraView,
     PobierzOdpowiednikPublikacjiView,
@@ -87,14 +80,17 @@ from bpp.views.browse import (
     RekordToPracaView,
     RokView,
     UczelniaView,
+    UlatwieniaDostepu,
     WydawcaView,
     WydawcyView,
     WydzialyView,
     WyswietlDeklaracjeDostepnosci,
     ZrodlaView,
     ZrodloView,
+    autor_po_orcid,
     bibtex_view,
     browse_wydzial_redirect,
+    pelny_rekord_view,
     token_build_search,
 )
 from bpp.views.eksport_autora import (
@@ -237,31 +233,6 @@ urlpatterns = [
         name="bibtex_view",
     ),
     url(
-        r"^api/ustaw-orcid/$",
-        UstawiORCIDAutoraView.as_view(),
-        name="api_ustaw_orcid",
-    ),
-    url(
-        r"^api/ustaw-strony/$",
-        UstawStronyView.as_view(),
-        name="api_ustaw_strony",
-    ),
-    url(
-        r"^api/ustaw-tom/$",
-        UstawTomView.as_view(),
-        name="api_ustaw_tom",
-    ),
-    url(
-        r"^api/ustaw-nr-zeszytu/$",
-        UstawNrZeszytuView.as_view(),
-        name="api_ustaw_nr_zeszytu",
-    ),
-    url(
-        r"^api/ustaw-streszczenie/$",
-        UstawStreszczenieView.as_view(),
-        name="api_ustaw_streszczenie",
-    ),
-    url(
         r"^api/punktacja-zrodla/(?P<zrodlo_id>[\d]+)/(?P<rok>[\d]+)/$",
         PunktacjaZrodlaView.as_view(),
         name="api_punktacja_zrodla",
@@ -331,6 +302,11 @@ urlpatterns = [
         r"^deklaracja-dostepnosci/$",
         WyswietlDeklaracjeDostepnosci.as_view(),
         name="browse_deklaracja_dostepnosci",
+    ),
+    url(
+        r"^ulatwienia-dostepu/$",
+        UlatwieniaDostepu.as_view(),
+        name="browse_ulatwienia_dostepu",
     ),
     url(r"^jednostki/$", JednostkiView.as_view(), name="browse_jednostki"),
     url(
@@ -428,6 +404,7 @@ urlpatterns = [
         AutorzyView.as_view(),
         name="browse_autorzy_literka",
     ),
+    path("autor/orcid/<path:orcid>", autor_po_orcid, name="browse_autor_orcid"),
     url(r"^autor/(?P<pk>\d+)/$", AutorView.as_view(), name="browse_autor"),
     url(
         r"^autor/(?P<pk>\d+)/powiazania/$",
@@ -509,11 +486,6 @@ urlpatterns = [
     # i istnienie rekordów sprawdza ``RokView``.
     url(r"^rok/(?P<rok>\d+)/$", RokView.as_view(), name="browse_rok"),
     url(
-        r"^(?P<model>[\w_]+)/(?P<pk>[\d]+)/$",
-        OldPracaView.as_view(),
-        name="browse_praca_old",
-    ),
-    url(
         r"^rekord/(?P<model>[\w_]+),(?P<pk>[\d]+)/$",
         PracaView.as_view(),
         name="browse_praca",
@@ -523,10 +495,22 @@ urlpatterns = [
         PracaViewBySlug.as_view(),
         name="browse_praca_by_slug",
     ),
+    path(
+        "rekord/<slug:slug>/pelny-rekord/",
+        pelny_rekord_view,
+        name="browse_praca_pelny_rekord",
+    ),
     url(
         r"^rekord/(?P<content_type_id>[\d]+),(?P<object_id>[\d]+)/$",
         RekordToPracaView.as_view(),
         name="browse_rekord",
+    ),
+    # Najstarsza forma ``/bpp/<model>/<pk>/`` — ZA adresami ``rekord/…``, bo
+    # łapie każde słowo, także ``rekord/<slug z samych cyfr>/``.
+    url(
+        r"^(?P<model>[\w_]+)/(?P<pk>[\d]+)/$",
+        OldPracaView.as_view(),
+        name="browse_praca_old",
     ),
     url(r"^build_search/$", BuildSearch.as_view(), name="browse_build_search"),
     url(

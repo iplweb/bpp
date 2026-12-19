@@ -3,12 +3,19 @@ from django.contrib import admin, messages
 from django.contrib.admin.sites import AlreadyRegistered
 from django.contrib.auth.forms import AdminUserCreationForm
 from django.contrib.auth.models import Group
-from django.db.models import F, Func, IntegerField, OuterRef, Q, Subquery, Value
+from django.db.models import Count, F, Func, IntegerField, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Coalesce
 from django.utils.html import format_html
 from multiseek.models import SearchForm
 
-from bpp.models import Rodzaj_Prawa_Patentowego, Zewnetrzna_Baza_Danych
+from bpp.admin.helpers.sortable import BppSortableAdminMixin
+from bpp.admin.helpers.wersja_angielska import WersjaAngielskaAdminMixin
+from bpp.models import (
+    PBNTokenUzytkownika,
+    Rodzaj_Prawa_Patentowego,
+    Typ_Identyfikatora_Autora,
+    Zewnetrzna_Baza_Danych,
+)
 
 # Proste tabele
 from bpp.models.openaccess import (
@@ -64,7 +71,9 @@ from .profil_autora import ProfilAutoraAdmin  # noqa
 from .projekt import Instytucja_FinansujacaAdmin, ProjektAdmin  # noqa
 from .rodzaj_jednostki import RodzajJednostkiAdmin  # noqa
 from .seria_wydawnicza import Seria_WydawniczaAdmin  # noqa
+from .stary_slug import StarySlugAdmin  # noqa
 from .szablondlaopisubibliograficznego import SzablonDlaOpisuBibliograficznego  # noqa
+from .tlumaczenie import TlumaczenieAdmin  # noqa
 from .uczelnia import UczelniaAdmin  # NOQA
 from .wersja_przeliczenia import Wersja_PrzeliczeniaAdmin  # noqa
 from .wydawca import WydawcaAdmin  # noqa
@@ -126,7 +135,11 @@ def _liczba_publikacji_w_jezyku():
     return suma
 
 
-class JezykAdmin(UkryjNieuzywaneMixin, RestrictDeletionToAdministracjaGroupAdmin):
+class JezykAdmin(
+    WersjaAngielskaAdminMixin,
+    UkryjNieuzywaneMixin,
+    RestrictDeletionToAdministracjaGroupAdmin,
+):
     list_display = [
         "nazwa",
         "skrot",
@@ -155,7 +168,9 @@ class JezykAdmin(UkryjNieuzywaneMixin, RestrictDeletionToAdministracjaGroupAdmin
         return obj._liczba_publikacji
 
 
-class Funkcja_AutoraAdmin(RestrictDeletionToAdministracjaGroupAdmin):
+class Funkcja_AutoraAdmin(
+    WersjaAngielskaAdminMixin, RestrictDeletionToAdministracjaGroupAdmin
+):
     list_display = ["nazwa", "skrot", "pokazuj_za_nazwiskiem"]
 
 
@@ -182,14 +197,83 @@ admin.site.register(Wymiar_Etatu, PreventDeletionAdmin)
 
 @admin.register(Zewnetrzna_Baza_Danych)
 class Zewnetrzna_Baza_DanychAdmin(
-    RestrictDeletionToAdministracjaGroupAdmin, BaseBppAdminMixin, admin.ModelAdmin
+    RestrictDeletionToAdministracjaGroupMixin, BaseBppAdminMixin, admin.ModelAdmin
 ):
     list_display = ["nazwa", "skrot"]
 
 
+@admin.register(Typ_Identyfikatora_Autora)
+class Typ_Identyfikatora_AutoraAdmin(
+    RestrictDeletionToAdministracjaGroupMixin,
+    BppSortableAdminMixin,
+    BaseBppAdminMixin,
+    admin.ModelAdmin,
+):
+    """Słownik identyfikatorów autorów na stronie autora (FD#708) — WoS,
+    Scopus, Google Scholar, Most Wiedzy itd. Typu użytego przy którymkolwiek
+    autorze nie da się usunąć.
+
+    Wpisy systemowe (ORCID, PBN, system kadrowy, BPP ID) biorą wartość z pól
+    autora; tu ustala się tylko ich nazwę i miejsce na liście. Nie da się
+    ich usunąć.
+
+    Kolejność ustawiana przeciąganiem wierszy na liście (adminsortable2, pole
+    ``kolejnosc`` z Meta.ordering) — dlatego nie ma jej w kolumnach. Uczelnia
+    może ją nadpisać u siebie (Uczelnia → zakładka „Profil”)."""
+
+    list_display = ["nazwa", "rodzaj", "szablon_url", "liczba_autorow"]
+    search_fields = ["nazwa", "szablon_url"]
+    fields = ["nazwa", "szablon_url", "wzorzec", "podpowiedz"]
+
+    def get_queryset(self, request):
+        return (
+            super()
+            .get_queryset(request)
+            .annotate(_liczba_autorow=Count("identyfikatory_autorow"))
+        )
+
+    def get_readonly_fields(self, request, obj=None):
+        if obj is not None and obj.jest_systemowy:
+            return ["rodzaj", "szablon_url", "wzorzec", "podpowiedz"]
+        return super().get_readonly_fields(request, obj)
+
+    def get_fields(self, request, obj=None):
+        if obj is not None and obj.jest_systemowy:
+            return ["nazwa", "rodzaj"]
+        return super().get_fields(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        if obj is not None and obj.jest_systemowy:
+            return False
+        return super().has_delete_permission(request, obj)
+
+    def delete_queryset(self, request, queryset):
+        systemowe = queryset.filter(klucz_systemowy__isnull=False)
+        if systemowe.exists():
+            nazwy = ", ".join(str(t) for t in systemowe)
+            self.message_user(
+                request,
+                f"Wpisów systemowych ({nazwy}) nie da się usunąć — pominięto je.",
+                messages.WARNING,
+            )
+        super().delete_queryset(request, queryset.filter(klucz_systemowy__isnull=True))
+
+    @admin.display(description="Rodzaj")
+    def rodzaj(self, obj):
+        if obj.jest_systemowy:
+            return f"systemowy — {obj.get_klucz_systemowy_display()}"
+        return "ze słownika"
+
+    @admin.display(description="Liczba autorów", ordering="_liczba_autorow")
+    def liczba_autorow(self, obj):
+        if obj.jest_systemowy:
+            return "—"
+        return obj._liczba_autorow
+
+
 @admin.register(Rzeczownik)
 class RzeczownikAdmin(
-    RestrictDeletionToAdministracjaGroupAdmin, BaseBppAdminMixin, admin.ModelAdmin
+    RestrictDeletionToAdministracjaGroupMixin, BaseBppAdminMixin, admin.ModelAdmin
 ):
     list_display = ["uid", "m"]
     search_fields = ["uid", "m"]
@@ -235,20 +319,30 @@ admin.site.register(Charakter_PBN, Charakter_PBNAdmin)
 
 
 class NazwaISkrotAdmin(
-    RestrictDeletionToAdministracjaGroupMixin, BaseBppAdminMixin, admin.ModelAdmin
+    WersjaAngielskaAdminMixin,
+    RestrictDeletionToAdministracjaGroupMixin,
+    BaseBppAdminMixin,
+    admin.ModelAdmin,
 ):
     list_display = ["skrot", "nazwa"]
     search_fields = ["skrot", "nazwa"]
 
 
-admin.site.register(Tytul, NazwaISkrotAdmin)
+class TytulAdmin(NazwaISkrotAdmin):
+    # FD 669: przy nazwisku po angielsku są osobne skróty „przed” i „po”;
+    # wspólny ``skrot_en`` słowników w tytułach nie jest używany.
+    exclude = ("skrot_en",)
+
+
+admin.site.register(Tytul, TytulAdmin)
 admin.site.register(StopienSluzbowy, NazwaISkrotAdmin)
 admin.site.register(StanowiskoDydaktyczne, NazwaISkrotAdmin)
 
 
 class Typ_KBNAdmin(
+    WersjaAngielskaAdminMixin,
     UkryjNieuzywaneMixin,
-    RestrictDeletionToAdministracjaGroupAdmin,
+    RestrictDeletionToAdministracjaGroupMixin,
     BaseBppAdminMixin,
     admin.ModelAdmin,
 ):
@@ -261,13 +355,19 @@ admin.site.register(Typ_KBN, Typ_KBNAdmin)
 
 
 class Typ_OdpowiedzialnosciAdmin(
-    RestrictDeletionToAdministracjaGroupMixin, BaseBppAdminMixin, admin.ModelAdmin
+    WersjaAngielskaAdminMixin,
+    RestrictDeletionToAdministracjaGroupMixin,
+    BaseBppAdminMixin,
+    admin.ModelAdmin,
 ):
     list_display = ["nazwa", "skrot", "typ_ogolny"]
 
 
 class Tryb_OpenAccess_Wydawnictwo_CiagleAdmin(
-    RestrictDeletionToAdministracjaGroupMixin, BaseBppAdminMixin, admin.ModelAdmin
+    WersjaAngielskaAdminMixin,
+    RestrictDeletionToAdministracjaGroupMixin,
+    BaseBppAdminMixin,
+    admin.ModelAdmin,
 ):
     list_display = ["nazwa", "skrot", "coar_access_right"]
 
@@ -278,7 +378,10 @@ admin.site.register(
 
 
 class Tryb_OpenAccess_Wydawnictwo_ZwarteAdmin(
-    RestrictDeletionToAdministracjaGroupMixin, BaseBppAdminMixin, admin.ModelAdmin
+    WersjaAngielskaAdminMixin,
+    RestrictDeletionToAdministracjaGroupMixin,
+    BaseBppAdminMixin,
+    admin.ModelAdmin,
 ):
     list_display = ["nazwa", "skrot", "coar_access_right"]
 
@@ -289,7 +392,10 @@ admin.site.register(
 
 
 class Czas_Udostepnienia_OpenAccessAdmin(
-    RestrictDeletionToAdministracjaGroupMixin, BaseBppAdminMixin, admin.ModelAdmin
+    WersjaAngielskaAdminMixin,
+    RestrictDeletionToAdministracjaGroupMixin,
+    BaseBppAdminMixin,
+    admin.ModelAdmin,
 ):
     list_display = ["nazwa", "skrot"]
 
@@ -298,7 +404,10 @@ admin.site.register(Czas_Udostepnienia_OpenAccess, Czas_Udostepnienia_OpenAccess
 
 
 class Licencja_OpenAccessAdmin(
-    RestrictDeletionToAdministracjaGroupMixin, BaseBppAdminMixin, admin.ModelAdmin
+    WersjaAngielskaAdminMixin,
+    RestrictDeletionToAdministracjaGroupMixin,
+    BaseBppAdminMixin,
+    admin.ModelAdmin,
 ):
     list_display = ["nazwa", "skrot", "uri"]
 
@@ -307,7 +416,10 @@ admin.site.register(Licencja_OpenAccess, Licencja_OpenAccessAdmin)
 
 
 class Wersja_Tekstu_OpenAccessAdmin(
-    RestrictDeletionToAdministracjaGroupMixin, BaseBppAdminMixin, admin.ModelAdmin
+    WersjaAngielskaAdminMixin,
+    RestrictDeletionToAdministracjaGroupMixin,
+    BaseBppAdminMixin,
+    admin.ModelAdmin,
 ):
     list_display = ["nazwa", "skrot"]
 
@@ -343,7 +455,43 @@ class BppUserCreationForm(AdminUserCreationForm):
         )
 
 
+def _stan_tokenu_pbn(wiersz):
+    if wiersz.token:
+        return "zapisany"
+    if getattr(wiersz.token, "szyfrogram", ""):
+        return "zaszyfrowany innym kluczem (nie do odczytu)"
+    return "pusty"
+
+
+class PBNTokenUzytkownikaInline(admin.TabularInline):
+    """Podgląd: dla których uczelni konto ma token PBN i od kiedy.
+
+    Tylko do odczytu i bez wartości tokenu (to osobiste poświadczenie
+    użytkownika). Token ustawia wyłącznie logowanie do PBN na stronie
+    danej uczelni."""
+
+    model = PBNTokenUzytkownika
+    verbose_name = "token PBN"
+    verbose_name_plural = "Tokeny PBN (osobne dla każdej uczelni)"
+    fields = ("uczelnia", "updated", "stan")
+    readonly_fields = fields
+    extra = 0
+    can_delete = False
+
+    @admin.display(description="stan")
+    def stan(self, obj):
+        return _stan_tokenu_pbn(obj)
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
 class BppUserAdmin(UserAdmin):
+    inlines = [PBNTokenUzytkownikaInline]
+
     list_display = (
         "username",
         "email",
@@ -398,6 +546,15 @@ class BppUserAdmin(UserAdmin):
     actions = ["odblokuj_logowanie"]
 
     # change_form_template = 'loginas/change_form.html'
+
+    def get_inlines(self, request, obj):
+        # Tokeny PBN tylko pokazujemy: nie przy dodawaniu konta (nowe konto
+        # nie ma tokenów) i nie przy zapisie — inline jest tylko do odczytu,
+        # więc zapis formularza konta nie potrzebuje (ani nie przyjmuje)
+        # danych jego formsetu.
+        if obj is None or request.method == "POST":
+            return []
+        return self.inlines
 
     @admin.action(
         description="Odblokuj logowanie (usuń blokadę po nieudanych próbach)",

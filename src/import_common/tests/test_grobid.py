@@ -76,7 +76,7 @@ def _odpowiedz(status, content=b""):
 def test_metadane_z_pdf_wysyla_plik_bez_konsolidacji(settings):
     settings.GROBID_URL = GROBID + "/"
     with patch(
-        "import_common.grobid.requests.post",
+        "bpp.util.bezpieczny_http._wyslij_post",
         return_value=_odpowiedz(200, TEI_ARTYKUL.encode()),
     ) as post:
         meta = metadane_z_pdf(PDF_BAJTY, "praca.pdf")
@@ -90,14 +90,14 @@ def test_metadane_z_pdf_wysyla_plik_bez_konsolidacji(settings):
 
 def test_metadane_z_pdf_204_brak_naglowka(settings):
     settings.GROBID_URL = GROBID
-    with patch("import_common.grobid.requests.post", return_value=_odpowiedz(204)):
+    with patch("bpp.util.bezpieczny_http._wyslij_post", return_value=_odpowiedz(204)):
         assert metadane_z_pdf(PDF_BAJTY) is None
 
 
 def test_metadane_z_pdf_pusty_naglowek_to_none(settings):
     settings.GROBID_URL = GROBID
     with patch(
-        "import_common.grobid.requests.post",
+        "bpp.util.bezpieczny_http._wyslij_post",
         return_value=_odpowiedz(200, TEI_PUSTY.encode()),
     ):
         assert metadane_z_pdf(PDF_BAJTY) is None
@@ -107,7 +107,7 @@ def test_metadane_z_pdf_pusty_naglowek_to_none(settings):
 def test_metadane_z_pdf_bledy_http(settings, status, fragment):
     settings.GROBID_URL = GROBID
     with patch(
-        "import_common.grobid.requests.post", return_value=_odpowiedz(status, b"x")
+        "bpp.util.bezpieczny_http._wyslij_post", return_value=_odpowiedz(status, b"x")
     ):
         with pytest.raises(GrobidError, match=fragment):
             metadane_z_pdf(PDF_BAJTY)
@@ -122,7 +122,7 @@ def test_metadane_z_pdf_bledy_http(settings, status, fragment):
 )
 def test_metadane_z_pdf_bledy_polaczenia(settings, wyjatek, fragment):
     settings.GROBID_URL = GROBID
-    with patch("import_common.grobid.requests.post", side_effect=wyjatek()):
+    with patch("bpp.util.bezpieczny_http._wyslij_post", side_effect=wyjatek()):
         with pytest.raises(GrobidError, match=fragment):
             metadane_z_pdf(PDF_BAJTY)
 
@@ -137,7 +137,7 @@ def test_metadane_z_pdf_loguje_czas(settings):
     settings.GROBID_URL = GROBID
     with (
         patch(
-            "import_common.grobid.requests.post",
+            "bpp.util.bezpieczny_http._wyslij_post",
             return_value=_odpowiedz(200, TEI_ARTYKUL.encode()),
         ),
         patch("import_common.grobid.logger_czasow") as log,
@@ -153,10 +153,33 @@ def test_metadane_z_pdf_loguje_czas(settings):
 def test_metadane_z_pdf_loguje_brak_odpowiedzi(settings):
     settings.GROBID_URL = GROBID
     with (
-        patch("import_common.grobid.requests.post", side_effect=requests.Timeout()),
+        patch("bpp.util.bezpieczny_http._wyslij_post", side_effect=requests.Timeout()),
         patch("import_common.grobid.logger_czasow") as log,
         pytest.raises(GrobidError),
     ):
         metadane_z_pdf(PDF_BAJTY, "praca.pdf")
 
     assert "brak odpowiedzi" in log.warning.call_args.args[0]
+
+
+def test_parsuj_tei_zdublowany_orcid_zostaje_tylko_przy_pierwszej_osobie():
+    """BPP-3V, grobidOrg/grobid#1695: GROBID dał ORCID Dziedzica także
+    następnej osobie na liście (MDPI, 10.3390/genes17111449)."""
+    tei = """<TEI xmlns="http://www.tei-c.org/ns/1.0"><teiHeader><fileDesc>
+    <sourceDesc><biblStruct><analytic>
+      <author><persName><forename>Radosław</forename><surname>Dziedzic</surname>
+        </persName><idno type="ORCID">0000-0003-0321-355X</idno></author>
+      <author><persName><forename>Ewelina</forename>
+        <surname>Preizner-Rzucidło</surname></persName>
+        <idno type="ORCID">0000-0003-0321-355x</idno></author>
+      <author><persName><forename>Joanna</forename><surname>Kosałka</surname>
+        </persName><idno type="ORCID">0000-0003-1013-2253</idno></author>
+    </analytic></biblStruct></sourceDesc></fileDesc></teiHeader></TEI>"""
+
+    autorzy = parsuj_tei(tei).authors
+
+    assert [a.orcid for a in autorzy] == [
+        "0000-0003-0321-355X",
+        "",
+        "0000-0003-1013-2253",
+    ]

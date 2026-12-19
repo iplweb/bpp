@@ -198,11 +198,9 @@
     display: none !important;
   }
 
-  // Widgety zewnętrzne wstrzykiwane przez JS: UserWay (dostępność WCAG)
-  // i Freshworks (zgłoszenia). Wstrzykiwane są do <body>, więc nie da się
-  // ich oznaczyć klasą w szablonie — celujemy po ich własnych selektorach.
-  .uwy,
-  #userwayAccessibilityIcon,
+  // Widget zewnętrzny wstrzykiwany przez JS: Freshworks (zgłoszenia).
+  // Wstrzykiwany jest do <body>, więc nie da się go oznaczyć klasą
+  // w szablonie — celujemy po jego własnych selektorach.
   #freshworks-container,
   #freshworks-frame-wrapper,
   #launcher-frame,

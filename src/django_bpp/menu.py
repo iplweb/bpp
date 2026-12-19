@@ -63,6 +63,7 @@ PBN_MENU = [
 # Konfiguracja eksportu do DSpace — „Dane systemowe”.
 DSPACE_KONFIGURACJA_MENU = [
     ("Mapowania DSpace", "/admin/dspace_api/mapowanie_dspace/"),
+    ("Reguły kolekcji DSpace", "/admin/dspace_api/regula_kolekcji_dspace/"),
     ("Wysyłki do DSpace", "/admin/dspace_api/senttodspace/"),
 ]
 
@@ -109,6 +110,7 @@ SYSTEM_MENU_2 = [
     ("Stanowiska dydaktyczne", "/admin/bpp/stanowiskodydaktyczne/"),
     ("Statusy korekt", "/admin/bpp/status_korekty/"),
     ("Stopnie służbowe", "/admin/bpp/stopiensluzbowy/"),
+    ("Typy identyfikatorów autorów", "/admin/bpp/typ_identyfikatora_autora/"),
     ("Typy MNiSW", "/admin/bpp/typ_kbn/"),
     ("Typy odpowiedzialności", "/admin/bpp/typ_odpowiedzialnosci/"),
     ("Tytuły", "/admin/bpp/tytul/"),
@@ -139,6 +141,8 @@ WEB_MENU = [
     # Wygląd strony WWW (kolory, czcionki, menu) — konfigurator wyglądu
     # (superużytkownik, grupy „web” i „administracja”: bpp.konfigurator_dostep).
     KONFIGURATOR_WYGLADU,
+    # Własne tłumaczenia napisów strony angielskiej (FD 669).
+    ("Tłumaczenia (wersja angielska)", "/admin/bpp/tlumaczenie/"),
 ]
 
 STRUKTURA_MENU = [
@@ -213,6 +217,7 @@ ADMIN_MENU = [
         "/admin/dynamic_admin_columns/modeladmin/",
     ),
     ("Wersje przeliczeń", "/admin/bpp/wersja_przeliczenia/"),
+    ("Dawne adresy stron", "/admin/bpp/staryslug/"),
 ]
 
 # Integracja z API POL-on 2 — tylko superużytkownik (dane osobowe pracowników).

@@ -51,6 +51,9 @@ MULTISEEK_RENDER_TABLE_FIELDS = (
     "typ_kbn",
     "charakter_formalny__nazwa",
     "typ_kbn__nazwa",
+    # FD 669: ``__str__`` słowników czyta ``nazwa_en`` (wersja angielska).
+    "charakter_formalny__nazwa_en",
+    "typ_kbn__nazwa_en",
 )
 
 MULTISEEK_EXPORT_HEADERS = (

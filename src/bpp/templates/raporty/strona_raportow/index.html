@@ -1,22 +1,23 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block extratitle %}
-    Wybierz rodzaj raportu
+    {% translate "Wybierz rodzaj raportu" %}
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li class="current">Raporty</li>
+    <li class="current">{% translate "Raporty" %}</li>
 {% endblock %}
 
 {% block content %}
 
-<h1>Raporty</h1>
+<h1>{% translate "Raporty" %}</h1>
 
-Wybierz rodzaj raportu:
+{% translate "Wybierz rodzaj raportu:" %}
 
 <ul>
-    <li><a href="{% url "bpp:ranking_autorow_formularz" %}">Ranking autorów</a></li>
+    <li><a href="{% url "bpp:ranking_autorow_formularz" %}">{% translate "Ranking autorów" %}</a></li>
 </ul>
 
 {% include "raporty/strona_raportow/ostatnio_wygenerowane.html" %}

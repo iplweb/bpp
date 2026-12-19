@@ -165,6 +165,15 @@ jobs:
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           driver: docker-container
+          # Docker Hub tnie pobrania limitem (429 Too Many Requests na python:3.14-*
+          # mimo zalogowania, 16.12.2026). Obrazy z docker.io BuildKit ciągnie przez
+          # mirror Google'a (mirror.gcr.io, bez limitów); czego mirror nie ma, idzie
+          # wprost z Docker Huba. Push (buildcache, obrazy) dalej trafia do docker.io.
+          # Sam obraz BuildKita też z mirrora (setup-buildx domyślnie ciągnie go z docker.io).
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
+          buildkitd-config-inline: |
+            [registry."docker.io"]
+              mirrors = ["mirror.gcr.io"]
 
       - name: Set up Docker Buildx (builder cloud)
         if: ${{ inputs.builder == 'cloud' }}
@@ -375,7 +384,7 @@ jobs:
           trivy --version
 
       - name: Scan dependency SBOM (gate)
-        run: ./bin/scan-deps.sh
+        run: ./bin/ci/scan-deps.sh
 
   # ===================================================================
   # JOB 3: scan — brama Trivy w ODDZIELNYM jobie, CELOWO BEZ DOCKER_PAT.

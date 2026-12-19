@@ -1345,9 +1345,10 @@ class BppPublikacjaSoftDeleteMixin(
             sprawdz_stan_kosza(self, ma_byc_w_koszu=True)
             sprawdz_wskazania_przed_przywroceniem(self)
             txid = self.transaction_id
-            # Ta sama reguła co przy koszu (np. wycofanie jeszcze trwa), pod
-            # blokadą kolejki, w tej samej transakcji co zlecenie wysyłki.
-            sprawdz_kolejke_przed_koszem(self)
+            # Ta sama reguła co przy koszu, pod blokadą kolejki, w tej samej
+            # transakcji co zlecenie wysyłki — z tym, że czekające wycofanie
+            # z PBN zostaje anulowane (blokuje tylko wycofanie w toku).
+            sprawdz_kolejke_przed_koszem(self, przywrocenie=True)
             self.deleted_at = None
             self.restored_at = timezone.now()
             self.transaction_id = None

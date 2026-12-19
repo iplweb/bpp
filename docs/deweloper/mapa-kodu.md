@@ -529,6 +529,7 @@ Key environment variables (via `.env`):
 DJANGO_BPP_DB_NAME, DJANGO_BPP_DB_USER, DJANGO_BPP_DB_PASSWORD
 DJANGO_BPP_DB_HOST, DJANGO_BPP_DB_PORT
 DJANGO_BPP_DB_POOL (pula połączeń psycopg 3; tylko appserver), DJANGO_BPP_DB_POOL_MIN_SIZE/_MAX_SIZE/_TIMEOUT/_MAX_LIFETIME
+DJANGO_BPP_DB_POOL_RETRY_AFTER (domyślnie 30)  # wyczerpana pula -> 503 + Retry-After, bez zgłoszenia (django_bpp.pula_polaczen)
 DJANGO_BPP_REDIS_HOST, DJANGO_BPP_REDIS_PORT
 DJANGO_BPP_REDIS_DB_BROKER, DJANGO_BPP_REDIS_DB_CELERY
 DJANGO_BPP_SECRET_KEY
@@ -589,7 +590,12 @@ Co łapie Sentry bez udziału kodu: nieobsłużone wyjątki widoków
 ERROR z loggerów z handlerem `sentry` w `LOGGING` (dziś: `denorm_queue`).
 Inicjalizacja i filtry: `src/bpp/sentry_config.py` — wyciszenia z
 `django_bpp.rollbar_filters` (np. `DJANGO_BPP_ROLLBAR_IGNORE_SMTP_AUTH_ERRORS`)
-obowiązują oba backendy.
+obowiązują oba backendy. Zdarzenia z `manage.py shell` / `shell_plus`
+(ręczne i maszynowe skrypty `-c "…"`) `before_send` odrzuca — uruchamiający
+i tak widzi traceback, a na stderr dostaje ostrzeżenie „Pominięto zgłoszenie…”.
+Do sprawdzenia wysyłki z shella: `BPP_SENTRY_WYSYLAJ_Z_SHELLA=1` (na serwerze
+`docker compose exec -e BPP_SENTRY_WYSYLAJ_Z_SHELLA=1 appserver …`). Zdarzenia
+z pozostałych poleceń `manage.py` mają tag `polecenie` (np. `polecenie:pbn_wyslij` w wyszukiwarce GlitchTipa).
 
 Dane osobowe w zdarzeniach Sentry czyszczą dwie warstwy: `zamaz_pola_wrazliwe`
 w `before_send` (po nazwie klucza, rekurencyjnie: hasła, tokeny, ciasteczka —

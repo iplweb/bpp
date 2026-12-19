@@ -16,12 +16,13 @@ from formdefaults.views import SystemFormDefaultsView, UserFormDefaultsView
 from loginas.views import user_login
 
 from bpp.forms import MyAuthenticationForm
-from bpp.views import favicon, robots_txt, root
+from bpp.views import favicon, przejscie_miedzy_uczelniami, robots_txt, root
 from bpp.views.admin import (
     PatentTozView,
     WydawnictwoCiagleTozView,
     WydawnictwoZwarteTozView,
 )
+from bpp.views.browse import przekieruj_do_artykulu
 from bpp.views.global_nav import global_nav_redir
 from bpp.views.licencje import LicencjeView, licencje_txt
 from bpp.views.mymultiseek import (
@@ -43,12 +44,8 @@ from bpp.views.sentry_tester import (
     tylko_superuser,
 )
 from django_bpp.freshdesk import widget_token_view
-from django_bpp.grappelli_lookup import (
-    BppAutocompleteLookup,
-    BppM2MLookup,
-    BppRelatedLookup,
-)
 from django_bpp.health import health_check
+from django_bpp.jezyk import ustaw_jezyk
 from django_bpp.views import HTMXAwareLoginView
 
 admin.autodiscover()
@@ -279,6 +276,24 @@ urlpatterns = (
         ),
         path("raport_slotow/", include("raport_slotow.urls")),
         url(r"^bpp/", include(("bpp.urls", "bpp"), namespace="bpp")),
+        # ``siteblog.Article.get_absolute_url()`` reversuje
+        # ``siteblog:article-detail``; artykuły pokazujemy na stronie uczelni,
+        # więc pod tą nazwą stoi przekierowanie (GlitchTip BPP-44).
+        path(
+            "aktualnosci/",
+            include(
+                (
+                    [
+                        path(
+                            "<slug:slug>/",
+                            przekieruj_do_artykulu,
+                            name="article-detail",
+                        )
+                    ],
+                    "siteblog",
+                )
+            ),
+        ),
         url(r"^oswiadczenia/", include("oswiadczenia.urls", namespace="oswiadczenia")),
         path(
             "komparator_pbn/",
@@ -452,23 +467,6 @@ urlpatterns = (
         # zakładek menu (admin_tools.menu.urls) nie są podpięte — BPP nie
         # używa zakładek (patrz django_bpp.menu.CustomMenu).
         url(r"^admin_tools/dashboard/", include("admin_tools.dashboard.urls")),
-        # Lookupy grappelli z kontrolą uprawnień — muszą być PRZED
-        # ``grappelli.urls``, żeby przesłonić oryginalne widoki.
-        url(
-            r"^grappelli/lookup/related/$",
-            BppRelatedLookup.as_view(),
-            name="grp_related_lookup",
-        ),
-        url(
-            r"^grappelli/lookup/m2m/$",
-            BppM2MLookup.as_view(),
-            name="grp_m2m_lookup",
-        ),
-        url(
-            r"^grappelli/lookup/autocomplete/$",
-            BppAutocompleteLookup.as_view(),
-            name="grp_autocomplete_lookup",
-        ),
         url(r"^grappelli/", include("grappelli.urls")),
         path("health/", health_check, name="health"),
         path(
@@ -477,6 +475,8 @@ urlpatterns = (
             name="freshdesk_widget_token",
         ),
         url(r"^$", root, name="root"),
+        # Przełącznik języka PL / EN (FD 669), POST z polami language + next.
+        path("jezyk/", ustaw_jezyk, name="set_language"),
         url(
             r"^messages/",
             # Widoki BPP (tylko POST), nazwy jak w messages_extends.urls.
@@ -492,6 +492,32 @@ urlpatterns = (
         ),
         url(r"session_security/", include("session_security.urls")),
         url(r"^login/user/(?P<user_id>.+)/$", user_login, name="loginas-user-login"),
+        # Przejście zalogowanego użytkownika na inną uczelnię (inną domenę).
+        path(
+            "przejdz-na-uczelnie/<int:uczelnia_id>/",
+            przejscie_miedzy_uczelniami.przejdz_na_uczelnie,
+            name="przejdz_na_uczelnie",
+        ),
+        path(
+            "przejdz-na-uczelnie/<int:uczelnia_id>/token/",
+            przejscie_miedzy_uczelniami.przejscie_wydaj_token,
+            name="przejscie_wydaj_token",
+        ),
+        path(
+            "przejscie-z-uczelni/anuluj/",
+            przejscie_miedzy_uczelniami.przejscie_anuluj,
+            name="przejscie_anuluj",
+        ),
+        path(
+            "przejscie-z-uczelni/start/",
+            przejscie_miedzy_uczelniami.przejscie_start,
+            name="przejscie_start",
+        ),
+        path(
+            "przejscie-z-uczelni/",
+            przejscie_miedzy_uczelniami.przejscie_z_uczelni,
+            name="przejscie_z_uczelni",
+        ),
         url(
             r"^robots\.txt$",
             cache_page(60 * 60 * 24)(robots_txt),

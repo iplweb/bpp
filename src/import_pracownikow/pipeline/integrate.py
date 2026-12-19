@@ -52,6 +52,7 @@ from import_common.normalization import (
 from import_pracownikow.models import (
     ImportPracownikow,
     ImportPracownikowJednostka,
+    ImportPracownikowOdpiecie,
     ImportPracownikowStanowisko,
     ImportPracownikowStopien,
     ImportPracownikowTytul,
@@ -170,6 +171,10 @@ def _opisz_utworzone(diff, aj_created=True):
     return opisy
 
 
+#: Powód pominięcia wiersza / odpięcia, którego autor jest w koszu.
+POMINIETO_AUTORA_W_KOSZU = "Pominięto autora w koszu"
+
+
 def _oznacz_wiersz_bledny(row, powod):
     """Oznacz wiersz, którego integracja naruszyła niezmiennik bazy (np.
     odwrócony zakres dat) — jego transakcja per-wiersz jest już wycofana
@@ -194,6 +199,15 @@ def _integruj_wiersz(row):
     if row.log_zmian is not None:
         return False
     with transaction.atomic():
+        # Autor dopasowany w analizie mógł trafić do kosza przed zapisem.
+        # Rekordów z kosza import nie zmienia: wiersz oznaczamy jako pominięty
+        # (audyt + „zakończony częściowo”). Blokada wiersza autora (jak przy
+        # odpięciach) wyklucza przeniesienie do kosza w trakcie integracji.
+        if row.autor_id is not None:
+            autor = Autor.global_objects.select_for_update().get(pk=row.autor_id)
+            if autor.deleted_at is not None:
+                _oznacz_wiersz_bledny(row, POMINIETO_AUTORA_W_KOSZU)
+                return False
         # Sprawdzone PRZED materializacją — po niej `diff_do_utworzenia`
         # nadal jest niepuste (nic go nie czyści), więc to jest jedyny
         # moment, w którym rozróżnienie "miał odroczone create'y" ma sens
@@ -274,10 +288,24 @@ def _integruj_wiersz(row):
         return False
 
 
+def _usun_odpiecia_innych_uczelni(parent):
+    """FD 729: odpięcie wskazujące jednostkę INNEJ uczelni niż uczelnia importu
+    nie może zostać wykonane — plik nie obejmuje pracowników tamtej uczelni.
+    Nowa analiza takich odpięć nie tworzy; tu usuwamy niewykonane, które
+    jednak są (jednostka zmieniła uczelnię po analizie). Uczelnia
+    nieustalona (``None``) — bez zmian, jak dotąd."""
+    uczelnia = parent.uczelnia_do_integracji()
+    if uczelnia is None:
+        return
+    parent.odpiecia.filter(wykonane=False).exclude(
+        autor_jednostka__jednostka__uczelnia=uczelnia
+    ).delete()
+
+
 def _wykonaj_odpiecia(parent):
     """Kończy zatrudnienie dla zaznaczonych, jeszcze niewykonanych odpięć (§9).
 
-    Świeży re-check ma DWA warunki pomijające (oba: NIE wykonuj, NIE licz,
+    Świeży re-check ma TRZY warunki pomijające (wszystkie: NIE wykonuj, NIE licz,
     ``wykonane`` zostaje False):
 
     1. **Para stała się parą Z PLIKU (G1).** Odpięcia materializują się w
@@ -293,22 +321,42 @@ def _wykonaj_odpiecia(parent):
        pomijamy (NIE nadpisujemy). Dotyczy dat przeszłych (zakończone ręcznie,
        drift bazy) ORAZ przyszłych (zaplanowany koniec umowy — dozwolony od
        mig 0469); ustawiona data to świadoma decyzja człowieka.
+    3. **Autor jest w koszu.** Odpięcie zmaterializowane przed przeniesieniem
+       autora do kosza — rekordów z kosza import nie zmienia. To pominięcie
+       NIE jest ciche: odpięcie dostaje ``powod_pominiecia`` (wynik importu
+       i log zmian je pokazują) i ponowna integracja już go nie wykona —
+       także po przywróceniu autora z kosza.
 
     Wykonane: ``zakonczyl_prace = wczoraj``, ``podstawowe_miejsce_pracy =
     False``, ``wykonane = True``. Zwraca liczbę faktycznie odpiętych."""
+    _usun_odpiecia_innych_uczelni(parent)
     today = timezone.now().date()
     yesterday = today - timedelta(days=1)
     odpieto = 0
-    for odp in parent.odpiecia.filter(zaznaczone=True, wykonane=False):
+    for odp in parent.odpiecia.filter(
+        zaznaczone=True, wykonane=False, powod_pominiecia=""
+    ):
         with transaction.atomic():
-            aj = odp.autor_jednostka
-            aj.refresh_from_db()
+            # Blokady w kolejności: najpierw zatrudnienie, potem autor — tak
+            # samo jak trigger ``bpp_autor_ustaw_jednostka_aktualna`` przy
+            # każdym zapisie ``Autor_Jednostka`` (odwrotna kolejność groziłaby
+            # zakleszczeniem z równoległą edycją tego zatrudnienia). Odczyt
+            # pod blokadą to zarazem świeży stan AJ do warunków niżej.
+            aj = Autor_Jednostka.objects.select_for_update().get(
+                pk=odp.autor_jednostka_id
+            )
             # G1: para AJ trafiła do pliku po rozstrzygnięciu wiersza — to już
             # pracownik Z PLIKU, NIE odpinamy (wykonane zostaje False).
             if parent.importpracownikowrow_set.filter(
                 autor_id=aj.autor_id, jednostka_id=aj.jednostka_id
             ).exists():
                 continue
+            # Blokada wiersza autora do końca transakcji: ``Autor.delete()``
+            # też go blokuje (``sprawdz_stan_kosza``), więc autor nie trafi do
+            # kosza między tym sprawdzeniem a zakończeniem zatrudnienia.
+            # ``select_for_update`` bez ``of=`` na modelu bez JOIN-ów blokuje
+            # tylko wiersz autora.
+            autor = Autor.global_objects.select_for_update().get(pk=aj.autor_id)
             if aj.zakonczyl_prace is not None:
                 # Ma już USTAWIONĄ datę końca — pomijamy, nie nadpisujemy.
                 # Dotyczy dat przeszłych (zakończone ręcznie, drift bazy) ORAZ
@@ -317,9 +365,16 @@ def _wykonaj_odpiecia(parent):
                 # pomijający tę osobę nie może jej po cichu skasować. Dawny
                 # warunek `<= today` przepuszczał przyszłe daty do nadpisania.
                 continue
+            if autor.deleted_at is not None:
+                # Autor trafił do kosza (np. po analizie importu) — nie zmieniamy
+                # rekordów z kosza. Zapisujemy powód: pokazuje go wynik importu
+                # i log zmian, a ponowna integracja tego odpięcia nie wykona.
+                odp.powod_pominiecia = odp.POWOD_AUTOR_W_KOSZU
+                odp.save(update_fields=["powod_pominiecia"])
+                continue
             with zmiana_rekordu(
                 None,
-                aj.autor,
+                autor,
                 f"Zakończono zatrudnienie: {aj.jednostka} z dniem {yesterday} "
                 f"(osoba spoza pliku). {_opis_importu(parent)}",
             ):
@@ -354,6 +409,9 @@ def _wykonaj_przepiecia(parent, stare_jednostki, user, p):
     przepieto_wierszy = 0
     przepieto_prac = 0
     pary_z_pliku = parent.pary_z_pliku()
+    # FD 730: stara jednostka z innej uczelni federacji → nie przepinamy (ten
+    # sam warunek co w podglądzie, liczony ze snapshotu).
+    innej_uczelni = parent.jednostki_innej_uczelni(stare_jednostki.values())
     juz_przepiete = set()
     for row in (
         parent.importpracownikowrow_set.filter(
@@ -374,8 +432,21 @@ def _wykonaj_przepiecia(parent, stare_jednostki, user, p):
                 "== docelowa (brak zmiany do przepięcia)"
             )
             continue
+        if stara_id in innej_uczelni:
+            if row.log_zmian is None:
+                row.log_zmian = {"autor": [], "autor_jednostka": []}
+            row.log_zmian["przepiecie_pominiete"] = (
+                "pominięto — aktualna jednostka autora należy do innej uczelni; "
+                "jej prace zostają bez zmian"
+            )
+            row.save(update_fields=["log_zmian"])
+            continue
         if not wiersz_kwalifikuje_do_przepiecia(
-            row.autor_id, stara_id, row.jednostka_id, pary_z_pliku
+            row.autor_id,
+            stara_id,
+            row.jednostka_id,
+            pary_z_pliku,
+            jednostki_innej_uczelni=innej_uczelni,
         ):
             continue
         # F3: duplikat autora z tą samą starą jednostką — przepinamy raz.
@@ -507,11 +578,39 @@ def _resolve_parent_dla_decyzji(dec, uczelnia, pobierz_parent_domyslny):
     """Efektywny parent nowej jednostki. Jawny ``wybrany_parent`` wygrywa; dla
     ``None`` semantyka zależy od ``uzywaj_wydzialow``: root (False) albo domyślny
     węzeł-wydział (True, tworzony leniwie przez ``pobierz_parent_domyslny``)."""
-    if dec.wybrany_parent_id is not None:
+    if dec.wybrany_parent_id is not None and not _z_innej_uczelni(
+        dec.wybrany_parent, uczelnia
+    ):
         return dec.wybrany_parent
     if uczelnia is not None and uczelnia.uzywaj_wydzialow:
         return pobierz_parent_domyslny()
     return None
+
+
+def _z_innej_uczelni(jednostka, uczelnia):
+    """True gdy ``jednostka`` należy do innej uczelni niż uczelnia importu.
+
+    Decyzje o jednostkach przeżywają ponowną analizę (reconciler zachowuje
+    ``utworzona``/``wybrana_jednostka``/``wybrany_parent``), więc import sprzed
+    poprawki FD#725 może trzymać jednostkę cudzej uczelni — integracja nie może
+    jej ślepo ufać. ``uczelnia=None`` (nieustalona) → bez sprawdzania."""
+    return (
+        uczelnia is not None
+        and jednostka is not None
+        and jednostka.uczelnia_id != uczelnia.pk
+    )
+
+
+def _tylko_z_uczelni(jednostka, dec, uczelnia, p):
+    """``jednostka`` albo ``None`` (z wpisem w dzienniku), gdy należy do innej
+    uczelni niż import."""
+    if _z_innej_uczelni(jednostka, uczelnia):
+        p.log(
+            f"Pominięto jednostkę «{jednostka}» dla «{dec.nazwa_zrodlowa}» — "
+            "należy do innej uczelni niż ten import."
+        )
+        return None
+    return jednostka
 
 
 def _rozstrzygnij_jedna_decyzje(
@@ -525,21 +624,37 @@ def _rozstrzygnij_jedna_decyzje(
     (albo dołącz do istniejącej po iexact — wariant wielkości liter / drift bazy).
     Tworzenie wymaga jednoznacznej uczelni; przy jej braku — log i None."""
     if dec.utworzona_id is not None:
-        return dec.utworzona, False
+        if _tylko_z_uczelni(dec.utworzona, dec, uczelnia, p) is not None:
+            return dec.utworzona, False
+        # Rozstrzygnięcie z wcześniejszego przebiegu wskazuje cudzą uczelnię
+        # (FD#725) — zapominamy je i rozstrzygamy decyzję od nowa.
+        dec.utworzona = None
+        dec.save(update_fields=["utworzona"])
 
     if dec.decyzja == ImportPracownikowJednostka.DECYZJA_POMIN:
         return None, False
     if dec.decyzja == ImportPracownikowJednostka.DECYZJA_MAPUJ:
-        return dec.wybrana_jednostka, False
+        return _tylko_z_uczelni(dec.wybrana_jednostka, dec, uczelnia, p), False
     # DECYZJA_AKCEPTUJ
     if dec.tryb == ImportPracownikowJednostka.TRYB_ZGADYWANIE:
-        return dec.auto_jednostka, False
+        return _tylko_z_uczelni(dec.auto_jednostka, dec, uczelnia, p), False
 
     # tryb BRAK → utwórz. Case-insensitive re-match tuż przed create chroni przed
     # duplikatem (wariant wielkości liter / drift bazy między analizą a commitem).
     istniejaca = Jednostka.objects.filter(nazwa__iexact=dec.nazwa_zrodlowa).first()
     if istniejaca is not None:
-        return istniejaca, False
+        if uczelnia is None or istniejaca.uczelnia_id == uczelnia.pk:
+            return istniejaca, False
+        # Jednostka o tej nazwie należy do INNEJ uczelni (federacja). Nie wolno
+        # podpiąć do niej pracowników tej uczelni (FD#725), a nowej nie da się
+        # utworzyć — nazwa jednostki jest unikalna w całej bazie.
+        p.log(
+            f"Nie utworzono jednostki «{dec.nazwa_zrodlowa}» — jednostka o tej "
+            f"nazwie istnieje już w innej uczelni ({istniejaca.uczelnia}). "
+            "Ponów analizę i wskaż jednostkę ręcznie (Mapuj na) albo zmień "
+            "nazwę w pliku."
+        )
+        return None, False
     if uczelnia is None:
         p.log(
             f"Nie utworzono jednostki «{dec.nazwa_zrodlowa}» — brak jednoznacznej "
@@ -1098,6 +1213,9 @@ def integruj(parent, p):
     pominieto_bez_jednostki = parent.importpracownikowrow_set.filter(
         autor__isnull=False, jednostka__isnull=True
     ).count()
+    pominieto_autorow_w_koszu = parent.odpiecia.filter(
+        powod_pominiecia=ImportPracownikowOdpiecie.POWOD_AUTOR_W_KOSZU
+    ).count()
     p.result(
         {
             "zintegrowano": zintegrowano,
@@ -1106,10 +1224,14 @@ def integruj(parent, p):
             "pominieto_bez_jednostki": pominieto_bez_jednostki,
             "pominieto_bledne": pominieto_bledne,
             "wymaga_uwagi": (
-                pominieto_niedopasowane + pominieto_bez_jednostki + pominieto_bledne
+                pominieto_niedopasowane
+                + pominieto_bez_jednostki
+                + pominieto_bledne
+                + pominieto_autorow_w_koszu
             )
             > 0,
             "odpieto": odpieto,
+            "pominieto_autorow_w_koszu": pominieto_autorow_w_koszu,
             "przepieto_wierszy": przepieto_wierszy,
             "przepieto_prac": przepieto_prac,
             "utworzono_nowych_autorow": utworzono_nowych,

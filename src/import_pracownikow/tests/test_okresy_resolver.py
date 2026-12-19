@@ -132,7 +132,11 @@ def bez_constraintu_bez_daty(db):
     jest transakcyjny, a test biegnie w wycofywanej transakcji.
     """
     with connection.cursor() as cur:
-        cur.execute('DROP INDEX IF EXISTS "bpp_autor_jednostka_bez_daty_unikalne"')
+        # Od migracji bpp/0577 to constraint EXCLUDE, nie indeks.
+        cur.execute(
+            "ALTER TABLE bpp_autor_jednostka DROP CONSTRAINT IF EXISTS "
+            '"bpp_autor_jednostka_bez_daty_unikalne"'
+        )
     yield
 
 

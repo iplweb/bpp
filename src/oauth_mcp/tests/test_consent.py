@@ -1,6 +1,15 @@
+import re
+
 import pytest
 from model_bakery import baker
 from oauth2_provider.models import get_application_model
+
+# Checkbox „allow” (nie każdy checkbox — panel ułatwień dostępu na pasku menu
+# ma własne).
+RE_CHECKBOX_ALLOW = re.compile(
+    rb'<input[^>]*type="checkbox"[^>]*name="allow"|'
+    rb'<input[^>]*name="allow"[^>]*type="checkbox"'
+)
 
 
 @pytest.mark.django_db
@@ -36,7 +45,7 @@ def test_ekran_zgody_pokazuje_readonly(client, django_user_model):
     assert b'name="redirect_uri"' in resp.content
     # Checkbox "allow" (BooleanField) nie ma być widoczny — zgodę niosą
     # przyciski submit name="allow", a nieopisany checkbox to osierocone pole.
-    assert b'type="checkbox"' not in resp.content
+    assert not RE_CHECKBOX_ALLOW.search(resp.content)
 
 
 @pytest.mark.django_db
@@ -78,7 +87,7 @@ def test_ekran_zgody_bez_widocznego_checkboxa(client, django_user_model):
         assert f'name="{hidden_name}"'.encode() in resp.content
     # Widoczny, nieopisany checkbox "allow" ma zniknąć — zgodę niosą
     # przyciski submit name="allow".
-    assert b'type="checkbox"' not in resp.content
+    assert not RE_CHECKBOX_ALLOW.search(resp.content)
 
 
 @pytest.mark.django_db

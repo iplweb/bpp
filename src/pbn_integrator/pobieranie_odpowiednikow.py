@@ -429,7 +429,7 @@ def wykonaj(zlecenie):
     zlecenie.save(update_fields=["rozpoczeto", "wyniki", "aktywnosc"])
 
     uczelnia = zlecenie.uczelnia
-    token = getattr(zlecenie.zlecil, "pbn_token", "")
+    token = zlecenie.zlecil.pbn_token_dla(uczelnia)
     serwer = SerwerPBN(
         (lambda: uczelnia.pbn_client(token)) if uczelnia is not None else None,
         timeout=TIMEOUT_PBN_W_TLE,

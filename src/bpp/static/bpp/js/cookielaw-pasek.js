@@ -20,28 +20,53 @@
         return null;
     }
 
+    // FD 669: teksty po polsku jako msgid; po angielsku z katalogu
+    // jsi18n-en.js (window.gettext).
+    function _(tekst) {
+        return window.gettext ? window.gettext(tekst) : tekst;
+    }
+
+    // Strony pomocy przeglądarek w języku strony (FD 669); brak wersji
+    // w danym języku → polska.
+    var JEZYK = document.documentElement.lang === 'en' ? 'en' : 'pl';
+
     var LINKI = {
         chrome: {
-            url: 'https://support.google.com/chrome/answer/95647',
-            tekst: 'Ustawienia ciasteczek w Chrome'
+            url: {
+                pl: 'https://support.google.com/chrome/answer/95647',
+                en: 'https://support.google.com/chrome/answer/95647?hl=en'
+            },
+            tekst: _('Ustawienia ciasteczek w Chrome')
         },
         firefox: {
-            url: 'https://support.mozilla.org/pl/kb/usuwanie-ciasteczek-i-danych-stron-firefox',
-            tekst: 'Ustawienia ciasteczek w Firefoksie'
+            url: {
+                pl: 'https://support.mozilla.org/pl/kb/usuwanie-ciasteczek-i-danych-stron-firefox',
+                en: 'https://support.mozilla.org/en-US/kb/clear-cookies-and-site-data-firefox'
+            },
+            tekst: _('Ustawienia ciasteczek w Firefoksie')
         },
         edge: {
             // Adres kanoniczny (poprzedni, z polskimi znakami w sciezce,
             // dzialal tylko przez przekierowanie).
-            url: 'https://support.microsoft.com/pl-PL/edge/manage-cookies-in-microsoft-edge-view-allow-block-delete-and-use',
-            tekst: 'Ustawienia ciasteczek w Edge'
+            url: {
+                pl: 'https://support.microsoft.com/pl-PL/edge/manage-cookies-in-microsoft-edge-view-allow-block-delete-and-use',
+                en: 'https://support.microsoft.com/en-US/edge/manage-cookies-in-microsoft-edge-view-allow-block-delete-and-use'
+            },
+            tekst: _('Ustawienia ciasteczek w Edge')
         },
         opera: {
-            url: 'https://help.opera.com/pl/latest/web-preferences/',
-            tekst: 'Ustawienia ciasteczek w Operze'
+            url: {
+                pl: 'https://help.opera.com/pl/latest/web-preferences/',
+                en: 'https://help.opera.com/en/latest/web-preferences/'
+            },
+            tekst: _('Ustawienia ciasteczek w Operze')
         },
         safari: {
-            url: 'https://support.apple.com/pl-pl/105082',
-            tekst: 'Ustawienia ciasteczek w Safari'
+            url: {
+                pl: 'https://support.apple.com/pl-pl/105082',
+                en: 'https://support.apple.com/en-us/105082'
+            },
+            tekst: _('Ustawienia ciasteczek w Safari')
         }
     };
 
@@ -53,7 +78,7 @@
 
     if (link) {
         var a = document.createElement('a');
-        a.href = link.url;
+        a.href = link.url[JEZYK] || link.url.pl;
         a.target = '_blank';
         a.rel = 'noopener';
         a.textContent = link.tekst;
@@ -68,7 +93,7 @@
 
         var dlaCzytnika = document.createElement('span');
         dlaCzytnika.className = 'show-for-sr';
-        dlaCzytnika.textContent = 'Otwiera się w nowej karcie';
+        dlaCzytnika.textContent = _('Otwiera się w nowej karcie');
         a.appendChild(dlaCzytnika);
 
         kontener.appendChild(a);

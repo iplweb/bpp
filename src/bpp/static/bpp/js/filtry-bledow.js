@@ -5,11 +5,11 @@
 //
 // Odsiewamy dwie klasy zgłoszeń, z którymi NIC nie da się zrobić:
 //
-// 1. Błędy pochodzące wyłącznie z obcych skryptów — u nas w praktyce widget
-//    dostępności UserWay, ładowany z ich CDN-u. Przykład: SyntaxError
-//    "invalid group specifier name" (lookbehind w regexie, nieobsługiwany
-//    przez Safari < 16.4). To ich bundle, ich wydanie — nie mamy jak tego
-//    naprawić ani nawet zdiagnozować.
+// 1. Błędy pochodzące wyłącznie z obcych skryptów — rozszerzenia przeglądarki,
+//    skrypty wstrzykiwane przez serwery pośredniczące, dawniej widget UserWay.
+//    Przykład: SyntaxError "invalid group specifier name" (lookbehind
+//    w regexie, nieobsługiwany przez Safari < 16.4) w cudzym bundlu. To nie
+//    nasz kod — nie mamy jak tego naprawić ani nawet zdiagnozować.
 //
 // 2. Zgłoszenia, które nie mają ANI lokalizacji, ANI treści — czyli klasa
 //    "(unknown)" z komunikatem "{}". Powstają, gdy window.onerror dostaje
@@ -159,40 +159,10 @@
         }
         return (
             czyPustyOpis({ class: wyjatek.type, message: wyjatek.value }) ||
-            czyOdrzuconyObiekt(wyjatek) ||
-            czyNieudanyFetchUserWay(wyjatek) ||
             (wyjatek.type === "Event" &&
                 /^Event `Event` \(type=error\) captured as /.test(
                     wyjatek.value || "",
                 ))
-        );
-    }
-
-    // Odrzucona obietnica, której powodem jest goły obiekt przeglądarki zamiast
-    // błędu: SDK zapisuje wtedy samo "[object XMLHttpRequest]" — bez stosu,
-    // adresu i treści. U nas robi to widget UserWay, gdy nie pobierze swojego
-    // pliku z CDN (ponad 500 zgłoszeń na dobę, głównie z robotów). Warunki są
-    // celowo wąskie: własny odrzucony Error z treścią ma przejść.
-    function czyOdrzuconyObiekt(wyjatek) {
-        var mechanizm = (wyjatek && wyjatek.mechanism) || {};
-        return (
-            /(^|\.)onunhandledrejection$/.test(mechanizm.type || "") &&
-            /^\[object (XMLHttpRequest|HTML(Link|Script)Element)\]$/.test(
-                wyjatek.value || "",
-            )
-        );
-    }
-
-    // Żądanie widgetu UserWay przerwane przez sieć albo przejście na inną
-    // stronę. SDK dopisuje do komunikatu host, do którego szło żądanie, więc
-    // nasze własne nieudane żądania tu nie wpadną. Komunikaty kolejno: Firefox,
-    // Chrome, Safari.
-    function czyNieudanyFetchUserWay(wyjatek) {
-        return (
-            wyjatek.type === "TypeError" &&
-            /^(NetworkError when attempting to fetch resource\.|Failed to fetch|Load failed) \(([\w-]+\.)*userway\.org\)$/.test(
-                wyjatek.value || "",
-            )
         );
     }
 
@@ -263,11 +233,42 @@
     ];
     var WZORZEC_ROBOTA = new RegExp(WZORCE_ROBOTOW.join("|"), "i");
 
+    // Roboty z PODROBIONYM User-Agentem telefonu — przedstawiają się jak
+    // Chrome, ale w kształcie, którego prawdziwy Chrome nie wysyła.
+    // BPP-FRONTEND-38 (grudzień 2026, bpp.umlub.pl): scraper z ~12 tys. adresów
+    // IP i stałą listą 10 UA, któremu urywa się pobieranie głównej paczki
+    // skryptów — setki raportów „brak jQuery” i „django/grp is not defined”.
+    //
+    // - Chrome na iOS (CriOS) podaje pełną wersję („CriOS/159.0.8154.57”);
+    //   „CriOS/151.0.0.0” to wersja przepisana z UA Chrome'a na komputer.
+    // - Chrome na Androidzie od wersji 110 wysyła obcięty UA z zamrożonym
+    //   „Android 10; K” zamiast modelu telefonu. Model + „Chrome/1xx.0.0.0”
+    //   to sklejka. Starsze wersje (101–109: już .0.0.0, jeszcze z modelem)
+    //   i przeglądarki z dodatkowym znacznikiem (SamsungBrowser, EdgA, wv)
+    //   tu nie pasują — wzorzec jest zakotwiczony na całym UA.
+    //
+    // Sprawdzone na ruchu bpp.umlub.pl (238 tys. żądań HTML, 10–18.12.2026):
+    // ludzie wysyłali wyłącznie pełne CriOS i „Android 10; K”.
+    var PODROBIONE_UA = [
+        /CriOS\/\d+\.0\.0\.0 /,
+        new RegExp(
+            "^Mozilla/5\\.0 \\(Linux; Android [\\d.]+; (?!K\\))[^;)]+\\) " +
+                "AppleWebKit/537\\.36 \\(KHTML, like Gecko\\) " +
+                "Chrome/(?:1[1-9]|[2-9]\\d)\\d\\.0\\.0\\.0 (?:Mobile )?" +
+                "Safari/537\\.36$",
+        ),
+    ];
+
     function czyRobot(userAgent) {
         if (!userAgent || typeof userAgent !== "string") {
             return false;
         }
-        return WZORZEC_ROBOTA.test(userAgent);
+        return (
+            WZORZEC_ROBOTA.test(userAgent) ||
+            PODROBIONE_UA.some(function (wzorzec) {
+                return wzorzec.test(userAgent);
+            })
+        );
     }
 
     root.bppFiltryBledow = {

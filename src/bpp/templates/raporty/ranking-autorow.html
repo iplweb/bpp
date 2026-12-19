@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 
+{% load i18n %}
 {% load render_table from django_tables2 %}
 
 {% block extratitle %}
-    {{ table_title }} - {{  table_subtitle }}
+    {{ table_title }} - {{ table_subtitle }}
 {% endblock %}
 
 {% block extrahead %}
@@ -13,7 +14,7 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "bpp:ranking_autorow_formularz" %}">Ranking autorów</a></li>
+    <li><a href="{% url "bpp:ranking_autorow_formularz" %}">{% translate "Ranking autorów" %}</a></li>
     <li class="current">{{ table_title }}</li>
 {% endblock %}
 

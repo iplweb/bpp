@@ -1,33 +1,23 @@
-{# Identyfikatory autora w sekcji „Afiliacja”. BPP ID jest zawsze obecne. #}
+{% load i18n %}
+{% load identyfikatory_autora %}
+{# Identyfikatory autora w sekcji „Afiliacja” (FD#708): stałe pola autora #}
+{# (ORCID, PBN, system kadrowy, BPP ID) i słownik typów identyfikatorów, #}
+{# w kolejności uczelni (ustawienia uczelni) albo słownika. #}
+{# Gdy autor nie ma żadnego identyfikatora poza BPP ID, sekcja z nagłówkiem #}
+{# nic nie wnosi — BPP ID zostaje drobnym tekstem. Uczelnia może schować #}
+{# dowolny identyfikator, także BPP ID — wtedy nie ma nawet tego tekstu. #}
+{% identyfikatory_autora autor as identyfikatory %}
+{% if identyfikatory.sekcja %}
 <div class="author-info-section">
-    <h3 id="identyfikatory-autora"><i class="fi-link"></i> Identyfikatory</h3>
+    <h3 id="identyfikatory-autora"><i class="fi-link"></i> {% translate "Identyfikatory" %}</h3>
     <ul class="autor-page__id-list">
-        {% if autor.orcid %}
-            {% include "browse/autor_sekcje/_identyfikator.html" with etykieta="ORCID" wartosc=autor.orcid url="https://orcid.org/"|add:autor.orcid tekst=autor.orcid only %}
-        {% endif %}
-        {# PBN: jeden wiersz zamiast „PBN UID” + „Naukowiec z POL-on” (prowadziły #}
-        {# do tej samej strony). Surowego UID nie pokazujemy — kopiuje się link. #}
-        {# Stary, numeryczny PBN ID (legacy) świadomie pominięty. #}
-        {% if link_do_pbn %}
-            {% include "browse/autor_sekcje/_identyfikator.html" with etykieta="PBN" wartosc=link_do_pbn url=link_do_pbn tekst="Profil w PBN" strzalka=True polon=autor.jest_w_polon only %}
-        {% endif %}
-        {% if autor.wos_researcherid %}
-            {% include "browse/autor_sekcje/_identyfikator.html" with etykieta="Web of Science" wartosc=autor.wos_researcherid url=autor.wos_url tekst=autor.wos_researcherid only %}
-        {% endif %}
-        {% if autor.scopus_author_id %}
-            {% include "browse/autor_sekcje/_identyfikator.html" with etykieta="Scopus" wartosc=autor.scopus_author_id url=autor.scopus_url tekst=autor.scopus_author_id only %}
-        {% endif %}
-        {% if autor.google_scholar_id %}
-            {% include "browse/autor_sekcje/_identyfikator.html" with etykieta="Google Scholar" wartosc=autor.google_scholar_id url=autor.google_scholar_url tekst="Profil" strzalka=True only %}
-        {% endif %}
-        {% if autor.url_profilu_uczelni %}
-            {% include "browse/autor_sekcje/_identyfikator.html" with etykieta=uczelnia.etykieta_profilu_uczelni|default:"Profil w portalu uczelni" wartosc=autor.url_profilu_uczelni url=autor.url_profilu_uczelni tekst="Profil" strzalka=True only %}
-        {% endif %}
-        {# Wewnętrzny numer kadrowy — tylko dla zalogowanych. #}
-        {% if autor.system_kadrowy_id and request.user.is_authenticated %}
-            {% include "browse/autor_sekcje/_identyfikator.html" with etykieta="System kadrowy" wartosc=autor.system_kadrowy_id tekst=autor.system_kadrowy_id only %}
-        {% endif %}
-        {% include "browse/autor_sekcje/_identyfikator.html" with etykieta="BPP ID" wartosc=autor.pk tekst=autor.pk opis="Unikalny, wewnętrzny identyfikator autora w systemie BPP" only %}
+        {% for w in identyfikatory.wiersze %}
+            {% include "browse/autor_sekcje/_identyfikator.html" with etykieta=w.etykieta wartosc=w.wartosc url=w.url tekst=w.tekst strzalka=w.strzalka polon=w.polon opis=w.opis only %}
+        {% endfor %}
     </ul>
 </div>
 <div class="shaded-hr-div-small"></div>
+{% elif identyfikatory.bpp_id %}
+    <p class="autor-page__bpp-id"
+       title="{% translate "Unikalny, wewnętrzny identyfikator autora w systemie BPP" %}">BPP ID: {{ autor.pk }}</p>
+{% endif %}

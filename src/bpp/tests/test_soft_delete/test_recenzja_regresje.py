@@ -245,7 +245,8 @@ def test_usun_zrodlo_z_publikacjami_w_koszu_czytelny_komunikat(admin_client):
     )
 
     tresc = res.content.decode("utf-8")
-    assert "publikacji w koszu" in tresc
+    # FD#745: przy jednej publikacji poprawna odmiana — „1 publikacja w koszu”.
+    assert "1 publikacja w koszu" in tresc
     assert Zrodlo.objects.filter(pk=z.pk).exists()
 
 

@@ -62,6 +62,21 @@ class PBN_Export_QueueAdmin(
 ):
     uczelnia_field_path = "uczelnia"
     list_per_page = 10
+
+    def get_list_display(self, request):
+        # Praca współautorska idzie do PBN osobno z każdej uczelni — przy
+        # kilku uczelniach widać, z której jest dany wpis.
+        ret = list(super().get_list_display(request))
+        if PBN_Export_Queue._wiele_uczelni_w_systemie() and "uczelnia" not in ret:
+            ret.insert(2, "uczelnia")
+        return ret
+
+    def get_list_filter(self, request):
+        ret = list(super().get_list_filter(request))
+        if PBN_Export_Queue._wiele_uczelni_w_systemie() and "uczelnia" not in ret:
+            ret.append("uczelnia")
+        return ret
+
     list_display = [
         "rekord_do_wysylki",
         "operacja",
@@ -89,6 +104,9 @@ class PBN_Export_QueueAdmin(
         "object_id",
         "content_type",
         "operacja",
+        # Uczelnia wyznacza profil PBN i token wysyłki — zmiana w gotowym
+        # wpisie wysłałaby pracę na cudzy profil.
+        "uczelnia",
         "zamowiono",
         "zamowil",
         "wysylke_podjeto",

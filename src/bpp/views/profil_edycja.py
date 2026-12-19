@@ -2,8 +2,10 @@
 telefon i linki do profili w serwisach zewnętrznych.
 
 Zalogowany użytkownik powiązany z rekordem ``Autor`` edytuje TYLKO własny
-biogram, zdjęcie, telefon (FD#667) oraz identyfikatory profili WoS / Scopus / Google Scholar
-i adres profilu w portalu uczelni. Układ podstrony jest globalny per-Uczelnia i tu niedostępny (zarządza nim administrator).
+biogram, zdjęcie, telefon (FD#667) oraz identyfikatory w serwisach ze słownika
+typów identyfikatorów (FD#708: Web of Science, Scopus, Google Scholar, portal
+uczelni, Most Wiedzy…). Układ podstrony jest globalny per-Uczelnia i tu
+niedostępny (zarządza nim administrator).
 """
 
 import base64
@@ -17,10 +19,11 @@ from django.shortcuts import get_object_or_404, redirect
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.decorators import method_decorator
+from django.utils.functional import cached_property
 from django.views.decorators.cache import never_cache
 from django.views.generic import UpdateView, View
 
-from bpp.models import Autor
+from bpp.models import Autor, Identyfikator_Autora, Typ_Identyfikatora_Autora
 from bpp.permissions import (
     KOMUNIKAT_AUTOR_NIEPOTWIERDZONY,
     autor_czeka_na_potwierdzenie,
@@ -31,7 +34,6 @@ from bpp.util.edytor_biogramu import (
     BiogramFormMixin,
     TytulBiogramuInput,
 )
-from bpp.util.identyfikatory import IdentyfikatoryProfiliFormMixin
 from bpp.util.kadrowanie import (
     ZdjecieAutoraField,
     ZdjecieAutoraFormMixin,
@@ -40,18 +42,122 @@ from bpp.util.kadrowanie import (
 from bpp.views.browse import AutorView
 from bpp.wersjonowanie import zmiana_ze_strony
 
-POLA_PROFILI_ZEWNETRZNYCH = (
-    "wos_researcherid",
-    "scopus_author_id",
-    "google_scholar_id",
-    "url_profilu_uczelni",
-)
+PREFIKS_POLA_IDENTYFIKATORA = "identyfikator_"
+
+
+class IdentyfikatoryZeSlownikaFormMixin:
+    """Po jednym polu na każdy typ ze słownika „Typy identyfikatorów autorów”
+    (FD#708). Pusta wartość usuwa identyfikator autora w tym serwisie.
+
+    Wpisy systemowe (ORCID, PBN, …) pomijamy — ich wartości są w polach
+    autora i autor ich tu nie zmienia."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.typy_identyfikatorow = list(
+            Typ_Identyfikatora_Autora.objects.filter(klucz_systemowy__isnull=True)
+        )
+        obecne = {}
+        if self.instance.pk is not None:
+            obecne = {
+                i.typ_id: i.wartosc
+                for i in Identyfikator_Autora.objects.filter(autor=self.instance)
+            }
+        for typ in self.typy_identyfikatorow:
+            self.fields[self._nazwa_pola(typ)] = forms.CharField(
+                label=typ.nazwa,
+                required=False,
+                max_length=1024,
+                initial=obecne.get(typ.pk, ""),
+                help_text=typ.podpowiedz or "Można wkleić cały adres profilu.",
+            )
+
+    @staticmethod
+    def _nazwa_pola(typ):
+        return f"{PREFIKS_POLA_IDENTYFIKATORA}{typ.pk}"
+
+    @property
+    def pola_identyfikatorow(self):
+        return [self._nazwa_pola(typ) for typ in self.typy_identyfikatorow]
+
+    def _pominiete_w_danych(self, nazwa):
+        """Pola nie ma w wysłanych danych (np. strona otwarta przed dodaniem
+        typu) — identyfikator zostaje bez zmian, jak pola modelu."""
+        pole = self.fields[nazwa]
+        return pole.widget.value_omitted_from_data(
+            self.data, self.files, self.add_prefix(nazwa)
+        )
+
+    @cached_property
+    def changed_data(self):
+        # Pole pominięte w danych nie jest zmianą (inaczej „zmieniłby się”
+        # każdy identyfikator, którego strona nie wysłała).
+        return [
+            nazwa
+            for nazwa in super().changed_data
+            if nazwa not in self.pola_identyfikatorow
+            or not self._pominiete_w_danych(nazwa)
+        ]
+
+    def clean(self):
+        cleaned_data = super().clean()
+        for typ in self.typy_identyfikatorow:
+            nazwa = self._nazwa_pola(typ)
+            if self._pominiete_w_danych(nazwa) or nazwa not in cleaned_data:
+                continue
+            wartosc = typ.normalizuj(cleaned_data[nazwa])
+            try:
+                typ.waliduj_wartosc(wartosc)
+            except forms.ValidationError as e:
+                self.add_error(nazwa, e)
+                continue
+            cleaned_data[nazwa] = wartosc
+        return cleaned_data
+
+    def _wartosci_identyfikatorow(self):
+        """``{typ: wartość po normalizacji}`` — puste = do usunięcia."""
+        wynik = {}
+        for typ in self.typy_identyfikatorow:
+            nazwa = self._nazwa_pola(typ)
+            if self._pominiete_w_danych(nazwa):
+                wartosc = self.fields[nazwa].initial
+            else:
+                wartosc = self.cleaned_data.get(nazwa)
+            wynik[typ] = typ.normalizuj(wartosc)
+        return wynik
+
+    def identyfikatory_z_formularza(self):
+        """Niezapisane ``Identyfikator_Autora`` z wartości formularza."""
+        return [
+            Identyfikator_Autora(autor=self.instance, typ=typ, wartosc=wartosc)
+            for typ, wartosc in self._wartosci_identyfikatorow().items()
+            if wartosc
+        ]
+
+    def zapisz_identyfikatory(self):
+        for typ, wartosc in self._wartosci_identyfikatorow().items():
+            if self._pominiete_w_danych(self._nazwa_pola(typ)):
+                continue
+            if wartosc:
+                Identyfikator_Autora.objects.update_or_create(
+                    autor=self.instance, typ=typ, defaults={"wartosc": wartosc}
+                )
+            else:
+                Identyfikator_Autora.objects.filter(
+                    autor=self.instance, typ=typ
+                ).delete()
+
+    def save(self, commit=True):
+        instance = super().save(commit=commit)
+        if commit:
+            self.zapisz_identyfikatory()
+        return instance
 
 
 class ProfilForm(
+    IdentyfikatoryZeSlownikaFormMixin,
     ZdjecieAutoraFormMixin,
     BiogramFormMixin,
-    IdentyfikatoryProfiliFormMixin,
     forms.ModelForm,
 ):
     """Cały profil w jednym formularzu — każdy przycisk zapisuje wszystko."""
@@ -65,7 +171,6 @@ class ProfilForm(
             "biogram_tytul",
             "biogram",
             "telefon",
-            *POLA_PROFILI_ZEWNETRZNYCH,
         ]
         help_texts = {
             "telefon": "Np. +48 81 448 60 00. Kto widzi numer na Twojej "
@@ -138,7 +243,7 @@ class ProfilEdycjaView(WymagajAutoraMixin, UpdateView):
         context = super().get_context_data(**kwargs)
         # Zapisany stan — ``object`` może nieść zmiany z błędnego formularza.
         context["autor"] = self._autor()
-        context["pola_profili"] = POLA_PROFILI_ZEWNETRZNYCH
+        context["pola_profili"] = context["form"].pola_identyfikatorow
         context["zapisano"] = self.request.session.pop(SESJA_ZAPISANO, None)
         return context
 
@@ -216,6 +321,9 @@ class ProfilPodgladView(WymagajAutoraMixin, AutorView):
             return self._pokaz(self.get_object(), bledy=form.errors)
         if isinstance(form.cleaned_data.get("zdjecie"), ContentFile):
             autor.zdjecie = _ZdjeciePodgladu(form.cleaned_data["zdjecie"])
+        autor.__dict__["identyfikatory_do_wyswietlenia"] = (
+            form.identyfikatory_z_formularza()
+        )
         return self._pokaz(autor, niezapisane=form.has_changed())
 
     def _pokaz(self, autor, **podglad):

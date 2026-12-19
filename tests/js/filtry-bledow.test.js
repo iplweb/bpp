@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 //
 // Filtr błędów z przeglądarki (Rollbar `checkIgnore`, Sentry `beforeSend`): odsiewa zgłoszenia, na
-// których nie da się nic zrobić — błędy z obcych skryptów (widget dostępności
-// UserWay na CDN) oraz zdarzenia bez użytecznego stack trace'u.
+// których nie da się nic zrobić — błędy z obcych skryptów (rozszerzenia,
+// cudze CDN-y) oraz zdarzenia bez użytecznego stack trace'u.
 //
 // filtry-bledow.js jest ZWYKŁYM skryptem (nie modułem), bo rollbar.html
 // ładuje go wcześnie w <head> — `type="module"` odroczyłoby wykonanie i część
@@ -45,7 +45,7 @@ describe("błędy z naszego kodu — raportujemy", () => {
 
     test("mieszanka: nasza ramka w stosie obok obcej", () => {
         const p = payloadZRamkami([
-            "https://cdn.userway.org/widgetapp/widget.js",
+            "https://cdn.example.net/widgetapp/widget.js",
             `${ORIGIN}/static/bpp/js/core.js`,
         ]);
         expect(czyPominac(p, ORIGIN)).toBe(false);
@@ -53,9 +53,9 @@ describe("błędy z naszego kodu — raportujemy", () => {
 });
 
 describe("obce skrypty — pomijamy", () => {
-    test("widget UserWay (Rollbar #1477: lookbehind w starym Safari)", () => {
+    test("cudzy bundle z lookbehind w starym Safari (Rollbar #1477)", () => {
         const p = payloadZRamkami(
-            ["https://cdn.userway.org/widgetapp/2026-07-07/widget_app_base.js"],
+            ["https://cdn.example.net/widgetapp/2026-07-07/widget_app_base.js"],
             {
                 class: "SyntaxError",
                 message: "invalid group specifier name",
@@ -107,7 +107,7 @@ describe("bezpieczeństwo filtra — w razie wątpliwości raportuj", () => {
             body: {
                 trace_chain: [
                     { frames: [{ filename: `${ORIGIN}/static/a.js` }] },
-                    { frames: [{ filename: "https://cdn.userway.org/w.js" }] },
+                    { frames: [{ filename: "https://cdn.example.net/w.js" }] },
                 ],
             },
         };
@@ -117,7 +117,7 @@ describe("bezpieczeństwo filtra — w razie wątpliwości raportuj", () => {
     test("trace_chain wyłącznie z obcych skryptów jest pomijany", () => {
         const p = {
             body: {
-                trace_chain: [{ frames: [{ filename: "https://cdn.userway.org/w.js" }] }],
+                trace_chain: [{ frames: [{ filename: "https://cdn.example.net/w.js" }] }],
             },
         };
         expect(czyPominac(p, ORIGIN)).toBe(true);
@@ -164,7 +164,7 @@ describe("nasze błędy, które wcześniej filtr zjadał", () => {
     });
 
     test("ale SyntaxError z obcego skryptu nadal wyciszamy (#1477)", () => {
-        const p = payloadZRamkami(["https://cdn.userway.org/widgetapp/w.js"], {
+        const p = payloadZRamkami(["https://cdn.example.net/widgetapp/w.js"], {
             class: "SyntaxError",
             message: "invalid group specifier name",
         });
@@ -174,7 +174,7 @@ describe("nasze błędy, które wcześniej filtr zjadał", () => {
 
 describe("odporność filtra", () => {
     test("brak origin (stara przeglądarka bez location.origin) → raportuj", () => {
-        expect(czyPominac(payloadZRamkami(["https://cdn.userway.org/w.js"]), undefined)).toBe(
+        expect(czyPominac(payloadZRamkami(["https://cdn.example.net/w.js"]), undefined)).toBe(
             false,
         );
     });
@@ -194,14 +194,14 @@ describe("ta sama reguła dla zdarzeń Sentry/GlitchTip", () => {
 
     test("nasza ramka (także obok obcej) → raportuj", () => {
         const e = zdarzenie([
-            { filename: "https://cdn.userway.org/w.js", lineno: 1 },
+            { filename: "https://cdn.example.net/w.js", lineno: 1 },
             { filename: `${ORIGIN}/static/bpp/js/core.js`, lineno: 5 },
         ]);
         expect(czyPominacSentry(e, ORIGIN, HREF)).toBe(false);
     });
 
     test("wyłącznie obcy skrypt → pomiń", () => {
-        const e = zdarzenie([{ filename: "https://cdn.userway.org/w.js", lineno: 1 }]);
+        const e = zdarzenie([{ filename: "https://cdn.example.net/w.js", lineno: 1 }]);
         expect(czyPominacSentry(e, ORIGIN, HREF)).toBe(true);
     });
 
@@ -221,29 +221,11 @@ describe("ta sama reguła dla zdarzeń Sentry/GlitchTip", () => {
 
     test.each([
         "[object XMLHttpRequest]",
-        "[object HTMLLinkElement]",
         "[object HTMLScriptElement]",
-    ])("obietnica odrzucona gołym obiektem %s (UserWay) → pomiń", (value) => {
-        const e = { exception: { values: [{ type: "Error", value, mechanism: ODRZUCENIE }] } };
-        expect(czyPominacSentry(e, ORIGIN, HREF)).toBe(true);
-    });
-
-    test.each([
-        "NetworkError when attempting to fetch resource. (api.userway.org)",
         "Failed to fetch (api.userway.org)",
-        "Load failed (cdn.userway.org)",
-    ])("nieudane żądanie widgetu: %s → pomiń", (value) => {
-        const e = { exception: { values: [{ type: "TypeError", value, mechanism: ODRZUCENIE }] } };
-        expect(czyPominacSentry(e, ORIGIN, HREF)).toBe(true);
-    });
-
-    test.each([
         "Failed to fetch",
-        "Failed to fetch (bpp.piwet.pulawy.pl)",
-        "Failed to fetch (userway.org.example.com)",
-        "Failed to fetch (zluserway.org)",
-    ])("nieudane żądanie nie do UserWay: %s → raportuj", (value) => {
-        const e = { exception: { values: [{ type: "TypeError", value, mechanism: ODRZUCENIE }] } };
+    ])("odrzucona obietnica %s (dawne wyjątki pod UserWay) → raportuj", (value) => {
+        const e = { exception: { values: [{ type: "Error", value, mechanism: ODRZUCENIE }] } };
         expect(czyPominacSentry(e, ORIGIN, HREF)).toBe(false);
     });
 
@@ -317,12 +299,27 @@ describe("roboty — SDK nie startuje", () => {
         "Mozilla/5.0 (compatible; MJ12bot/v1.4.8; http://mj12bot.com/)",
         "Mozilla/5.0 (compatible; NieznanyBot/1.0)",
         "Mozilla/5.0 (compatible; jakis-crawler 1.0)",
+        // Podrobione UA telefonów (BPP-FRONTEND-38, bpp.umlub.pl).
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/151.0.0.0 Mobile/15E148 Safari/604.1",
+        "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Mobile Safari/537.36",
+        "Mozilla/5.0 (Linux; Android 14; 23127PN0CC) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Mobile Safari/537.36",
+        "Mozilla/5.0 (Linux; Android 15; SM-S938B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/110.0.0.0 Mobile Safari/537.36",
     ];
     const LUDZIE = [
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15",
         "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0",
         "Mozilla/5.0 (Linux; Android 10; CUBOT X30) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36",
+        // Prawdziwy Chrome na telefonach: obcięty UA Androida, pełny CriOS.
+        "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
+        "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 26_5_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/159.0.8154.57 Mobile/15E148 Safari/604.1",
+        // Chrome 101–109: już .0.0.0, jeszcze z modelem telefonu.
+        "Mozilla/5.0 (Linux; Android 12; Infinix X6817) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/105.0.0.0 Mobile Safari/537.36",
+        // Przeglądarki na Chromium z własnym znacznikiem, WebView.
+        "Mozilla/5.0 (Linux; Android 14; SM-S928B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36",
+        "Mozilla/5.0 (Linux; Android 14; SM-S928B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36 EdgA/131.0.0.0",
+        "Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP2A.240805.005; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.6778.39 Mobile Safari/537.36",
         // Playwright w testach integracyjnych — tam raport MA wyjść.
         "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36",
         "",

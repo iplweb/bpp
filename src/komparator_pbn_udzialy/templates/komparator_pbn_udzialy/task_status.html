@@ -1,25 +1,25 @@
 {% extends "base.html" %}
 {% load i18n %}
 
-{% block title %}Status zadania{% endblock %}
+{% block title %}{% translate "Status zadania" %}{% endblock %}
 
 {% block breadcrumbs %}
-    <li><a href="/">Strona główna</a></li>
-    <li><a href="{% url 'komparator_pbn_udzialy:list' %}">Rozbieżności dyscyplin BPP-PBN</a></li>
-    <li class="active">Status zadania</li>
+    <li><a href="/">{% translate "Strona główna" %}</a></li>
+    <li><a href="{% url 'komparator_pbn_udzialy:list' %}">{% translate "Rozbieżności dyscyplin BPP-PBN" %}</a></li>
+    <li class="active">{% translate "Status zadania" %}</li>
 {% endblock %}
 
 {% block content %}
 <div class="row">
     <div class="large-12 columns">
-        <h2>Status przebudowy rozbieżności</h2>
+        <h2>{% translate "Status przebudowy rozbieżności" %}</h2>
 
         <div class="panel">
-            <h3>Zadanie: {{ task_id }}</h3>
+            <h3>{% blocktranslate %}Zadanie: {{ task_id }}{% endblocktranslate %}</h3>
 
             <div id="status-container">
                 <div class="alert-box info">
-                    <span class="fi-loop"></span> Sprawdzanie statusu zadania...
+                    <span class="fi-loop"></span> {% translate "Sprawdzanie statusu zadania..." %}
                 </div>
             </div>
 
@@ -32,34 +32,34 @@
             </div>
 
             <div id="stats-container" style="display: none; margin-top: 20px;">
-                <h4>Statystyki</h4>
+                <h4>{% translate "Statystyki" %}</h4>
                 <dl class="dl-horizontal">
-                    <dt>Przetworzono:</dt>
+                    <dt>{% translate "Przetworzono:" %}</dt>
                     <dd id="stat-processed">0</dd>
 
-                    <dt>Znaleziono rozbieżności:</dt>
+                    <dt>{% translate "Znaleziono rozbieżności:" %}</dt>
                     <dd id="stat-discrepancies">0</dd>
 
-                    <dt>Brak publikacji w BPP:</dt>
+                    <dt>{% translate "Brak publikacji w BPP:" %}</dt>
                     <dd id="stat-missing-publication">0</dd>
 
-                    <dt>Brak autora w BPP:</dt>
+                    <dt>{% translate "Brak autora w BPP:" %}</dt>
                     <dd id="stat-missing-autor">0</dd>
 
-                    <dt>Brak powiązania:</dt>
+                    <dt>{% translate "Brak powiązania:" %}</dt>
                     <dd id="stat-missing-link">0</dd>
 
-                    <dt>Błędy:</dt>
+                    <dt>{% translate "Błędy:" %}</dt>
                     <dd id="stat-errors">0</dd>
                 </dl>
             </div>
 
             <div class="button-group" style="margin-top: 20px;">
                 <a href="{% url 'komparator_pbn_udzialy:list' %}" class="button secondary">
-                    <span class="fi-arrow-left"></span> Powrót do listy
+                    <span class="fi-arrow-left"></span> {% translate "Powrót do listy" %}
                 </a>
                 <button id="refresh-button" class="button" data-action="check-status">
-                    <span class="fi-refresh"></span> Odśwież status
+                    <span class="fi-refresh"></span> {% translate "Odśwież status" %}
                 </button>
             </div>
         </div>
@@ -103,6 +103,12 @@
 }
 </style>
 
+{% translate "Zadanie oczekuje w kolejce..." as js_oczekuje %}
+{% translate "Przetwarzanie..." as js_przetwarzanie %}
+{% translate "Zadanie zakończone pomyślnie!" as js_zakonczone %}
+{% translate "Błąd:" as js_blad %}
+{% translate "Nieznany błąd" as js_nieznany_blad %}
+{% translate "Błąd podczas pobierania statusu:" as js_blad_pobierania %}
 <script>
 let intervalId = null;
 const taskId = "{{ task_id }}";
@@ -124,11 +130,11 @@ function updateUI(data) {
     const progressText = document.getElementById('progress-text');
 
     if (data.status === 'PENDING') {
-        pokazStatus('info', 'fi-clock', 'Zadanie oczekuje w kolejce...');
+        pokazStatus('info', 'fi-clock', '{{ js_oczekuje|escapejs }}');
         progressContainer.style.display = 'none';
         statsContainer.style.display = 'none';
     } else if (data.status === 'PROGRESS') {
-        pokazStatus('info', 'fi-loop', data.message || 'Przetwarzanie...');
+        pokazStatus('info', 'fi-loop', data.message || '{{ js_przetwarzanie|escapejs }}');
 
         if (data.total > 0) {
             progressContainer.style.display = 'block';
@@ -147,7 +153,7 @@ function updateUI(data) {
             document.getElementById('stat-errors').textContent = data.stats.errors || 0;
         }
     } else if (data.status === 'SUCCESS') {
-        pokazStatus('success', 'fi-check', data.message || 'Zadanie zakończone pomyślnie!');
+        pokazStatus('success', 'fi-check', data.message || '{{ js_zakonczone|escapejs }}');
         progressContainer.style.display = 'block';
         progressBar.style.width = '100%';
         progressText.textContent = '100%';
@@ -173,7 +179,7 @@ function updateUI(data) {
             window.location.href = "{% url 'komparator_pbn_udzialy:list' %}";
         }, 3000);
     } else if (data.status === 'FAILURE' || data.status === 'ERROR') {
-        pokazStatus('alert', 'fi-x', 'Błąd: ' + (data.message || 'Nieznany błąd'));
+        pokazStatus('alert', 'fi-x', '{{ js_blad|escapejs }}' + ' ' + (data.message || '{{ js_nieznany_blad|escapejs }}'));
         progressContainer.style.display = 'none';
 
         // Stop auto-refresh on error
@@ -192,7 +198,7 @@ function checkStatus() {
         })
         .catch(error => {
             console.error('Error fetching status:', error);
-            pokazStatus('alert', 'fi-x', 'Błąd podczas pobierania statusu: ' + error);
+            pokazStatus('alert', 'fi-x', '{{ js_blad_pobierania|escapejs }}' + ' ' + error);
         });
 }
 

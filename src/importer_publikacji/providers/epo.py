@@ -29,6 +29,10 @@ from urllib.parse import quote
 import requests
 from django.conf import settings
 from django.core.cache import cache
+from django.utils.translation import gettext as _
+
+from bpp.util import bezpieczny_http
+from bpp.util.bezpieczny_http import json_odpowiedzi, odrzuc_dtd
 
 from ..bledy_polaczenia import zglos_blad_polaczenia
 from . import DataProvider, FetchedPublication, InputMode, register_provider
@@ -164,7 +168,7 @@ def _pobierz_token(odswiez: bool = False) -> str:
         if token:
             return token
 
-    resp = requests.post(
+    resp = bezpieczny_http.post(
         OPS_TOKEN_URL,
         auth=(settings.EPO_OPS_KEY, settings.EPO_OPS_SECRET),
         data={"grant_type": "client_credentials"},
@@ -187,9 +191,11 @@ def _pobierz_token(odswiez: bool = False) -> str:
             "Spróbuj ponownie później."
         )
     try:
-        dane = resp.json()
+        dane = json_odpowiedzi(resp)
     except ValueError as e:
         raise BladEpo("EPO OPS zwrócił nieczytelną odpowiedź przy logowaniu.") from e
+    if not isinstance(dane, dict):
+        raise BladEpo("EPO OPS zwrócił nieczytelną odpowiedź przy logowaniu.")
     token = dane.get("access_token")
     if not token:
         raise BladEpo("EPO OPS nie wydał tokenu dostępu. Spróbuj ponownie później.")
@@ -221,7 +227,7 @@ def _komunikat_limitu(resp) -> str:
 
 
 def _zapytaj(url: str, token: str):
-    return requests.get(
+    return bezpieczny_http.get(
         url,
         headers={
             "Authorization": f"Bearer {token}",
@@ -271,8 +277,10 @@ def pobierz_xml_biblio(nr: NumerPatentu) -> str | None:
 def _parsuj_xml(tekst: str) -> ET.Element:
     # OPS nie używa DTD ani encji; ich obecność to nie jest odpowiedź OPS —
     # odrzucamy, zanim parser cokolwiek rozwinie.
-    if "<!DOCTYPE" in tekst or "<!ENTITY" in tekst:
-        raise BladEpo("EPO OPS zwrócił nieoczekiwaną odpowiedź (DTD w XML).")
+    try:
+        odrzuc_dtd(tekst)
+    except ValueError as e:
+        raise BladEpo("EPO OPS zwrócił nieoczekiwaną odpowiedź (DTD w XML).") from e
     try:
         return ET.fromstring(tekst)
     except ET.ParseError as e:
@@ -549,11 +557,11 @@ class EpoProvider(DataProvider):
 
     @property
     def choice_label(self) -> str:
-        return "EPO — patent po numerze publikacji"
+        return _("EPO — patent po numerze publikacji")
 
     @property
     def identifier_label(self) -> str:
-        return "Numer publikacji patentu"
+        return _("Numer publikacji patentu")
 
     @property
     def input_mode(self) -> str:
@@ -561,11 +569,11 @@ class EpoProvider(DataProvider):
 
     @property
     def input_placeholder(self) -> str:
-        return "np. EP1234567B1, PL123456B1, WO2020123456"
+        return _("np. EP1234567B1, PL123456B1, WO2020123456")
 
     @property
     def input_help_text(self) -> str:
-        return (
+        return _(
             "Numer publikacji patentu lub zgłoszenia: kod kraju, numer "
             "i opcjonalnie kod rodzaju (A1, B1…), np. EP 1 234 567 B1, "
             "PL123456B1, WO 2020/123456. Dane pobiera Europejski Urząd "
@@ -578,14 +586,14 @@ class EpoProvider(DataProvider):
 
     @property
     def landing_caption(self) -> str:
-        return "Patent po numerze publikacji (EP, WO, PL…) z bazy EPO."
+        return _("Patent po numerze publikacji (EP, WO, PL…) z bazy EPO.")
 
     def validate_identifier(self, identifier: str) -> str | None:
         nr = normalizuj_numer(identifier)
         return str(nr) if nr else None
 
     def identifier_error(self, identifier: str) -> str | None:
-        return (
+        return _(
             "To nie wygląda na numer publikacji patentu. Podaj dwuliterowy kod "
             "kraju i numer, opcjonalnie z kodem rodzaju, np. EP1234567B1, "
             "PL123456B1 albo WO2020123456."

@@ -1,9 +1,10 @@
+{% load i18n %}
 {# Wiersz identyfikatora. Wartość do skopiowania może różnić się od tekstu linku. #}
 <li class="autor-page__id-row" data-id-wiersz {% if opis %}title="{{ opis }}"{% endif %}>
     <div class="autor-page__id-label">
         {{ etykieta }}
         {% if polon %}
-            <span class="autor-page__id-polon" title="Naukowiec z POL-on"><span class="fi-shield"></span> POL-on</span>
+            <span class="autor-page__id-polon" title="{% translate "Naukowiec z POL-on" %}"><span class="fi-shield"></span> POL-on</span>
         {% endif %}
     </div>
     {% if url %}
@@ -17,8 +18,8 @@
     <button type="button"
             class="autor-page__id-kopiuj"
             data-kopiuj="{{ wartosc }}"
-            aria-label="Kopiuj: {{ etykieta }}"
-            title="Kopiuj">
+            aria-label="{% blocktranslate %}Kopiuj: {{ etykieta }}{% endblocktranslate %}"
+            title="{% translate "Kopiuj" %}">
         <span class="fi-page-copy" aria-hidden="true"></span>
         <span class="autor-page__id-kopiuj-status" aria-live="polite"></span>
     </button>

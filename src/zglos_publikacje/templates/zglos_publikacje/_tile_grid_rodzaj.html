@@ -1,3 +1,4 @@
+{% load i18n %}
 <div class="tile-grid">
     {% for choice in wizard.form.rodzaj %}
         <label class="tile-card{% if choice.data.value in rodzaje_pasujace %} tile-card--pasuje{% endif %}"
@@ -11,7 +12,7 @@
                 {{ choice.choice_label }}
             </span>
             <span class="tile-desc">
-                {% if choice.data.value == "ARTYKUL" %}Artykuł w czasopiśmie naukowym{% elif choice.data.value == "MONOGRAFIA" %}Monografia naukowa{% elif choice.data.value == "ROZDZIAL" %}Rozdział w monografii{% elif choice.data.value == "POZOSTALE" %}Pozostałe rodzaje publikacji{% endif %}
+                {% if choice.data.value == "ARTYKUL" %}{% translate "Artykuł w czasopiśmie naukowym" %}{% elif choice.data.value == "MONOGRAFIA" %}{% translate "Monografia naukowa" %}{% elif choice.data.value == "ROZDZIAL" %}{% translate "Rozdział w monografii" %}{% elif choice.data.value == "POZOSTALE" %}{% translate "Pozostałe rodzaje publikacji" %}{% endif %}
             </span>
         </label>
     {% endfor %}

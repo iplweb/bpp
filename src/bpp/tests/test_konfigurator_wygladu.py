@@ -1,5 +1,11 @@
+import copy
+import dataclasses
+import hashlib
 import json
+import os
 import re
+import tempfile
+from pathlib import Path
 
 import pytest
 from django.test import Client
@@ -7,7 +13,83 @@ from django.urls import reverse
 from model_bakery import baker
 
 from bpp.models import MOTYW_WLASNY, MotywWlasny
+from bpp.models.motyw_wlasny import ZNACZNIK_PRZELACZNIKA_JEZYKA
 from django_bpp.version import VERSION
+
+# --- zapamiętana kompilacja motywu ---------------------------------------------
+#
+# Kompilacja przez Node'a (``motyw_kompilator._z_node``) to ~4 s czekania na
+# podproces na test, a wynik zależy wyłącznie od danych wejściowych (konfig,
+# adres czcionek) i plików kompilatora. Zapamiętujemy go w pamięci procesu
+# i w katalogu tymczasowym — wspólnym dla workerów xdist i kolejnych
+# przebiegów. Klucz obejmuje treść plików kompilatora, więc po ``make assets``
+# ze zmienionym SCSS/JS kompilujemy od nowa. Zapamiętujemy tylko wyniki
+# deterministyczne (CSS albo odrzucone ustawienia); brak Node'a / assetów
+# i błędy wewnętrzne idą zawsze do prawdziwego kompilatora. Testy ścieżek
+# błędów (serwis HTTP, blokada, brak kompilatora) nie przechodzą przez
+# ``_z_node`` albo podmieniają wcześniejszy krok — działają bez zmian.
+# Wyłączenie: ``BPP_TESTY_BEZ_CACHE_MOTYWU=1``.
+
+_KATALOG_CACHE_MOTYWU = Path(tempfile.gettempdir()) / "bpp-testy-kompilacja-motywu"
+_PLIKI_KOMPILATORA = (
+    "bpp/js/motyw-kompilator-serwer.js",
+    "bpp/js/motyw-konfig.js",
+    "bpp/js/motyw-kompilator.js",
+    "bpp/js/dist/sass-przegladarka.js",
+    "bpp/js/dist/motyw-zrodla-scss.json",
+)
+_cache_motywu = {}
+
+
+def _odcisk_kompilatora():
+    """Skrót treści plików kompilatora; None, gdy któregoś brakuje."""
+    import shutil
+
+    from django.contrib.staticfiles import finders
+
+    skrot = hashlib.sha256(str(shutil.which("node")).encode())
+    for nazwa in _PLIKI_KOMPILATORA:
+        sciezka = finders.find(nazwa)
+        if not sciezka:
+            return None
+        skrot.update(Path(sciezka).read_bytes())
+    return skrot.hexdigest()
+
+
+@pytest.fixture(autouse=True)
+def _zapamietana_kompilacja_motywu(monkeypatch):
+    if os.environ.get("BPP_TESTY_BEZ_CACHE_MOTYWU"):
+        return
+
+    from bpp import motyw_kompilator
+
+    oryginal = motyw_kompilator._z_node
+
+    def _z_node(dane):
+        odcisk = _odcisk_kompilatora()
+        if odcisk is None:
+            return oryginal(dane)
+        klucz = hashlib.sha256(
+            (odcisk + json.dumps(dane, sort_keys=True)).encode()
+        ).hexdigest()
+        plik = _KATALOG_CACHE_MOTYWU / f"{klucz}.json"
+        if klucz not in _cache_motywu and plik.exists():
+            _cache_motywu[klucz] = json.loads(plik.read_text())
+        if klucz not in _cache_motywu:
+            wynik = oryginal(dane)
+            if wynik.rodzaj not in (motyw_kompilator.OK, motyw_kompilator.NIEPOPRAWNE):
+                return wynik
+            _cache_motywu[klucz] = dataclasses.asdict(wynik)
+            _KATALOG_CACHE_MOTYWU.mkdir(exist_ok=True)
+            # Zapis przez plik tymczasowy + rename: równoległy worker nie
+            # przeczyta połowy pliku.
+            tymczasowy = plik.with_suffix(f".{os.getpid()}.tmp")
+            tymczasowy.write_text(json.dumps(_cache_motywu[klucz]))
+            os.replace(tymczasowy, plik)
+        return motyw_kompilator.WynikKompilacji(**copy.deepcopy(_cache_motywu[klucz]))
+
+    monkeypatch.setattr(motyw_kompilator, "_z_node", _z_node)
+
 
 # Link do CSS-a motywu z plików statycznych (w testach z haszem w nazwie).
 RE_MOTYW_STATYCZNY = re.compile(r'href="[^"]*/scss/app-[^"]*\.css"')
@@ -188,30 +270,37 @@ def test_strona_dolacza_motyw_wlasny(client, uczelnia):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(
-    "userway,oczekiwane", [(None, True), (True, True), (False, False)]
+    "css,dolaczony",
+    [
+        # Motyw sprzed FD 669 — bez reguł przełącznika języka.
+        ("body{color:red}", True),
+        (".bpp-jezyk__wnetrze{display:inline-flex}body{color:red}", False),
+    ],
 )
-def test_motyw_wlasny_wylacza_userway(client, uczelnia, userway, oczekiwane):
-    konfig = dict(KONFIG)
-    if userway is not None:
-        konfig["userway"] = userway
-    baker.make(MotywWlasny, uczelnia=uczelnia, konfig=konfig, css=CSS)
+def test_motyw_sprzed_przelacznika_jezyka_dostaje_wyglad_domyslny(
+    client, uczelnia, css, dolaczony
+):
+    baker.make(MotywWlasny, uczelnia=uczelnia, konfig=KONFIG, css=css)
     uczelnia.theme_name = MOTYW_WLASNY
     uczelnia.save()
 
-    assert client.get("/").context["USERWAY_WLACZONY"] is oczekiwane
+    html = client.get("/").content.decode()
+    assert ("scss/przelacznik-jezyka-domyslny." in html) is dolaczony
 
 
 @pytest.mark.django_db
-def test_userway_wylaczony_zostaje_w_podgladzie(superuser_client, uczelnia):
-    # W podglądzie konfiguratora przełącznik działa na żywo przez CSS motywu,
-    # więc skrypt UserWay zostaje na stronie.
-    konfig = dict(KONFIG, userway=False)
-    baker.make(MotywWlasny, uczelnia=uczelnia, konfig=konfig, css=CSS)
+def test_wyglad_domyslny_przelacznika_znika_po_przebudowie(client, uczelnia):
+    motyw = baker.make(
+        MotywWlasny, uczelnia=uczelnia, konfig=KONFIG, css="body{color:red}"
+    )
     uczelnia.theme_name = MOTYW_WLASNY
     uczelnia.save()
+    assert "przelacznik-jezyka-domyslny" in client.get("/").content.decode()
 
-    res = superuser_client.get("/?podglad_motywu=1")
-    assert res.context["USERWAY_WLACZONY"] is True
+    # Jak odswiez_motywy: nowy CSS = nowy skrót, więc nowa odpowiedź z cache.
+    motyw.css = ".bpp-jezyk__wnetrze{gap:0}"
+    motyw.save(update_fields=["css"])
+    assert "przelacznik-jezyka-domyslny" not in client.get("/").content.decode()
 
 
 @pytest.mark.django_db
@@ -234,20 +323,6 @@ def test_podglad_motywu_tylko_dla_obslugi(staff_client, uczelnia):
     html = staff_client.get("/?podglad_motywu=1").content.decode()
     assert 'id="bpp-motyw-podglad"' in html
     assert not RE_MOTYW_STATYCZNY.search(html)
-
-
-@pytest.mark.django_db
-def test_podglad_bez_userway(staff_client, uczelnia):
-    """Ramki podglądu poza pierwszą (``bez_userway``) nie wczytują widgetu
-    UserWay; parametr działa tylko w podglądzie motywu."""
-    res = staff_client.get("/?podglad_motywu=1&bez_userway=1")
-    assert res.context["PODGLAD_BEZ_USERWAY"] is True
-
-    res = staff_client.get("/?podglad_motywu=1")
-    assert res.context["PODGLAD_BEZ_USERWAY"] is False
-
-    res = Client().get("/?bez_userway=1")
-    assert res.context["PODGLAD_BEZ_USERWAY"] is False
 
 
 # --- admin uczelni ----------------------------------------------------------------
@@ -955,7 +1030,7 @@ def test_konfigurator_pokazuje_zapisane_motywy(staff_client, uczelnia):
 def test_konfigurator_ma_miniatury_gotowych_motywow(staff_client, uczelnia):
     res = staff_client.get(reverse("bpp:konfigurator_wygladu"))
     miniatury = res.context["stan_serwera"]["miniatury_motywow"]
-    # Klucze z GOTOWE w motyw-konfig.js — pliki z bin/zrzuty-motywow.py.
+    # Klucze z GOTOWE w motyw-konfig.js — pliki z bin/zrzuty/zrzuty-motywow.py.
     # Z hashem w nazwie, gdy statyki idą przez manifest (nocny.<hash>.webp).
     assert re.search(
         r"/bpp/images/motywy/nocny(\.[0-9a-f]+)?\.webp$", miniatury["nocny"]
@@ -1047,3 +1122,56 @@ def test_zastosuj_odsyla_historie_z_identyfikatorami(superuser_client, uczelnia)
     # Najnowszy pierwszy, z próbkami kolorów do rozróżnienia wpisów.
     assert "#654321" in historia[0]["kolory"]
     assert "#123456" in historia[1]["kolory"]
+
+
+def test_komunikaty_nazywaja_przycisk_jak_w_konfiguratorze():
+    """Przycisk zapisu motywu to „Zastosuj” — komunikaty konfiguratora nie
+    mogą odsyłać do nieistniejącego „Zastosuj dla wszystkich” (nazwa sprzed
+    kreatora w krokach)."""
+    src = Path(__file__).resolve().parents[2]
+    szablon = (src / "bpp/templates/bpp/konfigurator_wygladu.html").read_text()
+    assert re.search(r'id="zastosuj"[^>]*>Zastosuj</button>', szablon)
+    for plik in (
+        "bpp/templates/bpp/konfigurator_wygladu.html",
+        "bpp/static/bpp/js/konfigurator-wygladu.js",
+    ):
+        assert "Zastosuj dla wszystkich" not in (src / plik).read_text(), plik
+
+
+# --- przełącznik języka ----------------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_motyw_z_przelacznikiem_jezyka_lista_i_flaga_usa(superuser_client, uczelnia):
+    """Wariant przełącznika i flaga z ustawień trafiają do CSS-a motywu.
+
+    Flagi mają adres bezwzględny (obok czcionek): CSS motywu jest serwowany
+    spod /bpp/motyw-wlasny/, więc ścieżka względna by nie trafiła.
+    """
+    from django.templatetags.static import static
+
+    konfig = {**KONFIG, "przelacznik_jezyka": "lista", "flaga_angielska": "us"}
+    res = _zastosuj(superuser_client, konfig=konfig)
+    assert res.status_code == 200, res.content
+
+    css = MotywWlasny.objects.get(uczelnia=uczelnia).css
+    katalog = static("bpp/fonts").rstrip("/").removesuffix("/fonts")
+    assert f'url("{katalog}/images/flagi/us.svg")' in css
+    assert "flagi/gb.svg" not in css
+    # Po tym znaczniku bare.html poznaje motyw sprzed przełącznika języka.
+    assert ZNACZNIK_PRZELACZNIKA_JEZYKA in css
+    assert not MotywWlasny.bez_przelacznika_jezyka(MotywWlasny.objects.get().skrot)
+    assert re.search(
+        r"li\.bpp-jezyk__pozycja:focus-within>a\.bpp-jezyk__przycisk[^{]*\{opacity:1",
+        css,
+    )
+
+
+@pytest.mark.django_db
+def test_motyw_domyslnie_flaga_nad_kodem_i_flaga_brytyjska(superuser_client, uczelnia):
+    res = _zastosuj(superuser_client, konfig=KONFIG)
+    assert res.status_code == 200, res.content
+
+    css = MotywWlasny.objects.get(uczelnia=uczelnia).css
+    assert "/images/flagi/gb.svg" in css
+    assert re.search(r"\.bpp-jezyk \.bpp-jezyk__wnetrze\{flex-direction:column", css)

@@ -12,6 +12,8 @@ from django.db.models import Q
 from django.forms import inlineformset_factory
 from django.forms.widgets import HiddenInput
 from django.urls import reverse_lazy
+from django.utils.text import format_lazy
+from django.utils.translation import gettext, gettext_lazy
 from django_altcha import AltchaField
 
 from bpp.models import Autor, Dyscyplina_Naukowa, Jednostka, Uczelnia
@@ -88,7 +90,8 @@ class MultipleFileField(forms.FileField):
         )
         if len(znormalizowane) > MAX_LICZBA_PLIKOW:
             raise ValidationError(
-                f"Można załączyć maksymalnie {MAX_LICZBA_PLIKOW} plików."
+                gettext("Można załączyć maksymalnie %(liczba)s plików.")
+                % {"liczba": MAX_LICZBA_PLIKOW}
             )
         validate_laczny_rozmiar(znormalizowane)
         single_file_clean = super().clean
@@ -111,22 +114,24 @@ FORMA_DOSTEPU_FORM_TO_MODEL = {
 }
 
 
-_PBN_PREFIX = (
+_PBN_PREFIX = gettext_lazy(
     "Pole wymagane — system Polska Bibliografia Naukowa (PBN), do którego"
     " trafiają dane o publikacjach, wymaga podania adresu URL lub"
     " identyfikatora DOI."
 )
-_OA_TEKST = "Dla publikacji w otwartym dostępie prosimy o link do pełnego tekstu."
-_OGR_INFO_TEKST = (
+_OA_TEKST = gettext_lazy(
+    "Dla publikacji w otwartym dostępie prosimy o link do pełnego tekstu."
+)
+_OGR_INFO_TEKST = gettext_lazy(
     "Dla publikacji z ograniczonym dostępem prosimy o podanie linku do strony"
     " z informacją o publikacji."
 )
-_OGR_KATALOGI_TEKST = (
+_OGR_KATALOGI_TEKST = gettext_lazy(
     "Jeśli pełny tekst nie jest dostępny publicznie, wystarczy podać link do"
     " strony wydawcy, wpisu w katalogu Biblioteki Narodowej (bn.org.pl) lub"
     " katalogu NUKAT (nukat.edu.pl)."
 )
-_FULL_URL_TEKST = (
+_FULL_URL_TEKST = gettext_lazy(
     "Wklej adres strony (np. https://…) albo sam identyfikator DOI"
     " w dowolnej postaci, np. 10.1234/abcd, doi:10.1234/abcd lub"
     " https://doi.org/10.1234/abcd — system rozpozna go sam. Można też"
@@ -135,18 +140,28 @@ _FULL_URL_TEKST = (
 
 # Mapowanie (rodzaj, forma_dostepu) → tekst pomocniczy pola `strona_www`.
 STRONA_WWW_HELP_TEXT = {
-    ("ARTYKUL", "OTWARTY"): f"{_PBN_PREFIX} {_OA_TEKST} {_FULL_URL_TEKST}",
-    ("ARTYKUL", "OGRANICZONY"): f"{_PBN_PREFIX} {_OGR_INFO_TEKST} {_FULL_URL_TEKST}",
-    ("MONOGRAFIA", "OTWARTY"): f"{_PBN_PREFIX} {_OA_TEKST} {_FULL_URL_TEKST}",
-    ("MONOGRAFIA", "OGRANICZONY"): (
-        f"{_PBN_PREFIX} {_OGR_KATALOGI_TEKST} {_FULL_URL_TEKST}"
+    ("ARTYKUL", "OTWARTY"): format_lazy(
+        "{} {} {}", _PBN_PREFIX, _OA_TEKST, _FULL_URL_TEKST
     ),
-    ("ROZDZIAL", "OTWARTY"): f"{_PBN_PREFIX} {_OA_TEKST} {_FULL_URL_TEKST}",
-    ("ROZDZIAL", "OGRANICZONY"): (
-        f"{_PBN_PREFIX} {_OGR_KATALOGI_TEKST} {_FULL_URL_TEKST}"
+    ("ARTYKUL", "OGRANICZONY"): format_lazy(
+        "{} {} {}", _PBN_PREFIX, _OGR_INFO_TEKST, _FULL_URL_TEKST
+    ),
+    ("MONOGRAFIA", "OTWARTY"): format_lazy(
+        "{} {} {}", _PBN_PREFIX, _OA_TEKST, _FULL_URL_TEKST
+    ),
+    ("MONOGRAFIA", "OGRANICZONY"): format_lazy(
+        "{} {} {}", _PBN_PREFIX, _OGR_KATALOGI_TEKST, _FULL_URL_TEKST
+    ),
+    ("ROZDZIAL", "OTWARTY"): format_lazy(
+        "{} {} {}", _PBN_PREFIX, _OA_TEKST, _FULL_URL_TEKST
+    ),
+    ("ROZDZIAL", "OGRANICZONY"): format_lazy(
+        "{} {} {}", _PBN_PREFIX, _OGR_KATALOGI_TEKST, _FULL_URL_TEKST
     ),
     ("POZOSTALE", "OTWARTY"): _FULL_URL_TEKST,
-    ("POZOSTALE", "OGRANICZONY"): f"{_OGR_INFO_TEKST} {_FULL_URL_TEKST}",
+    ("POZOSTALE", "OGRANICZONY"): format_lazy(
+        "{} {}", _OGR_INFO_TEKST, _FULL_URL_TEKST
+    ),
 }
 
 
@@ -162,7 +177,7 @@ class LinkLubIdentyfikatorField(forms.URLField):
     widget = forms.TextInput
 
     default_error_messages = {
-        "invalid": (
+        "invalid": gettext_lazy(
             "Podaj poprawny adres URL albo identyfikator DOI (np. 10.1234/abcd)."
         ),
     }
@@ -181,12 +196,12 @@ class RodzajPublikacjiForm(forms.Form):
     """Krok 0: wybór rodzaju publikacji (kafelki)."""
 
     rodzaj = forms.ChoiceField(
-        label="Rodzaj publikacji",
+        label=gettext_lazy("Rodzaj publikacji"),
         choices=[
-            ("ARTYKUL", "Artykuł"),
-            ("MONOGRAFIA", "Książka / Monografia"),
-            ("ROZDZIAL", "Rozdział"),
-            ("POZOSTALE", "Inne"),
+            ("ARTYKUL", gettext_lazy("Artykuł")),
+            ("MONOGRAFIA", gettext_lazy("Książka / Monografia")),
+            ("ROZDZIAL", gettext_lazy("Rozdział")),
+            ("POZOSTALE", gettext_lazy("Inne")),
         ],
         widget=forms.RadioSelect,
     )
@@ -199,12 +214,12 @@ class RodzajPublikacjiForm(forms.Form):
             # potwierdzenia. Wybraną formę kreator zapisuje jako krok 1
             # i go pomija (``Zgloszenie_PublikacjiWizard.process_step``).
             self.fields["forma_dostepu"] = forms.ChoiceField(
-                label="Forma dostępu",
+                label=gettext_lazy("Forma dostępu"),
                 choices=FormaDostepuForm.base_fields["forma_dostepu"].choices,
                 widget=forms.RadioSelect,
-                error_messages={"required": "Wybierz formę dostępu."},
+                error_messages={"required": gettext_lazy("Wybierz formę dostępu.")},
             )
-            self.fields["rodzaj"].error_messages["required"] = (
+            self.fields["rodzaj"].error_messages["required"] = gettext_lazy(
                 "Wybierz rodzaj publikacji."
             )
             # Radia są ukryte w kafelkach — atrybut `required` blokowałby
@@ -220,7 +235,7 @@ class RodzajPublikacjiForm(forms.Form):
             # załadowaniu strony. `challengeurl` (nie challengejson) daje
             # refetchonexpire dla dłuższego wypełniania.
             self.fields["captcha"] = AltchaField(
-                label="Weryfikacja",
+                label=gettext_lazy("Weryfikacja"),
                 challengeurl=reverse_lazy("zglos_publikacje:altcha-challenge"),
                 auto="onload",
             )
@@ -230,10 +245,10 @@ class FormaDostepuForm(forms.Form):
     """Krok 1: wybór formy dostępu (kafelki)."""
 
     forma_dostepu = forms.ChoiceField(
-        label="Forma dostępu",
+        label=gettext_lazy("Forma dostępu"),
         choices=[
-            ("OTWARTY", "Otwarty dostęp"),
-            ("OGRANICZONY", "Dostęp ograniczony"),
+            ("OTWARTY", gettext_lazy("Otwarty dostęp")),
+            ("OGRANICZONY", gettext_lazy("Dostęp ograniczony")),
         ],
         widget=forms.RadioSelect,
     )
@@ -247,61 +262,77 @@ class Zgloszenie_Publikacji_DaneForm(forms.ModelForm):
     """
 
     rok = forms.IntegerField(
+        label=gettext_lazy("Rok"),
         help_text=(
-            "Rok publikacji zgłaszanej pracy. Rok na"
-            " późniejszych etapach używany jest do ustalenia"
-            " i zweryfikowania dyscyplin naukowych zgłoszonych"
-            " przez autorów."
+            gettext_lazy(
+                "Rok publikacji zgłaszanej pracy. Rok na"
+                " późniejszych etapach używany jest do ustalenia"
+                " i zweryfikowania dyscyplin naukowych zgłoszonych"
+                " przez autorów."
+            )
         ),
     )
 
     tytul_oryginalny = forms.CharField(
+        label=gettext_lazy("Tytuł oryginalny"),
         widget=forms.Textarea(attrs={"rows": 2, "cols": 80}),
         help_text=(
-            "Tytuł pracy. Prosimy o wpisanie samego tytułu."
-            " Proszę nie wpisywać źródła, miejsca publikacji,"
-            " autorów itp. -- wyłącznie tytuł pracy."
+            gettext_lazy(
+                "Tytuł pracy. Prosimy o wpisanie samego tytułu."
+                " Proszę nie wpisywać źródła, miejsca publikacji,"
+                " autorów itp. -- wyłącznie tytuł pracy."
+            )
         ),
         max_length=300,
     )
 
     email = forms.EmailField(
+        label=gettext_lazy("E-mail zgłaszającego"),
         help_text=(
-            "Prosimy o podanie poprawnego adresu e-mail."
-            " W razie problemów ze zgłoszeniem na ten adres"
-            " zostanie skierowana dalsza korespondencja."
-        )
+            gettext_lazy(
+                "Prosimy o podanie poprawnego adresu e-mail."
+                " W razie problemów ze zgłoszeniem na ten adres"
+                " zostanie skierowana dalsza korespondencja."
+            )
+        ),
     )
 
     zgoda_na_publikacje_pelnego_tekstu = forms.ChoiceField(
+        label=gettext_lazy("Zgoda na publikację pełnego tekstu"),
         choices=[
-            (None, "proszę określić"),
+            (None, gettext_lazy("proszę określić")),
             (
                 True,
-                "tak, wyrażam zgodę na umieszczenie pełnego"
-                " tekstu publikacji w repozytorium",
+                gettext_lazy(
+                    "tak, wyrażam zgodę na umieszczenie pełnego"
+                    " tekstu publikacji w repozytorium"
+                ),
             ),
             (
                 False,
-                "nie, nie wyrażam zgody na umieszczenie"
-                " pełnego tekstu publikacji w repozytorium",
+                gettext_lazy(
+                    "nie, nie wyrażam zgody na umieszczenie"
+                    " pełnego tekstu publikacji w repozytorium"
+                ),
             ),
         ],
         required=True,
     )
 
     strona_www = LinkLubIdentyfikatorField(
-        label="Link do publikacji lub DOI",
+        label=gettext_lazy("Link do publikacji lub DOI"),
         max_length=1024,
         required=True,
     )
 
     pliki = MultipleFileField(
-        label="Pliki PDF",
+        label=gettext_lazy("Pliki PDF"),
         required=False,
         help_text=(
-            "Pliki PDF z pełnym tekstem pracy. Wymagany"
-            " min. 1 plik. Możliwość dodania wielu plików."
+            gettext_lazy(
+                "Pliki PDF z pełnym tekstem pracy. Wymagany"
+                " min. 1 plik. Możliwość dodania wielu plików."
+            )
         ),
         validators=[validate_file_extension_pdf, validate_file_size],
     )
@@ -311,20 +342,24 @@ class Zgloszenie_Publikacji_DaneForm(forms.ModelForm):
         widget=TolerantQuerySetSequenceSelect2(
             url=("zglos_publikacje:public-wydawnictwo-nadrzedne-autocomplete"),
         ),
-        label="Wydawnictwo nadrzędne",
+        label=gettext_lazy("Wydawnictwo nadrzędne"),
         help_text=(
-            "Wyszukaj monografię, w której jest rozdział."
-            " Jeśli nie znaleziono -- wpisz tytuł ręcznie"
-            " w polu poniżej."
+            gettext_lazy(
+                "Wyszukaj monografię, w której jest rozdział."
+                " Jeśli nie znaleziono -- wpisz tytuł ręcznie"
+                " w polu poniżej."
+            )
         ),
     )
 
     wydawnictwo_nadrzedne_tekst = forms.CharField(
-        label="Wydawnictwo nadrzędne (wpisz ręcznie)",
+        label=gettext_lazy("Wydawnictwo nadrzędne (wpisz ręcznie)"),
         max_length=512,
         required=False,
         help_text=(
-            "Jeśli monografii nie znaleziono w wyszukiwarce, wpisz jej tytuł ręcznie."
+            gettext_lazy(
+                "Jeśli monografii nie znaleziono w wyszukiwarce, wpisz jej tytuł ręcznie."
+            )
         ),
     )
 
@@ -344,18 +379,18 @@ class Zgloszenie_Publikacji_DaneForm(forms.ModelForm):
             # Zgłoszenie zaczęte od pliku PDF: plik już jest załącznikiem,
             # tu można dołożyć kolejne.
             pole = self.fields["pliki"]
-            pole.label = "Dodatkowe pliki PDF (nieobowiązkowo)"
-            pole.help_text = (
-                f"Plik „{self.plik_z_pdf}” jest już dołączony do zgłoszenia. "
+            pole.label = gettext("Dodatkowe pliki PDF (nieobowiązkowo)")
+            pole.help_text = gettext(
+                "Plik „%(plik)s” jest już dołączony do zgłoszenia. "
                 "Tu możesz dodać kolejne pliki PDF, np. suplement."
-            )
+            ) % {"plik": self.plik_z_pdf}
         elif forma_dostepu == "OTWARTY":
             # Przy otwartym dostępie plik nie jest wymagany (wystarczy link),
             # ale można go dołączyć — PDF wczytany do odczytu danych trafia
             # tu sam, żeby redakcja dostała oryginalny plik.
             pole = self.fields["pliki"]
-            pole.label = "Plik PDF (nieobowiązkowo)"
-            pole.help_text = (
+            pole.label = gettext("Plik PDF (nieobowiązkowo)")
+            pole.help_text = gettext(
                 "Pełny tekst pracy w PDF — nieobowiązkowy przy otwartym "
                 "dostępie. Plik wczytany do odczytu danych dołącza się tu sam."
             )
@@ -403,7 +438,7 @@ class Zgloszenie_Publikacji_DaneForm(forms.ModelForm):
                 layout_fields.append(name)
 
         self.helper.layout = Layout(
-            Fieldset("Dane o publikacji", *layout_fields),
+            Fieldset(gettext_lazy("Dane o publikacji"), *layout_fields),
         )
 
     def __init__(
@@ -481,16 +516,21 @@ class Zgloszenie_Publikacji_DaneForm(forms.ModelForm):
         if len(nowe) + 1 > MAX_LICZBA_PLIKOW:
             self.add_error(
                 "pliki",
-                f"Można załączyć maksymalnie {MAX_LICZBA_PLIKOW} plików "
-                f"(razem z plikiem „{self.plik_z_pdf}”).",
+                gettext(
+                    "Można załączyć maksymalnie %(liczba)s plików "
+                    "(razem z plikiem „%(plik)s”)."
+                )
+                % {"liczba": MAX_LICZBA_PLIKOW, "plik": self.plik_z_pdf},
             )
             return
         rozmiar = self.rozmiar_z_pdf + sum(f.size for f in nowe)
         if rozmiar > max_laczny_rozmiar_plikow():
             self.add_error(
                 "pliki",
-                "Łączny rozmiar plików jest za duży (razem z plikiem "
-                f"„{self.plik_z_pdf}”).",
+                gettext(
+                    "Łączny rozmiar plików jest za duży (razem z plikiem „%(plik)s”)."
+                )
+                % {"plik": self.plik_z_pdf},
             )
 
     def _sprawdz_limit_zgloszen(self):
@@ -522,9 +562,11 @@ class Zgloszenie_Publikacji_DaneForm(forms.ModelForm):
 
             if not wn and not wn_tekst:
                 raise ValidationError(
-                    "Dla rozdziału wymagane jest podanie"
-                    " wydawnictwa nadrzędnego -- wybierz"
-                    " z wyszukiwarki lub wpisz ręcznie."
+                    gettext(
+                        "Dla rozdziału wymagane jest podanie"
+                        " wydawnictwa nadrzędnego -- wybierz"
+                        " z wyszukiwarki lub wpisz ręcznie."
+                    )
                 )
 
         self._sprawdz_limity_z_plikiem_pdf()
@@ -545,8 +587,10 @@ class Zgloszenie_Publikacji_DaneForm(forms.ModelForm):
 
             if not pliki and not self.pliki_juz_zapisane:
                 raise ValidationError(
-                    "Dla dostępu ograniczonego wymagany jest"
-                    " przynajmniej jeden plik PDF."
+                    gettext(
+                        "Dla dostępu ograniczonego wymagany jest"
+                        " przynajmniej jeden plik PDF."
+                    )
                 )
 
         return cleaned
@@ -556,15 +600,18 @@ class Zgloszenie_Publikacji_Plik(forms.ModelForm):
     """Legacy: formularz pliku (zachowany dla kompatybilności)."""
 
     plik = forms.FileField(
+        label=gettext_lazy("Plik załącznika"),
         required=False,
         help_text=(
-            "Ponieważ w poprzednim formularzu nie podano"
-            " adresu WWW ani adresu DOI publikacji, prosimy"
-            " o załączenie pełnego tekstu pracy w formacie"
-            " PDF. Dodawany plik wyłącznie na potrzeby"
-            " zarejestrowania rekordu w bazie publikacji -"
-            " do wglądu Biblioteki; nie będzie dalej"
-            " udostępniany."
+            gettext_lazy(
+                "Ponieważ w poprzednim formularzu nie podano"
+                " adresu WWW ani adresu DOI publikacji, prosimy"
+                " o załączenie pełnego tekstu pracy w formacie"
+                " PDF. Dodawany plik wyłącznie na potrzeby"
+                " zarejestrowania rekordu w bazie publikacji -"
+                " do wglądu Biblioteki; nie będzie dalej"
+                " udostępniany."
+            )
         ),
         validators=[validate_file_extension_pdf, validate_file_size],
     )
@@ -580,7 +627,7 @@ class Zgloszenie_Publikacji_Plik(forms.ModelForm):
         self.helper.form_action = "."
         self.helper.layout = Layout(
             Fieldset(
-                "Plik załącznika",
+                gettext_lazy("Plik załącznika"),
                 "plik",
             ),
         )
@@ -589,9 +636,11 @@ class Zgloszenie_Publikacji_Plik(forms.ModelForm):
     def clean_plik(self):
         if self.cleaned_data["plik"] is None:
             raise ValidationError(
-                "Kliknij przycisk 'Przeglądaj' aby uzupełnić"
-                " plik PDF z pełnym tekstem zgłaszanej"
-                " publikacji. "
+                gettext(
+                    "Kliknij przycisk 'Przeglądaj' aby uzupełnić"
+                    " plik PDF z pełnym tekstem zgłaszanej"
+                    " publikacji. "
+                )
             )
         return self.cleaned_data["plik"]
 
@@ -646,12 +695,15 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
         ]
 
     autor = forms.ModelChoiceField(
+        label=gettext_lazy("Autor"),
         queryset=Autor.objects.all(),
         widget=autocomplete.ModelSelect2(url="bpp:public-autor-autocomplete"),
         required=False,
         help_text=(
-            "Wyszukaj autora w bazie. Jeśli go nie ma, wybierz „Zmień na "
-            "autora spoza bazy BPP” i podaj imiona i nazwisko."
+            gettext_lazy(
+                "Wyszukaj autora w bazie. Jeśli go nie ma, wybierz „Zmień na "
+                "autora spoza bazy BPP” i podaj imiona i nazwisko."
+            )
         ),
     )
 
@@ -660,27 +712,35 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
     #: Pola drugiego rodzaju są wtedy pomijane. Bez wartości (np. stary
     #: formularz) rodzaj wynika z danych: wybrany autor → ``bpp``.
     rodzaj = forms.ChoiceField(
-        choices=[(RODZAJ_BPP, "autor z bazy"), (RODZAJ_SPOZA, "autor spoza bazy")],
+        choices=[
+            (RODZAJ_BPP, gettext_lazy("autor z bazy")),
+            (RODZAJ_SPOZA, gettext_lazy("autor spoza bazy")),
+        ],
         required=False,
         widget=HiddenInput,
     )
 
-    imiona = forms.CharField(label="Imiona", max_length=512, required=False)
-    nazwisko = forms.CharField(label="Nazwisko", max_length=256, required=False)
+    imiona = forms.CharField(
+        label=gettext_lazy("Imiona"), max_length=512, required=False
+    )
+    nazwisko = forms.CharField(
+        label=gettext_lazy("Nazwisko"), max_length=256, required=False
+    )
     orcid = forms.CharField(
         label="ORCID",
         max_length=64,
         required=False,
-        help_text="Opcjonalnie, np. 0000-0002-1825-0097.",
+        help_text=gettext_lazy("Opcjonalnie, np. 0000-0002-1825-0097."),
     )
     afiliacja = forms.CharField(
-        label="Afiliacja",
+        label=gettext_lazy("Afiliacja"),
         max_length=1024,
         required=False,
-        help_text="Opcjonalnie: uczelnia lub instytucja autora.",
+        help_text=gettext_lazy("Opcjonalnie: uczelnia lub instytucja autora."),
     )
 
     jednostka = forms.ModelChoiceField(
+        label=gettext_lazy("Jednostka"),
         # FD#640: także (zwykle niewidoczne) obce jednostki uczelni — jedyny
         # dozwolony wybór dla autora spoza uczelni.
         queryset=Jednostka.objects.filter(
@@ -705,6 +765,7 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
     )
 
     dyscyplina_naukowa = forms.ModelChoiceField(
+        label=gettext_lazy("Dyscyplina naukowa"),
         queryset=Dyscyplina_Naukowa.objects.all(),
         widget=autocomplete.ModelSelect2(
             url="bpp:dyscyplina-naukowa-przypisanie-autocomplete",
@@ -723,13 +784,15 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
         ),
         required=False,
         help_text=(
-            "Dyscyplinę podaje się tylko dla autorów uczelni — dla autora "
-            "spoza uczelni to pole nie jest pokazywane. "
-            "Jeśli autor nie ma przypisanej dyscypliny na rok publikacji, "
-            "lista podpowiada jego dyscypliny z wcześniejszego roku (a gdy "
-            "nie miał ich nigdy — dyscypliny typowe dla uczelni). Wybrana "
-            "dyscyplina to propozycja dla redakcji — autorowi zostanie "
-            "przypisana dopiero po zatwierdzeniu zgłoszenia."
+            gettext_lazy(
+                "Dyscyplinę podaje się tylko dla autorów uczelni — dla autora "
+                "spoza uczelni to pole nie jest pokazywane. "
+                "Jeśli autor nie ma przypisanej dyscypliny na rok publikacji, "
+                "lista podpowiada jego dyscypliny z wcześniejszego roku (a gdy "
+                "nie miał ich nigdy — dyscypliny typowe dla uczelni). Wybrana "
+                "dyscyplina to propozycja dla redakcji — autorowi zostanie "
+                "przypisana dopiero po zatwierdzeniu zgłoszenia."
+            )
         ),
     )
 
@@ -753,7 +816,7 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
         self.helper.form_action = "."
         self.helper.layout = Layout(
             Fieldset(
-                "Autor",
+                gettext_lazy("Autor"),
                 "autor",
                 "jednostka",
                 "dyscyplina_naukowa",
@@ -778,7 +841,7 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
         # formularz publiczny; kreator wyłącza to dla redaktora.
         self.instance.ukryj_dane_ukrytych_autorow = ukryj_dane_ukrytych_autorow
         if not dozwolone:
-            self.fields["dyscyplina_naukowa"].help_text = (
+            self.fields["dyscyplina_naukowa"].help_text = gettext(
                 "Dyscyplinę podaje się tylko dla autorów uczelni — dla autora "
                 "spoza uczelni to pole nie jest pokazywane. Można wybrać "
                 "wyłącznie dyscyplinę przypisaną autorowi na rok publikacji; "
@@ -805,7 +868,7 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
         elif tylko_z_bazy:
             self.initial["rodzaj"] = RODZAJ_BPP
             self.fields["rodzaj"].disabled = True
-            self.fields["autor"].help_text = (
+            self.fields["autor"].help_text = gettext(
                 "Wyszukaj w bazie BPP autora z uczelni, którego brakuje na "
                 "liście z pliku."
             )
@@ -895,9 +958,13 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
 
         if not jednostka.przyjmuje_afiliacje():
             raise forms.ValidationError(
-                f"Do jednostki „{jednostka}” nie można afiliować autora "
-                "(np. jest to wydział albo jednostka obca). Wybierz jednostkę "
-                "podrzędną, do której autor faktycznie się afiliuje."
+                gettext(
+                    "Do jednostki „%(jednostka)s” nie można afiliować autora "
+                    "(np. jest to wydział albo jednostka obca). Wybierz "
+                    "jednostkę podrzędną, do której autor faktycznie się "
+                    "afiliuje."
+                )
+                % {"jednostka": jednostka}
             )
         return jednostka
 
@@ -943,7 +1010,7 @@ class Zgloszenie_Publikacji_AutorForm(forms.ModelForm):
         autor = cleaned_data.get("autor")
         if autor is None:
             if not self.has_error("autor"):
-                self.add_error("autor", "Wybierz autora z bazy.")
+                self.add_error("autor", gettext("Wybierz autora z bazy."))
             return cleaned_data
         if cleaned_data.get("jednostka") is None and not self.has_error("jednostka"):
             self.add_error(
@@ -981,7 +1048,7 @@ _AutorFormSetBazowy = inlineformset_factory(
 )
 
 
-KOMUNIKAT_BRAK_AUTORA_UCZELNI = (
+KOMUNIKAT_BRAK_AUTORA_UCZELNI = gettext_lazy(
     "Zgłoszenie musi mieć co najmniej jednego autora z uczelni, wybranego "
     "z bazy w polu „Autor” (z jednostką). Autorów spoza BPP możesz dopisać "
     "obok, ale nie zastąpią oni autora z uczelni. Jeśli nie możesz znaleźć "
@@ -1077,6 +1144,28 @@ class Zgloszenie_Publikacji_KosztPublikacjiForm(forms.ModelForm):
             "opl_pub_other",
             "opl_pub_amount",
         ]
+        # Etykiety pól modelu (``ModelZOplataZaPublikacje``) — z tłumaczeniem
+        # dla angielskiej wersji kreatora (FD 669).
+        labels = {
+            "opl_pub_cost_free": gettext_lazy("Publikacja bezkosztowa"),
+            "opl_pub_research_potential": gettext_lazy(
+                "Środki finansowe art. 365 pkt 2 ustawy"
+            ),
+            "opl_pub_research_or_development_projects": gettext_lazy(
+                "Środki finansowe na realizację projektu"
+            ),
+            "opl_pub_other": gettext_lazy("Inne środki finansowe"),
+            "opl_pub_amount": gettext_lazy("Kwota brutto (zł)"),
+        }
+        help_texts = {
+            "opl_pub_research_potential": gettext_lazy(
+                "Środki finansowe, o których mowa w art. 365 pkt 2 ustawy"
+            ),
+            "opl_pub_research_or_development_projects": gettext_lazy(
+                "Środki finansowe przyznane na realizację projektu "
+                "w zakresie badań naukowych lub prac rozwojowych"
+            ),
+        }
 
     def __init__(self, *args, **kw):
         uczelnia = kw.pop("uczelnia", None)
@@ -1085,7 +1174,7 @@ class Zgloszenie_Publikacji_KosztPublikacjiForm(forms.ModelForm):
         self.helper.form_action = "."
         self.helper.layout = Layout(
             Fieldset(
-                "Opłata za publikację",
+                gettext_lazy("Opłata za publikację"),
                 "opl_pub_cost_free",
                 "opl_pub_research_potential",
                 "opl_pub_research_or_development_projects",
@@ -1104,5 +1193,5 @@ class Zgloszenie_Publikacji_KosztPublikacjiForm(forms.ModelForm):
     def clean_opl_pub_cost_free(self):
         v = self.cleaned_data.get("opl_pub_cost_free")
         if v is None:
-            raise forms.ValidationError("Wybierz jakąś wartość")
+            raise forms.ValidationError(gettext("Wybierz jakąś wartość"))
         return v

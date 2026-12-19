@@ -22,6 +22,8 @@ import itertools
 import logging
 import re
 
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_noop
 from pbn_client.const import DELETED
 
 from import_common.normalization import normalize_doi
@@ -31,24 +33,25 @@ logger = logging.getLogger(__name__)
 # Ile pozycji maksymalnie na jedną oś wyszukiwania.
 MAX_RESULTS_PER_AXIS = 10
 
+# Wartości są kluczami (porównania, ``osie`` w wynikach) — po polsku;
+# szablon tłumaczy je przy wyświetlaniu.
 AXIS_DOI = "DOI"
-AXIS_TITLE = "tytuł"
+AXIS_TITLE = gettext_noop("tytuł")
 AXIS_ISBN = "ISBN"
-AXIS_WWW = "strona WWW"
+AXIS_WWW = gettext_noop("strona WWW")
 
 
-def _operator_pbn_logged_in(user) -> bool:
-    """Czy operator ma (prawdopodobnie) ważny osobisty token PBN.
+def _operator_pbn_logged_in(user, uczelnia) -> bool:
+    """Czy operator ma (prawdopodobnie) ważny osobisty token PBN dla
+    aplikacji PBN danej uczelni.
 
-    „Zalogowany do PBN" = konto operatora ma niepusty ``pbn_token`` i
-    ``pbn_token_possibly_valid()`` (heurystyka czasowa z grace-time).
+    „Zalogowany do PBN" = konto operatora ma niepusty token tej uczelni
+    i ``pbn_token_possibly_valid(uczelnia)`` (heurystyka czasowa
+    z grace-time).
     """
-    if user is None or not getattr(user, "pbn_token", ""):
+    if user is None or uczelnia is None:
         return False
-    checker = getattr(user, "pbn_token_possibly_valid", None)
-    if callable(checker):
-        return bool(checker())
-    return True
+    return bool(user.pbn_token_possibly_valid(uczelnia))
 
 
 def _normalize_www(url) -> str:
@@ -319,7 +322,13 @@ def _search_pbn_equivalents(session, user) -> dict:
     # Osie serwerowe — wymagają klienta PBN z tokenem operatora.
     client = None
     try:
-        client = uczelnia.pbn_client(user.pbn_token) if uczelnia else None
+        from ..pbn_siec import utwardz_klienta_pbn
+
+        client = (
+            utwardz_klienta_pbn(uczelnia.pbn_client(user.pbn_token_dla(uczelnia)))
+            if uczelnia
+            else None
+        )
     except Exception as e:
         logger.warning("Nie można utworzyć klienta PBN: %s", e)
         client = None
@@ -349,10 +358,10 @@ def _search_pbn_equivalents(session, user) -> dict:
             ):
                 result["needs_auth"] = True
             except PraceSerwisoweException:
-                result["error"] = "PBN w trakcie prac serwisowych"
+                result["error"] = _("PBN w trakcie prac serwisowych")
             except Exception as e:
                 logger.warning("Błąd wyszukiwania PBN (%s): %s", axis, e)
-                result["error"] = f"Błąd wyszukiwania w PBN: {e}"
+                result["error"] = _("Błąd wyszukiwania w PBN: %(blad)s") % {"blad": e}
 
     wszystkie = [
         r
@@ -384,7 +393,10 @@ def _select_pbn_equivalent(session, user, mongo_id):
     żeby ``_link_pbn_uid`` mógł go powiązać przy tworzeniu, po czym zapisuje
     ``matched_data["pbn_mongo_id"]``. Zwraca ``True`` gdy wybór ustawiono.
     """
-    if not mongo_id:
+    from ..pbn_siec import pbn_uid_lub_none, utwardz_klienta_pbn
+
+    mongo_id = pbn_uid_lub_none(mongo_id)
+    if mongo_id is None:
         return False
 
     uczelnia = session.uczelnia
@@ -393,7 +405,7 @@ def _select_pbn_equivalent(session, user, mongo_id):
         return False
 
     try:
-        client = uczelnia.pbn_client(user.pbn_token)
+        client = utwardz_klienta_pbn(uczelnia.pbn_client(user.pbn_token_dla(uczelnia)))
         data = client.get_publication_by_id(mongo_id)
     except Exception as e:
         logger.warning("Nie udało się pobrać rekordu PBN %s: %s", mongo_id, e)

@@ -19,6 +19,7 @@ from bpp.admin.filters import (
     OstatnioZmienionePrzezFilter,
     PBN_UID_IDObecnyFilter,
     PBNStatusFilter,
+    PublikacjaBiezacejUczelniFilter,
     UtworzonePrzezFilter,
 )
 from bpp.admin.helpers import fieldsets
@@ -43,7 +44,7 @@ from bpp.models import (
 )
 from bpp.models.konferencja import Konferencja
 from bpp.models.seria_wydawnicza import Seria_Wydawnicza
-from crossref_bpp.mixins import AdminCrossrefAPIMixin, AdminCrossrefPBNAPIMixin
+from crossref_bpp.mixins import StaryCrossrefNaImporterMixin
 from dspace_api.actions import wyslij_do_dspace, wyslij_do_dspace_w_tle
 from dspace_api.admin_mixins import DSpaceLinkAdminMixin
 from import_common.normalization import normalize_isbn
@@ -59,10 +60,6 @@ from .actions import (
     wyslij_do_pbn_w_tle,
 )
 from .core import BaseBppAdminMixin, KolumnyZeSkrotamiMixin, generuj_inline_dla_autorow
-from .crossref_api_helpers import (
-    KorzystaZCrossRefAPIStreszczenieInlineMixin,
-    UzupelniajWstepneDanePoCrossRefAPIMixin,
-)
 from .element_repozytorium import (
     Element_RepozytoriumInline,
     Element_RepozytoriumKoszInline,
@@ -101,9 +98,7 @@ class Wydawnictwo_Zwarte_TytulInline(admin.StackedInline):
     fields = ["jezyk", "kod_jezyka_pbn", "tytul"]
 
 
-class Wydawnictwo_Zwarte_StreszczenieInline(
-    KorzystaZCrossRefAPIStreszczenieInlineMixin, admin.StackedInline
-):
+class Wydawnictwo_Zwarte_StreszczenieInline(admin.StackedInline):
     model = Wydawnictwo_Zwarte_Streszczenie
     form = FormularzZUkrytymiSlownikami
     extra = 0
@@ -192,6 +187,7 @@ class Wydawnictwo_ZwarteAdmin_Baza(
         PBN_UID_IDObecnyFilter,
         PBNStatusFilter,
         BezJakichkolwiekDyscyplinFilter,
+        PublikacjaBiezacejUczelniFilter,
     ]
 
     # Usunąć przed wcomitowaniem
@@ -444,6 +440,7 @@ class Wydawnictwo_ZwarteForm(
             "pubmed_id",
             "pmc_id",
             "doi",
+            "dane_badawcze",
             "recenzowana",
             "impact_factor",
             "punkty_kbn",
@@ -519,6 +516,8 @@ class Wydawnictwo_Zwarte_Zewnetrzna_Baza_DanychInline(admin.StackedInline):
 
 
 class Wydawnictwo_ZwarteAdmin(
+    # Pierwszy: stare adresy „Pobierz z CrossRef” → importer publikacji.
+    StaryCrossrefNaImporterMixin,
     WzbogacanieRekorduAdminMixin,
     DSpaceLinkAdminMixin,
     ConstanceScoringFieldsMixin,
@@ -533,10 +532,7 @@ class Wydawnictwo_ZwarteAdmin(
     EksportDanychZFormatowanieMixin,
     ExportActionsMixin,
     UzupelniajWstepneDanePoNumerzeZgloszeniaMixin,
-    UzupelniajWstepneDanePoCrossRefAPIMixin,
     BppDynamicColumnsMixin,
-    AdminCrossrefAPIMixin,
-    AdminCrossrefPBNAPIMixin,
     RestrictDeletionWhenPBNUIDSetMixin,
     # OSTATNI przed baza terminalna — patrz docstring BppSoftDeleteAdminMixin.
     BppSoftDeleteAdminMixin,
@@ -544,16 +540,6 @@ class Wydawnictwo_ZwarteAdmin(
 ):
     change_list_template = "admin/bpp/wydawnictwo_zwarte/change_list.html"
     import_export_change_list_template = "admin/bpp/wydawnictwo_zwarte/change_list.html"
-
-    crossref_templates = {
-        "form": "admin/bpp/wydawnictwo_zwarte/crossref_pobierz.html",
-        "show": "admin/bpp/wydawnictwo_zwarte/crossref_pokaz.html",
-    }
-
-    crossref_pbn_templates = {
-        "form": "admin/bpp/wydawnictwo_zwarte/crossref_pbn_pobierz.html",
-        "show": "admin/bpp/wydawnictwo_zwarte/crossref_pbn_pokaz.html",
-    }
 
     form = Wydawnictwo_ZwarteForm
     djangoql_completion_enabled_by_default = False

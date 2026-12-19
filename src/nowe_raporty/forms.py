@@ -14,11 +14,14 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db.models.aggregates import Max, Min
+from django.utils.html import escape
+from django.utils.translation import gettext_lazy as _
 
 from bpp.models import Uczelnia
 from bpp.models.cache import Rekord
 from bpp.util import formdefaults_html_after, formdefaults_html_before, year_last_month
 from bpp.util.autor_spoza_uczelni import sprawdz_autora_raportu
+from bpp.util.uczelnia_scope import scope_jednostki_do_uczelni
 
 from . import sortowanie as sortowanie_raportu
 from .models import DefinicjaRaportu
@@ -34,15 +37,17 @@ def wez_lata():
 wybory = ["wydzial", "jednostka", "autor"]
 
 OUTPUT_FORMATS = [
-    ("html", "wyświetl w przeglądarce"),
+    ("html", _("wyświetl w przeglądarce")),
     ("docx", "Microsoft Word (DOCX)"),
     ("xlsx", "Microsoft Excel (XLSX)"),
 ]
 
 
 class BaseRaportForm(forms.Form):
-    od_roku = forms.IntegerField(initial=year_last_month)
-    do_roku = forms.IntegerField(initial=Uczelnia.objects.do_roku_default)
+    od_roku = forms.IntegerField(label=_("Od roku"), initial=year_last_month)
+    do_roku = forms.IntegerField(
+        label=_("Do roku"), initial=Uczelnia.objects.do_roku_default
+    )
 
     OBJ_FIELD = Row(Column("obiekt"))
 
@@ -52,13 +57,13 @@ class BaseRaportForm(forms.Form):
     POZIOM = None
 
     _export = forms.ChoiceField(
-        label="Format wyjściowy", choices=OUTPUT_FORMATS, required=True
+        label=_("Format wyjściowy"), choices=OUTPUT_FORMATS, required=True
     )
 
     # FD467: porządek spisu. Nie jest to filtr, więc stoi w głównym fieldsecie
     # obok formatu wyjściowego, a nie w "Opcjach zaawansowanych".
     sortowanie = forms.ChoiceField(
-        label="Sortowanie",
+        label=_("Sortowanie"),
         choices=sortowanie_raportu.WYBORY,
         initial=sortowanie_raportu.DOMYSLNE,
         required=True,
@@ -67,21 +72,21 @@ class BaseRaportForm(forms.Form):
     # Wspólny default; podklasy per-poziom mogą nadpisać label/help_text.
     tylko_z_jednostek_uczelni = forms.BooleanField(
         initial=True,
-        label="Tylko prace afiliowane",
+        label=_("Tylko prace afiliowane"),
         required=False,
     )
 
     # Opcje zaawansowane (schowane domyślnie, filtrują cały raport).
     # Labele są krótkie ("od"/"do"), bo nazwę metryki niesie nagłówek grupy
     # renderowany w _grupa_zakres() — patrz układ "Opcje zaawansowane".
-    punkty_mnisw_od = forms.FloatField(required=False, label="od")
-    punkty_mnisw_do = forms.FloatField(required=False, label="do")
-    if_od = forms.FloatField(required=False, label="od")
-    if_do = forms.FloatField(required=False, label="do")
-    punktacja_wewnetrzna_od = forms.FloatField(required=False, label="od")
-    punktacja_wewnetrzna_do = forms.FloatField(required=False, label="do")
+    punkty_mnisw_od = forms.FloatField(required=False, label=_("od"))
+    punkty_mnisw_do = forms.FloatField(required=False, label=_("do"))
+    if_od = forms.FloatField(required=False, label=_("od"))
+    if_do = forms.FloatField(required=False, label=_("do"))
+    punktacja_wewnetrzna_od = forms.FloatField(required=False, label=_("od"))
+    punktacja_wewnetrzna_do = forms.FloatField(required=False, label=_("do"))
     tylko_punktowane = forms.BooleanField(
-        required=False, label="Tylko prace punktowane (pkt MNiSW > 0)"
+        required=False, label=_("Tylko prace punktowane (pkt MNiSW > 0)")
     )
 
     # Nazwy pól przekazywanych w querystringu do widoku generującego. Lista
@@ -107,7 +112,7 @@ class BaseRaportForm(forms.Form):
                 raise ValidationError(
                     {
                         "od_roku": ValidationError(
-                            'Pole musi być większe lub równe jak pole "Do roku".'
+                            _('Pole musi być większe lub równe jak pole "Do roku".')
                         )
                     }
                 )
@@ -171,6 +176,18 @@ class BaseRaportForm(forms.Form):
                 "obiekt"
             ].widget.url = "bpp:public-jednostka-nietoplevel-autocomplete"
 
+        # Multi-hosted: jednostka/wydział tylko z uczelni oglądającego —
+        # walidacja pola nie może przyjąć pk jednostki innej uczelni (widget
+        # ogranicza tylko podpowiedzi). Przy jednej uczelni — no-op.
+        if (
+            self.POZIOM
+            in (DefinicjaRaportu.POZIOM_JEDNOSTKA, DefinicjaRaportu.POZIOM_WYDZIAL)
+            and "obiekt" in self.fields
+        ):
+            self.fields["obiekt"].queryset = scope_jednostki_do_uczelni(
+                self.fields["obiekt"].queryset, self._uczelnia_requestu
+            )
+
         self.helper = FormHelper()
         self.helper.form_class = "custom"
         # Format inny niż „html” (pole ``_export``) pobiera skrypt
@@ -180,7 +197,7 @@ class BaseRaportForm(forms.Form):
 
         self.helper.layout = Layout(
             Fieldset(
-                "Wybierz parametry",
+                _("Wybierz parametry"),
                 formdefaults_html_before(self),
                 self.OBJ_FIELD,
                 Row(
@@ -199,8 +216,10 @@ class BaseRaportForm(forms.Form):
                 # patrz uwaga o box-sizing przy stylach .opcje-zaawansowane.
                 HTML(
                     '<details class="opcje-zaawansowane hide-for-print">'
-                    "<summary>Opcje zaawansowane</summary>"
-                    '<div class="opcje-zaawansowane__body">'
+                    "<summary>{}</summary>"
+                    '<div class="opcje-zaawansowane__body">'.format(
+                        escape(_("Opcje zaawansowane"))
+                    )
                 ),
                 *self._wiersze_zaawansowane(),
                 HTML("</div></details>"),
@@ -209,7 +228,7 @@ class BaseRaportForm(forms.Form):
             ButtonHolder(
                 Submit(
                     "submit",
-                    "Pobierz raport",
+                    _("Pobierz raport"),
                     css_id="id_submit",
                     css_class="submit button",
                 ),
@@ -231,7 +250,7 @@ class BaseRaportForm(forms.Form):
         bo zakres "od–do" czyta się jako jedna całość.
         """
         return [
-            HTML(f'<div class="zaawansowane-grupa-naglowek">{naglowek}</div>'),
+            HTML(f'<div class="zaawansowane-grupa-naglowek">{escape(naglowek)}</div>'),
             Row(
                 Column(pole_od, css_class="large-6 medium-6 small-6"),
                 Column(pole_do, css_class="large-6 medium-6 small-6"),
@@ -240,12 +259,14 @@ class BaseRaportForm(forms.Form):
 
     def _wiersze_zaawansowane(self):
         elementy = [
-            *self._grupa_zakres("Punkty MNiSW", "punkty_mnisw_od", "punkty_mnisw_do"),
+            *self._grupa_zakres(
+                _("Punkty MNiSW"), "punkty_mnisw_od", "punkty_mnisw_do"
+            ),
             *self._grupa_zakres("Impact Factor", "if_od", "if_do"),
         ]
         if "punktacja_wewnetrzna_od" in self.fields:
             elementy += self._grupa_zakres(
-                "Punktacja wewnętrzna",
+                _("Punktacja wewnętrzna"),
                 "punktacja_wewnetrzna_od",
                 "punktacja_wewnetrzna_do",
             )

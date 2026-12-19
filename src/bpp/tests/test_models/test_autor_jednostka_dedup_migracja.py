@@ -24,12 +24,15 @@ CONSTRAINT = "bpp_autor_jednostka_bez_daty_unikalne"
 @pytest.fixture
 def bez_constraintu(db):
     # Bez teardownu: DDL w PostgreSQL jest transakcyjny, a testy z ``db``
-    # biegna w transakcji wycofywanej na koncu — indeks wraca sam. Proba
+    # biegna w transakcji wycofywanej na koncu — constraint wraca sam. Proba
     # recznego CREATE INDEX po DELETE w tej samej transakcji i tak wywalilaby
     # sie na "posiada oczekujace zdarzenia wyzwalaczy" (to samo, co wymusza
     # rozdzielenie dedupu i DDL na migracje 0471 i 0472).
     with connection.cursor() as cur:
-        cur.execute(f'DROP INDEX IF EXISTS "{CONSTRAINT}"')
+        # Od migracji 0577 to constraint EXCLUDE, nie indeks.
+        cur.execute(
+            f'ALTER TABLE bpp_autor_jednostka DROP CONSTRAINT IF EXISTS "{CONSTRAINT}"'
+        )
     yield
 
 

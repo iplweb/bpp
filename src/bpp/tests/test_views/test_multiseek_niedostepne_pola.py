@@ -13,6 +13,7 @@ import pytest
 from django.contrib.auth.models import AnonymousUser
 from django.contrib.messages import get_messages
 from django.urls import reverse
+from django.utils import translation
 from multiseek.views import MULTISEEK_SESSION_KEY
 
 from bpp.multiseek_registry import registry
@@ -25,9 +26,13 @@ PUBLICZNE = "Tytuł pracy"
 
 
 def _warunek(etykieta, wartosc, prev_op=None):
+    # Operator po polsku — jak zapisuje go strona w domyślnym języku (testy
+    # mają aktywny angielski; operator z innego języka jest tłumaczony, FD 669).
+    with translation.override("pl"):
+        operator = str(registry.get_field_by_name(etykieta).ops[0])
     return {
         "field": etykieta,
-        "operator": str(registry.get_field_by_name(etykieta).ops[0]),
+        "operator": operator,
         "value": wartosc,
         "prev_op": prev_op,
     }

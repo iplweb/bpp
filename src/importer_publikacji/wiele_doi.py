@@ -17,10 +17,12 @@ from types import SimpleNamespace
 from django.conf import settings
 from django.urls import NoReverseMatch, reverse
 from django.utils import timezone
+from django.utils.translation import gettext, gettext_noop
 
 from import_common.normalization import extract_doi_from_url
 
 from .models import DEFAULT_STALL_TIMEOUT, ImportSession
+from .progress import przetlumacz_komunikat
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +41,18 @@ _MAKS_DLUGOSC_LINII = 200
 PBN_JEST = "jest"
 PBN_BRAK = "brak"
 PBN_NIE_SPRAWDZONO = "nie_sprawdzono"
+
+# Komunikaty zapisywane w bazie (``parse_error`` wpisu, wynik sprawdzenia
+# w PBN) po polsku; tłumaczy je przy wyświetlaniu
+# ``progress.przetlumacz_komunikat``.
+KOMUNIKAT_NIEROZPOZNANE_DOI = gettext_noop("Nie rozpoznano numeru DOI w tej linii.")
+KOMUNIKAT_PBN_NIESKONFIGUROWANY = gettext_noop("Dostęp do PBN nie jest skonfigurowany.")
+KOMUNIKAT_PBN_ODMOWA = gettext_noop("PBN odmówił dostępu.")
+KOMUNIKATY = (
+    KOMUNIKAT_NIEROZPOZNANE_DOI,
+    KOMUNIKAT_PBN_NIESKONFIGUROWANY,
+    KOMUNIKAT_PBN_ODMOWA,
+)
 
 
 def limit_doi() -> int:
@@ -137,7 +151,7 @@ def sprawdz_w_pbn(client, uczelnia, doi) -> dict:
     if client is None:
         return {
             "stan": PBN_NIE_SPRAWDZONO,
-            "komunikat": "Dostęp do PBN nie jest skonfigurowany.",
+            "komunikat": KOMUNIKAT_PBN_NIESKONFIGUROWANY,
         }
 
     dane, blad = _get_pbn_publication_by_doi(client, doi)
@@ -145,7 +159,7 @@ def sprawdz_w_pbn(client, uczelnia, doi) -> dict:
         if blad["pbn_needs_auth"]:
             return {
                 "stan": PBN_NIE_SPRAWDZONO,
-                "komunikat": "PBN odmówił dostępu.",
+                "komunikat": KOMUNIKAT_PBN_ODMOWA,
             }
         if blad["pbn_error"]:
             return {"stan": PBN_NIE_SPRAWDZONO, "komunikat": blad["pbn_error"][:300]}
@@ -169,46 +183,63 @@ def _url_redagowania(pozycja):
 
 
 # Stan wiersza dla sesji w statusie niewymagającym dodatkowych warunków:
-# status sesji → (kod, etykieta, klasa etykiety).
+# status sesji → (kod, etykieta, klasa etykiety). Etykiety tłumaczy
+# ``_stan_sesji`` w bieżącym języku żądania.
 _STANY_SESJI = {
-    ImportSession.Status.FETCHING: ("pobieranie", "Trwa pobieranie", "warning"),
-    ImportSession.Status.CANCELLED: ("anulowano", "Anulowano", "secondary"),
-    ImportSession.Status.CREATING: (
-        "tworzenie",
-        "Trwa tworzenie rekordu",
+    ImportSession.Status.FETCHING: (
+        "pobieranie",
+        gettext_noop("Trwa pobieranie"),
         "warning",
     ),
-    ImportSession.Status.COMPLETED: ("zakonczono", "Utworzono rekord", "success"),
-    ImportSession.Status.FETCHED: ("pobrano", "Pobrano", "primary"),
+    ImportSession.Status.CANCELLED: (
+        "anulowano",
+        gettext_noop("Anulowano"),
+        "secondary",
+    ),
+    ImportSession.Status.CREATING: (
+        "tworzenie",
+        gettext_noop("Trwa tworzenie rekordu"),
+        "warning",
+    ),
+    ImportSession.Status.COMPLETED: (
+        "zakonczono",
+        gettext_noop("Utworzono rekord"),
+        "success",
+    ),
+    ImportSession.Status.FETCHED: ("pobrano", gettext_noop("Pobrano"), "primary"),
 }
 
 
 def _stan_sesji(session):
     if session.status in _STANY_SESJI:
-        return _STANY_SESJI[session.status]
+        kod, etykieta, klasa = _STANY_SESJI[session.status]
+        return kod, gettext(etykieta), klasa
     if session.status == ImportSession.Status.IMPORT_FAILED:
         if session.last_failed_stage == "create":
-            return "blad", "Błąd tworzenia rekordu", "alert"
-        return "blad", "Błąd pobierania", "alert"
+            return "blad", gettext("Błąd tworzenia rekordu"), "alert"
+        return "blad", gettext("Błąd pobierania"), "alert"
     # Pozostałe statusy to kolejne kroki kreatora.
-    return "w_kreatorze", f"Pobrano — {session.get_status_display()}", "primary"
+    etykieta = gettext("Pobrano — %(status)s") % {
+        "status": session.get_status_display()
+    }
+    return "w_kreatorze", etykieta, "primary"
 
 
 def _stan_wiersza(entry, pobieranie_w_tle):
     """Zwróć (kod, etykieta, klasa etykiety) stanu pobierania wpisu."""
     session = entry.session
     if entry.parse_error:
-        return "niepoprawny", "Nie rozpoznano DOI", "alert"
+        return "niepoprawny", gettext("Nie rozpoznano DOI"), "alert"
     zakonczona = (
         session is not None and session.status == ImportSession.Status.COMPLETED
     )
     if entry.skipped and not zakonczona:
-        return "pominiety", "Pominięto", "secondary"
+        return "pominiety", gettext("Pominięto"), "secondary"
     if session is not None:
         return _stan_sesji(session)
     if pobieranie_w_tle:
-        return "w_kolejce", "W kolejce", "secondary"
-    return "nie_pobrano", "Nie pobrano", "warning"
+        return "w_kolejce", gettext("W kolejce"), "secondary"
+    return "nie_pobrano", gettext("Nie pobrano"), "warning"
 
 
 def pobieranie_przerwane(batch, entries, *, now=None) -> bool:
@@ -227,6 +258,13 @@ def pobieranie_przerwane(batch, entries, *, now=None) -> bool:
 
 def _czeka_na_pobranie(entry) -> bool:
     return entry.session_id is None and not entry.skipped and not entry.parse_error
+
+
+def _pbn_do_wyswietlenia(pbn):
+    """Wynik sprawdzenia w PBN z komunikatem w bieżącym języku."""
+    if not pbn.get("komunikat"):
+        return pbn
+    return {**pbn, "komunikat": przetlumacz_komunikat(pbn["komunikat"])}
 
 
 def kontekst_paczki_doi(batch, entries) -> dict:
@@ -269,13 +307,14 @@ def kontekst_paczki_doi(batch, entries) -> dict:
                 "tytul": (session.normalized_data or {}).get("title", "")
                 if session is not None
                 else "",
-                "komunikat_bledu": session.last_error_message
+                "komunikat_bledu": przetlumacz_komunikat(session.last_error_message)
                 if session is not None and kod == "blad"
                 else "",
+                "blad_parsowania": przetlumacz_komunikat(entry.parse_error),
                 "w_bpp": [
                     {**pozycja, "url": _url_redagowania(pozycja)} for pozycja in w_bpp
                 ],
-                "pbn": pbn,
+                "pbn": _pbn_do_wyswietlenia(pbn),
             }
         )
 

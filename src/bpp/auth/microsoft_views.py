@@ -21,7 +21,10 @@ adresu zwrotnego, z tym samym (zwalidowanym) ``next`` — dopiero tam powstaje
 Odpowiedzi callbacku nie odbijają treści z parametrów żądania: błąd
 z Microsoftu (``error``, ``error_description``) trafia tylko do logów (sam kod
 błędu i kod ``AADSTS``, bez opisu, który bywa z adresem e-mail), a użytkownik
-dostaje stały komunikat.
+dostaje stały komunikat. Callback z przekierowaniem (``from-auth-redirect``)
+odsyła wtedy na formularz logowania BPP (``local_login_form``), a komunikat
+pokazuje przez ``django.contrib.messages`` — powód odmowy od backendu, jeśli
+go podał, w przeciwnym razie stały tekst dla kodu błędu.
 
 Moduł importuje ``microsoft_auth``, więc ładuje się go tylko wtedy, gdy
 pakiet jest zainstalowany (``bpp.auth.microsoft_urls``).
@@ -33,11 +36,12 @@ import re
 import secrets
 from urllib.parse import urlencode, urlsplit, urlunsplit
 
+from django.contrib import messages as django_messages
 from django.contrib.sites.models import Site
 from django.core.signing import dumps
-from django.http import HttpResponse
 from django.middleware.csrf import CSRF_TOKEN_LENGTH, get_token
 from django.shortcuts import redirect
+from django.urls import reverse
 from django.utils.crypto import constant_time_compare
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
@@ -45,6 +49,8 @@ from django.views.decorators.csrf import csrf_exempt
 from microsoft_auth import views
 from microsoft_auth.client import MicrosoftClient
 from microsoft_auth.utils import get_scheme
+
+from bpp.auth.microsoft import komunikat_odmowy_dodany
 
 logger = logging.getLogger(__name__)
 
@@ -139,7 +145,7 @@ def to_ms_redirect(request):
 KOMUNIKATY_BLEDOW = {
     "bad_state": (
         "Sesja logowania wygasła albo została rozpoczęta w innej przeglądarce. "
-        "Wróć do strony logowania i spróbuj ponownie."
+        "Spróbuj zalogować się ponownie."
     ),
     "missing_code": (
         "Microsoft nie przekazał danych logowania. Spróbuj zalogować się ponownie."
@@ -233,11 +239,23 @@ class AuthenticateCallbackRedirect(
     _StateZwiazanyZPrzegladarka, views.AuthenticateCallbackRedirect
 ):
     def _odpowiedz_bledu(self, response):
-        # Biblioteka zwraca tu JSON jako ``text/html``; zamiast tego stały
-        # komunikat po polsku jako zwykły tekst.
-        kod = json.loads(str(self.context["message"]))["microsoft_auth"].get("error")
-        return HttpResponse(
-            KOMUNIKATY_BLEDOW.get(kod, KOMUNIKATY_BLEDOW["login_failed"]),
-            status=response.status_code,
-            content_type="text/plain; charset=utf-8",
-        )
+        # Biblioteka zwraca tu JSON jako ``text/html`` ze statusem 400.
+        # Zamiast tego: powrót na formularz logowania BPP z komunikatem.
+        # Nie ``login_form`` — przy logowaniu Microsoft odbija on z powrotem
+        # na Microsoft, a ten (z aktywną sesją) od razu na ten sam błąd.
+        from bpp.views.microsoft_auth_redirect import _safe_next
+
+        if not komunikat_odmowy_dodany(self.request):
+            kod = json.loads(str(self.context["message"]))["microsoft_auth"].get(
+                "error"
+            )
+            django_messages.error(
+                self.request,
+                KOMUNIKATY_BLEDOW.get(kod, KOMUNIKATY_BLEDOW["login_failed"]),
+                fail_silently=True,
+            )
+        url = reverse("local_login_form")
+        next_url = _safe_next(self.request, self.context.get("next"))
+        if next_url:
+            url += "?" + urlencode({"next": next_url})
+        return redirect(url)

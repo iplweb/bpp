@@ -516,7 +516,7 @@ def _wybierz_autor_jednostka(autor, jednostka):
     )
 
 
-def _zrodlo_jednostki_wiersza(dane_form):
+def _zrodlo_jednostki_wiersza(dane_form, uczelnia=None):
     """Rozstrzyga, skąd wziąć nazwę jednostki i jak ją sklasyfikować (spec §6/§7).
 
     Zwraca ``(nazwa_do_klas, wydzial, jednostka, jed_status, jed_sim,
@@ -533,6 +533,10 @@ def _zrodlo_jednostki_wiersza(dane_form):
     3. zwykła ``nazwa_jednostki`` → dotychczasowy ``sklasyfikuj_jednostke``.
 
     Pusta/za długa (>512) nazwa → traktowana jak brak (wiersz pominięty).
+
+    ``uczelnia`` (uczelnia importu) zawęża wszystkie dopasowania do jej jednostek —
+    w instalacji z kilkoma uczelniami plik jednej uczelni nie może trafić
+    w jednostkę innej (FD#725). ``None`` = bez zawężenia.
     """
     wydzial = str(dane_form.get("wydział") or "").strip() or None
     skrot_hint = None
@@ -548,22 +552,29 @@ def _zrodlo_jednostki_wiersza(dane_form):
         oddzial = wynik["oddzial"]
         if oddzial:
             # Faza C (#438): „wydział" to jednostka TOP-LEVEL (parent IS NULL).
-            w = Jednostka.objects.filter(skrot=oddzial, parent__isnull=True).first()
+            w = Jednostka.objects.filter(skrot=oddzial, parent__isnull=True)
+            if uczelnia is not None:
+                w = w.filter(uczelnia=uczelnia)
+            w = w.first()
             if w is not None:
                 wydzial = w.nazwa
         nazwa_do_klas = nazwa if 0 < len(nazwa) <= 512 else ""
-        jednostka, jed_status, jed_sim = sklasyfikuj_jednostke(nazwa_do_klas, wydzial)
+        jednostka, jed_status, jed_sim = sklasyfikuj_jednostke(
+            nazwa_do_klas, wydzial, uczelnia=uczelnia
+        )
         return nazwa_do_klas, wydzial, jednostka, jed_status, jed_sim, skrot_hint
 
     if niepelna and not zwykla:
         nazwa_do_klas = niepelna if 0 < len(niepelna) <= 512 else ""
         jednostka, jed_status, jed_sim = sklasyfikuj_jednostke_niepelna(
-            nazwa_do_klas, wydzial
+            nazwa_do_klas, wydzial, uczelnia=uczelnia
         )
         return nazwa_do_klas, wydzial, jednostka, jed_status, jed_sim, None
 
     nazwa_do_klas = zwykla if 0 < len(zwykla) <= 512 else ""
-    jednostka, jed_status, jed_sim = sklasyfikuj_jednostke(nazwa_do_klas, wydzial)
+    jednostka, jed_status, jed_sim = sklasyfikuj_jednostke(
+        nazwa_do_klas, wydzial, uczelnia=uczelnia
+    )
     return nazwa_do_klas, wydzial, jednostka, jed_status, jed_sim, None
 
 
@@ -577,6 +588,7 @@ def _przetworz_wiersz(
     reconciler_stopni=None,
     reconciler_stanowisk=None,
     tworz_brakujace=True,
+    uczelnia=None,
 ):
     dane_form = normalizuj_wartosci_wiersza(elem)
     # Dwie kolumny „Wymiar etatu" (tekst + ułamek) → jeden kanoniczny string
@@ -604,7 +616,10 @@ def _przetworz_wiersz(
         jed_status,
         jed_sim,
         skrot_hint,
-    ) = _zrodlo_jednostki_wiersza(dane_form)
+    ) = _zrodlo_jednostki_wiersza(
+        dane_form,
+        uczelnia if uczelnia is not None else parent.uczelnia_do_integracji(),
+    )
     jednostka_odroczona = jed_status != STATUS_JEDNOSTKA_TWARDY
 
     # Czytelny (PL) błąd długości przed AutorForm — zamiast surowego angielskiego
@@ -748,10 +763,14 @@ def _przetworz_wiersz(
         # tylko dla wierszy z autorem i rozstrzygniętą jednostką (dla reszty
         # nie ma czego przepinać). Faza integracji i tak filtruje kwalifikację
         # (F1/F2/F3), a user może korygować per wiersz przed zapisem osób.
+        # FD 730: aktualna jednostka z innej uczelni → bez pre-zaznaczenia
+        # (podgląd nie pokazuje wtedy pola wyboru, więc flagi nie dałoby się
+        # zdjąć, gdyby aktualna jednostka zmieniła się przed zapisem).
         przepnij_prace=(
             parent.przepnij_wszystkie_prace
             and autor is not None
             and jednostka_na_wierszu is not None
+            and not parent.jednostki_innej_uczelni([autor.aktualna_jednostka_id])
         ),
         diff_do_utworzenia=diff,
         zmiany_potrzebne=False,
@@ -804,6 +823,8 @@ def analizuj(parent, p):
     reconciler_tytulow = _ReconcilerTytulow(parent)
     reconciler_stopni = _ReconcilerStopni(parent)
     reconciler_stanowisk = _ReconcilerStanowisk(parent)
+    # Uczelnia importu raz na cały plik — zawęża dopasowanie jednostek (FD#725).
+    uczelnia = parent.uczelnia_do_integracji()
     for elem in p.track(list(zrodlo.data()), total=total, label="Wczytywanie"):
         if mapowanie:
             elem = remapuj_wiersz(elem, mapowanie)
@@ -816,6 +837,7 @@ def analizuj(parent, p):
             reconciler_stopni=reconciler_stopni,
             reconciler_stanowisk=reconciler_stanowisk,
             tworz_brakujace=parent.tworz_brakujace_jednostki,
+            uczelnia=uczelnia,
         )
     # Decyzje o jednostkach/tytułach/słownikach nieobecne w bieżącym pliku →
     # sprzątamy (przeżywają wybory usera dla nazw, które zostały — reconcilery).

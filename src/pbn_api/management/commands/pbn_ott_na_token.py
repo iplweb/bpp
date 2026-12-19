@@ -99,12 +99,14 @@ class Command(BaseCommand):
         except BppUser.DoesNotExist as e:
             raise CommandError(f"Nie ma użytkownika o loginie {user!r}.") from e
 
+        # Token PBN jest osobny dla każdej uczelni — także przy --token
+        # trzeba wiedzieć, dla której (przy kilku uczelniach: --uczelnia).
+        ucz = _znajdz_uczelnie(uczelnia)
         with transaction.atomic():
             if token:
-                zapisz_token(bpp_user, token)
+                zapisz_token(bpp_user, ucz, token)
                 wynik = token
             else:
-                ucz = _znajdz_uczelnie(uczelnia)
                 try:
                     wynik = zapisz_token_z_ott(bpp_user, ucz, ott)
                 except AuthenticationConfigurationError as e:
@@ -120,11 +122,11 @@ class Command(BaseCommand):
                     ) from e
 
         bpp_user.refresh_from_db()
-        kiedy = timezone.localtime(bpp_user.pbn_token_updated)
+        kiedy = timezone.localtime(bpp_user.pbn_token_updated_dla(ucz))
         self.stdout.write(
             self.style.SUCCESS(
-                f"Zapisano token PBN dla użytkownika {bpp_user.username} "
-                f"({kiedy:%Y-%m-%d %H:%M:%S})."
+                f"Zapisano token PBN dla użytkownika {bpp_user.username}, "
+                f"uczelnia {ucz.skrot} ({kiedy:%Y-%m-%d %H:%M:%S})."
             )
         )
         if kw.get("pokaz_token"):

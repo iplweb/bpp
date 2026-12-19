@@ -32,8 +32,8 @@ uv run python bin/demo-dump.py pobierz   # tylko ścieżka do pliku w cache
 ```
 
 Baza to motyw **Trylogia** (`--bez-prefiksu --seed 42`, skala zrzutów
-ekranu) w stanie „glowny” z `bin/docs-screenshots-wszystko.py`: dane ze
-wszystkich skryptów `bin/docs-demo-*.py` poza stanami osobnymi (import
+ekranu) w stanie „glowny” z `bin/zrzuty/docs-screenshots-wszystko.py`: dane ze
+wszystkich skryptów `bin/zrzuty/dane/*.py` poza stanami osobnymi (import
 POL-on, tabela krzyżowa), przeliczony `denorm`. `run-site` dokłada migracje
 nowsze niż dump, więc starszy dump działa z nowszym kodem.
 
@@ -65,7 +65,7 @@ rozpakowywane do `src/media/`) i `meta.json` (data, commit). Cache:
 `~/.cache/bpp-demo/` (`BPP_DEMO_CACHE`); skrypt pobiera ponownie tylko wtedy,
 gdy na GitHubie jest nowsza wersja, a bez sieci używa cache.
 
-**Przebudowa** — po zmianach generatora, skryptów `docs-demo-*` albo gdy
+**Przebudowa** — po zmianach generatora, skryptów `bin/zrzuty/dane/*.py` albo gdy
 lista migracji do dociągnięcia zrobi się długa:
 
 ```bash
@@ -107,7 +107,7 @@ odmienia nazwiska przymiotnikowe („Łęcki” → „Izabela Łęcka”).
 Motyw może mieć „autorów obowiązkowych” (`autorzy_obowiazkowi`), tworzonych
 zawsze jako pierwsi i nigdy nie losowanych drugi raz. `trylogia` (i `miks`)
 ma ich kilku — Aleksandra Billewicz, Andrzej Kmicic, Roch Kowalski itd. —
-bo skrypty zrzutów ekranu (`bin/docs-demo-*.py`) szukają ich po nazwisku.
+bo skrypty zrzutów ekranu (`bin/zrzuty/dane/*.py`) szukają ich po nazwisku.
 
 ## Wybrane flagi
 
@@ -288,7 +288,7 @@ i 2025 (z „Zapisz zmiany do bazy"), a potem „Oblicz liczbę N". Plik ma
 własny generator losowy, więc `--polon-plik` nie zmienia pozostałych danych
 dla danego `--seed`.
 
-> Skrypt `bin/docs-demo-sloty.py` oznacza **wszystkich** autorów jako „N" —
+> Skrypt `bin/zrzuty/dane/sloty.py` oznacza **wszystkich** autorów jako „N" —
 > po nim „nauki teologiczne" nie zejdą poniżej 12. Do pokazania dyscypliny
 > nieraportowanej importuj plik na bazie bez tego skryptu.
 

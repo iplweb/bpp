@@ -27,6 +27,18 @@
     "use strict";
     window.bpp = window.bpp || {};
 
+    // FD 669: teksty po polsku jako msgid; po angielsku z katalogu
+    // jsi18n-en.js (window.gettext). ``wstaw`` — jak ``interpolate`` Django.
+    function _(tekst) {
+        return window.gettext ? window.gettext(tekst) : tekst;
+    }
+
+    function wstaw(tekst, wartosci) {
+        return tekst.replace(/%\((\w+)\)s/g, function (cale, klucz) {
+            return klucz in wartosci ? String(wartosci[klucz]) : cale;
+        });
+    }
+
     function el(tag, klasa) {
         var e = document.createElement(tag);
         if (klasa) e.className = klasa;
@@ -61,14 +73,14 @@
                 var box = zacznij();
                 box.classList.add("bpp-pdf-postep--wysylanie");
                 tekst.appendChild(document.createTextNode(
-                    "Wysyłam plik „" + nazwa + "”… "));
+                    wstaw(_("Wysyłam plik „%(plik)s”… "), { plik: nazwa })));
                 procent = el("span", "bpp-pdf-postep__procent");
                 procent.setAttribute("aria-hidden", "true");
                 tekst.appendChild(procent);
                 pasek = el("div",
                     "bpp-pdf-postep__pasek bpp-pdf-postep__pasek--nieokreslony");
                 pasek.setAttribute("role", "progressbar");
-                pasek.setAttribute("aria-label", "Wysyłanie pliku");
+                pasek.setAttribute("aria-label", _("Wysyłanie pliku"));
                 pasek.setAttribute("aria-valuemin", "0");
                 pasek.setAttribute("aria-valuemax", "100");
                 wypelnienie = el("div", "bpp-pdf-postep__wypelnienie");
@@ -96,11 +108,12 @@
                 pasek = null;
                 tekst.appendChild(kolko());
                 var mocne = el("strong");
-                mocne.textContent = "Plik wysłany — analizuję dane z pliku „" +
-                    nazwa + "”…";
+                mocne.textContent = wstaw(
+                    _("Plik wysłany — analizuję dane z pliku „%(plik)s”…"),
+                    { plik: nazwa });
                 tekst.appendChild(mocne);
                 tekst.appendChild(document.createTextNode(
-                    " To może potrwać kilkanaście sekund."));
+                    " " + _("To może potrwać kilkanaście sekund.")));
             },
             ukryj: function () {
                 pasek = null;

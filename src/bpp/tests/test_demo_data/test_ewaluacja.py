@@ -178,7 +178,16 @@ def demo(db, tmp_path, slowniki_demo):
     return _create_demo(tmp_path)
 
 
-def test_punkty_artykulow_rowne_punktacji_zrodla(demo):
+@pytest.fixture
+def demo_bez_ewaluacji(db, tmp_path, slowniki_demo):
+    """Te same dane, bez przeliczenia ewaluacji (~80% czasu generowania) — dla
+    testów, które sprawdzają tylko to, co ustala sam generator (punkty prac,
+    dyscypliny autorów), a nie sloty, liczbę N ani metryki."""
+    seed_default_dyscypliny()
+    return _create_demo(tmp_path, "--bez-ewaluacji")
+
+
+def test_punkty_artykulow_rowne_punktacji_zrodla(demo_bez_ewaluacji):
     punktacja = {
         (z, r): p
         for z, r, p in Punktacja_Zrodla.objects.values_list(
@@ -194,7 +203,7 @@ def test_punkty_artykulow_rowne_punktacji_zrodla(demo):
         assert praca.charakter_formalny.charakter_ogolny == "art"
 
 
-def test_punkty_zwartych_wg_progow_wydawcy(demo):
+def test_punkty_zwartych_wg_progow_wydawcy(demo_bez_ewaluacji):
     poziomy = {
         (w, r): p
         for w, r, p in Poziom_Wydawcy.objects.values_list("wydawca_id", "rok", "poziom")
@@ -220,7 +229,7 @@ def test_punkty_zwartych_wg_progow_wydawcy(demo):
     assert rodzaje["KS"] and rodzaje["ROZ"] and rodzaje["RED"]
 
 
-def test_dyscypliny_autorow_publikacji(demo):
+def test_dyscypliny_autorow_publikacji(demo_bez_ewaluacji):
     ad = {
         (a, r): d
         for a, r, d in Autor_Dyscyplina.objects.values_list(
@@ -476,7 +485,11 @@ def test_przelicz_punkty_kasuje_tylko_znacznik_punktow(prace):
 
     _przelicz(praca)
 
-    assert _pola(Wydawnictwo_Ciagle, praca.pk) == {None, *ewaluacja.POLA_OPISU}
+    po = _pola(Wydawnictwo_Ciagle, praca.pk)
+    assert PUNKTY not in po
+    # Znaczniki opisów zostają. Slug jest w ``denorm_always_skip`` i zależy
+    # tylko od tytułu — jego znacznik może zniknąć już przy zapisie opisów.
+    assert {None, *ewaluacja.POLA_OPISU} - {"slug"} <= po
     assert _pola(Wydawnictwo_Ciagle, inna.pk) == przed
     assert PUNKTY in przed
 

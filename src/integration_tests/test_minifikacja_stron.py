@@ -125,6 +125,10 @@ def test_niedzialajaca_paczka_trafia_do_glitchtipa(
     zdarzenia = [json.loads(k.split("\n")[2]) for k in koperty if k]
     raporty = [z for z in zdarzenia if "Paczka skryptów" in str(z.get("message", ""))]
     assert len(raporty) == 1
+    # Bez syntetycznego wyjątku — inaczej GlitchTip tytułuje raport nazwą
+    # zminifikowanej funkcji („Ft”, BPP-FRONTEND-38) i skleja rodzaje raportu.
+    assert "exception" not in raporty[0]
+    assert raporty[0]["fingerprint"] == ["nieudane-zasoby", raporty[0]["message"]]
     nieudane = raporty[0]["extra"]["nieudane"]
     assert any("/dist/bundle." in z["url"] for z in nieudane)
     opisy = " ".join(z["opis"] for z in nieudane)

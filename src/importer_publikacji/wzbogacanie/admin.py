@@ -1,5 +1,6 @@
 """Widok „Wzbogać z CrossRef / PBN” w module redagowania (FD#517, FD#518)."""
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.admin.utils import quote, unquote
 from django.core.exceptions import PermissionDenied
@@ -7,7 +8,9 @@ from django.db import transaction
 from django.http import Http404, HttpResponseNotAllowed, HttpResponseRedirect
 from django.shortcuts import render
 from django.urls import path, reverse
+from django.utils import translation
 from django.utils.http import urlencode
+from django.utils.translation import gettext
 
 from bpp.wersjonowanie import zmiana_rekordu
 
@@ -17,15 +20,43 @@ from .blokada import zablokuj_rekord
 from .pola import porownaj, zastosuj
 
 
-def komentarz_historii(dane, przeniesione):
-    """Opis zmiany do historii rekordu: skąd i które pola."""
-    pola = ", ".join(dict.fromkeys(w.etykieta for w in przeniesione))
+def _token_pbn_redaktora(user, uczelnia) -> str:
+    """Osobisty token PBN redaktora dla aplikacji PBN danej uczelni, jeśli
+    (prawdopodobnie) jeszcze ważny."""
+    if user.pbn_token_possibly_valid(uczelnia):
+        return user.pbn_token_dla(uczelnia)
+    return ""
+
+
+def _etykiety(wiersze):
+    return ", ".join(dict.fromkeys(str(w.etykieta) for w in wiersze))
+
+
+def opis_przeniesienia(dane, przeniesione):
+    """Opis zmiany: skąd i które pola — w bieżącym języku."""
+    pola = _etykiety(przeniesione)
     if dane.zrodlo == zrodla.PBN and dane.wczesniejsza_wersja:
         # FD#518: odtworzenie danych ze starszej wersji w PBN.
-        return f"Odtworzono z PBN, wersja z dnia {dane.wersja.data_tekst}: pola {pola}"
+        return gettext("Odtworzono z PBN, wersja z dnia %(data)s: pola %(pola)s") % {
+            "data": dane.wersja.data_tekst,
+            "pola": pola,
+        }
     if dane.zrodlo == zrodla.PBN:
-        return f"Wzbogacono z PBN (wersja {dane.wersja.opis}): pola {pola}"
-    return f"Wzbogacono z {dane.nazwa}: pola {pola}"
+        return gettext("Wzbogacono z PBN (wersja %(wersja)s): pola %(pola)s") % {
+            "wersja": dane.wersja.opis,
+            "pola": pola,
+        }
+    return gettext("Wzbogacono z %(zrodlo)s: pola %(pola)s") % {
+        "zrodlo": dane.nazwa,
+        "pola": pola,
+    }
+
+
+def komentarz_historii(dane, przeniesione):
+    """Opis zmiany do historii rekordu — zawsze po polsku, także gdy zapis
+    przyszedł ze strony w innym języku (strzałka komparatora PBN, FD#745)."""
+    with translation.override(settings.LANGUAGE_CODE):
+        return opis_przeniesienia(dane, przeniesione)
 
 
 class WzbogacanieRekorduAdminMixin:
@@ -75,15 +106,25 @@ class WzbogacanieRekorduAdminMixin:
         limitem czasu; przy błędzie zostają dane pobrane wcześniej."""
         from bpp.models import Uczelnia
 
+        uwaga = ""
         if zrodlo == zrodla.CROSSREF:
             blad = zrodla.odswiez_z_crossref(obj)
         else:
-            blad = zrodla.odswiez_z_pbn(obj, Uczelnia.objects.get_for_request(request))
+            uczelnia = Uczelnia.objects.get_for_request(request)
+            blad = zrodla.odswiez_z_pbn(obj, uczelnia)
+            if not blad:
+                # FD#723: przy okazji — która wersja jest przypięta na
+                # profilu instytucji (wymaga zalogowania redaktora do PBN).
+                uwaga = zrodla.odswiez_profil_instytucji_z_pbn(
+                    obj, uczelnia, _token_pbn_redaktora(request.user, uczelnia)
+                )
         nazwa = zrodla.NAZWY_ZRODEL[zrodlo]
         if blad:
             messages.error(request, f"{blad} Pokazuję dane pobrane wcześniej.")
         else:
             messages.success(request, f"Pobrano aktualne dane z {nazwa}.")
+        if uwaga:
+            messages.warning(request, uwaga)
         return HttpResponseRedirect(self._wzbogac_url(obj, zrodlo, wersja=wersja))
 
     def _wzbogacany_rekord(self, request, object_id, zrodlo):
@@ -183,13 +224,20 @@ class WzbogacanieRekorduAdminMixin:
         redaktor widział na podglądzie. Jeśli nie — komunikat i ``False``."""
         if zrodla.identyfikator(obj, zrodlo, wersja) == request.POST.get("zrodlo_id"):
             return True
-        co = "numer DOI" if zrodlo == zrodla.CROSSREF else "odpowiednik w PBN"
-        messages.error(
-            request,
-            f"Nic nie zmieniono: od otwarcia porównania zmienił się {co} rekordu "
-            "albo porównywana wersja — dane, które widziałeś, dotyczą innej "
-            "publikacji. Sprawdź porównanie jeszcze raz.",
-        )
+        if zrodlo == zrodla.CROSSREF:
+            tekst = gettext(
+                "Nic nie zmieniono: od otwarcia porównania zmienił się numer "
+                "DOI rekordu albo porównywana wersja — dane, które widziałeś, "
+                "dotyczą innej publikacji. Sprawdź porównanie jeszcze raz."
+            )
+        else:
+            tekst = gettext(
+                "Nic nie zmieniono: od otwarcia porównania zmienił się "
+                "odpowiednik w PBN rekordu albo porównywana wersja — dane, które "
+                "widziałeś, dotyczą innej publikacji. Sprawdź porównanie "
+                "jeszcze raz."
+            )
+        messages.error(request, tekst)
         return False
 
     def _wzbogac_zastosuj(self, request, obj, zrodlo, wersja):
@@ -197,7 +245,7 @@ class WzbogacanieRekorduAdminMixin:
         wybrane = request.POST.getlist("pole")
         if not wybrane:
             messages.warning(
-                request, "Nie zaznaczono żadnego pola — nic nie zmieniono."
+                request, gettext("Nie zaznaczono żadnego pola — nic nie zmieniono.")
             )
             return powrot
         # Wybór pól dotyczy publikacji z podglądu. Sprawdzamy to, ZANIM
@@ -231,16 +279,19 @@ class WzbogacanieRekorduAdminMixin:
 
         if przeniesione:
             messages.success(
-                request, f"{zmiana.komentarz}. Zmiana jest w historii rekordu."
+                request,
+                gettext("%(opis)s. Zmiana jest w historii rekordu.")
+                % {"opis": opis_przeniesienia(dane, przeniesione)},
             )
         if pominiete:
             messages.warning(
                 request,
-                "Nie przeniesiono, bo rekord albo dane w źródle zmieniły się od "
-                "podglądu (np. rekord poprawił w międzyczasie inny redaktor) — "
-                "sprawdź porównanie jeszcze raz: "
-                + ", ".join(dict.fromkeys(w.etykieta for w in pominiete))
-                + ".",
+                gettext(
+                    "Nie przeniesiono, bo rekord albo dane w źródle zmieniły się "
+                    "od podglądu (np. rekord poprawił w międzyczasie inny "
+                    "redaktor) — sprawdź porównanie jeszcze raz: %(pola)s."
+                )
+                % {"pola": _etykiety(pominiete)},
             )
         return powrot
 

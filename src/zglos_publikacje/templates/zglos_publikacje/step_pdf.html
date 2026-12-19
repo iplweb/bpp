@@ -1,4 +1,5 @@
 {% extends "zglos_publikacje/step_base.html" %}
+{% load i18n %}
 {% load static %}
 
 {# Pierwszy ekran zgłoszenia dla zalogowanego przy włączonym GROBID-zie: #}
@@ -8,23 +9,21 @@
 {% block wizard_content %}
     <div class="zglos-pdf-start" id="zglos-pdf-start">
         <span class="fi-page-pdf zglos-pdf-start__ikona" aria-hidden="true"></span>
-        <h3>Masz plik PDF pracy?</h3>
+        <h3>{% translate "Masz plik PDF pracy?" %}</h3>
         <p class="zglos-pdf-start__opis">
-            Wskaż go albo przeciągnij na okno. Odczytamy z niego tytuł, rok,
-            DOI i autorów, podpowiemy rodzaj publikacji i formę dostępu,
-            a sam plik dołączymy do zgłoszenia.
+            {% translate "Wskaż go albo przeciągnij na okno. Odczytamy z niego tytuł, rok, DOI i autorów, podpowiemy rodzaj publikacji i formę dostępu, a sam plik dołączymy do zgłoszenia." %}
         </p>
         {# Bez atrybutu name — plik wysyła skrypt, nie formularz kreatora. #}
         <input type="file" id="zglos-pdf-wybierz" accept="application/pdf,.pdf" hidden>
         <button type="button" class="button large" id="zglos-pdf-wskaz">
-            <span class="fi-upload" aria-hidden="true"></span> Wskaż plik PDF
+            <span class="fi-upload" aria-hidden="true"></span> {% translate "Wskaż plik PDF" %}
         </button>
         <div id="zglos-pdf-status" role="status" aria-live="polite"></div>
         <p class="zglos-pdf-start__bez-pliku">
             <a class="button hollow" id="zglos-bez-pdf"
                href="{% url "zglos_publikacje:nowe_zgloszenie" %}?bez_pdf=1">
                 <span class="fi-pencil" aria-hidden="true"></span>
-                Nie mam pliku PDF — wypełnię ręcznie
+                {% translate "Nie mam pliku PDF — wypełnię ręcznie" %}
             </a>
         </p>
     </div>

@@ -4,6 +4,7 @@ import logging
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
+from django.contrib.messages import get_messages
 from django.contrib.sites.models import Site
 from django.urls import reverse
 
@@ -24,6 +25,20 @@ def dwa_hosty(settings):
 
 def _start(client, nazwa, host, **parametry):
     return client.get(reverse(nazwa), parametry, HTTP_HOST=host, secure=True)
+
+
+def _komunikaty(res):
+    return [str(m) for m in get_messages(res.wsgi_request)]
+
+
+def _blad_callbacku(res, callback):
+    """Callback z przekierowaniem odsyła na formularz logowania BPP,
+    wariant JSON (okno popup) zwraca 400."""
+    if callback == "microsoft:from-auth-redirect":
+        assert res.status_code == 302
+        assert res["Location"] == reverse("local_login_form")
+    else:
+        assert res.status_code == 400
 
 
 def _state_i_nonce(client, host=KANONICZNY):
@@ -55,8 +70,8 @@ def test_blad_z_microsoftu_nie_jest_odbijany(client, dwa_hosty, callback, caplog
             secure=True,
         )
 
-    tresc = res.content.decode()
-    assert res.status_code == 400
+    tresc = res.content.decode() + " ".join(_komunikaty(res))
+    _blad_callbacku(res, callback)
     assert "<script>alert" not in tresc
     assert "jan@example.com" not in tresc
     assert res["X-Content-Type-Options"] == "nosniff"
@@ -66,7 +81,9 @@ def test_blad_z_microsoftu_nie_jest_odbijany(client, dwa_hosty, callback, caplog
     assert "<script>" not in caplog.text
 
 
-def test_blad_callbacku_z_przekierowaniem_to_zwykly_tekst(client, dwa_hosty):
+def test_blad_callbacku_z_przekierowaniem_wraca_na_formularz(client, dwa_hosty):
+    from bpp.auth.microsoft_views import KOMUNIKATY_BLEDOW
+
     res = client.post(
         reverse("microsoft:from-auth-redirect"),
         {"state": "zly", "code": "kod"},
@@ -74,9 +91,125 @@ def test_blad_callbacku_z_przekierowaniem_to_zwykly_tekst(client, dwa_hosty):
         secure=True,
     )
 
-    assert res.status_code == 400
-    assert res["Content-Type"].startswith("text/plain")
-    assert "Wróć do strony logowania" in res.content.decode()
+    assert res.status_code == 302
+    assert res["Location"] == reverse("local_login_form")
+    assert res["X-Content-Type-Options"] == "nosniff"
+
+    strona = client.get(res["Location"], HTTP_HOST=KANONICZNY, secure=True)
+    assert strona.status_code == 200
+    assert KOMUNIKATY_BLEDOW["bad_state"] in strona.content.decode()
+    # Z formularza da się od razu spróbować ponownie kontem Microsoft.
+    assert "Zaloguj się kontem Microsoft" in strona.content.decode()
+
+
+@pytest.mark.parametrize(
+    "error,kod",
+    [
+        ({"state": "zly"}, "bad_state"),
+        ({"error": "access_denied"}, "microsoft_error"),
+        ({}, "missing_code"),
+    ],
+)
+def test_blad_callbacku_z_przekierowaniem_staly_komunikat(
+    client, dwa_hosty, error, kod
+):
+    from bpp.auth.microsoft_views import KOMUNIKATY_BLEDOW
+
+    state, _ = _state_i_nonce(client)
+    res = client.post(
+        reverse("microsoft:from-auth-redirect"),
+        {"state": state, **error},
+        HTTP_HOST=KANONICZNY,
+        secure=True,
+    )
+
+    assert res.status_code == 302
+    assert _komunikaty(res) == [KOMUNIKATY_BLEDOW[kod]]
+
+
+def test_blad_callbacku_z_przekierowaniem_zachowuje_lokalny_next(
+    client, dwa_hosty, mocker
+):
+    from microsoft_auth import views
+
+    from bpp.auth.microsoft_views import KOMUNIKATY_BLEDOW
+
+    mocker.patch.object(views, "authenticate", return_value=None)
+    res = _start(client, "microsoft:to-auth-redirect", KANONICZNY, next="/bpp/a/")
+    state = parse_qs(urlsplit(res["Location"]).query)["state"][0]
+
+    res = client.post(
+        reverse("microsoft:from-auth-redirect"),
+        {"state": state, "code": "kod"},
+        HTTP_HOST=KANONICZNY,
+        secure=True,
+    )
+
+    assert res.status_code == 302
+    assert res["Location"] == reverse("local_login_form") + "?next=%2Fbpp%2Fa%2F"
+    assert _komunikaty(res) == [KOMUNIKATY_BLEDOW["login_failed"]]
+
+
+@pytest.mark.parametrize(
+    "claims,komunikat",
+    [
+        ({"email": ""}, "KOMUNIKAT_BRAK_EMAILA"),
+        ({}, "KOMUNIKAT_NIEPOWIAZANE"),
+    ],
+)
+def test_odmowa_backendu_pokazuje_powod_na_formularzu(
+    client, dwa_hosty, mocker, settings, claims, komunikat
+):
+    """Microsoft uwierzytelnił, BPP odmówiło — na formularzu logowania jest
+    powód od backendu, bez ogólnego komunikatu ``login_failed``."""
+    from django.contrib.auth import SESSION_KEY, get_user_model
+    from microsoft_auth import backends
+
+    from bpp.auth import microsoft
+    from bpp.auth.microsoft_views import KOMUNIKATY_BLEDOW
+
+    # Start logowania przed ustawieniem katalogu — z konkretnym katalogiem
+    # biblioteka pobierałaby dokument discovery z sieci.
+    state, _ = _state_i_nonce(client)
+
+    tenant = "11111111-2222-3333-4444-555555555555"
+    settings.MICROSOFT_AUTH_TENANT_ID = tenant
+    settings.MICROSOFT_AUTH_AUTO_CREATE = True
+    settings.MICROSOFT_AUTH_LINK_BY_EMAIL = False
+    # Konto z hasłem BPP — bez LINK_BY_EMAIL nie zostanie powiązane.
+    get_user_model().objects.create_user(
+        "jan", email="jan@example.com", password="haslo-testowe-123"
+    )
+    issuer = f"https://login.microsoftonline.com/{tenant}/v2.0"
+    klient_ms = mocker.Mock()
+    klient_ms.fetch_token.return_value = {"access_token": "t", "scope": ["openid"]}
+    klient_ms.valid_scopes.return_value = True
+    klient_ms.openid_config = {"issuer": issuer}
+    klient_ms.get_claims.return_value = {
+        "sub": "ms-sub-1",
+        "tid": tenant,
+        "iss": issuer,
+        "email": "jan@example.com",
+        "name": "Jan Kowalski",
+        **claims,
+    }
+    mocker.patch.object(backends, "MicrosoftClient", return_value=klient_ms)
+
+    res = client.post(
+        reverse("microsoft:from-auth-redirect"),
+        {"state": state, "code": "kod"},
+        HTTP_HOST=KANONICZNY,
+        secure=True,
+    )
+
+    assert res.status_code == 302
+    assert res["Location"] == reverse("local_login_form")
+    assert SESSION_KEY not in client.session
+
+    strona = client.get(res["Location"], HTTP_HOST=KANONICZNY, secure=True)
+    tresc = strona.content.decode()
+    assert getattr(microsoft, komunikat) in tresc
+    assert KOMUNIKATY_BLEDOW["login_failed"] not in tresc
 
 
 @pytest.mark.parametrize(
@@ -280,7 +413,7 @@ def test_kontrola_csrf_obcy_nonce_odrzucony(
     _state_i_nonce(klient_csrf)
     res = _post_od_microsoftu(klient_csrf, callback, {"state": state, "code": "kod"})
 
-    assert res.status_code == 400
+    _blad_callbacku(res, callback)
     assert SESSION_KEY not in klient_csrf.session
     views.authenticate.assert_not_called()
 

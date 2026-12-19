@@ -1,12 +1,14 @@
-{% load importer_tags %}
+{% load i18n importer_tags %}
 {# FD#623: autorzy przypisani na rok pracy do innej dyscypliny niz wybrana #}
 {# Linki do autora otwieraja sie w nowej karcie - po poprawce operator ponawia #}
 <div class="callout warning" role="alert" id="autorzy-niezgodna-dyscyplina">
-    <h5><span class="fi-alert"></span> Nie można utworzyć pracy — dyscypliny autorów</h5>
+    <h5><span class="fi-alert"></span> {% translate "Nie można utworzyć pracy — dyscypliny autorów" %}</h5>
     <p>
-        Poniżsi autorzy mają na rok {{ session.normalized_data.year }}
-        przypisane dyscypliny, ale nie tę, którą wybrano w imporcie.
-        Dane importu są zachowane — nic nie zostało zapisane.
+        {% blocktranslate trimmed with rok=session.normalized_data.year %}
+            Poniżsi autorzy mają na rok {{ rok }}
+            przypisane dyscypliny, ale nie tę, którą wybrano w imporcie.
+            Dane importu są zachowane — nic nie zostało zapisane.
+        {% endblocktranslate %}
     </p>
     <ul>
         {% for ia in autorzy_niezgodna_dyscyplina %}
@@ -18,26 +20,37 @@
                         {{ ia.matched_autor }}
                     {% endif %}
                 {% endwith %}
-                — wybrana dyscyplina: <strong>{{ ia.matched_dyscyplina }}</strong>;
-                przypisane na rok {{ session.normalized_data.year }}:
-                {% for d in ia.dyscypliny_na_rok %}{{ d }}{% if not forloop.last %}, {% endif %}{% empty %}brak{% endfor %}
+                {% blocktranslate trimmed with dyscyplina=ia.matched_dyscyplina rok=session.normalized_data.year %}
+                    — wybrana dyscyplina: <strong>{{ dyscyplina }}</strong>;
+                    przypisane na rok {{ rok }}:
+                {% endblocktranslate %}
+                {% for d in ia.dyscypliny_na_rok %}{{ d }}{% if not forloop.last %}, {% endif %}{% empty %}{% translate "brak" %}{% endfor %}
             </li>
         {% endfor %}
     </ul>
     <p>
-        Możesz:
+        {% translate "Możesz:" %}
     </p>
     <ul>
         <li>
-            zmienić dyscyplinę autora na jedną z przypisanych w kroku
-            <a href="{% url 'importer_publikacji:authors' session.pk %}">„Autorzy”</a>, albo
+            {% url 'importer_publikacji:authors' session.pk as url_autorow %}
+            {% blocktranslate trimmed with url=url_autorow %}
+                zmienić dyscyplinę autora na jedną z przypisanych w kroku
+                <a href="{{ url }}">„Autorzy”</a>, albo
+            {% endblocktranslate %}
         </li>
         <li>
-            poprawić przypisanie dyscyplin autora (odnośnik przy nazwisku otwiera
-            się w nowej karcie, sekcja dyscyplin autora),
+            {% blocktranslate trimmed %}
+                poprawić przypisanie dyscyplin autora (odnośnik przy nazwisku otwiera
+                się w nowej karcie, sekcja dyscyplin autora),
+            {% endblocktranslate %}
         </li>
     </ul>
     <p>
-        a następnie {% if retry_hint %}kliknąć <strong>Spróbuj ponownie</strong>{% else %}kliknąć ponownie <strong>Utwórz publikację</strong>{% endif %}.
+        {% if retry_hint %}
+            {% blocktranslate trimmed %}a następnie kliknąć <strong>Spróbuj ponownie</strong>.{% endblocktranslate %}
+        {% else %}
+            {% blocktranslate trimmed %}a następnie kliknąć ponownie <strong>Utwórz publikację</strong>.{% endblocktranslate %}
+        {% endif %}
     </p>
 </div>

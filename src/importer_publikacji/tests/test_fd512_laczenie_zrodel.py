@@ -467,7 +467,9 @@ def test_krok_sprawdz_w_pbn_szuka_tez_po_isbn():
 
     with patch("importer_publikacji.views.pbn_search._search_pbn_local_www") as www:
         www.return_value = []
-        wynik = _search_pbn_equivalents(sesja, MagicMock(pbn_token="t"))
+        wynik = _search_pbn_equivalents(
+            sesja, MagicMock(**{"pbn_token_dla.return_value": "t"})
+        )
 
     assert [r["mongo_id"] for r in wynik["by_isbn"]] == [KSIAZKA_PBN]
     assert wynik["by_isbn"][0]["axis"] == "ISBN"
@@ -817,7 +819,7 @@ def test_oswiadczenie_redaktora_nie_trafia_do_autora(sesja_z_oswiadczeniem):
 def test_redaktor_zalogowany_do_pbn_odswieza_oswiadczenia(sesja_z_oswiadczeniem):
     s = sesja_z_oswiadczeniem
     client = MagicMock()
-    uzytkownik = MagicMock(pbn_token="token")
+    uzytkownik = MagicMock(**{"pbn_token_dla.return_value": "token"})
     uzytkownik.pbn_token_possibly_valid.return_value = True
 
     with patch.object(type(s.sesja.uczelnia), "pbn_client", return_value=client):
@@ -838,7 +840,7 @@ def test_blad_pbn_przy_oswiadczeniach_zostawia_lokalna_kopie(sesja_z_oswiadczeni
     client.get_institution_statements_of_single_publication.side_effect = HttpException(
         403, "/api/v1/institutionProfile/", "Forbidden"
     )
-    uzytkownik = MagicMock(pbn_token="token")
+    uzytkownik = MagicMock(**{"pbn_token_dla.return_value": "token"})
     uzytkownik.pbn_token_possibly_valid.return_value = True
 
     with patch.object(type(s.sesja.uczelnia), "pbn_client", return_value=client):
@@ -878,8 +880,8 @@ def test_ostrzezenie_gdy_pbn_niezgodny_z_przypisaniem_na_rok(
 
     tresc = _autorzy(importer_client, s.sesja)
     assert "uwaga-dyscyplina-pbn" in tresc
-    assert f"oświadczenie w PBN:\n                        <strong>{s.d1}" in tresc
-    assert f"na rok 2024:\n                        <strong>{s.d2}" in tresc
+    assert f"oświadczenie w PBN: <strong>{s.d1}" in tresc
+    assert f"na rok 2024: <strong>{s.d2}" in tresc
     assert f"Przyjęto: <strong>{s.d2}" in tresc
 
 
@@ -929,7 +931,7 @@ def test_informacja_gdy_pbn_rozni_sie_od_zgloszenia(
     tresc = _autorzy(importer_client, s.sesja)
     assert "uwaga-dyscyplina-zgloszenie" in tresc
     assert "uwaga-dyscyplina-pbn" not in tresc
-    assert f"zgłoszenie publikacji:\n                        <strong>{s.d2}" in tresc
+    assert f"zgłoszenie publikacji: <strong>{s.d2}" in tresc
 
 
 @pytest.mark.django_db
@@ -1098,7 +1100,7 @@ def test_niedostepny_pbn_nie_wstrzymuje_importu(importer_user, uczelnia):
     dostawca.fetch.return_value = _z_crossref()
     with (
         patch("importer_publikacji.tasks.get_provider", return_value=dostawca),
-        patch("requests.get", side_effect=get),
+        patch("bpp.util.bezpieczny_http._wyslij_get", side_effect=get),
         patch("pbn_client.transport.time.sleep") as spanie,
     ):
         fetch_session_task.apply(args=[sesja.pk, sesja.created_by_id]).get()
@@ -1123,7 +1125,12 @@ def test_krotki_timeout_nie_zmienia_innych_klientow_pbn():
 
     assert szybki.transport.timeout == DOMYSLNY_TIMEOUT_DRUGIEGO_ZRODLA
     assert zwykly.transport.timeout != DOMYSLNY_TIMEOUT_DRUGIEGO_ZRODLA
-    assert "_make_get_request_with_retry" not in vars(zwykly.transport)
+    # Oba egzemplarze mają transport przestawiony na bezpieczny klient HTTP
+    # (utwardzenie sieci importera) — każdy własną kopią, bez zmiany klasy.
+    assert (
+        vars(zwykly.transport)["_make_get_request_with_retry"]
+        is not vars(szybki.transport)["_make_get_request_with_retry"]
+    )
 
 
 def test_crossref_jako_drugie_zrodlo_ma_krotki_timeout(monkeypatch):

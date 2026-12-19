@@ -222,7 +222,7 @@
                 <div
                     id="recent-logins"
                     hx-get="{% url 'admin_dashboard:recent_logins' %}"
-                    hx-trigger="load, every 30s[document.visibilityState === 'visible']"
+                    hx-trigger="load, odswiez-logowania"
                     hx-swap="innerHTML">
                     <p>Ładowanie...</p>
                 </div>
@@ -386,6 +386,16 @@
     {{ block.super }}
     <script src="{% static 'admin_dashboard/js/lazy-charts.js' %}" defer></script>
     <script type="text/javascript">
+        // „Ostatnie logowania” co 30 s, tylko gdy karta jest widoczna. Zamiast
+        // `every 30s[document.visibilityState === 'visible']` w hx-trigger:
+        // filtr zdarzenia htmx wykonuje przez Function(), czego CSP bez
+        // 'unsafe-eval' nie wpuści.
+        setInterval(function() {
+            var panel = document.getElementById('recent-logins');
+            if (panel && window.htmx && document.visibilityState === 'visible') {
+                window.htmx.trigger(panel, 'odswiez-logowania');
+            }
+        }, 30000);
         (function($) {
             $(document).ready(function() {
                 // Search functionality for apps/models

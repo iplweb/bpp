@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block extratitle %}
     {{ autor }}
@@ -6,7 +7,7 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "bpp:browse_autorzy" %}">Autorzy</a></li>
+    <li><a href="{% url "bpp:browse_autorzy" %}">{% translate "Autorzy" %}</a></li>
     <li class="current">{{ autor }}</li>
 {% endblock %}
 
@@ -31,18 +32,18 @@
                     {# Ta sama reguła co bramka widoków przemapuj_prace_autora. #}
                     <a href="{% url 'przemapuj_prace_autora:przemapuj_prace' autor.pk %}"
                        class="jednostka-remap-button">
-                        <span class="fi fi-shuffle"></span>Przemapuj prace
+                        <span class="fi fi-shuffle"></span>{% translate "Przemapuj prace" %}
                     </a>
                     <a target="_blank"
                        href="{% url "admin:bpp_autor_change" autor.pk %}"
                        class="jednostka-edit-button">
-                        <span class="fi fi-page-edit"></span>Otwórz do edycji
+                        <span class="fi fi-page-edit"></span>{% translate "Otwórz do edycji" %}
                     </a>
                     {% if request.user.is_superuser %}
                         <a href="{% url 'admin:bpp_profilautora_change' autor.pk %}"
                            target="_blank"
                            class="jednostka-edit-button">
-                            <span class="fi fi-pencil"></span>Edytuj profil autora (biogram etc.)
+                            <span class="fi fi-pencil"></span>{% translate "Edytuj profil autora (biogram etc.)" %}
                         </a>
                     {% endif %}
                 {% endif %}
@@ -56,10 +57,12 @@
 {% if not autor.pokazuj_strone_autora %}
     <div class="callout warning autor-page__ukryta-strona" role="status">
         <span class="fi-lock" aria-hidden="true"></span>
-        <strong>Strona tego autora jest ukryta.</strong>
+        <strong>{% translate "Strona tego autora jest ukryta." %}</strong>
+        {% blocktranslate trimmed %}
         Widzisz ją, bo masz uprawnienia redakcyjne. Pozostali użytkownicy
         (także zalogowani bez uprawnień redakcyjnych) dostają błąd 404, a nazwisko
         autora nie jest nigdzie linkowane.
+        {% endblocktranslate %}
     </div>
 {% endif %}
 
@@ -82,7 +85,7 @@
             <input type="hidden" name="cel" value="wyniki"/>
             <button type="submit"
                     class="button primary large autor-page__show-all-btn{% if liczby_prac.ma_menu %} przycisk-prac__glowny{% endif %}">
-                <i class="fi-list-bullet autor-page__icon--mr-lg"></i>Pokaż wszystkie prace ({{ liczby_prac.wszystkie }})
+                <i class="fi-list-bullet autor-page__icon--mr-lg"></i>{% blocktranslate with liczba=liczby_prac.wszystkie %}Pokaż wszystkie prace ({{ liczba }}){% endblocktranslate %}
             </button>
         </form>
         {% if liczby_prac.ma_menu %}
@@ -92,24 +95,24 @@
     {% if ma_powiazania %}
         <a href="{% url 'bpp:browse_autor_powiazania' autor.pk %}"
            class="button primary large autor-page__show-all-btn autor-page__network-btn">
-            <i class="fi-share autor-page__icon--mr-lg"></i>Zobacz sieć powiązań
+            <i class="fi-share autor-page__icon--mr-lg"></i>{% translate "Zobacz sieć powiązań" %}
         </a>
     {% endif %}
 </div>
 
 <div class="shaded-hr-div-small"></div>
 
-{# === Pasy: na całą szerokość albo para sekcji obok siebie. Kolejność, #}
-{# szerokość (pół/cała) i widoczność z konfiguracji uczelni; puste sekcje #}
-{# odpadają przed parowaniem, a samotna połówka zajmuje cały pas. #}
-{# Pary stackują się na ekranach mniejszych niż large. #}
+{# === Pasy: na całą szerokość albo kilka sekcji obok siebie. Kolejność, #}
+{# szerokość (⅓/½/⅔/cała) i widoczność z konfiguracji uczelni; puste sekcje #}
+{# odpadają przed składaniem pasów, a niepełny pas rozciąga się na całą #}
+{# szerokość. Sekcje pasa stackują się na ekranach mniejszych niż large. #}
 {% load profil_autora_tags %}
 {% pasy_profilu sekcje_profilu as pasy %}
 <div class="autor-page__pasy">
     {% for pas in pasy %}
         <div class="grid-x grid-margin-x autor-page__pas">
             {% for sekcja in pas %}
-                <div class="cell {% if pas|length == 2 %}large-6{% else %}large-12{% endif %} autor-page__pas-cela{% if pas|length == 2 %} autor-page__pas-cela--polowka{% endif %}" data-sekcja="{{ sekcja.klucz }}">
+                <div class="cell large-{{ sekcja.kolumny }} autor-page__pas-cela{% if sekcja.kolumny <= 6 %} autor-page__pas-cela--polowka{% endif %}" data-sekcja="{{ sekcja.klucz }}">
                     {% if sekcja.karta %}
                         <div class="autor-page__karta">{{ sekcja.html }}</div>
                     {% else %}
@@ -127,9 +130,9 @@
         <p class="autor-page__embed-link">
             <small>
                 <i class="fi-page-export"></i>
-                Osadź publikacje tego autora na swojej stronie WWW &mdash;
+                {% translate "Osadź publikacje tego autora na swojej stronie WWW" %} &mdash;
                 <a href="https://iplweb.github.io/bpp/uzytkownik/widget-publikacji/?autor={{ autor.slug }}&amp;serwer={{ request.scheme }}://{{ request.get_host }}"
-                   target="_blank" rel="noopener">kliknij tutaj</a>.
+                   target="_blank" rel="noopener">{% translate "kliknij tutaj" %}</a>.
             </small>
         </p>
     </div>

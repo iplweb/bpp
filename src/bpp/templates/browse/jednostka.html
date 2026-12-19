@@ -3,6 +3,7 @@
 {% load columns %}
 {% load cache %}
 {% load prace %}
+{% load i18n %}
 
 {% block extratitle %}
     {{ jednostka }}
@@ -40,9 +41,9 @@
                     </h1>
                     {% include "browse/_jednostka_telefon.html" %}
 
-                    {% if jednostka.pokazuj_opis and jednostka.opis %}
+                    {% if jednostka.pokazuj_opis and jednostka.opis_wyswietlany %}
                         <div class="wydzial-description">
-                            {{ jednostka.opis|safe_opis }}
+                            {{ jednostka.opis_wyswietlany|safe_opis }}
                         </div>
                     {% endif %}
 
@@ -50,24 +51,24 @@
                     {# przychodzą z kontekstu (JednostkaView i tak je liczy, żeby #}
                     {# zdecydować o przekierowaniu) — szablon nie woła metod modelu, #}
                     {# bo każde wywołanie to osobne zapytanie. #}
-                    {% cache 3600 jednostka_struktura_stats jednostka.pk %}
+                    {% cache 3600 jednostka_struktura_stats jednostka.pk jezyk_cache %}
                         {% with total_jednostki=aktualne_podjednostki|length kola_count=kola_naukowe|length hist_count=historyczne_podjednostki|length %}
                             <div class="wydzial-stats">
                                 {% if total_jednostki > 0 %}
                                     <div class="stat-item stat-jednostki">
-                                        <div>Jednostki aktualne</div>
+                                        <div>{% translate "Jednostki aktualne" %}</div>
                                         <div>{{ total_jednostki }}</div>
                                     </div>
                                 {% endif %}
                                 {% if kola_count > 0 %}
                                     <div class="stat-item stat-kola">
-                                        <div>Koła naukowe</div>
+                                        <div>{% translate "Koła naukowe" %}</div>
                                         <div>{{ kola_count }}</div>
                                     </div>
                                 {% endif %}
                                 {% if hist_count > 0 %}
                                     <div class="stat-item stat-historyczne">
-                                        <div>Jednostki historyczne</div>
+                                        <div>{% translate "Jednostki historyczne" %}</div>
                                         <div>{{ hist_count }}</div>
                                     </div>
                                 {% endif %}
@@ -110,12 +111,12 @@
                 <input type="hidden" name="suggested-title" value="{{ jednostka }}"/>
                 {# cel=wyniki: od razu lista wyników, bez formularza multiseek. #}
                 <input type="hidden" name="cel" value="wyniki"/>
-                <button type="submit" class="button button-show-all{% if liczby_prac.ma_menu %} przycisk-prac__glowny{% endif %}">
-                    <i class="fi-list-bullet"></i>Pokaż wszystkie publikacje{% if liczby_prac.wszystkie %} ({{ liczby_prac.wszystkie }}){% endif %}
+                <button type="submit" class="button primary large jednostka__btn-primary{% if liczby_prac.ma_menu %} przycisk-prac__glowny{% endif %}">
+                    <i class="fi-list-bullet jednostka__icon--mr-sm"></i>{% translate "Pokaż wszystkie publikacje" %}{% if liczby_prac.wszystkie %} ({{ liczby_prac.wszystkie }}){% endif %}
                 </button>
             </form>
             {% if liczby_prac.ma_menu %}
-                {% include "browse/_menu_prac.html" with liczby=liczby_prac pola=pola_prac_struktura tytul=jednostka klasa="button button-show-all" kotwica="wyszukaj-publikacje" only %}
+                {% include "browse/_menu_prac.html" with liczby=liczby_prac pola=pola_prac_struktura tytul=jednostka klasa="button primary large jednostka__btn-primary" kotwica="wyszukaj-publikacje" only %}
             {% endif %}
             </div>
         </div>
@@ -132,21 +133,21 @@
             {# (browse.scss) + window.bpp.scrollToVisible, które mierzy #}
             {# wysokość belek w locie. #}
             <div id="navStickyContainer" class="wydzial-nav" data-bpp-sticky-bar>
-                <nav class="wydzial-nav__bar" aria-label="Sekcje jednostki">
+                <nav class="wydzial-nav__bar" aria-label="{% translate "Sekcje jednostki" %}">
                     <ul class="menu expanded">
                         {% if aktualne_podjednostki %}
                             <li><a href="#aktualne">
-                                <i class="fi-home"></i>Jednostki aktualne
+                                <i class="fi-home"></i>{% translate "Jednostki aktualne" %}
                             </a></li>
                         {% endif %}
                         {% if kola_naukowe %}
                             <li><a href="#kola_naukowe">
-                                <i class="fi-torsos-all"></i>Koła naukowe
+                                <i class="fi-torsos-all"></i>{% translate "Koła naukowe" %}
                             </a></li>
                         {% endif %}
                         {% if historyczne_podjednostki %}
                             <li><a href="#historyczne">
-                                <i class="fi-clock"></i>Jednostki historyczne
+                                <i class="fi-clock"></i>{% translate "Jednostki historyczne" %}
                             </a></li>
                         {% endif %}
                     </ul>
@@ -159,7 +160,7 @@
                 <section id="aktualne" style="margin-bottom: 40px;">
                     <div class="section-header">
                         <h2>
-                            <i class="fi-home"></i>Jednostki aktualne
+                            <i class="fi-home"></i>{% translate "Jednostki aktualne" %}
                             <span>({{ aktualne_podjednostki|length }})</span>
                         </h2>
                     </div>
@@ -173,14 +174,14 @@
                                         </div>
                                         <div class="jednostka-name">
                                             <a href="{% url "bpp:browse_jednostka" podjednostka.slug %}" class="link-aktualne">
-                                                {{ podjednostka.nazwa }}
+                                                {{ podjednostka.nazwa_wyswietlana }}
                                             </a>
                                         </div>
-                                        {% cache 3600 jednostka_struktura_karta podjednostka.pk %}
+                                        {% cache 3600 jednostka_struktura_karta podjednostka.pk jezyk_cache %}
                                             {% if podjednostka.aktualna_jednostka.count > 0 %}
                                                 <div class="jednostka-stats">
                                                     <i class="fi-torso"></i>
-                                                    {{ podjednostka.aktualna_jednostka.count }} {% if podjednostka.aktualna_jednostka.count == 1 %}pracownik{% elif podjednostka.aktualna_jednostka.count < 5 %}pracowników{% else %}pracowników{% endif %}
+                                                    {% blocktranslate trimmed count licznik=podjednostka.aktualna_jednostka.count %}{{ licznik }} pracownik{% plural %}{{ licznik }} pracowników{% endblocktranslate %}
                                                 </div>
                                             {% endif %}
                                         {% endcache %}
@@ -196,7 +197,7 @@
                 <section id="kola_naukowe" style="margin-bottom: 40px;">
                     <div class="section-header">
                         <h2>
-                            <i class="fi-torsos-all"></i>Koła naukowe
+                            <i class="fi-torsos-all"></i>{% translate "Koła naukowe" %}
                             <span>({{ kola_naukowe|length }})</span>
                         </h2>
                     </div>
@@ -210,14 +211,14 @@
                                         </div>
                                         <div class="jednostka-name">
                                             <a href="{% url "bpp:browse_jednostka" podjednostka.slug %}" class="link-kola">
-                                                {{ podjednostka.nazwa }}
+                                                {{ podjednostka.nazwa_wyswietlana }}
                                             </a>
                                         </div>
-                                        {% cache 3600 kolo_struktura_karta podjednostka.pk %}
+                                        {% cache 3600 kolo_struktura_karta podjednostka.pk jezyk_cache %}
                                             {% if podjednostka.aktualna_jednostka.count > 0 %}
                                                 <div class="jednostka-stats">
                                                     <i class="fi-torsos-all"></i>
-                                                    {{ podjednostka.aktualna_jednostka.count }} {% if podjednostka.aktualna_jednostka.count == 1 %}członek{% elif podjednostka.aktualna_jednostka.count < 5 %}członków{% else %}członków{% endif %}
+                                                    {% blocktranslate trimmed count licznik=podjednostka.aktualna_jednostka.count %}{{ licznik }} członek{% plural %}{{ licznik }} członków{% endblocktranslate %}
                                                 </div>
                                             {% endif %}
                                         {% endcache %}
@@ -233,7 +234,7 @@
                 <section id="historyczne" style="margin-bottom: 40px;">
                     <div class="section-header">
                         <h2>
-                            <i class="fi-clock"></i>Jednostki historyczne
+                            <i class="fi-clock"></i>{% translate "Jednostki historyczne" %}
                             <span>({{ historyczne_podjednostki|length }})</span>
                         </h2>
                     </div>
@@ -247,11 +248,11 @@
                                         </div>
                                         <div class="jednostka-name">
                                             <a href="{% url "bpp:browse_jednostka" podjednostka.slug %}" class="link-historyczne">
-                                                {{ podjednostka.nazwa }}
+                                                {{ podjednostka.nazwa_wyswietlana }}
                                             </a>
                                         </div>
                                         <div class="jednostka-stats">
-                                            <i class="fi-info"></i>Jednostka historyczna
+                                            <i class="fi-info"></i>{% translate "Jednostka historyczna" %}
                                         </div>
                                     </div>
                                 {% endfor %}
@@ -272,7 +273,7 @@
                 {% with kierownik=jednostka.kierownik %}
                 {% if kierownik %}
                     <div class="subheader jednostka__subheader">
-                        <i class="fi-torso jednostka__icon--mr-xs"></i>Kierownik: {{ kierownik }}
+                        <i class="fi-torso jednostka__icon--mr-xs"></i>{% translate "Kierownik" %}: {{ kierownik }}
                     </div>
                 {% endif %}
                 {% endwith %}
@@ -285,29 +286,29 @@
     </div>
 
     <!-- Unit Hierarchy Cards -->
-    {% if jednostka.parent or jednostka.children.exists %}
+    {% if jednostka_nadrzedna or jednostki_podrzedne %}
         <div class="grid-x grid-margin-x unit-hierarchy">
-            {% if jednostka.parent %}
+            {% if jednostka_nadrzedna %}
                 <div class="cell medium-6">
                     <div class="callout hierarchy-card hierarchy-parent">
                         <h6>
-                            <i class="fi-arrow-up"></i>Wchodzi w skład:
+                            <i class="fi-arrow-up"></i>{% translate "Wchodzi w skład:" %}
                         </h6>
-                        <a href="{% url "bpp:browse_jednostka" jednostka.parent.slug %}">
-                            {{ jednostka.parent }}
+                        <a href="{% url "bpp:browse_jednostka" jednostka_nadrzedna.slug %}">
+                            {{ jednostka_nadrzedna }}
                         </a>
                     </div>
                 </div>
             {% endif %}
 
-            {% if jednostka.children.exists %}
+            {% if jednostki_podrzedne %}
                 <div class="cell medium-6">
                     <div class="callout hierarchy-card hierarchy-children">
                         <h6>
-                            <i class="fi-arrow-down"></i>Jednostki podrzędne:
+                            <i class="fi-arrow-down"></i>{% translate "Jednostki podrzędne:" %}
                         </h6>
                         <ul class="no-bullet">
-                            {% for child in jednostka.children.all %}
+                            {% for child in jednostki_podrzedne %}
                                 <li>
                                     <a href="{% url "bpp:browse_jednostka" child.slug %}">
                                         {{ child }}
@@ -322,9 +323,9 @@
     {% endif %}
 
     <!-- Unit Description -->
-    {% if jednostka.pokazuj_opis and jednostka.opis %}
+    {% if jednostka.pokazuj_opis and jednostka.opis_wyswietlany %}
         <div class="callout jednostka__description">
-            {{ jednostka.opis|safe_opis }}
+            {{ jednostka.opis_wyswietlany|safe_opis }}
         </div>
     {% endif %}
 
@@ -342,7 +343,7 @@
             <input type="hidden" name="cel" value="wyniki"/>
             <button type="submit"
                     class="button primary large jednostka__btn-primary{% if liczby_prac.ma_menu %} przycisk-prac__glowny{% endif %}">
-                <i class="fi-list-bullet jednostka__icon--mr-sm"></i>Pokaż wszystkie publikacje{% if liczby_prac.wszystkie %} ({{ liczby_prac.wszystkie }}){% endif %}
+                <i class="fi-list-bullet jednostka__icon--mr-sm"></i>{% translate "Pokaż wszystkie publikacje" %}{% if liczby_prac.wszystkie %} ({{ liczby_prac.wszystkie }}){% endif %}
             </button>
         </form>
         {% if liczby_prac.ma_menu %}
@@ -361,7 +362,9 @@
 
     {# Wyszukiwarka w stylu strony autora (wspólne częściowe szablony). #}
     <div class="search-container autor-page__search-container" id="wyszukaj-publikacje">
-        {% include "browse/_wyszukiwarka_naglowek.html" with tytul="Wyszukaj publikacje" podtytul="Bez zaznaczonych filtrów wyszukiwanie pokaże wszystkie prace jednostki (razem z jednostkami podrzędnymi). Zaznacz typy, autorów lub lata, żeby zawęzić wyniki." %}
+        {% translate "Wyszukaj publikacje" as tytul_wyszukiwarki %}
+        {% translate "Bez zaznaczonych filtrów wyszukiwanie pokaże wszystkie prace jednostki (razem z jednostkami podrzędnymi). Zaznacz typy, autorów lub lata, żeby zawęzić wyniki." as podtytul_wyszukiwarki %}
+        {% include "browse/_wyszukiwarka_naglowek.html" with tytul=tytul_wyszukiwarki podtytul=podtytul_wyszukiwarki %}
 
         <form method="post" data-bez-blokady
               action="{% url "bpp:browse_build_search" %}"
@@ -380,7 +383,7 @@
             {% if pracownicy and pracownicy|length < MAX_NO_AUTHORS_ON_BROWSE_JEDNOSTKA_PAGE %}
                 <div class="autor-page__filtr" role="group" aria-labelledby="filtr-pracownicy">
                     <div class="autor-page__filtr-tytul" id="filtr-pracownicy">
-                        <i class="fi-torsos-all autor-page__icon--mr-sm"></i>Obecni pracownicy
+                        <i class="fi-torsos-all autor-page__icon--mr-sm"></i>{% translate "Obecni pracownicy" %}
                     </div>
                     {% include "browse/_autorzy_checkboxy.html" with autorzy=pracownicy funkcja=True %}
                 </div>
@@ -389,7 +392,7 @@
                     {# Byli pracownicy zwinięci (details/summary, bez JS). #}
                     <details class="autor-page__filtr autor-page__zwijane">
                         <summary class="autor-page__filtr-tytul autor-page__zwijane-tytul">
-                            <i class="fi-torsos autor-page__icon--mr-sm"></i>Byli pracownicy
+                            <i class="fi-torsos autor-page__icon--mr-sm"></i>{% translate "Byli pracownicy" %}
                             <span class="autor-page__zwijane-liczba">({{ wspolpracowali|length }})</span>
                         </summary>
                         {% include "browse/_autorzy_checkboxy.html" with autorzy=wspolpracowali %}
@@ -399,7 +402,7 @@
                 {% if autorzy_publikacji and autorzy_publikacji|length < MAX_NO_AUTHORS_ON_BROWSE_JEDNOSTKA_PAGE %}
                     <div class="autor-page__filtr" role="group" aria-labelledby="filtr-autorzy">
                         <div class="autor-page__filtr-tytul" id="filtr-autorzy">
-                            <i class="fi-torsos-all autor-page__icon--mr-sm"></i>Autorzy publikacji
+                            <i class="fi-torsos-all autor-page__icon--mr-sm"></i>{% translate "Autorzy publikacji" %}
                         </div>
                         {% include "browse/_autorzy_checkboxy.html" with autorzy=autorzy_publikacji %}
                     </div>
@@ -423,9 +426,9 @@
             <p class="jednostka__embed-link">
                 <small>
                     <i class="fi-page-export"></i>
-                    Osadź publikacje tej jednostki na swojej stronie WWW &mdash;
+                    {% translate "Osadź publikacje tej jednostki na swojej stronie WWW" %} &mdash;
                     <a href="https://iplweb.github.io/bpp/uzytkownik/widget-publikacji/?jednostka={{ jednostka.slug }}&amp;serwer={{ request.scheme }}://{{ request.get_host }}"
-                       target="_blank" rel="noopener">kliknij tutaj</a>.
+                       target="_blank" rel="noopener">{% translate "kliknij tutaj" %}</a>.
                 </small>
             </p>
         </div>

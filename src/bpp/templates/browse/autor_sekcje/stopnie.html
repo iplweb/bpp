@@ -1,26 +1,24 @@
+{% load i18n %}
 {% load prace %}
 {# Stopnie naukowe (praca doktorska / habilitacyjna). Brak → nic. #}
-{# `praca_habilitacyjna_set`, a nie `praca_habilitacyjna`: pole `autor` #}
-{# jest od soft-delete zwyklym ForeignKey (warunkowy unique zamiast #}
-{# twardego), wiec akcesor odwrotny to manager, nie obiekt. Manager #}
-{# relacji filtruje kosz — odwrotne OneToOne szlo przez `_base_manager` #}
-{# i pokazywalo rekordy skasowane. #}
-{% if autor.praca_doktorska_set.exists or autor.praca_habilitacyjna_set.exists %}
+{# `stopnie_autora` z widoku (``profil_autora_dane.prace_stopni``): tylko #}
+{# prace widoczne dla oglądającego (bez ukrytych statusów korekty); manager #}
+{# relacji odwrotnej (`praca_*_set`) filtruje kosz. #}
+{% with stopnie=stopnie_autora %}
+{% if stopnie.doktorskie or stopnie.habilitacyjne %}
     <div class="author-info-section">
-        <h3><i class="fi-trophy"></i> Stopnie naukowe</h3>
-        {% if autor.praca_doktorska_set.exists %}
-            {% for praca_doktorska in autor.praca_doktorska_set.all %}
-                <p>
-                    <strong>Praca doktorska:</strong>
-                    <a href="{% url "bpp:browse_praca_old" "praca_doktorska" praca_doktorska.pk %}">
-                        {{ praca_doktorska.tytul_oryginalny|safe_tytul }}
-                    </a>
-                </p>
-            {% endfor %}
-        {% endif %}
-        {% for praca_habilitacyjna in autor.praca_habilitacyjna_set.all %}
+        <h3><i class="fi-trophy"></i> {% translate "Stopnie naukowe" %}</h3>
+        {% for praca_doktorska in stopnie.doktorskie %}
             <p>
-                <strong>Praca habilitacyjna:</strong>
+                <strong>{% translate "Praca doktorska:" %}</strong>
+                <a href="{% url "bpp:browse_praca_old" "praca_doktorska" praca_doktorska.pk %}">
+                    {{ praca_doktorska.tytul_oryginalny|safe_tytul }}
+                </a>
+            </p>
+        {% endfor %}
+        {% for praca_habilitacyjna in stopnie.habilitacyjne %}
+            <p>
+                <strong>{% translate "Praca habilitacyjna:" %}</strong>
                 <a href="{% url "bpp:browse_praca_old" "praca_habilitacyjna" praca_habilitacyjna.pk %}">
                     {{ praca_habilitacyjna.tytul_oryginalny|safe_tytul }}
                 </a>
@@ -29,3 +27,4 @@
     </div>
     <div class="shaded-hr-div-small"></div>
 {% endif %}
+{% endwith %}

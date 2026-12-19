@@ -293,12 +293,13 @@ Zmienne środowiskowe (plik `.env`):
 | `DJANGO_BPP_CSP_REPORT_URI` | (pusta) | adres, na który przeglądarki wysyłają raporty naruszeń |
 
 Domyślna polityka dopuszcza zasoby z własnej domeny. Z zewnątrz dopuszcza
-tylko Google Analytics, widget dostępności UserWay, widget wsparcia
+tylko Google Analytics, widget wsparcia
 Freshworks/Freshdesk i wysyłkę błędów do Rollbara. Gdy ustawisz
 `SENTRY_CLIENT_DSN`, BPP sam dopisze do `connect-src` serwer GlitchTip z tego
 DSN; do własnej polityki (`DJANGO_BPP_CSP_POLICY`) musisz go dopisać ręcznie.
-Domeny [znaczka Altmetric](altmetric.md) BPP dopisuje tylko w odpowiedziach
-stron publikacji, na których znaczek jest wyświetlany.
+Domeny [znaczka Altmetric](altmetric.md) oraz
+[znaczków Dimensions, PlumX i scite](znaczki-metryk.md) BPP dopisuje tylko
+w odpowiedziach stron publikacji, na których dany znaczek jest wyświetlany.
 Na razie polityka zawiera też
 `'unsafe-inline'` i `'unsafe-eval'`, bo szablony używają skryptów i stylów
 inline. Strony publiczne są już z tego wyczyszczone, patrz
@@ -381,8 +382,10 @@ wtedy `report-uri`. Raporty z Chrome by przepadły.
 Strony publiczne nie mają już skryptów inline, atrybutów `on…=` ani linków
 `javascript:`. Chodzi o strony dostępne bez logowania (także oglądane po
 zalogowaniu): stronę główną, przeglądanie uczelni, jednostek, autorów,
-źródeł, wydawców i lat, stronę rekordu, ranking autorów, wyszukiwarkę,
-logowanie i zgłaszanie publikacji. Kod jest w plikach statycznych
+źródeł, wydawców i lat, stronę rekordu, ranking autorów, raport autorów
+(formularz i wynik), wyszukiwarkę, logowanie i zgłaszanie publikacji,
+a także baner odliczania do przerwy technicznej (BPP nadpisuje szablon
+`django_countdown/countdown_banner.html` z pakietu django-countdown). Kod jest w plikach statycznych
 (`src/bpp/static/bpp/js/`), a dane strony trafiają do niego przez atrybuty
 `data-*` albo bloki JSON (`json_script`). Pilnuje tego test
 `src/integration_tests/xss/test_csp_bez_inline.py`. Pobiera on strony
@@ -393,12 +396,20 @@ wyszukiwarki po wysłaniu formularza (każdy typ raportu), formularz
 odtworzony z sesji i kolejne kroki kreatora zgłoszeń. Nową stronę publiczną
 dopisz do tej listy.
 
+Drugi test, `src/integration_tests/test_csp_ostra_w_przegladarce.py`,
+otwiera w Chromium strony autora, źródła, uczelni, logowania i raportu
+autorów z ostrą polityką w trybie **wymuszającym**. Sprawdza, że przeglądarka
+nie zgłosiła naruszenia ani błędu JavaScriptu i że działają funkcje
+przeniesione do plików (pasek ciasteczek, menu prac, baner skrótu
+wyszukiwania, pole autora w formularzu raportu, licznik przerwy). Wyłapuje
+to, czego nie widać w samym HTML-u: `eval`, handlery wstawiane przez
+`innerHTML`, skrypty dokładane w locie.
+
 Pozostałe wyjątki na stronach publicznych (zostaną w raportach ostrej
 polityki):
 
 | Skrypt | Gdzie | Dlaczego zostaje |
 |---|---|---|
-| baner odliczania do przerwy technicznej | każda strona, tylko przy aktywnym odliczaniu | szablon `django_countdown/countdown_banner.html` z pakietu django-countdown |
 | `<script type="speculationrules">` | każda strona | to nie kod; ostra polityka dopuszcza go przez `'inline-speculation-rules'` |
 | `<script type="application/ld+json">` i bloki `json_script` | m.in. rekordy, lata, komunikaty | bloki danych: przeglądarka ich nie wykonuje, CSP ich nie blokuje |
 
@@ -407,6 +418,18 @@ redaktorów: ewaluacja, importy, PBN, deduplikatory, raport slotów,
 oświadczenia, zapytania DjangoQL, konfigurator wyglądu, edycja profilu
 autora. Ostra polityka obejmuje także te ścieżki, więc to one będą głównym
 źródłem raportów. Panel administracyjny jest z ostrej polityki wyłączony.
+
+Żaden szablon, także w tych narzędziach i w panelu administracyjnym, nie
+używa już składni htmx, którą htmx wykonuje przez `Function()`, czyli dla
+CSP przez `eval`: atrybutów `hx-on`, filtrów zdarzeń w `hx-trigger` (np.
+`change[target.name]`, `every 30s[…]`), `js:` w `hx-vals` ani `hx-vars`.
+Zamiast nich szablon podaje w `hx-trigger` własne zdarzenie, które wysyła
+skrypt strony (`htmx.trigger(...)`), a odpowiedź obsługuje nasłuch
+`htmx:afterRequest`. Pilnuje tego test
+`src/bpp/tests/test_htmx_bez_eval_w_szablonach.py`. Raport
+`Blocked 'script' from ''` z `blocked_uri` = `eval` bez pliku i numeru
+wiersza, który przychodzi tylko od jednego użytkownika, pochodzi zwykle
+z rozszerzenia jego przeglądarki.
 
 ### Przejście na tryb wymuszający
 
@@ -441,6 +464,7 @@ zmiennych `MICROSOFT_AUTH_CLIENT_ID` oraz `MICROSOFT_AUTH_CLIENT_SECRET`.
 | `MICROSOFT_AUTH_TENANT_ID` | **Zalecany.** Identyfikator katalogu (GUID) albo jego domena, np. `uczelnia.onmicrosoft.com`. |
 | `MICROSOFT_AUTH_LINK_BY_EMAIL` | Domyślnie `False`. Patrz niżej. |
 | `MICROSOFT_AUTH_MULTI_TENANT_ALLOW_LINKING` | Domyślnie `False`. Dotyczy tylko trybu bez konkretnego katalogu. Patrz niżej. |
+| `MICROSOFT_AUTH_UPN_JAKO_EMAIL` | Domyślnie `False`. Konto bez adresu e-mail dopasowuj po UPN. Patrz niżej. |
 | `MICROSOFT_AUTH_EXTRA_SCOPES` | Dodatkowe zakresy OAuth (opcjonalnie). |
 
 ### Zalecany konkretny katalog (tenant)
@@ -476,7 +500,7 @@ Aby usunąć ostrzeżenie i przywrócić zwykłe zakładanie oraz wiązanie kont
 ustaw `MICROSOFT_AUTH_TENANT_ID` (GUID albo domena katalogu) i zrestartuj
 serwer aplikacji.
 
-### Wiązanie kont Microsoft z istniejącymi kontami BPP
+### Wiązanie kont Microsoft z istniejącymi kontami BPP {#wiazanie-kont-microsoft}
 
 Przy pierwszym logowaniu kontem Microsoft BPP szuka użytkownika o tym samym
 adresie e-mail (bez rozróżniania wielkości liter). Token bez adresu e-mail
@@ -493,6 +517,30 @@ w katalogu są w pełni zaufane — ustawić `MICROSOFT_AUTH_LINK_BY_EMAIL=True`
 Przy skonfigurowanym konkretnym katalogu zwykłe konta bez hasła lokalnego oraz
 nowi użytkownicy są wiązani/zakładani automatycznie, jak dotychczas (w trybie
 wielokatalogowym — patrz wyżej).
+
+#### Konta bez adresu e-mail (UPN zamiast e-maila)
+
+Konto Microsoft 365 bez skrzynki pocztowej nie ma adresu e-mail, więc token
+nie zawiera claimu `email` i BPP domyślnie odrzuca jego pierwsze logowanie
+(komunikat „Konto Microsoft nie ma adresu e-mail…”). Takie konto można
+powiązać ręcznie albo ustawić `MICROSOFT_AUTH_UPN_JAKO_EMAIL=True`. Wtedy,
+gdy token nie ma adresu e-mail, BPP używa w jego miejsce nazwy logowania
+(UPN, claim `preferred_username`, np. `jan.kowalski@uczelnia.edu.pl`):
+
+- tylko przy skonfigurowanym konkretnym katalogu (`MICROSOFT_AUTH_TENANT_ID`);
+  w trybie wielokatalogowym ustawienie nie działa,
+- tylko gdy UPN ma postać adresu e-mail; inaczej logowanie jest odrzucane
+  jak dotąd,
+- dopasowanie przebiega według zasad opisanych wyżej (bez rozróżniania
+  wielkości liter; odmowa przy kilku pasujących kontach i — bez
+  `MICROSOFT_AUTH_LINK_BY_EMAIL` — przy kontach z uprawnieniami lub hasłem
+  lokalnym),
+- nowo zakładane konto dostaje UPN jako adres e-mail; jeżeli pod tym adresem
+  nie ma skrzynki, powiadomienia e-mail z BPP do tej osoby nie dojdą,
+- adres e-mail w tokenie, gdy jest, zawsze ma pierwszeństwo przed UPN.
+
+Włączaj tę opcję, gdy UPN-y w katalogu uczelni są zarządzane przez uczelnię
+i odpowiadają adresom wpisanym przy kontach w BPP.
 
 Konta Microsoft **już powiązane** z użytkownikiem BPP logują się bez zmian.
 Po aktualizacji użytkownicy zalogowani przez Microsoft muszą jednorazowo

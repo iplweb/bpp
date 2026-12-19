@@ -139,136 +139,9 @@
     font-size: 0.85em;
 }
 
-// External links card
+// External links card (wiersze i kolory: external_links.scss)
 .external-links-card {
     @extend .info-card;
-
-    h3 {
-        .fi-web {
-            margin-right: 8px;
-        }
-    }
-}
-
-.external-links-grid {
-    .external-link-item {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 10px;
-        margin-bottom: 12px;
-        border: 1px solid #e1e4e8;
-        border-radius: 6px;
-        background: #f8f9fa;
-        overflow: hidden; // Prevent overflow
-
-        &.link-pbn {
-            border-left: 4px solid #17a2b8;
-        }
-
-        &.link-doi {
-            border-left: 4px solid #ffc107;
-        }
-
-        &.link-pubmed {
-            border-left: 4px solid #dc3545;
-        }
-
-        &.link-pmc {
-            border-left: 4px solid #28a745;
-        }
-
-        &.link-www {
-            border-left: 4px solid #6f42c1;
-        }
-
-        &.link-pi {
-            border-left: 4px solid #f39c12;
-        }
-
-        .link-icon {
-            font-size: 1.3rem;
-            color: #6c757d;
-            flex-shrink: 0; // Prevent icon from shrinking
-        }
-
-        .link-content {
-            flex: 1;
-            min-width: 0; // Allow content to shrink below its min-content size
-            overflow: hidden; // Hide overflow
-
-            .link-label {
-                font-size: 0.75rem;
-                color: #6c757d;
-                text-transform: uppercase;
-                letter-spacing: 0.5px;
-            }
-
-            .link-value {
-                font-size: 0.85rem; // Smaller font
-                color: #212529;
-                font-weight: 500;
-                word-break: break-all; // Break long URLs/IDs
-                overflow-wrap: anywhere; // Wrap anywhere if needed
-                line-height: 1.3;
-            }
-        }
-
-        .link-actions {
-            display: flex;
-            gap: 4px; // Smaller gap
-            flex-shrink: 0; // Prevent buttons from shrinking
-
-            .button {
-                padding: 4px 8px; // Smaller padding
-                font-size: 0.75rem; // Smaller font
-                margin: 0;
-                white-space: nowrap; // Prevent text wrap in buttons
-
-                &.copy-button {
-                    background: #6c757d;
-                    padding: 4px 6px; // Even more compact for copy
-
-                    i {
-                        margin: 0; // Remove margin from icon
-                    }
-
-                    &.copied {
-                        background: #28a745;
-                    }
-                }
-
-                &.open-button {
-                    background: $primary-color;
-
-                    i {
-                        margin-right: 3px; // Small margin for icon
-                    }
-                }
-            }
-        }
-    }
-
-    // Mobile adjustments
-    @media (max-width: 640px) {
-        .external-link-item {
-            flex-wrap: wrap; // Allow wrapping on very small screens
-
-            .link-icon {
-                font-size: 1.1rem;
-            }
-
-            .link-content {
-                flex: 1 1 calc(100% - 40px); // Take full width minus icon
-            }
-
-            .link-actions {
-                flex: 1 1 100%; // Full width on new line
-                margin-top: 8px;
-                justify-content: flex-end;
-            }
-        }
-    }
 }
 
 // Identifiers section
@@ -1120,6 +993,24 @@
 // Detached disciplines section
 .praca-mono__detached-section {
     margin-top: 30px;
+}
+
+// Pełny rekord w Dublin Core (jak „Pokaż pełny rekord” w DSpace)
+// Dyskretny link (nie przycisk), wyrównany do prawej.
+.praca-mono__pelny-rekord {
+    margin: 10px 0 0;
+    text-align: right;
+    font-size: 0.875rem;
+}
+
+.praca-mono__dublin-core-pole {
+    font-family: monospace;
+    white-space: nowrap;
+    vertical-align: top;
+}
+
+.praca-mono__dublin-core-wartosc {
+    overflow-wrap: anywhere;
 }
 
 // Optimize button

@@ -104,6 +104,17 @@ def test_batch_detail_obca_uczelnia_404(
 
 
 @pytest.mark.django_db
+def test_batch_next_obca_uczelnia_404(client, django_user_model, uczelnia, uczelnia_b):
+    """FD#743: „Importuj następną” nie startuje importu w cudzej paczce."""
+    batch_b = baker.make(MultipleWorksImport, uczelnia=uczelnia_b)
+    baker.make(MultipleWorksImportEntry, parent=batch_b, order=0, parse_error="")
+    c = _redaktor_client(django_user_model, client)
+    url = reverse("importer_publikacji:batch-next", kwargs={"batch_id": batch_b.pk})
+    assert c.post(url).status_code == 404
+    assert ImportSession.objects.count() == 0
+
+
+@pytest.mark.django_db
 def test_batch_entry_skip_obca_uczelnia_404(
     client, django_user_model, uczelnia, uczelnia_b
 ):

@@ -6,8 +6,7 @@ typu MNiSW ułatwiłoby import". Mapowanie pozwalało przypisać typowi CrossRef
 „Typ MNiSW" operator wybierał ręcznie przy każdym imporcie.
 
 Teraz wiersz mapowania ma pole „Typ MNiSW"; importer publikacji ustawia je
-w sesji (krok „Weryfikacja"), a „Pobierz z CrossRef" w adminie — w formularzu
-nowego rekordu. Puste pole = zachowanie jak dotąd (typ wybiera operator).
+w sesji (krok „Weryfikacja"). Puste pole = zachowanie jak dotąd (typ wybiera operator).
 """
 
 import pytest
@@ -15,7 +14,6 @@ from django.urls import reverse
 from model_bakery import baker
 
 from bpp.models import Crossref_Mapper, Typ_KBN
-from crossref_bpp.admin.helpers import convert_crossref_to_changeform_initial_data
 from importer_publikacji.models import ImportSession
 from importer_publikacji.providers.bibtex import BibTeXProvider
 from importer_publikacji.tasks import _auto_match_type_and_language
@@ -102,21 +100,11 @@ def test_weryfikacja_podpowiada_typ_mnisw(importer_user, typ_po, rf):
 def test_weryfikacja_html_pokazuje_typ_mnisw(importer_client, importer_user, typ_po):
     _ustaw_typ_kbn("journal-article", typ_po)
     session = _sesja_z_bibtex(importer_user, BIBTEX_ARTICLE)
-    url = reverse("importer_publikacji:verify", kwargs={"session_id": session.pk})
+    url = reverse("importer_publikacji:klasyfikacja", kwargs={"session_id": session.pk})
 
     html = importer_client.get(url).content.decode()
 
     assert "typ MNiSW <strong>Praca oryginalna FD639</strong>" in html
-
-
-@pytest.mark.django_db
-def test_pobierz_z_crossref_w_adminie_ustawia_typ_mnisw(typ_po):
-    """„Pobierz z CrossRef" (dodawanie rekordu w adminie) — ta sama podpowiedź."""
-    _ustaw_typ_kbn("journal-article", typ_po)
-
-    ret = convert_crossref_to_changeform_initial_data({"type": "journal-article"})
-
-    assert ret["typ_kbn"] == typ_po.pk
 
 
 @pytest.mark.django_db
@@ -145,12 +133,6 @@ def test_bez_typu_w_mapowaniu_typ_mnisw_pusty(importer_user, rf):
     assert session.typ_kbn is None
     assert ctx["form"].initial["typ_kbn"] is None
     assert ctx["auto_typ_kbn"] is None
-    assert (
-        convert_crossref_to_changeform_initial_data({"type": "journal-article"})[
-            "typ_kbn"
-        ]
-        is None
-    )
 
 
 @pytest.mark.django_db
@@ -182,9 +164,3 @@ def test_usuniecie_typu_mnisw_nie_kasuje_mapowania(typ_po):
     mapper.refresh_from_db()
     assert mapper.typ_kbn_bpp is None
     assert Crossref_Mapper.objects.filter(pk=mapper.pk).exists()
-
-
-@pytest.mark.django_db
-def test_nieznany_typ_crossref_bez_typu_mnisw():
-    ret = convert_crossref_to_changeform_initial_data({"type": "nieznany-typ"})
-    assert ret["typ_kbn"] is None

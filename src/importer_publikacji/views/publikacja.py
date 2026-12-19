@@ -5,11 +5,13 @@ Atomic: cały proces (publikacja + autorzy + streszczenia + linkowanie PBN)
 w jednej transakcji.
 """
 
+import logging
 from datetime import date
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils.translation import gettext as _
 
 from bpp import const
 from bpp.models import (
@@ -23,6 +25,7 @@ from bpp.models import (
 )
 from crossref_bpp.core import Komparator
 
+from .. import openaccess_pbn
 from ..dyscypliny import przypisz_brakujace_dyscypliny, waliduj_dyscypliny_sesji
 from ..historia import komunikat_utworzenia, zapisz_utworzenie, zapisz_zmiane
 from ..inny_pbn_uid import waliduj_pbn_uid_sesji
@@ -30,6 +33,8 @@ from ..models import ImportedAuthor, ImportSession
 from ..providers.crossref import jest_licencja_cc
 from .helpers import _detect_language
 from .pbn_check import _link_pbn_uid
+
+logger = logging.getLogger(__name__)
 
 
 def _build_abstracts_list(result):
@@ -262,8 +267,96 @@ def _resolve_rodzaj_prawa_dla_patentu(normalized_data):
     return _resolve_rodzaj_prawa(normalized_data.get("patent_type"))
 
 
+#: Rola importowanego autora (typ_ogolny) → kanoniczny skrot Typ_Odpowiedzialnosci.
+SKROT_DLA_TYPU = {const.TO_AUTOR: "aut.", const.TO_REDAKTOR: "red."}
+
+#: Klucz w ``ImportSession.matched_data`` z ostrzeżeniami o pozycjach listy
+#: autorów pominiętych przy tworzeniu rekordu (BPP-3V), pokazywanymi na
+#: ekranie „Publikacja utworzona”.
+KLUCZ_POMINIETYCH_AUTOROW = "pominieci_autorzy"
+
+
+def _skrot_typu(imported_author):
+    return SKROT_DLA_TYPU.get(imported_author.typ_ogolny, "aut.")
+
+
+def zdublowani_autorzy(session):
+    """BPP-3V: pozycje listy autorów dopasowane do tej samej osoby z tym samym
+    typem odpowiedzialności.
+
+    Rekord przyjmuje daną osobę z danym typem tylko raz (``dodaj_autora``
+    rzuca ``ValidationError``), więc takiej listy nie da się zapisać. Zdarza
+    się przy zdublowanym autorze w metadanych źródła albo gdy redaktor
+    przypisał tę samą osobę dwóm pozycjom. Zwraca listę grup (lista
+    ``ImportedAuthor`` w kolejności listy, każda co najmniej z dwóch pozycji);
+    pusta lista == brak problemu.
+    """
+    grupy = {}
+    authors = (
+        session.authors.exclude(match_status=ImportedAuthor.MatchStatus.UNMATCHED)
+        .filter(matched_autor__isnull=False)
+        .select_related("matched_autor")
+        .order_by("order")
+    )
+    for imported_author in authors:
+        klucz = (imported_author.matched_autor_id, _skrot_typu(imported_author))
+        grupy.setdefault(klucz, []).append(imported_author)
+    return [grupa for grupa in grupy.values() if len(grupa) > 1]
+
+
+def pk_zdublowanych_autorow(session):
+    """Klucze wierszy z ``zdublowani_autorzy`` — do oznaczenia ich w tabeli."""
+    return {ia.pk for grupa in zdublowani_autorzy(session) for ia in grupa}
+
+
+def komunikat_zdublowanych_autorow(grupy):
+    """Komunikat dla redaktora: kto i na których pozycjach listy (numeracja
+    jak w kolumnie „#” kroku „Autorzy”)."""
+    opisy = []
+    for grupa in grupy:
+        pozycje = [str(ia.order + 1) for ia in grupa]
+        lista = _("%(poczatek)s i %(ostatnia)s") % {
+            "poczatek": ", ".join(pozycje[:-1]),
+            "ostatnia": pozycje[-1],
+        }
+        opisy.append(
+            _("%(autor)s (%(typ)s) — pozycje %(lista)s")
+            % {
+                "autor": grupa[0].matched_autor,
+                "typ": _skrot_typu(grupa[0]),
+                "lista": lista,
+            }
+        )
+    return _(
+        "Ta sama osoba jest przypisana do kilku pozycji listy autorów z tym "
+        "samym typem odpowiedzialności: %(opisy)s. Dopasuj zbędną "
+        "pozycję do właściwej osoby, zmień jej typ na redaktora albo usuń ją "
+        "z listy w kroku „Autorzy”."
+    ) % {"opisy": "; ".join(opisy)}
+
+
+def waliduj_zdublowanych_autorow_sesji(session):
+    """Guard BPP-3V: rzuca ``ValidationError``, gdy ta sama osoba jest
+    przypisana do kilku pozycji listy z tym samym typem odpowiedzialności.
+
+    Wołany w kroku „Autorzy” (``AuthorsConfirmView``) i przed
+    zleceniem utworzenia pracy (``CreateView.post``)."""
+    grupy = zdublowani_autorzy(session)
+    if grupy:
+        raise ValidationError(komunikat_zdublowanych_autorow(grupy))
+
+
 def _add_authors_to_record(session, record, uczelnia=None):
-    """Dodaj dopasowanych autorów do rekordu."""
+    """Dodaj dopasowanych autorów do rekordu.
+
+    Zwraca listę ostrzeżeń o pominiętych pozycjach (pusta == wszyscy dodani).
+    BPP-3V: pozycja z osobą i typem odpowiedzialności, które już są w rekordzie,
+    jest pomijana (zostaje pierwsza pozycja) — zamiast wywracać tworzenie
+    całej pracy błędem walidacji z ``dodaj_autora``. Krok „Autorzy”
+    i „Utwórz” nie przepuszczają takiej listy
+    (``waliduj_zdublowanych_autorow_sesji``); to bezpiecznik dla sesji
+    zatwierdzonych wcześniej, ponowień i wywołań programistycznych.
+    """
     authors = (
         session.authors.exclude(match_status=(ImportedAuthor.MatchStatus.UNMATCHED))
         .select_related(
@@ -274,14 +367,13 @@ def _add_authors_to_record(session, record, uczelnia=None):
         .order_by("order")
     )
 
-    # Rola importowanego autora (typ_ogolny) → kanoniczny skrot Typ_Odpowiedzialnosci.
-    SKROT_DLA_TYPU = {const.TO_AUTOR: "aut.", const.TO_REDAKTOR: "red."}
-
     if uczelnia is None:
         # Uczelnia sesji (multi-hosted) — obca_jednostka jest per-uczelnia.
         uczelnia = session.uczelnia
     obca = uczelnia.obca_jednostka if uczelnia else None
 
+    dodani = {}
+    pominieci = []
     for imported_author in authors:
         if not imported_author.matched_autor or not imported_author.matched_jednostka:
             continue
@@ -293,6 +385,23 @@ def _add_authors_to_record(session, record, uczelnia=None):
             or (f"{imported_author.family_name} {imported_author.given_name}").strip()
         )
 
+        skrot = _skrot_typu(imported_author)
+        klucz = (imported_author.matched_autor_id, skrot)
+        if klucz in dodani:
+            komunikat = (
+                f"Pominięto „{zapisany_jako}” (pozycja {imported_author.order + 1} "
+                f"listy autorów): {imported_author.matched_autor} ({skrot}) jest "
+                f"już w rekordzie z pozycji {dodani[klucz] + 1}."
+            )
+            logger.warning(
+                "Sesja importu %s: %s",
+                session.pk,
+                komunikat,
+            )
+            pominieci.append(komunikat)
+            continue
+        dodani[klucz] = imported_author.order
+
         jest_obca = obca and imported_author.matched_jednostka == obca
         afiliuje = not jest_obca
 
@@ -300,12 +409,19 @@ def _add_authors_to_record(session, record, uczelnia=None):
             autor=imported_author.matched_autor,
             jednostka=(imported_author.matched_jednostka),
             zapisany_jako=zapisany_jako,
-            typ_odpowiedzialnosci_skrot=SKROT_DLA_TYPU.get(
-                imported_author.typ_ogolny, "aut."
-            ),
+            typ_odpowiedzialnosci_skrot=skrot,
             dyscyplina_naukowa=(imported_author.matched_dyscyplina),
             afiliuje=afiliuje,
         )
+    return pominieci
+
+
+def _zapisz_pominietych_autorow(session, pominieci):
+    """BPP-3V: ślad pozycji pominiętych przez ``_add_authors_to_record`` na
+    ekranie „Publikacja utworzona” (ponowienie nadpisuje poprzednią próbę)."""
+    if pominieci or KLUCZ_POMINIETYCH_AUTOROW in session.matched_data:
+        session.matched_data[KLUCZ_POMINIETYCH_AUTOROW] = pominieci
+        session.save(update_fields=["matched_data"])
 
 
 def _autorzy_bez_prawa_afiliacji(session, uczelnia=None):
@@ -364,11 +480,37 @@ def waliduj_afiliacje_sesji(session, uczelnia=None):
     linie = "; ".join(
         f"{ia.matched_autor} → „{ia.matched_jednostka}”" for ia in problemy
     )
+    if uczelnia is None:
+        uczelnia = session.uczelnia
+    cudze_obce = [
+        ia
+        for ia in problemy
+        if ia.matched_jednostka.skupia_pracownikow is False
+        and uczelnia is not None
+        and ia.matched_jednostka.uczelnia_id != uczelnia.pk
+    ]
+    if cudze_obce and len(cudze_obce) == len(problemy) and uczelnia.obca_jednostka:
+        raise ValidationError(
+            _(
+                "Nie można utworzyć pracy — część autorów ma jednostkę obcą "
+                "innej uczelni, a praca powstaje w uczelni %(uczelnia)s: "
+                "%(linie)s. Zmień im jednostkę na jednostkę obcą tej uczelni "
+                "(„%(obca)s”) przyciskiem „Edytuj”."
+            )
+            % {
+                "uczelnia": uczelnia,
+                "linie": linie,
+                "obca": uczelnia.obca_jednostka,
+            }
+        )
     raise ValidationError(
-        "Nie można utworzyć pracy — część autorów jest przypisana z afiliacją "
-        "do jednostki, która nie przyjmuje afiliacji (np. wydział). Zmień "
-        "jednostkę tych autorów na przyjmującą afiliację albo dopasuj ich do "
-        f"jednostki obcej: {linie}."
+        _(
+            "Nie można utworzyć pracy — część autorów jest przypisana "
+            "z afiliacją do jednostki, która nie przyjmuje afiliacji (np. "
+            "wydział). Zmień jednostkę tych autorów na przyjmującą afiliację "
+            "albo dopasuj ich do jednostki obcej: %(linie)s."
+        )
+        % {"linie": linie}
     )
 
 
@@ -431,12 +573,20 @@ def licencja_z_adresu(url):
 
 
 def _zapisz_licencje(session, record):
+    """Licencja i — dla danych z PBN — pozostałe pola Open Access (FD#722)."""
     if isinstance(record, Patent):
         return  # patent nie ma pól Open Access
+    pola = openaccess_pbn.pola_rekordu(
+        type(record), session.normalized_data.get(openaccess_pbn.KLUCZ)
+    )
     licencja = licencja_z_adresu(session.normalized_data.get("license_url"))
     if licencja is not None:
-        record.openaccess_licencja = licencja
-        record.save(update_fields=["openaccess_licencja"])
+        pola["openaccess_licencja"] = licencja
+    if not pola:
+        return
+    for nazwa, wartosc in pola.items():
+        setattr(record, nazwa, wartosc)
+    record.save(update_fields=sorted(pola))
 
 
 def _pola_dostepu_dnia(normalized_data):
@@ -572,9 +722,11 @@ def _create_publication(session, user=None):
 
     if not normalized_data.get("year"):
         raise ValidationError(
-            "Brak roku publikacji w danych źródłowych — nie można utworzyć "
-            "rekordu. Uzupełnij rok w źródle (BibTeX/CrossRef/PBN) i spróbuj "
-            "ponownie."
+            _(
+                "Brak roku publikacji w danych źródłowych — nie można utworzyć "
+                "rekordu. Uzupełnij rok w źródle (BibTeX/CrossRef/PBN) "
+                "i spróbuj ponownie."
+            )
         )
 
     common_fields = {
@@ -632,7 +784,7 @@ def _create_publication(session, user=None):
     # dyscyplinę z typowych — przypisz mu ją na ten rok (inaczej walidacja
     # rekordu autora odrzuci dyscyplinę).
     przypisz_brakujace_dyscypliny(session, record, user or session.created_by)
-    _add_authors_to_record(session, record)
+    _zapisz_pominietych_autorow(session, _add_authors_to_record(session, record))
     # Patent nie ma relacji ``streszczenia`` (tylko Wydawnictwo_Ciagle/Zwarte
     # ją mają) — @patent z polem abstract (typowy eksport Zotero) wywaliłby
     # tu AttributeError. Streszczenia patentu są poza zakresem modelu.

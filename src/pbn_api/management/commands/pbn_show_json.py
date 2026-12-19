@@ -18,6 +18,13 @@ class Command(PBNBaseCommand):
         obj = ContentType.objects.get(
             app_label="bpp", model=model_name
         ).get_object_for_this_type(id=id)
-        adapted = WydawnictwoPBNAdapter(obj, uczelnia=self._resolved_uczelnia)
+        # Komenda nie buduje klienta PBN, więc ``--uczelnia-id`` rozwiązujemy
+        # sami: podgląd ma pokazać to, co pójdzie na profil tej uczelni
+        # (przy kilku uczelniach — oświadczenia tylko jej autorów). Bez
+        # ``--uczelnia-id`` — oświadczenia wszystkich autorów.
+        uczelnia = None
+        if self._pbn_uczelnia_id is not None:
+            uczelnia = self._resolve_uczelnia(self._pbn_uczelnia_id)
+        adapted = WydawnictwoPBNAdapter(obj, uczelnia=uczelnia)
         data = adapted.pbn_get_json()
         print(json.dumps(data, indent=4, sort_keys=True))

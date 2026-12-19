@@ -5,28 +5,34 @@ Struktura uczelni.
 from decimal import Decimal
 from typing import TYPE_CHECKING, Union
 
+from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import (
     ImproperlyConfigured,
     ObjectDoesNotExist,
     ValidationError,
 )
 from django.core.validators import MaxValueValidator, MinValueValidator
-from django.db import models
+from django.db import models, transaction
 from django.db.models import SET_NULL, Max, URLField
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.urls.base import reverse
+from django.utils import translation
 from model_utils import Choices
 from tinymce.models import HTMLField
 
 from bpp.fields import EncryptedTextField
+from bpp.liczniki_strony_glownej import LICZNIKI_CHOICES
 from bpp.models import ModelZAdnotacjami, NazwaISkrot
-from bpp.models.abstract import ModelZPBN_ID, NazwaWDopelniaczu
+from bpp.models.abstract import ModelZPBN_ID, NazwaAngielska, NazwaWDopelniaczu
 from bpp.models.soft_delete import BppSoftDeleteManager, BppSoftDeleteSlownikMixin
 from bpp.stary_slug import AutoSlugFieldZHistoria
 from bpp.util.pamiec_zadania import zapamietaj
 from bpp.util.ror import waliduj as waliduj_ror
-from bpp.util.ssrf import waliduj_url_integracji_offline
+from bpp.util.ssrf import (
+    waliduj_adres_ip_polaczenia_bezposredniego,
+    waliduj_url_integracji_offline,
+)
 from pbn_api.exceptions import WillNotExportError
 
 from .. import const
@@ -248,11 +254,33 @@ def do_roku_default(request=None):
 
 
 class TypZnaczkaAltmetric(models.TextChoices):
-    """Warianty znaczka Altmetric (atrybut ``data-badge-type``)."""
+    """Warianty znaczka Altmetric (atrybut ``data-badge-type``).
 
-    DONUT = "donut", "Mały „pączek”"
-    MEDIUM_DONUT = "medium-donut", "Średni „pączek”"
-    BADGE = "badge", "Poziomy pasek z wynikiem"
+    Lista wg https://docs.altmetric.com/badges/customizations/. ``badge`` nie
+    jest wartością Altmetric — oznacza znaczek domyślny (bez atrybutu
+    ``data-badge-type``), poziomy z wynikiem; zostaje pod tym kluczem, żeby
+    nie przepisywać zapisanych ustawień."""
+
+    DONUT = "donut", "Mały „pączek” (64×64 px)"
+    MEDIUM_DONUT = "medium-donut", "Średni „pączek” (120×120 px)"
+    LARGE_DONUT = "large-donut", "Duży „pączek” (180×180 px)"
+    BADGE = "badge", "Poziomy znaczek z wynikiem (88×18 px)"
+    TYP_1 = "1", "Wąski znaczek z wynikiem (110×20 px)"
+    TYP_4 = "4", "Mały znaczek z wynikiem (85×15 px)"
+    BAR = "bar", "Kolorowy pasek bez wyniku (100×15 px)"
+    MEDIUM_BAR = "medium-bar", "Średni kolorowy pasek bez wyniku (120×18 px)"
+    LARGE_BAR = "large-bar", "Duży kolorowy pasek (180×27 px)"
+    TEXT = "text", "Sam tekst z wynikiem (link w kroju strony)"
+
+
+class WygladPlumX(models.TextChoices):
+    """Warianty widżetu PlumX (atrybut ``display`` elementu ``plumx-widget``;
+    wartości odczytane ze skryptu ``plumx-widget.js``)."""
+
+    PLUMPRINT = "plumprint", "Kwiatek „Plum Print”, szczegóły po najechaniu"
+    BADGE = "badge", "Mały znaczek"
+    SUMMARY = "summary", "Podsumowanie z liczbami w kategoriach"
+    DETAILS = "details", "Pełna lista metryk"
 
 
 class GrupaApiV1(models.TextChoices):
@@ -276,6 +304,7 @@ class Uczelnia(
     ModelZAdnotacjami,
     ModelZPBN_ID,
     NazwaISkrot,
+    NazwaAngielska,
     NazwaWDopelniaczu,
 ):
     """Uczelnia (tenant). Kosz: tylko uczelnia bez jednostek
@@ -300,10 +329,17 @@ class Uczelnia(
             "pbn_api.SentData.uczelnia",
             "cerif_export.OdpietaPrzynaleznosc.uczelnia",
             "dspace_api.Mapowanie_DSpace.uczelnia",
+            "dspace_api.Mapowanie_Pola_DSpace.uczelnia",
+            "dspace_api.Regula_Kolekcji_DSpace.uczelnia",
+            "dspace_api.Przeliczenie_Kolekcji_DSpace.uczelnia",
+            "dspace_api.Rejestr_Pol_DSpace.uczelnia",
             "dspace_api.SentToDSpace.uczelnia",
             "dspace_api.Odpowiednik_DSpace.uczelnia",
             "dspace_api.Dopasowanie_DSpace.uczelnia",
             "pbn_export_queue.PBN_Export_Queue.uczelnia",
+            # Tokeny PBN użytkowników: po przywróceniu z kosza nadal ważne,
+            # twarde usunięcie uczelni kasuje je kaskadowo.
+            "bpp.PBNTokenUzytkownika.uczelnia",
             "nowe_raporty.DefinicjaRaportu_uczelnie.uczelnia",
             # FD#706: zakres indeksu autorów — konfiguracja przy uczelni
             # (także wpisy innych uczelni wskazujące na tę).
@@ -388,6 +424,25 @@ class Uczelnia(
         help_text="HTML z tytułem strony głównej. Możesz użyć tagów HTML do formatowania.",
     )
 
+    # FD 669: wersja angielska nazwy w dopełniaczu, tytułu i komunikatu.
+    nazwa_dopelniacz_en = models.CharField(
+        "Nazwa angielska w dopełniaczu",
+        max_length=512,
+        blank=True,
+        default="",
+        help_text="Forma dzierżawcza nazwy angielskiej, np. „Medical "
+        "Institute's”. Pokazywana w angielskiej wersji strony głównej przed "
+        "tytułem strony. Puste = utworzona z nazwy angielskiej (dopisek "
+        "„'s”), a bez nazwy angielskiej — nazwa polska.",
+    )
+    tytul_strony_glownej_en = models.TextField(
+        "Tytuł strony głównej po angielsku",
+        blank=True,
+        default="",
+        help_text="HTML z tytułem strony głównej w wersji angielskiej. Puste "
+        "= tytuł polski (a gdy to tytuł domyślny — angielska nazwa systemu).",
+    )
+
     pbn_uid = models.ForeignKey(
         "pbn_api.Institution",
         verbose_name="Odpowiednik w PBN",
@@ -451,6 +506,45 @@ class Uczelnia(
         max_length=20,
         choices=TypZnaczkaAltmetric.choices,
         default=TypZnaczkaAltmetric.DONUT,
+    )
+    pokazuj_dimensions = models.BooleanField(
+        "Pokazuj znaczek Dimensions na stronie rekordu",
+        default=False,
+        help_text="Znaczek Dimensions (Digital Science) pokazuje liczbę "
+        "cytowań publikacji w bazie Dimensions. Widoczny tylko przy rekordach "
+        "z DOI i tylko wtedy, gdy Dimensions zna jakieś cytowania. Instytucja "
+        "powinna się zarejestrować w Dimensions (bezpłatnie dla uczelni, na "
+        "otwartych, niekomercyjnych stronach). UWAGA: dane pobiera przeglądarka "
+        "odwiedzającego z serwerów Dimensions (adres IP, adres oglądanej "
+        "strony trafiają do firmy trzeciej).",
+    )
+    pokazuj_plumx = models.BooleanField(
+        "Pokazuj znaczek PlumX na stronie rekordu",
+        default=False,
+        help_text="Znaczek PlumX (Elsevier, „Plum Print”) pokazuje użycie, "
+        "zapisy, wzmianki, media społecznościowe i cytowania publikacji. "
+        "Widoczny tylko przy rekordach z DOI i tylko wtedy, gdy PlumX ma dla "
+        "nich dane. Warunki Elsevier nie pozwalają na użycie komercyjne. "
+        "UWAGA: dane pobiera przeglądarka odwiedzającego z serwerów Elsevier "
+        "(adres IP, adres oglądanej strony trafiają do firmy trzeciej).",
+    )
+    plumx_wyglad = models.CharField(
+        "Wygląd znaczka PlumX",
+        max_length=20,
+        choices=WygladPlumX.choices,
+        default=WygladPlumX.PLUMPRINT,
+    )
+    pokazuj_scite = models.BooleanField(
+        "Pokazuj znaczek scite na stronie rekordu",
+        default=False,
+        help_text="Znaczek scite (Smart Citations) pokazuje, ile cytowań "
+        "publikację potwierdza, ile jej przeczy, a ile tylko o niej wspomina. "
+        "Widoczny tylko przy rekordach z DOI, które scite cytuje. scite "
+        "udostępnia znaczek bezpłatnie do użytku osobistego; instytucja "
+        "powinna przed włączeniem skontaktować się ze scite (patrz "
+        "dokumentacja). UWAGA: dane pobiera przeglądarka odwiedzającego "
+        "z serwerów scite (adres IP, adres oglądanej strony trafiają do firmy "
+        "trzeciej).",
     )
     zwijaj_dlugie_listy_autorow = models.BooleanField(
         "Zwijaj długie listy autorów na stronie rekordu",
@@ -527,6 +621,36 @@ class Uczelnia(
         default=OpcjaWyswietlaniaField.POKAZUJ_ZALOGOWANYM,
     )
 
+    # FD#707: kolejność i widoczność linków w karcie „Linki zewnętrzne”.
+    kolejnosc_linkow_zewnetrznych = models.JSONField(
+        "Kolejność linków zewnętrznych",
+        blank=True,
+        null=True,
+        default=None,
+        help_text="Kolejność i widoczność linków w karcie „Linki zewnętrzne” "
+        "na stronie pracy. Puste = kolejność domyślna (repozytorium, DOI, "
+        "strona WWW, surowe dane badawcze, PubMed, PMC, profil instytucji, PBN).",
+    )
+
+    etykieta_linku_repozytorium = models.CharField(
+        "Etykieta linku do repozytorium",
+        max_length=100,
+        blank=True,
+        default="",
+        help_text="Nazwa linku do rekordu w repozytorium tej uczelni na "
+        "stronie pracy, np. „Repozytorium eRIKA”. Puste = „Repozytorium "
+        "DSpace”.",
+    )
+
+    podpis_linku_repozytorium = models.CharField(
+        "Podpis pod etykietą linku do repozytorium",
+        max_length=200,
+        blank=True,
+        default="",
+        help_text="Tekst pod etykietą linku do repozytorium, np. nazwa "
+        "repozytorium. Puste = nazwa uczelni.",
+    )
+
     uklad_profilu_autora = models.JSONField(
         "Układ profilu autora",
         blank=True,
@@ -537,14 +661,18 @@ class Uczelnia(
         '{"klucz", "kolumna", "widoczna", "limit"}. Puste = układ domyślny.',
     )
 
-    etykieta_profilu_uczelni = models.CharField(
-        "Etykieta linku do profilu w portalu uczelni",
-        max_length=100,
+    # FD#708: kolejność i widoczność identyfikatorów (ORCID, PBN, WoS, Most
+    # Wiedzy, …) na stronie autora — lista ``{"pk", "widoczny"}`` typów
+    # z ``Typ_Identyfikatora_Autora`` (format: ``parsuj_kolejnosc``).
+    kolejnosc_identyfikatorow_autora = models.JSONField(
+        "Kolejność identyfikatorów na stronie autora",
         blank=True,
-        default="",
-        help_text="Nazwa pokazywana przy linku z pola „Adres profilu "
-        "w portalu uczelni” autora, np. „Portal Pracowników”. Puste = „Profil "
-        "w portalu uczelni”.",
+        null=True,
+        default=None,
+        help_text="Puste = kolejność ze słownika „Typy identyfikatorów "
+        "autorów”, wszystkie widoczne. Gdy uczelnia ma własne ustawienie "
+        "(kolejność, schowane identyfikatory), ono wygrywa; typy dodane "
+        "później trafiają na koniec.",
     )
 
     # FD#698: uczelnie z niepełnymi danymi historycznymi chcą ukryć część
@@ -578,6 +706,13 @@ class Uczelnia(
         help_text="Wyróżniona ramka z tym tekstem pod tytułem strony głównej, "
         "widoczna dla wszystkich, np. „Baza jest uzupełniana — dane sprzed "
         "2026 r. nie są kompletne.” Puste = brak komunikatu.",
+    )
+    komunikat_strony_glownej_en = HTMLField(
+        "Komunikat na stronie głównej po angielsku",
+        blank=True,
+        default="",
+        help_text="Komunikat w angielskiej wersji strony głównej. Puste = "
+        "komunikat polski (o ile jest).",
     )
 
     pokazuj_raport_slotow_autor = OpcjaWyswietlaniaField(
@@ -857,6 +992,43 @@ class Uczelnia(
         blank=True,
         default="pl",
     )
+    dspace_authority_autorow = models.BooleanField(
+        "Wysyłaj identyfikatory autorów (authority)",
+        default=False,
+        help_text="Gdy zaznaczone, każdy autor w eksporcie do DSpace dostaje "
+        "w polu authority swój identyfikator z BPP, a jeśli ma ORCID — także "
+        "ORCID (bpp:123|orcid:0000-0000-0000-000X). Dzięki temu repozytorium "
+        "może linkować do strony autora w BPP. Zaznacz dopiero wtedy, gdy "
+        "pole autora (dc.contributor.author) jest w DSpace kontrolowane "
+        "słownikiem (authority-controlled) — inaczej DSpace odrzuci zapis.",
+    )
+    dspace_uzywa_handle = models.BooleanField(
+        "Repozytorium używa handle",
+        default=True,
+        help_text="Odznacz, gdy repozytorium DSpace nie korzysta z handle "
+        "(np. ma zaślepkowy prefiks 123456789 i nie jest zarejestrowane "
+        "w Handle.net). BPP nie zapisuje wtedy handle rekordów i nie pokazuje "
+        "go; link do pracy w repozytorium prowadzi przez UUID rekordu "
+        "(adres repozytorium/items/(uuid)). Wpisany wcześniej handle jest "
+        "pomijany.",
+    )
+    dspace_adres_ip = models.GenericIPAddressField(
+        "Adres IP serwera repozytorium (połączenie bezpośrednie)",
+        blank=True,
+        null=True,
+        default=None,
+        help_text="Zwykle zostaw puste. Wypełnij tylko wtedy, gdy serwer BPP "
+        "nie może połączyć się z repozytorium pod jego nazwą — np. nazwa "
+        "repozytorium wskazuje na adres publiczny, a oba serwery stoją w tej "
+        "samej sieci wewnętrznej bez możliwości wyjścia na ten adres. BPP "
+        "łączy się wtedy z serwerem repozytorium bezpośrednio pod tym adresem "
+        "IP (np. 172.16.1.10), nadal przedstawiając się nazwą hosta z adresu "
+        "API DSpace i sprawdzając certyfikat TLS wystawiony na tę nazwę. "
+        "Dotyczy wyłącznie połączeń z hostem z adresu API DSpace; linki "
+        "do repozytorium pokazywane na stronach prac pozostają bez zmian. "
+        "Adresy prywatne są dozwolone; lokalne (127.0.0.1, ::1) "
+        "i link-local (169.254.x.x) — nie.",
+    )
     dspace_link_przez_hdl = models.BooleanField(
         "Linki do repozytorium przez hdl.handle.net",
         default=False,
@@ -865,7 +1037,8 @@ class Uczelnia(
         "Zaznacz tylko wtedy, gdy prefiks handle repozytorium jest "
         "zarejestrowany i serwer handle repozytorium jest osiągalny z "
         "internetu. Gdy odznaczone, link prowadzi przez adres repozytorium "
-        "(adres repozytorium/handle/(handle)) — to działa zawsze.",
+        "(adres repozytorium/handle/(handle)) — to działa zawsze. Bez "
+        "znaczenia, gdy repozytorium nie używa handle.",
     )
 
     ror_id = models.CharField(
@@ -1058,6 +1231,17 @@ class Uczelnia(
         "Pokazuj w indeksie autorów osoby bez przypisania do żadnej jednostki",
         default=True,
     )
+    indeks_autorow_ukryj_bylych_pracownikow = models.BooleanField(
+        "Ukryj w indeksie autorów byłych pracowników",
+        default=False,
+        help_text="""Pracownik jest pokazywany tylko wtedy, gdy ma aktualną
+        jednostkę w zaznaczonej uczelni albo trwające (niezakończone)
+        przypisanie do jej jednostki. Osoba, której wszystkie przypisania do
+        jednostek uczelni są zakończone, znika z indeksu. Nie dotyczy osób bez
+        żadnego przypisania (decyduje o nich opcja „Pokazuj w indeksie autorów
+        osoby bez przypisania do żadnej jednostki”) ani autorów z jednostek
+        obcych.""",
+    )
     pokazuj_skrot_uczelni_przy_autorach = models.BooleanField(
         "Pokazuj skrót uczelni przy autorach",
         default=False,
@@ -1087,6 +1271,22 @@ class Uczelnia(
         "Nazwa kafla to nazwa wydziału w liczbie mnogiej, wg nazewnictwa "
         "ustawionego w systemie. Działa niezależnie od opcji „Używaj "
         "wydziałów”.",
+    )
+
+    # FD#635: pusta lista (domyślnie) = brak paska liczników na stronie
+    # głównej. Kolejność na stronie wynika z ``LICZNIKI_CHOICES``, nie
+    # z kolejności zapisu.
+    liczniki_strony_glownej = ArrayField(
+        models.CharField(max_length=32, choices=LICZNIKI_CHOICES),
+        verbose_name="Liczniki na stronie głównej",
+        default=list,
+        blank=True,
+        help_text="Zaznaczone liczniki pojawią się na stronie głównej nad "
+        "sekcją „Przeglądaj bazę publikacji”. Ich wygląd (karty, pasek, "
+        "zdanie, liczby w kafelkach…) ustawia się w konfiguratorze wyglądu, "
+        "krok „Kształt”. Liczby dotyczą tylko tej uczelni i pomijają rekordy "
+        "o statusach korekty ukrytych w podglądzie. Odświeżają się najpóźniej "
+        "po godzinie. Nic nie zaznaczone = liczniki ukryte.",
     )
 
     pokazuj_siec_powiazan = models.BooleanField(
@@ -1246,6 +1446,31 @@ class Uczelnia(
     def get_absolute_url(self):
         return reverse("bpp:browse_uczelnia", args=(self.slug,))
 
+    def __str__(self):
+        # FD 669: w angielskiej wersji strony nazwa angielska (gdy wpisana).
+        return self.nazwa_wyswietlana
+
+    @property
+    def tytul_strony_glownej_wyswietlany(self):
+        """Tytuł strony głównej; w wersji angielskiej domyślny (niezmieniony)
+        tytuł zastępuje angielska nazwa systemu. Tytuł wpisany przez
+        uczelnię pokazujemy bez zmian — to dane (FD 669)."""
+        from django_bpp.jezyk import NAZWA_SYSTEMU, nazwa_systemu
+
+        if translation.get_language() == "en" and self.tytul_strony_glownej_en:
+            return self.tytul_strony_glownej_en
+        if self.tytul_strony_glownej.strip() == NAZWA_SYSTEMU["pl"]:
+            return nazwa_systemu()
+        return self.tytul_strony_glownej
+
+    @property
+    def komunikat_strony_glownej_wyswietlany(self):
+        """Komunikat strony głównej w języku strony; po angielsku wersja
+        angielska, a bez niej polska (FD 669)."""
+        if translation.get_language() == "en" and self.komunikat_strony_glownej_en:
+            return self.komunikat_strony_glownej_en
+        return self.komunikat_strony_glownej
+
     def wydzialy(self):
         """Widoczne jednostki najwyższego poziomu -- do pokazania na WWW w
         sekcji "Wybierz wydział".
@@ -1317,8 +1542,15 @@ class Uczelnia(
         self.komunikat_strony_glownej = sanityzuj_jesli_html(
             self.komunikat_strony_glownej, safe_opis_html
         )
+        self.tytul_strony_glownej_en = sanityzuj_jesli_html(
+            self.tytul_strony_glownej_en, safe_opis_html
+        )
+        self.komunikat_strony_glownej_en = sanityzuj_jesli_html(
+            self.komunikat_strony_glownej_en, safe_opis_html
+        )
 
         self._waliduj_adresy_i_pliki()
+        self._waliduj_dspace_adres_ip()
         if self.obca_jednostka is not None:
             if self.obca_jednostka.skupia_pracownikow:
                 raise ValidationError(
@@ -1377,6 +1609,22 @@ class Uczelnia(
         }
         return instance
 
+    def _waliduj_dspace_adres_ip(self):
+        if not self.dspace_adres_ip:
+            return
+        if not (self.dspace_api_endpoint or "").strip():
+            raise ValidationError(
+                {
+                    "dspace_adres_ip": "Adres IP serwera repozytorium ma "
+                    "sens tylko razem z adresem API DSpace — wpisz adres API "
+                    "albo wyczyść to pole."
+                }
+            )
+        try:
+            waliduj_adres_ip_polaczenia_bezposredniego(self.dspace_adres_ip)
+        except ValidationError as e:
+            raise ValidationError({"dspace_adres_ip": e.messages}) from None
+
     def _waliduj_adresy_integracji(self):
         """Walidacja (bez DNS) adresów integracji — tylko pól zmienionych
         względem bazy, żeby istniejąca konfiguracja nie blokowała zapisu
@@ -1394,9 +1642,50 @@ class Uczelnia(
         if bledy:
             raise ValidationError(bledy)
 
+    #: Pola wskazujące aplikację PBN uczelni. Token użytkownika PBN wydaje
+    #: w ramach konkretnej aplikacji — po zmianie aplikacji stare tokeny
+    #: użytkowników tej uczelni do niczego się nie nadają.
+    POLA_APLIKACJI_PBN = ("pbn_app_name", "pbn_api_root")
+
+    @staticmethod
+    def _aplikacja_pbn_do_porownania(nazwa, adres):
+        # Końcowy „/” w adresie API nie zmienia aplikacji PBN.
+        return (nazwa or "", (adres or "").rstrip("/"))
+
+    def _zmieniono_aplikacje_pbn(self, update_fields=None) -> bool:
+        if self.pk is None:
+            return False
+        if update_fields is not None and not set(update_fields) & set(
+            self.POLA_APLIKACJI_PBN
+        ):
+            # Zapis częściowy, który aplikacji PBN nie dotyka — nawet jeśli
+            # instancja w pamięci ma nieaktualną konfigurację, baza jej nie
+            # zmieni, więc tokenów nie ruszamy.
+            return False
+        poprzednie = (
+            type(self)
+            ._base_manager.filter(pk=self.pk)
+            .values_list(*self.POLA_APLIKACJI_PBN)
+            .first()
+        )
+        if poprzednie is None:
+            return False
+        biezace = tuple(getattr(self, pole) for pole in self.POLA_APLIKACJI_PBN)
+        return self._aplikacja_pbn_do_porownania(
+            *poprzednie
+        ) != self._aplikacja_pbn_do_porownania(*biezace)
+
     def save(self, *args, **kw):
         self.clean()
-        return super().save(*args, **kw)
+        zmieniono_aplikacje = self._zmieniono_aplikacje_pbn(kw.get("update_fields"))
+        if not zmieniono_aplikacje:
+            return super().save(*args, **kw)
+        with transaction.atomic():
+            wynik = super().save(*args, **kw)
+            # Tokeny wydane przez poprzednią aplikację PBN — do kosza, w tej
+            # samej transakcji co zmiana konfiguracji.
+            self.tokeny_pbn_uzytkownikow.all().delete()
+        return wynik
 
     def wosclient(self):
         """

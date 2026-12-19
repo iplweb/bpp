@@ -167,7 +167,7 @@ Co robi `make prepare-developer-machine` (skrypty:
   na końcu `uv sync --frozen --no-install-project --all-extras` +
   `uv run playwright install --only-shell chromium`.
 - **Skanery bezpieczeństwa** (oba systemy): `trufflehog` (hook pre-commit)
-  oraz `grype`, `osv-scanner`, `trivy` i `jq` (`bin/scan-deps.sh`, lokalny
+  oraz `grype`, `osv-scanner`, `trivy` i `jq` (`bin/ci/scan-deps.sh`, lokalny
   gate CVE w `make release-candidate`). Na macOS z `brew`, na Linuksie
   `jq` z menedżera pakietów, a skanery z GitHub Releases w wersjach
   przypiętych w `bin/prepare-developer-machine/lib.sh` (do `~/.local/bin`,

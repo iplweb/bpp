@@ -9,6 +9,8 @@ from django.contrib.contenttypes.models import ContentType
 from django.urls import reverse
 from model_bakery import baker
 
+from dspace_api.tests.odpowiedz import odpowiedz_json
+
 API = "https://repo.example/server/api"
 
 
@@ -67,13 +69,10 @@ class FakeSession:
         self.headers = {}
         self.zapytania = []
 
-    def get(self, url, params=None, timeout=None):
+    def get(self, url, params=None, timeout=None, **kwargs):
         assert url == f"{API}/discover/search/objects"
         self.zapytania.append(params["query"])
-        res = mock.Mock()
-        res.raise_for_status.return_value = None
-        res.json.return_value = self.odpowiedzi(params["query"])
-        return res
+        return odpowiedz_json(self.odpowiedzi(params["query"]))
 
 
 def _klient(odpowiedzi):
@@ -277,7 +276,7 @@ def test_przeszukaj_tworzy_propozycje_i_pomija_powiazane(uczelnia_dspace):
 
     klient = _klient(odpowiedzi)
     d = Dopasowanie_DSpace.objects.create(uczelnia=uczelnia_dspace)
-    przeszukaj(d, klient=klient)
+    przeszukaj(d, klient=klient, kierunek=Dopasowanie_DSpace.KIERUNEK.OD_BPP)
 
     d.refresh_from_db()
     assert d.status == Dopasowanie_DSpace.STATUS.ZAKONCZONE
@@ -307,7 +306,9 @@ def test_przeszukaj_przerywa_po_serii_bledow(uczelnia_dspace):
         raise requests.ConnectionError("brak połączenia")
 
     d = Dopasowanie_DSpace.objects.create(uczelnia=uczelnia_dspace)
-    przeszukaj(d, klient=_klient(odpowiedzi))
+    przeszukaj(
+        d, klient=_klient(odpowiedzi), kierunek=Dopasowanie_DSpace.KIERUNEK.OD_BPP
+    )
     d.refresh_from_db()
     assert d.status == Dopasowanie_DSpace.STATUS.BLAD
     assert "brak połączenia" in d.blad

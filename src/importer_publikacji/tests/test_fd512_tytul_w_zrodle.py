@@ -41,6 +41,18 @@ def test_inny_tytul_ostrzega(importer_user):
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("zrodlo,ostrzega", [("PBN", True), ("CrossRef", False)])
+def test_inny_tytul_w_pbn_mowi_co_grozi(importer_user, zrodlo, ostrzega):
+    """Recenzja bezpieczeństwa: strona WWW może podać DOI cudzej pracy —
+    redaktor musi wiedzieć, że rekord zostanie powiązany z tamtą pracą
+    w PBN i jak temu zapobiec."""
+    html = _ramka(importer_user, "Moja praca", zrodlo=zrodlo, tytul="Cudza praca")
+    assert ("ostrzezenie-inna-praca-pbn" in html) is ostrzega
+    if ostrzega:
+        assert "usuń ten odpowiednik" in html
+
+
+@pytest.mark.django_db
 def test_starsza_sesja_bierze_tytul_z_lokalnej_kopii_pbn(importer_user):
     dane = _praca_pbn()
     baker.make(

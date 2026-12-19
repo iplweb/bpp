@@ -13,7 +13,7 @@ from django.db import connection
 from model_bakery import baker
 
 from bpp.fields import NieodszyfrowanaWartosc
-from bpp.models import Uczelnia
+from bpp.models import PBNTokenUzytkownika, Uczelnia
 from bpp.models.profile import BppUser
 from pbn_api import konfiguracja_z_serwera as kzs
 
@@ -30,9 +30,12 @@ def _ustaw_klucz(settings, klucz):
     settings.DSPACE_CREDENTIALS_KEY = ""
 
 
-def _surowa(tabela, kolumna, pk):
+def _surowa(tabela, kolumna, pk, pole_pk="id"):
     with connection.cursor() as cur:
-        cur.execute(f"SELECT {kolumna} FROM {tabela} WHERE id = %s", [pk])  # noqa: S608
+        cur.execute(
+            f"SELECT {kolumna} FROM {tabela} WHERE {pole_pk} = %s",  # noqa: S608
+            [pk],
+        )
         return cur.fetchone()[0]
 
 
@@ -45,9 +48,8 @@ def serwer(settings, uczelnia):
     uczelnia.pbn_app_token = TOKEN_APLIKACJI
     uczelnia.pbn_integracja = True
     uczelnia.save()
-    user = baker.make(
-        BppUser, username="redaktor", is_active=True, pbn_token=TOKEN_UZYTKOWNIKA
-    )
+    user = baker.make(BppUser, username="redaktor", is_active=True)
+    user.zapisz_pbn_token(uczelnia, TOKEN_UZYTKOWNIKA)
     return uczelnia, user
 
 
@@ -74,7 +76,7 @@ def test_pole_szyfrowane_przy_zlym_kluczu_czyta_sie_jako_puste(serwer, settings)
     uczelnia = Uczelnia.objects.get(pk=uczelnia.pk)
     user = BppUser.objects.get(pk=user.pk)
 
-    for wartosc in (uczelnia.pbn_app_token, user.pbn_token):
+    for wartosc in (uczelnia.pbn_app_token, user.pbn_token_dla(uczelnia)):
         assert wartosc == ""
         assert not wartosc
         assert isinstance(wartosc, NieodszyfrowanaWartosc)
@@ -100,12 +102,15 @@ def test_przeniesienie_miedzy_roznymi_kluczami(
     assert uczelnia.pbn_app_token == TOKEN_APLIKACJI
     assert uczelnia.pbn_app_name == "aplikacja-bpp"
     assert uczelnia.pbn_api_root == "https://pbn.example.org"
-    assert user.pbn_token == TOKEN_UZYTKOWNIKA
+    assert user.pbn_token_dla(uczelnia) == TOKEN_UZYTKOWNIKA
 
     # W bazie leży szyfrogram LOKALNEGO klucza, nie serwera i nie jawny tekst.
     for surowa, jawna in (
         (_surowa("bpp_uczelnia", "pbn_app_token", uczelnia.pk), TOKEN_APLIKACJI),
-        (_surowa("bpp_bppuser", "pbn_token", user.pk), TOKEN_UZYTKOWNIKA),
+        (
+            _surowa("bpp_pbntokenuzytkownika", "token", user.pk, "user_id"),
+            TOKEN_UZYTKOWNIKA,
+        ),
     ):
         assert surowa != jawna
         assert Fernet(KLUCZ_LOKALNY).decrypt(surowa.encode()).decode() == jawna
@@ -131,7 +136,13 @@ def test_wyjscie_z_szumem_powloki_django(serwer, settings, capsys):
     dane = kzs.rozbierz_odpowiedz(zaszumione)
 
     assert dane["uczelnie"][0]["pbn_app_token"] == TOKEN_APLIKACJI
-    assert dane["uzytkownik"]["pbn_token"] == TOKEN_UZYTKOWNIKA
+    assert dane["uzytkownik"]["tokeny"] == [
+        {
+            "skrot": "TE",
+            "pbn_token": TOKEN_UZYTKOWNIKA,
+            "pbn_token_updated": dane["uzytkownik"]["tokeny"][0]["pbn_token_updated"],
+        }
+    ]
 
 
 @pytest.mark.django_db
@@ -317,7 +328,7 @@ def test_komenda_przez_ssh_najpierw_bezpiecznik(serwer, settings, capsys):
     assert argv[:2] == ["ssh", "serwer-x"]
     assert TOKEN_APLIKACJI not in argv[2]
     assert Uczelnia.objects.get(pk=uczelnia.pk).pbn_app_token == TOKEN_APLIKACJI
-    assert BppUser.objects.get(pk=user.pk).pbn_token == TOKEN_UZYTKOWNIKA
+    assert BppUser.objects.get(pk=user.pk).pbn_token_dla(uczelnia) == TOKEN_UZYTKOWNIKA
     raport = out.getvalue()
     assert "Kolejka eksportu do PBN: zamknięto" in raport
     assert TOKEN_APLIKACJI not in raport
@@ -382,3 +393,163 @@ def test_hook_run_site_przekazuje_zrodlo_i_nie_wywraca_stacku(serwer, settings):
     argv = ssh.call_args.args[0]
     assert argv[:2] == ["ssh", "serwer-x"]
     assert argv[2].startswith("cd ~/inny-deploy && docker compose exec -T appserver ")
+
+
+# --- tokeny PBN osobne dla każdej uczelni ---------------------------------
+
+
+@pytest.mark.django_db
+def test_kilka_uczelni_kazdy_token_do_swojej(
+    serwer_z_dwiema_uczelniami, settings, capsys
+):
+    pierwsza, druga = serwer_z_dwiema_uczelniami
+    user = BppUser.objects.get(username="redaktor")
+    user.zapisz_pbn_token(druga, "tajny-token-" + "drugiej")
+    wyjscie = _wyjscie_zdalnego_skryptu(capsys)
+    _odtworz_kopie_lokalnie(settings)
+
+    raport = "\n".join(kzs.zastosuj(kzs.rozbierz_odpowiedz(wyjscie)))
+
+    user = BppUser.objects.get(pk=user.pk)
+    assert user.pbn_token_dla(pierwsza) == TOKEN_UZYTKOWNIKA
+    assert user.pbn_token_dla(druga) == "tajny-token-" + "drugiej"
+    assert "dla uczelni TE: zapisany" in raport
+    assert "dla uczelni DRUGA: zapisany" in raport
+    assert "tajny-token" not in raport
+
+
+@pytest.mark.django_db
+def test_zawezenie_do_uczelni_nie_rusza_tokenu_innej(
+    serwer_z_dwiema_uczelniami, settings, capsys
+):
+    pierwsza, druga = serwer_z_dwiema_uczelniami
+    user = BppUser.objects.get(username="redaktor")
+    user.zapisz_pbn_token(druga, "na-serwerze")
+    wyjscie = _wyjscie_zdalnego_skryptu(capsys)
+    _odtworz_kopie_lokalnie(settings)
+    user.zapisz_pbn_token(pierwsza, "lokalny")
+
+    kzs.zastosuj(kzs.rozbierz_odpowiedz(wyjscie), skrot="DRUGA")
+
+    user = BppUser.objects.get(pk=user.pk)
+    assert user.pbn_token_dla(druga) == "na-serwerze"
+    assert user.pbn_token_dla(pierwsza) == "lokalny"
+
+
+@pytest.fixture
+def stary_serwer(monkeypatch):
+    """Serwer na wersji sprzed tokenów osobnych dla każdej uczelni: nie ma
+    ``PBNTokenUzytkownika``, a konto ma atrybuty ``pbn_token*``."""
+    import bpp.models
+
+    monkeypatch.delattr(bpp.models, "PBNTokenUzytkownika")
+    monkeypatch.setattr(BppUser, "pbn_token", "stary-" + "token", raising=False)
+    monkeypatch.setattr(BppUser, "pbn_token_updated", None, raising=False)
+
+
+@pytest.mark.django_db
+def test_stary_serwer_jedna_uczelnia(serwer, stary_serwer, settings, capsys):
+    uczelnia, user = serwer
+    PBNTokenUzytkownika.objects.all().delete()
+    wyjscie = _wyjscie_zdalnego_skryptu(capsys)
+    dane = kzs.rozbierz_odpowiedz(wyjscie)
+    assert "tokeny" not in dane["uzytkownik"]
+    assert dane["uzytkownik"]["pbn_token"] == "stary-" + "token"
+
+    kzs.zastosuj(dane)
+
+    assert BppUser.objects.get(pk=user.pk).pbn_token_dla(uczelnia) == (
+        "stary-" + "token"
+    )
+
+
+def _dane_starego_serwera(*skroty):
+    return {
+        "wersja": 2,
+        "blad": None,
+        "uczelnie": [
+            {
+                "skrot": skrot,
+                "pbn_api_root": "https://pbn.example.org",
+                "pbn_app_name": f"aplikacja-{skrot}",
+                "pbn_app_token": "tajny-token-aplikacji",
+            }
+            for skrot in skroty
+        ],
+        "uzytkownik": {
+            "username": "redaktor",
+            "istnieje": True,
+            "pbn_token": "stary-" + "token",
+            "pbn_token_updated": None,
+        },
+    }
+
+
+@pytest.mark.django_db
+def test_stary_serwer_kilka_uczelni_nie_zgaduje(serwer_z_dwiema_uczelniami, settings):
+    """Serwer (starsza wersja) z kilkoma uczelniami ma jeden token na konto —
+    nie wiadomo, która aplikacja PBN go wydała, więc go nie zapisujemy."""
+    pierwsza, druga = serwer_z_dwiema_uczelniami
+    PBNTokenUzytkownika.objects.all().delete()
+
+    raport = "\n".join(kzs.zastosuj(_dane_starego_serwera("TE", "DRUGA")))
+
+    user = BppUser.objects.get(username="redaktor")
+    assert not user.tokeny_pbn.exists()
+    assert "nie wiadomo, dla której aplikacji PBN" in raport
+    assert "stary-token" not in raport
+
+
+@pytest.mark.django_db
+def test_stary_serwer_kilka_uczelni_zawezenie_do_jednej_tez_nie_zgaduje(
+    serwer_z_dwiema_uczelniami, settings
+):
+    """Lokalnie dopasowała się jedna uczelnia, ale na serwerze były dwie —
+    token mogła wydać aplikacja tej drugiej."""
+    PBNTokenUzytkownika.objects.all().delete()
+
+    kzs.zastosuj(_dane_starego_serwera("TE", "DRUGA"), skrot="TE")
+
+    assert not BppUser.objects.get(username="redaktor").tokeny_pbn.exists()
+
+
+@pytest.mark.django_db
+def test_nowy_kod_bez_migracji_tabeli_tokenow_nie_wywraca_skryptu(
+    serwer, settings, capsys
+):
+    """Okno wdrożenia: kod ma już model, baza jeszcze nie ma tabeli —
+    konfiguracja aplikacji PBN przechodzi, tokenów brak."""
+    from django.db import ProgrammingError
+
+    with patch.object(
+        PBNTokenUzytkownika.objects,
+        "filter",
+        side_effect=ProgrammingError("relation does not exist"),
+    ):
+        dane = kzs.rozbierz_odpowiedz(_wyjscie_zdalnego_skryptu(capsys))
+
+    assert dane["uczelnie"]
+    assert "tokeny" not in dane["uzytkownik"]
+    assert dane["uzytkownik"]["pbn_token"] == ""
+
+
+@pytest.mark.django_db
+def test_bardzo_stary_serwer_bez_daty_tokenu(serwer, monkeypatch, settings, capsys):
+    """Serwer sprzed migracji 0365: konto ma ``pbn_token``, ale nie ma
+    ``pbn_token_updated`` — skrypt nie może się wywrócić."""
+    import bpp.models
+
+    uczelnia, user = serwer
+    PBNTokenUzytkownika.objects.all().delete()
+    monkeypatch.delattr(bpp.models, "PBNTokenUzytkownika")
+    monkeypatch.setattr(BppUser, "pbn_token", "stary-" + "token", raising=False)
+
+    dane = kzs.rozbierz_odpowiedz(_wyjscie_zdalnego_skryptu(capsys))
+
+    assert dane["uzytkownik"]["pbn_token"] == "stary-" + "token"
+    assert dane["uzytkownik"]["pbn_token_updated"] is None
+    kzs.zastosuj(dane)
+    user = BppUser.objects.get(pk=user.pk)
+    assert user.pbn_token_dla(uczelnia) == "stary-" + "token"
+    # Bez daty na serwerze — bez daty lokalnie (nie odmładzamy tokenu).
+    assert user.pbn_token_updated_dla(uczelnia) is None

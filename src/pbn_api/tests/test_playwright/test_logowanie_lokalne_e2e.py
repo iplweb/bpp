@@ -202,8 +202,11 @@ def _zaloguj(page, **opcje):
     return out.getvalue()
 
 
-def _token_admina():
-    return BppUser.objects.get(username="admin").pbn_token
+def _token_admina(skrot="TE"):
+    """Token PBN admina dla aplikacji PBN uczelni ``skrot``."""
+    return BppUser.objects.get(username="admin").pbn_token_dla(
+        Uczelnia.objects.get(skrot=skrot)
+    )
 
 
 def _wymiany_ott(atrapa_pbn):
@@ -309,8 +312,7 @@ def test_limit_czasu_gdy_nikt_sie_nie_zaloguje(
 def test_dzialajacy_token_pomija_logowanie(
     lokalny_bpp, page: Page, atrapa_pbn, admin_user
 ):
-    admin_user.pbn_token = TOKEN_UZYTKOWNIKA
-    admin_user.save()
+    admin_user.zapisz_pbn_token(lokalny_bpp, TOKEN_UZYTKOWNIKA)
 
     wyjscie = _zaloguj(page)
 
@@ -369,8 +371,7 @@ def test_tylko_sprawdz_wykrywa_token_odrzucany_przez_pbn(
     lokalny_bpp, atrapa_pbn, admin_user
 ):
     """„Zapisany" to nie „działa": końcowe sprawdzenie naprawdę pyta PBN."""
-    admin_user.pbn_token = "token-ktorego-pbn-nie-zna"
-    admin_user.save()
+    admin_user.zapisz_pbn_token(lokalny_bpp, "token-ktorego-pbn-nie-zna")
 
     with pytest.raises(CommandError, match="PBN.*go ODRZUCA") as e:
         call_command(
@@ -398,7 +399,9 @@ def test_kilka_uczelni_logowanie_przez_aplikacje_wskazanej(
     assert wymiana[2]["X-App-Id"] == APLIKACJA_2
     assert wymiana[2]["X-App-Token"] == TOKEN_APLIKACJI_2
     assert json.loads(wymiana[3]) == {"oneTimeToken": OTT_2}
-    assert _token_admina() == DRUGI_TOKEN
+    assert _token_admina("DRUGA") == DRUGI_TOKEN
+    # Token wydany przez aplikację DRUGIEJ uczelni nie trafia do pierwszej.
+    assert _token_admina("TE") == ""
     assert "działa dla uczelni DRUGA" in wyjscie
     assert f"aplikację PBN „{APLIKACJA_2}” uczelni DRUGA" in wyjscie
     # Żadne żądanie nie poszło z poświadczeniami pierwszej uczelni.
@@ -419,9 +422,11 @@ def test_kilka_uczelni_bez_wskazania_lista_do_wyboru(
 def test_kilka_uczelni_token_jednej_nie_dziala_dla_drugiej(
     lokalny_bpp, druga_uczelnia, atrapa_pbn, admin_user
 ):
-    """Końcowe sprawdzenie pyta PBN jako WSKAZANA uczelnia."""
-    admin_user.pbn_token = DRUGI_TOKEN
-    admin_user.save()
+    """Końcowe sprawdzenie pyta PBN jako WSKAZANA uczelnia (z jej
+    aplikacją) — ten sam token zapisany dla obu uczelni PBN przyjmuje tylko
+    w aplikacji DRUGIEJ."""
+    admin_user.zapisz_pbn_token(lokalny_bpp, DRUGI_TOKEN)
+    admin_user.zapisz_pbn_token(druga_uczelnia, DRUGI_TOKEN)
 
     out = StringIO()
     call_command(
@@ -441,6 +446,23 @@ def test_kilka_uczelni_token_jednej_nie_dziala_dla_drugiej(
             tylko_sprawdz=True,
             stdout=StringIO(),
         )
+
+
+def test_tylko_sprawdz_bez_wskazania_sprawdza_kazda_uczelnie(
+    lokalny_bpp, druga_uczelnia, atrapa_pbn, admin_user
+):
+    """Bez ``--uczelnia`` przy kilku uczelniach ``--tylko-sprawdz`` pokazuje
+    stan tokenu każdej z nich (token PBN jest osobny dla każdej aplikacji)."""
+    admin_user.zapisz_pbn_token(druga_uczelnia, DRUGI_TOKEN)
+    out = StringIO()
+
+    with pytest.raises(CommandError, match="dla uczelni: TE"):
+        call_command(
+            "pbn_zaloguj_lokalnie", user="admin", tylko_sprawdz=True, stdout=out
+        )
+
+    assert "działa dla uczelni DRUGA" in out.getvalue()
+    assert "TE: Token PBN użytkownika admin dla uczelni TE: brak" in out.getvalue()
 
 
 def test_odmowa_na_nielokalnej_instancji(lokalny_bpp, settings, atrapa_pbn):

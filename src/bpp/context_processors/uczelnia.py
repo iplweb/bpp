@@ -1,11 +1,7 @@
 import time
 
 from django.core.cache import cache
-from django.db.models.signals import post_save
-from django.dispatch.dispatcher import receiver
 
-from bpp.cache_strony_glownej import uniewaznij_strone_glowna
-from bpp.models.rzeczownik import Rzeczownik
 from bpp.models.struktura import Uczelnia
 from bpp.nazwy import lemat
 
@@ -75,30 +71,3 @@ def _wyczysc_cache_kontekstu():
     cache.delete("bpp_uczelnia_0")  # brak request.site (single-host)
     for site_pk in Site.objects.values_list("pk", flat=True):
         cache.delete(f"bpp_uczelnia_{site_pk}")
-
-
-@receiver(post_save, sender=Uczelnia)
-def invalidate_uczelnia_caches(sender, instance, **kw):
-    """Wyczyść cache zależne od ustawień uczelni po jej zapisie.
-
-    Dwie niezależne warstwy trzymają migawkę obiektu ``Uczelnia``:
-
-    * cache context processora (górny pasek) — kluczowany per-site
-      (``bpp_uczelnia_{site_pk}``), patrz ``_wyczysc_cache_kontekstu``,
-    * ``get_uczelnia_context_data`` — ``@cached`` z cacheops, kontekst
-      strony głównej (także jej top-bara: kontekst widoku nadpisuje ten
-      z context processora). Unieważniany zmianą generacji — patrz
-      ``bpp.cache_strony_glownej``.
-    """
-    _wyczysc_cache_kontekstu()
-    uniewaznij_strone_glowna()
-
-
-@receiver(post_save, sender=Rzeczownik)
-def invalidate_lematy_cache(*args, **kw):
-    """Zmiana nazwy w Rzeczowniku odświeża lematy w kontekście.
-
-    Lematy są globalne (tabela ``Rzeczownik``), ale trafiają do cache'u
-    context processora kluczowanego per-site, więc czyścimy wszystkie.
-    """
-    _wyczysc_cache_kontekstu()

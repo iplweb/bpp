@@ -1,6 +1,7 @@
 """OpenAccess and external data query objects."""
 
 from django.db.models import Q
+from django.utils.translation import gettext_lazy as _
 from multiseek.logic import (
     AUTOCOMPLETE,
     DIFFERENT_ALL,
@@ -35,7 +36,7 @@ from .factories import create_valuelist_query_object
 class WydawnictwoNadrzedneQueryObject(
     BppMultiseekVisibilityMixin, ForeignKeyDescribeMixin, AutocompleteQueryObject
 ):
-    label = "Wydawnictwo nadrzędne"
+    label = _("Wydawnictwo nadrzędne")
     type = AUTOCOMPLETE
     ops = [
         EQUAL_NONE,
@@ -64,7 +65,7 @@ class WydawnictwoNadrzedneQueryObject(
 class StatusKorektyQueryObject(
     BppMultiseekVisibilityMixin, ForeignKeyDescribeMixin, AutocompleteQueryObject
 ):
-    label = "Status korekty"
+    label = _("Status korekty")
     type = AUTOCOMPLETE
     ops = [
         EQUAL_NONE,
@@ -93,7 +94,7 @@ class StatusKorektyQueryObject(
 class NazwaKonferencji(
     BppMultiseekVisibilityMixin, ForeignKeyDescribeMixin, AutocompleteQueryObject
 ):
-    label = "Konferencja"
+    label = _("Konferencja")
     type = AUTOCOMPLETE
     ops = EQUALITY_OPS_FEMALE
     model = Konferencja
@@ -105,7 +106,7 @@ class NazwaKonferencji(
 class ZewnetrznaBazaDanychQueryObject(
     BppMultiseekVisibilityMixin, ForeignKeyDescribeMixin, AutocompleteQueryObject
 ):
-    label = "Zewnętrzna baza danych"
+    label = _("Zewnętrzna baza danych")
     field_name = "zewn_baza_danych"
     djangoql_field_name = "zewnetrzne_bazy__baza"
     type = AUTOCOMPLETE
@@ -127,14 +128,14 @@ class ZewnetrznaBazaDanychQueryObject(
 
 # Simple ValueList query objects created with factory functions
 OpenaccessWersjaTekstuQueryObject = create_valuelist_query_object(
-    "OpenAccess: wersja tekstu", "openaccess_wersja_tekstu", Wersja_Tekstu_OpenAccess
+    _("OpenAccess: wersja tekstu"), "openaccess_wersja_tekstu", Wersja_Tekstu_OpenAccess
 )
 OpenaccessLicencjaQueryObject = create_valuelist_query_object(
-    "OpenAccess: licencja", "openaccess_licencja", Licencja_OpenAccess
+    _("OpenAccess: licencja"), "openaccess_licencja", Licencja_OpenAccess
 )
 OpenaccessCzasPublikacjiQueryObject = create_valuelist_query_object(
-    "OpenAccess: czas udostępnienia",
+    _("OpenAccess: czas udostępnienia"),
     "openaccess_czas_publikacji",
     Czas_Udostepnienia_OpenAccess,
 )
-TypKBNQueryObject = create_valuelist_query_object("Typ MNiSW", "typ_kbn", Typ_KBN)
+TypKBNQueryObject = create_valuelist_query_object(_("Typ MNiSW"), "typ_kbn", Typ_KBN)

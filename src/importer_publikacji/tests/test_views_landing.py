@@ -78,7 +78,7 @@ def test_provider_deep_link_renders_fetch_form_htmx_partial(importer_client):
 @pytest.mark.django_db
 def test_provider_deep_link_preselects_identifier(importer_client):
     """``?provider=`` + ``?identifier=`` (używane przez linki adminowe —
-    „Dodaj z CrossRef API", „Użyj importera") muszą nadal prefillować pole
+    przekierowania dawnego „Pobierz z CrossRef”, „Użyj importera") muszą nadal prefillować pole
     identyfikatora."""
     url = (
         reverse("importer_publikacji:index")

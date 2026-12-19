@@ -29,8 +29,9 @@ from bpp.djangoql_errors import (
     format_error_text as _format_error_text,
 )
 from bpp.djangoql_schema import BppQLSchemaOgraniczony
-from bpp.models import Autor
+from bpp.models import Autor, Uczelnia
 from bpp.models.cache import Rekord
+from bpp.util.uczelnia_scope import scope_autor_do_uczelni, scope_rekord_do_uczelni
 from bpp.views.multiseek_export import (
     MULTISEEK_RENDER_LIST_FIELDS,
     MULTISEEK_RENDER_TABLE_FIELDS,
@@ -139,18 +140,36 @@ class WynikZapytania(NamedTuple):
     error_location: dict | None
 
 
-def wykonaj_zapytanie(model_key, query):
+def bazowy_queryset(model_key, uczelnia=None):
+    """Queryset modelu, na którym działa zapytanie — zawężony do uczelni.
+
+    Multi-hosted: zawężenie MUSI zadziałać przed ``apply_search``, inaczej
+    DjangoQL widzi rekordy i autorów innych uczelni (wzór: API
+    ``api_v1.viewsets.zapytanie``). ``uczelnia=None`` albo jedna uczelnia
+    w systemie — bez zawężania.
+    """
+    model = MODELS[model_key]
+    qs = model.objects.all()
+    if model is Autor:
+        return scope_autor_do_uczelni(qs, uczelnia)
+    return scope_rekord_do_uczelni(qs, uczelnia)
+
+
+def wykonaj_zapytanie(model_key, query, uczelnia=None):
     """Zamienia zapytanie DjangoQL na queryset wskazanego modelu.
 
     Wydzielone z ZapytanieView.render_results, żeby eksport liczył DOKŁADNIE
     ten sam zbiór co strona — łącznie z .distinct(), bez którego filtr po
     relacji "do wielu" (np. autorzy.autor.nazwisko) zwielokrotniłby rekord
     raz na każdy pasujący wiersz powiązany.
+
+    ``uczelnia`` — uczelnia z requestu (``Uczelnia.objects.get_for_request``);
+    widoki MUSZĄ ją podać. ``None`` (np. reguły kolekcji DSpace) — bez
+    zawężania.
     """
-    model = MODELS[model_key]
     try:
         queryset = apply_search(
-            model.objects.all(), query, schema=BppZapytanieSchema
+            bazowy_queryset(model_key, uczelnia), query, schema=BppZapytanieSchema
         ).distinct()
     except (DjangoQLError, FieldError, ValidationError, ValueError) as exc:
         line, column, mark = _error_location(exc, query)
@@ -586,7 +605,9 @@ class ZapytanieView(WprowadzanieDanychOrSuperuserMixin, FormView):
         model_key = form.cleaned_data["model"]
         query = form.cleaned_data["query"].strip()
         postac = parse_postac(self.request.GET, model_key)
-        wynik = wykonaj_zapytanie(model_key, query)
+        wynik = wykonaj_zapytanie(
+            model_key, query, Uczelnia.objects.get_for_request(self.request)
+        )
         results_page = None
         count = None
         sumy = None
@@ -816,12 +837,16 @@ class ZapytanieExplainView(_ZapytanieAjaxView):
     ``{"tree": {text, count, role, children}}`` albo ``400 {"error", …}``."""
 
     def handle(self, request, model_key):
-        model = _resolve_model_or_404(model_key)
+        _resolve_model_or_404(model_key)
         query = _query_param(request)
         if not query:
             return JsonResponse({"tree": None})
         try:
-            tree = explain(model.objects.all(), query, schema=BppZapytanieSchema)
+            tree = explain(
+                bazowy_queryset(model_key, Uczelnia.objects.get_for_request(request)),
+                query,
+                schema=BppZapytanieSchema,
+            )
         except (DjangoQLError, FieldError, ValidationError, ValueError) as exc:
             return JsonResponse(_error_payload(exc, query), status=400)
         return JsonResponse({"tree": tree})

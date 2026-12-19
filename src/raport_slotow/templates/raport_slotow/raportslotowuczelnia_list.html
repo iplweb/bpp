@@ -1,23 +1,26 @@
-{% extends "base.html" %}{% load render_table from django_tables2 %}
+{% extends "base.html" %}{% load i18n %}
+{% load render_table from django_tables2 %}
 
 {% block extratitle %}
-    Raport slotów - uczelnia - lista dla {{ request.user }}
+    {% translate "Raport slotów - uczelnia - lista dla" %} {{ request.user }}
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li>ewaluacja</li>
-    <li class="current">Raport slotów - uczelnia</li>
+    <li>{% translate "ewaluacja" %}</li>
+    <li class="current">{% translate "Raport slotów - uczelnia" %}</li>
 {% endblock %}
 
 {% block content %}
-    <h1>Ostatnio wygenerowane raporty:</h1>
-    <input class="button" type="button" data-open-url="./new" data-target="_self" value="Zamów nowy raport">
+    <h1>{% translate "Ostatnio wygenerowane raporty:" %}</h1>
+    <input class="button" type="button" data-open-url="./new" data-target="_self" value="{% translate "Zamów nowy raport" %}">
     <ul>
     {% for object in object_list %}
     <li>
         <a href="{{ object.get_absolute_url }}">
-            od {{ object.od_roku }} do {{ object.do_roku }}, slot = {{ object.slot }}, min pk = {{ object.minimalny_pk }}, zamówiono {{ object.created_on }}, ukończono {{ object.finished_on }}
+            {% blocktranslate trimmed with od_roku=object.od_roku do_roku=object.do_roku slot=object.slot minimalny_pk=object.minimalny_pk created_on=object.created_on finished_on=object.finished_on %}
+                od {{ od_roku }} do {{ do_roku }}, slot = {{ slot }}, min pk = {{ minimalny_pk }}, zamówiono {{ created_on }}, ukończono {{ finished_on }}
+            {% endblocktranslate %}
         </a>
     </li>
     {% endfor %}

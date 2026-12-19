@@ -1,16 +1,23 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load i18n static %}
 
-{% block title %}Import publikacji — status zadania{% endblock %}
+{% block title %}{% translate "Import publikacji — status zadania" %}{% endblock %}
+
+{% block extrahead %}
+    {{ block.super }}
+    {# Kierunek przejścia z/do kroków kreatora (pełne przeładowanie). #}
+    <script src="{% static 'importer_publikacji/js/przejscia_krokow.js' %}"></script>
+{% endblock %}
 
 {% block content %}
 {# id: zakres stylu przycisków importera (_importer-przyciski.scss). #}
 <div class="row" id="importer-publikacji-status">
     <div class="large-12 columns">
-        <h1>Trwa import publikacji</h1>
+        {% include "importer_publikacji/partials/_zakladki_statusu.html" %}
+        <h1 id="naglowek-importu">{% if session.status == 'import_failed' %}{% translate "Import publikacji nie powiódł się" %}{% elif session.status == 'creating' %}{% translate "Trwa tworzenie pracy" %}{% else %}{% translate "Trwa import publikacji" %}{% endif %}</h1>
 
         <div class="callout secondary">
-            <p><strong>Identyfikator:</strong> {{ session.identifier }}</p>
-            <p><strong>Dostawca:</strong> {{ session.provider_name }}</p>
+            <p><strong>{% translate "Identyfikator:" %}</strong> {{ session.identifier }}</p>
+            <p><strong>{% translate "Dostawca:" %}</strong> {{ session.provider_name }}</p>
         </div>
 
         {# Polling siedzi na ROOT-cie partiala postepu (hx-swap=outerHTML), #}

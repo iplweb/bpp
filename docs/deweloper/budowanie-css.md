@@ -157,6 +157,24 @@ dawałby układ telefonu na komputerze.
 `_app-konfig.scss` zapamiętuje wybrane zaokrąglenie w `$cfg-promien`
 i przywraca je przed importem Foundation.
 
+Przełącznik języka (`przelacznik_jezyka.html`) ma w markupie części
+wszystkich dziesięciu wariantów; `_przelacznik-jezyka.scss` pokazuje te
+z `$cfg-przelacznik-jezyka` (reszta `display: none`), a flagi są tłami
+z `$cfg-flagi-url`/`$cfg-flaga-angielska`. Domyślne wartości (`!default`)
+obowiązują w motywach wbudowanych. CSS motywu z konfiguratora leży pod
+`/bpp/motyw-wlasny/`, więc `doScss` wylicza bezwzględny `$cfg-flagi-url`
+z adresu czcionek (`…/bpp/fonts` → `…/bpp/images/flagi`).
+
+Motyw z konfiguratora zbudowany przed przełącznikiem (stary CSS w bazie,
+np. tuż po aktualizacji, zanim `odswiez_motywy` go przebuduje, albo gdy
+przebudowa się nie udała) nie ma reguł `.bpp-jezyk__…`. Wtedy `bare.html`
+dokłada `scss/przelacznik-jezyka-domyslny.css` — sam
+`_przelacznik-jezyka.scss` z wartościami domyślnymi. Rozpoznaje to
+`MotywWlasny.bez_przelacznika_jezyka()` po braku klasy
+`bpp-jezyk__wnetrze` w CSS-ie (cache po skrócie CSS-a). Motywowi, który
+zna przełącznik, arkusza nie dajemy: reguły wariantu domyślnego mieszałyby
+się z wybranym.
+
 Spec: `docs/superpowers/specs/2026-11-22-konfigurator-wygladu-design.md`.
 
 Testy: `tests/js/motyw-konfig.test.js` (vitest, z prawdziwą kompilacją),
@@ -201,7 +219,7 @@ Wydruk jest zawsze jasny (ciemne reguły siedzą w `@media screen`).
 - `_tryb-ciemny-komponenty.scss` — selektory komponentów BPP i bloków
   `<style>` z szablonów z jasnym tłem / ciemnym tekstem / jasną ramką,
   przypisane do kolorów palety. Wygenerowane przez
-  `bin/tryb-ciemny-selektory.py`, potem przejrzane ręcznie.
+  `bin/css/tryb-ciemny-selektory.py`, potem przejrzane ręcznie.
 - `_app-blue-baza.scss` — treść motywu niebieskiego bez `@import "print"`;
   importują ją `app-blue.scss`, `app-blue-auto.scss`, `app-blue-ciemny.scss`.
 
@@ -233,7 +251,7 @@ na końcu `_tryb-ciemny.scss`.
 
 ### Audyt: białe plamy i kontrast
 
-`bin/tryb-ciemny-audyt.py` otwiera ~25 stron/stanów (lista, szczegóły,
+`bin/css/tryb-ciemny-audyt.py` otwiera ~25 stron/stanów (lista, szczegóły,
 multiseek z wynikami, raporty, formularze, rozwinięte menu, okno
 wyszukiwania, rozwinięty autocomplete, logowanie) w Playwright z
 `color_scheme="dark"` i zgłasza:
@@ -243,9 +261,9 @@ wyszukiwania, rozwinięty autocomplete, logowanie) w Playwright z
   dużego tekstu).
 
 ```bash
-uv run python bin/tryb-ciemny-audyt.py --wyjscie /tmp/audyt          # desktop
-uv run python bin/tryb-ciemny-audyt.py --mobile --wyjscie /tmp/audyt-m
-uv run python bin/tryb-ciemny-audyt.py --strony autor,publikacja --szczegoly
+uv run python bin/css/tryb-ciemny-audyt.py --wyjscie /tmp/audyt          # desktop
+uv run python bin/css/tryb-ciemny-audyt.py --mobile --wyjscie /tmp/audyt-m
+uv run python bin/css/tryb-ciemny-audyt.py --strony autor,publikacja --szczegoly
 ```
 
 Port i token czyta z `.dev_helpers_*` (działający `run-site`). W katalogu
@@ -257,7 +275,7 @@ npx sass --no-source-map -q \
     --silence-deprecation=import,global-builtin,if-function \
     --load-path=node_modules/foundation-sites/scss \
     src/bpp/static/scss/app-blue.scss /tmp/app-blue.css
-uv run python bin/tryb-ciemny-selektory.py --szablony /tmp/app-blue.css
+uv run python bin/css/tryb-ciemny-selektory.py --szablony /tmp/app-blue.css
 ```
 
 Wynik (mixin `bpp-tryb-ciemny-komponenty`) wklej w miejsce mixinu w
@@ -288,7 +306,7 @@ zmian), w ciemnym definiują je oba mechanizmy: `_tryb-ciemny.scss` (blok
 `test_zmienne_kolorow_zdefiniowane_w_obu_trybach_ciemnych` pilnuje, żeby
 każda użyta zmienna była zdefiniowana w obu miejscach.
 
-Zamianę robi `bin/tryb-ciemny-zmienne.py PLIK…` (pliki `.html` — bloki
+Zamianę robi `bin/css/tryb-ciemny-zmienne.py PLIK…` (pliki `.html` — bloki
 `<style>` i atrybuty `style="…"`; obsługuje zagnieżdżenia SCSS; plakietki
 i barwne gradienty skal zostawia). Wynik przejrzyj w `git diff`. Przepuszczone
 są nim arkusze modułów (`src/*/static/*/scss/*.scss` poza motywem i adminem,
@@ -297,7 +315,7 @@ i PDF-ów oraz samodzielnych stron bez motywu). **Nowy kolor w stylu modułu
 albo szablonu** — pisz od razu `var(--bpp-…, kolor)` albo przepuść plik przez
 narzędzie.
 
-Audyt modułów: `bin/tryb-ciemny-audyt.py --moduly` (strony z menu + lista
+Audyt modułów: `bin/css/tryb-ciemny-audyt.py --moduly` (strony z menu + lista
 `MODULY_DODATKOWE`) albo `--tylko-moduly`.
 
 Wykresy JS (Plotly, circle-progress) w metrykach biorą kolory z wyliczonego
@@ -306,7 +324,7 @@ stylu strony: `ewaluacja_metryki/js/wykresy-motyw.js` owija
 jasny — ustawia przezroczyste tło, kolor tekstu i siatki. Działa dla obu
 mechanizmów trybu ciemnego bez znajomości palety.
 
-Audyt (`bin/tryb-ciemny-audyt.py`) sprawdza też wiersze tabel w stanie
+Audyt (`bin/css/tryb-ciemny-audyt.py`) sprawdza też wiersze tabel w stanie
 `:hover` (wpisy `HOVER`), tekst SVG (`fill`) i jasne tło wykresów SVG.
 Zawartości `<canvas>` nie ocenia.
 
@@ -314,8 +332,8 @@ Zawartości `<canvas>` nie ocenia.
 
 Przy każdym motywie `top_bar.html` pokazuje
 „pigułkę” ☀ | ☾ (`tryb_kolorow_pigulka.html`, dołączana dwa razy: pasek
-tytułowy na telefonie, prawa strona paska menu na komputerze — z odstępem na
-przycisk UserWay). To **jeden przycisk** (`role="switch"`, `aria-checked` =
+tytułowy na telefonie, prawa strona paska menu na komputerze — obok przycisku
+[panelu ułatwień dostępu](panel-dostepnosci.md)). To **jeden przycisk** (`role="switch"`, `aria-checked` =
 widać tryb ciemny): klik w dowolne miejsce, Spacja albo Enter przełącza
 widoczny tryb na drugi. Przełączenie na tryb domyślny kasuje wpis
 w `localStorage`, na drugi — zapisuje go.
@@ -358,6 +376,6 @@ poza podglądem konfiguratora i przymiarką.
   reguły obok jasnych (ok. +50% CSS, jak „automatyczny” bez drugiej kopii).
   Zastosowane motywy klientów przebuduje `odswiez_motywy` przy starcie
   kontenera po aktualizacji.
-- Audyt z wymuszonym wyborem: `bin/tryb-ciemny-audyt.py --jasny
+- Audyt z wymuszonym wyborem: `bin/css/tryb-ciemny-audyt.py --jasny
   --przelacznik ciemny` (system jasny, wybrany „Ciemny”) — dla zwykłego
   motywu powinien dać to samo co `-ciemny`.

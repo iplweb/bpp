@@ -13,6 +13,7 @@ import json
 
 from django.shortcuts import render
 from django.urls import reverse
+from django.utils.translation import gettext as _
 
 from bpp import const
 from bpp.const import CHARAKTER_OGOLNY_ROZDZIAL
@@ -29,15 +30,21 @@ from crossref_bpp.duplikaty import ostrzez_o_zduplikowanych_zrodlach
 from import_common.normalization import normalize_doi
 from pbn_api.models import Publication as PBNPublication
 
+from .. import openaccess_pbn
 from ..crossref_fields import categorize_crossref_fields
 from ..dspace_fields import categorize_dspace_fields
 from ..forms import PunktacjaForm, SourceForm, VerifyForm
 from ..inny_pbn_uid import imiennicy, wiersze_bez_zgody
 from ..models import ImportedAuthor, ImportSession
 from ..providers.crossref import jest_licencja_cc
-from .authors import _niedopasowani_bez_odpowiednika_pbn, _orcid_settable_qs
+from .authors import (
+    _niedopasowani_bez_odpowiednika_pbn,
+    _orcid_settable_qs,
+    zrodla_orcid_w_przycisku,
+)
 from .helpers import (
     STEP_AUTHORS,
+    STEP_KLASYFIKACJA,
     STEP_PUNKTACJA,
     STEP_REVIEW,
     STEP_SOURCE,
@@ -48,6 +55,15 @@ from .helpers import (
     _render_full_page,
     _with_breadcrumbs_oob,
 )
+
+
+def _wylacz_pola_w_podgladzie(form, session):
+    """Podgląd sesji zakończonej: wszystkie pola formularza wyłączone —
+    także widżety select2, których nie wyłącza ``<fieldset disabled>``."""
+    if session.tylko_do_odczytu:
+        for pole in form.fields.values():
+            pole.disabled = True
+    return form
 
 
 def _find_duplicates(session):
@@ -81,7 +97,7 @@ def _find_duplicates(session):
                 key = (type(pub).__name__, pub.pk)
                 if key not in seen_pks:
                     seen_pks.add(key)
-                    results.append((pub, "tytuł"))
+                    results.append((pub, _("tytuł")))
 
     return results
 
@@ -174,8 +190,10 @@ def _verify_context(request, session, form=None):
                 else ImportSession.RodzajRekordu.CIAGLE
             )
         form = VerifyForm(initial=initial, ukryty_jezyk=session.ukryty_jezyk)
+    _wylacz_pola_w_podgladzie(form, session)
 
-    existing = _find_duplicates(session)
+    # Podgląd sesji zakończonej: utworzony rekord nie jest „duplikatem”.
+    existing = [] if session.tylko_do_odczytu else _find_duplicates(session)
 
     doi = session.normalized_data.get("doi")
     # FD#512: brakujące pola importer dociąga z CrossRef sam. Przycisk
@@ -187,7 +205,11 @@ def _verify_context(request, session, form=None):
         for z in session.normalized_data.get("zrodla_dodatkowe") or []
     )
     suggest_crossref = bool(
-        doi and session.provider_name != "CrossRef" and not crossref_nie_zna
+        doi
+        and session.provider_name != "CrossRef"
+        and not crossref_nie_zna
+        # Podgląd sesji zakończonej: bez propozycji ponownego pobrania.
+        and not session.tylko_do_odczytu
     )
 
     # Diagnostyka pól z API
@@ -260,6 +282,25 @@ def _render_verify_full(request, session, form=None):
     """Renderuj pełną stronę z krokiem weryfikacji."""
     ctx = _verify_context(request, session, form)
     return _render_full_page(request, STEP_VERIFY, ctx)
+
+
+def _render_klasyfikacja_step(request, session, form=None):
+    """Partial kroku „Klasyfikacja” (formularz rodzaju rekordu, roku, typu…)
+    z HX-Push-Url. Dane pracy ogląda się krok wcześniej (``verify``)."""
+    ctx = _verify_context(request, session, form)
+    url = reverse(
+        "importer_publikacji:klasyfikacja",
+        kwargs={"session_id": session.pk},
+    )
+    response = render(request, STEP_KLASYFIKACJA, ctx)
+    response = _with_breadcrumbs_oob(response, request, session)
+    return _push_url(response, url)
+
+
+def _render_klasyfikacja_full(request, session, form=None):
+    """Pełna strona z krokiem „Klasyfikacja”."""
+    ctx = _verify_context(request, session, form)
+    return _render_full_page(request, STEP_KLASYFIKACJA, ctx)
 
 
 # --- Source step --------------------------------------------------------------
@@ -357,6 +398,7 @@ def _source_context(request, session, form=None):
             if nadrzedne_w_pbn is not None:
                 initial["wydawnictwo_nadrzedne_w_pbn"] = nadrzedne_w_pbn.pk
         form = SourceForm(initial=initial)
+    _wylacz_pola_w_podgladzie(form, session)
 
     return {
         "session": session,
@@ -399,6 +441,8 @@ def _authors_context(request, session):
     from django.db.models import Prefetch
 
     from ..models import ImportedAuthor_Candidate
+    from .authors import niezgodne_identyfikatory
+    from .publikacja import pk_zdublowanych_autorow
 
     candidates_qs = ImportedAuthor_Candidate.objects.select_related(
         "autor", "autor__aktualna_jednostka"
@@ -438,13 +482,21 @@ def _authors_context(request, session):
     stats["imiennicy"] = sum(1 for a in all_authors if imiennicy(a))
     stats["do_utworzenia"] = stats["unmatched"] - stats["imiennicy"]
 
-    orcid_settable_count = _orcid_settable_qs(session).count()
+    do_ustawienia = list(_orcid_settable_qs(session).select_related("session"))
+    orcid_settable_count = len(do_ustawienia)
+    # Napis przycisku mówi, skąd ORCID-y: „danych z Crossrefu” itd.
+    orcid_zrodla = zrodla_orcid_w_przycisku(do_ustawienia)
 
     return {
         "session": session,
         "authors": all_authors,
+        # BPP-3V: wiersze z tą samą osobą i typem — czerwona ramka w tabeli.
+        "zdublowani_pk": pk_zdublowanych_autorow(session),
+        # BPP-3V: ORCID / PBN UID ze źródła wskazujący kogoś innego.
+        "niezgodne_identyfikatory": niezgodne_identyfikatory(session),
         "stats": stats,
         "orcid_settable_count": orcid_settable_count,
+        "orcid_zrodla": orcid_zrodla,
         # FD#510: ilu z niedopasowanych powstałoby bez odpowiednika w PBN
         # (None = zbyt wielu, by sprawdzać przy każdym wyświetleniu).
         "bez_odpowiednika_pbn": _niedopasowani_bez_odpowiednika_pbn(session),
@@ -479,13 +531,11 @@ def _render_authors_full(request, session):
 def _tytul_z_pbn(pub):
     """Tytuł pracy z bieżącej wersji w PBN."""
     wersja = pub.current_version or {}
-    return (wersja.get("object") or {}).get("title") or pub.title or "(bez tytułu)"
+    return (wersja.get("object") or {}).get("title") or pub.title or _("(bez tytułu)")
 
 
 def _review_context(request, session):
     """Przygotuj kontekst dla kroku przeglądu."""
-    from bpp.models import Uczelnia
-
     from .publikacja import licencja_z_adresu
 
     authors = session.authors.select_related(
@@ -519,6 +569,17 @@ def _review_context(request, session):
         ),
         "data": session.normalized_data,
         "licencja_bpp": licencja_z_adresu(session.normalized_data.get("license_url")),
+        # FD#722: pozostałe dane Open Access z PBN.
+        "openaccess_pbn": (
+            []
+            if is_patent
+            else openaccess_pbn.opis_dla_redaktora(
+                Wydawnictwo_Zwarte
+                if session.jest_wydawnictwem_zwartym
+                else Wydawnictwo_Ciagle,
+                session.normalized_data.get(openaccess_pbn.KLUCZ),
+            )
+        ),
         "back_step_url": back_step_url,
         "is_patent": is_patent,
     }
@@ -537,17 +598,24 @@ def _review_context(request, session):
             Jednostka.objects.filter(pk=w_id).first() if w_id else None
         )
 
-    uczelnia = Uczelnia.objects.get_for_request(request)
-    # Patent nie idzie do PBN — nigdy nie pokazuj „Zapisz i wyślij do PBN".
-    if (
-        not is_patent
-        and uczelnia is not None
-        and uczelnia.pbn_integracja
-        and uczelnia.pbn_aktualizuj_na_biezaco
-    ):
+    if pokazac_utworz_i_pbn(request, session):
         ctx["show_save_and_pbn"] = True
 
     return ctx
+
+
+def pokazac_utworz_i_pbn(request, session):
+    """Czy pokazać przycisk „Utwórz i dodaj do kolejki eksportu PBN”."""
+    from bpp.models import Uczelnia
+
+    uczelnia = Uczelnia.objects.get_for_request(request)
+    # Patent nie idzie do PBN — nigdy nie pokazuj „Zapisz i wyślij do PBN".
+    return bool(
+        session.rodzaj_rekordu != ImportSession.RodzajRekordu.PATENT
+        and uczelnia is not None
+        and uczelnia.pbn_integracja
+        and uczelnia.pbn_aktualizuj_na_biezaco
+    )
 
 
 def _render_review_step(request, session, error=None, extra=None):
@@ -604,7 +672,7 @@ def _oblicz_sugestie(session):
             SugestiaPunktacji(
                 None,
                 rodzaj_braku=RodzajBraku.BRAK_DANYCH_ZRODLA,
-                powod_braku="Patent nie ma źródła — brak sugestii punktacji.",
+                powod_braku=_("Patent nie ma źródła — brak sugestii punktacji."),
             ),
             None,
         )
@@ -618,7 +686,7 @@ def _oblicz_sugestie(session):
             SugestiaPunktacji(
                 None,
                 rodzaj_braku=RodzajBraku.BRAK_WYDAWCY,
-                powod_braku="Brak wydawcy — nie można zaproponować punktacji",
+                powod_braku=_("Brak wydawcy — nie można zaproponować punktacji"),
             ),
             None,
         )
@@ -627,7 +695,7 @@ def _oblicz_sugestie(session):
             SugestiaPunktacji(
                 None,
                 rodzaj_braku=RodzajBraku.BRAK_ROKU,
-                powod_braku="Brak roku publikacji",
+                powod_braku=_("Brak roku publikacji"),
             ),
             None,
         )
@@ -680,6 +748,7 @@ def _punktacja_context(request, session, form=None):
             "punkty_kbn": zapisane if zapisane not in (None, "") else sugestia.punkty
         }
         form = PunktacjaForm(initial=initial)
+    _wylacz_pola_w_podgladzie(form, session)
 
     return {
         "session": session,
@@ -717,12 +786,12 @@ def _porownanie_z_pbn(session, z_pbn):
         return len(osoby or [])
 
     wiersze = [
-        ("Tytuł", dane.get("title"), z_pbn.title),
-        ("Rok", dane.get("year"), z_pbn.year),
+        (_("Tytuł"), dane.get("title"), z_pbn.title),
+        (_("Rok"), dane.get("year"), z_pbn.year),
         ("DOI", dane.get("doi"), z_pbn.doi),
-        ("Źródło", dane.get("source_title"), z_pbn.source_title),
+        (_("Źródło"), dane.get("source_title"), z_pbn.source_title),
         ("ISBN", dane.get("isbn"), z_pbn.isbn),
-        ("Liczba autorów", autorzy(dane.get("authors")), autorzy(z_pbn.authors)),
+        (_("Liczba autorów"), autorzy(dane.get("authors")), autorzy(z_pbn.authors)),
     ]
     return [
         {"pole": pole, "nasze": nasze, "pbn": pbn}
@@ -751,9 +820,12 @@ def _zrodla_context(request, session, *, do_search=True, blad_wyboru=None):
 
     z_pbn_importu = session.provider_name == "PBN"
     selected = None if z_pbn_importu else _selected_pbn_publication(session)
-    logged_in = _operator_pbn_logged_in(request.user)
+    logged_in = _operator_pbn_logged_in(request.user, session.uczelnia)
 
     search = None
+    # Podgląd sesji zakończonej (tylko do odczytu) nie szuka już w PBN.
+    if session.tylko_do_odczytu:
+        do_search = False
     if do_search and logged_in and selected is None and not z_pbn_importu:
         search = _search_pbn_equivalents(session, request.user)
         # needs_auth w trakcie wyszukiwania = token nieważny po stronie PBN

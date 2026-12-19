@@ -5,6 +5,8 @@ znajdzie w pliku DOI, importer sam dociąga brakujące dane z CrossRef i PBN
 (łączenie źródeł, ``importer_publikacji.zrodla``).
 """
 
+from django.utils.translation import gettext as _
+
 from import_common.grobid import (
     GrobidError,
     MetadanePdf,
@@ -61,11 +63,11 @@ class PdfProvider(DataProvider):
 
     @property
     def choice_label(self) -> str:
-        return "Plik PDF"
+        return _("Plik PDF")
 
     @property
     def identifier_label(self) -> str:
-        return "Plik PDF"
+        return _("Plik PDF")
 
     @property
     def input_mode(self) -> str:
@@ -73,7 +75,7 @@ class PdfProvider(DataProvider):
 
     @property
     def input_help_text(self) -> str:
-        return (
+        return _(
             "Wybierz plik PDF z pełnym tekstem pracy albo przeciągnij go "
             "w dowolne miejsce okna. Tytuł, autorzy, DOI i źródło zostaną "
             "odczytane z pierwszej strony; gdy w pliku jest DOI, brakujące "
@@ -88,7 +90,7 @@ class PdfProvider(DataProvider):
     def landing_caption(self) -> str:
         # O przeciąganiu pliku na okno mówi nagłówek strony startowej
         # (step_landing.html), nie kafelek.
-        return "Tytuł, autorzy i DOI odczytane z pełnego tekstu pracy."
+        return _("Tytuł, autorzy i DOI odczytane z pełnego tekstu pracy.")
 
     def validate_identifier(self, identifier: str) -> str | None:
         return identifier if pdf_storage.poprawny_klucz(identifier) else None

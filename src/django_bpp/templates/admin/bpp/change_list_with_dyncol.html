@@ -1,6 +1,6 @@
 {# Pośredni template łączący django-import-export z django-dynamic-admin-columns. #}
-{# BPP nadpisuje `change_list_template` w niektórych adminach (dla "Dodaj z #}
-{# CrossRef API" i import/export), co zamaskowuje template dostarczany przez #}
+{# BPP nadpisuje `change_list_template` w niektórych adminach (przycisk #}
+{# „Dodaj” z menu importera i import/export), co zamaskowuje template z #}
 {# DynamicColumnsMixin. Ten template wstrzykuje brakujące blocki picker'a #}
 {# (CSS/JS, przycisk "Kolumny" w object-tools, modal w content), zachowując #}
 {# jednocześnie import/export. Wariant pod grappelli — BPP ma grappelli w #}
@@ -25,19 +25,7 @@
 
 {% block object-tools-items %}
 {{ block.super }}
-{% if dynamic_admin_columns %}
-<li>
-    <a href="#"
-       id="dyncol-button"
-       class="grp-state-focus{% if dynamic_admin_columns.has_personal_layout %} dyncol-personal{% endif %}"
-       data-save-url="{{ dynamic_admin_columns.save_url }}"
-       data-reset-url="{{ dynamic_admin_columns.reset_url }}"
-       data-has-personal="{{ dynamic_admin_columns.has_personal_layout|yesno:'1,0' }}"
-       data-is-superuser="{{ dynamic_admin_columns.is_superuser|yesno:'1,0' }}">
-        {% translate "Columns" %}{% if dynamic_admin_columns.has_personal_layout %} ★{% endif %}
-    </a>
-</li>
-{% endif %}
+{% include "admin/bpp/_dyncol_przycisk.html" %}
 {% endblock %}
 
 {% block content %}

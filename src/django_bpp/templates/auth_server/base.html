@@ -1,3 +1,4 @@
+{% load i18n %}
 <!DOCTYPE html>
 {# Wspólna skorupa stron authservera (logowanie + brak uprawnień). #}
 {# Style są inline CELOWO: authserver to osobny, minimalny serwis (własne #}
@@ -192,7 +193,7 @@
         {% block tresc %}{% endblock %}
 
         <p class="footer-note">
-            Bibliografia Publikacji Pracowników
+            {% translate "Bibliografia Publikacji Pracowników" %}
         </p>
     </div>
 </body>

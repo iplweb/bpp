@@ -151,6 +151,88 @@ Administrator może sprawdzić, ilu prac i autorów to dotyczy, poleceniem
 `--rok-od`, `--rok-do`, `--uczelnia-id`, `--szczegoly`); polecenie niczego
 nie zmienia i nie łączy się z PBN.
 
+#### Importer autorów PBN: „ten autor ma już przypisany inny profil PBN” {#importer-inny-profil-pbn}
+
+Importer autorów PBN pokazuje naukowców PBN, których nie ma jeszcze w BPP,
+i podpowiada pasującego autora BPP (po ORCID, identyfikatorach albo po
+imieniu i nazwisku). Jeżeli podpowiedziany autor jest już powiązany
+z **innym** profilem w PBN, nie da się go powiązać drugi raz — autor w BPP
+ma jeden **Odpowiednik w PBN**. Importer pokazuje wtedy żółtą ramkę
+„Możliwe dopasowanie: … — ten autor ma już przypisany inny profil PBN”
+z numerem tego profilu, bez przycisku **Powiąż**. Takich naukowców nie
+liczy też **Powiąż wszystkich z dopasowaniem** ani **Utwórz wszystkich bez
+dopasowania**; w statystykach są osobno, jako „Dopasowani do autora z innym
+profilem PBN”.
+
+Co zrobić:
+
+- **to ta sama osoba** — w PBN istnieje zdublowany profil; zgłoś w PBN
+  scalenie obu profili, a do tego czasu pomiń nowy profil przyciskiem
+  **Ignoruj**,
+- **to inna osoba o tym samym nazwisku** — kliknij **Utwórz w BPP**.
+
+Jeżeli do **jednego** autora bez profilu PBN pasuje **kilka** profili PBN,
+**Powiąż wszystkich z dopasowaniem** nie wiąże żadnego z nich i wymienia je
+w podsumowaniu. Właściwy profil wybierz przyciskiem **Powiąż** przy jednym
+z nich; pozostałe zostaną potem oznaczone żółtą ramką jak wyżej.
+
+Przyciski zbiorcze działają na liście, którą widać na stronie: po wpisaniu
+nazwiska w **Szukaj** obejmują tylko wyniki wyszukiwania, a przy wyłączonym
+**Pokaż naukowców ze wszystkich instytucji** — tylko pracowników uczelni.
+
+#### Autor zatrudniony w uczelni według PBN, a w BPP „spoza uczelni” {#autor-pbn-jednostka-domyslna}
+
+PBN (i POL-on) podaje zatrudnienie naukowca tylko na poziomie uczelni, bez
+wydziału ani jednostki. Autor utworzony w BPP z profilu PBN (krok **Import
+autorów** w imporcie z PBN albo **Utwórz w BPP** / **Utwórz wszystkich bez
+dopasowania** w importerze autorów PBN) trafia więc do **jednostki
+domyślnej** uczelni, w której PBN podaje bieżące zatrudnienie (np.
+„Jednostka Domyślna UAFM”), z datami rozpoczęcia i zakończenia pracy z PBN. Właściwą
+jednostkę ustawia potem import kadrowy (**Import pracowników**) albo
+redaktor w formularzu autora.
+
+Starsze wersje BPP nie robiły tego przypisania: autor bez prac wyglądał na
+autora spoza uczelni („Autor spoza uczelni” na jego stronie), choć w PBN był
+pracownikiem. Takie rekordy uzupełnia polecenie administratora
+`python src/manage.py przypisz_autorow_pbn_do_jednostki_domyslnej`
+(bez `--wykonaj` tylko pokazuje listę; `--uczelnia SKRÓT` zawęża do jednej
+uczelni). Autorzy, którzy mają już jakiekolwiek przypisanie do jednostki
+uczelni (także zakończone), nie są ruszani; przypisanie tylko do jednostki
+obcej nie wystarcza. Podgląd pokazuje też wiersz „aktualna jednostka: X → Y”
+przy autorach, którym przypisanie zmieni aktualną jednostkę — np. osobie
+z jednostką innej uczelni, którą PBN podaje jako zatrudnioną także tutaj.
+
+### Tom i numer zeszytu artykułu („Numer czasopisma” w PBN) {#numer-czasopisma}
+
+Przy artykule BPP wysyła do PBN tom i numer zeszytu z pól **„Tom”**
+i **„Nr zeszytu”** (gdy są puste, odczytuje je z pola **„Informacje”**).
+Jeśli praca ma wypełnione pole **„Nr zeszytu”**, BPP wypełnia w PBN także
+**„Numer czasopisma”** w sekcji **„Źródło”** (numer, tom i rok), więc nie
+trzeba go dodawać w PBN ręcznie. Numeru odczytanego z „Informacji” BPP do
+„Numeru czasopisma” nie bierze: odczyt tego pola bywa niecelny (np. z „2023
+vol. 12 100234” wychodzi numer „100234”, a to numer artykułu), a błędny
+numer założyłby w PBN zły zeszyt. Żeby „Numer czasopisma” się wypełnił,
+wpisz numer w pole „Nr zeszytu”.
+
+Gdy pole „Nr zeszytu” jest puste, „Numer czasopisma” w PBN zostaje pusty,
+a tom trafia do PBN jak dotąd („Numer tomu” w danych podstawowych). Tak
+jest np. w czasopismach publikujących w trybie ciągłym: artykuł ma tylko
+tom i numer artykułu (np. `e01726178`), a zeszytów nie ma.
+Crossref oznacza takie artykuły numerem zeszytu „0”. BPP traktuje „0”
+jak brak numeru: nie wpisują go importer publikacji (z Crossrefu i z PBN),
+import z PBN ani przycisk „Uzupełnij strony, tom, nr zeszytu”, a z prac, które
+już go mają, nie jest wysyłany do PBN.
+
+Gdy pole **„Strony”** jest puste, BPP wysyła do PBN strony odczytane z pola
+**„Szczegóły”**. Numer artykułu wpisany tam w całości (np. `e01726178`, tak
+wpisuje go importer publikacji z Crossrefu) trafia do PBN jako „Strony od–do”
+bez zmian, razem z literą na początku. Za numer artykułu BPP uznaje tylko
+pojedynczą wartość „e” + cyfry. Zakres z literami (np. `e79-e82`, `S12-S19`)
+to strony i trafia do PBN w całości; zapis typu `s12` to strona 12.
+PBN nie ma osobnego pola na numer artykułu. W samym BPP to nie są strony,
+więc przycisk „Uzupełnij strony, tom, nr zeszytu” w formularzu pracy nie
+wpisuje numeru artykułu do pola „Strony” — zostawia je puste.
+
 ### W PBN jest mniej autorów niż w BPP {#mniej-autorow-w-pbn}
 
 BPP wysyła do PBN **wszystkich** autorów pracy — także tych, którzy nie
@@ -469,6 +551,22 @@ w tym celu ustawiony identyfikator PBN — administrator robi to w module
 redagowania: **Uczelnia** → pole **„Odpowiednik w PBN”**. Bez niego zamiast
 listy pojawia się komunikat, że nie da się ustalić, które oświadczenia
 dotyczą tej uczelni. W instalacji z jedną uczelnią nic nie trzeba ustawiać.
+
+W takiej instalacji także **komparator PBN** i **komparator publikacji PBN**
+pokazują tylko rekordy uczelni, pod której adresem pracujesz (nad listą
+widać napis „Pokazuję tylko rekordy uczelni …”):
+
+- praca BPP należy do uczelni, gdy ma co najmniej jednego autora
+  z jednostki tej uczelni — prace wspólne kilku uczelni widać u każdej
+  z nich;
+- publikacja i naukowiec z PBN należą do uczelni, gdy PBN wiąże je z jej
+  instytucją (oświadczenie, publikacja instytucji, zatrudnienie) albo gdy
+  ich odpowiednik w BPP należy do uczelni.
+
+Kafelki komparatora PBN prowadzą do list w module redagowania z włączonym
+filtrem **„uczelnia: tylko …”** (po prawej stronie listy), więc lista
+pokazuje te same rekordy co licznik. Źródła skasowane w PBN, zduplikowani
+autorzy i komparator źródeł są wspólne dla wszystkich uczelni.
 
 Komparator publikacji pokazuje **gotowe wyniki ostatniego przeliczenia** —
 nad listą widać „Stan na …” (datę przeliczenia). Przycisk **Przelicz

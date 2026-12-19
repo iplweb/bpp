@@ -14,9 +14,29 @@ from django.urls import reverse
 from model_bakery import baker
 from PIL import Image
 
-from bpp.models import Autor
+from bpp.models import Autor, Identyfikator_Autora, Typ_Identyfikatora_Autora
 
-pytestmark = pytest.mark.django_db
+pytestmark = [
+    pytest.mark.django_db,
+    pytest.mark.usefixtures("typy_identyfikatorow_autora"),
+]
+
+
+def _scopus():
+    return Typ_Identyfikatora_Autora.objects.get(nazwa="Scopus Author ID")
+
+
+def _pole_scopus():
+    """Pole „Scopus Author ID” w formularzu (typ ze słownika, FD#708)."""
+    return f"identyfikator_{_scopus().pk}"
+
+
+def _scopus_autora(autor):
+    return (
+        Identyfikator_Autora.objects.filter(autor=autor, typ=_scopus())
+        .values_list("wartosc", flat=True)
+        .first()
+    )
 
 
 def _user_z_autorem(django_user_model):
@@ -164,14 +184,14 @@ def test_jeden_zapis_obejmuje_wszystkie_czesci(
             "zdjecie": _png_dwukolorowy(),
             "zdjecie-kadr": "",
             "biogram": "<p>Nowy</p>",
-            "scopus_author_id": "7004212771",
+            _pole_scopus(): "7004212771",
         },
     )
     assert resp.url == reverse("bpp:profil-edycja") + "#biogram"
     autor.refresh_from_db()
     assert autor.zdjecie
     assert autor.biogram == "<p>Nowy</p>"
-    assert autor.scopus_author_id == "7004212771"
+    assert _scopus_autora(autor) == "7004212771"
 
 
 def test_pola_nieobecne_w_wyslanych_danych_zostaja(
@@ -180,15 +200,16 @@ def test_pola_nieobecne_w_wyslanych_danych_zostaja(
     """Strona otwarta przed wdrożeniem wysyła tylko jedną część."""
     settings.MEDIA_ROOT = tmp_path
     user, autor = _user_z_autorem(django_user_model)
-    Autor.objects.filter(pk=autor.pk).update(
-        biogram="Zostaje", scopus_author_id="7004212771"
+    Autor.objects.filter(pk=autor.pk).update(biogram="Zostaje")
+    Identyfikator_Autora.objects.create(
+        autor=autor, typ=_scopus(), wartosc="7004212771"
     )
     client.force_login(user)
     assert _wyslij_zdjecie(client, zdjecie=_png_dwukolorowy(), kadr="").status_code
     autor.refresh_from_db()
     assert autor.zdjecie
     assert autor.biogram == "Zostaje"
-    assert autor.scopus_author_id == "7004212771"
+    assert _scopus_autora(autor) == "7004212771"
 
 
 @pytest.mark.parametrize(
@@ -221,19 +242,17 @@ def test_zapis_przez_fetch(client, django_user_model):
     url = reverse("bpp:profil-edycja")
     naglowki = {"X-Requested-With": "XMLHttpRequest"}
 
-    resp = client.post(url, {"scopus_author_id": "abc"}, headers=naglowki)
+    pole = _pole_scopus()
+    resp = client.post(url, {pole: "abc"}, headers=naglowki)
     assert resp.status_code == 422
     dane = resp.json()
-    assert list(dane["pola"]) == ["scopus_author_id"]
-    assert "sam ciąg cyfr" in dane["pola"]["scopus_author_id"][0]
+    assert list(dane["pola"]) == [pole]
+    assert "Sam ciąg cyfr" in dane["pola"][pole][0]
     assert "Nie zapisano zmian" in dane["podsumowanie"]
 
-    resp = client.post(
-        url, {"zapisz": "profile", "scopus_author_id": "7004212771"}, headers=naglowki
-    )
+    resp = client.post(url, {"zapisz": "profile", pole: "7004212771"}, headers=naglowki)
     assert resp.json() == {"adres": f"{url}#profile"}
-    autor.refresh_from_db()
-    assert autor.scopus_author_id == "7004212771"
+    assert _scopus_autora(autor) == "7004212771"
 
 
 def test_podglad_pokazuje_zmiany_i_nic_nie_zapisuje(
@@ -268,11 +287,11 @@ def test_podglad_biogramu_niezapisany(client, django_user_model, uczelnia):
 def test_podglad_z_bledem_pokazuje_zapisany_stan(client, django_user_model, uczelnia):
     user, _autor = _user_z_autorem(django_user_model)
     client.force_login(user)
-    resp = client.post(reverse("bpp:profil-podglad"), {"scopus_author_id": "abc"})
+    resp = client.post(reverse("bpp:profil-podglad"), {_pole_scopus(): "abc"})
     tresc = resp.content.decode()
     assert resp.status_code == 200
     assert "zawierają błędy" in tresc
-    assert "Scopus Author ID to sam ciąg cyfr" in tresc
+    assert "Scopus Author ID: identyfikator ma niepoprawny format" in tresc
 
 
 def test_podglad_get_i_dostep(client, django_user_model, uczelnia):
@@ -291,12 +310,12 @@ def test_bledy_nad_formularzem_i_przy_polu(client, django_user_model):
     client.force_login(user)
     resp = client.post(
         reverse("bpp:profil-edycja"),
-        {"scopus_author_id": "abc"},
+        {_pole_scopus(): "abc"},
     )
     tresc = resp.content.decode()
     assert tresc.count("Nie zapisano zmian") == 1
     # Raz na liście nad formularzem, raz pod polem.
-    assert tresc.count("Scopus Author ID to sam ciąg cyfr") >= 2
+    assert tresc.count("identyfikator ma niepoprawny format") >= 2
     assert tresc.index("Nie zapisano zmian") < tresc.index('id="zdjecie"')
 
 
