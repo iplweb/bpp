@@ -10,7 +10,14 @@
     // Stan „określanie opcji importu”: od razu na stronę kolumn.
     var przekieruj = document.querySelector("[data-import-przekieruj-url]");
     if (przekieruj) {
-        location.href = przekieruj.getAttribute("data-import-przekieruj-url");
+        // Tylko adres z tej samej domeny (nie np. „javascript:”).
+        var cel = new URL(
+            przekieruj.getAttribute("data-import-przekieruj-url"),
+            location.href
+        );
+        if (cel.origin === location.origin) {
+            location.assign(cel.pathname + cel.search + cel.hash);
+        }
     }
 
     $(document).ready(function () {
