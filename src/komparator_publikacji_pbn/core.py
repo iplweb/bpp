@@ -354,7 +354,14 @@ def _przelicz(przebieg, komparator, progress_callback):
 
 
 def oznacz_ustawione(
-    przebieg, typ, rekord_id, klucz, wiersz_porownania, etykieta, nowa_wartosc=None
+    przebieg,
+    typ,
+    rekord_id,
+    klucz,
+    wiersz_porownania,
+    etykieta,
+    nowa_wartosc=None,
+    usunieto=False,
 ):
     """Zaznacz w bieżących wynikach, że różnicę w polu ``klucz`` tej pracy
     (wiersz porównania ``wiersz_porownania``, np. sam e-ISSN, FD#744)
@@ -362,8 +369,9 @@ def oznacz_ustawione(
     przeliczenia, z którego była lista: po nowszym przeliczeniu stara karta
     niczego nie oznacza. Różnice z przeliczeń
     sprzed FD#744 nie znają wiersza — rozpoznajemy je po ``etykieta``.
-    ``nowa_wartosc`` — wartość w BPP po zapisie: tabela pokazuje ją w kolumnie
-    „Wartość w BPP” zamiast wartości sprzed zmiany.
+    ``nowa_wartosc`` — wartość w BPP po zapisie: kolumna „Wartość w BPP”
+    pokazuje przekreśloną wartość sprzed zmiany i obok nową. ``usunieto`` —
+    pole wyczyszczone przyciskiem „usuń w BPP” (znak „✓ usunięto”).
     Wiersz zostaje na liście (redaktor widzi, co zmienił, i nie traci
     miejsca na stronie); zniknie przy następnym przeliczeniu komparatora."""
     meta = KomparatorPublikacjiMeta.get_instance()
@@ -384,6 +392,9 @@ def oznacz_ustawione(
                 "wiersz" not in roznica and roznica["field"] == etykieta
             ):
                 roznica["ustawiono"] = True
+                if usunieto:
+                    roznica["usunieto"] = True
                 if nowa_wartosc is not None:
+                    roznica.setdefault("bpp_value_przed", roznica["bpp_value"])
                     roznica["bpp_value"] = nowa_wartosc
         wiersz.save(update_fields=["roznice"])

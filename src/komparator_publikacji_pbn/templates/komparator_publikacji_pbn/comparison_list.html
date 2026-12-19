@@ -190,7 +190,12 @@
                             </div>
                         </div>
 
-                        {% if comparison.differences %}
+                        {% if comparison.nieaktualne %}
+                            {# FD#744: wartości z przeliczenia są nieaktualne — nie pokazujemy ich. #}
+                            <div class="callout warning komparator-publikacji-pbn__nieaktualne">
+                                {{ comparison.nieaktualne }}
+                            </div>
+                        {% elif comparison.differences %}
                             <table class="komparator-publikacji-pbn__table">
                                 <thead>
                                     <tr>
@@ -205,6 +210,10 @@
                                         <tr{% if diff.ustawiono %} class="komparator-publikacji-pbn__ustawiono"{% endif %}>
                                             <td><strong>{{ diff.field }}</strong></td>
                                             <td>
+                                                {% if diff.ustawiono and diff.bpp_value_przed %}
+                                                    {# Po „← ustaw” / „usuń w BPP”: stara wartość przekreślona, obok nowa. #}
+                                                    <del class="komparator-publikacji-pbn__value-przed">{{ diff.bpp_value_przed }}</del>
+                                                {% endif %}
                                                 {% if diff.bpp_value %}
                                                     <span class="komparator-publikacji-pbn__value-bpp">
                                                         {{ diff.bpp_value }}
@@ -215,7 +224,31 @@
                                             </td>
                                             <td class="komparator-publikacji-pbn__arrow">
                                                 {% if diff.ustawiono %}
-                                                    <span class="komparator-publikacji-pbn__ustawiono-znak" title="Wartość z PBN zapisana w BPP">✓ ustawiono</span>
+                                                    {% if diff.usunieto %}
+                                                        <span class="komparator-publikacji-pbn__ustawiono-znak" title="Wartość usunięta z BPP">✓ usunięto</span>
+                                                    {% else %}
+                                                        <span class="komparator-publikacji-pbn__ustawiono-znak" title="Wartość z PBN zapisana w BPP">✓ ustawiono</span>
+                                                    {% endif %}
+                                                {% elif diff.usun %}
+                                                    {# FD#744: w PBN puste, w BPP wypełnione — wyczyść pole (z wpisem w historii). #}
+                                                    <form method="post" action="{% url 'komparator_publikacji_pbn:ustaw_w_bpp' %}">
+                                                        {% csrf_token %}
+                                                        <input type="hidden" name="akcja" value="usun">
+                                                        <input type="hidden" name="typ" value="{{ comparison.type }}">
+                                                        <input type="hidden" name="rekord" value="{{ comparison.bpp_id }}">
+                                                        <input type="hidden" name="klucz" value="{{ diff.key }}">
+                                                        <input type="hidden" name="zrodlo_id" value="{{ diff.usun.zrodlo_id }}">
+                                                        <input type="hidden" name="wersja" value="{{ diff.usun.wersja }}">
+                                                        <input type="hidden" name="wiersz" value="{{ diff.usun.wiersz }}">
+                                                        <input type="hidden" name="przebieg" value="{{ diff.usun.przebieg }}">
+                                                        <input type="hidden" name="filtry" value="{{ request.GET.urlencode }}">
+                                                        {% for wybor in diff.usun.wybory %}
+                                                            <input type="hidden" name="pole" value="{{ wybor }}">
+                                                        {% endfor %}
+                                                        <button type="submit" class="button alert komparator-publikacji-pbn__arrow-button"
+                                                                title="W PBN to pole jest puste — usuń wartość także w BPP"
+                                                                aria-label="Usuń w BPP: {{ diff.field }}">usuń w BPP</button>
+                                                    </form>
                                                 {% elif diff.strzalka %}
                                                     {# Zapis przez „Wzbogać z PBN”: wpis w historii rekordu. #}
                                                     <form method="post" action="{% url 'komparator_publikacji_pbn:ustaw_w_bpp' %}">

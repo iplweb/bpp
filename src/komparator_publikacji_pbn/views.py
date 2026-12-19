@@ -39,6 +39,7 @@ from pbn_downloader_app.freshness import is_pbn_publications_data_fresh
 
 from .core import _prace, oznacz_ustawione, przeliczanie_porzucone, przeliczanie_w_toku
 from .models import KomparatorPublikacjiMeta, RoznicaPublikacjiPBN
+from .usuwanie import pole_do_usuniecia, usun_w_bpp
 
 # All available comparison fields
 COMPARISON_FIELDS = {
@@ -306,6 +307,12 @@ class PublicationComparisonView(ListView):
                     if uczelnia_linku is not None and wiersz.pbn_uid_id in pbn
                     else None,
                     "type": wiersz.typ,
+                    # FD#744: rekord albo dane z PBN zmienione po przeliczeniu
+                    # — zamiast nieaktualnych wartości tylko ten komunikat.
+                    "nieaktualne": next(
+                        (d["nieaktualna"] for d in differences if "nieaktualna" in d),
+                        "",
+                    ),
                     "differences": differences,
                     "has_differences": bool(differences),
                     "pbn_id": wiersz.pbn_uid_id,
@@ -329,7 +336,13 @@ class PublicationComparisonView(ListView):
         - tylko wiersz klikniętej różnicy (np. sam ISSN, bez e-ISSN),
         - tylko gdy obie wartości są nadal takie, jak w tabeli — rekord
           poprawiony po przeliczeniu nie zostanie nadpisany."""
-        roznice = [d for d in differences if d["key"] in POLA_WZBOGACANIA]
+        # Różnice już ustawione strzałką nie mają ani strzałki, ani kontroli,
+        # czy rekord zmienił się od przeliczenia — zmienił się, bo je ustawiono.
+        roznice = [
+            d
+            for d in differences
+            if d["key"] in POLA_WZBOGACANIA and not d.get("ustawiono")
+        ]
         if not roznice:
             return
         model_admin = admin.site._registry[RODZAJE_PRAC[typ]]
@@ -356,24 +369,34 @@ class PublicationComparisonView(ListView):
             if klucz not in wiersze_pola:
                 wiersze_pola[klucz] = self._wiersze_pola(praca, dane, klucz)
             self._strzalka_roznicy(
+                praca,
                 roznica,
                 *wiersze_pola[klucz],
                 {"przebieg": przebieg, "wersja": wersja, "zrodlo_id": zrodlo_id},
             )
 
-    def _strzalka_roznicy(self, roznica, wiersze, do_zapisu, formularz):
+    def _strzalka_roznicy(self, praca, roznica, wiersze, do_zapisu, formularz):
         """Strzałka (albo wyjaśnienie, czemu jej nie ma) dla jednej różnicy:
         tylko jej wiersz, tylko gdy wartości są nadal jak w tabeli."""
         wiersz, zmiana = self._wiersz_roznicy(roznica, wiersze)
         if zmiana:
-            roznica["bez_strzalki"] = zmiana
+            # Szablon zakrywa wtedy całą pracę — pokazane wartości są nieaktualne.
+            roznica["nieaktualna"] = zmiana
+            return
+        w_formularzu = do_zapisu.get(wiersz.klucz)
+        dane_formularza = w_formularzu and {
+            **formularz,
+            "wybory": [w_formularzu.wartosc_wyboru],
+            "wiersz": wiersz.klucz,
+        }
+        if dane_formularza and pole_do_usuniecia(praca, wiersz) is not None:
+            # W PBN puste, w BPP wypełnione: „usuń w BPP” zamiast strzałki.
+            roznica["usun"] = dane_formularza
         elif not wiersz.mozna_przeniesc:
             roznica["bez_strzalki"] = self._czemu_bez_strzalki([wiersz])
-        elif wiersz.klucz in do_zapisu:
+        elif dane_formularza:
             roznica["strzalka"] = {
-                **formularz,
-                "wybory": [do_zapisu[wiersz.klucz].wartosc_wyboru],
-                "wiersz": wiersz.klucz,
+                **dane_formularza,
                 "opis": f"{wiersz.etykieta}: {wiersz.zrodlo}",
             }
 
@@ -436,8 +459,8 @@ class PublicationComparisonView(ListView):
         if not kandydaci or any(
             _wartosc(w.zrodlo) == roznica["pbn_value"] for w in kandydaci
         ):
-            return None, "Rekord zmieniony po przeliczeniu — przelicz porównanie."
-        return None, "Dane z PBN zmienione po przeliczeniu — przelicz porównanie."
+            return None, "Rekord zmieniony po przeliczeniu, sprawdź porównanie."
+        return None, "Dane z PBN zmienione po przeliczeniu, sprawdź porównanie."
 
     @staticmethod
     def _czemu_bez_strzalki(wiersze):
@@ -963,6 +986,9 @@ class UstawWBppView(View):
                 "jeszcze raz.",
             )
             return self._powrot(request, typ, rekord_id)
+        if request.POST.get("akcja") == "usun":
+            self._usun(request, model_admin, typ, rekord_id, klucz, wybory[0])
+            return self._powrot(request, typ, rekord_id)
         model_admin.wzbogac_view(request, rekord_id, zrodla.PBN)
 
         # Udało się, jeśli kliknięty wiersz pola jest teraz zgodny z PBN
@@ -996,6 +1022,48 @@ class UstawWBppView(View):
                     nowa_wartosc=_wartosc(wiersze[0].bpp),
                 )
         return self._powrot(request, typ, rekord_id)
+
+    @staticmethod
+    def _usun(request, model_admin, typ, rekord_id, klucz, wybor):
+        """„Usuń w BPP”: pole puste w PBN, a wypełnione w BPP (FD#744)."""
+        if klucz not in POLA_WZBOGACANIA:
+            raise Http404("Nie ma takiego pola.")
+        praca = model_admin._wzbogacany_rekord(request, rekord_id, zrodla.PBN)
+        wersja = request.POST.get("wersja") or ""
+        dane = zrodla.pobierz_z_pbn(
+            praca, Uczelnia.objects.get_for_request(request), wersja=wersja
+        )
+        if dane.publikacja is None:
+            messages.error(request, dane.blad)
+            return
+        etykieta, blad = usun_w_bpp(
+            request,
+            model_admin,
+            rekord_id,
+            dane,
+            wersja,
+            list(POLA_WZBOGACANIA[klucz]),
+            wybor,
+        )
+        if blad:
+            messages.error(request, blad)
+            return
+        messages.success(
+            request,
+            f"Usunięto z rekordu: {etykieta} (w PBN to pole jest puste). "
+            "Zmiana jest w historii rekordu.",
+        )
+        klucz_wiersza = wybor.partition(":")[0]
+        oznacz_ustawione(
+            int(request.POST["przebieg"]),
+            typ,
+            praca.pk,
+            klucz,
+            klucz_wiersza,
+            ETYKIETY_SILNIKA.get(klucz_wiersza, etykieta),
+            nowa_wartosc="",
+            usunieto=True,
+        )
 
     @staticmethod
     def _powrot(request, typ, rekord_id):
