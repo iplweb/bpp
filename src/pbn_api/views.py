@@ -16,6 +16,7 @@ from django.views.generic import RedirectView
 
 from bpp.models import Uczelnia
 from bpp.zglaszanie_bledow import capture_exception
+from django_bpp.csp import NAGLOWEK_DODATKOW
 
 from .autoryzacja import zapisz_token_z_ott
 from .client import OAuthMixin
@@ -123,11 +124,14 @@ class TokenRedirectPage(LoginRequiredMixin, View):
         if _is_same_origin_request(request):
             return HttpResponseRedirect(self.get_redirect_url(next_url))
 
-        return render(
+        odpowiedz = render(
             request,
             self.template_name,
             {"next_url": _safe_local_url(request, next_url)},
         )
+        # Formularz kończy się przekierowaniem do PBN (CSP form-action).
+        odpowiedz[NAGLOWEK_DODATKOW] = "pbn-logowanie"
+        return odpowiedz
 
     def post(self, request, *args, **kwargs):
         # POST jest chroniony przez CsrfViewMiddleware.

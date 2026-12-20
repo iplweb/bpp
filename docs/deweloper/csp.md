@@ -19,6 +19,13 @@ zalogowanych poza `/admin/` są już z nią zgodne; panel `/admin/` jeszcze nie.
 | C3 | `href="javascript:…"` | `<button type="button">` + obsługa w pliku `.js` |
 | C4 | `eval`, `new Function`, `setTimeout("kod")` | funkcja zamiast napisu |
 
+Ostra polityka ma też `form-action 'self'`: formularz może wysłać dane
+(także przez przekierowanie po wysłaniu) tylko do BPP. Wyjątki są dwa
+i tylko na swoich stronach (`DODATKI` w `csp.py`): `pbn-logowanie`
+(strona pośrednia autoryzacji PBN) i `orcid-logowanie` (łączenie konta
+z ORCID). Nowy formularz kierujący na zewnątrz = najpierw rozmowa, nie
+kolejny wyjątek.
+
 Nie dotyczy: `<script type="application/json">` / `json_script` (dane,
 nie kod), `<script type="speculationrules">` (polityka ma
 `'inline-speculation-rules'`), przypisanie funkcji `el.onclick = function…`.

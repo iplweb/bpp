@@ -234,3 +234,34 @@ def test_websocket_niedozwolony_host_bez_zmian(ustawienia):
     ustawienia.ALLOWED_HOSTS = ["bpp.example.com"]
     request = RequestFactory().get("/", HTTP_HOST="zly.example.com")
     assert csp.zbuduj_polityke(request=request) == csp.zbuduj_polityke()
+
+
+def test_ostra_ma_form_action_self(ustawienia):
+    lagodna, ostra = _polityki(_odpowiedz()[NAGLOWEK_REPORT_ONLY])
+    assert _zrodla(ostra, "form-action") == ["'self'"]
+    assert "form-action" not in lagodna
+
+
+@pytest.mark.parametrize(
+    ("dodatek", "host"),
+    [
+        ("pbn-logowanie", "https://pbn.nauka.gov.pl"),
+        ("orcid-logowanie", "https://orcid.org"),
+    ],
+)
+def test_form_action_wyjatki_tylko_na_stronie_z_dodatkiem(ustawienia, dodatek, host):
+    odpowiedz = HttpResponse("ok")
+    odpowiedz[csp.NAGLOWEK_DODATKOW] = dodatek
+    _, ostra = _polityki(_odpowiedz(response=odpowiedz)[NAGLOWEK_REPORT_ONLY])
+    assert _zrodla(ostra, "form-action")[0] == "'self'"
+    assert host in _zrodla(ostra, "form-action")
+    _, zwykla = _polityki(_odpowiedz()[NAGLOWEK_REPORT_ONLY])
+    assert host not in zwykla
+
+
+def test_jawna_form_action_w_polityce_zostaje(ustawienia):
+    ustawienia.BPP_CSP_POLICY = (
+        "default-src 'self'; form-action 'self' https://x.example"
+    )
+    _, ostra = _polityki(_odpowiedz()[NAGLOWEK_REPORT_ONLY])
+    assert _zrodla(ostra, "form-action") == ["'self'", "https://x.example"]

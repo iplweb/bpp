@@ -135,6 +135,20 @@ DODATKI = {
     "radon": {
         "connect-src": ("https://radon.nauka.gov.pl",),
     },
+    # ``form-action`` obejmuje też przekierowania po wysłaniu formularza.
+    # Strona pośrednia autoryzacji PBN (``pbn_api:authorize``, wejście spoza
+    # BPP) wysyła POST, na który BPP odpowiada przekierowaniem do PBN.
+    "pbn-logowanie": {
+        "form-action": (
+            "https://pbn.nauka.gov.pl",
+            "https://pbn-micro-alpha.opi.org.pl",
+        ),
+    },
+    # Łączenie konta z ORCID: POST z hasłem → ``orcid_integration:login`` →
+    # ``orcid.org/oauth/authorize``.
+    "orcid-logowanie": {
+        "form-action": ("https://orcid.org", "https://sandbox.orcid.org"),
+    },
 }
 
 #: Wewnętrzny nagłówek odpowiedzi: lista nazw z :data:`DODATKI` (po
@@ -262,9 +276,25 @@ def dopisz_websocket(polityka, request):
     return "; ".join(wynik)
 
 
-def _polityka_bez_raportow(dodatki=(), request=None):
+def _polityka_bez_raportow(dodatki=(), request=None, ostra=False):
     polityka = getattr(settings, "BPP_CSP_POLICY", "") or domyslna_polityka()
+    if ostra:
+        polityka = dopisz_form_action(polityka)
     return dopisz_websocket(dopisz_dodatki(polityka, dodatki), request)
+
+
+def dopisz_form_action(polityka):
+    """``form-action 'self'``, gdy polityka nie ma tej dyrektywy.
+
+    ``default-src`` jej nie obejmuje, więc bez niej formularz (także po
+    przekierowaniu) może wysłać dane dokądkolwiek. Wyjątki dla konkretnych
+    stron: ``pbn-logowanie``/``orcid-logowanie`` w :data:`DODATKI`.
+    """
+    for czesc in polityka.split(";"):
+        tokeny = czesc.split()
+        if tokeny and tokeny[0].lower() == "form-action":
+            return polityka
+    return f"{polityka}; form-action 'self'"
 
 
 def zbuduj_polityke(dodatki=(), request=None):
@@ -318,7 +348,7 @@ def zaostrz_polityke(polityka):
 
 
 def zbuduj_ostra_polityke(dodatki, adres, request=None):
-    polityka = zaostrz_polityke(_polityka_bez_raportow(dodatki, request))
+    polityka = zaostrz_polityke(_polityka_bez_raportow(dodatki, request, ostra=True))
     return f"{polityka}; report-uri {adres}"
 
 
