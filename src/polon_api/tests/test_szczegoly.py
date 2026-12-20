@@ -131,9 +131,24 @@ def test_postep_zapisywany_przy_kazdym_zapytaniu(polaczenie):
 
     assert etapy[0] == {"etap": "lista", "strona": 1}
     szczegoly = [e for e in etapy if e["etap"] == "szczegoly"]
-    assert len(szczegoly) == 2 * len(SZCZEGOLY_PRACOWNIKA)
-    assert szczegoly[-1]["osoba"] == 2
-    assert szczegoly[-1]["zapytanie"] == len(SZCZEGOLY_PRACOWNIKA)
+    assert [e["gotowe"] for e in szczegoly] == [0, 1, 2]
+    assert szczegoly[-1]["zapytania"] == 2 * len(SZCZEGOLY_PRACOWNIKA)
+    assert szczegoly[-1]["z"] == 2
     assert etapy[-1] == {"etap": "wersje"}
     p.refresh_from_db()
     assert p.postep == {"etap": "wersje"}
+
+
+@pytest.mark.django_db
+def test_szczegoly_rownolegle(polaczenie, settings):
+    settings.POLON_API_ROWNOLEGLE_ZAPYTANIA = 4
+    ids = [f"e{i}" for i in range(10)]
+    s = TrasySession(_trasy(_lista(*ids)), odpowiedz_tokena())
+    klient = polaczenie.klient(session=s)
+    p = pobierz(polaczenie, RodzajDanych.PRACOWNIK, klient=klient)
+
+    assert p.liczba_szczegolow == 10
+    assert klient.dlawik is not None and klient.dlawik.maks == 4
+    for ident in ids:
+        rekord = PolonRekord.objects.get(identyfikator=ident)
+        assert set(rekord.szczegoly) == set(SZCZEGOLY_PRACOWNIKA)

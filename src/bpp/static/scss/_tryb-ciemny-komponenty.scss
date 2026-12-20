@@ -43,7 +43,8 @@
     :last-child > .accordion-content:last-child,
     :last-child:not(.is-active) > .accordion-title,
     hr,
-    table tbody tr {
+    table tbody tr,
+    .top-bar .menu-columns-wrapper li.menu-naglowek {
       border-bottom-color: var(--tc-ramka);
     }
 
@@ -640,7 +641,8 @@
     blockquote,
     blockquote p,
     cite,
-    fieldset legend {
+    fieldset legend,
+    .top-bar .menu-columns-wrapper li.menu-naglowek {
       color: var(--tc-przygaszony);
     }
 

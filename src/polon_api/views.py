@@ -189,18 +189,21 @@ def stan_pobierania(uczelnia, powiazanie, zlecono=None):
 def _opis_w_toku(pobranie):
     """Opis, procent i szacowany koniec trwającego pobierania jednego
     rodzaju — z bieżącego etapu (:attr:`PolonPobranie.postep`)."""
-    from .pobieranie import ETYKIETY_SZCZEGOLOW
-
     etap = pobranie.postep or {}
     if etap.get("etap") == "szczegoly":
         z = max(etap.get("z") or 1, 1)
-        zapytan = max(etap.get("zapytan") or 1, 1)
-        # Postęp w zapytaniach: osoby skończone + bieżąca częściowo.
-        zrobione = (etap["osoba"] - 1) + (etap["zapytanie"] - 1) / zapytan
-        co = ETYKIETY_SZCZEGOLOW.get(etap.get("co"), etap.get("co") or "")
+        na_osobe = max(etap.get("zapytan_na_osobe") or 1, 1)
+        gotowe = etap.get("gotowe") or 0
+        # Postęp w zapytaniach (także pracowników w toku), nie mniejszy
+        # niż w skończonych pracownikach.
+        zrobione = max(gotowe, (etap.get("zapytania") or 0) / na_osobe)
+        naraz = etap.get("naraz") or 1
         return {
-            "opis": f"szczegóły pracownika {etap['osoba']} z {z}",
-            "szczegol": f"zapytanie {etap['zapytanie']} z {zapytan}: {co}",
+            "opis": f"szczegóły pracowników: {gotowe} z {z}",
+            "szczegol": (
+                f"wysłano {etap.get('zapytania') or 0} z ok. {z * na_osobe} "
+                f"zapytań do POL-on" + (f", {naraz} naraz" if naraz > 1 else "")
+            ),
             "procent": min(99, int(100 * zrobione / z)),
             "koniec": _szacowany_koniec(etap.get("od"), zrobione, z),
         }

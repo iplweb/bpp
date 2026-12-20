@@ -310,7 +310,8 @@ $podmenu-cien: 0 4px 12px rgba(0, 0, 0, 0.15);
         // jednokolumnowe: bez separatora, zaokrąglone wszystkie rogi.
         &:not(:has(> ul.menu.vertical:has(li) ~ ul.menu.vertical:has(li))) {
             > ul.menu.vertical.column-1,
-            > ul.menu.vertical.column-2 {
+            > ul.menu.vertical.column-2,
+            > ul.menu.vertical.column-3 {
                 border-right: none;
                 border-radius: 12px;
             }
@@ -355,6 +356,39 @@ $podmenu-cien: 0 4px 12px rgba(0, 0, 0, 0.15);
                     min-width: unset;
                     width: 100%;
                 }
+            }
+
+            // Kolumna środkowa, gdy jest trzecia (menu „integracje”).
+            &.column-2:has(~ ul.menu.vertical.column-3:has(li)) {
+                border-right: 1px solid rgba(0, 0, 0, 0.08);
+                border-radius: 0;
+            }
+
+            &.column-3 {
+                padding-left: 0;
+                border-top-right-radius: 12px;
+                border-bottom-right-radius: 12px;
+
+                @media screen and (max-width: 639px) {
+                    border-radius: 0;
+                    min-width: unset;
+                    width: 100%;
+                }
+            }
+
+            // Nagłówek sekcji — tekst, nie odnośnik: bez podświetlenia
+            // i bez kursora „rączki”.
+            li.menu-naglowek {
+                padding: 10px 24px 6px;
+                margin: 0 0 4px;
+                color: #6b7785;
+                font-size: 0.75rem;
+                font-weight: 700;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+                cursor: default;
+                user-select: none;
             }
 
             li {

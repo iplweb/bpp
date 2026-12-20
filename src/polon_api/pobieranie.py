@@ -16,8 +16,12 @@ komentarzem: które pobranie i czyim tokenem.
 """
 
 import logging
+import threading
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from urllib.parse import quote
 
+from django.conf import settings
+from django.db import connections
 from django.utils import timezone
 from polon2_client import (
     ARTISTIC_ACHIEVEMENTS,
@@ -39,6 +43,7 @@ from bpp.wersjonowanie import (
 )
 from bpp.zrodlo_zmian import ZRODLO_NARZEDZIE, zrodlo_zmian
 
+from .dlawik import Dlawik
 from .models import (
     NiegotowePolaczenie,
     PolonPobranie,
@@ -100,22 +105,6 @@ SZCZEGOLY_PRACOWNIKA = {
 }
 
 
-#: Opisy zapytań o szczegóły pracownika do paska postępu.
-ETYKIETY_SZCZEGOLOW = {
-    "dane": "dane osobowe",
-    "zatrudnienia": "zatrudnienia",
-    "zatrudnienia_archiwalne": "zatrudnienia archiwalne",
-    "warunki_zatrudnienia": "warunki zatrudnienia",
-    "warunki_zatrudnienia_archiwalne": "warunki zatrudnienia archiwalne",
-    "oswiadczenia_dyscypliny": "oświadczenia o dyscyplinach",
-    "oswiadczenia_dyscypliny_archiwalne": "oświadczenia o dyscyplinach archiwalne",
-    "oswiadczenia_n": "oświadczenia o liczbie N",
-    "oswiadczenia_n_archiwalne": "oświadczenia o liczbie N archiwalne",
-    "stopnie_tytuly": "stopnie i tytuły",
-    "funkcje": "funkcje kierownicze",
-}
-
-
 def zglos_postep(pobranie, **etap):
     """Zapisuje bieżący etap pobierania (:attr:`PolonPobranie.postep`)
     jednym UPDATE-em — bez nadpisywania liczników zapisywanych osobno."""
@@ -143,65 +132,154 @@ class _Zmiany:
         self.pks.update(pks)
 
 
+#: Domyślna liczba równoległych zapytań o szczegóły pracowników; dławik
+#: (:class:`polon_api.dlawik.Dlawik`) zmniejsza ją, gdy POL-on odpowiada
+#: HTTP 429/503. Ustawienie: ``POLON_API_ROWNOLEGLE_ZAPYTANIA``.
+DOMYSLNIE_ROWNOLEGLE = 8
+
+#: Co ile sekund (najwyżej) zapisujemy postęp przy pobieraniu równoległym.
+CO_ILE_POSTEP = 2
+
+
+def rownolegle_zapytania():
+    return max(
+        1,
+        int(getattr(settings, "POLON_API_ROWNOLEGLE_ZAPYTANIA", DOMYSLNIE_ROWNOLEGLE)),
+    )
+
+
+def _szczegoly_osoby(klient, ident, bez_uprawnien, blokada, licznik):
+    """Wszystkie zapytania o szczegóły jednego pracownika.
+
+    W puli wątków wysyła tylko zapytania HTTP — zapis w bazie robi wątek
+    główny.
+    """
+    szczegoly, bledy = {}, {}
+    for klucz, zapytanie in SZCZEGOLY_PRACOWNIKA.items():
+        if klucz in bez_uprawnien:
+            continue
+        try:
+            szczegoly[klucz] = strip_identity_data(zapytanie(klient, ident))
+        except PolonPermissionError as e:
+            with blokada:
+                bez_uprawnien.setdefault(klucz, str(e))
+            bledy[klucz] = str(e)
+        except PolonHTTPError as e:
+            bledy[klucz] = str(e)
+        finally:
+            with blokada:
+                licznik[0] += 1
+    if bledy:
+        szczegoly["_bledy"] = bledy
+    return ident, szczegoly
+
+
+def _szczegoly_osoby_w_watku(*args):
+    try:
+        return _szczegoly_osoby(*args)
+    finally:
+        # Odświeżenie tokena w wątku puli otwiera mu własne połączenie
+        # z bazą — zamykamy je (dotyczy tylko połączeń tego wątku).
+        connections.close_all()
+
+
+def _zapisz_szczegoly(token, ident, szczegoly, zmiany):
+    rekord = (
+        PolonRekord.objects.filter(
+            instytucja_uuid=token.instytucja_uuid,
+            rodzaj=RodzajDanych.PRACOWNIK,
+            identyfikator=ident,
+        )
+        .values_list("pk", "szczegoly")
+        .first()
+    )
+    if rekord is None:
+        return
+    pk, zapisane = rekord
+    teraz = timezone.now()
+    if zapisane == szczegoly:
+        PolonRekord.objects.filter(pk=pk).update(szczegoly_pobrano=teraz)
+    else:
+        zmiany.przed_zmiana([pk])
+        PolonRekord.objects.filter(pk=pk).update(
+            szczegoly=szczegoly, szczegoly_pobrano=teraz
+        )
+        zmiany.dodaj([pk])
+
+
 def pobierz_szczegoly_pracownikow(token, pobranie, identyfikatory, klient, zmiany):
     """Dla każdego pracownika pobiera szczegóły (:data:`SZCZEGOLY_PRACOWNIKA`)
     i zapisuje je w :attr:`PolonRekord.szczegoly`.
 
-    Błąd HTTP pojedynczego zapytania (np. 404) jest zapisywany przy rekordzie
-    (klucz ``_bledy``) i nie przerywa reszty. Brak uprawnień (HTTP 401/403)
-    do danego rodzaju szczegółów wyłącza go do końca przebiegu — nie ma sensu
-    pytać o to samo dla każdego pracownika. Wygasły token i błąd sieci
-    przerywają całość (wyjątek idzie dalej).
+    Pracownicy idą równolegle (:func:`rownolegle_zapytania` wątków, liczba
+    zapytań naraz pilnowana przez dławik klienta). Błąd HTTP pojedynczego
+    zapytania (np. 404) jest zapisywany przy rekordzie (klucz ``_bledy``)
+    i nie przerywa reszty. Brak uprawnień (HTTP 401/403) do danego rodzaju
+    szczegółów wyłącza go do końca przebiegu — nie ma sensu pytać o to samo
+    dla każdego pracownika. Wygasły token i błąd sieci przerywają całość
+    (wyjątek idzie dalej).
     """
-    bez_uprawnien = {}
+    identyfikatory = list(identyfikatory)
     liczba_osob = len(identyfikatory)
+    watki = min(rownolegle_zapytania(), max(liczba_osob, 1))
+    if watki > 1 and getattr(klient, "dlawik", False) is None:
+        klient.dlawik = Dlawik(watki)
+    bez_uprawnien, blokada, licznik = {}, threading.Lock(), [0]
     od = timezone.now().isoformat()
-    for nr_osoby, ident in enumerate(identyfikatory, 1):
-        szczegoly, bledy = {}, {}
-        for nr, (klucz, zapytanie) in enumerate(SZCZEGOLY_PRACOWNIKA.items(), 1):
-            if klucz in bez_uprawnien:
-                continue
-            zglos_postep(
-                pobranie,
-                etap="szczegoly",
-                osoba=nr_osoby,
-                z=liczba_osob,
-                zapytanie=nr,
-                zapytan=len(SZCZEGOLY_PRACOWNIKA),
-                co=klucz,
-                od=od,
-            )
-            try:
-                szczegoly[klucz] = strip_identity_data(zapytanie(klient, ident))
-            except PolonPermissionError as e:
-                bez_uprawnien[klucz] = str(e)
-                bledy[klucz] = str(e)
-            except PolonHTTPError as e:
-                bledy[klucz] = str(e)
-        if bledy:
-            szczegoly["_bledy"] = bledy
-        rekord = (
-            PolonRekord.objects.filter(
-                instytucja_uuid=token.instytucja_uuid,
-                rodzaj=RodzajDanych.PRACOWNIK,
-                identyfikator=ident,
-            )
-            .values_list("pk", "szczegoly")
-            .first()
+
+    def postep(gotowe):
+        zglos_postep(
+            pobranie,
+            etap="szczegoly",
+            gotowe=gotowe,
+            z=liczba_osob,
+            zapytania=licznik[0],
+            zapytan_na_osobe=len(SZCZEGOLY_PRACOWNIKA),
+            naraz=klient.dlawik.limit if getattr(klient, "dlawik", None) else 1,
+            od=od,
         )
-        if rekord is not None:
-            pk, zapisane = rekord
-            teraz = timezone.now()
-            if zapisane == szczegoly:
-                PolonRekord.objects.filter(pk=pk).update(szczegoly_pobrano=teraz)
-            else:
-                zmiany.przed_zmiana([pk])
-                PolonRekord.objects.filter(pk=pk).update(
-                    szczegoly=szczegoly, szczegoly_pobrano=teraz
-                )
-                zmiany.dodaj([pk])
+
+    def zapisz(ident, szczegoly):
+        _zapisz_szczegoly(token, ident, szczegoly, zmiany)
         pobranie.liczba_szczegolow += 1
         pobranie.save(update_fields=["liczba_szczegolow"])
+        postep(pobranie.liczba_szczegolow)
+
+    postep(0)
+    if watki == 1:
+        for ident in identyfikatory:
+            zapisz(*_szczegoly_osoby(klient, ident, bez_uprawnien, blokada, licznik))
+    else:
+        # Token odświeżony przed startem puli, żeby wątki nie zaczynały
+        # od odświeżania naraz.
+        klient._access_token()
+        pula = ThreadPoolExecutor(watki, thread_name_prefix="polon-szczegoly")
+        try:
+            zadania = [
+                pula.submit(
+                    _szczegoly_osoby_w_watku,
+                    klient,
+                    ident,
+                    bez_uprawnien,
+                    blokada,
+                    licznik,
+                )
+                for ident in identyfikatory
+            ]
+            czekajace = set(zadania)
+            while czekajace:
+                # Co kilka sekund odświeżamy postęp (licznik zapytań), także
+                # gdy żaden pracownik jeszcze się nie skończył.
+                gotowe, czekajace = wait(
+                    czekajace, timeout=CO_ILE_POSTEP, return_when=FIRST_COMPLETED
+                )
+                for zadanie in gotowe:
+                    zapisz(*zadanie.result())
+                if not gotowe:
+                    postep(pobranie.liczba_szczegolow)
+        finally:
+            # Przy błędzie (np. wygasły token) reszta nie startuje.
+            pula.shutdown(wait=True, cancel_futures=True)
 
     if bez_uprawnien:
         pobranie.ostrzezenia = "\n".join(

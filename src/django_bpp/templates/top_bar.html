@@ -142,13 +142,15 @@
 
             {% if not request.user.is_anonymous %}
 
-                {% if request.user.is_superuser or request.user|has_group:"wprowadzanie danych" %}
-                    {% if uczelnia.pbn_integracja %}
-                        <li class="has-submenu">
-                            <a href="#" data-toggle aria-haspopup="menu"><i class="fi-link" aria-hidden="true"></i> PBN</a>
-                            <div class="menu-columns-wrapper" data-submenu>
-                                {% if request.user|has_group:"wprowadzanie danych" or request.user.is_superuser %}
+                {# „integracje”: PBN (dwie kolumny) i POL-on; kolumna bez uprawnień znika. #}
+                {% if perms.polon_api.add_polontoken or request.user.is_superuser or request.user|has_group:"wprowadzanie danych" %}
+                    <li class="has-submenu">
+                        <a href="#" data-toggle aria-haspopup="menu"><i class="fi-link" aria-hidden="true"></i> {% translate "integracje" %}</a>
+                        <div class="menu-columns-wrapper menu-z-naglowkami" data-submenu>
+                            {% if uczelnia.pbn_integracja %}
+                                {% if request.user.is_superuser or request.user|has_group:"wprowadzanie danych" %}
                                     <ul class="menu vertical column-1">
+                                        <li class="menu-naglowek" role="presentation">{% translate "PBN — wymiana danych" %}</li>
                                         <li><a href="{% url "pbn_api:authorize" %}" data-action="set-pbn-authorize-next"><i class="fi-key"></i> {% translate "autoryzuj PBN API" %}</a></li>
                                         <li><a href="{% url "pbn_import:dashboard" %}"><i class="fi-burst-new"></i> {% translate "Import z PBN" %}</a></li>
                                         <li><a href="{% url "pbn_downloader_app:main" %}"><i class="fi-download"></i> {% translate "pobieranie danych z PBN" %}</a></li>
@@ -156,9 +158,9 @@
                                         <li><a href="{% url "pbn_wysylka_oswiadczen:main" %}"><i class="fi-upload"></i> {% translate "wysyłka oświadczeń do PBN" %}</a></li>
                                         <li><a href="{% url "pbn_export_queue:export-queue-list" %}"><i class="fi-list"></i> {% translate "kolejka eksportu do PBN" %}</a></li>
                                         <li><a href="{% url "importer_autorow_pbn:main" %}"><i class="fi-torsos-female-male"></i> {% translate "importer autorów PBN" %}</a></li>
-                                        <li><a href="{% url "deduplikator_autorow:duplicate_authors" %}"><i class="fi-filter"></i> {% translate "deduplikator autorów" %}</a></li>
                                     </ul>
                                     <ul class="menu vertical column-2">
+                                        <li class="menu-naglowek" role="presentation">{% translate "PBN — porównania" %}</li>
                                         <li><a href="{% url "komparator_pbn:main" %}"><i class="fi-arrows-compress"></i> {% translate "komparator PBN" %}</a></li>
                                         <li><a href="{% url "komparator_pbn_udzialy:list" %}"><i class="fi-alert"></i> {% translate "komparator udziałów PBN" %}</a></li>
                                         <li><a href="{% url "komparator_publikacji_pbn:comparison_list" %}"><i class="fi-page-search"></i> {% translate "komparator publikacji PBN" %}</a></li>
@@ -166,10 +168,28 @@
                                         <li><a href="{% url "przemapuj_zrodla_pbn:lista_skasowanych_zrodel" %}"><i class="fi-x-circle"></i> {% translate "źródła skasowane w PBN" %}</a></li>
                                     </ul>
                                 {% endif %}
-                            </div>
-                        </li>
-                    {% endif %}
+                            {% endif %}
+                            <ul class="menu vertical column-3">
+                                <li class="menu-naglowek" role="presentation">POL-on</li>
+                                {# Połączenie z API POL-on: uprawnienie „add” na tokenie (superużytkownik ma zawsze). #}
+                                {% if perms.polon_api.add_polontoken %}
+                                    <li><a href="{% url "polon_api:glowna" %}"><i class="fi-link"></i> {% translate "połączenie i pobieranie danych" %}</a></li>
+                                    <li><a href="{% url "polon_api:import_dyscyplin" %}"><i class="fi-results-demographics"></i> {% translate "import dyscyplin autorów" %}</a></li>
+                                    <li><a href="{% url "polon_api:import_autorow" %}"><i class="fi-torsos"></i> {% translate "import autorów" %}</a></li>
+                                {% endif %}
+                                {% if request.user.is_superuser or request.user|has_group:"wprowadzanie danych" %}
+                                    <li><a href="{% url "import_polon:index" %}"><i class="fi-database"></i> {% translate "importy dyscyplin (także z pliku XLSX)" %}</a></li>
+                                    <li><a href="{% url "import_polon:index-absencji" %}"><i class="fi-calendar"></i> {% translate "import absencji" %}</a></li>
+                                {% endif %}
+                                {% if perms.polon_api.view_polonrekord %}
+                                    <li><a href="{% url "admin:polon_api_polonrekord_changelist" %}"><i class="fi-page-search"></i> {% translate "pobrane rekordy" %}</a></li>
+                                {% endif %}
+                            </ul>
+                        </div>
+                    </li>
+                {% endif %}
 
+                {% if request.user.is_superuser or request.user|has_group:"wprowadzanie danych" %}
                     <li class="has-submenu">
                         <a href="#" data-toggle aria-haspopup="menu"><i class="fi-wrench" aria-hidden="true"></i> {% translate "operacje" %}</a>
                         <div class="menu-columns-wrapper" data-submenu>
@@ -177,8 +197,6 @@
                                 <ul class="menu vertical column-1">
                                     <li><a href="{% url "integrator2:main" %}"><i class="fi-upload"></i> {% translate "import danych" %}</a></li>
                                     <li><a href="{% url "import_pracownikow:index" %}"><i class="fi-torsos"></i> {% translate "import pracowników i jednostek" %}</a></li>
-                                    <li><a href="{% url "import_polon:index" %}"><i class="fi-database"></i> {% translate "import z POLON" %}</a></li>
-                                    <li><a href="{% url "import_polon:index-absencji" %}"><i class="fi-calendar"></i> {% translate "import absencji" %}</a></li>
                                     <li><a href="{% url "import_list_ministerialnych:index" %}"><i class="fi-clipboard-notes"></i> {% translate "import list ministerialnych" %}</a></li>
                                     <li><a href="{% url "import_list_if:index" %}"><i class="fi-graph-bar"></i> {% translate "import list IF" %}</a></li>
                                     <li><a href="{% url "import_dyscyplin:index" %}"><i class="fi-folder"></i> {% translate "import dyscyplin" %}</a></li>
@@ -201,26 +219,6 @@
                                     <li><a href="{% url "import_punktacji_zrodel:index" %}"><i class="fi-graph-bar"></i> {% translate "import punktacji źródeł" %}</a></li>
                                 </ul>
                             {% endif %}
-                        </div>
-                    </li>
-                {% endif %}
-
-                {# Zakładka POL-on: uprawnienie „add” na połączeniu z POL-on (superużytkownik ma zawsze). #}
-                {% if perms.polon_api.add_polontoken %}
-                    <li class="has-submenu">
-                        <a href="#" data-toggle aria-haspopup="menu"><i class="fi-database" aria-hidden="true"></i> POL-on</a>
-                        <div class="menu-columns-wrapper" data-submenu>
-                        <ul class="menu vertical column-1">
-                            <li><a href="{% url "polon_api:glowna" %}"><i class="fi-link"></i> {% translate "połączenie i pobieranie danych" %}</a></li>
-                            <li><a href="{% url "polon_api:import_dyscyplin" %}"><i class="fi-results-demographics"></i> {% translate "import dyscyplin autorów" %}</a></li>
-                            <li><a href="{% url "polon_api:import_autorow" %}"><i class="fi-torsos"></i> {% translate "import autorów" %}</a></li>
-                            {% if request.user.is_superuser or request.user|has_group:"wprowadzanie danych" %}
-                                <li><a href="{% url "import_polon:index" %}"><i class="fi-list"></i> {% translate "importy dyscyplin (także z pliku XLSX)" %}</a></li>
-                            {% endif %}
-                            {% if perms.polon_api.view_polonrekord %}
-                                <li><a href="{% url "admin:polon_api_polonrekord_changelist" %}"><i class="fi-page-search"></i> {% translate "pobrane rekordy" %}</a></li>
-                            {% endif %}
-                        </ul>
                         </div>
                     </li>
                 {% endif %}

@@ -423,18 +423,18 @@ def test_postep_pobierania(admin_client, polon_token, polon_instytucja):
         liczba_szczegolow=50,
         postep={
             "etap": "szczegoly",
-            "osoba": 51,
+            "gotowe": 50,
             "z": 200,
-            "zapytanie": 5,
-            "zapytan": 11,
-            "co": "warunki_zatrudnienia",
+            "zapytania": 550,
+            "zapytan_na_osobe": 11,
+            "naraz": 8,
             "od": (tz.now() - tz.timedelta(minutes=10)).isoformat(),
         },
     )
     res = admin_client.get(reverse("polon_api:postep") + "?trwalo=1")
     tresc = res.content.decode()
-    assert "szczegóły pracownika 51 z 200" in tresc
-    assert "zapytanie 5 z 11: warunki zatrudnienia" in tresc
+    assert "szczegóły pracowników: 50 z 200" in tresc
+    assert "wysłano 550 z ok. 2200 zapytań do POL-on, 8 naraz" in tresc
     assert 'value="25"' in tresc
     assert "koniec ok." in tresc
     assert "polon-kolko" in tresc

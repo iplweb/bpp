@@ -1,5 +1,7 @@
+import contextlib
 import logging
 import re
+import threading
 import time
 import unicodedata
 from datetime import timedelta
@@ -14,6 +16,7 @@ from polon2_client import (
     PROD,
     PolonClient,
     PolonConnectionError,
+    PolonHTTPError,
     PolonReloginRequired,
     Token,
 )
@@ -476,8 +479,14 @@ class KlientPolonBPP(PolonClient):
       zginąć przy jej wycofaniu.
     """
 
-    def __init__(self, token: "PolonToken", **kw):
+    def __init__(self, token: "PolonToken", dlawik=None, **kw):
         self.polon_token = token
+        #: :class:`polon_api.dlawik.Dlawik` — gdy klient jest używany z kilku
+        #: wątków naraz; ``None`` = bez ograniczeń (jeden wątek).
+        self.dlawik = dlawik
+        # Odświeżanie tokena z kilku wątków naraz — jedno na raz w procesie
+        # (między procesami pilnuje tego blokada wiersza w bazie).
+        self._blokada_tokena = threading.RLock()
         super().__init__(
             token.refresh_token,
             institution=token.instytucja_uuid,
@@ -491,25 +500,68 @@ class KlientPolonBPP(PolonClient):
     #: błąd przerywałby całe pobieranie.
     PONOWIENIA = 2
     PRZERWA_PRZED_PONOWIENIEM = 5
+    #: Przeciążenie serwera (HTTP 429/503): ile razy ponawiamy i ile sekund
+    #: czekamy (razy numer próby); przy okazji dławik zmniejsza liczbę
+    #: równoległych zapytań.
+    KODY_PRZECIAZENIA = (429, 503)
+    PONOWIENIA_PRZY_PRZECIAZENIU = 5
+    PRZERWA_PRZY_PRZECIAZENIU = 10
+
+    def _miejsce(self):
+        if self.dlawik is None:
+            return contextlib.nullcontext()
+        return self.dlawik.miejsce()
 
     def get(self, path, params=None, **kw):
-        for proba in range(self.PONOWIENIA + 1):
+        bledy_sieci = przeciazenia = 0
+        while True:
             try:
-                return super().get(path, params, **kw)
+                with self._miejsce():
+                    wynik = super().get(path, params, **kw)
             except PolonConnectionError:
-                if proba == self.PONOWIENIA:
+                bledy_sieci += 1
+                if bledy_sieci > self.PONOWIENIA:
                     raise
                 logger.warning(
                     "POL-on: błąd połączenia przy %s (próba %d z %d), ponawiam",
                     path,
-                    proba + 1,
+                    bledy_sieci,
                     self.PONOWIENIA + 1,
                     exc_info=True,
                 )
                 time.sleep(self.PRZERWA_PRZED_PONOWIENIEM)
-        raise AssertionError("nieosiągalne")  # pętla zawsze zwraca albo rzuca
+            except PolonHTTPError as e:
+                if e.status_code not in self.KODY_PRZECIAZENIA:
+                    raise
+                przeciazenia += 1
+                if przeciazenia > self.PONOWIENIA_PRZY_PRZECIAZENIU:
+                    raise
+                if self.dlawik is not None:
+                    self.dlawik.przeciazenie()
+                logger.warning(
+                    "POL-on: serwer przeciążony (HTTP %s) przy %s — zwalniam "
+                    "(równolegle: %s), próba %d z %d",
+                    e.status_code,
+                    path,
+                    self.dlawik.limit if self.dlawik else 1,
+                    przeciazenia,
+                    self.PONOWIENIA_PRZY_PRZECIAZENIU + 1,
+                )
+                time.sleep(self.PRZERWA_PRZY_PRZECIAZENIU * przeciazenia)
+            else:
+                if self.dlawik is not None:
+                    self.dlawik.udane_zapytanie()
+                return wynik
+
+    def _access_token(self) -> str:
+        with self._blokada_tokena:
+            return super()._access_token()
 
     def refresh(self) -> Token:
+        with self._blokada_tokena:
+            return self._odswiez()
+
+    def _odswiez(self) -> Token:
         blad = None
         with transaction.atomic(durable=True):
             zablokowany = PolonToken.objects.select_for_update().get(

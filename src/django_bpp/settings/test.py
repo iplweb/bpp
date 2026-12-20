@@ -195,3 +195,7 @@ DATABASES["default"].setdefault("OPTIONS", {}).update(  # noqa: F405
     server_side_binding=True,
     prepare_threshold=2,
 )
+
+# POL-on API: szczegóły pracowników po jednym (atrapy sesji HTTP w testach
+# zakładają kolejność zapytań); pobieranie równoległe ma osobne testy.
+POLON_API_ROWNOLEGLE_ZAPYTANIA = 1
