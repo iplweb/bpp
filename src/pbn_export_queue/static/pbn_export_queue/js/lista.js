@@ -121,21 +121,29 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
+    // Liczba w nawiasie na przyciskach „Wyślij ponownie…” (data-ponow).
+    // Podmieniamy tylko węzeł tekstowy — ikona w przycisku zostaje — oraz
+    // liczbę w treści potwierdzenia (data-confirm). Przy zerze chowamy
+    // cały formularz przycisku. Przycisk, którego nie było przy wczytaniu
+    // strony (liczba 0), pojawi się dopiero po jej odświeżeniu.
+    function podmienLiczbe(tekst, count) {
+        return tekst.replace(/\(\d+\)/, '(' + count + ')');
+    }
+
     function updateResendButtonCount(type, count) {
-        if (type === 'error_tech') {
-            var button = document.querySelector('button[type="submit"][onclick*="technicznymi"]');
-            if (button) {
-                button.textContent = button.textContent.replace(/\(\d+\)/, '(' + count + ')');
-                // Show/hide button based on count
-                button.parentElement.style.display = count > 0 ? 'inline' : 'none';
-            }
-        } else if (type === 'waiting') {
-            var button = document.querySelector('button[type="submit"][onclick*="oczekujacych"]');
-            if (button) {
-                button.textContent = button.textContent.replace(/\(\d+\)/, '(' + count + ')');
-                // Show/hide button based on count
-                button.parentElement.style.display = count > 0 ? 'inline' : 'none';
-            }
+        var rodzaj = type === 'error_tech' ? 'techniczne' : 'autoryzacja';
+        var button = document.querySelector('button[data-ponow="' + rodzaj + '"]');
+        if (!button || count === undefined || count === null) {
+            return;
         }
+        button.childNodes.forEach(function(wezel) {
+            if (wezel.nodeType === Node.TEXT_NODE && /\(\d+\)/.test(wezel.nodeValue)) {
+                wezel.nodeValue = podmienLiczbe(wezel.nodeValue, count);
+            }
+        });
+        if (button.dataset.confirm) {
+            button.dataset.confirm = podmienLiczbe(button.dataset.confirm, count);
+        }
+        button.closest('form').hidden = count <= 0;
     }
 });

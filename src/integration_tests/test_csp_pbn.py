@@ -58,6 +58,55 @@ def test_kolejka_eksportu_lista_pod_ostra_polityka(
     _sprawdz_brak_naruszen(admin_page, bledy)
 
 
+def test_kolejka_eksportu_licznik_przycisku_ponow(
+    channels_live_server,
+    admin_page: Page,
+    uczelnia,
+    wydawnictwo_ciagle,
+    wydawnictwo_zwarte,
+):
+    """Odświeżanie liczników (lista.js) aktualizuje też przycisk „Wyślij
+    oczekujące (N)”: liczbę w tekście (ikona zostaje) i w potwierdzeniu,
+    a przy zerze chowa przycisk."""
+    from pbn_export_queue.models import PBN_Export_Queue
+
+    for rekord in (wydawnictwo_ciagle, wydawnictwo_zwarte):
+        baker.make(
+            PBN_Export_Queue,
+            rekord_do_wysylki=rekord,
+            zamowil=admin_page.authorized_user,
+            retry_after_user_authorised=True,
+        )
+
+    bledy = _wymus_ostra_polityke(admin_page)
+    _otworz(
+        admin_page,
+        channels_live_server.url + reverse("pbn_export_queue:export-queue-list"),
+    )
+    przycisk = admin_page.locator('button[data-ponow="autoryzacja"]')
+    expect(przycisk).to_contain_text("(2)")
+
+    def odswiez_liczniki():
+        toggle = admin_page.locator("#auto-refresh-toggle")
+        with admin_page.expect_response(lambda r: "/counts/" in r.url):
+            toggle.check()
+        toggle.uncheck()
+
+    PBN_Export_Queue.objects.filter_rekord_do_wysylki(wydawnictwo_ciagle).update(
+        retry_after_user_authorised=False
+    )
+    odswiez_liczniki()
+    expect(przycisk).to_contain_text("(1)")
+    expect(przycisk.locator(".fi-clock")).to_be_attached()
+    assert "(1)" in przycisk.get_attribute("data-confirm")
+
+    PBN_Export_Queue.objects.update(retry_after_user_authorised=False)
+    odswiez_liczniki()
+    expect(przycisk).to_be_hidden()
+
+    _sprawdz_brak_naruszen(admin_page, bledy)
+
+
 def test_kolejka_eksportu_szczegoly_pod_ostra_polityka(
     channels_live_server, admin_page: Page, uczelnia, wydawnictwo_ciagle
 ):
