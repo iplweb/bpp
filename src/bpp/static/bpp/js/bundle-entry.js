@@ -33,8 +33,11 @@ import './select2-pl.js';  // Polish language (exports to window.select2PlLangua
 // Ensure Select2 is attached to the global jQuery for django-autocomplete-light
 select2(window.jQuery);
 
-// Set Polish language for Select2
-window.jQuery.fn.select2.defaults.set('language', window.select2PlLanguage);
+// Set Polish language for Select2 — tylko na polskiej stronie (FD 669:
+// na <html lang="en"> zostają wbudowane angielskie teksty Select2).
+if (document.documentElement.lang !== 'en') {
+    window.jQuery.fn.select2.defaults.set('language', window.select2PlLanguage);
+}
 
 // ===== 7. MUSTACHE (for notifications) =====
 // NOTE: Tone.js was removed from the bundle (~450 KB minified). It was only
@@ -62,9 +65,12 @@ import '../../../../../.venv/lib/python/site-packages/dal/static/autocomplete_li
 // `dal-language-loaded`).
 import './dal-i18n-pl.js';
 import '../../../../../.venv/lib/python/site-packages/dal_select2/static/autocomplete_light/select2.js';
+import './dal-blokada-podwojnego-tworzenia.js';
 
 // ===== 9. DJANGO I18N (static file) =====
 import './jsi18n-pl.js';
+// FD 669: na stronie <html lang="en"> podmienia katalog na angielski.
+import './jsi18n-en.js';
 
 // ===== 10. BPP APPLICATION CODE =====
 import './bpp.js';
@@ -73,6 +79,8 @@ import './form-handlers.js';
 import './radon-profil.js';
 // Kafle identyfikatorów autora — klik w kafel kopiuje wartość do schowka.
 import './autor-identyfikatory.js';
+// Przycisk „Udostępnij” na stronie pracy i autora (Web Share API albo menu).
+import './przycisk-udostepnij.js';
 // Lata w wyszukiwarce autora: zakres „od–do” kliknięciami (Ctrl/⌘ = pojedynczo).
 import './zakres-lat.js';
 // Eksport BibTeX/RIS: „Generuj” dopiero po zakończonej weryfikacji ALTCHA.

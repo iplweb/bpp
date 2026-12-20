@@ -5,7 +5,6 @@ import sys
 import time
 
 from django.contrib.contenttypes.models import ContentType
-from django.core.mail import mail_admins
 from django.db import transaction
 from django.db.models import Model
 from pbn_client.const import (
@@ -14,6 +13,7 @@ from pbn_client.const import (
 )
 from pbn_client.statements import StatementsMixin
 
+from bpp.poczta import mail_admins_uczelni
 from bpp.zglaszanie_bledow import capture_exception
 from pbn_api.adapters.wydawnictwo import (
     OplataZaWydawnictwoPBNAdapter,
@@ -36,6 +36,10 @@ from pbn_api.exceptions import (
 )
 from pbn_api.models.pbn_odpowiedzi_niepozadane import PBNOdpowiedziNiepozadane
 from pbn_api.models.sentdata import SentData
+from pbn_api.porownanie_autorow import (
+    porownaj_autorow,
+    porownaj_autorow_z_profilem,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -432,6 +436,7 @@ class PublicationSyncMixin(StatementsMixin):
                 )
             return
 
+        skasowano_wszystkie = False
         if only_in_pbn:
             if kasuj_selektywnie:
                 # Zbuduj listę oświadczeń do usunięcia z PBN (pełne dict-y
@@ -450,8 +455,13 @@ class PublicationSyncMixin(StatementsMixin):
                 except CannotDeleteStatementsException:
                     # PBN mówi że nie ma oświadczeń — akceptowalne, kontynuuj
                     pass
+                skasowano_wszystkie = True
 
-        if only_in_intended:
+        # Po skasowaniu wszystkich oświadczeń (tryb batch) trzeba odtworzyć
+        # pełen zestaw lokalny, także gdy w PBN było tylko „za dużo” (np.
+        # oświadczenia autorów innej uczelni) i ``only_in_intended`` jest puste
+        # — inaczej znikają też poprawne oświadczenia.
+        if only_in_intended or (skasowano_wszystkie and intended):
             if kasuj_selektywnie:
                 # Selective (kroki 3 i 4b algorytmu): wyślij TYLKO oświadczenia
                 # brakujące w PBN (``only_in_intended``). Nie dublujemy już
@@ -493,12 +503,22 @@ class PublicationSyncMixin(StatementsMixin):
         except NoPBNUIDException:
             capture_exception(sys.exc_info())
 
-        mail_admins("Serwer PBN nie zwrocil ID publikacji", msg, fail_silently=True)
+        mail_admins_uczelni(
+            self.uczelnia,
+            "Serwer PBN nie zwrocil ID publikacji",
+            msg,
+            fail_silently=True,
+        )
 
     def _download_statements_with_retry(
         self, publication, objectId, notificator, max_tries=3
     ):
-        """Download publication statements with retry on 500 errors."""
+        """Download publication statements with retry on 500 errors.
+
+        Zwraca świeżo pobrany wpis profilu instytucji (``PublikacjaInstytucji_V2``)
+        albo ``None``, gdy PBN go nie zwrócił — żeby wołający nie sięgał po
+        lokalną kopię, która mogła zostać sprzed wysyłki (FD#641).
+        """
         no_tries = max_tries
         while True:
             try:
@@ -517,8 +537,10 @@ class PublicationSyncMixin(StatementsMixin):
 
         while v2_try < max_v2_tries:
             try:
-                self.pobierz_publikacje_instytucji_v2(objectId=objectId)
-                return
+                wpis, _utworzono = self.pobierz_publikacje_instytucji_v2(
+                    objectId=objectId
+                )
+                return wpis
             except PublikacjaInstytucjiV2NieZnalezionaException:
                 v2_try += 1
                 if v2_try >= max_v2_tries:
@@ -529,7 +551,7 @@ class PublicationSyncMixin(StatementsMixin):
                         "Spróbuj ponownie za kilka minut lub użyj wysyłki w tle "
                         "(PBN Export Queue), która automatycznie poradzi sobie z tym przypadkiem."
                     )
-                    return
+                    return None
 
                 delay = base_delay * (2**v2_try)
                 logger.info(
@@ -570,8 +592,11 @@ class PublicationSyncMixin(StatementsMixin):
         except PBNUIDChangedException:
             capture_exception(sys.exc_info())
 
-        mail_admins(
-            "Zmiana PBN UID publikacji przez serwer PBN", message, fail_silently=True
+        mail_admins_uczelni(
+            self.uczelnia,
+            "Zmiana PBN UID publikacji przez serwer PBN",
+            message,
+            fail_silently=True,
         )
 
         PBNOdpowiedziNiepozadane.objects.create(
@@ -618,7 +643,8 @@ class PublicationSyncMixin(StatementsMixin):
         except PBNUIDSetToExistentException:
             capture_exception(sys.exc_info())
 
-        mail_admins(
+        mail_admins_uczelni(
+            self.uczelnia,
             "Ustawienie ISTNIEJĄCEGO JUŻ W BAZIE PBN UID publikacji przez serwer PBN",
             message,
             fail_silently=True,
@@ -701,6 +727,10 @@ class PublicationSyncMixin(StatementsMixin):
         # KROK 2: pobierz lokalnie Publication (obiekt mongodb)
         publication = self.download_publication(objectId=objectId)
 
+        # FD#509: PBN potrafi zapisać mniej autorów, niż wysłaliśmy — powiedz
+        # to wprost, zamiast kończyć samym „wysłano poprawnie”.
+        self._ostrzez_o_brakujacych_autorach(pub, js, publication, notificator)
+
         # Update SentData with the publication link now that it exists
         try:
             sent_data = SentData.objects.get_for_rec(pub, self.uczelnia)
@@ -731,14 +761,25 @@ class PublicationSyncMixin(StatementsMixin):
         # Przy okazji odświeża lokalny cache ``OswiadczenieInstytucji``
         # (best effort — błąd tu nie blokuje synchronizacji oświadczeń,
         # bo ``_sync_statements_with_pbn`` zrobi własne GET dla porównania).
+        wpis_profilu = None
         try:
-            self._download_statements_with_retry(publication, objectId, notificator)
+            wpis_profilu = self._download_statements_with_retry(
+                publication, objectId, notificator
+            )
         except Exception as e:
             logger.warning(
                 "Odświeżenie lokalnego cache oświadczeń dla %s nie powiodło się: %s",
                 objectId,
                 e,
             )
+
+        # FD#641: rekord publikacji ma zwykle komplet autorów, a krótszą
+        # listę widać dopiero w profilu instytucji — porównaj także z nim.
+        # Tylko ze ŚWIEŻO pobranym wpisem: gdy KROK 4 się nie udał, lokalna
+        # kopia może być sprzed wysyłki i porównanie byłoby mylące.
+        self._ostrzez_o_brakujacych_autorach_w_profilu(
+            pub, js, objectId, wpis_profilu, notificator
+        )
 
         # KROK 5: synchronizacja oświadczeń (split flow, po wysyłce publikacji)
         uczelnia = self.uczelnia
@@ -768,6 +809,68 @@ class PublicationSyncMixin(StatementsMixin):
             self._sync_fee_if_changed(pub, notificator)
 
         return publication
+
+    def _ostrzez_o_brakujacych_autorach(self, pub, js, publication, notificator):
+        """Porównuje autorów wysłanych z zapisanymi przez PBN (FD#509).
+
+        Wspólne dla każdej drogi przez ``sync_publication`` (formularz, akcja
+        zbiorcza, kolejka eksportu, komendy): ostrzeżenie idzie do
+        ``notificator`` (kolejka dopisuje je do komunikatu wpisu) i do logu.
+        """
+        porownanie = porownaj_autorow(js, publication)
+        if porownanie is None or not porownanie.niepelne:
+            return
+
+        komunikat = porownanie.komunikat()
+        logger.warning(
+            "Wysyłka do PBN rekordu %s (pk=%s, PBN %s): %s",
+            pub,
+            pub.pk,
+            publication.pk,
+            komunikat,
+        )
+        if notificator is not None:
+            notificator.warning(komunikat)
+
+    def _ostrzez_o_brakujacych_autorach_w_profilu(
+        self, pub, js, objectId, wpis_profilu, notificator
+    ):
+        """Porównuje autorów wysłanych z profilem instytucji w PBN (FD#641).
+
+        ``wpis_profilu`` to wpis pobrany przed chwilą w KROKU 4 (bez
+        dodatkowego zapytania do PBN i bez czytania lokalnej kopii, która
+        mogła zostać sprzed wysyłki). ``None`` = PBN go nie zwrócił albo
+        KROK 4 się nie udał — wtedy nie ma czego porównywać.
+
+        To sprawdzenie jest dodatkiem do wysyłki, która JUŻ się udała:
+        żaden błąd tutaj nie może przerwać dalszych kroków (synchronizacji
+        oświadczeń, opłaty), więc błąd trafia do logu z tracebackiem.
+        """
+        try:
+            porownanie = porownaj_autorow_z_profilem(js, wpis_profilu)
+        except Exception:
+            logger.exception(
+                "Porównanie autorów z profilem instytucji nie powiodło się "
+                "(rekord %s pk=%s, PBN %s) — wysyłka biegnie dalej",
+                pub,
+                pub.pk,
+                objectId,
+            )
+            return
+
+        if porownanie is None or not porownanie.niepelne:
+            return
+
+        komunikat = porownanie.komunikat()
+        logger.warning(
+            "Wysyłka do PBN rekordu %s (pk=%s, PBN %s): %s",
+            pub,
+            pub.pk,
+            objectId,
+            komunikat,
+        )
+        if notificator is not None:
+            notificator.warning(komunikat)
 
     def eventually_coerce_to_publication(self, pub: Model | str) -> Model:
         if type(pub) is str:

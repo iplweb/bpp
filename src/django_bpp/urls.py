@@ -10,27 +10,29 @@ from django.http import Http404
 from django.urls import include, path, re_path
 from django.urls import re_path as url
 from django.views.decorators.cache import cache_page
-from django.views.decorators.csrf import csrf_exempt
-from django.views.generic import RedirectView
 from django.views.i18n import JavaScriptCatalog
 from django.views.static import serve as static_serve
+from formdefaults.views import SystemFormDefaultsView, UserFormDefaultsView
 from loginas.views import user_login
 
 from bpp.forms import MyAuthenticationForm
-from bpp.views import favicon, robots_txt, root
+from bpp.views import favicon, przejscie_miedzy_uczelniami, robots_txt, root
 from bpp.views.admin import (
     PatentTozView,
     WydawnictwoCiagleTozView,
     WydawnictwoZwarteTozView,
 )
-from bpp.views.formdefaults import BppSystemFormDefaultsView, BppUserFormDefaultsView
+from bpp.views.browse import przekieruj_do_artykulu
 from bpp.views.global_nav import global_nav_redir
+from bpp.views.licencje import LicencjeView, licencje_txt
 from bpp.views.mymultiseek import (
+    BppMultiseekFormPage,
     BppMultiseekSaveForm,
     MultiseekToDjangoQLView,
     MyMultiseekExport,
     MyMultiseekResults,
     bpp_load_form,
+    bpp_reenable_removed_by_hand,
     bpp_remove_by_hand,
     bpp_remove_from_removed_by_hand,
     zmien_rodzaj_raportu,
@@ -42,12 +44,8 @@ from bpp.views.sentry_tester import (
     tylko_superuser,
 )
 from django_bpp.freshdesk import widget_token_view
-from django_bpp.grappelli_lookup import (
-    BppAutocompleteLookup,
-    BppM2MLookup,
-    BppRelatedLookup,
-)
 from django_bpp.health import health_check
+from django_bpp.jezyk import ustaw_jezyk
 from django_bpp.views import HTMXAwareLoginView
 
 admin.autodiscover()
@@ -73,17 +71,19 @@ def protected_media_serve(request, path, document_root=None):
 
 urlpatterns = (
     [
-        path(  # Krok 3 kreatora (PBN) — BPP-owy widok kroku silnika „pbn",
-            # przed include silnika, żeby przykryć generyczny widok (FD#499)
-            "setup/step/pbn/",
+        path(  # Kroki kreatora z własnymi widokami BPP („dane_demo", „pbn",
+            # FD#499) — przed include silnika, żeby przykryć generyczny widok
+            "setup/step/",
             include("bpp_setup_wizard.urls", namespace="bpp_setup_wizard"),
         ),
         path(  # Setup wizard URLs (engine from django-first-run-wizard;
             "setup/",
             include("first_run_wizard.urls", namespace="first_run_wizard"),
         ),
-        # Własne widoki zamiast ``formdefaults.urls``: 404 zamiast 500 dla
-        # nieaktualnej klasy formularza (FD#528). Te same nazwy URL-i.
+        # Widoki pakietu django-formdefaults: najpierw logowanie, potem
+        # ``FormRepresentation`` z bazy (404 dla nieznanej nazwy i dla klasy,
+        # której już nie ma, FD#528), dopiero na końcu import klasy. Nazwa
+        # formularza z adresu nigdy nie trafia do importu bez tego sprawdzenia.
         path(
             "formdefaults/",
             include(
@@ -91,12 +91,12 @@ urlpatterns = (
                     [
                         path(
                             "edit/<path:form_full_name>/",
-                            BppUserFormDefaultsView.as_view(),
+                            UserFormDefaultsView.as_view(),
                             name="user-edit",
                         ),
                         path(
                             "system-edit/<path:form_full_name>/",
-                            BppSystemFormDefaultsView.as_view(),
+                            SystemFormDefaultsView.as_view(),
                             name="system-edit",
                         ),
                     ],
@@ -107,6 +107,12 @@ urlpatterns = (
         path("", include("oauth_mcp.urls")),
         path("mcp/", include("mcp_server.urls", namespace="mcp_server")),
         url(r"^favicon\.ico$", favicon),
+        path("licencje/", LicencjeView.as_view(), name="licencje"),
+        path(
+            "licencje/THIRD_PARTY_LICENSES.txt",
+            licencje_txt,
+            name="licencje_txt",
+        ),
         path("test_403/", tylko_superuser(test_403_view)),
         path("test_500/", tylko_superuser(test_500_view)),
         path("test_exception/", tylko_superuser(test_exception_view)),
@@ -201,6 +207,11 @@ urlpatterns = (
                 ("zglos_publikacje.urls", "zglos_publikacje"),
             ),
         ),
+        # FD 697: zgłaszanie i strony osiągnięć artystycznych.
+        path(
+            "osiagniecia_artystyczne/",
+            include("osiagniecia_artystyczne.urls"),
+        ),
         path(
             "orcid/",
             include("orcid_integration.urls"),
@@ -270,6 +281,24 @@ urlpatterns = (
         ),
         path("raport_slotow/", include("raport_slotow.urls")),
         url(r"^bpp/", include(("bpp.urls", "bpp"), namespace="bpp")),
+        # ``siteblog.Article.get_absolute_url()`` reversuje
+        # ``siteblog:article-detail``; artykuły pokazujemy na stronie uczelni,
+        # więc pod tą nazwą stoi przekierowanie (GlitchTip BPP-44).
+        path(
+            "aktualnosci/",
+            include(
+                (
+                    [
+                        path(
+                            "<slug:slug>/",
+                            przekieruj_do_artykulu,
+                            name="article-detail",
+                        )
+                    ],
+                    "siteblog",
+                )
+            ),
+        ),
         url(r"^oswiadczenia/", include("oswiadczenia.urls", namespace="oswiadczenia")),
         path(
             "komparator_pbn/",
@@ -359,13 +388,13 @@ urlpatterns = (
                 namespace="importer_publikacji",
             ),
         ),
+        # results/live-results/export: POST zapisuje formularz w sesji, więc
+        # podlega ochronie CSRF (JS wyszukiwarki wysyła csrfmiddlewaretoken).
         url(
             r"^multiseek/results/$",
-            csrf_exempt(
-                MyMultiseekResults.as_view(
-                    registry=settings.MULTISEEK_REGISTRY,
-                    template_name="multiseek/results.html",
-                )
+            MyMultiseekResults.as_view(
+                registry=settings.MULTISEEK_REGISTRY,
+                template_name="multiseek/results.html",
             ),
             name="multiseek:results",
         ),
@@ -379,11 +408,9 @@ urlpatterns = (
         ),
         url(
             r"^multiseek/export/(?P<export_format>[\w-]+)/$",
-            csrf_exempt(
-                MyMultiseekExport.as_view(
-                    registry=settings.MULTISEEK_REGISTRY,
-                    template_name="multiseek/results.html",
-                )
+            MyMultiseekExport.as_view(
+                registry=settings.MULTISEEK_REGISTRY,
+                template_name="multiseek/results.html",
             ),
             name="multiseek-export",
         ),
@@ -393,31 +420,36 @@ urlpatterns = (
             name="multiseek-rodzaj-raportu",
         ),
         # Nadpisania upstreamowych load_form/save_form (kontrola właściciela
-        # zapisanego formularza) — MUSZĄ być PRZED include("multiseek.urls").
+        # zapisanego formularza) i reenable-removed-ids (powrót do podglądu)
+        # — MUSZĄ być PRZED include("multiseek.urls").
         url(
             r"^multiseek/load_form/(?P<search_form_pk>\d+)$",
             bpp_load_form,
             name="bpp-multiseek-load-form",
         ),
         url(
+            r"^multiseek/reenable-removed-ids/$",
+            bpp_reenable_removed_by_hand,
+            name="bpp-multiseek-reenable-removed-ids",
+        ),
+        url(
             r"^multiseek/save_form/$",
             BppMultiseekSaveForm.as_view(registry=settings.MULTISEEK_REGISTRY),
             name="bpp-multiseek-save-form",
         ),
+        # Strona formularza: wariant BPP (dawne etykiety pól w sesji, FD#527)
+        # — PRZED include("multiseek.urls"), które ma tę samą ścieżkę.
         url(
-            r"^multiseek/",
-            include(("multiseek.urls", "multiseek"), namespace="multiseek"),
-        ),
-        url(
-            r"^multiseek/live-results/$",
-            csrf_exempt(
-                MyMultiseekResults.as_view(
-                    registry=settings.MULTISEEK_REGISTRY,
-                    template_name="multiseek/live-results.html",
-                )
+            r"^multiseek/$",
+            BppMultiseekFormPage.as_view(
+                registry=settings.MULTISEEK_REGISTRY,
+                template_name="multiseek/index.html",
             ),
-            name="live-results",
+            name="bpp-multiseek-index",
         ),
+        # Usuwanie z wyników: warianty BPP (PK rekordu to para
+        # „<content_type>_<id>”) — PRZED include("multiseek.urls"), którego
+        # trasy ``<int:pk>`` zapisywały do sesji pojedynczą liczbę.
         url(
             r"^multiseek/remove-from-results/(?P<pk>\w+)$",
             bpp_remove_by_hand,
@@ -428,27 +460,22 @@ urlpatterns = (
             bpp_remove_from_removed_by_hand,
             name="remove_from_removed_results",
         ),
+        url(
+            r"^multiseek/",
+            include(("multiseek.urls", "multiseek"), namespace="multiseek"),
+        ),
+        url(
+            r"^multiseek/live-results/$",
+            MyMultiseekResults.as_view(
+                registry=settings.MULTISEEK_REGISTRY,
+                template_name="multiseek/live-results.html",
+            ),
+            name="live-results",
+        ),
         # Z admin_tools montujemy tylko dashboard (zapis preferencji). Trasy
         # zakładek menu (admin_tools.menu.urls) nie są podpięte — BPP nie
         # używa zakładek (patrz django_bpp.menu.CustomMenu).
         url(r"^admin_tools/dashboard/", include("admin_tools.dashboard.urls")),
-        # Lookupy grappelli z kontrolą uprawnień — muszą być PRZED
-        # ``grappelli.urls``, żeby przesłonić oryginalne widoki.
-        url(
-            r"^grappelli/lookup/related/$",
-            BppRelatedLookup.as_view(),
-            name="grp_related_lookup",
-        ),
-        url(
-            r"^grappelli/lookup/m2m/$",
-            BppM2MLookup.as_view(),
-            name="grp_m2m_lookup",
-        ),
-        url(
-            r"^grappelli/lookup/autocomplete/$",
-            BppAutocompleteLookup.as_view(),
-            name="grp_autocomplete_lookup",
-        ),
         url(r"^grappelli/", include("grappelli.urls")),
         path("health/", health_check, name="health"),
         path(
@@ -457,12 +484,12 @@ urlpatterns = (
             name="freshdesk_widget_token",
         ),
         url(r"^$", root, name="root"),
+        # Przełącznik języka PL / EN (FD 669), POST z polami language + next.
+        path("jezyk/", ustaw_jezyk, name="set_language"),
         url(
             r"^messages/",
-            include(
-                ("messages_extends.urls", "messages_extends"),
-                namespace="messages_extends",
-            ),
+            # Widoki BPP (tylko POST), nazwy jak w messages_extends.urls.
+            include("bpp.komunikaty_urls", namespace="messages_extends"),
         ),
         url(
             r"^.*/jsi18n/$",
@@ -474,6 +501,32 @@ urlpatterns = (
         ),
         url(r"session_security/", include("session_security.urls")),
         url(r"^login/user/(?P<user_id>.+)/$", user_login, name="loginas-user-login"),
+        # Przejście zalogowanego użytkownika na inną uczelnię (inną domenę).
+        path(
+            "przejdz-na-uczelnie/<int:uczelnia_id>/",
+            przejscie_miedzy_uczelniami.przejdz_na_uczelnie,
+            name="przejdz_na_uczelnie",
+        ),
+        path(
+            "przejdz-na-uczelnie/<int:uczelnia_id>/token/",
+            przejscie_miedzy_uczelniami.przejscie_wydaj_token,
+            name="przejscie_wydaj_token",
+        ),
+        path(
+            "przejscie-z-uczelni/anuluj/",
+            przejscie_miedzy_uczelniami.przejscie_anuluj,
+            name="przejscie_anuluj",
+        ),
+        path(
+            "przejscie-z-uczelni/start/",
+            przejscie_miedzy_uczelniami.przejscie_start,
+            name="przejscie_start",
+        ),
+        path(
+            "przejscie-z-uczelni/",
+            przejscie_miedzy_uczelniami.przejscie_z_uczelni,
+            name="przejscie_z_uczelni",
+        ),
         url(
             r"^robots\.txt$",
             cache_page(60 * 60 * 24)(robots_txt),
@@ -512,7 +565,10 @@ urlpatterns = (
 
 if "microsoft_auth" in getattr(settings, "INSTALLED_APPS", []):
     urlpatterns += [
-        path("microsoft/", include("microsoft_auth.urls", namespace="microsoft")),
+        path(
+            "microsoft/",
+            include("bpp.auth.microsoft_urls", namespace="microsoft"),
+        ),
     ]
 
 
@@ -578,7 +634,7 @@ elif apps.is_installed("microsoft_auth"):
     # Logowanie instytucjonalne przez Microsoft (globalne, jak dotąd): domyślne
     # logowanie odbija na Microsoft, formularz BPP osobno pod local_login_form.
     #
-    from django_bpp.views import MicrosoftLogoutView
+    from django_bpp.views import MicrosoftLoginRedirectView, MicrosoftLogoutView
 
     urlpatterns += [
         # Local login route - always available even with Microsoft auth
@@ -590,10 +646,7 @@ elif apps.is_installed("microsoft_auth"):
         # Default login redirects to Microsoft
         url(
             r"^accounts/login/$",
-            RedirectView.as_view(
-                pattern_name="microsoft_auth:to-auth-redirect",
-                query_string=True,
-            ),
+            MicrosoftLoginRedirectView.as_view(),
             name="login_form",
         ),
         url(
@@ -619,11 +672,11 @@ if apps.is_installed("password_policies"):
     from password_policies.views import (
         PasswordChangeDoneView,
         PasswordResetCompleteView,
-        PasswordResetConfirmView,
         PasswordResetDoneView,
     )
 
     from django_bpp.forms import BppSetPasswordForm
+    from django_bpp.reset_hasla import BppPasswordResetConfirmView
     from django_bpp.views import (
         RateLimitedPasswordResetFormView,
         SmartPasswordChangeView,
@@ -648,8 +701,14 @@ if apps.is_installed("password_policies"):
         url(
             r"^password_reset_confirm/"
             r"([0-9A-Za-z_\-]+)/([0-9A-Za-z]{1,13})/([0-9A-Za-z-=_]{1,64})/$",
-            PasswordResetConfirmView.as_view(form_class=BppSetPasswordForm),
+            BppPasswordResetConfirmView.as_view(form_class=BppSetPasswordForm),
             name="password_reset_confirm",
+        ),
+        url(
+            # Po wejściu z linku token jest w sesji, a adres go nie zawiera.
+            r"^password_reset_confirm/([0-9A-Za-z_\-]+)/ustaw-haslo/$",
+            BppPasswordResetConfirmView.as_view(form_class=BppSetPasswordForm),
+            name="password_reset_confirm_ustaw",
         ),
         url(
             r"^password_reset_done/$",

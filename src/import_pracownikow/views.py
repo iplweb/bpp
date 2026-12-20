@@ -39,6 +39,7 @@ from bpp.models import (
     Wydawnictwo_Ciagle_Autor,
     Wydawnictwo_Zwarte_Autor,
 )
+from bpp.views.mixins import PrzekierujGdyPustaListaMixin
 from import_common.exceptions import (
     BadNoOfSheetsException,
     HeaderNotFoundException,
@@ -130,17 +131,44 @@ def oznacz_przepiecie_prac(rows, parent):
     jest „parą z pliku” (potwierdzonym etatem w innym wierszu — pułapka drugiego
     etatu). ``parent.pary_z_pliku()`` liczone RAZ na całym imporcie (dla
     pojedynczego wiersza w swapie HTMX też patrzymy na cały plik).
+
+    FD 730: ``przepnij_inna_uczelnia`` (Jednostka|None) — aktualna jednostka
+    autora należy do innej uczelni niż uczelnia importu, więc przepięcia NIE
+    ma (afiliacje innej uczelni zostają); kolumna pokazuje wtedy wyjaśnienie
+    zamiast „—”.
     """
     pary_z_pliku = parent.pary_z_pliku()
     stare = {}
-    pary = set()
     for row in rows:
-        stara_id = row.autor.aktualna_jednostka_id if row.autor_id else None
-        stare[row.pk] = stara_id
+        stare[row.pk] = row.autor.aktualna_jednostka_id if row.autor_id else None
+    innej_uczelni = parent.jednostki_innej_uczelni(stare.values())
+    pary = set()
+    inna_uczelnia = {}
+    for row in rows:
+        stara_id = stare[row.pk]
         if wiersz_kwalifikuje_do_przepiecia(
-            row.autor_id, stara_id, row.jednostka_id, pary_z_pliku
+            row.autor_id,
+            stara_id,
+            row.jednostka_id,
+            pary_z_pliku,
+            jednostki_innej_uczelni=innej_uczelni,
         ):
             pary.add((row.autor_id, stara_id))
+        elif stara_id in innej_uczelni and wiersz_kwalifikuje_do_przepiecia(
+            row.autor_id,
+            stara_id,
+            row.jednostka_id,
+            pary_z_pliku,
+            jednostki_innej_uczelni=frozenset(),
+        ):
+            # Kwalifikowałby się, gdyby nie inna uczelnia — pokaż dlaczego nie.
+            inna_uczelnia[row.pk] = stara_id
+    if inna_uczelnia:
+        jednostki_innej = Jednostka.objects.select_related("uczelnia").in_bulk(
+            set(inna_uczelnia.values())
+        )
+    else:
+        jednostki_innej = {}
     liczby = {}
     jednostki_map = {}
     if pary:
@@ -164,10 +192,16 @@ def oznacz_przepiecie_prac(rows, parent):
         row.przepnij_dostepne = dostepne
         row.przepnij_stara_jednostka = jednostki_map.get(stara_id) if dostepne else None
         row.przepnij_liczba_prac = liczby.get((row.autor_id, stara_id), 0)
+        row.przepnij_inna_uczelnia = jednostki_innej.get(inna_uczelnia.get(row.pk))
     return rows
 
 
-class ListaImportowView(GroupRequiredMixin, WymagajUczelniZRequestuMixin, ListView):
+class ListaImportowView(
+    PrzekierujGdyPustaListaMixin,
+    GroupRequiredMixin,
+    WymagajUczelniZRequestuMixin,
+    ListView,
+):
     """Lista importów bieżącego użytkownika (w zakresie bieżącej uczelni).
 
     Dawniej long_running.LongRunningOperationsView. Teraz zwykły owner-scoped
@@ -179,6 +213,7 @@ class ListaImportowView(GroupRequiredMixin, WymagajUczelniZRequestuMixin, ListVi
     group_required = GROUP_REQUIRED
     model = ImportPracownikow
     template_name = "import_pracownikow/importpracownikow_list.html"
+    url_gdy_pusta = "import_pracownikow:new"
 
     def get_queryset(self):
         return (
@@ -601,7 +636,13 @@ class PrzepnijPraceView(_WierszImportuMixin):
             pary_z_pliku = self.parent_object.pary_z_pliku()
             stara_id = row.autor.aktualna_jednostka_id if row.autor_id else None
             if not wiersz_kwalifikuje_do_przepiecia(
-                row.autor_id, stara_id, row.jednostka_id, pary_z_pliku
+                row.autor_id,
+                stara_id,
+                row.jednostka_id,
+                pary_z_pliku,
+                jednostki_innej_uczelni=self.parent_object.jednostki_innej_uczelni(
+                    [stara_id]
+                ),
             ):
                 return HttpResponseBadRequest(
                     "Wiersz nie kwalifikuje się do przepięcia prac."
@@ -628,13 +669,22 @@ class ZaznaczWszystkiePrzepieciaView(_ImportPodgladMixin):
             return blad
         parent = self.parent_object
         pary_z_pliku = parent.pary_z_pliku()
+        wiersze = list(
+            parent.importpracownikowrow_set.filter(
+                autor__isnull=False, jednostka__isnull=False
+            ).select_related("autor")
+        )
+        innej_uczelni = parent.jednostki_innej_uczelni(
+            row.autor.aktualna_jednostka_id for row in wiersze
+        )
         kwalifikujace = []
-        for row in parent.importpracownikowrow_set.filter(
-            autor__isnull=False, jednostka__isnull=False
-        ).select_related("autor"):
-            stara_id = row.autor.aktualna_jednostka_id
+        for row in wiersze:
             if wiersz_kwalifikuje_do_przepiecia(
-                row.autor_id, stara_id, row.jednostka_id, pary_z_pliku
+                row.autor_id,
+                row.autor.aktualna_jednostka_id,
+                row.jednostka_id,
+                pary_z_pliku,
+                jednostki_innej_uczelni=innej_uczelni,
             ):
                 kwalifikujace.append(row.pk)
         n = parent.importpracownikowrow_set.filter(pk__in=kwalifikujace).update(
@@ -1088,7 +1138,8 @@ class OdpieciaView(GroupRequiredMixin, WymagajUczelniZRequestuMixin, ListView):
 class LogZmianView(GroupRequiredMixin, WymagajUczelniZRequestuMixin, ListView):
     """Ekran audytu (item 6) — per-wiersz log zmian po integracji: utworzenia
     (autor/jednostka/tytuł), zmiany Autora i Autor_Jednostka, przepięcia prac
-    (z→do, liczba) oraz wykonane odpięcia. Owner/superuser-scoped.
+    (z→do, liczba), wykonane odpięcia oraz odpięcia pominięte z powodem
+    (np. autor w koszu). Owner/superuser-scoped.
 
     Czyta ``log_zmian`` (materializowany przez integrację) — wiersze bez zmian
     (``log_zmian`` puste) NIE są pokazywane (filtr ``log_zmian__isnull=False``
@@ -1119,11 +1170,18 @@ class LogZmianView(GroupRequiredMixin, WymagajUczelniZRequestuMixin, ListView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(parent_object=self.parent_object, **kwargs)
+        relacje = (
+            "autor_jednostka__autor",
+            "autor_jednostka__autor__tytul",
+            "autor_jednostka__jednostka",
+        )
         ctx["odpiecia_wykonane"] = adnotuj_pbn_instytucjonalny(
-            self.parent_object.odpiecia.filter(wykonane=True).select_related(
-                "autor_jednostka__autor",
-                "autor_jednostka__autor__tytul",
-                "autor_jednostka__jednostka",
+            self.parent_object.odpiecia.filter(wykonane=True).select_related(*relacje),
+            autor_path="autor_jednostka__autor",
+        )
+        ctx["odpiecia_pominiete"] = adnotuj_pbn_instytucjonalny(
+            self.parent_object.odpiecia.exclude(powod_pominiecia="").select_related(
+                *relacje
             ),
             autor_path="autor_jednostka__autor",
         )

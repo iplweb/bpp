@@ -1,7 +1,13 @@
 """Base mixins and classes for autocomplete views."""
 
+import logging
+
+from django import http
 from django.contrib.postgres.search import TrigramSimilarity
+from django.db import IntegrityError, transaction
 from django.db.models.query_utils import Q
+
+logger = logging.getLogger(__name__)
 
 
 class JednostkaMixin:
@@ -60,3 +66,41 @@ def autocomplete_create_error(msg):
             return msg
 
     return Error()
+
+
+def naruszony_unikat(exc):
+    """Nazwa constraintu, który zgłosił ``IntegrityError`` (albo ``None``)."""
+    diag = getattr(exc.__cause__, "diag", None)
+    return getattr(diag, "constraint_name", None)
+
+
+def utworz_lub_istniejacy(model, nazwa, unikaty, **pola):
+    """„Utwórz «…»” dla słownika: drugie żądanie z tą samą nazwą (podwójne
+    kliknięcie, druga osoba w tej samej chwili) oddaje istniejący rekord.
+
+    Tłumaczone są tylko ``unikaty`` (nazwy constraintów); każdy inny
+    ``IntegrityError`` leci dalej."""
+    try:
+        with transaction.atomic():
+            return model.objects.create(nazwa=nazwa, **pola)
+    except IntegrityError as e:
+        if naruszony_unikat(e) not in unikaty:
+            raise
+        logger.info("%s %r już istnieje: %s", model.__name__, nazwa, e)
+
+    istniejacy = model.objects.filter(nazwa=nazwa).order_by("pk").first()
+    if istniejacy is not None:
+        return istniejacy
+    if model.global_objects.filter(nazwa=nazwa).exists():
+        return http.JsonResponse(
+            {
+                "error": "Rekord o tej nazwie jest w koszu. Przywróć go w module "
+                "redagowania zamiast tworzyć nowy."
+            }
+        )
+    return http.JsonResponse(
+        {
+            "error": "Rekord o bardzo podobnej nazwie został właśnie dodany. "
+            "Wyszukaj ponownie i wybierz go z listy albo utwórz nowy jeszcze raz."
+        }
+    )

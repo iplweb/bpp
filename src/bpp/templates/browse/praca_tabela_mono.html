@@ -1,8 +1,8 @@
-{% load prace user_in_group dspace_links static czy_pokazywac bezpieczny_url %}
+{% load i18n jezyk_danych prace user_in_group dspace_links linki_zewnetrzne static czy_pokazywac bezpieczny_url %}
 {# Streszczenia pobierane RAZ: szablon odwołuje się do nich w kilku #}
 {# miejscach (warunki, pętla, licznik języków). Widok dodatkowo robi #}
 {# prefetch, więc całość to jedno zapytanie na stronę. #}
-{% with streszczenia=praca.streszczenia.all %}
+{# pola: pola pracy, których dany typ publikacji może nie mieć (filtr #}{# pola_rekordu w prace.py — tańszy niż nieudany lookup w szablonie). #}{% with streszczenia=praca.streszczenia.all|streszczenia_wg_jezyka pola=praca|pola_rekordu %}
 
 {# Metadane bibliograficzne (citation_*, DC, PRISM, JSON-LD) są teraz #}
 {# wstrzykiwane do <head> przez browse/praca.html (blok extrahead) — #}
@@ -24,7 +24,7 @@
                 {{ praca.tytul_oryginalny|znak_na_koncu:"."|safe_tytul|oznacz_jezyk:praca.jezyk }}
             {% endif %}
             {% if praca.charakter_formalny.charakter_ogolny != 'roz' %}
-                <span class="praca-mono__edition-mark">{{ praca.oznaczenie_wydania|default:""|znak_na_koncu:"." }}</span>
+                <span class="praca-mono__edition-mark">{{ pola.oznaczenie_wydania|default:""|znak_na_koncu:"." }}</span>
             {% endif %}
             {% comment %} COinS metadata for automatic bibliography manager detection {% endcomment %}
             {% generate_coins praca autorzy %}
@@ -41,26 +41,26 @@
                 <div id="authors-collapsed"
                      class="praca-mono__authors-list praca-mono__authors-collapsed" data-authors-collapsed>
                     {{ praca.tekst_przed_pierwszym_autorem|default:"" }}
-                    {% for autor in box.pierwsi %}{% ifchanged autor.typ_odpowiedzialnosci %}<span class="praca-mono__author-type-badge">{{ autor.typ_odpowiedzialnosci.skrot|upper }}</span> {% endifchanged %}{% autor_nazwa autor links %}{% if not forloop.last %}, {% endif %}{% endfor %}
+                    {% for autor in box.pierwsi %}{% ifchanged autor.typ_odpowiedzialnosci %}<span class="praca-mono__author-type-badge">{{ autor.typ_odpowiedzialnosci.skrot_wyswietlany|upper }}</span> {% endifchanged %}{% autor_nazwa autor links prefiks="s" %}{% if not forloop.last %}, {% endif %}{% endfor %}
                     <span class="praca-mono__authors-ellipsis">…</span>
-                    {% for autor in box.nasi_dalej %}{% ifchanged autor.typ_odpowiedzialnosci %}<span class="praca-mono__author-type-badge">{{ autor.typ_odpowiedzialnosci.skrot|upper }}</span> {% endifchanged %}{% autor_nazwa autor links pokaz_pozycje=True %}{% if not forloop.last %}, {% endif %}{% endfor %}
+                    {% for autor in box.nasi_dalej %}{% ifchanged autor.typ_odpowiedzialnosci %}<span class="praca-mono__author-type-badge">{{ autor.typ_odpowiedzialnosci.skrot_wyswietlany|upper }}</span> {% endifchanged %}{% autor_nazwa autor links pokaz_pozycje=True prefiks="s" %}{% if not forloop.last %}, {% endif %}{% endfor %}
                     <button class="button tiny secondary praca-mono__authors-toggle-btn"
                             data-toggle-authors="show"
                             aria-controls="authors-full authors-collapsed"
-                            aria-expanded="false">Pokaż wszystkich ({{ box.liczba }})</button>
+                            aria-expanded="false">{% blocktranslate with liczba=box.liczba %}Pokaż wszystkich ({{ liczba }}){% endblocktranslate %}</button>
                 </div>
             {% endif %}
 
             <div id="authors-full"
                  class="praca-mono__authors-list praca-mono__authors-full"
-                 data-authors-full{% if box.skrocony %} hidden tabindex="-1" aria-label="Pełna lista autorów ({{ box.liczba }})"{% endif %}>
+                 data-authors-full{% if box.skrocony %} hidden tabindex="-1" aria-label="{% blocktranslate with liczba=box.liczba %}Pełna lista autorów ({{ liczba }}){% endblocktranslate %}"{% endif %}>
                 {{ praca.tekst_przed_pierwszym_autorem|default:"" }}
-                {% for autor in box.wszyscy %}{% ifchanged autor.typ_odpowiedzialnosci %}<span class="praca-mono__author-type-badge">{{ autor.typ_odpowiedzialnosci.skrot|upper }}</span> {% endifchanged %}{% autor_nazwa autor links %}{% if not forloop.last %}, {% else %}{{ praca.tekst_po_ostatnim_autorze|default:"" }}.{% endif %}{% endfor %}
+                {% for autor in box.wszyscy %}{% ifchanged autor.typ_odpowiedzialnosci %}<span class="praca-mono__author-type-badge">{{ autor.typ_odpowiedzialnosci.skrot_wyswietlany|upper }}</span> {% endifchanged %}{% autor_nazwa autor links prefiks="p" %}{% if not forloop.last %}, {% else %}{{ praca.tekst_po_ostatnim_autorze|default:"" }}.{% endif %}{% endfor %}
                 {% if box.skrocony %}
                     <button class="button tiny secondary praca-mono__authors-toggle-btn"
                             data-toggle-authors="hide"
                             aria-controls="authors-full authors-collapsed"
-                            aria-expanded="true">Zwiń listę autorów</button>
+                            aria-expanded="true">{% translate "Zwiń listę autorów" %}</button>
                 {% endif %}
             </div>
         </div>
@@ -77,7 +77,7 @@
             {% if request.user.is_superuser or request.user|has_group:"wprowadzanie danych" %}
                 <div class="info-card edit-panel hide-for-print">
                     <h3>
-                        <span class="fi-pencil"></span> Edycja rekordu
+                        <span class="fi-pencil"></span> {% translate "Edycja rekordu" %}
                         <div class="shaded-hr-div-small"></div>
                     </h3>
                     <div class="edit-buttons">
@@ -85,19 +85,19 @@
                            href="{% url "admin:"|add:rekord.content_type.app_label|add:"_"|add:rekord.content_type.model|add:"_change" rekord.object_id %}"
                            class="button btn-edit">
                             <span class="fi-page-edit"></span>
-                            Otwórz do edycji
+                            {% translate "Otwórz do edycji" %}
                         </a>
 
                         <a target="_blank"
                            href="{% url "admin:"|add:rekord.content_type.app_label|add:"_"|add:rekord.content_type.model|add:"_add" %}"
                            class="button btn-add">
                             <span class="fi-plus"></span>
-                            Dodaj nowy rekord
+                            {% translate "Dodaj nowy rekord" %}
                         </a>
                     </div>
                     <small class="edit-info">
                         <span class="fi-info"></span>
-                        Linki otwierają się w nowej karcie
+                        {% translate "Linki otwierają się w nowej karcie" %}
                     </small>
                 </div>
             {% endif %}
@@ -105,7 +105,7 @@
             <!-- Bibliographic Description Card -->
             <div class="praca-mono__card">
                 <h3 class="praca-mono__card-title">
-                    <span class="fi-page-copy"></span> Opis bibliograficzny
+                    <span class="fi-page-copy"></span> {% translate "Opis bibliograficzny" %}
                     <div class="shaded-hr-div-small"></div>
                 </h3>
                 <div id="bibliographic-description"
@@ -113,53 +113,61 @@
                      data-copy-content="true"
                      role="button"
                      tabindex="0"
-                     aria-label="Opis bibliograficzny - kliknij aby skopiować do schowka">
+                     aria-label="{% translate "Opis bibliograficzny - kliknij aby skopiować do schowka" %}">
                     <div class="praca-mono__biblio-text">
+                        {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
                         {{ praca.opis_bibliograficzny_cache|safe }}
                     </div>
                     <div id="copy-biblio-feedback" class="praca-mono__biblio-feedback">
-                        Skopiowane!
+                        {% translate "Skopiowane!" %}
                     </div>
                 </div>
-                <small class="praca-mono__biblio-hint">Kliknij opis aby skopiować do
-                    schowka</small>
+                <small class="praca-mono__biblio-hint">{% translate "Kliknij opis aby skopiować do schowka" %}</small>
             </div>
 
             <!-- Publication Details Card -->
             <div class="praca-mono__card">
                 <h3 class="praca-mono__card-title">
-                    <span class="fi-clipboard-notes"></span> Szczegóły publikacji
+                    <span class="fi-clipboard-notes"></span> {% translate "Szczegóły publikacji" %}
                     <div class="shaded-hr-div-small"></div>
                 </h3>
 
-                {% if praca.zrodlo or praca.wydawnictwo_nadrzedne or praca.informacje or praca.szczegoly %}
+                {% if pola.zrodlo or nadrzedne_widoczne or praca.informacje or praca.szczegoly %}
                     <div class="praca-mono__detail-row">
-                        <strong class="praca-mono__detail-label">Źródło:</strong>
+                        <strong class="praca-mono__detail-label">{% translate "Źródło:" %}</strong>
                         <div class="praca-mono__detail-value">
-                            {% if praca.zrodlo %}
+                            {% if pola.zrodlo %}
                                 {% if links == "admin" %}
-                                    <a href="{% url "admin:bpp_zrodlo_change" praca.zrodlo.pk %}">{{ praca.zrodlo }}</a>
+                                    <a href="{% url "admin:bpp_zrodlo_change" pola.zrodlo.pk %}">{{ pola.zrodlo }}</a>
                                 {% else %}
-                                    <a href="{% url "bpp:browse_zrodlo" praca.zrodlo.slug %}">{{ praca.zrodlo }}</a>
+                                    <a href="{% url "bpp:browse_zrodlo" pola.zrodlo.slug %}">{{ pola.zrodlo }}</a>
+                                {% endif %}
+                                {# FD#742: „Nr zeszytu” = „0” — artykuł bez zeszytu, tryb ciągły. #}
+                                {% if praca.w_trybie_ciaglym %}
+                                    ({% translate "publikacja w trybie ciągłym" %})
                                 {% endif %}
                             {% endif %}
-                            {% if praca.wydawnictwo_nadrzedne %}
-                                {% if not praca.informacje and not praca.szczegoly %}
-                                    {% if praca.wydawnictwo_nadrzedne.opis_bibliograficzny %}
-                                        W: <a href="{% url "bpp:browse_praca_by_slug" praca.wydawnictwo_nadrzedne.slug %}">{{ praca.wydawnictwo_nadrzedne.opis_bibliograficzny|safe }}</a>
+                            {# nadrzedne_widoczne (widok): wydawnictwo nadrzędne o ukrytym statusie #}
+                            {# nie jest pokazywane oglądającemu bez uprawnień redaktorskich. #}
+                            {% if pola.wydawnictwo_nadrzedne %}
+                                {% if not nadrzedne_widoczne %}
+                                {% elif not praca.informacje and not praca.szczegoly %}
+                                    {% if nadrzedne_widoczne.opis_bibliograficzny %}
+                                        {# xss-ok: opis_bibliograficzny() sanityzuje wynik przez nh3 #}
+                                        {% translate "W:" %} <a href="{% url "bpp:browse_praca_by_slug" nadrzedne_widoczne.slug %}">{{ nadrzedne_widoczne.opis_bibliograficzny|safe }}</a>
                                     {% endif %}
                                 {% else %}
-                                    <a href="{% url "bpp:browse_praca_by_slug" praca.wydawnictwo_nadrzedne.slug %}">Zobacz wydawnictwo nadrzędne</a>
+                                    <a href="{% url "bpp:browse_praca_by_slug" nadrzedne_widoczne.slug %}">{% translate "Zobacz wydawnictwo nadrzędne" %}</a>
                                 {% endif %}
-                            {% elif praca.wydawnictwo_nadrzedne_w_pbn %}
+                            {% elif pola.wydawnictwo_nadrzedne_w_pbn %}
                                 {# Jak wyżej: link do PBN wymaga uczelni z kontekstu. Bez niej #}
                                 {# pokazujemy sam opis wydawnictwa nadrzędnego, bez linku. #}
-                                {% link_do_pbn praca.wydawnictwo_nadrzedne_w_pbn as pbn_url %}
-                                    W: {% if pbn_url %}<a href="{{ pbn_url }}" target="_blank" title="Link do PBN">{% endif %}
-                                    {{ praca.wydawnictwo_nadrzedne_w_pbn.title }}
-                                    {% if praca.wydawnictwo_nadrzedne_w_pbn.autorzy %}
+                                {% link_do_pbn pola.wydawnictwo_nadrzedne_w_pbn as pbn_url %}
+                                    {% translate "W:" %} {% if pbn_url %}<a href="{{ pbn_url }}" target="_blank" title="{% translate "Link do PBN" %}">{% endif %}
+                                    {{ pola.wydawnictwo_nadrzedne_w_pbn.title }}
+                                    {% if pola.wydawnictwo_nadrzedne_w_pbn.autorzy %}
                                         /
-                                        {% for typ, lista in praca.wydawnictwo_nadrzedne_w_pbn.autorzy.items %}
+                                        {% for typ, lista in pola.wydawnictwo_nadrzedne_w_pbn.autorzy.items %}
                                             {% for autor in lista %}
                                                 {{ autor.lastName }} {{ autor.firstName }}{% if not forloop.last %}, {% endif %}
                                             {% endfor %}
@@ -174,35 +182,42 @@
                     </div>
                 {% endif %}
 
-                {% if praca.wydawca or praca.wydawca_opis %}
+                {% if pola.wydawca or pola.wydawca_opis %}
                     <div class="praca-mono__detail-row">
-                        <strong class="praca-mono__detail-label">Wydawca:</strong>
+                        <strong class="praca-mono__detail-label">{% translate "Wydawca:" %}</strong>
                         <div class="praca-mono__detail-value">
-                            {{ praca.wydawca|default:"" }} {{ praca.wydawca_opis|default:"" }}
+                            {{ pola.wydawca|default:"" }} {{ pola.wydawca_opis|default:"" }}
                         </div>
                     </div>
                 {% endif %}
 
                 <div class="praca-mono__detail-row">
-                    <strong class="praca-mono__detail-label">Rok:</strong>
+                    <strong class="praca-mono__detail-label">{% translate "Rok:" %}</strong>
                     <span class="praca-mono__detail-inline">{{ praca.rok }}</span>
                 </div>
 
                 <div class="praca-mono__detail-row">
-                    <strong class="praca-mono__detail-label">Język:</strong>
+                    <strong class="praca-mono__detail-label">{% translate "Język:" %}</strong>
                     <span class="praca-mono__detail-inline">{{ praca.jezyk }}</span>
                 </div>
 
                 <div class="praca-mono__detail-row">
-                    <strong class="praca-mono__detail-label">Charakter formalny:</strong>
+                    <strong class="praca-mono__detail-label">{% translate "Charakter formalny:" %}</strong>
                     <span class="praca-mono__detail-inline">{{ praca.charakter_formalny }}</span>
                 </div>
 
                 {% if praca.typ_kbn %}
                     <div class="praca-mono__detail-row">
-                        <strong class="praca-mono__detail-label">Typ MNiSW/MEiN:</strong>
+                        <strong class="praca-mono__detail-label">{% translate "Typ MNiSW:" %}</strong>
                         <span class="praca-mono__detail-inline">{{ praca.typ_kbn }}</span>
                     </div>
+                {% endif %}
+
+                {# Wszystkie metadane w Dublin Core na osobnej stronie — jak w DSpace. #}
+                {% if rekord.slug %}
+                    <p class="praca-mono__pelny-rekord">
+                        <a href="{% url 'bpp:browse_praca_pelny_rekord' rekord.slug %}">{% translate "Pokaż pełny rekord (Dublin Core)" %}</a>
+                    </p>
                 {% endif %}
             </div>
 
@@ -210,7 +225,7 @@
             {% if streszczenia %}
                 <div class="praca-mono__card">
                     <h3 class="praca-mono__card-title">
-                        <span class="fi-page-edit"></span> Streszczenia
+                        <span class="fi-page-edit"></span> {% translate "Streszczenia" %}
                         <div class="shaded-hr-div-small"></div>
                     </h3>
                     {% for streszczenie in streszczenia %}
@@ -235,13 +250,13 @@
                     </h3>
                     <div class="praca-mono__openaccess-grid">
                         {% if praca.openaccess_tryb_dostepu %}
-                            <strong>Tryb dostępu:</strong> <span>{{ praca.openaccess_tryb_dostepu|lower }}</span>
+                            <strong>{% translate "Tryb dostępu:" %}</strong> <span>{{ praca.openaccess_tryb_dostepu|lower }}</span>
                         {% endif %}
                         {% if praca.openaccess_wersja_tekstu %}
-                            <strong>Wersja tekstu:</strong> <span>{{ praca.openaccess_wersja_tekstu|lower }}</span>
+                            <strong>{% translate "Wersja tekstu:" %}</strong> <span>{{ praca.openaccess_wersja_tekstu|lower }}</span>
                         {% endif %}
                         {% if praca.openaccess_licencja %}
-                            <strong>Licencja:</strong>
+                            <strong>{% translate "Licencja:" %}</strong>
                             <span>
                             {% if praca.openaccess_licencja.webname %}
                                 <a target="_blank"
@@ -254,12 +269,12 @@
                         </span>
                         {% endif %}
                         {% if praca.openaccess_czas_publikacji %}
-                            <strong>Czas udostępnienia:</strong>
+                            <strong>{% translate "Czas udostępnienia:" %}</strong>
                             <span>{{ praca.openaccess_czas_publikacji|lower }}</span>
                         {% endif %}
                         {% if praca.openaccess_ilosc_miesiecy %}
-                            <strong>Ilość miesięcy:</strong>
-                            <span>{{ praca.openaccess_ilosc_miesiecy }} <small>(od publikacji do udostępnienia)</small></span>
+                            <strong>{% translate "Ilość miesięcy:" %}</strong>
+                            <span>{{ praca.openaccess_ilosc_miesiecy }} <small>{% translate "(od publikacji do udostępnienia)" %}</small></span>
                         {% endif %}
                     </div>
                 </div>
@@ -269,201 +284,111 @@
         <!-- Right Column - Identifiers and Metadata -->
         <div class="praca-mono__column--right">
 
+            {# „Udostępnij”: link do pracy (adres z link rel=canonical, praca.html) #}
+            {# oraz cytowanie — opis bibliograficzny, BibTeX (kopiuj i pobierz plik #}
+            {# .bib) z endpointu bpp:bibtex_view. #}
+            {% if links != "admin" %}
+                {% url "bpp:bibtex_view" rekord.content_type.model praca.pk as bibtex_url %}
+                <div class="praca-mono__udostepnij">
+                    {% include "browse/_przycisk_udostepnij.html" with tytul=praca.tytul_oryginalny opis=praca.opis_bibliograficzny_cache bibtex_url=bibtex_url bibtex_nazwa=praca|nazwa_pliku_bibtex klasa="udostepnij--szeroki" only %}
+                </div>
+            {% endif %}
+
             <!-- External Links Card - Redesigned -->
             {% dspace_repo_links praca as dspace_repo_links %}
-            {% if praca.pbn_uid_id or praca.doi or praca.pubmed_id or praca.pmc_id or praca.public_www or praca.www or dspace_repo_links %}
+            {% linki_zewnetrzne_do_pokazania praca dspace_repo_links as linki_zewnetrzne %}
+            {% if linki_zewnetrzne %}
                 <div class="external-links-card">
                     <h3>
-                        <span class="fi-web"></span> Linki zewnętrzne
+                        <span class="fi-web"></span> {% translate "Linki zewnętrzne" %}
                         <div class="shaded-hr-div-small"></div>
                     </h3>
 
-                    <div class="external-links-grid">
-                        {% if praca.pbn_uid_id %}
-                            <div class="external-link-item link-pbn">
-                                <span class="fi-home link-icon"></span>
-                                <div class="link-content">
-                                    <div class="link-label">PBN</div>
-                                    <div class="link-value">{{ praca.pbn_uid_id }}</div>
-                                </div>
-                                <div class="link-actions">
-                                    <button class="button copy-button" type="button"
-                                            data-copy-text="{{ praca.pbn_uid_id }}"
-                                            title="Kopiuj identyfikator">
-                                        <i class="fi-clipboard"></i>
-                                    </button>
-                                    {# Link do PBN buduje się z pbn_api_root uczelni oglądającego; #}
-                                    {# w multi-hosted bez tego degradował do napisu "None". #}
-                                    {% link_do_pbn praca as pbn_url %}
-                                    {% if pbn_url %}
-                                        <button class="button open-button" type="button"
-                                                data-open-url="{{ pbn_url }}" data-target="_blank"
-                                                title="Otwórz w PBN">
-                                            <i class="fi-arrow-right"></i> Otwórz
-                                        </button>
-                                    {% endif %}
-                                </div>
-                            </div>
-                        {% endif %}
-
-                        {% if not request.user.is_anonymous and praca|link_do_pi:uczelnia %}
-                            <div class="external-link-item link-pi">
-                                <span class="fi-home link-icon" aria-hidden="true"></span>
-                                <div class="link-content">
-                                    <div class="link-label">Profil instytucji</div>
-                                    <div class="link-value">{{ praca|link_do_pi:uczelnia|truncatechars:40 }}</div>
-                                </div>
-                                <div class="link-actions">
-                                    <button class="button copy-button" type="button"
-                                            data-copy-text="{{ praca|link_do_pi:uczelnia }}"
-                                            title="Kopiuj adres">
-                                        <i class="fi-clipboard"></i>
-                                    </button>
-                                    <button class="button open-button" type="button"
-                                            data-open-url="{{ praca|link_do_pi:uczelnia }}" data-target="_blank"
-                                            title="Otwórz w Profilu instytucji">
-                                        <i class="fi-arrow-right"></i> Otwórz
-                                    </button>
-                                </div>
-                            </div>
-                        {% endif %}
-
-                        {% if praca.doi %}
-                            <div class="external-link-item link-doi">
-                                <span class="fi-bookmark link-icon" aria-hidden="true"></span>
-                                <div class="link-content">
-                                    <div class="link-label">DOI</div>
-                                    <div class="link-value">{{ praca.doi }}</div>
-                                </div>
-                                <div class="link-actions">
-                                    <button class="button copy-button" type="button"
-                                            data-copy-text="{{ praca.doi }}"
-                                            title="Kopiuj DOI">
-                                        <i class="fi-clipboard"></i>
-                                    </button>
-                                    <button class="button open-button" type="button"
-                                            data-open-url="https://doi.org/{{ praca.doi }}" data-target="_blank"
-                                            title="Otwórz stronę DOI">
-                                        <i class="fi-arrow-right"></i> Otwórz
-                                    </button>
-                                </div>
-                            </div>
-                        {% endif %}
-
-                        {% if praca.pubmed_id %}
-                            <div class="external-link-item link-pubmed">
-                                <span class="fi-first-aid link-icon" aria-hidden="true"></span>
-                                <div class="link-content">
-                                    <div class="link-label">PubMed</div>
-                                    <div class="link-value">{{ praca.pubmed_id }}</div>
-                                </div>
-                                <div class="link-actions">
-                                    <button class="button copy-button" type="button"
-                                            data-copy-text="{{ praca.pubmed_id }}"
-                                            title="Kopiuj ID">
-                                        <i class="fi-clipboard"></i>
-                                    </button>
-                                    <button class="button open-button" type="button"
-                                            data-open-url="https://www.ncbi.nlm.nih.gov/pubmed/{{ praca.pubmed_id }}" data-target="_blank"
-                                            title="Otwórz w PubMed">
-                                        <i class="fi-arrow-right"></i> Otwórz
-                                    </button>
-                                </div>
-                            </div>
-                        {% endif %}
-
-                        {% if praca.pmc_id %}
-                            <div class="external-link-item link-pmc">
-                                <span class="fi-book link-icon" aria-hidden="true"></span>
-                                <div class="link-content">
-                                    <div class="link-label">PMC</div>
-                                    <div class="link-value">{{ praca.pmc_id }}</div>
-                                </div>
-                                <div class="link-actions">
-                                    <button class="button copy-button" type="button"
-                                            data-copy-text="{{ praca.pmc_id }}"
-                                            title="Kopiuj ID">
-                                        <i class="fi-clipboard"></i>
-                                    </button>
-                                    <button class="button open-button" type="button"
-                                            data-open-url="https://www.ncbi.nlm.nih.gov/pmc/{{ praca.pmc_id }}" data-target="_blank"
-                                            title="Otwórz w PMC">
-                                        <i class="fi-arrow-right"></i> Otwórz
-                                    </button>
-                                </div>
-                            </div>
-                        {% endif %}
-
-                        {% if praca.public_www or praca.www %}
-                            {% with url=praca.public_www|default:praca.www %}
-                            <div class="external-link-item link-www">
-                                <span class="fi-web link-icon" aria-hidden="true"></span>
-                                <div class="link-content">
-                                    <div class="link-label">Strona WWW</div>
-                                    <div class="link-value">{{ url|truncatechars:40 }}</div>
-                                </div>
-                                <div class="link-actions">
-                                    <button class="button copy-button" type="button"
-                                            data-copy-text="{{ url }}"
-                                            title="Kopiuj adres">
-                                        <i class="fi-clipboard"></i>
-                                    </button>
-                                    {% if url|bezpieczny_url %}
-                                    <button class="button open-button" type="button"
-                                            data-open-url="{{ url|bezpieczny_url }}"
-                                            data-target="_blank"
-                                            title="Otwórz stronę">
-                                        <i class="fi-arrow-right"></i> Otwórz
-                                    </button>
-                                    {% endif %}
-                                </div>
-                            </div>
+                    <ul class="external-links-grid">
+                        {# FD#707: kolejność i widoczność linków ustawia administrator #}
+                        {# uczelni (Uczelnia → Strona rekordu → Kolejność linków). #}
+                        {# Wiersz: browse/_link_zewnetrzny.html, style: external_links.scss. #}
+                        {% for klucz in linki_zewnetrzne %}
+                        {% if klucz == "pbn" %}
+                            {# Link do PBN buduje się z pbn_api_root uczelni oglądającego; #}
+                            {# w multi-hosted bez tego degradował do napisu "None". #}
+                            {% link_do_pbn praca as pbn_url %}
+                            {% include "browse/_link_zewnetrzny.html" with klasa="link-pbn" ikona="fi-list" etykieta="PBN" wartosc=praca.pbn_uid_id url=pbn_url kopiuj=praca.pbn_uid_id tytul_kopiuj=_("Kopiuj identyfikator") tytul_otworz=_("Otwórz w PBN") only %}
+                        {% elif klucz == "profil_instytucji" %}
+                            {% with pi_url=praca|link_do_pi:uczelnia %}
+                            {% include "browse/_link_zewnetrzny.html" with klasa="link-pi" ikona="fi-lock" etykieta=_("Profil instytucji w PBN") dopisek=_("tylko dla zalogowanych") wartosc=pi_url|truncatechars:40 url=pi_url kopiuj=pi_url tytul_kopiuj=_("Kopiuj adres") tytul_otworz=_("Otwórz w Profilu instytucji") only %}
                             {% endwith %}
+                        {% elif klucz == "doi" %}
+                            {% with doi_url="https://doi.org/"|doklej:praca.doi %}
+                            {% include "browse/_link_zewnetrzny.html" with klasa="link-doi" ikona="fi-link" etykieta="DOI" wartosc=praca.doi url=doi_url kopiuj=praca.doi tytul_kopiuj=_("Kopiuj DOI") tytul_otworz=_("Otwórz stronę DOI") only %}
+                            {% endwith %}
+                        {% elif klucz == "pubmed" %}
+                            {% with pubmed_url="https://www.ncbi.nlm.nih.gov/pubmed/"|doklej:praca.pubmed_id %}
+                            {% include "browse/_link_zewnetrzny.html" with klasa="link-pubmed" ikona="fi-first-aid" etykieta="PubMed" wartosc=praca.pubmed_id url=pubmed_url kopiuj=praca.pubmed_id tytul_kopiuj=_("Kopiuj ID") tytul_otworz=_("Otwórz w PubMed") only %}
+                            {% endwith %}
+                        {% elif klucz == "pmc" %}
+                            {% with pmc_url="https://www.ncbi.nlm.nih.gov/pmc/"|doklej:praca.pmc_id %}
+                            {% include "browse/_link_zewnetrzny.html" with klasa="link-pmc" ikona="fi-book" etykieta="PMC (PubMed Central)" wartosc=praca.pmc_id url=pmc_url kopiuj=praca.pmc_id tytul_kopiuj=_("Kopiuj ID") tytul_otworz=_("Otwórz w PMC") only %}
+                            {% endwith %}
+                        {% elif klucz == "www" %}
+                            {% with url=praca.public_www|default:praca.www %}
+                            {% include "browse/_link_zewnetrzny.html" with klasa="link-www" ikona="fi-web" etykieta=_("Strona WWW") wartosc=url|truncatechars:40 url=url|bezpieczny_url kopiuj=url tytul_kopiuj=_("Kopiuj adres") tytul_otworz=_("Otwórz stronę") only %}
+                            {% endwith %}
+                        {% elif klucz == "dane_badawcze" %}
+                            {% include "browse/_link_zewnetrzny.html" with klasa="link-dane-badawcze" ikona="fi-graph-bar" etykieta=_("Surowe dane badawcze") wartosc=praca.dane_badawcze|truncatechars:40 url=praca.dane_badawcze_url|bezpieczny_url kopiuj=praca.dane_badawcze_url tytul_kopiuj=_("Kopiuj adres") tytul_otworz=_("Otwórz zbiór danych") only %}
+                        {% elif klucz == "repozytorium" %}
+                            {% for repo_uczelnia, dspace_url in dspace_repo_links %}
+                                {% include "browse/_link_zewnetrzny.html" with klasa="link-dspace" ikona="fi-home" etykieta=repo_uczelnia|etykieta_linku_repozytorium wartosc=repo_uczelnia|podpis_linku_repozytorium url=dspace_url kopiuj=dspace_url tytul_kopiuj=_("Kopiuj adres") tytul_otworz=_("Otwórz rekord w repozytorium") only %}
+                            {% endfor %}
                         {% endif %}
-
-                        {% for uczelnia, dspace_url in dspace_repo_links %}
-                            <div class="external-link-item link-dspace">
-                                <span class="fi-database link-icon" aria-hidden="true"></span>
-                                <div class="link-content">
-                                    <div class="link-label">Repozytorium DSpace</div>
-                                    <div class="link-value">{{ uczelnia }}</div>
-                                </div>
-                                <div class="link-actions">
-                                    <button class="button copy-button" type="button"
-                                            data-copy-text="{{ dspace_url }}"
-                                            title="Kopiuj adres">
-                                        <i class="fi-clipboard"></i>
-                                    </button>
-                                    <button class="button open-button" type="button"
-                                            data-open-url="{{ dspace_url }}" data-target="_blank"
-                                            title="Otwórz rekord w repozytorium">
-                                        <i class="fi-arrow-right"></i> Otwórz
-                                    </button>
-                                </div>
-                            </div>
                         {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+
+            {% if altmetric or znaczki_doi %}
+                {# Karta „Cytowania i wzmianki”: znaczki serwisów zewnętrznych (Altmetric, #}
+                {# Dimensions, PlumX, scite) obok siebie, zawijane na wąskim ekranie. Nazwa inna #}
+                {# niż karta „Metryki” niżej (punkty). Serwisy bez danych chowają swój znaczek; #}
+                {# gdy żaden nic nie pokaże, bpp/js/znaczki-metryk.js chowa kartę. #}
+                <div class="external-links-card karta-metryk"
+                     style="position: absolute; left: -10000px; visibility: hidden;">
+                    <h3>
+                        <span class="fi-comments"></span> {% translate "Cytowania i wzmianki" %}
+                        <div class="shaded-hr-div-small"></div>
+                    </h3>
+                    <div class="znaczki-metryk" role="group"
+                         aria-label="{% translate "Cytowania i wzmianki w serwisach zewnętrznych" %}"
+                         style="display: flex; flex-wrap: wrap; align-items: center; gap: 1rem;">
+                        {% if altmetric %}
+                            {% include "browse/_znaczek_altmetric.html" with altmetric=altmetric only %}
+                        {% endif %}
+                        {% if znaczki_doi %}
+                            {% include "browse/_znaczki_doi.html" with znaczki=znaczki_doi only %}
+                        {% endif %}
                     </div>
                 </div>
+                <script src="{% static 'bpp/js/znaczki-metryk.js' %}" defer></script>
             {% endif %}
 
             <!-- Identifiers Card -->
             <div class="praca-mono__card">
                 <h3 class="praca-mono__card-title">
-                    <span class="fi-credit-card"></span> Identyfikatory
+                    <span class="fi-credit-card"></span> {% translate "Identyfikatory" %}
                     <div class="shaded-hr-div-small"></div>
                 </h3>
 
-                {% if praca.isbn %}
+                {% if pola.isbn %}
                     <div class="praca-mono__id-item">
                         <span class="fi-book praca-mono__id-icon"></span>
-                        <strong>ISBN:</strong> {{ praca.isbn }}
+                        <strong>ISBN:</strong> {{ pola.isbn }}
                     </div>
                 {% endif %}
 
-                {% if praca.e_isbn %}
+                {% if pola.e_isbn %}
                     <div class="praca-mono__id-item">
                         <span class="fi-laptop praca-mono__id-icon"></span>
-                        <strong>e-ISBN:</strong> {{ praca.e_isbn }}
+                        <strong>e-ISBN:</strong> {{ pola.e_isbn }}
                     </div>
                 {% endif %}
 
@@ -500,7 +425,7 @@
             <!-- Metrics Card -->
             <div class="praca-mono__card">
                 <h3 class="praca-mono__card-title">
-                    <span class="fi-graph-bar"></span> Metryki
+                    <span class="fi-graph-bar"></span> {% translate "Metryki" %}
                     <div class="shaded-hr-div-small"></div>
                 </h3>
 
@@ -508,7 +433,7 @@
                     <div class="praca-mono__metric-item">
                         <div class="praca-mono__metric-value praca-mono__metric-value--points">
                             {{ praca.punkty_kbn|default:"0" }}</div>
-                        <div class="praca-mono__metric-label">Punkty MNiSW/MEiN</div>
+                        <div class="praca-mono__metric-label">{% translate "Punkty MNiSW" %}</div>
                     </div>
 
                     <div class="praca-mono__metric-item">
@@ -517,18 +442,18 @@
                         <div class="praca-mono__metric-label">Impact Factor</div>
                     </div>
 
-                    {% if praca.kwartyl_w_scopus %}
+                    {% if pola.kwartyl_w_scopus %}
                         <div class="praca-mono__metric-item">
                             <div class="praca-mono__metric-value praca-mono__metric-value--scopus">
-                                Q{{ praca.kwartyl_w_scopus }}</div>
+                                Q{{ pola.kwartyl_w_scopus }}</div>
                             <div class="praca-mono__metric-label">SCOPUS</div>
                         </div>
                     {% endif %}
 
-                    {% if praca.kwartyl_w_wos %}
+                    {% if pola.kwartyl_w_wos %}
                         <div class="praca-mono__metric-item">
                             <div class="praca-mono__metric-value praca-mono__metric-value--wos">
-                                Q{{ praca.kwartyl_w_wos }}</div>
+                                Q{{ pola.kwartyl_w_wos }}</div>
                             <div class="praca-mono__metric-label">WoS</div>
                         </div>
                     {% endif %}
@@ -536,7 +461,7 @@
                     {% if praca.liczba_cytowan %}
                         <div class="praca-mono__metric-item">
                             <div class="praca-mono__metric-value praca-mono__metric-value--citations">{{ praca.liczba_cytowan }}</div>
-                            <div class="praca-mono__metric-label">Cytowania</div>
+                            <div class="praca-mono__metric-label">{% translate "Cytowania" %}</div>
                         </div>
                     {% endif %}
 
@@ -557,46 +482,28 @@
                     {% if uczelnia.pokazuj_punktacje_wewnetrzna %}
                         <div class="praca-mono__metric-item">
                             <div class="praca-mono__metric-value praca-mono__metric-value--internal">{{ praca.punktacja_wewnetrzna|default:"0" }}</div>
-                            <div class="praca-mono__metric-label">Punktacja wewnętrzna</div>
+                            <div class="praca-mono__metric-label">{% translate "Punktacja wewnętrzna" %}</div>
                         </div>
                     {% endif %}
                 </div>
             </div>
 
-            <!-- Citation Export Card -->
+            <!-- Reference managers card -->
+            {# Kopiowanie i pobieranie BibTeX jest w menu „Udostępnij” (u góry kolumny). #}
             <div class="praca-mono__card">
                 <h3 class="praca-mono__card-title">
-                    <span class="fi-download"></span> Eksport cytowania
+                    <span class="fi-bookmark"></span> {% translate "Menedżery bibliografii" %}
                     <div class="shaded-hr-div-small"></div>
                 </h3>
-
-                <!-- Reference Manager Support Info -->
-                <div class="praca-mono__reference-info">
-                    <p class="praca-mono__reference-text">
-                        <span class="fi-info praca-mono__reference-icon"></span>
-                        <strong>Wsparcie dla menedżerów bibliografii:</strong><br>
-                        Ta strona wspiera automatyczny import do <strong>Zotero</strong>, <strong>Mendeley</strong> i <strong>EndNote</strong>.
-                        Użytkownicy z zainstalowanym rozszerzeniem przeglądarki mogą zapisać tę publikację jednym kliknięciem -
-                        ikona pojawi się automatycznie w pasku narzędzi przeglądarki.
-                    </p>
-                </div>
-
-                <button id="bibtex-toggle-btn" class="button expanded secondary" type="button">
-                    Pokaż BibTeX
-                </button>
-                <button id="bibtex-copy-btn"
-                        class="button expanded success praca-mono__bibtex-copy-btn"
-                        type="button">
-                    Skopiuj do schowka
-                </button>
-                <span id="bibtex-copy-feedback" class="praca-mono__bibtex-feedback">
-                    Skopiowane!
-                </span>
-                <div id="bibtex-container" class="praca-mono__bibtex-container">
-                    <textarea id="bibtex-content" readonly
-                              class="praca-mono__bibtex-textarea"
-                              title="Kliknij, aby skopiować BibTeX do schowka"></textarea>
-                </div>
+                <p class="praca-mono__reference-text">
+                    {% blocktranslate trimmed %}
+                    Tę publikację można zapisać jednym kliknięciem w <strong>Zotero</strong>,
+                    <strong>Mendeley</strong> i <strong>EndNote</strong> — przez rozszerzenie
+                    przeglądarki danego programu (jego ikona sama pojawi się w pasku
+                    narzędzi). Opis bibliograficzny i BibTeX skopiujesz lub pobierzesz
+                    przyciskiem „Udostępnij”.
+                    {% endblocktranslate %}
+                </p>
             </div>
         </div>
     </div>
@@ -606,52 +513,37 @@
         <div class="praca-mono__additional-info">
             <div class="praca-mono__card">
                 <h3 class="praca-mono__card-title">
-                    <span class="fi-widget"></span> Informacje dodatkowe
+                    <span class="fi-widget"></span> {% translate "Informacje dodatkowe" %}
                     <div class="shaded-hr-div-small"></div>
                 </h3>
                 <div class="praca-mono__additional-content">
                     <table class="praca-mono__table">
-                        {% if praca.charakter_formalny.skrot == "PAT" %}
-                            <tr>
-                                <td colspan="2" class="praca-mono__patent-cell">
-                                    <strong>Patent:</strong><br/>
-                                    <div class="praca-mono__patent-details">
-                                        <b>Numer zgłoszenia:</b> {{ praca.numer_zgloszenia|default:"brak" }}<br/>
-                                        <b>Wydział:</b> {{ praca.wydzial|default:"brak" }}<br/>
-                                        <b>Rodzaj prawa:</b> {{ praca.rodzaj_prawa|default:"brak" }}<br/>
-                                        <b>Data zgłoszenia:</b> {{ praca.data_zgloszenia|default:"brak" }}<br/>
-                                        <b>Data decyzji:</b> {{ praca.data_decyzji|default:"brak" }}<br/>
-                                        <b>Numer prawa wyłącznego:</b> {{ praca.numer_prawa_wylacznego|default:"brak" }}<br/>
-                                        <b>Wdrożenie:</b> {% if praca.wdrozenie %}tak{% else %}nie{% endif %}
-                                    </div>
-                                </td>
-                            </tr>
-                        {% endif %}
+                        {% include "browse/_patent_informacje.html" %}
 
                         {% if praca.liczba_znakow_wydawniczych %}
                             <tr>
-                                <th class="praca-mono__table-cell">Liczba arkuszy wydawniczych:</th>
+                                <th class="praca-mono__table-cell">{% translate "Liczba arkuszy wydawniczych:" %}</th>
                                 <td class="praca-mono__table-cell">{{ praca.wymiar_wydawniczy_w_arkuszach }}</td>
                             </tr>
                         {% endif %}
 
                         {% czy_pokazywac status_korekty ignoruj_grupe %}
                             <tr>
-                                <th class="praca-mono__table-cell">Status:</th>
+                                <th class="praca-mono__table-cell">{% translate "Status:" %}</th>
                                 <td class="praca-mono__table-cell">{{ praca.status_korekty }}</td>
                             </tr>
                         {% end_czy_pokazywac %}
 
                         {% czy_pokazywac praca_recenzowana ignoruj_grupe %}
                             <tr>
-                                <th class="praca-mono__table-cell">Praca recenzowana:</th>
+                                <th class="praca-mono__table-cell">{% translate "Praca recenzowana:" %}</th>
                                 <td class="praca-mono__table-cell">{{ praca.recenzowana|yesno }}</td>
                             </tr>
                         {% end_czy_pokazywac %}
 
                         {% if praca.ma_procenty %}
                             <tr>
-                                <th class="praca-mono__table-cell--vertical-top">Odpowiedzialność za powstanie pracy:
+                                <th class="praca-mono__table-cell--vertical-top">{% translate "Odpowiedzialność za powstanie pracy:" %}
                                 </th>
                                 <td class="praca-mono__table-cell">
                                     {% for autor in autorzy %}
@@ -665,7 +557,7 @@
 
                         {% if praca.zewnetrzna_baza_danych.exists %}
                             <tr>
-                                <th class="praca-mono__table-cell--vertical-top">Zewnętrzna baza danych:</th>
+                                <th class="praca-mono__table-cell--vertical-top">{% translate "Zewnętrzna baza danych:" %}</th>
                                 <td class="praca-mono__table-cell">
                                     {% for db in praca.zewnetrzna_baza_danych.all %}
                                         {{ db.baza.nazwa }}<br/>
@@ -674,23 +566,23 @@
                             </tr>
                         {% endif %}
 
-                        {% if praca.wydawnictwa_powiazane_set.exists %}
+                        {% if rozdzialy_widoczne %}
                             <tr>
                                 <th class="praca-mono__table-cell--vertical-top">
-                                    Rekordy powiązane ({{ praca.wydawnictwa_powiazane_posortowane.all.count }}):
+                                    {% blocktranslate with liczba=rozdzialy_widoczne|length %}Rekordy powiązane ({{ liczba }}):{% endblocktranslate %}
                                 </th>
                                 <td class="praca-mono__table-cell">
-                                    {% if praca.wydawnictwa_powiazane_posortowane.all.count > 2 %}
+                                    {% if rozdzialy_widoczne|length > 2 %}
                                         <input type="text"
                                                class="related-records-search praca-mono__related-search"
-                                               placeholder="Szukaj w rekordach powiązanych...">
+                                               placeholder="{% translate "Szukaj w rekordach powiązanych..." %}">
                                         <div class="related-records-count praca-mono__related-count"></div>
                                     {% endif %}
-                                    <ol class="related-records-list praca-mono__related-list"
-                                        data-records='[{% for elem in praca.wydawnictwa_powiazane_posortowane.all %}{"url":"{% url "bpp:browse_praca" "wydawnictwo_zwarte" elem.pk %}","text":"{{ elem.opis_bibliograficzny_cache|safe|escapejs }}"}{% if not forloop.last %},{% endif %}{% endfor %}]'>
-                                        {% for elem in praca.wydawnictwa_powiazane_posortowane.all %}
+                                    <ol class="related-records-list praca-mono__related-list">
+                                        {% for elem in rozdzialy_widoczne %}
                                             <li class="praca-mono__related-item">
                                                 <a href="{% url "bpp:browse_praca" "wydawnictwo_zwarte" elem.pk %}">
+                                                    {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
                                                     {{ elem.opis_bibliograficzny_cache|safe }}
                                                 </a>
                                             </li>
@@ -701,12 +593,12 @@
                         {% endif %}
 
                         <tr>
-                            <th class="praca-mono__table-cell">Rekord utworzony:</th>
+                            <th class="praca-mono__table-cell">{% translate "Rekord utworzony:" %}</th>
                             <td class="praca-mono__table-cell">{{ praca.utworzono }}</td>
                         </tr>
 
                         <tr>
-                            <th class="praca-mono__table-cell">Ostatnia aktualizacja:</th>
+                            <th class="praca-mono__table-cell">{% translate "Ostatnia aktualizacja:" %}</th>
                             <td class="praca-mono__table-cell">{{ praca.ostatnio_zmieniony }}</td>
                         </tr>
                     </table>
@@ -721,11 +613,11 @@
             <div class="praca-mono__slots-section">
                 <div class="praca-mono__card">
                     <h3 class="praca-mono__card-title">
-                        <span class="fi-torsos-all"></span> Punkty i sloty autorów
+                        <span class="fi-torsos-all"></span> {% translate "Punkty i sloty autorów" %}
 
                         <div class="praca-mono__header-actions">
                             {% comment %} Check if there are multiple authors with disciplines set {% endcomment %}
-                            {% with authors_with_disciplines=rekord.punktacja_autora.select_related|length %}
+                            {% with authors_with_disciplines=rekord.punktacja_autora_na_stronie|length %}
                             {% if authors_with_disciplines > 0 %}
                                 {% if request.user|moze_wprowadzac_dane %}
                                     <a href="{% url "ewaluacja_optymalizuj_publikacje:optymalizuj" rekord.slug %}"
@@ -742,7 +634,7 @@
                                     <a target="_blank"
                                        href="{% url "oswiadczenia:wiele-oswiadczen" rekord.id.0 rekord.id.1 %}"
                                        class="print-button print-button-header"
-                                       title="Wydrukuj wszystkie oświadczenia">
+                                       title="{% translate "Wydrukuj wszystkie oświadczenia" %}">
                                         <span class="fi-print"></span>
                                     </a>
                                 {% endif %}
@@ -756,22 +648,22 @@
                         <table class="praca-mono__slots-table">
                             <thead class="praca-mono__slots-thead">
                             <tr>
-                                <th class="praca-mono__slots-th">Autor</th>
-                                <th class="praca-mono__slots-th">Dyscyplina</th>
+                                <th class="praca-mono__slots-th">{% translate "Autor" %}</th>
+                                <th class="praca-mono__slots-th">{% translate "Dyscyplina" %}</th>
                                 <th class="praca-mono__slots-th praca-mono__slots-th--center">PkD / PkDAut</th>
                                 <th class="praca-mono__slots-th praca-mono__slots-th--center">Slot</th>
                                 {% if uczelnia.drukuj_oswiadczenia %}
                                     {% if request.user.is_superuser or request.user|has_group:"wprowadzanie danych" %}
-                                        <th class="praca-mono__slots-th praca-mono__slots-th--center">Oswiadczenia</th>
+                                        <th class="praca-mono__slots-th praca-mono__slots-th--center">{% translate "Oświadczenia" %}</th>
                                     {% endif %}
                                 {% endif %}
                             </tr>
                             </thead>
                             <tbody>
-                            {% for pa in rekord.punktacja_autora.select_related %}
+                            {% for pa in rekord.punktacja_autora_na_stronie %}
                                 <tr class="praca-mono__slots-tr">
                                     <td class="praca-mono__slots-td">{{ pa.autor }}</td>
-                                    <td class="praca-mono__slots-td">{{ pa.dyscyplina.nazwa }}</td>
+                                    <td class="praca-mono__slots-td">{{ pa.dyscyplina.nazwa_wyswietlana }}</td>
                                     <td class="praca-mono__slots-td praca-mono__slots-td--center">
                                         <span class="praca-mono__slot-badge praca-mono__slot-badge--pkdaut">{{ pa.pkdaut }}</span>
                                     </td>
@@ -782,7 +674,7 @@
                                         {% if request.user.is_superuser or request.user|has_group:"wprowadzanie danych" %}
                                             <td class="praca-mono__slots-td praca-mono__slots-td--center">
                                                 <a target="_blank"
-                                                   title="Wydruk dyscypliny zgloszonej dla publikacji"
+                                                   title="{% translate "Wydruk dyscypliny zgłoszonej dla publikacji" %}"
                                                    href="{% url "oswiadczenia:jedno-oswiadczenie" rekord.id.0 rekord.id.1 pa.autor.id pa.dyscyplina.id %}"
                                                    class="print-button print-button-small">
                                                     <span class="fi-print"></span>
@@ -790,7 +682,7 @@
                                                 {% if pa.czy_autor_ma_alternatywna_dyscypline and uczelnia.drukuj_alternatywne_oswiadczenia %}
                                                     &nbsp;
                                                     <a target="_blank"
-                                                       title="Wydruk alternatywnej dyscypliny autora"
+                                                       title="{% translate "Wydruk alternatywnej dyscypliny autora" %}"
                                                        href="{% url "oswiadczenia:jedno-oswiadczenie-druga-dyscyplina" rekord.id.0 rekord.id.1 pa.autor.id pa.dyscyplina.id %}"
                                                        class="print-button print-button-small print-button-alt">
                                                         <span class="fi-print"></span>
@@ -806,7 +698,7 @@
                     </div>
 
                     <h3 class="praca-mono__slots-subtitle">
-                        <span class="fi-graph-trend"></span> Punkty i sloty dyscyplin
+                        <span class="fi-graph-trend"></span> {% translate "Punkty i sloty dyscyplin" %}
                         <div class="shaded-hr-div-small"></div>
                     </h3>
 
@@ -814,15 +706,15 @@
                         <table class="praca-mono__slots-table">
                             <thead class="praca-mono__slots-thead">
                             <tr>
-                                <th class="praca-mono__slots-th">Dyscyplina</th>
+                                <th class="praca-mono__slots-th">{% translate "Dyscyplina" %}</th>
                                 <th class="praca-mono__slots-th praca-mono__slots-th--center">PkD / PkDAut</th>
                                 <th class="praca-mono__slots-th praca-mono__slots-th--center">Slot</th>
                             </tr>
                             </thead>
                             <tbody>
-                            {% for pd in rekord.punktacja_dyscypliny.select_related %}
+                            {% for pd in rekord.punktacja_dyscypliny_na_stronie %}
                                 <tr class="praca-mono__slots-tr">
-                                    <td class="praca-mono__slots-td">{{ pd.dyscyplina.nazwa }}</td>
+                                    <td class="praca-mono__slots-td">{{ pd.dyscyplina.nazwa_wyswietlana }}</td>
                                     <td class="praca-mono__slots-td praca-mono__slots-td--center">
                                         <span class="praca-mono__slot-badge praca-mono__slot-badge--pkd">{{ pd.pkd }}</span>
                                     </td>
@@ -844,52 +736,37 @@
         <div class="praca-mono__additional-info">
             <div class="praca-mono__card">
                 <h3 class="praca-mono__card-title">
-                    <span class="fi-widget"></span> Informacje dodatkowe
+                    <span class="fi-widget"></span> {% translate "Informacje dodatkowe" %}
                     <div class="shaded-hr-div"></div>
                 </h3>
                 <div class="praca-mono__additional-content">
                     <table class="praca-mono__table">
-                        {% if praca.charakter_formalny.skrot == "PAT" %}
-                            <tr>
-                                <td colspan="2" class="praca-mono__patent-cell">
-                                    <strong>Patent:</strong><br/>
-                                    <div class="praca-mono__patent-details">
-                                        <b>Numer zgłoszenia:</b> {{ praca.numer_zgloszenia|default:"brak" }}<br/>
-                                        <b>Wydział:</b> {{ praca.wydzial|default:"brak" }}<br/>
-                                        <b>Rodzaj prawa:</b> {{ praca.rodzaj_prawa|default:"brak" }}<br/>
-                                        <b>Data zgłoszenia:</b> {{ praca.data_zgloszenia|default:"brak" }}<br/>
-                                        <b>Data decyzji:</b> {{ praca.data_decyzji|default:"brak" }}<br/>
-                                        <b>Numer prawa wyłącznego:</b> {{ praca.numer_prawa_wylacznego|default:"brak" }}<br/>
-                                        <b>Wdrożenie:</b> {% if praca.wdrozenie %}tak{% else %}nie{% endif %}
-                                    </div>
-                                </td>
-                            </tr>
-                        {% endif %}
+                        {% include "browse/_patent_informacje.html" %}
 
                         {% if praca.liczba_znakow_wydawniczych %}
                             <tr>
-                                <th class="praca-mono__table-cell">Liczba arkuszy wydawniczych:</th>
+                                <th class="praca-mono__table-cell">{% translate "Liczba arkuszy wydawniczych:" %}</th>
                                 <td class="praca-mono__table-cell">{{ praca.wymiar_wydawniczy_w_arkuszach }}</td>
                             </tr>
                         {% endif %}
 
                         {% czy_pokazywac status_korekty ignoruj_grupe %}
                             <tr>
-                                <th class="praca-mono__table-cell">Status:</th>
+                                <th class="praca-mono__table-cell">{% translate "Status:" %}</th>
                                 <td class="praca-mono__table-cell">{{ praca.status_korekty }}</td>
                             </tr>
                         {% end_czy_pokazywac %}
 
                         {% czy_pokazywac praca_recenzowana ignoruj_grupe %}
                             <tr>
-                                <th class="praca-mono__table-cell">Praca recenzowana:</th>
+                                <th class="praca-mono__table-cell">{% translate "Praca recenzowana:" %}</th>
                                 <td class="praca-mono__table-cell">{{ praca.recenzowana|yesno }}</td>
                             </tr>
                         {% end_czy_pokazywac %}
 
                         {% if praca.ma_procenty %}
                             <tr>
-                                <th class="praca-mono__table-cell--vertical-top">Odpowiedzialność za powstanie pracy:
+                                <th class="praca-mono__table-cell--vertical-top">{% translate "Odpowiedzialność za powstanie pracy:" %}
                                 </th>
                                 <td class="praca-mono__table-cell">
                                     {% for autor in autorzy %}
@@ -903,7 +780,7 @@
 
                         {% if praca.zewnetrzna_baza_danych.exists %}
                             <tr>
-                                <th class="praca-mono__table-cell--vertical-top">Zewnętrzna baza danych:</th>
+                                <th class="praca-mono__table-cell--vertical-top">{% translate "Zewnętrzna baza danych:" %}</th>
                                 <td class="praca-mono__table-cell">
                                     {% for db in praca.zewnetrzna_baza_danych.all %}
                                         {{ db.baza.nazwa }}<br/>
@@ -912,23 +789,23 @@
                             </tr>
                         {% endif %}
 
-                        {% if praca.wydawnictwa_powiazane_set.exists %}
+                        {% if rozdzialy_widoczne %}
                             <tr>
                                 <th class="praca-mono__table-cell--vertical-top">
-                                    Rekordy powiązane ({{ praca.wydawnictwa_powiazane_posortowane.all.count }}):
+                                    {% blocktranslate with liczba=rozdzialy_widoczne|length %}Rekordy powiązane ({{ liczba }}):{% endblocktranslate %}
                                 </th>
                                 <td class="praca-mono__table-cell">
-                                    {% if praca.wydawnictwa_powiazane_posortowane.all.count > 2 %}
+                                    {% if rozdzialy_widoczne|length > 2 %}
                                         <input type="text"
                                                class="related-records-search praca-mono__related-search"
-                                               placeholder="Szukaj w rekordach powiązanych...">
+                                               placeholder="{% translate "Szukaj w rekordach powiązanych..." %}">
                                         <div class="related-records-count praca-mono__related-count"></div>
                                     {% endif %}
-                                    <ol class="related-records-list praca-mono__related-list"
-                                        data-records='[{% for elem in praca.wydawnictwa_powiazane_posortowane.all %}{"url":"{% url "bpp:browse_praca" "wydawnictwo_zwarte" elem.pk %}","text":"{{ elem.opis_bibliograficzny_cache|safe|escapejs }}"}{% if not forloop.last %},{% endif %}{% endfor %}]'>
-                                        {% for elem in praca.wydawnictwa_powiazane_posortowane.all %}
+                                    <ol class="related-records-list praca-mono__related-list">
+                                        {% for elem in rozdzialy_widoczne %}
                                             <li class="praca-mono__related-item">
                                                 <a href="{% url "bpp:browse_praca" "wydawnictwo_zwarte" elem.pk %}">
+                                                    {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
                                                     {{ elem.opis_bibliograficzny_cache|safe }}
                                                 </a>
                                             </li>
@@ -939,12 +816,12 @@
                         {% endif %}
 
                         <tr>
-                            <th class="praca-mono__table-cell">Rekord utworzony:</th>
+                            <th class="praca-mono__table-cell">{% translate "Rekord utworzony:" %}</th>
                             <td class="praca-mono__table-cell">{{ praca.utworzono }}</td>
                         </tr>
 
                         <tr>
-                            <th class="praca-mono__table-cell">Ostatnia aktualizacja:</th>
+                            <th class="praca-mono__table-cell">{% translate "Ostatnia aktualizacja:" %}</th>
                             <td class="praca-mono__table-cell">{{ praca.ostatnio_zmieniony }}</td>
                         </tr>
                     </table>
@@ -959,21 +836,21 @@
             <div class="praca-mono__detached-section">
                 <div class="praca-mono__card praca-mono__card--detached">
                     <h3 class="praca-mono__card-title">
-                        <span class="fi-unlink"></span> "Odpięte" dyscypliny
+                        <span class="fi-unlink"></span> {% translate '"Odpięte" dyscypliny' %}
                         <div class="shaded-hr-div-small"></div>
                     </h3>
                     <table class="praca-mono__slots-table">
                         <thead class="praca-mono__slots-thead praca-mono__slots-thead--detached">
                         <tr>
-                            <th class="praca-mono__slots-th">Autor</th>
-                            <th class="praca-mono__slots-th">Dyscyplina</th>
+                            <th class="praca-mono__slots-th">{% translate "Autor" %}</th>
+                            <th class="praca-mono__slots-th">{% translate "Dyscyplina" %}</th>
                         </tr>
                         </thead>
                         <tbody>
                         {% for pa in praca.odpiete_dyscypliny.select_related %}
                             <tr class="praca-mono__slots-tr praca-mono__slots-tr--detached">
                                 <td class="praca-mono__slots-td">{{ pa.autor }}</td>
-                                <td class="praca-mono__slots-td">{{ pa.dyscyplina_naukowa.nazwa }}</td>
+                                <td class="praca-mono__slots-td">{{ pa.dyscyplina_naukowa.nazwa_wyswietlana }}</td>
                             </tr>
                         {% endfor %}
                         </tbody>
@@ -985,338 +862,8 @@
 </div>
 
 <!-- JavaScript for interactive elements -->
-{# Modul podswietlania — wydzielony z inline'owego JS ponizej, zeby dalo #}
-{# sie go przetestowac jednostkowo (tests/js/). #}
-<script src="{% static 'bpp/js/related-records-highlight.js' %}"></script>
-<script type="text/javascript">
-    (function ($) {
-        $(document).ready(function () {
-            // BibTeX functionality
-            var bibtexToggleBtn = $('#bibtex-toggle-btn');
-            var bibtexContainer = $('#bibtex-container');
-            var bibtexContent = $('#bibtex-content');
-            var bibtexCopyBtn = $('#bibtex-copy-btn');
-            var bibtexCopyFeedback = $('#bibtex-copy-feedback');
-            var bibtexLoaded = false;
-
-            bibtexToggleBtn.click(function () {
-                if (bibtexContainer.is(':visible')) {
-                    bibtexContainer.hide();
-                    bibtexToggleBtn.text('Pokaż BibTeX');
-                    bibtexCopyBtn.hide();
-                } else {
-                    if (!bibtexLoaded) {
-                        loadBibTeX();
-                    } else {
-                        bibtexContainer.show();
-                        bibtexToggleBtn.text('Ukryj BibTeX');
-                        bibtexCopyBtn.show();
-                    }
-                }
-            });
-
-            bibtexCopyBtn.click(function () {
-                copyToClipboard();
-            });
-
-            // Kliknięcie w pole też kopiuje (jak przycisk „Kopiuj”).
-            bibtexContent.click(function () {
-                if (bibtexLoaded) copyToClipboard();
-            });
-
-            function loadBibTeX() {
-                bibtexToggleBtn.prop('disabled', true).text('⏳ Ładowanie...');
-                var modelName = '{{ rekord.content_type.model }}';
-                var pk = '{{ praca.pk }}';
-                var url = '/bpp/api/bibtex/' + modelName + '/' + pk + '/';
-
-                $.ajax({
-                    url: url,
-                    type: 'GET',
-                    dataType: 'json',
-                    success: function (data) {
-                        bibtexContent.val(data.bibtex);
-                        bibtexContainer.show();
-                        bibtexToggleBtn.text('Ukryj BibTeX');
-                        bibtexCopyBtn.show();
-                        bibtexLoaded = true;
-                    },
-                    error: function (xhr, status, error) {
-                        var errorMsg = 'Błąd podczas pobierania BibTeX';
-                        if (xhr.responseJSON && xhr.responseJSON.error) {
-                            errorMsg += ': ' + xhr.responseJSON.error;
-                        }
-                        bibtexContent.val(errorMsg);
-                        bibtexContainer.show();
-                        bibtexToggleBtn.text('Ukryj BibTeX (błąd)');
-                    },
-                    complete: function () {
-                        bibtexToggleBtn.prop('disabled', false);
-                    }
-                });
-            }
-
-            function copyToClipboard() {
-                if (navigator.clipboard && window.isSecureContext) {
-                    navigator.clipboard.writeText(bibtexContent.val()).then(function () {
-                        showCopyFeedback();
-                    }, function (err) {
-                        fallbackCopy();
-                    });
-                } else {
-                    fallbackCopy();
-                }
-            }
-
-            function fallbackCopy() {
-                bibtexContent.select();
-                bibtexContent[0].setSelectionRange(0, 99999);
-                try {
-                    document.execCommand('copy');
-                    showCopyFeedback();
-                } catch (err) {
-                    alert('Nie można skopiować do schowka. Proszę zaznacz tekst i skopiuj ręcznie (Ctrl+C).');
-                }
-            }
-
-            function showCopyFeedback() {
-                bibtexCopyFeedback.show();
-                setTimeout(function () {
-                    bibtexCopyFeedback.fadeOut();
-                }, 2000);
-            }
-
-            // Lista autorów: przełączanie widoku skróconego <-> pełnego.
-            document.querySelectorAll('[data-toggle-authors]').forEach(function (btn) {
-                btn.addEventListener('click', function () {
-                    var section = btn.closest('.praca-mono__authors-section');
-                    if (!section) { return; }
-                    var collapsed = section.querySelector('[data-authors-collapsed]');
-                    var full = section.querySelector('[data-authors-full]');
-                    var showFull = btn.getAttribute('data-toggle-authors') === 'show';
-                    if (collapsed) { collapsed.hidden = showFull; }
-                    if (full) { full.hidden = !showFull; }
-                    // aria-expanded musi odzwierciedlać stan na obu przyciskach.
-                    section.querySelectorAll('[data-toggle-authors]').forEach(
-                        function (b) {
-                            b.setAttribute('aria-expanded', showFull ? 'true' : 'false');
-                        });
-                    // Przenieś fokus do nowo-widocznego bloku (klawiatura/SR nie
-                    // mogą zostać na przycisku, który właśnie zniknął).
-                    if (showFull) {
-                        // Fokus na kontener pełnej listy (tabindex=-1), od góry —
-                        // NIE na przycisk "Zwiń", który jest na samym dole.
-                        if (full && full.focus) { full.focus(); }
-                    } else {
-                        var pokazBtn = collapsed
-                            && collapsed.querySelector('[data-toggle-authors]');
-                        if (pokazBtn) { pokazBtn.focus(); }
-                        if (window.bpp && window.bpp.scrollToVisible) {
-                            window.bpp.scrollToVisible(section);
-                        }
-                    }
-                });
-            });
-
-            // Opis bibliograficzny: 1. klik/Enter rozwija, kolejny kopiuje.
-            (function () {
-                var bib = document.getElementById('bibliographic-description');
-                if (!bib) { return; }
-
-                // Klawiatura: Enter/Spacja działa jak kliknięcie (kontener ma
-                // role="button"). Dotyczy też krótkich opisów (kopiowanie).
-                bib.addEventListener('keydown', function (e) {
-                    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
-                        e.preventDefault();
-                        bib.click();
-                    }
-                });
-
-                var textEl = bib.querySelector('.praca-mono__biblio-text');
-                if (!textEl) { return; }
-                var hint = bib.parentElement
-                    ? bib.parentElement.querySelector('.praca-mono__biblio-hint')
-                    : null;
-                var CLAMP = 'praca-mono__biblio-text--clamped';
-                textEl.classList.add(CLAMP);
-                if (textEl.scrollHeight <= textEl.clientHeight + 2) {
-                    // Mieści się — bez clampowania; klik kopiuje jak zwykle.
-                    textEl.classList.remove(CLAMP);
-                    return;
-                }
-                // Treść się nie mieści: pierwszy klik rozwija, drugi kopiuje.
-                if (hint) {
-                    hint.textContent = 'Kliknij aby rozwinąć, ponownie aby skopiować';
-                }
-                bib.addEventListener('click', function (e) {
-                    if (textEl.classList.contains(CLAMP)) {
-                        textEl.classList.remove(CLAMP);
-                        if (hint) {
-                            hint.textContent = 'Kliknij aby skopiować do schowka';
-                        }
-                        // Pierwszy klik tylko rozwija — nie kopiuj.
-                        e.stopPropagation();
-                    }
-                });
-            })();
-
-            // Related records search functionality
-            $('.related-records-search').each(function() {
-                var searchInput = $(this);
-                var list = searchInput.siblings('.related-records-list');
-                var countDisplay = searchInput.siblings('.related-records-count');
-
-                // Parse records data from data attribute
-                var allRecords = [];
-                try {
-                    allRecords = JSON.parse(list.attr('data-records') || '[]');
-                } catch(e) {
-                    console.error('Failed to parse records data:', e);
-                    return;
-                }
-
-                var totalCount = allRecords.length;
-
-                // Initial count display
-                updateCount(totalCount, totalCount);
-
-                searchInput.on('input', function() {
-                    var searchTerm = $(this).val().toLowerCase().trim();
-
-                    if (searchTerm === '') {
-                        // Show all records
-                        rebuildList(allRecords);
-                        updateCount(totalCount, totalCount);
-                    } else {
-                        // Filter records
-                        //
-                        // Filtrowanie po tekscie BEZ znacznikow HTML — opis
-                        // niesie <b>/<i> oraz <span lang> (WCAG 3.1.2), a
-                        // dopasowanie na surowym record.text.indexOf() zna-
-                        // lazloby fraze "span"/"lang" w KAZDYM rekordzie z
-                        // tytulem obcojezycznym (falszywie pozytywne trafie-
-                        // nie, bez zadnego podswietlenia na liscie). Modul:
-                        // related-records-highlight.js (bppStripTags).
-                        var filtered = allRecords.filter(function(record) {
-                            var haystack = window.bppStripTags(record.text).toLowerCase();
-                            return haystack.indexOf(searchTerm) !== -1;
-                        });
-
-                        // Rebuild list with filtered records and highlighting
-                        rebuildList(filtered, searchTerm);
-                        updateCount(filtered.length, totalCount);
-                    }
-                });
-
-                function rebuildList(records, searchTerm) {
-                    // Clear list
-                    list.empty();
-
-                    // Add each record
-                    records.forEach(function(record) {
-                        var text = record.text;
-
-                        // Podswietlanie omijajace znaczniki HTML — opis
-                        // niesie <b>/<i> oraz <span lang> (WCAG 3.1.2),
-                        // a regex na calym stringu wstawialby <mark>
-                        // w srodek atrybutu. Modul: related-records-highlight.js
-                        if (searchTerm) {
-                            text = window.bppHighlightOutsideTags(text, searchTerm);
-                        }
-
-                        var li = $('<li style="margin-bottom: 8px;"></li>');
-                        var a = $('<a></a>').attr('href', record.url).html(text);
-                        li.append(a);
-                        list.append(li);
-                    });
-                }
-
-                function updateCount(visible, total) {
-                    if (visible === total) {
-                        countDisplay.text('Wszystkie rekordy (' + total + ')');
-                    } else {
-                        countDisplay.text('Znaleziono ' + visible + ' z ' + total + ' rekordów');
-                    }
-                }
-            });
-        });
-    })(jQuery || django.jQuery || $);
-
-    // Event delegation for copy text (data-copy-text)
-    document.addEventListener('click', function(e) {
-        var target = e.target.closest('[data-copy-text]');
-        if (!target) return;
-
-        var text = target.dataset.copyText;
-        copyTextToClipboard(text, target);
-        e.preventDefault();
-    });
-
-    // Event delegation for copy content (data-copy-content)
-    document.addEventListener('click', function(e) {
-        var target = e.target.closest('[data-copy-content]');
-        if (!target) return;
-
-        var textContent = target.innerText || target.textContent;
-        var feedbackDiv = document.getElementById('copy-biblio-feedback');
-        copyTextToClipboard(textContent, null, feedbackDiv);
-    });
-
-    // Helper function for clipboard operations
-    function copyTextToClipboard(text, button, feedbackDiv) {
-        if (navigator.clipboard && window.isSecureContext) {
-            navigator.clipboard.writeText(text).then(function() {
-                showCopyFeedback(button, feedbackDiv);
-            }, function(err) {
-                fallbackCopy(text, button, feedbackDiv);
-            });
-        } else {
-            fallbackCopy(text, button, feedbackDiv);
-        }
-    }
-
-    function fallbackCopy(text, button, feedbackDiv) {
-        var textarea = document.createElement('textarea');
-        textarea.value = text;
-        textarea.style.position = 'fixed';
-        textarea.style.opacity = '0';
-        document.body.appendChild(textarea);
-        textarea.select();
-
-        try {
-            document.execCommand('copy');
-            showCopyFeedback(button, feedbackDiv);
-        } catch (err) {
-            alert('Nie można skopiować do schowka.');
-        }
-
-        document.body.removeChild(textarea);
-    }
-
-    function showCopyFeedback(button, feedbackDiv) {
-        if (button) {
-            button.classList.add('copied');
-            // Store original icon element
-            var originalIcon = button.querySelector('i');
-            var originalClass = originalIcon ? originalIcon.className : '';
-            // Change to check icon
-            if (originalIcon) {
-                originalIcon.className = 'fi-check';
-            }
-            setTimeout(function() {
-                button.classList.remove('copied');
-                // Restore original icon
-                if (originalIcon) {
-                    originalIcon.className = originalClass;
-                }
-            }, 2000);
-        }
-        if (feedbackDiv) {
-            feedbackDiv.style.display = 'block';
-            setTimeout(function() {
-                feedbackDiv.style.display = 'none';
-            }, 2000);
-        }
-    }
-</script>
+{# Modul podswietlania w wezlach tekstowych (wspolny z globalna wyszukiwarka), #}
+{# testowany jednostkowo w tests/js/. #}
+<script src="{% static 'bpp/js/podswietlanie-tekstu.js' %}"></script>
+<script src="{% static 'bpp/js/praca-mono.js' %}"></script>
 {% endwith %}

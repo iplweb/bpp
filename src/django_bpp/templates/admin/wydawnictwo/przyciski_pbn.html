@@ -1,0 +1,21 @@
+{# Menu „PBN”: rekord w PBN, profil instytucji (PI) i lokalna kopia danych PBN. #}
+{% load prace %}
+{% if original.pbn_uid_id %}
+    {% link_do_pbn original.pbn_uid as pbn_url %}
+    {% with pi_url=original|link_do_pi:uczelnia %}
+        <li class="bpp-menu-narzedzi">
+            <details>
+                <summary title="Odnośniki do odpowiednika w PBN">PBN</summary>
+                <ul>
+                    {% if pbn_url %}
+                        <li><a target="_blank" rel="noopener" href="{{ pbn_url }}">PBN</a></li>
+                    {% endif %}
+                    {% if pi_url %}
+                        <li><a target="_blank" rel="noopener" href="{{ pi_url }}">Profil instytucji</a></li>
+                    {% endif %}
+                    <li><a target="_blank" href="/admin/pbn_api/publication/{{ original.pbn_uid_id }}/change">Lokalna kopia PBN</a></li>
+                </ul>
+            </details>
+        </li>
+    {% endwith %}
+{% endif %}

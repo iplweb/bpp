@@ -1,18 +1,19 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block title %}
-    Wydruk oświadczeń
+    {% translate "Wydruk oświadczeń" %}
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li class="current">Wydruk oświadczeń</li>
+    <li class="current">{% translate "Wydruk oświadczeń" %}</li>
 {% endblock %}
 
 {% block content %}
     <div class="row">
         <div class="medium-12 columns">
-            <h1>Wydruk oświadczeń</h1>
+            <h1>{% translate "Wydruk oświadczeń" %}</h1>
         </div>
     </div>
     <div class="row">
@@ -20,33 +21,33 @@
             <form method="get" class="callout">
                 <div class="row">
                     <div class="medium-2 columns">
-                        <label>Rok od:
+                        <label>{% translate "Rok od:" %}
                             <input type="number" name="rok_od" value="{{ rok_od }}" min="{{ okres_ewaluacji.rok_od }}" max="{{ okres_ewaluacji.rok_do }}"
                                    style="width: 80px;">
                         </label>
                     </div>
                     <div class="medium-2 columns">
-                        <label>Rok do:
+                        <label>{% translate "Rok do:" %}
                             <input type="number" name="rok_do" value="{{ rok_do }}" min="{{ okres_ewaluacji.rok_od }}" max="{{ okres_ewaluacji.rok_do }}"
                                    style="width: 80px;">
                         </label>
                     </div>
                     <div class="medium-2 columns">
-                        <label>Autor:
+                        <label>{% translate "Autor:" %}
                             <input type="text" name="szukaj_autor" value="{{ szukaj_autor }}"
-                                   placeholder="Szukaj autora...">
+                                   placeholder="{% translate "Szukaj autora..." %}">
                         </label>
                     </div>
                     <div class="medium-2 columns">
-                        <label>Tytuł:
+                        <label>{% translate "Tytuł:" %}
                             <input type="text" name="szukaj_tytul" value="{{ szukaj_tytul }}"
-                                   placeholder="Szukaj tytułu...">
+                                   placeholder="{% translate "Szukaj tytułu..." %}">
                         </label>
                     </div>
                     <div class="medium-2 columns">
-                        <label>Dyscyplina:
+                        <label>{% translate "Dyscyplina:" %}
                             <select name="dyscyplina">
-                                <option value="">-- wszystkie --</option>
+                                <option value="">{% translate "-- wszystkie --" %}</option>
                                 {% for d in dyscypliny %}
                                     <option value="{{ d.pk }}" {% if dyscyplina and dyscyplina.pk == d.pk %}selected{% endif %}>{{ d }}</option>
                                 {% endfor %}
@@ -54,7 +55,7 @@
                         </label>
                     </div>
                     <div class="medium-1 columns">
-                        <label>Przypięta:
+                        <label>{% translate "Przypięta:" %}
                             <select name="przypieta">
                                 {% for val, label in przypieta_choices %}
                                     <option value="{{ val }}" {% if przypieta == val %}selected{% endif %}>{{ label }}</option>
@@ -64,7 +65,7 @@
                     </div>
                     <div class="medium-1 columns" style="padding-top: 1.5rem;">
                         <button type="submit" class="button">
-                            <span class="fi-filter"></span> Filtruj
+                            <span class="fi-filter"></span> {% translate "Filtruj" %}
                         </button>
                         <a href="{% url 'oswiadczenia:wydruk' %}" class="button secondary">
                             <span class="fi-x"></span> Resetuj
@@ -112,7 +113,7 @@
                 <div class="medium-6 columns">
                     <fieldset style="border: 1px solid #ccc; padding: 0.5rem; margin-bottom: 0.5rem;">
                         <legend style="font-weight: bold; padding: 0 0.5rem;">Jeden plik</legend>
-                        <a href="{% url 'oswiadczenia:wydruk-export' %}{% if filter_query_string %}?{{ filter_query_string }}{% endif %}"
+                        <a data-pobieranie href="{% url 'oswiadczenia:wydruk-export' %}{% if filter_query_string %}?{{ filter_query_string }}{% endif %}"
                            class="button success">
                             <span class="fi-download"></span> XLSX
                         </a>
@@ -207,12 +208,12 @@
     <table>
         <thead>
             <tr>
-                <th style="width: 5%;">Rok</th>
-                <th style="width: 15%;">Autor</th>
-                <th style="width: 15%;">Dyscyplina</th>
+                <th style="width: 5%;">{% translate "Rok" %}</th>
+                <th style="width: 15%;">{% translate "Autor" %}</th>
+                <th style="width: 15%;">{% translate "Dyscyplina" %}</th>
                 <th style="width: 7%;">Przypieta</th>
                 <th style="width: 13%;">Alt. dyscyplina</th>
-                <th style="width: 35%;">Opis bibliograficzny</th>
+                <th style="width: 35%;">{% translate "Opis bibliograficzny" %}</th>
                 <th style="width: 10%;">Akcje</th>
             </tr>
         </thead>
@@ -230,7 +231,7 @@
                         {% if entry.przypieta %}
                             <span style="color: green;">tak</span>
                         {% else %}
-                            <span style="color: red;">nie</span>
+                            <span style="color: red;">{% translate "nie" %}</span>
                         {% endif %}
                     </td>
                     <td>
@@ -246,6 +247,7 @@
                     </td>
                     <td style="font-size: 0.85em;">
                         <a href="{{ entry.rekord.get_absolute_url }}">
+                            {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
                             {{ entry.rekord.opis_bibliograficzny_cache|safe|truncatechars:200 }}
                         </a>
                     </td>
@@ -269,7 +271,7 @@
             {% empty %}
                 <tr>
                     <td colspan="7" class="text-center">
-                        Brak rekordów z dyscyplinami dla wybranych kryteriów.
+                        {% translate "Brak rekordów z dyscyplinami dla wybranych kryteriów." %}
                     </td>
                 </tr>
             {% endfor %}

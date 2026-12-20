@@ -1,12 +1,13 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load humanize %}
 
 {% block title %}Przeglądarka ewaluacji{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url 'ewaluacja_optymalizacja:index' %}">Optymalizacja ewaluacji</a></li>
-    <li class="current">Przeglądarka ewaluacji</li>
+    <li><a href="{% url 'ewaluacja_optymalizacja:index' %}">{% translate "Optymalizacja ewaluacji" %}</a></li>
+    <li class="current">{% translate "Przeglądarka ewaluacji" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -68,7 +69,7 @@
 
                     <div class="medium-4 columns">
                         <label>Tytuł:
-                            <input type="text" name="tytul" placeholder="Szukaj...">
+                            <input type="text" name="tytul" placeholder="{% translate "Szukaj..." %}">
                         </label>
                     </div>
 
@@ -99,14 +100,14 @@
 
                     <div class="medium-4 columns">
                         <label>Nazwisko:
-                            <input type="text" name="nazwisko" placeholder="Szukaj...">
+                            <input type="text" name="nazwisko" placeholder="{% translate "Szukaj..." %}">
                         </label>
                     </div>
 
                     <div class="medium-2 columns">
                         <label>Punkty od:
                             <input type="number" name="punkty_od"
-                                   step="0.01" min="0" placeholder="od"
+                                   step="0.01" min="0" placeholder="{% translate "od" %}"
                                    class="auto-submit-filter">
                         </label>
                     </div>
@@ -114,7 +115,7 @@
                     <div class="medium-2 columns">
                         <label>Punkty do:
                             <input type="number" name="punkty_do"
-                                   step="0.01" min="0" placeholder="do"
+                                   step="0.01" min="0" placeholder="{% translate "do" %}"
                                    class="auto-submit-filter">
                         </label>
                     </div>
@@ -243,6 +244,7 @@ $(document).on('closed.zf.reveal', '#recalc-modal', function() {
         '<span class="fi-loop" aria-hidden="true"></span>' +
         '<p>Przygotowywanie...</p>' +
         '</div>';
+    {# xss-ok: stały znacznik z kodu, bez danych #}
     $('#recalc-modal-content').html(defaultContent);
 });
 </script>

@@ -6,27 +6,108 @@ Generator syntetycznych danych demo z wymiennymi motywami.
 
 ```bash
 uv run python src/manage.py create_demo_data \
-    --motyw wiedzmin \
+    --motyw trylogia \
     --autorow 200 --ile-ciaglych 1000 --ile-zwartych 500 \
     --yes-i-am-sure --confirm-db <NAZWA_BAZY>
 ```
 
+Z przeglądarki: kreator pierwszego uruchomienia (pusta baza) pyta
+„Utworzyć dane demo?” i generuje je w tle w tej samej skali (bez metryk
+ewaluacyjnych — polecenie konsolowe je liczy) — patrz
+[Pierwsze uruchomienie](../administrator/pierwsze-uruchomienie.md)
+i `src/bpp_setup_wizard/README.md`. Nowy motyw dopisz też do
+`OPISY_MOTYWOW` w `src/bpp_setup_wizard/dane_demo.py` (pilnuje tego test),
+a nowy pasek postępu (`desc=` w `make_progress`) — do `ETAPY_GENERATORA`
+w tym samym pliku, żeby pasek kreatora nie stał w miejscu.
+
+## Gotowa baza demo do pobrania (`make demo`)
+
+Zamiast generować dane od nowa przy każdym uruchomieniu, pobierz gotową bazę:
+
+```bash
+make demo                           # pobierz (raz) i uruchom run-site
+make demo ARGS="--no-browser"       # argumenty dla run-site
+make pr PR=856 DUMP=demo            # PR na tej samej bazie demo
+uv run python bin/demo-dump.py pobierz   # tylko ścieżka do pliku w cache
+```
+
+Baza to motyw **Trylogia** (`--bez-prefiksu --seed 42`, skala zrzutów
+ekranu) w stanie „glowny” z `bin/zrzuty/docs-screenshots-wszystko.py`: dane ze
+wszystkich skryptów `bin/zrzuty/dane/*.py` poza stanami osobnymi (import
+POL-on, tabela krzyżowa), przeliczony `denorm`. `run-site` dokłada migracje
+nowsze niż dump, więc starszy dump działa z nowszym kodem.
+
+**Konta.** W opublikowanym dumpie **żadne konto nie działa** — wszystkie są
+wyłączone i bez hasła (rekordy zostają, bo odwołuje się do nich historia
+zmian i zgłoszenia). Lokalnie `make demo` / `make pr DUMP=demo` (czyli
+`bin/demo-dump.py pobierz`) włącza konta demo z hasłem = login, a `run-site`
+zakłada jak zawsze `admin`/`admin`:
+
+| Konto | Rola | Grupy |
+|---|---|---|
+| `zagloba` | superużytkownik | — |
+| `podbipieta` | panel admina | wprowadzanie danych, administracja |
+| `skrzetuski` | panel admina | wprowadzanie danych, eksport do DSpace, zgłoszenia publikacji |
+| `charlamp` | panel admina | wprowadzanie danych |
+| `krystyna` | zwykłe konto | generowanie raportów |
+| `olenka` | zwykłe konto, powiązane z autorką Aleksandrą Billewicz | — |
+| `rzedzian` | zwykłe konto | — |
+
+Lista włączanych kont jest w `meta.json` (`konta_demo`).
+
+Pliki leżą w GitHub Release
+[`demo-data`](https://github.com/iplweb/bpp-demo-data/releases/tag/demo-data)
+osobnego, publicznego repozytorium `iplweb/bpp-demo-data` (żeby nie mieszać
+się z wydaniami BPP). Release jest jeden i nadpisywany przy przebudowie —
+nie powstaje przy każdym wydaniu BPP:
+`bpp-demo-trylogia.sql.gz`, archiwum plików media (np. PDF zgłoszenia,
+rozpakowywane do `src/media/`) i `meta.json` (data, commit). Cache:
+`~/.cache/bpp-demo/` (`BPP_DEMO_CACHE`); skrypt pobiera ponownie tylko wtedy,
+gdy na GitHubie jest nowsza wersja, a bez sieci używa cache.
+
+**Przebudowa** — po zmianach generatora, skryptów `bin/zrzuty/dane/*.py` albo gdy
+lista migracji do dociągnięcia zrobi się długa:
+
+```bash
+systemd-run --user --scope -q --slice=pytest.slice -p MemoryMax=12G -- \
+    make demo-dump-opublikuj
+```
+
+Buduje z czystego drzewa roboczego (dump musi odpowiadać commitowi), trwa
+kilkanaście minut i nadpisuje pliki w release. Sam dump bez wysyłania:
+`uv run python bin/demo-dump.py zbuduj` (wynik w `demo-dump/`).
+
 ## Motywy (`--motyw`)
 
 - `realistyczny` (domyślny) — polskie dane akademickie
-- `lem` — Stanisław Lem
-- `wiedzmin` — Wiedźmin
-- `harry-potter` — Harry Potter
-- `disney` — Disney
 - `mitologia` — mitologia grecka, rzymska, słowiańska i nordycka
 - `trylogia` — Trylogia Sienkiewicza
+- `lalka` — „Lalka” Bolesława Prusa
+- `pan-tadeusz` — „Pan Tadeusz” Adama Mickiewicza
+- `fredro` — komedie Aleksandra Fredry
+- `legendy` — legendy polskie
+- `andersen` — baśnie Hansa Christiana Andersena
+- `dostojewski` — powieści Fiodora Dostojewskiego
+- `guliwer` — „Podróże Guliwera” Jonathana Swifta (Wielka Akademia w Lagado)
+- `verne` — powieści Juliusza Verne'a
+- `alicja` — „Alicja w Krainie Czarów” i „Po drugiej stronie lustra”
+  Lewisa Carrolla
 - `miks` — wszystkie motywy fabularne naraz (bez `realistyczny`):
   największa różnorodność imion, nazwisk i tytułów
 
+BPP jest produktem komercyjnym, więc motyw fabularny może powstać **tylko
+z treści należących do domeny publicznej** — pilnuje tego test rejestru
+(`test_tylko_domena_publiczna`). Z dzieł obcych bierzemy imiona, miejsca
+i powszechnie znane tytuły; zdań ani neologizmów ze współczesnych przekładów
+nie kopiujemy, elementów adaptacji filmowych nie używamy.
+
+Motyw może mieć listę `imiona_zenskie` — przy tych imionach generator
+odmienia nazwiska przymiotnikowe („Łęcki” → „Izabela Łęcka”).
+
 Motyw może mieć „autorów obowiązkowych” (`autorzy_obowiazkowi`), tworzonych
-zawsze jako pierwsi i nigdy nie losowanych drugi raz. `wiedzmin` (i `miks`)
-ma ich kilku — Yennefer Merigold, Regis z Cintry, Cahir z Aretuzy itd. —
-bo skrypty zrzutów ekranu (`bin/docs-demo-*.py`) szukają ich po nazwisku.
+zawsze jako pierwsi i nigdy nie losowanych drugi raz. `trylogia` (i `miks`)
+ma ich kilku — Aleksandra Billewicz, Andrzej Kmicic, Roch Kowalski itd. —
+bo skrypty zrzutów ekranu (`bin/zrzuty/dane/*.py`) szukają ich po nazwisku.
 
 ## Wybrane flagi
 
@@ -46,7 +127,7 @@ nie miałyby żadnego śladu na stronie „Historia" w adminie. Dlatego na konie
 generowania każdy utworzony rekord z własną stroną w adminie dostaje wpis
 historii (`LogEntry`, akcja „dodano") o treści:
 
-> Utworzono poleceniem create_demo_data (dane demonstracyjne, motyw=…, seed=…)
+> Utworzono poleceniem create_demo_data (dane demonstracyjne, motyw: …, seed=…)
 
 Dotyczy to: uczelni (tylko gdy stworzył ją generator), jednostek i wydziałów,
 autorów, powiązań autor–dyscyplina, źródeł, wydawców, wydawnictw ciągłych
@@ -149,6 +230,12 @@ więc dla danego `--seed` rdzeń danych jest taki sam jak bez dodatków.
   zakłada kreator (kreator pomija ten krok, gdy w bazie jest już
   jakiekolwiek konto).
 
+Kolejność ma znaczenie dla czasu: dodatki, które zmieniają prace (także
+lustro PBN), idą **przed** przeliczeniem punktów i slotów. Punkty każdej
+pracy generator liczy raz i kasuje przy tym jej znacznik denorm
+`cached_punkty_dyscyplin`; zmiana dowolnej kolumny pracy po tym etapie
+ustawia znacznik ponownie i `denorm_flush` liczy tę pracę jeszcze raz.
+
 Na skali bpp-wsl (200 autorów, 1000 + 500 prac) dodatki wydłużają
 generowanie o kilka sekund.
 
@@ -161,7 +248,7 @@ z POLON" i „ewaluacja → liczba N" na bazie demo.
 Przy tworzeniu danych (plik powstaje na samym końcu):
 
 ```bash
-uv run python src/manage.py create_demo_data --motyw wiedzmin --seed 42 \
+uv run python src/manage.py create_demo_data --motyw trylogia --seed 42 \
     --polon-plik /tmp/ \
     --yes-i-am-sure --confirm-db <NAZWA_BAZY>
 ```
@@ -192,7 +279,7 @@ Zawartość pliku:
   (importer nie rozstrzygnie imienników); brakujący ORCID dostaje fałszywy,
   poprawny numer (wyłączenie w `generuj_plik_polon_demo`: `--bez-orcid`);
 - cztery celowo błędne wiersze: zatrudnienie w innej uczelni (pominięty),
-  osoba spoza BPP, dyscyplina spoza słownika („eliksirologia stosowana") i
+  osoba spoza BPP, dyscyplina spoza słownika („szermierka stosowana") i
   osoba w N bez wymiaru etatu. Wyłączenie: `--bez-blednych-wierszy`
   (w `create_demo_data`: `--polon-bez-blednych-wierszy`).
 
@@ -201,7 +288,7 @@ i 2025 (z „Zapisz zmiany do bazy"), a potem „Oblicz liczbę N". Plik ma
 własny generator losowy, więc `--polon-plik` nie zmienia pozostałych danych
 dla danego `--seed`.
 
-> Skrypt `bin/docs-demo-sloty.py` oznacza **wszystkich** autorów jako „N" —
+> Skrypt `bin/zrzuty/dane/sloty.py` oznacza **wszystkich** autorów jako „N" —
 > po nim „nauki teologiczne" nie zejdą poniżej 12. Do pokazania dyscypliny
 > nieraportowanej importuj plik na bazie bez tego skryptu.
 

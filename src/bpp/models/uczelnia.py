@@ -2,27 +2,37 @@
 Struktura uczelni.
 """
 
+from decimal import Decimal
 from typing import TYPE_CHECKING, Union
 
-from autoslug import AutoSlugField
+from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import (
     ImproperlyConfigured,
     ObjectDoesNotExist,
     ValidationError,
 )
 from django.core.validators import MaxValueValidator, MinValueValidator
-from django.db import models
+from django.db import models, transaction
 from django.db.models import SET_NULL, Max, URLField
+from django.db.models.signals import post_save
+from django.dispatch import receiver
 from django.urls.base import reverse
+from django.utils import translation
 from model_utils import Choices
 from tinymce.models import HTMLField
 
 from bpp.fields import EncryptedTextField
+from bpp.liczniki_strony_glownej import LICZNIKI_CHOICES
 from bpp.models import ModelZAdnotacjami, NazwaISkrot
-from bpp.models.abstract import ModelZPBN_ID, NazwaWDopelniaczu
+from bpp.models.abstract import ModelZPBN_ID, NazwaAngielska, NazwaWDopelniaczu
 from bpp.models.soft_delete import BppSoftDeleteManager, BppSoftDeleteSlownikMixin
+from bpp.stary_slug import AutoSlugFieldZHistoria
+from bpp.util.pamiec_zadania import zapamietaj
 from bpp.util.ror import waliduj as waliduj_ror
-from bpp.util.ssrf import waliduj_url_integracji_offline
+from bpp.util.ssrf import (
+    waliduj_adres_ip_polaczenia_bezposredniego,
+    waliduj_url_integracji_offline,
+)
 from pbn_api.exceptions import WillNotExportError
 
 from .. import const
@@ -32,6 +42,40 @@ from .fields import OpcjaWyswietlaniaField
 
 if TYPE_CHECKING:
     import pbn_api  # noqa
+
+
+# Orientacja kartki wydruku — wartości to słowa kluczowe CSS ``@page size``
+# i jednocześnie wartości parametru ``orientacja`` eksportu DOCX. Pusta
+# wartość = bez ``size`` w ``@page``: orientację wybiera się w oknie drukowania
+# przeglądarki (zachowanie sprzed FD#444).
+ORIENTACJA_WYDRUKU_PRZEGLADARKA = ""
+ORIENTACJA_WYDRUKU_PIONOWA = "portrait"
+ORIENTACJA_WYDRUKU_POZIOMA = "landscape"
+ORIENTACJE_WYDRUKU = (ORIENTACJA_WYDRUKU_PIONOWA, ORIENTACJA_WYDRUKU_POZIOMA)
+ORIENTACJA_WYDRUKU_CHOICES = [
+    (ORIENTACJA_WYDRUKU_PRZEGLADARKA, "wybór w oknie drukowania"),
+    (ORIENTACJA_WYDRUKU_PIONOWA, "pionowa (portret)"),
+    (ORIENTACJA_WYDRUKU_POZIOMA, "pozioma (pejzaż)"),
+]
+
+WYDRUK_MARGINES_HELP_TEXT = (
+    "Margines kartki na wydrukach stron serwisu (także PDF zapisany "
+    "z przeglądarki) i w eksporcie DOCX wyników wyszukiwania. Podaj liczbę "
+    "z jednostką, np. 2cm, 15mm, 0.5cm (kropka, nie przecinek). Mniejszy "
+    "margines = szerszy tekst na kartce; 0.5cm odpowiada wyglądowi wydruków "
+    "sprzed września 2026."
+)
+
+
+def ustaw_uczelnie_zadania(request, uczelnia):
+    """Zapamiętaj uczelnię ustaloną dla żądania: na ``request`` (dla
+    ``get_for_request``) i w pamięci żądania (dla odczytów bez dostępu do
+    requestu, np. ``Jednostka.__str__``) — bez osobnych zapytań."""
+    request._uczelnia = uczelnia
+    # ``getattr`` — testy podstawiają tu atrapy bez ``pk``.
+    pk = getattr(uczelnia, "pk", None)
+    if pk is not None:
+        zapamietaj(("uczelnia", pk), lambda: uczelnia)
 
 
 class UczelniaManager(BppSoftDeleteManager):
@@ -145,7 +189,7 @@ class UczelniaManager(BppSoftDeleteManager):
         #    przekazują None (warstwa modelu/CBV) — też obsłużone.
         uczelnia = self.uczelnia_dla_site(self._site_dla_requestu(request))
         if request is not None:
-            request._uczelnia = uczelnia  # cache na czas requestu
+            ustaw_uczelnie_zadania(request, uczelnia)
         return uczelnia
 
     def get_for_pbn_background(self, uczelnia_id) -> "Uczelnia":
@@ -209,6 +253,36 @@ def do_roku_default(request=None):
     raise NotImplementedError
 
 
+class TypZnaczkaAltmetric(models.TextChoices):
+    """Warianty znaczka Altmetric (atrybut ``data-badge-type``).
+
+    Lista wg https://docs.altmetric.com/badges/customizations/. ``badge`` nie
+    jest wartością Altmetric — oznacza znaczek domyślny (bez atrybutu
+    ``data-badge-type``), poziomy z wynikiem; zostaje pod tym kluczem, żeby
+    nie przepisywać zapisanych ustawień."""
+
+    DONUT = "donut", "Mały „pączek” (64×64 px)"
+    MEDIUM_DONUT = "medium-donut", "Średni „pączek” (120×120 px)"
+    LARGE_DONUT = "large-donut", "Duży „pączek” (180×180 px)"
+    BADGE = "badge", "Poziomy znaczek z wynikiem (88×18 px)"
+    TYP_1 = "1", "Wąski znaczek z wynikiem (110×20 px)"
+    TYP_4 = "4", "Mały znaczek z wynikiem (85×15 px)"
+    BAR = "bar", "Kolorowy pasek bez wyniku (100×15 px)"
+    MEDIUM_BAR = "medium-bar", "Średni kolorowy pasek bez wyniku (120×18 px)"
+    LARGE_BAR = "large-bar", "Duży kolorowy pasek (180×27 px)"
+    TEXT = "text", "Sam tekst z wynikiem (link w kroju strony)"
+
+
+class WygladPlumX(models.TextChoices):
+    """Warianty widżetu PlumX (atrybut ``display`` elementu ``plumx-widget``;
+    wartości odczytane ze skryptu ``plumx-widget.js``)."""
+
+    PLUMPRINT = "plumprint", "Kwiatek „Plum Print”, szczegóły po najechaniu"
+    BADGE = "badge", "Mały znaczek"
+    SUMMARY = "summary", "Podsumowanie z liczbami w kategoriach"
+    DETAILS = "details", "Pełna lista metryk"
+
+
 class GrupaApiV1(models.TextChoices):
     """Grupy endpointów ``/api/v1/`` — po jednej na przełącznik na ``Uczelnia``.
 
@@ -222,6 +296,7 @@ class GrupaApiV1(models.TextChoices):
     WYSZUKIWANIE = "wyszukiwanie", "wyszukiwanie"
     KAFELKI = "kafelki", "kafelki do osadzania"
     NARZEDZIA_REDAKTORSKIE = "narzedzia_redaktorskie", "narzędzia redaktorskie"
+    REDAKCJA = "redakcja", "redagowanie rekordów (zapis)"
 
 
 class Uczelnia(
@@ -229,6 +304,7 @@ class Uczelnia(
     ModelZAdnotacjami,
     ModelZPBN_ID,
     NazwaISkrot,
+    NazwaAngielska,
     NazwaWDopelniaczu,
 ):
     """Uczelnia (tenant). Kosz: tylko uczelnia bez jednostek
@@ -253,9 +329,24 @@ class Uczelnia(
             "pbn_api.SentData.uczelnia",
             "cerif_export.OdpietaPrzynaleznosc.uczelnia",
             "dspace_api.Mapowanie_DSpace.uczelnia",
+            "dspace_api.Mapowanie_Pola_DSpace.uczelnia",
+            "dspace_api.Regula_Kolekcji_DSpace.uczelnia",
+            "dspace_api.Przeliczenie_Kolekcji_DSpace.uczelnia",
+            "dspace_api.Rejestr_Pol_DSpace.uczelnia",
             "dspace_api.SentToDSpace.uczelnia",
+            "dspace_api.Odpowiednik_DSpace.uczelnia",
+            "dspace_api.Dopasowanie_DSpace.uczelnia",
             "pbn_export_queue.PBN_Export_Queue.uczelnia",
+            # Tokeny PBN użytkowników: po przywróceniu z kosza nadal ważne,
+            # twarde usunięcie uczelni kasuje je kaskadowo.
+            "bpp.PBNTokenUzytkownika.uczelnia",
             "nowe_raporty.DefinicjaRaportu_uczelnie.uczelnia",
+            # FD#706: zakres indeksu autorów — konfiguracja przy uczelni
+            # (także wpisy innych uczelni wskazujące na tę).
+            "bpp.Uczelnia_indeks_autorow_uczelnie.from_uczelnia",
+            "bpp.Uczelnia_indeks_autorow_uczelnie.to_uczelnia",
+            "bpp.Uczelnia_indeks_autorow_obce_uczelnie.from_uczelnia",
+            "bpp.Uczelnia_indeks_autorow_obce_uczelnie.to_uczelnia",
             "ewaluacja_liczba_n.LiczbaNDlaUczelni.uczelnia",
             "ewaluacja_liczba_n.IloscUdzialowDlaAutoraZaRok.uczelnia",
             "ewaluacja_liczba_n.IloscUdzialowDlaAutoraZaCalosc.uczelnia",
@@ -309,7 +400,7 @@ class Uczelnia(
         # zmiana listy motywów nie generowała migracji.
     )
 
-    slug = AutoSlugField(
+    slug = AutoSlugFieldZHistoria(
         populate_from="skrot", unique=True, manager_name="global_objects"
     )
     logo_www = models.ImageField(
@@ -331,6 +422,25 @@ class Uczelnia(
         "Tytuł strony głównej",
         default="Bibliografia Publikacji Pracowników",
         help_text="HTML z tytułem strony głównej. Możesz użyć tagów HTML do formatowania.",
+    )
+
+    # FD 669: wersja angielska nazwy w dopełniaczu, tytułu i komunikatu.
+    nazwa_dopelniacz_en = models.CharField(
+        "Nazwa angielska w dopełniaczu",
+        max_length=512,
+        blank=True,
+        default="",
+        help_text="Forma dzierżawcza nazwy angielskiej, np. „Medical "
+        "Institute's”. Pokazywana w angielskiej wersji strony głównej przed "
+        "tytułem strony. Puste = utworzona z nazwy angielskiej (dopisek "
+        "„'s”), a bez nazwy angielskiej — nazwa polska.",
+    )
+    tytul_strony_glownej_en = models.TextField(
+        "Tytuł strony głównej po angielsku",
+        blank=True,
+        default="",
+        help_text="HTML z tytułem strony głównej w wersji angielskiej. Puste "
+        "= tytuł polski (a gdy to tytuł domyślny — angielska nazwa systemu).",
     )
 
     pbn_uid = models.ForeignKey(
@@ -380,6 +490,62 @@ class Uczelnia(
     pokazuj_punktacja_snip = models.BooleanField(
         "Pokazuj punktację SNIP na stronie rekordu", default=True
     )
+    pokazuj_altmetric = models.BooleanField(
+        "Pokazuj znaczek Altmetric na stronie rekordu",
+        default=False,
+        help_text="Znaczek Altmetric pokazuje, ile uwagi publikacja zebrała "
+        "poza światem nauki (media, blogi, Wikipedia, dokumenty polityczne, "
+        "sieci społecznościowe). Widoczny tylko przy rekordach z DOI lub "
+        "identyfikatorem PubMed i tylko wtedy, gdy Altmetric zna jakieś "
+        "wzmianki. UWAGA: znaczek ładuje skrypt i dane z serwerów Altmetric, "
+        "więc przeglądarka odwiedzającego łączy się z firmą trzecią "
+        "(adres IP, adres oglądanej strony).",
+    )
+    altmetric_typ_znaczka = models.CharField(
+        "Wygląd znaczka Altmetric",
+        max_length=20,
+        choices=TypZnaczkaAltmetric.choices,
+        default=TypZnaczkaAltmetric.DONUT,
+    )
+    pokazuj_dimensions = models.BooleanField(
+        "Pokazuj znaczek Dimensions na stronie rekordu",
+        default=False,
+        help_text="Znaczek Dimensions (Digital Science) pokazuje liczbę "
+        "cytowań publikacji w bazie Dimensions. Widoczny tylko przy rekordach "
+        "z DOI i tylko wtedy, gdy Dimensions zna jakieś cytowania. Instytucja "
+        "powinna się zarejestrować w Dimensions (bezpłatnie dla uczelni, na "
+        "otwartych, niekomercyjnych stronach). UWAGA: dane pobiera przeglądarka "
+        "odwiedzającego z serwerów Dimensions (adres IP, adres oglądanej "
+        "strony trafiają do firmy trzeciej).",
+    )
+    pokazuj_plumx = models.BooleanField(
+        "Pokazuj znaczek PlumX na stronie rekordu",
+        default=False,
+        help_text="Znaczek PlumX (Elsevier, „Plum Print”) pokazuje użycie, "
+        "zapisy, wzmianki, media społecznościowe i cytowania publikacji. "
+        "Widoczny tylko przy rekordach z DOI i tylko wtedy, gdy PlumX ma dla "
+        "nich dane. Warunki Elsevier nie pozwalają na użycie komercyjne. "
+        "UWAGA: dane pobiera przeglądarka odwiedzającego z serwerów Elsevier "
+        "(adres IP, adres oglądanej strony trafiają do firmy trzeciej).",
+    )
+    plumx_wyglad = models.CharField(
+        "Wygląd znaczka PlumX",
+        max_length=20,
+        choices=WygladPlumX.choices,
+        default=WygladPlumX.PLUMPRINT,
+    )
+    pokazuj_scite = models.BooleanField(
+        "Pokazuj znaczek scite na stronie rekordu",
+        default=False,
+        help_text="Znaczek scite (Smart Citations) pokazuje, ile cytowań "
+        "publikację potwierdza, ile jej przeczy, a ile tylko o niej wspomina. "
+        "Widoczny tylko przy rekordach z DOI, które scite cytuje. scite "
+        "udostępnia znaczek bezpłatnie do użytku osobistego; instytucja "
+        "powinna przed włączeniem skontaktować się ze scite (patrz "
+        "dokumentacja). UWAGA: dane pobiera przeglądarka odwiedzającego "
+        "z serwerów scite (adres IP, adres oglądanej strony trafiają do firmy "
+        "trzeciej).",
+    )
     zwijaj_dlugie_listy_autorow = models.BooleanField(
         "Zwijaj długie listy autorów na stronie rekordu",
         default=True,
@@ -418,6 +584,14 @@ class Uczelnia(
         "Niezalogowani użytkownicy zostaną przekierowani na stronę logowania.",
     )
 
+    pokazuj_formularz_zglaszania_osiagniec_artystycznych = OpcjaWyswietlaniaField(
+        "Pokazuj opcję 'Zgłoś osiągnięcie artystyczne'",
+        default=OpcjaWyswietlaniaField.POKAZUJ_NIGDY,
+        help_text="Czy pokazywać przycisk i pozycję menu „Zgłoś osiągnięcie "
+        "artystyczne”? Sam formularz zawsze wymaga zalogowania; zgłoszenie "
+        "trafia do akceptacji redaktora.",
+    )
+
     domyslnie_afiliuje = models.BooleanField(
         "Domyślnie zaznaczaj, że autor afiliuje",
         help_text="""Przy powiązaniach autor + wydawnictwo, zaznaczaj domyślnie,
@@ -442,9 +616,47 @@ class Uczelnia(
         help_text="""Liczba cytowań będzie wyświetlana, gdy większa od 0""",
     )
 
+    pokazuj_telefony = OpcjaWyswietlaniaField(
+        "Pokazuj numery telefonów autorów",
+        default=OpcjaWyswietlaniaField.POKAZUJ_ZALOGOWANYM,
+        help_text="Dotyczy telefonu autora i telefonu autora w jednostce na "
+        "stronie autora (to dane osobowe). Ogólny telefon jednostki jest "
+        "widoczny na stronie jednostki zawsze.",
+    )
+
     pokazuj_tabele_slotow_na_stronie_rekordu = OpcjaWyswietlaniaField(
         "Pokazuj tabelę slotów na stronie rekordu",
         default=OpcjaWyswietlaniaField.POKAZUJ_ZALOGOWANYM,
+    )
+
+    # FD#707: kolejność i widoczność linków w karcie „Linki zewnętrzne”.
+    kolejnosc_linkow_zewnetrznych = models.JSONField(
+        "Kolejność linków zewnętrznych",
+        blank=True,
+        null=True,
+        default=None,
+        help_text="Kolejność i widoczność linków w karcie „Linki zewnętrzne” "
+        "na stronie pracy. Puste = kolejność domyślna (repozytorium, DOI, "
+        "strona WWW, surowe dane badawcze, PubMed, PMC, profil instytucji, PBN).",
+    )
+
+    etykieta_linku_repozytorium = models.CharField(
+        "Etykieta linku do repozytorium",
+        max_length=100,
+        blank=True,
+        default="",
+        help_text="Nazwa linku do rekordu w repozytorium tej uczelni na "
+        "stronie pracy, np. „Repozytorium eRIKA”. Puste = „Repozytorium "
+        "DSpace”.",
+    )
+
+    podpis_linku_repozytorium = models.CharField(
+        "Podpis pod etykietą linku do repozytorium",
+        max_length=200,
+        blank=True,
+        default="",
+        help_text="Tekst pod etykietą linku do repozytorium, np. nazwa "
+        "repozytorium. Puste = nazwa uczelni.",
     )
 
     uklad_profilu_autora = models.JSONField(
@@ -457,14 +669,58 @@ class Uczelnia(
         '{"klucz", "kolumna", "widoczna", "limit"}. Puste = układ domyślny.',
     )
 
-    etykieta_profilu_uczelni = models.CharField(
-        "Etykieta linku do profilu w portalu uczelni",
-        max_length=100,
+    # FD#708: kolejność i widoczność identyfikatorów (ORCID, PBN, WoS, Most
+    # Wiedzy, …) na stronie autora — lista ``{"pk", "widoczny"}`` typów
+    # z ``Typ_Identyfikatora_Autora`` (format: ``parsuj_kolejnosc``).
+    kolejnosc_identyfikatorow_autora = models.JSONField(
+        "Kolejność identyfikatorów na stronie autora",
+        blank=True,
+        null=True,
+        default=None,
+        help_text="Puste = kolejność ze słownika „Typy identyfikatorów "
+        "autorów”, wszystkie widoczne. Gdy uczelnia ma własne ustawienie "
+        "(kolejność, schowane identyfikatory), ono wygrywa; typy dodane "
+        "później trafiają na koniec.",
+    )
+
+    # FD#698: uczelnie z niepełnymi danymi historycznymi chcą ukryć część
+    # informacji na podstronie autora. Domyślnie „zawsze” = zachowanie
+    # sprzed wprowadzenia opcji.
+    pokazuj_historie_zatrudnienia_na_stronie_autora = OpcjaWyswietlaniaField(
+        "Pokazuj historię zatrudnienia na podstronie autora",
+        help_text="Sekcja „Historia zatrudnienia” w karcie afiliacji. Przy "
+        "jednym miejscu zatrudnienia sekcji i tak nie ma — jednostkę widać "
+        "w „Aktualna jednostka”.",
+    )
+
+    pokazuj_metryki_na_stronie_autora = OpcjaWyswietlaniaField(
+        "Pokazuj metryki ewaluacyjne na podstronie autora",
+        help_text="Przyciski „Metryka dla …” w sekcji „Metryki ewaluacyjne”. "
+        "Niezależnie od tej opcji widzą je tylko osoby z uprawnieniami do "
+        "ewaluacji i sam autor — opcja może je wyłącznie dodatkowo ukryć. "
+        "„zawsze” = dotychczasowe zachowanie.",
+    )
+
+    pokazuj_raport_autora_za_4_lata = OpcjaWyswietlaniaField(
+        "Pokazuj przycisk „Raport za ostatnie 4 lata” na podstronie autora",
+        help_text="Przycisk w sekcji „Raport autora”. Pozostałe przyciski "
+        "(raport za bieżący rok, raport szczegółowy) zostają.",
+    )
+
+    komunikat_strony_glownej = HTMLField(
+        "Komunikat na stronie głównej",
         blank=True,
         default="",
-        help_text="Nazwa pokazywana przy linku z pola „Adres profilu "
-        "w portalu uczelni” autora, np. „Portal Pracowników”. Puste = „Profil "
-        "w portalu uczelni”.",
+        help_text="Wyróżniona ramka z tym tekstem pod tytułem strony głównej, "
+        "widoczna dla wszystkich, np. „Baza jest uzupełniana — dane sprzed "
+        "2026 r. nie są kompletne.” Puste = brak komunikatu.",
+    )
+    komunikat_strony_glownej_en = HTMLField(
+        "Komunikat na stronie głównej po angielsku",
+        blank=True,
+        default="",
+        help_text="Komunikat w angielskiej wersji strony głównej. Puste = "
+        "komunikat polski (o ile jest).",
     )
 
     pokazuj_raport_slotow_autor = OpcjaWyswietlaniaField(
@@ -561,10 +817,49 @@ class Uczelnia(
         pożądaną dyscyplinę będzie trzeba wybrać ręcznie, niezależnie od ustawienia tego pola. """,
     )
 
+    dopisuj_dyscypliny_w_imporcie_prac = models.BooleanField(
+        "Importer prac: dopisuj autorom brakujące dyscypliny",
+        default=True,
+        help_text="Dotyczy importera publikacji (moduł redagowania). Gdy "
+        "zaznaczone: autor uczelni bez przypisanej dyscypliny na rok pracy "
+        "dostaje w oknie edycji autora podpowiedź dyscypliny (z "
+        "wcześniejszego roku albo typowe dla uczelni), a przy tworzeniu "
+        "rekordu importer przypisuje mu wybraną dyscyplinę na ten rok (wpis "
+        "w historii autora). Gdy odznaczone: importer nie zmienia dyscyplin "
+        "autorów — można wybrać tylko dyscyplinę już przypisaną autorowi na "
+        "rok pracy, a dyscypliny ze zgłoszenia i z oświadczeń w PBN dla "
+        "autora bez przypisania są pomijane. Pracy z autorem, który ma "
+        "wybraną dyscyplinę bez przypisania na rok, nie da się utworzyć.",
+    )
+
+    dopisuj_dyscypliny_w_zgloszeniach = models.BooleanField(
+        "Formularz zgłaszania prac: podpowiadaj dyscypliny autorom bez przypisania",
+        default=True,
+        help_text="Dotyczy publicznego formularza zgłaszania publikacji. Gdy "
+        "zaznaczone: dla autora uczelni bez przypisanej dyscypliny na rok "
+        "publikacji lista podpowiada jego dyscypliny z wcześniejszego roku "
+        "(albo typowe dla uczelni), a zgłaszający może wybrać jedną z nich "
+        "jako propozycję dla redakcji. Gdy odznaczone: formularz przyjmuje "
+        "wyłącznie dyscyplinę przypisaną autorowi na rok publikacji; autorowi "
+        "bez przypisania pole dyscypliny zostaje puste. Zgłoszenie samo nigdy "
+        "nie zmienia dyscyplin autora — przypisanie zakłada importer prac "
+        "(patrz ustawienie powyżej).",
+    )
+
     sortuj_jednostki_alfabetycznie = models.BooleanField(
         default=True,
         help_text="""Jeżeli ustawione na 'FAŁSZ', sortowanie jednostek będzie odbywało się ręcznie
         tzn za pomocą ustalonej przez administratora systemu kolejności. """,
+    )
+
+    import_scopus_wlaczony = models.BooleanField(
+        "Uczelnia ma licencję pozwalającą na import z pliku Scopus",
+        default=False,
+        help_text="Włącza import CiteScore z pliku Scopus (operacje → import "
+        "punktacji źródeł). Zaznacz dopiero po sprawdzeniu, że umowa uczelni "
+        "z Elsevier pozwala te wartości pobierać, przechowywać w BPP "
+        "i publikować. Ręczne wpisywanie CiteScore przy źródle działa "
+        "niezależnie od tego ustawienia.",
     )
 
     clarivate_username = models.CharField(
@@ -586,6 +881,18 @@ class Uczelnia(
         default=True,
         help_text="Sandbox do testów (sandbox.orcid.org)."
         " Odznacz dla produkcji (orcid.org).",
+    )
+    wymagaj_potwierdzenia_powiazania_z_autorem = models.BooleanField(
+        "Wymagaj potwierdzenia powiązania konta z autorem",
+        default=False,
+        help_text="Gdy zaznaczone, konto dopasowane do autora automatycznie "
+        "(po adresie e-mail albo imieniu i nazwisku) może edytować stronę "
+        "autora, pobierać oryginał jego zdjęcia i oglądać jego metryki "
+        "dopiero wtedy, gdy administrator kont potwierdzi powiązanie (pole "
+        "„Powiązanie z autorem potwierdzone” w formularzu konta). Gdy "
+        "odznaczone, wystarcza powiązanie dobrane automatycznie. Wgląd "
+        "kierownika jednostki w „Metryki jednostek” zawsze wymaga "
+        "potwierdzonego powiązania.",
     )
     orcid_tylko_dla_pracownikow = models.BooleanField(
         "ORCID tylko dla pracowników",
@@ -618,6 +925,17 @@ class Uczelnia(
         "'Token aplikacji w PBN' oraz łączności między serwerem BPP a serwerem PBN. ",
     )
 
+    pokazuj_ukryty_jezyk_po_uzyciu = models.BooleanField(
+        default=True,
+        verbose_name="Ustawiaj status „widoczny” językom ukrytym, gdy tworzony "
+        "jest rekord z nimi",
+        help_text="Dotyczy rekordów dodawanych importerem publikacji i formularzem "
+        "wypełnianym danymi z CrossRef, gdy źródło podaje język ukryty na listach "
+        "wyboru. Włączone: zapisanie rekordu w tym języku z powrotem pokazuje "
+        "go na listach. Wyłączone: rekord dostaje ten język, ale język "
+        "pozostaje ukryty.",
+    )
+
     pbn_aktualizuj_na_biezaco = models.BooleanField(
         default=False,
         verbose_name="Włącz opcjonalną aktualizację przy edycji",
@@ -630,6 +948,17 @@ class Uczelnia(
         default=False,
         verbose_name="Wysyłaj prace bez oświadczeń",
         help_text="Umożliwiaj wysyłanie prac bez oświadczeń do PBN. Domyślnie wyłączone.",
+    )
+
+    pbn_wysylaj_bez_identyfikatora_autora = models.BooleanField(
+        default=False,
+        verbose_name="Wysyłaj prace, gdy autor nie ma identyfikatora w PBN",
+        help_text="Domyślnie wyłączone: praca, w której autor z przypiętą "
+        "dyscypliną nie ma ani odpowiednika w PBN, ani ORCID, nie jest "
+        "wysyłana do PBN, dopóki ktoś nie uzupełni danych autora. Po "
+        "włączeniu taka praca jest wysyłana, ale BEZ oświadczenia tego "
+        "autora — przy wysyłce pojawia się ostrzeżenie z liczbą oświadczeń, "
+        "które trafią do PBN, i listą pominiętych autorów.",
     )
 
     pbn_api_root = models.URLField(
@@ -670,6 +999,54 @@ class Uczelnia(
         max_length=8,
         blank=True,
         default="pl",
+    )
+    dspace_authority_autorow = models.BooleanField(
+        "Wysyłaj identyfikatory autorów (authority)",
+        default=False,
+        help_text="Gdy zaznaczone, każdy autor w eksporcie do DSpace dostaje "
+        "w polu authority swój identyfikator z BPP, a jeśli ma ORCID — także "
+        "ORCID (bpp:123|orcid:0000-0000-0000-000X). Dzięki temu repozytorium "
+        "może linkować do strony autora w BPP. Zaznacz dopiero wtedy, gdy "
+        "pole autora (dc.contributor.author) jest w DSpace kontrolowane "
+        "słownikiem (authority-controlled) — inaczej DSpace odrzuci zapis.",
+    )
+    dspace_uzywa_handle = models.BooleanField(
+        "Repozytorium używa handle",
+        default=True,
+        help_text="Odznacz, gdy repozytorium DSpace nie korzysta z handle "
+        "(np. ma zaślepkowy prefiks 123456789 i nie jest zarejestrowane "
+        "w Handle.net). BPP nie zapisuje wtedy handle rekordów i nie pokazuje "
+        "go; link do pracy w repozytorium prowadzi przez UUID rekordu "
+        "(adres repozytorium/items/(uuid)). Wpisany wcześniej handle jest "
+        "pomijany.",
+    )
+    dspace_adres_ip = models.GenericIPAddressField(
+        "Adres IP serwera repozytorium (połączenie bezpośrednie)",
+        blank=True,
+        null=True,
+        default=None,
+        help_text="Zwykle zostaw puste. Wypełnij tylko wtedy, gdy serwer BPP "
+        "nie może połączyć się z repozytorium pod jego nazwą — np. nazwa "
+        "repozytorium wskazuje na adres publiczny, a oba serwery stoją w tej "
+        "samej sieci wewnętrznej bez możliwości wyjścia na ten adres. BPP "
+        "łączy się wtedy z serwerem repozytorium bezpośrednio pod tym adresem "
+        "IP (np. 172.16.1.10), nadal przedstawiając się nazwą hosta z adresu "
+        "API DSpace i sprawdzając certyfikat TLS wystawiony na tę nazwę. "
+        "Dotyczy wyłącznie połączeń z hostem z adresu API DSpace; linki "
+        "do repozytorium pokazywane na stronach prac pozostają bez zmian. "
+        "Adresy prywatne są dozwolone; lokalne (127.0.0.1, ::1) "
+        "i link-local (169.254.x.x) — nie.",
+    )
+    dspace_link_przez_hdl = models.BooleanField(
+        "Linki do repozytorium przez hdl.handle.net",
+        default=False,
+        help_text="Gdy zaznaczone, link „Repozytorium DSpace” na stronie pracy "
+        "prowadzi przez globalny resolver https://hdl.handle.net/(handle). "
+        "Zaznacz tylko wtedy, gdy prefiks handle repozytorium jest "
+        "zarejestrowany i serwer handle repozytorium jest osiągalny z "
+        "internetu. Gdy odznaczone, link prowadzi przez adres repozytorium "
+        "(adres repozytorium/handle/(handle)) — to działa zawsze. Bez "
+        "znaczenia, gdy repozytorium nie używa handle.",
     )
 
     ror_id = models.CharField(
@@ -731,6 +1108,17 @@ class Uczelnia(
         "uczelni. Wymagają konta redaktora także wtedy, gdy to pole jest "
         "zaznaczone — decyduje ono wyłącznie o tym, czy endpointy w ogóle "
         "istnieją.",
+    )
+
+    api_v1_redakcja = models.BooleanField(
+        "Pozwól redagować rekordy przez API i asystentów AI (zapis)",
+        default=False,
+        help_text="Endpointy /api/v1/redakcja/: tworzenie i poprawianie "
+        "wydawnictw ciągłych i zwartych, dołączanie plików, historia i "
+        "przywracanie wersji — także przez asystenta AI (MCP). Zapisywać "
+        "mogą tylko osoby z grupy „wprowadzanie danych” (i superużytkownicy), "
+        "a aplikacja OAuth musi dostać od nich zgodę na zapis. Każda zmiana "
+        "trafia do historii rekordu i da się ją cofnąć.",
     )
 
     mcp_wlaczone = models.BooleanField(
@@ -824,11 +1212,50 @@ class Uczelnia(
         default=DeklaracjaDostepnosciChoices.NIE_POKAZUJ,
     )
 
-    pokazuj_autorow_obcych_w_przegladaniu_danych = models.BooleanField(
-        "Pokazuj autorów obcych w przeglądaniu danych",
+    # FD#706: zakres indeksu autorów (Przeglądanie ➡ Autorzy) — wprost,
+    # z listą uczelni, bo na serwerze z kilkoma uczelniami (federacja)
+    # „autor obcy” jednej uczelni bywa pracownikiem drugiej.
+    indeks_autorow_uczelnie = models.ManyToManyField(
+        "self",
+        symmetrical=False,
+        related_name="+",
+        blank=True,
+        verbose_name="W indeksie autorów pokazuj pracowników jednostek uczelni",
+        help_text="""Autor jest pokazywany, gdy jest lub był przypisany do
+        jednostki zaznaczonej uczelni (nie liczy się jej jednostka obca) albo
+        ma ją jako jednostkę aktualną. Nowa uczelnia ma tu zaznaczoną siebie.""",
+    )
+    indeks_autorow_obce_uczelnie = models.ManyToManyField(
+        "self",
+        symmetrical=False,
+        related_name="+",
+        blank=True,
+        verbose_name="W indeksie autorów pokazuj autorów z jednostek obcych uczelni",
+        help_text="""Autorzy przypisani do jednostki obcej zaznaczonej
+        uczelni (pole „Obca jednostka”) — zwykle współautorzy spoza
+        uczelni, którym BPP dopina jednostkę obcą przy zapisie pracy.""",
+    )
+    pokazuj_autorow_bez_jednostki_w_przegladaniu_danych = models.BooleanField(
+        "Pokazuj w indeksie autorów osoby bez przypisania do żadnej jednostki",
+        default=True,
+    )
+    indeks_autorow_ukryj_bylych_pracownikow = models.BooleanField(
+        "Ukryj w indeksie autorów byłych pracowników",
         default=False,
-        help_text="""Autor obcy to taki, który ma afiliację wyłącznie na
-        obcą jednostkę i obca jednostka jest jego jednostką aktualną""",
+        help_text="""Pracownik jest pokazywany tylko wtedy, gdy ma aktualną
+        jednostkę w zaznaczonej uczelni albo trwające (niezakończone)
+        przypisanie do jej jednostki. Osoba, której wszystkie przypisania do
+        jednostek uczelni są zakończone, znika z indeksu. Nie dotyczy osób bez
+        żadnego przypisania (decyduje o nich opcja „Pokazuj w indeksie autorów
+        osoby bez przypisania do żadnej jednostki”) ani autorów z jednostek
+        obcych.""",
+    )
+    pokazuj_skrot_uczelni_przy_autorach = models.BooleanField(
+        "Pokazuj skrót uczelni przy autorach",
+        default=False,
+        help_text="""W indeksie autorów i w podpowiedziach wyszukiwarki
+        w górnym pasku: skrót uczelni aktualnej jednostki autora, np.
+        „Jan Kowalski (UAFM)”. Przydatne na serwerze z kilkoma uczelniami.""",
     )
 
     pokazuj_autorow_bez_prac_w_przegladaniu_danych = models.BooleanField(
@@ -854,12 +1281,40 @@ class Uczelnia(
         "wydziałów”.",
     )
 
+    # FD#635: pusta lista (domyślnie) = brak paska liczników na stronie
+    # głównej. Kolejność na stronie wynika z ``LICZNIKI_CHOICES``, nie
+    # z kolejności zapisu.
+    liczniki_strony_glownej = ArrayField(
+        models.CharField(max_length=32, choices=LICZNIKI_CHOICES),
+        verbose_name="Liczniki na stronie głównej",
+        default=list,
+        blank=True,
+        help_text="Zaznaczone liczniki pojawią się na stronie głównej nad "
+        "sekcją „Przeglądaj bazę publikacji”. Ich wygląd (karty, pasek, "
+        "zdanie, liczby w kafelkach…) ustawia się w konfiguratorze wyglądu, "
+        "krok „Kształt”. Liczby dotyczą tylko tej uczelni i pomijają rekordy "
+        "o statusach korekty ukrytych w podglądzie. Odświeżają się najpóźniej "
+        "po godzinie. Nic nie zaznaczone = liczniki ukryte.",
+    )
+
     pokazuj_siec_powiazan = models.BooleanField(
         verbose_name="Pokazuj sieć powiązań autorów",
         default=True,
         help_text="Czy na stronie autora udostępniać interaktywną sieć "
         "współautorstwa. Ustawienie domyślne dla całej uczelni — pojedynczy "
         "autor może je nadpisać własnym polem 'Pokazuj sieć powiązań'.",
+    )
+
+    przyspieszaj_nawigacje = models.BooleanField(
+        verbose_name="Przyspieszaj przechodzenie między stronami "
+        "(pobieranie z wyprzedzeniem)",
+        default=True,
+        help_text="Gdy odwiedzający zatrzyma kursor na linku do innej strony "
+        "bazy (autor, publikacja, jednostka, źródło), przeglądarka pobiera ją "
+        "zawczasu, więc po kliknięciu otwiera się szybciej. Nie dotyczy "
+        "eksportów, wydruków, raportów ani modułu redagowania. Wyłącz, jeżeli "
+        "serwer jest mocno obciążony — każde takie pobranie to dodatkowe "
+        "zapytanie do serwera.",
     )
 
     uzywaj_wydzialow = models.BooleanField(
@@ -918,22 +1373,76 @@ class Uczelnia(
         "Margines górny wydruku",
         max_length=10,
         default="2cm",
+        help_text=WYDRUK_MARGINES_HELP_TEXT,
     )
     wydruk_margines_dol = models.CharField(
         "Margines dolny wydruku",
         max_length=10,
         default="2cm",
+        help_text=WYDRUK_MARGINES_HELP_TEXT,
     )
     wydruk_margines_lewo = models.CharField(
         "Margines lewy wydruku",
         max_length=10,
         default="2cm",
+        help_text=WYDRUK_MARGINES_HELP_TEXT,
     )
     wydruk_margines_prawo = models.CharField(
         "Margines prawy wydruku",
         max_length=10,
         default="2cm",
+        help_text=WYDRUK_MARGINES_HELP_TEXT,
     )
+    # FD#444: wydruk wyników wyszukiwania (raport z „Wyszukiwania") ma
+    # własną wielkość czcionki i orientację kartki. Domyślne 9 pt to rozmiar,
+    # w jakim raport drukował się przed przebudową stylów wydruku (wrzesień
+    # 2026) — po niej tekst w tabeli miał 10,5 pt i łamał się w wąskich
+    # kolumnach.
+    wydruk_wyszukiwania_czcionka = models.DecimalField(
+        "Wielkość czcionki wydruku wyników wyszukiwania (pt)",
+        max_digits=3,
+        decimal_places=1,
+        default=Decimal("9.0"),
+        validators=[
+            MinValueValidator(Decimal("6.0")),
+            MaxValueValidator(Decimal("16.0")),
+        ],
+        help_text="Wielkość tekstu raportu z wyszukiwania (lista i tabela) na "
+        "wydruku i w PDF-ie zapisanym z przeglądarki, w punktach "
+        "typograficznych. Mniejsza czcionka mieści więcej tekstu w wierszu "
+        "tabeli. Dozwolone 6–16; dotychczasowy wygląd raportu: 9.",
+    )
+    wydruk_wyszukiwania_orientacja = models.CharField(
+        "Orientacja kartki wydruku wyników wyszukiwania",
+        max_length=10,
+        choices=ORIENTACJA_WYDRUKU_CHOICES,
+        default=ORIENTACJA_WYDRUKU_PRZEGLADARKA,
+        blank=True,
+        help_text="Pozioma (pejzaż) daje szerszy wiersz tabeli. Przy "
+        "ustawieniu „wybór w oknie drukowania” orientację wybiera osoba "
+        "drukująca. Ustawienie dotyczy też domyślnej orientacji eksportu "
+        "DOCX; w menu eksportu można zawsze wybrać wersję pionową albo "
+        "poziomą.",
+    )
+
+    def css_wydruku_wyszukiwania(self):
+        """Reguły ``@media print`` dla raportu z wyszukiwania (FD#444).
+
+        Zwraca czysty CSS (bez znacznika ``<style>``). Liczba formatowana
+        z kropką niezależnie od lokalizacji — szablon z ``USE_L10N`` wstawiłby
+        przecinek („9,0pt”), którego przeglądarka nie rozumie.
+        """
+        rozmiar = format(Decimal(self.wydruk_wyszukiwania_czcionka).normalize(), "f")
+        reguly = []
+        orientacja = self.wydruk_wyszukiwania_orientacja
+        if orientacja in ORIENTACJE_WYDRUKU:
+            reguly.append(f"@page {{ size: A4 {orientacja}; }}")
+        reguly.append(
+            ".multiseek-results-body, .multiseek-results-body p, "
+            ".multiseek-results-body td, .multiseek-results-body li "
+            f"{{ font-size: {rozmiar}pt !important; }}"
+        )
+        return f"@media print {{ {' '.join(reguly)} }}"
 
     objects = UczelniaManager()
 
@@ -944,6 +1453,31 @@ class Uczelnia(
 
     def get_absolute_url(self):
         return reverse("bpp:browse_uczelnia", args=(self.slug,))
+
+    def __str__(self):
+        # FD 669: w angielskiej wersji strony nazwa angielska (gdy wpisana).
+        return self.nazwa_wyswietlana
+
+    @property
+    def tytul_strony_glownej_wyswietlany(self):
+        """Tytuł strony głównej; w wersji angielskiej domyślny (niezmieniony)
+        tytuł zastępuje angielska nazwa systemu. Tytuł wpisany przez
+        uczelnię pokazujemy bez zmian — to dane (FD 669)."""
+        from django_bpp.jezyk import NAZWA_SYSTEMU, nazwa_systemu
+
+        if translation.get_language() == "en" and self.tytul_strony_glownej_en:
+            return self.tytul_strony_glownej_en
+        if self.tytul_strony_glownej.strip() == NAZWA_SYSTEMU["pl"]:
+            return nazwa_systemu()
+        return self.tytul_strony_glownej
+
+    @property
+    def komunikat_strony_glownej_wyswietlany(self):
+        """Komunikat strony głównej w języku strony; po angielsku wersja
+        angielska, a bez niej polska (FD 669)."""
+        if translation.get_language() == "en" and self.komunikat_strony_glownej_en:
+            return self.komunikat_strony_glownej_en
+        return self.komunikat_strony_glownej
 
     def wydzialy(self):
         """Widoczne jednostki najwyższego poziomu -- do pokazania na WWW w
@@ -1005,7 +1539,7 @@ class Uczelnia(
                     raise ValidationError({pole: e.messages}) from e
 
     def clean(self):
-        # Oba pola są renderowane na publicznych stronach; ``save()`` woła
+        # Te pola są renderowane na publicznych stronach; ``save()`` woła
         # ``clean()``, więc sanityzacja obejmuje też zapis poza formularzem.
         self.tytul_strony_glownej = sanityzuj_jesli_html(
             self.tytul_strony_glownej, safe_opis_html
@@ -1013,8 +1547,18 @@ class Uczelnia(
         self.deklaracja_dostepnosci_tekst = sanityzuj_jesli_html(
             self.deklaracja_dostepnosci_tekst, safe_opis_html
         )
+        self.komunikat_strony_glownej = sanityzuj_jesli_html(
+            self.komunikat_strony_glownej, safe_opis_html
+        )
+        self.tytul_strony_glownej_en = sanityzuj_jesli_html(
+            self.tytul_strony_glownej_en, safe_opis_html
+        )
+        self.komunikat_strony_glownej_en = sanityzuj_jesli_html(
+            self.komunikat_strony_glownej_en, safe_opis_html
+        )
 
         self._waliduj_adresy_i_pliki()
+        self._waliduj_dspace_adres_ip()
         if self.obca_jednostka is not None:
             if self.obca_jednostka.skupia_pracownikow:
                 raise ValidationError(
@@ -1073,6 +1617,22 @@ class Uczelnia(
         }
         return instance
 
+    def _waliduj_dspace_adres_ip(self):
+        if not self.dspace_adres_ip:
+            return
+        if not (self.dspace_api_endpoint or "").strip():
+            raise ValidationError(
+                {
+                    "dspace_adres_ip": "Adres IP serwera repozytorium ma "
+                    "sens tylko razem z adresem API DSpace — wpisz adres API "
+                    "albo wyczyść to pole."
+                }
+            )
+        try:
+            waliduj_adres_ip_polaczenia_bezposredniego(self.dspace_adres_ip)
+        except ValidationError as e:
+            raise ValidationError({"dspace_adres_ip": e.messages}) from None
+
     def _waliduj_adresy_integracji(self):
         """Walidacja (bez DNS) adresów integracji — tylko pól zmienionych
         względem bazy, żeby istniejąca konfiguracja nie blokowała zapisu
@@ -1090,9 +1650,50 @@ class Uczelnia(
         if bledy:
             raise ValidationError(bledy)
 
+    #: Pola wskazujące aplikację PBN uczelni. Token użytkownika PBN wydaje
+    #: w ramach konkretnej aplikacji — po zmianie aplikacji stare tokeny
+    #: użytkowników tej uczelni do niczego się nie nadają.
+    POLA_APLIKACJI_PBN = ("pbn_app_name", "pbn_api_root")
+
+    @staticmethod
+    def _aplikacja_pbn_do_porownania(nazwa, adres):
+        # Końcowy „/” w adresie API nie zmienia aplikacji PBN.
+        return (nazwa or "", (adres or "").rstrip("/"))
+
+    def _zmieniono_aplikacje_pbn(self, update_fields=None) -> bool:
+        if self.pk is None:
+            return False
+        if update_fields is not None and not set(update_fields) & set(
+            self.POLA_APLIKACJI_PBN
+        ):
+            # Zapis częściowy, który aplikacji PBN nie dotyka — nawet jeśli
+            # instancja w pamięci ma nieaktualną konfigurację, baza jej nie
+            # zmieni, więc tokenów nie ruszamy.
+            return False
+        poprzednie = (
+            type(self)
+            ._base_manager.filter(pk=self.pk)
+            .values_list(*self.POLA_APLIKACJI_PBN)
+            .first()
+        )
+        if poprzednie is None:
+            return False
+        biezace = tuple(getattr(self, pole) for pole in self.POLA_APLIKACJI_PBN)
+        return self._aplikacja_pbn_do_porownania(
+            *poprzednie
+        ) != self._aplikacja_pbn_do_porownania(*biezace)
+
     def save(self, *args, **kw):
         self.clean()
-        return super().save(*args, **kw)
+        zmieniono_aplikacje = self._zmieniono_aplikacje_pbn(kw.get("update_fields"))
+        if not zmieniono_aplikacje:
+            return super().save(*args, **kw)
+        with transaction.atomic():
+            wynik = super().save(*args, **kw)
+            # Tokeny wydane przez poprzednią aplikację PBN — do kosza, w tej
+            # samej transakcji co zmiana konfiguracji.
+            self.tokeny_pbn_uzytkownikow.all().delete()
+        return wynik
 
     def wosclient(self):
         """
@@ -1302,3 +1903,15 @@ class Ukryj_Status_Korekty(models.Model):
         if res.endswith(", "):
             res = res[:-2] + ". "
         return res
+
+
+@receiver(post_save, sender=Uczelnia)
+def _nowa_uczelnia_w_swoim_indeksie_autorow(sender, instance, created, raw, **kw):
+    """Nowa uczelnia pokazuje w indeksie autorów swoich pracowników (FD#706).
+
+    Pole M2M nie ma wartości domyślnej, a pusta lista ukryłaby wszystkich
+    autorów — dlatego dopisujemy uczelnię do jej własnej listy przy utworzeniu.
+    Przy ładowaniu fikstur (``raw``) nie ruszamy danych.
+    """
+    if created and not raw:
+        instance.indeks_autorow_uczelnie.add(instance)

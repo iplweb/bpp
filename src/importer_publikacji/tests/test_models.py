@@ -252,10 +252,10 @@ def test_get_continue_url_punktacja_po_autorach():
     s = baker.make(ImportSession, status=ImportSession.Status.AUTHORS_MATCHED)
     assert s.get_continue_url().endswith(f"/{s.pk}/punktacja/")
 
-    # Po punktacji dla źródła NIE-PBN wchodzimy w krok „Sprawdź w PBN".
+    # Odpowiednik w PBN wybiera się w kroku 2 — po punktacji przegląd.
     s.status = ImportSession.Status.PUNKTACJA
     s.provider_name = "CrossRef"
-    assert s.get_continue_url().endswith(f"/{s.pk}/pbn/")
+    assert s.get_continue_url().endswith(f"/{s.pk}/review/")
 
     # Dla źródła PBN krok jest pominięty — prosto do przeglądu.
     s.provider_name = "PBN"

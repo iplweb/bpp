@@ -5,12 +5,13 @@ Atomic: cały proces (publikacja + autorzy + streszczenia + linkowanie PBN)
 w jednej transakcji.
 """
 
+import logging
 from datetime import date
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Q
+from django.utils.translation import gettext as _
 
 from bpp import const
 from bpp.models import (
@@ -22,12 +23,18 @@ from bpp.models import (
     Wydawnictwo_Ciagle,
     Wydawnictwo_Zwarte,
 )
+from crossref_bpp.core import Komparator
 
+from .. import openaccess_pbn
 from ..dyscypliny import przypisz_brakujace_dyscypliny, waliduj_dyscypliny_sesji
-from ..historia import komunikat_utworzenia, zapisz_utworzenie
+from ..historia import komunikat_utworzenia, zapisz_utworzenie, zapisz_zmiane
+from ..inny_pbn_uid import waliduj_pbn_uid_sesji
 from ..models import ImportedAuthor, ImportSession
+from ..providers.crossref import jest_licencja_cc
 from .helpers import _detect_language
 from .pbn_check import _link_pbn_uid
+
+logger = logging.getLogger(__name__)
 
 
 def _build_abstracts_list(result):
@@ -48,45 +55,13 @@ def _build_abstracts_list(result):
 def _resolve_jezyk(language_code):
     """Znajdź obiekt Jezyk po kodzie języka z CrossRef albo z autodetekcji.
 
-    Szukamy w dwóch kolumnach, w tej kolejności:
-
-    1. ``skrot_crossref`` — jawne mapowanie, ustawiane przez redakcję.
-       Samo w sobie NIE wystarcza: wypełnia je tylko migracja ``0410``
-       i tylko dla polskiego, a enum ``Jezyk.SKROT_CROSSREF`` ogranicza listę
-       wyboru w adminie do {en, es, pl}. Na czystej instalacji ``en`` nie
-       trafiało więc na nic i pole „Język" zostawało puste (a fallback
-       z FD#389, pomyślany dla de/fr/ru/uk, był w praktyce nieosiągalny).
-    2. ``kod_bcp47`` — kuratorskie kody ISO, wypełniane fixture''em
-       ``jezyk.json`` i migracją ``0480`` (pl, en, de, fr, es, ru, it).
-       Dzięki nim autodetekcja działa na danych referencyjnych BPP, bez
-       ręcznego uzupełniania słownika języków.
-
-    Region jest pomijany po obu stronach (``en-GB`` ↔ ``en``) — porównujemy
-    podstawowy podtag BCP 47, bo i CrossRef, i ``langdetect`` potrafią
-    zwrócić kod z regionem.
+    Cała logika (``skrot_crossref``, potem ``kod_bcp47``, region pomijany,
+    widoczne języki pierwsze) mieszka w ``Jezyk.dla_kodu`` — tej samej
+    funkcji używa ``Komparator.porownaj_language`` (FD#513).
     """
-    if not language_code:
-        return None
     from bpp.models import Jezyk
 
-    jezyk = Jezyk.objects.filter(skrot_crossref=language_code).first()
-    if jezyk is not None:
-        return jezyk
-
-    podtag = str(language_code).split("-")[0].strip().lower()
-    if not podtag:
-        return None
-
-    # Widoczne języki mają pierwszeństwo: pole ``jezyk`` publikacji ma
-    # ``limit_choices_to={"widoczny": True}``, więc ukryty rekord i tak nie
-    # przeszedłby walidacji formularza. ``pk`` domyka porządek deterministycznie.
-    return (
-        Jezyk.objects.filter(
-            Q(kod_bcp47__iexact=podtag) | Q(kod_bcp47__istartswith=f"{podtag}-")
-        )
-        .order_by("-widoczny", "pk")
-        .first()
-    )
+    return Jezyk.dla_kodu(language_code)
 
 
 def _create_streszczenia(session, record):
@@ -115,7 +90,7 @@ def _create_streszczenia(session, record):
         )
 
 
-def _oplaty_ze_zgloszenia(session):
+def _oplaty_ze_zgloszenia(session, user=None):
     """Publication-fee declaration from the submission bound to the session.
 
     In the "Zgłoś publikację" form the author declares whether the work was
@@ -133,7 +108,13 @@ def _oplaty_ze_zgloszenia(session):
 
     Returns a ``{field: value}`` dict (empty when there is nothing to copy).
     """
+    from ..zgloszenia import moze_czytac_zgloszenia
+
     if not session.zgloszenie_id:
+        return {}
+
+    # Dane zgłoszenia czyta tylko osoba z prawem do zgłoszeń.
+    if not moze_czytac_zgloszenia(user if user is not None else session.created_by):
         return {}
 
     # FK access goes through ``_base_manager``, which keeps soft-deleted rows.
@@ -235,6 +216,8 @@ def _create_patent(session, common_fields, normalized_data):
         "issn",
         "e_issn",
         "tytul",
+        "pubmed_id",
+        "pmc_id",
     ):
         patent_fields.pop(key, None)
 
@@ -252,17 +235,16 @@ def _create_patent(session, common_fields, normalized_data):
     if wydzial_id:
         patent_fields["wydzial"] = Jednostka.objects.filter(pk=wydzial_id).first()
 
-    # Model Patent nie ma pól „uprawniony"/„kraj" — zapisujemy jako tekst
+    # Zgłaszający / uprawniony trafia do pola ``uprawnieni`` (FD#449).
+    # Model nie ma pola na kraj ochrony — ten zapisujemy jako tekst
     # informacyjny (``informacje``), żeby dane ze źródła nie zniknęły po cichu
     # (analogiczny kompromis do własnego eksportu, bpp/export/bibtex.py).
-    for etykieta, wartosc in (
-        ("Uprawniony", normalized_data.get("patent_holder")),
-        ("Kraj", normalized_data.get("jurisdiction")),
-    ):
-        if wartosc:
-            existing = patent_fields.get("informacje", "")
-            prefix = f"{existing}\n" if existing else ""
-            patent_fields["informacje"] = f"{prefix}{etykieta}: {wartosc}"
+    patent_fields["uprawnieni"] = normalized_data.get("patent_holder") or ""
+    kraj = normalized_data.get("jurisdiction")
+    if kraj:
+        existing = patent_fields.get("informacje", "")
+        prefix = f"{existing}\n" if existing else ""
+        patent_fields["informacje"] = f"{prefix}Kraj: {kraj}"
 
     return Patent.objects.create(**patent_fields)
 
@@ -285,8 +267,96 @@ def _resolve_rodzaj_prawa_dla_patentu(normalized_data):
     return _resolve_rodzaj_prawa(normalized_data.get("patent_type"))
 
 
+#: Rola importowanego autora (typ_ogolny) → kanoniczny skrot Typ_Odpowiedzialnosci.
+SKROT_DLA_TYPU = {const.TO_AUTOR: "aut.", const.TO_REDAKTOR: "red."}
+
+#: Klucz w ``ImportSession.matched_data`` z ostrzeżeniami o pozycjach listy
+#: autorów pominiętych przy tworzeniu rekordu (BPP-3V), pokazywanymi na
+#: ekranie „Publikacja utworzona”.
+KLUCZ_POMINIETYCH_AUTOROW = "pominieci_autorzy"
+
+
+def _skrot_typu(imported_author):
+    return SKROT_DLA_TYPU.get(imported_author.typ_ogolny, "aut.")
+
+
+def zdublowani_autorzy(session):
+    """BPP-3V: pozycje listy autorów dopasowane do tej samej osoby z tym samym
+    typem odpowiedzialności.
+
+    Rekord przyjmuje daną osobę z danym typem tylko raz (``dodaj_autora``
+    rzuca ``ValidationError``), więc takiej listy nie da się zapisać. Zdarza
+    się przy zdublowanym autorze w metadanych źródła albo gdy redaktor
+    przypisał tę samą osobę dwóm pozycjom. Zwraca listę grup (lista
+    ``ImportedAuthor`` w kolejności listy, każda co najmniej z dwóch pozycji);
+    pusta lista == brak problemu.
+    """
+    grupy = {}
+    authors = (
+        session.authors.exclude(match_status=ImportedAuthor.MatchStatus.UNMATCHED)
+        .filter(matched_autor__isnull=False)
+        .select_related("matched_autor")
+        .order_by("order")
+    )
+    for imported_author in authors:
+        klucz = (imported_author.matched_autor_id, _skrot_typu(imported_author))
+        grupy.setdefault(klucz, []).append(imported_author)
+    return [grupa for grupa in grupy.values() if len(grupa) > 1]
+
+
+def pk_zdublowanych_autorow(session):
+    """Klucze wierszy z ``zdublowani_autorzy`` — do oznaczenia ich w tabeli."""
+    return {ia.pk for grupa in zdublowani_autorzy(session) for ia in grupa}
+
+
+def komunikat_zdublowanych_autorow(grupy):
+    """Komunikat dla redaktora: kto i na których pozycjach listy (numeracja
+    jak w kolumnie „#” kroku „Autorzy”)."""
+    opisy = []
+    for grupa in grupy:
+        pozycje = [str(ia.order + 1) for ia in grupa]
+        lista = _("%(poczatek)s i %(ostatnia)s") % {
+            "poczatek": ", ".join(pozycje[:-1]),
+            "ostatnia": pozycje[-1],
+        }
+        opisy.append(
+            _("%(autor)s (%(typ)s) — pozycje %(lista)s")
+            % {
+                "autor": grupa[0].matched_autor,
+                "typ": _skrot_typu(grupa[0]),
+                "lista": lista,
+            }
+        )
+    return _(
+        "Ta sama osoba jest przypisana do kilku pozycji listy autorów z tym "
+        "samym typem odpowiedzialności: %(opisy)s. Dopasuj zbędną "
+        "pozycję do właściwej osoby, zmień jej typ na redaktora albo usuń ją "
+        "z listy w kroku „Autorzy”."
+    ) % {"opisy": "; ".join(opisy)}
+
+
+def waliduj_zdublowanych_autorow_sesji(session):
+    """Guard BPP-3V: rzuca ``ValidationError``, gdy ta sama osoba jest
+    przypisana do kilku pozycji listy z tym samym typem odpowiedzialności.
+
+    Wołany w kroku „Autorzy” (``AuthorsConfirmView``) i przed
+    zleceniem utworzenia pracy (``CreateView.post``)."""
+    grupy = zdublowani_autorzy(session)
+    if grupy:
+        raise ValidationError(komunikat_zdublowanych_autorow(grupy))
+
+
 def _add_authors_to_record(session, record, uczelnia=None):
-    """Dodaj dopasowanych autorów do rekordu."""
+    """Dodaj dopasowanych autorów do rekordu.
+
+    Zwraca listę ostrzeżeń o pominiętych pozycjach (pusta == wszyscy dodani).
+    BPP-3V: pozycja z osobą i typem odpowiedzialności, które już są w rekordzie,
+    jest pomijana (zostaje pierwsza pozycja) — zamiast wywracać tworzenie
+    całej pracy błędem walidacji z ``dodaj_autora``. Krok „Autorzy”
+    i „Utwórz” nie przepuszczają takiej listy
+    (``waliduj_zdublowanych_autorow_sesji``); to bezpiecznik dla sesji
+    zatwierdzonych wcześniej, ponowień i wywołań programistycznych.
+    """
     authors = (
         session.authors.exclude(match_status=(ImportedAuthor.MatchStatus.UNMATCHED))
         .select_related(
@@ -297,14 +367,13 @@ def _add_authors_to_record(session, record, uczelnia=None):
         .order_by("order")
     )
 
-    # Rola importowanego autora (typ_ogolny) → kanoniczny skrot Typ_Odpowiedzialnosci.
-    SKROT_DLA_TYPU = {const.TO_AUTOR: "aut.", const.TO_REDAKTOR: "red."}
-
     if uczelnia is None:
         # Uczelnia sesji (multi-hosted) — obca_jednostka jest per-uczelnia.
         uczelnia = session.uczelnia
     obca = uczelnia.obca_jednostka if uczelnia else None
 
+    dodani = {}
+    pominieci = []
     for imported_author in authors:
         if not imported_author.matched_autor or not imported_author.matched_jednostka:
             continue
@@ -316,6 +385,23 @@ def _add_authors_to_record(session, record, uczelnia=None):
             or (f"{imported_author.family_name} {imported_author.given_name}").strip()
         )
 
+        skrot = _skrot_typu(imported_author)
+        klucz = (imported_author.matched_autor_id, skrot)
+        if klucz in dodani:
+            komunikat = (
+                f"Pominięto „{zapisany_jako}” (pozycja {imported_author.order + 1} "
+                f"listy autorów): {imported_author.matched_autor} ({skrot}) jest "
+                f"już w rekordzie z pozycji {dodani[klucz] + 1}."
+            )
+            logger.warning(
+                "Sesja importu %s: %s",
+                session.pk,
+                komunikat,
+            )
+            pominieci.append(komunikat)
+            continue
+        dodani[klucz] = imported_author.order
+
         jest_obca = obca and imported_author.matched_jednostka == obca
         afiliuje = not jest_obca
 
@@ -323,12 +409,19 @@ def _add_authors_to_record(session, record, uczelnia=None):
             autor=imported_author.matched_autor,
             jednostka=(imported_author.matched_jednostka),
             zapisany_jako=zapisany_jako,
-            typ_odpowiedzialnosci_skrot=SKROT_DLA_TYPU.get(
-                imported_author.typ_ogolny, "aut."
-            ),
+            typ_odpowiedzialnosci_skrot=skrot,
             dyscyplina_naukowa=(imported_author.matched_dyscyplina),
             afiliuje=afiliuje,
         )
+    return pominieci
+
+
+def _zapisz_pominietych_autorow(session, pominieci):
+    """BPP-3V: ślad pozycji pominiętych przez ``_add_authors_to_record`` na
+    ekranie „Publikacja utworzona” (ponowienie nadpisuje poprzednią próbę)."""
+    if pominieci or KLUCZ_POMINIETYCH_AUTOROW in session.matched_data:
+        session.matched_data[KLUCZ_POMINIETYCH_AUTOROW] = pominieci
+        session.save(update_fields=["matched_data"])
 
 
 def _autorzy_bez_prawa_afiliacji(session, uczelnia=None):
@@ -387,14 +480,222 @@ def waliduj_afiliacje_sesji(session, uczelnia=None):
     linie = "; ".join(
         f"{ia.matched_autor} → „{ia.matched_jednostka}”" for ia in problemy
     )
+    if uczelnia is None:
+        uczelnia = session.uczelnia
+    cudze_obce = [
+        ia
+        for ia in problemy
+        if ia.matched_jednostka.skupia_pracownikow is False
+        and uczelnia is not None
+        and ia.matched_jednostka.uczelnia_id != uczelnia.pk
+    ]
+    if cudze_obce and len(cudze_obce) == len(problemy) and uczelnia.obca_jednostka:
+        raise ValidationError(
+            _(
+                "Nie można utworzyć pracy — część autorów ma jednostkę obcą "
+                "innej uczelni, a praca powstaje w uczelni %(uczelnia)s: "
+                "%(linie)s. Zmień im jednostkę na jednostkę obcą tej uczelni "
+                "(„%(obca)s”) przyciskiem „Edytuj”."
+            )
+            % {
+                "uczelnia": uczelnia,
+                "linie": linie,
+                "obca": uczelnia.obca_jednostka,
+            }
+        )
     raise ValidationError(
-        "Nie można utworzyć pracy — część autorów jest przypisana z afiliacją "
-        "do jednostki, która nie przyjmuje afiliacji (np. wydział). Zmień "
-        "jednostkę tych autorów na przyjmującą afiliację albo dopasuj ich do "
-        f"jednostki obcej: {linie}."
+        _(
+            "Nie można utworzyć pracy — część autorów jest przypisana "
+            "z afiliacją do jednostki, która nie przyjmuje afiliacji (np. "
+            "wydział). Zmień jednostkę tych autorów na przyjmującą afiliację "
+            "albo dopasuj ich do jednostki obcej: %(linie)s."
+        )
+        % {"linie": linie}
     )
 
 
+def _pokaz_uzyty_jezyk(session, user):
+    """Ukryty język, który redaktor zostawił w kroku weryfikacji, jest teraz
+    używany — wraca na listy wyboru, ze śladem w „Historii”, o ile pozwala na to
+    ustawienie uczelni (FD#513)."""
+    if session.jezyk_id and session.jezyk.pokaz_bo_uzyty(session.uczelnia):
+        zapisz_zmiane(
+            user,
+            session.jezyk,
+            "Pokazano ukryty język — użyto go w rekordzie dodanym importerem",
+        )
+
+
+def _zapisz_slowa_kluczowe(session, record):
+    """Zapisz słowa kluczowe: angielskie i pozostałe w osobnych polach.
+
+    Słowa kluczowe to tagi — można je dodać dopiero do istniejącego rekordu
+    (podane w ``objects.create`` były po cichu pomijane). Gdy źródło nie
+    podaje języka słowa, decyduje język pracy.
+    """
+    from pbn_integrator.importer.helpers import (
+        _dopisz_do_adnotacji,
+        przetworz_slowa_kluczowe,
+    )
+
+    dane = session.normalized_data
+    jezyki = dane.get("keyword_languages") or {}
+    # Kod zależy od słownika uczelni: BCP 47 („en”) albo z PBN („eng”).
+    praca_po_angielsku = session.jezyk is not None and session.jezyk in (
+        _resolve_jezyk("en"),
+        _resolve_jezyk("eng"),
+    )
+
+    angielskie, pozostale = [], []
+    for slowo in dict.fromkeys(str(s).strip() for s in dane.get("keywords") or []):
+        if not slowo:
+            continue
+        jezyk = jezyki.get(slowo)
+        po_angielsku = jezyk in ("eng", "en") if jezyk else praca_po_angielsku
+        (angielskie if po_angielsku else pozostale).append(slowo)
+
+    przetworz_slowa_kluczowe(pozostale, None, record)
+
+    limit = record._meta.get_field("slowa_kluczowe_eng").base_field.max_length
+    za_dlugie = [s for s in angielskie if len(s) > limit]
+    if za_dlugie:
+        _dopisz_do_adnotacji(record, "tagsTooLong", za_dlugie)
+    if angielskie:
+        record.slowa_kluczowe_eng = [s for s in angielskie if len(s) <= limit]
+        record.save(update_fields=["slowa_kluczowe_eng", "adnotacje"])
+
+
+def licencja_z_adresu(url):
+    """Licencja z BPP dla adresu licencji albo ``None``, gdy nieznana."""
+    if not url:
+        return None
+    return Komparator.porownaj_license({"URL": url}).rekord_po_stronie_bpp
+
+
+def _zapisz_licencje(session, record):
+    """Licencja i — dla danych z PBN — pozostałe pola Open Access (FD#722)."""
+    if isinstance(record, Patent):
+        return  # patent nie ma pól Open Access
+    pola = openaccess_pbn.pola_rekordu(
+        type(record), session.normalized_data.get(openaccess_pbn.KLUCZ)
+    )
+    licencja = licencja_z_adresu(session.normalized_data.get("license_url"))
+    if licencja is not None:
+        pola["openaccess_licencja"] = licencja
+    if not pola:
+        return
+    for nazwa, wartosc in pola.items():
+        setattr(record, nazwa, wartosc)
+    record.save(update_fields=sorted(pola))
+
+
+def _pola_dostepu_dnia(normalized_data):
+    """Data utworzenia rekordu w CrossRef → „Dostęp dnia” (FD#638).
+
+    Licencja Creative Commons → wolny dostęp, każda inna (albo brak) →
+    płatny. Zwraca ``{pole: data}`` albo pusty słownik.
+    """
+    dostep_dnia = _parse_iso_date(normalized_data.get("dostep_dnia"))
+    if dostep_dnia is None:
+        return {}
+    if jest_licencja_cc(normalized_data.get("license_url")):
+        return {"public_dostep_dnia": dostep_dnia}
+    return {"dostep_dnia": dostep_dnia}
+
+
+def _pola_pubmed(normalized_data):
+    """PubMed ID i PMC ID (dostawca PubMed). Patent tych pól nie ma —
+    ``_create_patent`` je odfiltrowuje."""
+    pola = {}
+    if normalized_data.get("pubmed_id"):
+        pola["pubmed_id"] = int(normalized_data["pubmed_id"])
+    if normalized_data.get("pmc_id"):
+        pola["pmc_id"] = str(normalized_data["pmc_id"])[:32]
+    return pola
+
+
+def _zapisz_odpowiednik_dspace(session, record):
+    """Zapisz ``Odpowiednik_DSpace`` rekordu z pewnego dopasowania po DOI
+    (``matched_data[KLUCZ_DSPACE]``, patrz ``zrodla._dolacz_dspace``)."""
+    import uuid
+
+    from django.contrib.contenttypes.models import ContentType
+
+    from dspace_api.models import SPOSOB_DOPASOWANIA, Odpowiednik_DSpace
+
+    from ..zrodla import KLUCZ_DSPACE
+
+    dane = (session.matched_data or {}).get(KLUCZ_DSPACE)
+    if not dane or session.uczelnia_id is None:
+        return None
+    try:
+        dspace_uuid = uuid.UUID(str(dane.get("uuid")))
+    except ValueError:
+        dspace_uuid = None  # repozytorium podało niepoprawny UUID — sam link
+    odpowiednik, _ = Odpowiednik_DSpace.objects.get_or_create(
+        content_type=ContentType.objects.get_for_model(record),
+        object_id=record.pk,
+        uczelnia_id=session.uczelnia_id,
+        defaults={
+            "handle": (dane.get("handle") or "")[:255],
+            "dspace_uuid": dspace_uuid,
+            "url": (dane.get("url") or "")[:1024],
+            "sposob": SPOSOB_DOPASOWANIA.DOI,
+        },
+    )
+    return odpowiednik
+
+
+#: Klucz w ``ImportSession.matched_data`` z komunikatami o plikach
+#: dołączonych do rekordu (pokazywanymi na ekranie „Publikacja utworzona”).
+KLUCZ_PLIKOW = "pliki_repozytorium"
+
+
+def _dolacz_pliki_pracy(session, record, user=None):
+    """Skopiuj do rekordu plik PDF importu (źródło „Plik PDF”) oraz plik
+    i załączniki zgłoszenia powiązanego z sesją — wspólnym helperem
+    ``bpp.pliki_repozytorium`` (ten sam przy dodawaniu pracy ze zgłoszenia
+    w redagowaniu).
+
+    Pliki zgłoszenia kopiujemy tylko dla osoby z prawem do przyjmowania
+    zgłoszeń (``user``, domyślnie twórca sesji) — jak w formularzu rekordu."""
+    from bpp.pliki_repozytorium import dolacz_pliki_do_rekordu, pliki_zgloszenia
+
+    from .. import pdf_storage
+    from ..providers.pdf import NAZWA as NAZWA_PDF
+    from ..zgloszenia import moze_przyjmowac_zgloszenia
+
+    pliki = []
+    if session.provider_name == NAZWA_PDF:
+        pliki.append(
+            (
+                pdf_storage.sciezka_pdf(session.identifier),
+                pdf_storage.nazwa_z_klucza(session.identifier),
+            )
+        )
+    if session.zgloszenie_id and moze_przyjmowac_zgloszenia(
+        user if user is not None else session.created_by
+    ):
+        pliki.extend(pliki_zgloszenia(session.zgloszenie))
+    if not pliki:
+        return None
+
+    wynik = dolacz_pliki_do_rekordu(record, pliki)
+    session.matched_data[KLUCZ_PLIKOW] = {
+        "dolaczone": wynik.komunikat_o_dolaczonych(),
+        "brakujace": wynik.komunikat_o_brakujacych(),
+    }
+    session.save(update_fields=["matched_data"])
+    return wynik
+
+
+# FD#700: rekord, autorzy i reszta zapisów w JEDNEJ transakcji. Bez niej
+# każdy zapis commitował się osobno: przy błędzie zostawał rekord bez części
+# autorów (a „Spróbuj ponownie” dokładał duplikat), a worker kolejki denorm
+# przeliczał świeżo zatwierdzony rekord równolegle z dopisywaniem autorów —
+# odwrotna kolejność blokad (advisory lock rekordu z triggera cache kontra
+# wiersz ``denorm_dirtyinstance``) kończyła się deadlockiem przy każdym
+# imporcie. W transakcji worker widzi rekord dopiero po commicie, w całości.
 @transaction.atomic
 def _create_publication(session, user=None):
     """Utwórz rekord publikacji na podstawie sesji.
@@ -402,20 +703,30 @@ def _create_publication(session, user=None):
     ``user`` — kto prowadzi import (autor wpisu w historii zmian rekordu,
     FD#441); domyślnie twórca sesji.
     """
+    # FD#517: sesja dodająca autorów do istniejącego rekordu nigdy nie
+    # tworzy nowego (np. ręcznie wpisany adres kroku „Utwórz”).
+    from ..wzbogacanie.dodawanie_autorow import odmow_tworzenia_rekordu
+
+    odmow_tworzenia_rekordu(session)
+
     # Twardy guard afiliacji — przed jakimkolwiek zapisem do bazy (transakcja
     # atomowa i tak by wycofała, ale tu odmawiamy zanim cokolwiek powstanie).
     waliduj_afiliacje_sesji(session)
     # FD#623: autor z przypisaniem na rok pracy do INNEJ dyscypliny niż
     # wybrana — czytelny komunikat zamiast błędu walidacji z ``dodaj_autora``.
     waliduj_dyscypliny_sesji(session)
+    # FD#512: autor z innym PBN UID tylko za zgodą redaktora.
+    waliduj_pbn_uid_sesji(session)
 
     normalized_data = session.normalized_data
 
     if not normalized_data.get("year"):
         raise ValidationError(
-            "Brak roku publikacji w danych źródłowych — nie można utworzyć "
-            "rekordu. Uzupełnij rok w źródle (BibTeX/CrossRef/PBN) i spróbuj "
-            "ponownie."
+            _(
+                "Brak roku publikacji w danych źródłowych — nie można utworzyć "
+                "rekordu. Uzupełnij rok w źródle (BibTeX/CrossRef/PBN) "
+                "i spróbuj ponownie."
+            )
         )
 
     common_fields = {
@@ -427,9 +738,6 @@ def _create_publication(session, user=None):
         "www": normalized_data.get("url") or "",
         "issn": normalized_data.get("issn") or "",
         "e_issn": normalized_data.get("e_issn") or "",
-        "slowa_kluczowe": ", ".join(
-            f'"{kw}"' for kw in normalized_data.get("keywords", [])
-        ),
         "adnotacje": (f"Dodano przez importer publikacji ({session.provider_name})"),
         "charakter_formalny": session.charakter_formalny,
         "jezyk": session.jezyk,
@@ -441,6 +749,10 @@ def _create_publication(session, user=None):
     original_title = normalized_data.get("original_title")
     if original_title:
         common_fields["tytul"] = original_title
+
+    common_fields.update(_pola_dostepu_dnia(normalized_data))
+
+    common_fields.update(_pola_pubmed(normalized_data))
 
     # article-number z CrossRef → szczegoly
     article_number = normalized_data.get("article_number")
@@ -457,7 +769,7 @@ def _create_publication(session, user=None):
     else:
         # Patent has no fee fields (no ``ModelZOplataZaPublikacje``), so the
         # submission's fee declaration is applied to Wydawnictwo_* only.
-        common_fields.update(_oplaty_ze_zgloszenia(session))
+        common_fields.update(_oplaty_ze_zgloszenia(session, user))
         if session.jest_wydawnictwem_zwartym:
             record = _create_wydawnictwo_zwarte(session, common_fields, normalized_data)
         else:
@@ -465,16 +777,20 @@ def _create_publication(session, user=None):
 
     is_patent = session.rodzaj_rekordu == ImportSession.RodzajRekordu.PATENT
 
+    _zapisz_slowa_kluczowe(session, record)
+    _zapisz_licencje(session, record)
+
     # FD#620: autor bez dyscypliny na rok pracy, któremu operator wybrał
     # dyscyplinę z typowych — przypisz mu ją na ten rok (inaczej walidacja
     # rekordu autora odrzuci dyscyplinę).
     przypisz_brakujace_dyscypliny(session, record, user or session.created_by)
-    _add_authors_to_record(session, record)
+    _zapisz_pominietych_autorow(session, _add_authors_to_record(session, record))
     # Patent nie ma relacji ``streszczenia`` (tylko Wydawnictwo_Ciagle/Zwarte
     # ją mają) — @patent z polem abstract (typowy eksport Zotero) wywaliłby
     # tu AttributeError. Streszczenia patentu są poza zakresem modelu.
     if not is_patent:
         _create_streszczenia(session, record)
+        _pokaz_uzyty_jezyk(session, user or session.created_by)
 
     if session.zrodlo and normalized_data.get("year"):
         from bpp.models.zrodlo import (
@@ -497,6 +813,15 @@ def _create_publication(session, user=None):
     # mają) — bez tego guardu stale pbn_mongo_id wywaliłby save(pbn_uid_id).
     if not is_patent:
         _link_pbn_uid(session, record)
+
+    # Odpowiednik w repozytorium DSpace uczelni znaleziony po DOI w kroku
+    # „Sprawdź w innych źródłach” — link „Repozytorium DSpace” od razu
+    # na stronie pracy.
+    _zapisz_odpowiednik_dspace(session, record)
+
+    # Plik PDF, z którego odczytano dane, i pliki powiązanego zgłoszenia
+    # — kopie jako niejawne elementy repozytorium rekordu.
+    _dolacz_pliki_pracy(session, record, user)
 
     # FD#441: ślad na stronie „Historia" rekordu w adminie (kto, skąd).
     zapisz_utworzenie(user or session.created_by, record, komunikat_utworzenia(session))

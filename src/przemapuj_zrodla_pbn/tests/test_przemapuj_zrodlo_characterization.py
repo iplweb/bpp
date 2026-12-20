@@ -97,15 +97,26 @@ def test_confirm_przemapowanie_na_istniejace_zrodlo(client, django_user_model):
 
 
 @pytest.mark.django_db
-def test_confirm_przemapowanie_na_journal_tworzy_nowe_zrodlo(client, django_user_model):
+@pytest.mark.parametrize(
+    "rodzaje,oczekiwany",
+    [
+        (["periodyk"], "periodyk"),  # słownik z instalacji BPP
+        (["czasopismo"], "czasopismo"),
+        (["czasopismo", "periodyk"], "periodyk"),
+    ],
+)
+def test_confirm_przemapowanie_na_journal_tworzy_nowe_zrodlo(
+    client, django_user_model, rodzaje, oczekiwany
+):
     user = baker.make(django_user_model)
     user.groups.add(Group.objects.get_or_create(name=GR_WPROWADZANIE_DANYCH)[0])
     client.force_login(user)
 
-    # Rodzaj "czasopismo" jest wymagany przez ścieżkę journal.
     from bpp.models import Rodzaj_Zrodla
 
-    Rodzaj_Zrodla.objects.get_or_create(nazwa="czasopismo")
+    Rodzaj_Zrodla.objects.filter(nazwa__in=["periodyk", "czasopismo"]).delete()
+    for nazwa in rodzaje:
+        Rodzaj_Zrodla.objects.create(nazwa=nazwa)
 
     journal_deleted = _make_journal(
         status="DELETED", title="Stara JD", issn="2222-3333"
@@ -139,9 +150,39 @@ def test_confirm_przemapowanie_na_journal_tworzy_nowe_zrodlo(client, django_user
     zrodlo_nowe = Zrodlo.objects.get(pbn_uid=journal_target)
     assert zrodlo_nowe.nazwa == "Nowy Z PBN"
     assert zrodlo_nowe.issn == "2222-3333"
+    assert zrodlo_nowe.rodzaj.nazwa == oczekiwany
 
     # Rekordy przeniesione
     assert Wydawnictwo_Ciagle.objects.filter(zrodlo=zrodlo_nowe).count() == 1
+
+
+@pytest.mark.django_db
+def test_confirm_na_journal_bez_rodzaju_w_slowniku(admin_client):
+    """Brak rodzaju w słowniku: komunikat zamiast błędu 500, nic się nie
+    przenosi."""
+    from bpp.models import Rodzaj_Zrodla
+
+    Rodzaj_Zrodla.objects.filter(nazwa__in=["periodyk", "czasopismo"]).delete()
+    skasowany = _make_journal(status="DELETED", title="Stara JD", issn="2222-3333")
+    zrodlo = baker.make(
+        "bpp.Zrodlo", nazwa="Stara JD", pbn_uid=skasowany, issn="2222-3333"
+    )
+    cel = _make_journal(
+        status="ACTIVE", title="Nowy Z PBN", issn="2222-3333", mniswId=7
+    )
+    praca = baker.make("bpp.Wydawnictwo_Ciagle", zrodlo=zrodlo)
+
+    resp = admin_client.post(
+        reverse(
+            "przemapuj_zrodla_pbn:przemapuj_zrodlo", kwargs={"zrodlo_id": zrodlo.pk}
+        ),
+        {"typ_wyboru": "journal", "journal_docelowy": str(cel.pk), "confirm": "1"},
+    )
+
+    assert resp.status_code == 302
+    assert not Zrodlo.objects.filter(pbn_uid=cel).exists()
+    praca.refresh_from_db()
+    assert praca.zrodlo == zrodlo
 
 
 @pytest.mark.django_db

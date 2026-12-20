@@ -6,6 +6,7 @@ from celery.result import AsyncResult
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
+from django.views.decorators.http import require_POST
 
 from bpp.models import Uczelnia
 from ewaluacja_common.okres import okres_dla_request
@@ -40,7 +41,7 @@ def _handle_unpinning_task_in_progress(
     context["info"]["step"] = current_step
 
     # Check if metrics generation is running and add real progress
-    status = StatusGenerowania.get_or_create(
+    status = StatusGenerowania.aktualny(
         uczelnia=uczelnia_dla_odczytu(request), okres=okres_dla_request(request)
     )
     if status.w_trakcie and current_stage == "unknown":
@@ -113,6 +114,7 @@ def _handle_unpinning_task_success(request, task_id, result):
 
 
 @login_required
+@require_POST
 def analyze_unpinning_opportunities(request):
     """
     Uruchamia zadanie analizy możliwości odpinania prac wieloautorskich.
@@ -138,7 +140,7 @@ def analyze_unpinning_opportunities(request):
         return redirect("ewaluacja_optymalizacja:index")
 
     # Sprawdź czy zadanie już działa (przez model singleton)
-    status_unpinning = StatusUnpinningAnalyzy.get_or_create()
+    status_unpinning = StatusUnpinningAnalyzy.aktualny()
     if status_unpinning.w_trakcie and status_unpinning.task_id:
         messages.info(
             request,
@@ -150,9 +152,10 @@ def analyze_unpinning_opportunities(request):
             task_id=status_unpinning.task_id,
         )
 
-    # Sprawdź czy przeliczanie metryk już trwa
-    status = StatusGenerowania.get_or_create(
-        uczelnia=uczelnia_dla_odczytu(request), okres=okres_dla_request(request)
+    # Sprawdź czy przeliczanie metryk już trwa — dla uczelni, której metryki
+    # za chwilę skasujemy i przeliczymy.
+    status = StatusGenerowania.aktualny(
+        uczelnia=uczelnia, okres=okres_dla_request(request)
     )
 
     if status.w_trakcie:
@@ -164,8 +167,9 @@ def analyze_unpinning_opportunities(request):
 
     okres = okres_dla_request(request)
 
-    # Usuń stare metryki — tylko wybranego okresu (inne okresy zostają)
-    stare_metryki = MetrykaAutora.objects.filter(okres=okres)
+    # Usuń stare metryki — tylko tej uczelni i wybranego okresu (inne okresy
+    # i metryki pozostałych uczelni instalacji wielouczelnianej zostają).
+    stare_metryki = MetrykaAutora.objects.filter(uczelnia=uczelnia, okres=okres)
     metryki_count = stare_metryki.count()
     if metryki_count > 0:
         logger.info(f"Deleting {metryki_count} old metrics before recalculation...")
@@ -181,6 +185,9 @@ def analyze_unpinning_opportunities(request):
             rodzaje_autora=get_default_rodzaje_autora(),
             nadpisz=True,
             przelicz_liczbe_n=True,
+            # Jawnie: bez uczelnia_id zadanie bierze „jedyną” uczelnię
+            # i na instalacji wielouczelnianej kończy się błędem.
+            uczelnia_id=uczelnia.pk,
             okres_pk=okres.pk,
         ),  # Przelicz metryki z jawnymi parametrami
         run_unpinning_after_metrics_wrapper.s(  # Potem uruchom unpinning
@@ -236,8 +243,17 @@ def unpinning_combined_status(request, task_id):
         f"task.info={task_info}"
     )
 
+    from ..models import StatusUnpinningAnalyzy
+    from .helpers import kontekst_przerwanego_przebiegu, render_postepu
+
+    przerwany = kontekst_przerwanego_przebiegu(StatusUnpinningAnalyzy, task_id)
+
+    # Zadanie padło w trakcie albo nie działa usługa zadań w tle
+    if przerwany:
+        context.update(przerwany)
+
     # Jeśli zadanie się nie zakończyło
-    if not task.ready():
+    elif not task.ready():
         _handle_unpinning_task_in_progress(
             request, context, task_info, current_stage, current_step
         )
@@ -254,16 +270,11 @@ def unpinning_combined_status(request, task_id):
         if response:
             return response
 
-    # If HTMX request, return only the progress partial
-    if request.headers.get("HX-Request"):
-        return render(
-            request,
-            "ewaluacja_optymalizacja/_unpinning_combined_progress.html",
-            context,
-        )
-
-    return render(
-        request, "ewaluacja_optymalizacja/unpinning_combined_status.html", context
+    return render_postepu(
+        request,
+        "ewaluacja_optymalizacja/_unpinning_combined_progress.html",
+        "ewaluacja_optymalizacja/unpinning_combined_status.html",
+        context,
     )
 
 

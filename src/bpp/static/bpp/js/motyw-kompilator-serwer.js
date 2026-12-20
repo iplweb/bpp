@@ -143,10 +143,21 @@ function kompiluj(dane) {
     ctx.__wejscie = JSON.stringify({
         konfig: dane.konfig,
         czcionkiUrl: typeof dane.czcionkiUrl === "string" ? dane.czcionkiUrl : "",
+        // Zakaz czcionek o stałej szerokości sprawdzamy tylko przy „Zastosuj”
+        // (Django podaje wtedy `czcionkaStala`); przebudowa zapisanych motywów
+        // po aktualizacji (odswiez_motywy) ich nie odrzuca.
+        opcje:
+            dane.czcionkaStala && typeof dane.czcionkaStala === "object"
+                ? {
+                      bezNazwy: true,
+                      dozwolonaCzcionkaStala: String(dane.czcionkaStala.dozwolona || ""),
+                  }
+                : { bezNazwy: true, bezSprawdzaniaCzcionkiStalej: true },
     });
     const bledy = JSON.parse(
         vm.runInContext(
-            "JSON.stringify(BppMotywKonfig.waliduj(JSON.parse(__wejscie).konfig, {bezNazwy: true}))",
+            "(function () { var w = JSON.parse(__wejscie);" +
+                " return JSON.stringify(BppMotywKonfig.waliduj(w.konfig, w.opcje)); })()",
             ctx,
             { timeout: LIMIT_CZASU_MS },
         ),

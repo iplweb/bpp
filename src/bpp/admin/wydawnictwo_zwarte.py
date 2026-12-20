@@ -19,13 +19,20 @@ from bpp.admin.filters import (
     OstatnioZmienionePrzezFilter,
     PBN_UID_IDObecnyFilter,
     PBNStatusFilter,
+    PublikacjaBiezacejUczelniFilter,
     UtworzonePrzezFilter,
 )
 from bpp.admin.helpers import fieldsets
 from bpp.admin.helpers.djangoql import BppDjangoQLSearchMixin
 from bpp.admin.helpers.dynamic_columns import BppDynamicColumnsMixin
 from bpp.admin.helpers.openaccess import OpenAccessDataUdostepnieniaFormMixin
+from bpp.admin.helpers.pbn_api.uprawnienia import WysylkaDoPBNAdminMixin
 from bpp.admin.helpers.widgets import COMMA_DECIMAL_FIELD_OVERRIDE
+from bpp.admin.helpers.wyszukiwanie import (
+    WyszukiwanieBezDistinctMixin,
+    WyszukiwaniePomijaPolaLiczboweMixin,
+    WyszukiwanieTrygramoweMixin,
+)
 from bpp.models import (
     Charakter_Formalny,
     Wydawca,
@@ -37,13 +44,15 @@ from bpp.models import (
 )
 from bpp.models.konferencja import Konferencja
 from bpp.models.seria_wydawnicza import Seria_Wydawnicza
-from crossref_bpp.mixins import AdminCrossrefAPIMixin, AdminCrossrefPBNAPIMixin
+from crossref_bpp.mixins import StaryCrossrefNaImporterMixin
 from dspace_api.actions import wyslij_do_dspace, wyslij_do_dspace_w_tle
 from dspace_api.admin_mixins import DSpaceLinkAdminMixin
 from import_common.normalization import normalize_isbn
+from importer_publikacji.wzbogacanie.admin import WzbogacanieRekorduAdminMixin
 from pbn_api.models import Publication
 
 from .actions import (
+    pobierz_odpowiedniki_z_pbn_w_tle,
     ustaw_po_korekcie,
     ustaw_przed_korekta,
     ustaw_w_trakcie_korekty,
@@ -51,11 +60,10 @@ from .actions import (
     wyslij_do_pbn_w_tle,
 )
 from .core import BaseBppAdminMixin, KolumnyZeSkrotamiMixin, generuj_inline_dla_autorow
-from .crossref_api_helpers import (
-    KorzystaZCrossRefAPIStreszczenieInlineMixin,
-    UzupelniajWstepneDanePoCrossRefAPIMixin,
+from .element_repozytorium import (
+    Element_RepozytoriumInline,
+    Element_RepozytoriumKoszInline,
 )
-from .element_repozytorium import Element_RepozytoriumInline
 from .grant import Grant_RekorduInline
 from .helpers import (
     poszukaj_duplikatu_pola_www_i_ewentualnie_zmien,
@@ -69,6 +77,10 @@ from .helpers.mixins import (
     OptionalPBNSaveMixin,
     RestrictDeletionWhenPBNUIDSetMixin,
 )
+from .helpers.ukryte_slowniki import (
+    FormularzZUkrytymiSlownikami,
+    ZachowajUkrytaPozycjeSlownikaMixin,
+)
 from .helpers.wersje import HistoriaWersjiMixin
 from .nagroda import NagrodaInline
 
@@ -81,19 +93,20 @@ from .zglos_publikacje_helpers import UzupelniajWstepneDanePoNumerzeZgloszeniaMi
 
 class Wydawnictwo_Zwarte_TytulInline(admin.StackedInline):
     model = Wydawnictwo_Zwarte_Tytul
+    form = FormularzZUkrytymiSlownikami
     extra = 0
     fields = ["jezyk", "kod_jezyka_pbn", "tytul"]
 
 
-class Wydawnictwo_Zwarte_StreszczenieInline(
-    KorzystaZCrossRefAPIStreszczenieInlineMixin, admin.StackedInline
-):
+class Wydawnictwo_Zwarte_StreszczenieInline(admin.StackedInline):
     model = Wydawnictwo_Zwarte_Streszczenie
+    form = FormularzZUkrytymiSlownikami
     extra = 0
     fields = ["jezyk_streszczenia", "streszczenie"]
 
 
 class Wydawnictwo_ZwarteAdmin_Baza(
+    WysylkaDoPBNAdminMixin,
     OdroczPunktyDyscyplinMixin,
     BlokujRekordPrzedZapisemMixin,
     BaseBppAdminMixin,
@@ -112,6 +125,7 @@ class Wydawnictwo_ZwarteAdmin_Baza(
         ustaw_przed_korekta,
         wyslij_do_pbn,
         wyslij_do_pbn_w_tle,
+        pobierz_odpowiedniki_z_pbn_w_tle,
         wyslij_do_dspace,
         wyslij_do_dspace_w_tle,
     ]
@@ -173,6 +187,7 @@ class Wydawnictwo_ZwarteAdmin_Baza(
         PBN_UID_IDObecnyFilter,
         PBNStatusFilter,
         BezJakichkolwiekDyscyplinFilter,
+        PublikacjaBiezacejUczelniFilter,
     ]
 
     # Usunąć przed wcomitowaniem
@@ -207,6 +222,7 @@ class Wydawnictwo_ZwarteAdmin_Baza(
 
 
 class Wydawnictwo_ZwarteForm(
+    ZachowajUkrytaPozycjeSlownikaMixin,
     OpenAccessDataUdostepnieniaFormMixin,
     helpers.mixins.Wycinaj_W_z_InformacjiMixin,
     CleanDOIWWWPublicWWWMixin,
@@ -424,6 +440,7 @@ class Wydawnictwo_ZwarteForm(
             "pubmed_id",
             "pmc_id",
             "doi",
+            "dane_badawcze",
             "recenzowana",
             "impact_factor",
             "punkty_kbn",
@@ -499,19 +516,23 @@ class Wydawnictwo_Zwarte_Zewnetrzna_Baza_DanychInline(admin.StackedInline):
 
 
 class Wydawnictwo_ZwarteAdmin(
+    # Pierwszy: stare adresy „Pobierz z CrossRef” → importer publikacji.
+    StaryCrossrefNaImporterMixin,
+    WzbogacanieRekorduAdminMixin,
     DSpaceLinkAdminMixin,
     ConstanceScoringFieldsMixin,
     BppDjangoQLSearchMixin,
+    # Po DjangoQL: obejmuje zwykłe wyszukiwanie (patrz docstring mixinu).
+    WyszukiwanieBezDistinctMixin,
+    WyszukiwaniePomijaPolaLiczboweMixin,
+    WyszukiwanieTrygramoweMixin,
     KolumnyZeSkrotamiMixin,
     helpers.mixins.AdnotacjeZDatamiOrazPBNMixin,
     OptionalPBNSaveMixin,
     EksportDanychZFormatowanieMixin,
     ExportActionsMixin,
     UzupelniajWstepneDanePoNumerzeZgloszeniaMixin,
-    UzupelniajWstepneDanePoCrossRefAPIMixin,
     BppDynamicColumnsMixin,
-    AdminCrossrefAPIMixin,
-    AdminCrossrefPBNAPIMixin,
     RestrictDeletionWhenPBNUIDSetMixin,
     # OSTATNI przed baza terminalna — patrz docstring BppSoftDeleteAdminMixin.
     BppSoftDeleteAdminMixin,
@@ -519,16 +540,6 @@ class Wydawnictwo_ZwarteAdmin(
 ):
     change_list_template = "admin/bpp/wydawnictwo_zwarte/change_list.html"
     import_export_change_list_template = "admin/bpp/wydawnictwo_zwarte/change_list.html"
-
-    crossref_templates = {
-        "form": "admin/bpp/wydawnictwo_zwarte/crossref_pobierz.html",
-        "show": "admin/bpp/wydawnictwo_zwarte/crossref_pokaz.html",
-    }
-
-    crossref_pbn_templates = {
-        "form": "admin/bpp/wydawnictwo_zwarte/crossref_pbn_pobierz.html",
-        "show": "admin/bpp/wydawnictwo_zwarte/crossref_pbn_pokaz.html",
-    }
 
     form = Wydawnictwo_ZwarteForm
     djangoql_completion_enabled_by_default = False
@@ -543,6 +554,7 @@ class Wydawnictwo_ZwarteAdmin(
         Wydawnictwo_Zwarte_Zewnetrzna_Baza_DanychInline,
         Grant_RekorduInline,
         Element_RepozytoriumInline,
+        Element_RepozytoriumKoszInline,
         Wydawnictwo_Zwarte_TytulInline,
         Wydawnictwo_Zwarte_StreszczenieInline,
     )

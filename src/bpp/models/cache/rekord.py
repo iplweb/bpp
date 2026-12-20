@@ -7,6 +7,7 @@ from django.db.models.deletion import DO_NOTHING
 from django.db.models.expressions import RawSQL
 from django.urls import reverse
 from django.utils.functional import cached_property
+from django.utils.translation import gettext_lazy as _
 from taggit.managers import TaggableManager, _TaggableManager
 
 from bpp.models.abstract import (
@@ -27,6 +28,10 @@ from bpp.models.abstract import (
     ModelZRokiem,
     ModelZWWW,
 )
+from bpp.models.abstract.aliasy_mnisw import (
+    AliasyMNiSWQuerySetMixin,
+    SkrotyDSLZAliasami,
+)
 from bpp.models.fields import TupleField
 from bpp.models.util import ModelZOpisemBibliograficznym
 from bpp.util import FulltextSearchMixin
@@ -34,16 +39,50 @@ from bpp.util import FulltextSearchMixin
 from .punktacja import Cache_Punktacja_Autora, Cache_Punktacja_Dyscypliny
 from .views import SlowaKluczoweView
 
+#: Nazwy typów rekordu (polskie msgid = ``verbose_name`` modeli), FD 669.
+NAZWY_TYPOW_REKORDU = {
+    "wydawnictwo_ciagle": _("wydawnictwo ciągłe"),
+    "wydawnictwo_zwarte": _("wydawnictwo zwarte"),
+    "patent": _("patent"),
+    "praca_doktorska": _("praca doktorska"),
+    "praca_habilitacyjna": _("praca habilitacyjna"),
+}
+
+
+class RekordQuerySet(AliasyMNiSWQuerySetMixin, models.QuerySet):
+    """QuerySet rekordów: sortowanie także po aliasach ``punkty_mnisw`` /
+    ``typ_mnisw`` (FD#527) — patrz ``AliasyMNiSWQuerySetMixin``."""
+
 
 class RekordManager(FulltextSearchMixin, models.Manager):
     fts_field = "search_index"
+
+    def get_queryset(self):
+        return RekordQuerySet(self.model, using=self._db)
 
     def get_for_model(self, model):
         pk = (ContentType.objects.get_for_model(model).pk, model.pk)
         return self.get(pk=pk)
 
     def prace_autora(self, autor):
-        return self.filter(autorzy__autor=autor).distinct()
+        """Prace autora, każda raz.
+
+        Podzapytanie ``pk IN (SELECT rekord_id FROM bpp_autorzy_mat …)``
+        zamiast JOIN-a z ``DISTINCT``: przy JOIN-ie baza deduplikowała
+        szerokie wiersze ``bpp_rekord_mat`` (wszystkie kolumny), co na
+        stronie autora z 1447 pracami (baza UML) kosztowało 24–96 ms na
+        każdą z pięciu list. Zbiór wyników jest ten sam, a queryset nie
+        ma ``DISTINCT``, więc ``order_by`` po dowolnym polu działa bez
+        dokładania go do listy kolumn.
+
+        Kto dokleja filtr po ``autorzy__…``, dokłada JOIN i sam musi
+        zadbać o ``.distinct()`` (jak niżej ``prace_autor_i_typ``).
+        """
+        from bpp.models.cache.autorzy import Autorzy
+
+        return self.filter(
+            pk__in=Autorzy.objects.filter(autor=autor).values("rekord_id")
+        )
 
     def prace_autora_z_afiliowanych_jednostek(self, autor):
         """
@@ -266,14 +305,19 @@ class RekordBase(
 
     # Skróty dla django-dsl
 
-    django_dsl_shortcuts = {
-        "charakter": "charakter_formalny__skrot",
-        "typ_kbn": "typ_kbn__skrot",
-        "typ_odpowiedzialnosci": "autorzy__typ_odpowiedzialnosci__skrot",
-        "autor": "autorzy__autor_id",
-        "jednostka": "autorzy__jednostka__pk",
-        "wydzial": "autorzy__jednostka__wydzial__pk",
-    }
+    django_dsl_shortcuts = SkrotyDSLZAliasami(
+        {
+            "charakter": "charakter_formalny__skrot",
+            "typ_kbn": "typ_kbn__skrot",
+            # FD#527: nowe nazwy obok dawnych (kolumny w bazie bez zmian).
+            "typ_mnisw": "typ_kbn__skrot",
+            "punkty_mnisw": "punkty_kbn",
+            "typ_odpowiedzialnosci": "autorzy__typ_odpowiedzialnosci__skrot",
+            "autor": "autorzy__autor_id",
+            "jednostka": "autorzy__jednostka__pk",
+            "wydzial": "autorzy__jednostka__wydzial__pk",
+        }
+    )
 
     class Meta:
         abstract = True
@@ -292,7 +336,10 @@ class RekordBase(
 
     @cached_property
     def describe_content_type(self):
-        return self.content_type.model_class()._meta.verbose_name
+        # FD 669: nazwa typu w języku strony (``verbose_name`` modeli jest
+        # po polsku na stałe); nieznany typ → ``verbose_name``.
+        model = self.content_type.model_class()
+        return NAZWY_TYPOW_REKORDU.get(model._meta.model_name, model._meta.verbose_name)
 
     @cached_property
     def object_id(self):
@@ -321,7 +368,13 @@ class RekordBase(
         from bpp.util.uczelnia_scope import tylko_jedna_uczelnia
 
         uczelnia = getattr(self, "_uczelnia_ogladajacego", None)
-        if uczelnia is None or tylko_jedna_uczelnia():
+        if uczelnia is None:
+            return None
+        # Strona rekordu pyta o to dwa razy (punktacja autorów i dyscyplin).
+        jedna = self.__dict__.get("_tylko_jedna_uczelnia")
+        if jedna is None:
+            jedna = self.__dict__["_tylko_jedna_uczelnia"] = tylko_jedna_uczelnia()
+        if jedna:
             return None
         return uczelnia
 
@@ -342,6 +395,15 @@ class RekordBase(
 
     @cached_property
     def ma_odpiete_dyscypliny(self):
+        from bpp.models.abstract.authors import autorzy_z_prefetchu
+
+        # Strona rekordu ma już wszystkich autorów w pamięci — bez EXISTS.
+        wpisy = autorzy_z_prefetchu(self.original)
+        if wpisy is not None:
+            return any(
+                wpis.dyscyplina_naukowa_id is not None and wpis.przypieta is not True
+                for wpis in wpisy
+            )
         return (
             self.original.autorzy_set.exclude(dyscyplina_naukowa=None)
             .exclude(przypieta=True)
@@ -365,6 +427,20 @@ class RekordBase(
         if uczelnia is not None:
             qs = qs.filter(jednostka__uczelnia=uczelnia)
         return qs
+
+    # Tabele punktów i slotów na stronie rekordu. Szablon sięgał po
+    # ``punktacja_autora.select_related`` dwa razy (licznik i pętla), a
+    # ``select_related()`` bez argumentów dołącza WSZYSTKIE niepuste FK —
+    # także jednostkę z uczelnią (ok. 130 kolumn) — co wydłużało planowanie
+    # zapytania. Tu: jedno zapytanie na tabelę, tylko z tym, co wyświetlamy.
+
+    @cached_property
+    def punktacja_autora_na_stronie(self):
+        return list(self.punktacja_autora.select_related("autor__tytul", "dyscyplina"))
+
+    @cached_property
+    def punktacja_dyscypliny_na_stronie(self):
+        return list(self.punktacja_dyscypliny.select_related("dyscyplina"))
 
     @cached_property
     def pierwszy_autor_afiliowany(self):

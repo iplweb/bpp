@@ -1,0 +1,13 @@
+{% load static %}
+{# Ukryte formularze POST (z CSRF) dla pozycji „przejdź na <uczelnia>”. #}
+{# POST dowodzi, że przejście kliknięto na tej domenie — podesłany link go nie zastąpi. #}
+{# Parametr: pozycje (lista z tagu uczelnie_do_przejscia). #}
+{% for pozycja in pozycje %}
+    <form id="przejscie-na-uczelnie-{{ pozycja.uczelnia.pk }}" action="{% url "przejdz_na_uczelnie" pozycja.uczelnia.pk %}" method="post" hidden>
+        {% csrf_token %}
+        <input type="hidden" name="powrot" value="{{ pozycja.powrot }}">
+    </form>
+{% endfor %}
+{% if pozycje %}
+    <script src="{% static 'bpp/js/przejscie-miedzy-uczelniami.js' %}" defer></script>
+{% endif %}

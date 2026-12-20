@@ -1,5 +1,7 @@
+from django.utils.translation import gettext_lazy
+
 OUTPUT_FORMATS = [
-    ("html", "wyświetl w przeglądarce"),
+    ("html", gettext_lazy("wyświetl w przeglądarce")),
     ("xlsx", "Microsoft Excel (XLSX)"),
 ]
 

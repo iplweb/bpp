@@ -1,12 +1,13 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load crispy_forms_tags %}
 
 {% block extratitle %}Import pracowników i jednostek — mapowanie kolumn{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "import_pracownikow:index" %}">import pracowników i jednostek</a></li>
-    <li class="current">mapowanie kolumn</li>
+    <li><a href="{% url "import_pracownikow:index" %}">{% translate "import pracowników i jednostek" %}</a></li>
+    <li class="current">{% translate "mapowanie kolumn" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -42,6 +43,17 @@
             Zastosowano ostatni schemat mapowania: «{{ profil_zastosowany_nazwa }}».
         </div>
     {% endif %}
+
+    {# FD#597: przy „pomiń" nie widać różnicy, bo domyślnie każdy wiersz = TAK. #}
+    <p data-opis-podstawowe-miejsce>
+        <span class="fi-info"></span>
+        <strong>Podstawowe miejsce pracy:</strong> import uznaje jednostkę
+        z każdego wiersza za podstawowe miejsce pracy, także gdy przy tej
+        kolumnie wybierzesz „pomiń" albo nie ma jej w pliku. Wskazanie pola
+        „Podstawowe miejsce pracy" zmienia wynik tylko w wierszach z wartością
+        <em>NIE</em>: ich jednostka nie będzie podstawowym miejscem pracy.
+        <em>TAK</em> i puste komórki działają tak samo jak „pomiń".
+    </p>
 
     {% crispy form %}
 {% endblock %}

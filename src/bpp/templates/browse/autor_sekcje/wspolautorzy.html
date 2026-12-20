@@ -1,3 +1,4 @@
+{% load i18n %}
 {# Najczęstsi współautorzy + CTA do wizualnej sieci powiązań (gdy dostępna). #}
 {# Klik w nazwisko → lista WSPÓLNYCH prac (autor AND współautor); #}
 {# ludzik obok → strona współautora (tylko gdy ma publiczną stronę). #}
@@ -9,21 +10,21 @@
             <li class="autor-page__wspolautor">
                 <span class="autor-page__wspolautor-osoba">
                 {% if w.autor.pokazuj_w_wyszukiwaniu %}
-                {# Brak {% csrf_token %} celowo — BuildSearch jest @csrf_exempt, #}
+                {# Brak {% csrf_token %} celowo — token dosyła token-wyszukiwania.js, #}
                 {# a token blokowałby cache_publiczny strony (_ZAWIERA_CSRF). #}
-                <form method="post"
+                <form method="post" data-bez-blokady
                       action="{% url "bpp:browse_build_search" %}"
                       class="autor-page__staty-form">
                     <input type="hidden" name="autor" value="{{ autor.pk }}"/>
                     <input type="hidden" name="wspolautor" value="{{ w.autor.pk }}"/>
                     <input type="hidden"
                            name="suggested-title"
-                           value="{{ autor }} i {{ w.autor }} — wspólne prace"/>
+                           value="{% blocktranslate with wspolautor=w.autor %}{{ autor }} i {{ wspolautor }} — wspólne prace{% endblocktranslate %}"/>
                     {# Od razu lista prac (cel=wyniki), bez formularza multiseek. #}
                     <input type="hidden" name="cel" value="wyniki"/>
                     <button type="submit"
                             class="autor-page__staty-link"
-                            title="Pokaż wspólne prace: {{ autor }} i {{ w.autor }}">{% include "browse/autor_sekcje/_wspolautor_nazwa.html" with a=w.autor %}</button>
+                            title="{% blocktranslate with wspolautor=w.autor %}Pokaż wspólne prace: {{ autor }} i {{ wspolautor }}{% endblocktranslate %}">{% include "browse/autor_sekcje/_wspolautor_nazwa.html" with a=w.autor %}</button>
                 </form>
                 {% else %}
                     {# Autor ukryty w wyszukiwaniu — bez linku do multiseeka. #}
@@ -34,8 +35,8 @@
                 {% if w.autor.pokazuj_strone_autora %}
                     <a href="{{ w.autor.get_absolute_url }}"
                        class="autor-page__wspolautor-strona"
-                       title="Strona autora: {{ w.autor }}"
-                       aria-label="Strona autora: {{ w.autor }}"><i class="fi-torso"></i></a>
+                       title="{% blocktranslate with wspolautor=w.autor %}Strona autora: {{ wspolautor }}{% endblocktranslate %}"
+                       aria-label="{% blocktranslate with wspolautor=w.autor %}Strona autora: {{ wspolautor }}{% endblocktranslate %}"><i class="fi-torso"></i></a>
                 {% endif %}
                 <span class="autor-page__wspolautor-liczba">({{ w.liczba }})</span>
                 </span>
@@ -46,7 +47,7 @@
         <div class="text-center">
             <a href="{% url 'bpp:browse_autor_powiazania' autor.pk %}"
                class="button primary autor-page__network-btn">
-                <i class="fi-share autor-page__icon--mr-sm"></i>Zobacz pełną sieć powiązań
+                <i class="fi-share autor-page__icon--mr-sm"></i>{% translate "Zobacz pełną sieć powiązań" %}
             </a>
         </div>
     {% endif %}

@@ -5,6 +5,9 @@ Authors → Review → Create → Done) plus boczne akcje na autorach i
 anulowanie sesji.
 """
 
+import uuid
+
+from django.db import transaction
 from django.http import (
     HttpResponse,
     HttpResponseBadRequest,
@@ -14,6 +17,9 @@ from django.http import (
 )
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
+from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views import View
 
 from bpp.models import Uczelnia
@@ -26,7 +32,18 @@ from ..forms import (
     SourceForm,
     VerifyForm,
 )
+from ..inny_pbn_uid import (
+    inny_pbn_uid,
+    jest_zgoda,
+    waliduj_pbn_uid_sesji,
+    wiersze_bez_zgody,
+    zapisz_zgode,
+)
+from ..inny_pbn_uid import (
+    komunikat as komunikat_innego_pbn_uid,
+)
 from ..models import (
+    KLUCZ_ZRODLA_SPRAWDZONE,
     EntryStatus,
     ImportedAuthor,
     ImportSession,
@@ -36,11 +53,15 @@ from ..models import (
 from ..permissions import ImporterPermissionMixin
 from ..providers import InputMode, get_provider, get_providers_metadata
 from ..tasks import create_publication_task, fetch_session_task
+from ..zrodla import przyjmij_osobe_z_pbn
 from .authors import (
     _create_single_author,
     _create_unmatched_authors,
     _orcid_settable_qs,
     _ustaw_orcid_autora,
+    _ustaw_pbn_uid_autora,
+    dociagnij_osoby_pbn,
+    mozna_ustawic_orcid,
 )
 from .helpers import (
     BATCH_DETAIL,
@@ -49,6 +70,7 @@ from .helpers import (
     STEP_DONE,
     STEP_FETCH,
     STEP_LANDING,
+    STEP_PONOWNE_UTWORZENIE,
     _fetch_context,
     _is_htmx_partial,
     _landing_context,
@@ -61,12 +83,14 @@ from .helpers import (
 from .steps import (
     _is_chapter,
     _render_authors_step,
-    _render_pbn_step,
+    _render_klasyfikacja_full,
+    _render_klasyfikacja_step,
     _render_punktacja_step,
     _render_review_step,
     _render_source_step,
     _render_verify_full,
     _render_verify_step,
+    _render_zrodla_step,
 )
 
 
@@ -151,7 +175,8 @@ class IndexView(ImporterPermissionMixin, View):
 
     ``?provider=`` (opcjonalnie z ``?identifier=``) jest zachowane wstecznie
     kompatybilnie — używają go istniejące linki z adminowych list zmian
-    (Wydawnictwo_Ciagle/Zwarte „Dodaj z CrossRef API") oraz przycisk
+    (menu przy „Dodaj …” na listach Wydawnictwo_Ciagle/Zwarte, przekierowania
+    dawnego „Pobierz z CrossRef”) oraz przycisk
     „Użyj importera" w adminie Zgłoszeń Publikacji. Kafle na stronie
     głównej celują w ten sam parametr, więc kliknięcie kafla renderuje
     dokładnie tę samą stronę co bezpośredni deep-link/refresh/Back.
@@ -262,7 +287,8 @@ def _zgloszenie_z_pola(request, value):
     pod kontrolą klienta (wystarczy jeden POST z podmienionym pk). Dlatego
     ścieżka jawna („Użyj importera") MUSI przejść przez tę samą bramkę, co
     ścieżki automatyczna i operatorska: :func:`zgloszenia.zgloszenie_dozwolone`
-    egzekwuje granicę uczelni (D8) i wykluczone statusy (D9), a
+    egzekwuje prawo do czytania zgłoszeń, granicę uczelni (D8) i wykluczone
+    statusy (D9), a
     ``SoftDeleteManager`` odsiewa zgłoszenia soft-usunięte. Bez tego redaktor
     jednej uczelni mógłby przestemplować zgłoszenie innej (albo zgłoszenie
     w statusie SPAM/ODRZUCONO/WYMAGA_ZMIAN) na ZAIMPORTOWANY.
@@ -276,7 +302,9 @@ def _zgloszenie_z_pola(request, value):
 
     from ..zgloszenia import zgloszenie_dozwolone
 
-    return zgloszenie_dozwolone(value, Uczelnia.objects.get_for_request(request))
+    return zgloszenie_dozwolone(
+        value, Uczelnia.objects.get_for_request(request), request.user
+    )
 
 
 def _powrot_z_pola(form):
@@ -322,9 +350,13 @@ def _start_import_session(
         zgloszenie=zgloszenie,
         powrot_do_zgloszen=powrot_do_zgloszen,
     )
-    task = fetch_session_task.delay(session.pk, request.user.pk)
-    session.celery_task_id = task.id
+    # Identyfikator zadania zapisujemy PRZED wysłaniem (FD#512): zadanie
+    # sprawdza po nim, czy wciąż jest zadaniem tej sesji.
+    session.celery_task_id = str(uuid.uuid4())
     session.save(update_fields=["celery_task_id"])
+    fetch_session_task.apply_async(
+        args=[session.pk, request.user.pk], task_id=session.celery_task_id
+    )
     return session
 
 
@@ -336,11 +368,13 @@ def _invalid_identifier_message(provider, raw_input) -> str:
         return explain
     help_hint = getattr(provider, "input_help_text", "")
     placeholder = getattr(provider, "input_placeholder", "")
-    msg = f"Nie rozpoznano formatu dla dostawcy „{provider.name}”."
+    msg = _("Nie rozpoznano formatu dla dostawcy „%(dostawca)s”.") % {
+        "dostawca": _(provider.name)
+    }
     if help_hint:
-        msg += f" Oczekiwany format: {help_hint}"
+        msg += " " + _("Oczekiwany format: %(format)s") % {"format": help_hint}
     if placeholder:
-        msg += f" Przykład: {placeholder}"
+        msg += " " + _("Przykład: %(przyklad)s") % {"przyklad": placeholder}
     return msg
 
 
@@ -348,7 +382,7 @@ class FetchView(ImporterPermissionMixin, View):
     """Walidacja identyfikatora + utworzenie sesji + enqueue Celery task-a."""
 
     def post(self, request):
-        form = FetchForm(request.POST)
+        form = FetchForm(request.POST, request.FILES)
         if not form.is_valid():
             return render(
                 request,
@@ -365,6 +399,15 @@ class FetchView(ImporterPermissionMixin, View):
         if provider.input_mode == InputMode.TEXT:
             raw_input = form.cleaned_data["text_input"]
             error_field = "text_input"
+        elif provider.input_mode == InputMode.FILE:
+            # Plik zapisujemy od razu — zadanie Celery dostaje tylko id
+            # sesji, a identyfikatorem jest klucz zapisanego pliku. Każde
+            # przesłanie to nowy klucz, więc guard double-click niżej go nie
+            # złapie; podwójne upuszczenie da dwie sesje, nic gorszego.
+            from ..pdf_storage import zapisz_pdf
+
+            raw_input = zapisz_pdf(form.cleaned_data["plik"])
+            error_field = "plik"
         else:
             raw_input = form.cleaned_data["identifier"]
             error_field = "identifier"
@@ -458,73 +501,193 @@ class MultipleWorksImportDetailView(ImporterPermissionMixin, View):
         for entry in entries:
             if entry.session is not None and entry.session.is_stalled():
                 entry.session.mark_stalled()
+        if batch.jest_lista_doi:
+            # Paczka z „Importu wielu DOI” (FD#483) ma własny ekran zbiorczy.
+            from .wiele_doi import render_paczka_doi
+
+            return render_paczka_doi(request, batch, entries)
         return _render_full_page(
             request,
             BATCH_DETAIL,
-            {"batch": batch, "entries": entries, "progress": batch.progress},
+            {
+                "batch": batch,
+                "entries": entries,
+                "progress": batch.progress,
+                "nastepny": nastepny_wpis(batch, entries),
+            },
         )
+
+
+#: Statusy TERMINALNE (odwrotność in-flight): sesja w którymkolwiek z nich
+#: jest skończona/martwa, więc wolno wystartować import wpisu od nowa.
+#: NB: NIE mylić z ``ImportSession._INFLIGHT_STATUSES`` (FETCHING/CREATING),
+#: które trzyma statusy przeciwne — stąd celowo inna, jednoznaczna nazwa.
+_TERMINAL_STATUSES = (
+    ImportSession.Status.COMPLETED,
+    ImportSession.Status.IMPORT_FAILED,
+    ImportSession.Status.CANCELLED,
+)
+
+
+def _importuj_wpis(request, entry):
+    """Wystartuj (albo kontynuuj) import wpisu paczki; zwraca przekierowanie.
+
+    Wiersz wpisu jest blokowany na czas sprawdzenia i startu sesji — dwa
+    równoległe kliknięcia (albo dwie karty) nie założą dwóch sesji dla
+    jednej pracy; drugie trafi do sesji założonej przez pierwsze.
+    """
+    with transaction.atomic():
+        entry = (
+            # of=("self",): PostgreSQL nie blokuje strony NULL złączenia
+            # zewnętrznego (wpis może nie mieć sesji).
+            MultipleWorksImportEntry.objects.select_for_update(of=("self",))
+            .select_related("session", "parent")
+            .get(pk=entry.pk)
+        )
+        return _importuj_zablokowany_wpis(request, entry)
+
+
+def _importuj_zablokowany_wpis(request, entry):
+    if entry.status == EntryStatus.IMPORTED:
+        # Wpis juz zaimportowany — nie startuj kolejnej sesji (defense
+        # przed stalym formularzem "Importuj" w drugiej karcie albo
+        # powtorzonym POST-em), tylko odesle do gotowej strony wpisu.
+        return HttpResponseRedirect(entry.session.get_continue_url())
+    if entry.parse_error:
+        return HttpResponseBadRequest(_("Wpis uszkodzony — nie można zaimportować."))
+    session = entry.session
+    if (
+        session is not None
+        and session.status not in _TERMINAL_STATUSES
+        and not session.is_stalled()
+    ):
+        # Juz sie importuje — nie startuj drugiej sesji (defense double-click).
+        return HttpResponseRedirect(session.get_continue_url())
+    session = _start_import_session(
+        request, entry.parent.provider_name, entry.raw_bibtex
+    )
+    entry.session = session
+    entry.save(update_fields=["session"])
+    url = reverse(
+        "importer_publikacji:task-status",
+        kwargs={"session_id": session.pk},
+    )
+    return HttpResponseRedirect(url)
+
+
+def nastepny_wpis(batch, entries=None):
+    """Pierwszy (wg kolejności) wpis paczki, nad którym redaktor może teraz
+    pracować — dla przycisku „Importuj następną” (FD#743).
+
+    Pomija wpisy zaimportowane, pominięte, uszkodzone, z błędem (te mają
+    własny przycisk „Ponów”), anulowane w kreatorze, a także sesje w trakcie
+    pobierania/tworzenia. „Następna” to zawsze pierwsza taka praca od góry
+    listy, nie kolejna po bieżącej — porzuconą w połowie pracę przycisk
+    otworzy ponownie, dopóki redaktor jej nie skończy albo nie pominie.
+    W paczce DOI pomija też wpisy czekające w kolejce pobierania w tle —
+    chyba że pobieranie stoi (wtedy import startuje ręcznie, jak „Pobierz”).
+    Zwraca ``None``, gdy nie ma nic do zrobienia.
+    """
+    if entries is None:
+        entries = list(batch.entries.select_related("session"))
+    kolejka_dziala = False
+    if batch.jest_lista_doi:
+        from ..wiele_doi import pobieranie_przerwane
+
+        kolejka_dziala = not pobieranie_przerwane(batch, entries)
+    for entry in entries:
+        status = entry.status
+        if status == EntryStatus.PENDING:
+            if entry.session is not None:
+                # Sesja anulowana: redaktor zrezygnował z tej pracy w kreatorze
+                # („Anuluj”) — nie wracamy do niej sami; w wierszu zostaje
+                # ręczny przycisk „Importuj”/„Pobierz”.
+                continue
+            if kolejka_dziala:
+                continue  # DOI czeka na pobranie w tle
+            return entry
+        if status == EntryStatus.IN_PROGRESS:
+            if entry.session.status in (
+                ImportSession.Status.FETCHING,
+                ImportSession.Status.CREATING,
+            ):
+                continue
+            return entry
+    return None
 
 
 class BatchEntryImportView(ImporterPermissionMixin, View):
     """Wystartuj import pojedynczego wpisu paczki (leniwy drip)."""
 
-    # Statusy TERMINALNE (odwrotność in-flight): sesja w którymkolwiek z nich
-    # jest skończona/martwa, więc wolno wystartować import wpisu od nowa.
-    # NB: NIE mylić z ``ImportSession._INFLIGHT_STATUSES`` (FETCHING/CREATING),
-    # które trzyma statusy przeciwne — stąd celowo inna, jednoznaczna nazwa.
-    _TERMINAL_STATUSES = (
-        ImportSession.Status.COMPLETED,
-        ImportSession.Status.IMPORT_FAILED,
-        ImportSession.Status.CANCELLED,
-    )
-
     def post(self, request, entry_id):
         entry = self.get_scoped_or_404(
             MultipleWorksImportEntry, uczelnia_path="parent__uczelnia", pk=entry_id
         )
-        if entry.status == EntryStatus.IMPORTED:
-            # Wpis juz zaimportowany — nie startuj kolejnej sesji (defense
-            # przed stalym formularzem "Importuj" w drugiej karcie albo
-            # powtorzonym POST-em), tylko odesle do gotowej strony wpisu.
-            return HttpResponseRedirect(entry.session.get_continue_url())
-        if entry.parse_error:
-            return HttpResponseBadRequest("Wpis uszkodzony — nie można zaimportować.")
-        session = entry.session
-        if (
-            session is not None
-            and session.status not in self._TERMINAL_STATUSES
-            and not session.is_stalled()
-        ):
-            # Juz sie importuje — nie startuj drugiej sesji (defense double-click).
-            return HttpResponseRedirect(session.get_continue_url())
-        session = _start_import_session(
-            request, entry.parent.provider_name, entry.raw_bibtex
-        )
-        entry.session = session
-        entry.save(update_fields=["session"])
-        url = reverse(
-            "importer_publikacji:task-status",
-            kwargs={"session_id": session.pk},
-        )
-        return HttpResponseRedirect(url)
+        return _importuj_wpis(request, entry)
+
+
+class BatchNextView(ImporterPermissionMixin, View):
+    """„Importuj następną”: otwórz w kreatorze pierwszą pracę z paczki, która
+    czeka na redaktora (FD#743). Gdy nie ma żadnej — powrót do paczki."""
+
+    def post(self, request, batch_id):
+        batch = self.get_scoped_or_404(MultipleWorksImport, pk=batch_id)
+        entry = nastepny_wpis(batch)
+        if entry is None:
+            return HttpResponseRedirect(
+                reverse(
+                    "importer_publikacji:batch-detail",
+                    kwargs={"batch_id": batch.pk},
+                )
+            )
+        return _importuj_wpis(request, entry)
 
 
 class BatchEntrySkipView(ImporterPermissionMixin, View):
-    """Pomiń lub przywróć wpis paczki (toggle)."""
+    """Pomiń lub przywróć wpis paczki (listy DOI i BibTeX).
+
+    Pole ``pomin`` (``1``/``0``) ustawia żądany stan — powtórzone albo
+    spóźnione żądanie niczego nie odwraca (FD#743). Bez tego pola widok
+    przełącza stan, jak dotąd. Żądanie HTMX dostaje sam fragment listy,
+    więc strona nie przeładowuje się i nie skacze na górę.
+    """
 
     def post(self, request, entry_id):
         entry = self.get_scoped_or_404(
             MultipleWorksImportEntry, uczelnia_path="parent__uczelnia", pk=entry_id
         )
+        htmx = _is_htmx_partial(request)
         if entry.status == EntryStatus.IMPORTED:
-            return HttpResponseBadRequest("Nie można pominąć zaimportowanego wpisu.")
-        entry.skipped = not entry.skipped
+            if htmx:
+                # Lista była nieaktualna (rekord utworzono np. w innej karcie):
+                # pokaż świeży stan zamiast błędu, który wyczyściłby kreator.
+                return self._fragment_paczki(request, entry.parent)
+            return HttpResponseBadRequest(_("Nie można pominąć zaimportowanego wpisu."))
+        if "pomin" in request.POST:
+            entry.skipped = request.POST["pomin"] == "1"
+        else:
+            entry.skipped = not entry.skipped
         entry.save(update_fields=["skipped"])
+        if htmx:
+            return self._fragment_paczki(request, entry.parent)
         url = reverse(
             "importer_publikacji:batch-detail",
             kwargs={"batch_id": entry.parent_id},
         )
         return HttpResponseRedirect(url)
+
+    @staticmethod
+    def _fragment_paczki(request, batch):
+        entries = list(batch.entries.select_related("session"))
+        if batch.jest_lista_doi:
+            from .wiele_doi import render_paczka_doi
+
+            return render_paczka_doi(request, batch, entries)
+        return render(
+            request,
+            BATCH_DETAIL,
+            {"batch": batch, "entries": entries, "progress": batch.progress},
+        )
 
 
 class VerifyView(ImporterPermissionMixin, View):
@@ -544,10 +707,11 @@ class VerifyView(ImporterPermissionMixin, View):
             ImportSession,
             pk=session_id,
         )
-        form = VerifyForm(request.POST)
+        form = VerifyForm(request.POST, ukryty_jezyk=session.ukryty_jezyk)
 
         if not form.is_valid():
-            return _render_verify_step(request, session, form=form)
+            # Formularz jest w kroku „Klasyfikacja” — tam pokazujemy błędy.
+            return _render_klasyfikacja_step(request, session, form=form)
 
         rodzaj = form.cleaned_data["rodzaj_rekordu"]
         session.rodzaj_rekordu = rodzaj
@@ -619,6 +783,19 @@ class VerifyView(ImporterPermissionMixin, View):
         nd["wydzial_id"] = wydzial.pk if wydzial else None
 
 
+class KlasyfikacjaView(ImporterPermissionMixin, View):
+    """Formularz rodzaju rekordu, roku, charakteru, typu MNiSW i języka.
+
+    Krok po „Danych pracy” (``verify``). Zapis idzie przez ``VerifyView.post``
+    (formularz wysyła się na adres ``verify``)."""
+
+    def get(self, request, session_id):
+        session = self.get_scoped_or_404(ImportSession, pk=session_id)
+        if _is_htmx_partial(request):
+            return _render_klasyfikacja_step(request, session)
+        return _render_klasyfikacja_full(request, session)
+
+
 class SourceView(ImporterPermissionMixin, View):
     """Dopasowanie źródła (czasopisma/wydawcy)."""
 
@@ -655,7 +832,7 @@ class SourceView(ImporterPermissionMixin, View):
             if not wydawca and not wydawca_opis.strip():
                 form.add_error(
                     "wydawca",
-                    "Podaj wydawcę lub wpisz szczegóły wydawcy.",
+                    _("Podaj wydawcę lub wpisz szczegóły wydawcy."),
                 )
                 return _render_source_step(request, session, form=form)
 
@@ -666,22 +843,24 @@ class SourceView(ImporterPermissionMixin, View):
                 if not wn and not wn_pbn:
                     form.add_error(
                         "wydawnictwo_nadrzedne",
-                        "Dla rozdziału wymagane jest wydawnictwo nadrzędne.",
+                        _("Dla rozdziału wymagane jest wydawnictwo nadrzędne."),
                     )
                     return _render_source_step(request, session, form=form)
                 if wn and wn_pbn:
                     form.add_error(
                         "wydawnictwo_nadrzedne",
-                        "Podaj tylko jedno: wydawnictwo"
-                        " nadrzędne lub wydawnictwo"
-                        " nadrzędne w PBN.",
+                        _(
+                            "Podaj tylko jedno: wydawnictwo"
+                            " nadrzędne lub wydawnictwo"
+                            " nadrzędne w PBN."
+                        ),
                     )
                     return _render_source_step(request, session, form=form)
         else:
             if not form.cleaned_data.get("zrodlo"):
                 form.add_error(
                     "zrodlo",
-                    "Źródło jest wymagane dla wydawnictwa ciągłego.",
+                    _("Źródło jest wymagane dla wydawnictwa ciągłego."),
                 )
                 return _render_source_step(request, session, form=form)
 
@@ -776,6 +955,63 @@ class AuthorInfoView(ImporterPermissionMixin, View):
 class AuthorMatchView(ImporterPermissionMixin, View):
     """Aktualizacja dopasowania pojedynczego autora."""
 
+    def _wolno_wybrac(self, request, imported_author, wybrany) -> bool:
+        """FD#512: autor z innym PBN UID tylko z jawną zgodą redaktora."""
+        if not inny_pbn_uid(imported_author, wybrany) or jest_zgoda(
+            imported_author, wybrany
+        ):
+            return True
+        if request.POST.get("inny_pbn_uid") != "1":
+            return False
+        zapisz_zgode(imported_author, wybrany, request.user)
+        return True
+
+    def _odmow(self, request, session, imported_author, wybrany):
+        """Inny PBN UID to inna osoba — bez zgody nic nie zapisuj."""
+        imported_author.refresh_from_db()
+        return render(
+            request,
+            "importer_publikacji/partials/author_row.html",
+            {
+                "session": session,
+                "author": imported_author,
+                "row_error": _(
+                    "Nie zapisano: %(autor)s ma w BPP inny PBN UID "
+                    "(%(pbn_uid_bpp)s) niż osoba w danych pracy "
+                    "(%(pbn_uid_pracy)s). Zaznacz w „Edytuj” "
+                    "„Tak, wybieram osobę z innym PBN UID”."
+                )
+                % {
+                    "autor": wybrany,
+                    "pbn_uid_bpp": wybrany.pbn_uid_id,
+                    "pbn_uid_pracy": imported_author.pbn_uid,
+                },
+            },
+        )
+
+    def _uzupelnij_jednostke_i_dyscypline(self, request, session, imported_author):
+        if imported_author.matched_dyscyplina:
+            imported_author.dyscyplina_source = ImportedAuthor.DyscyplinaSource.MANUAL
+
+        if not imported_author.matched_jednostka:
+            imported_author.matched_jednostka = ostatnia_jednostka(
+                request,
+                imported_author.matched_autor,
+            )
+        if not imported_author.matched_dyscyplina:
+            year = session.normalized_data.get("year")
+            if year:
+                dyscyplina = ostatnia_dyscyplina(
+                    request,
+                    imported_author.matched_autor,
+                    year,
+                )
+                imported_author.matched_dyscyplina = dyscyplina
+                if dyscyplina:
+                    imported_author.dyscyplina_source = (
+                        ImportedAuthor.DyscyplinaSource.AUTO_JEDYNA
+                    )
+
     def post(self, request, session_id, author_id):
         session = self.get_scoped_or_404(
             ImportSession,
@@ -809,35 +1045,17 @@ class AuthorMatchView(ImporterPermissionMixin, View):
         if typ is not None:
             imported_author.typ_ogolny = typ
 
+        wybrany = form.cleaned_data.get("autor")
+        if not self._wolno_wybrac(request, imported_author, wybrany):
+            return self._odmow(request, session, imported_author, wybrany)
+
         if form.cleaned_data.get("autor"):
             imported_author.matched_autor = form.cleaned_data["autor"]
             imported_author.match_status = ImportedAuthor.MatchStatus.MANUAL
             imported_author.matched_jednostka = form.cleaned_data.get("jednostka")
             imported_author.matched_dyscyplina = form.cleaned_data.get("dyscyplina")
 
-            if imported_author.matched_dyscyplina:
-                imported_author.dyscyplina_source = (
-                    ImportedAuthor.DyscyplinaSource.MANUAL
-                )
-
-            if imported_author.matched_autor and not imported_author.matched_jednostka:
-                imported_author.matched_jednostka = ostatnia_jednostka(
-                    request,
-                    imported_author.matched_autor,
-                )
-            if imported_author.matched_autor and not imported_author.matched_dyscyplina:
-                year = session.normalized_data.get("year")
-                if year:
-                    dyscyplina = ostatnia_dyscyplina(
-                        request,
-                        imported_author.matched_autor,
-                        year,
-                    )
-                    imported_author.matched_dyscyplina = dyscyplina
-                    if dyscyplina:
-                        imported_author.dyscyplina_source = (
-                            ImportedAuthor.DyscyplinaSource.AUTO_JEDYNA
-                        )
+            self._uzupelnij_jednostke_i_dyscypline(request, session, imported_author)
         else:
             imported_author.match_status = ImportedAuthor.MatchStatus.UNMATCHED
             imported_author.matched_autor = None
@@ -918,7 +1136,7 @@ class AuthorCreateNewView(ImporterPermissionMixin, View):
                 {
                     "session": session,
                     "author": imported_author,
-                    "row_error": (
+                    "row_error": _(
                         "Brak skonfigurowanej obcej jednostki w "
                         "ustawieniach uczelni. Skontaktuj się z "
                         "administratorem."
@@ -927,9 +1145,11 @@ class AuthorCreateNewView(ImporterPermissionMixin, View):
             )
 
         # Korekta danych przed utworzeniem (opcjonalna).
-        nazwisko = (request.POST.get("nazwisko") or "").strip()
-        imiona = (request.POST.get("imiona") or "").strip()
-        zapisany_jako = (request.POST.get("zapisany_jako") or "").strip()
+        # Przycięte do długości pól ``ImportedAuthor`` — dłuższy tekst
+        # z formularza kończył się błędem bazy (500).
+        nazwisko = (request.POST.get("nazwisko") or "").strip()[:255]
+        imiona = (request.POST.get("imiona") or "").strip()[:255]
+        zapisany_jako = (request.POST.get("zapisany_jako") or "").strip()[:512]
         if nazwisko:
             imported_author.family_name = nazwisko
         if imiona:
@@ -937,7 +1157,8 @@ class AuthorCreateNewView(ImporterPermissionMixin, View):
         if zapisany_jako:
             imported_author.zapisany_jako = zapisany_jako
 
-        _create_single_author(imported_author, obca, request.user)
+        dociagnij_osoby_pbn(session, [imported_author])
+        utworzony = _create_single_author(imported_author, obca, request.user)
 
         return render(
             request,
@@ -945,6 +1166,8 @@ class AuthorCreateNewView(ImporterPermissionMixin, View):
             {
                 "session": session,
                 "author": imported_author,
+                # ORCID zajęty przez autora z innym PBN UID — nic nie powstało.
+                "row_error": "" if utworzony else imported_author.pbn_uwagi,
             },
         )
 
@@ -962,19 +1185,39 @@ class AuthorsConfirmView(ImporterPermissionMixin, View):
             matched_autor=None,
         ).count()
         if unmatched:
-            if unmatched == 1:
-                error = (
-                    "Nie można przejść dalej — pozostał 1 "
-                    "niedopasowany autor. Dopasuj go ręcznie "
-                    "lub utwórz jako nowego autora w systemie."
-                )
-            else:
-                error = (
-                    f"Nie można przejść dalej — pozostało {unmatched} "
-                    f"niedopasowanych autorów. Dopasuj ich ręcznie "
-                    f"lub utwórz jako nowych autorów w systemie."
-                )
+            error = ngettext(
+                "Nie można przejść dalej — pozostał %(liczba)s "
+                "niedopasowany autor. Dopasuj go ręcznie "
+                "lub utwórz jako nowego autora w systemie.",
+                "Nie można przejść dalej — pozostało %(liczba)s "
+                "niedopasowanych autorów. Dopasuj ich ręcznie "
+                "lub utwórz jako nowych autorów w systemie.",
+                unmatched,
+            ) % {"liczba": unmatched}
             return _render_authors_step(request, session, error=error)
+
+        problemy = wiersze_bez_zgody(session)
+        if problemy:
+            return _render_authors_step(
+                request, session, error=komunikat_innego_pbn_uid(problemy)
+            )
+
+        # BPP-3V: ta sama osoba na kilku pozycjach z tym samym typem — rekord
+        # przyjmuje ją tylko raz, więc tworzenie pracy by się wywróciło.
+        from .publikacja import komunikat_zdublowanych_autorow, zdublowani_autorzy
+
+        zdublowani = zdublowani_autorzy(session)
+        if zdublowani:
+            return _render_authors_step(
+                request, session, error=komunikat_zdublowanych_autorow(zdublowani)
+            )
+
+        # FD#517: sesja dodająca autorów do istniejącego rekordu kończy się
+        # tutaj — nie przechodzi do punktacji ani tworzenia rekordu.
+        from ..wzbogacanie import dodawanie_autorow
+
+        if dodawanie_autorow.jest_sesja_wzbogacania(session):
+            return dodawanie_autorow.potwierdz(request, session, _render_authors_step)
 
         session.status = ImportSession.Status.AUTHORS_MATCHED
         session.modified_by = request.user
@@ -1006,52 +1249,145 @@ class PunktacjaView(ImporterPermissionMixin, View):
         session.modified_by = request.user
         session.save()
 
-        # Patent nie idzie do PBN — pomijamy krok „Sprawdź w PBN" i idziemy
-        # prosto do przeglądu.
-        if session.rodzaj_rekordu == ImportSession.RodzajRekordu.PATENT:
-            return _render_review_step(request, session)
-        # Dla źródeł NIE-PBN wchodzimy w krok „Sprawdź w PBN"; dla źródła PBN
-        # pomijamy go (odpowiednik i tak jest znany) i idziemy do przeglądu.
-        if session.provider_name == "PBN":
-            return _render_review_step(request, session)
-        return _render_pbn_step(request, session)
+        # Odpowiednik w PBN wybiera się w kroku 2 — stąd prosto do przeglądu.
+        return _render_review_step(request, session)
 
 
 class PbnCheckView(ImporterPermissionMixin, View):
-    """Krok „Sprawdź w PBN" — wyszukanie i wybór odpowiednika PBN.
+    """Dawny krok „Sprawdź w PBN” przed przeglądem.
 
-    Tylko dla źródeł NIE-PBN. Dla źródła PBN przekierowuje do przeglądu
-    (krok nie dotyczy). Jeśli operator nie jest zalogowany do PBN — pokazuje
-    panel z propozycją logowania lub pominięcia (weryfikacja opcjonalna).
-    """
+    Odpowiednik wybiera się teraz w kroku 2 („Sprawdź w innych źródłach”);
+    stary adres (zakładki, otwarte karty) prowadzi tam."""
+
+    def get(self, request, session_id):
+        session = self.get_scoped_or_404(ImportSession, pk=session_id)
+        return _hx_or_redirect(
+            request,
+            reverse("importer_publikacji:zrodla", kwargs={"session_id": session.pk}),
+        )
+
+    def post(self, request, session_id):
+        session = self.get_scoped_or_404(ImportSession, pk=session_id)
+        return _hx_or_redirect(
+            request, session.get_continue_url() or reverse("importer_publikacji:index")
+        )
+
+
+class ZrodlaView(ImporterPermissionMixin, View):
+    """Krok 2 „Sprawdź w innych źródłach” (PBN, a przy imporcie z PBN —
+    CrossRef). „Dalej” = zostaw źródło i uzupełnij z drugiego tylko braki."""
 
     def get(self, request, session_id):
         session = self.get_scoped_or_404(ImportSession, pk=session_id)
         guard = _patent_guard(request, session)
         if guard is not None:
             return guard
-        if session.provider_name == "PBN":
-            return HttpResponseRedirect(
-                reverse(
-                    "importer_publikacji:review",
-                    kwargs={"session_id": session.pk},
-                )
-            )
-        if request.headers.get("HX-Request"):
-            return _render_pbn_step(request, session)
-        from .steps import _render_pbn_full
+        if _is_htmx_partial(request):
+            return _render_zrodla_step(request, session)
+        from .steps import _render_zrodla_full
 
-        return _render_pbn_full(request, session)
+        return _render_zrodla_full(request, session)
 
     def post(self, request, session_id):
         session = self.get_scoped_or_404(ImportSession, pk=session_id)
-        guard = _patent_guard(request, session)
-        if guard is not None:
-            return guard
-        session.status = ImportSession.Status.PBN_CHECK
+        session.matched_data[KLUCZ_ZRODLA_SPRAWDZONE] = True
         session.modified_by = request.user
-        session.save()
-        return _render_review_step(request, session)
+        session.save(update_fields=["matched_data", "modified_by", "modified"])
+        if session.status == ImportSession.Status.FETCHED:
+            return _render_verify_step(request, session)
+        # Powrót z przeglądu (zmiana odpowiednika) — tam, gdzie sesja stoi.
+        return _hx_or_redirect(
+            request, session.get_continue_url() or reverse("importer_publikacji:index")
+        )
+
+
+class WezDaneZPbnView(ImporterPermissionMixin, View):
+    """„Weź dane z PBN”: odpowiednik w PBN staje się źródłem głównym.
+
+    Sesja zostaje ta sama (wiązanie ze zgłoszeniem, powrót do listy
+    zgłoszeń), ale dane pobieramy od nowa z PBN — tak jak „Ponów” po błędzie
+    pobierania. Pierwotne źródło sprawdzi i uzupełni braki samo, jako drugie.
+    """
+
+    def post(self, request, session_id):
+        session = self.get_scoped_or_404(ImportSession, pk=session_id)
+        mongo_id = (request.POST.get("mongo_id") or "").strip()
+        if (
+            session.provider_name == "PBN"
+            or session.status != ImportSession.Status.FETCHED
+            or not mongo_id
+            or mongo_id != (session.matched_data or {}).get("pbn_mongo_id")
+        ):
+            return HttpResponseBadRequest(_("Nie można przełączyć źródła na PBN."))
+
+        with transaction.atomic():
+            ImportSession.objects.select_for_update().get(pk=session.pk)
+            session.authors.all().delete()
+            session.matched_data = {
+                "poprzednie_zrodlo": {
+                    "provider": session.provider_name,
+                    "identifier": session.identifier,
+                }
+            }
+            session.provider_name = "PBN"
+            session.identifier = mongo_id
+            session.raw_data = {}
+            session.normalized_data = {}
+            session.status = ImportSession.Status.FETCHING
+            session.modified_by = request.user
+            session.celery_task_id = str(uuid.uuid4())
+            session.save()
+
+        fetch_session_task.apply_async(
+            args=[session.pk, request.user.pk], task_id=session.celery_task_id
+        )
+        return _hx_or_redirect(
+            request,
+            reverse(
+                "importer_publikacji:task-status", kwargs={"session_id": session.pk}
+            ),
+        )
+
+
+def _po_zmianie_odpowiednika(request, session, poprzedni):
+    """FD#512: przelicz sesję po zmianie/usunięciu odpowiednika w PBN.
+
+    Dane autorów wzięte z poprzedniej pracy w PBN są wycofywane (patrz
+    ``zrodla.po_zmianie_odpowiednika``). Jeśli przez to któryś autor
+    przestał być dopasowany, sesja wraca do kroku „Dopasowanie autorów” —
+    niedopasowany autor zostałby przy tworzeniu rekordu po cichu pominięty.
+    Zwraca odpowiedź z krokiem autorów albo ``None``.
+    """
+    from ..zrodla import po_zmianie_odpowiednika
+
+    if not po_zmianie_odpowiednika(session, request.user, poprzedni):
+        return None
+    # W kroku 2 (zaraz po pobraniu) autorzy nie są jeszcze potwierdzeni —
+    # redaktor dojdzie do nich zwykłą drogą (weryfikacja, źródło, autorzy).
+    if session.status in (
+        ImportSession.Status.FETCHED,
+        ImportSession.Status.VERIFIED,
+    ):
+        return None
+    niedopasowani = session.authors.filter(matched_autor=None).count()
+    niedopasowani += len(wiersze_bez_zgody(session))
+    if not niedopasowani:
+        return None
+    session.status = ImportSession.Status.SOURCE_MATCHED
+    session.modified_by = request.user
+    session.save(update_fields=["status", "modified_by", "modified"])
+    return _render_authors_step(
+        request,
+        session,
+        error=_(
+            "Po zmianie odpowiednika w PBN wycofano dane wzięte z poprzedniej "
+            "pracy. Autorów do ponownego dopasowania: %(liczba)s — "
+            "importer rozpoznał ich wcześniej po identyfikatorze osoby z tamtej "
+            "pracy albo mają w BPP inny PBN UID niż w nowej. Dopasuj ich "
+            "i potwierdź autorów jeszcze raz."
+        )
+        % {"liczba": niedopasowani},
+    )
 
 
 class PbnSelectView(ImporterPermissionMixin, View):
@@ -1062,12 +1398,52 @@ class PbnSelectView(ImporterPermissionMixin, View):
         guard = _patent_guard(request, session)
         if guard is not None:
             return guard
-        mongo_id = (request.POST.get("mongo_id") or "").strip()
+        from .pbn_search import _select_pbn_equivalent, wyluskaj_pbn_uid
+        from .steps import _render_zrodla_step as _render
 
-        from .pbn_search import _select_pbn_equivalent
-        from .steps import _render_pbn_step as _render
+        reczny = "pbn_reczny" in request.POST
+        if reczny:
+            # Redaktor wpisał PBN UID albo wkleił link do pracy w PBN.
+            wpisane = (request.POST.get("pbn_reczny") or "").strip()
+            mongo_id = wyluskaj_pbn_uid(wpisane)
+            if mongo_id is None:
+                return _render(
+                    request,
+                    session,
+                    blad_wyboru=_(
+                        "Nie rozpoznano PBN UID w „%(wpisane)s”. Wpisz PBN UID "
+                        "(24 znaki, cyfry i litery a–f) albo wklej link "
+                        "do pracy w PBN."
+                    )
+                    % {"wpisane": wpisane},
+                )
+        else:
+            # Ukryte pole formularza — nie ufamy mu bardziej niż polu
+            # wpisywanemu ręcznie: tylko 24 znaki szesnastkowe.
+            from ..pbn_siec import pbn_uid_lub_none
 
-        _select_pbn_equivalent(session, request.user, mongo_id)
+            mongo_id = pbn_uid_lub_none((request.POST.get("mongo_id") or "").strip())
+            if mongo_id is None:
+                return _render(
+                    request,
+                    session,
+                    blad_wyboru=_("Niepoprawny PBN UID — wybierz rekord z listy."),
+                )
+
+        poprzedni = session.matched_data.get("pbn_mongo_id")
+        if not _select_pbn_equivalent(session, request.user, mongo_id):
+            return _render(
+                request,
+                session,
+                blad_wyboru=_(
+                    "Nie udało się wskazać rekordu PBN UID %(pbn_uid)s: nie ma "
+                    "go w PBN albo został tam usunięty."
+                )
+                % {"pbn_uid": mongo_id},
+            )
+        wymaga_autorow = _po_zmianie_odpowiednika(request, session, poprzedni)
+        if wymaga_autorow is not None:
+            return wymaga_autorow
         # Nie ponawiamy wyszukiwania — pokazujemy wynik wyboru.
         return _render(request, session, do_search=False)
 
@@ -1083,8 +1459,12 @@ class PbnClearView(ImporterPermissionMixin, View):
 
         from .pbn_search import _clear_pbn_equivalent
 
+        poprzedni = session.matched_data.get("pbn_mongo_id")
         _clear_pbn_equivalent(session)
-        return _render_pbn_step(request, session)
+        wymaga_autorow = _po_zmianie_odpowiednika(request, session, poprzedni)
+        if wymaga_autorow is not None:
+            return wymaga_autorow
+        return _render_zrodla_step(request, session)
 
 
 class CreateUnmatchedAuthorsView(ImporterPermissionMixin, View):
@@ -1102,14 +1482,17 @@ class CreateUnmatchedAuthorsView(ImporterPermissionMixin, View):
             return _render_authors_step(
                 request,
                 session,
-                error=(
-                    "Brak skonfigurowanej obcej"
-                    " jednostki w ustawieniach"
-                    " uczelni. Skontaktuj się"
-                    " z administratorem."
+                error=_(
+                    "Brak skonfigurowanej obcej jednostki w "
+                    "ustawieniach uczelni. Skontaktuj się z "
+                    "administratorem."
                 ),
             )
 
+        dociagnij_osoby_pbn(
+            session,
+            session.authors.filter(match_status=ImportedAuthor.MatchStatus.UNMATCHED),
+        )
         _create_unmatched_authors(session, obca, request.user)
         return _render_authors_step(request, session)
 
@@ -1128,12 +1511,10 @@ class AuthorSetOrcidView(ImporterPermissionMixin, View):
             session=session,
         )
 
-        if (
-            not imported.orcid
-            or not imported.matched_autor
-            or imported.matched_autor.orcid
-        ):
-            return HttpResponseBadRequest("Warunki ustawienia ORCID nie są spełnione.")
+        if not mozna_ustawic_orcid(imported):
+            return HttpResponseBadRequest(
+                _("Warunki ustawienia ORCID nie są spełnione.")
+            )
 
         _ustaw_orcid_autora(imported, request.user)
 
@@ -1142,6 +1523,56 @@ class AuthorSetOrcidView(ImporterPermissionMixin, View):
             "importer_publikacji/partials/author_row.html",
             {"session": session, "author": imported},
         )
+
+
+class AuthorSetPbnUidView(ImporterPermissionMixin, View):
+    """Ustaw autorowi BPP odpowiednik w PBN z wiersza importu (FD#512)."""
+
+    def post(self, request, session_id, author_id):
+        session = self.get_scoped_or_404(ImportSession, pk=session_id)
+        imported = get_object_or_404(
+            ImportedAuthor.objects.select_related("matched_autor"),
+            pk=author_id,
+            session=session,
+        )
+        if (
+            not imported.pbn_uid
+            or not imported.matched_autor
+            or imported.matched_autor.pbn_uid_id
+        ):
+            return HttpResponseBadRequest(
+                _("Warunki ustawienia PBN UID nie są spełnione.")
+            )
+
+        dociagnij_osoby_pbn(session, [imported])
+        kontekst = {"session": session, "author": imported}
+        blad = _ustaw_pbn_uid_autora(imported, request.user)
+        if blad:
+            kontekst["row_error"] = blad
+        return render(request, "importer_publikacji/partials/author_row.html", kontekst)
+
+
+class AuthorUsePbnPersonView(ImporterPermissionMixin, View):
+    """Przyjmij podpowiedzianą osobę z PBN jako autora z wiersza (FD#512)."""
+
+    def post(self, request, session_id, author_id):
+        session = self.get_scoped_or_404(ImportSession, pk=session_id)
+        with transaction.atomic():
+            # Blokada wiersza: dwa kliknięcia naraz nie zgubią pierwotnego zapisu.
+            imported = get_object_or_404(
+                ImportedAuthor.objects.select_for_update(),
+                pk=author_id,
+                session=session,
+            )
+            przyjeto = przyjmij_osobe_z_pbn(
+                session, imported, request.POST.get("pbn_uid")
+            )
+        kontekst = {"session": session, "author": imported}
+        if not przyjeto:
+            kontekst["row_error"] = _(
+                "Ta podpowiedź jest już nieaktualna — odśwież listę autorów."
+            )
+        return render(request, "importer_publikacji/partials/author_row.html", kontekst)
 
 
 class AuthorsSetOrcidsView(ImporterPermissionMixin, View):
@@ -1174,25 +1605,46 @@ class ReviewView(ImporterPermissionMixin, View):
         return _render_review_full(request, session)
 
 
+def _przekieruj(request, url):
+    """Przekierowanie; dla HTMX pełne (``HX-Redirect``), żeby nie wstawić
+    strony w fragment kreatora."""
+    if request.headers.get("HX-Request"):
+        response = HttpResponse(status=200)
+        response["HX-Redirect"] = url
+        return response
+    return HttpResponseRedirect(url)
+
+
+def _url_ponownego_utworzenia(session):
+    return reverse(
+        "importer_publikacji:create-again", kwargs={"session_id": session.pk}
+    )
+
+
 class CreateView(ImporterPermissionMixin, View):
-    """Enqueueuje create_publication_task; redirect na task-status."""
+    """Enqueueuje create_publication_task; redirect na task-status.
+
+    Sesja, która utworzyła już pracę (zakończona albo w błędzie po
+    utworzeniu rekordu), tworzy ją ponownie tylko z potwierdzeniem ze strony
+    :class:`PonowneUtworzenieView` (pole ``potwierdz_ponowne``)."""
+
+    dopusc_ponowne_utworzenie = True
 
     def post(self, request, session_id):
         session = self.get_scoped_or_404(ImportSession, pk=session_id)
+        potwierdzone = self.ponowne_utworzenie_potwierdzone()
 
-        # Idempotency (C2): jesli sesja juz jest w trakcie tworzenia lub
-        # zakonczona — nie enqueueuj kolejnego taska. Redirect do
-        # task-status (lub done dla COMPLETED) zamiast podwojnego POST-a.
-        if session.status in (
-            ImportSession.Status.CREATING,
-            ImportSession.Status.COMPLETED,
+        # Idempotency (C2): jesli sesja juz jest w trakcie tworzenia — nie
+        # enqueueuj kolejnego taska. Redirect do task-status zamiast
+        # podwojnego POST-a.
+        if session.status == ImportSession.Status.CREATING:
+            return _przekieruj(request, session.get_continue_url())
+
+        if not potwierdzone and (
+            session.status == ImportSession.Status.COMPLETED
+            or session.created_record_id
         ):
-            url = session.get_continue_url()
-            if request.headers.get("HX-Request"):
-                response = HttpResponse(status=200)
-                response["HX-Redirect"] = url
-                return response
-            return HttpResponseRedirect(url)
+            return _przekieruj(request, _url_ponownego_utworzenia(session))
 
         # #438: pre-flight afiliacji — zanim wejdziemy dalej w importera
         # (enqueue taska), odmów utworzenia pracy, gdy któryś dopasowany autor
@@ -1200,12 +1652,28 @@ class CreateView(ImporterPermissionMixin, View):
         # User dostaje komunikat na przeglądzie i może poprawić dopasowanie.
         from django.core.exceptions import ValidationError
 
-        from ..dyscypliny import autorzy_z_niezgodna_dyscyplina
-        from .publikacja import waliduj_afiliacje_sesji
+        from ..dyscypliny import (
+            autorzy_z_niezgodna_dyscyplina,
+            waliduj_dopisywanie_dyscyplin,
+            waliduj_dyscypliny_autorow_spoza_uczelni,
+        )
+        from .publikacja import (
+            waliduj_afiliacje_sesji,
+            waliduj_zdublowanych_autorow_sesji,
+        )
         from .steps import _render_review_full, _render_review_step
 
         try:
+            # BPP-3V: lista mogła się zmienić po kroku „Autorzy”.
+            waliduj_zdublowanych_autorow_sesji(session)
             waliduj_afiliacje_sesji(session)
+            waliduj_pbn_uid_sesji(session)
+            # FD#640: autor spoza uczelni z dyscypliną ze zgłoszenia (np.
+            # redakcja odpięła go od jednostek uczelni po kroku „Autorzy”).
+            waliduj_dyscypliny_autorow_spoza_uczelni(session)
+            # Uczelnia z wyłączonym dopisywaniem dyscyplin — autor bez
+            # przypisania na rok pracy nie może dostać wybranej dyscypliny.
+            waliduj_dopisywanie_dyscyplin(session)
         except ValidationError as exc:
             error = " ".join(exc.messages)
             if request.headers.get("HX-Request"):
@@ -1231,8 +1699,35 @@ class CreateView(ImporterPermissionMixin, View):
 
         # Persist for retry path (Task 10 reads this)
         session.matched_data["pbn_export_pending"] = also_pbn
-        session.status = ImportSession.Status.CREATING
-        session.save(update_fields=["matched_data", "status"])
+
+        # Warunkowy UPDATE zamiast ``save()``: przejście w CREATING wygrywa
+        # dokładnie jedno żądanie (dwa kliknięcia, dwie karty), a sesja, która
+        # w międzyczasie utworzyła pracę, nie zleci drugiej bez potwierdzenia.
+        do_przelaczenia = ImportSession.objects.filter(pk=session.pk).exclude(
+            status__in=[
+                ImportSession.Status.CREATING,
+                ImportSession.Status.CANCELLED,
+            ]
+        )
+        if not potwierdzone:
+            do_przelaczenia = do_przelaczenia.exclude(
+                status=ImportSession.Status.COMPLETED
+            ).filter(created_record_id__isnull=True)
+        przelaczono = do_przelaczenia.update(
+            matched_data=session.matched_data,
+            status=ImportSession.Status.CREATING,
+            last_error_message="",
+            last_error_traceback="",
+            last_failed_stage="",
+            modified=timezone.now(),
+        )
+        if not przelaczono:
+            session.refresh_from_db()
+            if session.status != ImportSession.Status.CREATING and (
+                session.created_record_id
+            ):
+                return _przekieruj(request, _url_ponownego_utworzenia(session))
+            return _przekieruj(request, session.get_continue_url())
 
         task = create_publication_task.delay(session.pk, request.user.pk, also_pbn)
         session.celery_task_id = task.id
@@ -1242,11 +1737,36 @@ class CreateView(ImporterPermissionMixin, View):
             "importer_publikacji:task-status",
             kwargs={"session_id": session.pk},
         )
-        if request.headers.get("HX-Request"):
-            response = HttpResponse(status=200)
-            response["HX-Redirect"] = url
-            return response
-        return HttpResponseRedirect(url)
+        return _przekieruj(request, url)
+
+
+class PonowneUtworzenieView(ImporterPermissionMixin, View):
+    """Strona potwierdzenia ponownego utworzenia pracy (GET).
+
+    Sesja utworzyła już pracę, a ktoś chce ją wprowadzić drugi raz (np.
+    pracę skasowano w BPP). Strona mówi, co się stało z tamtą pracą,
+    i wysyła formularz do :class:`CreateView` z polem potwierdzenia."""
+
+    def get(self, request, session_id):
+        session = self.get_scoped_or_404(ImportSession, pk=session_id)
+        if (
+            session.status != ImportSession.Status.COMPLETED
+            and not session.created_record_id
+        ):
+            # Nic jeszcze nie utworzono — potwierdzenie zbędne.
+            return HttpResponseRedirect(session.get_continue_url())
+
+        from .steps import pokazac_utworz_i_pbn
+
+        record, stan = session.stan_utworzonej_pracy()
+        ctx = {
+            "session": session,
+            "record": record,
+            "stan_pracy": stan,
+            "show_save_and_pbn": pokazac_utworz_i_pbn(request, session),
+            "anuluj_url": session.get_continue_url(),
+        }
+        return _render_full_page(request, STEP_PONOWNE_UTWORZENIE, ctx)
 
 
 def _domkniete_zgloszenie(session):
@@ -1285,16 +1805,21 @@ class DoneView(ImporterPermissionMixin, View):
         )
         from ..zgloszenia import url_powrotu_do_zgloszen
 
-        record = session.created_record
+        record, stan_pracy = session.stan_utworzonej_pracy()
+        if stan_pracy != ImportSession.PRACA_ISTNIEJE:
+            record = None
         ctx = {
             "session": session,
             "record": record,
+            "stan_pracy": stan_pracy,
             "powrot_do_zgloszen_url": url_powrotu_do_zgloszen(session),
         }
         batch_entry = getattr(session, "batch_entry", None)
         if batch_entry is not None:
-            ctx["batch"] = batch_entry.parent
-            ctx["batch_progress"] = batch_entry.parent.progress
+            batch = batch_entry.parent
+            ctx["batch"] = batch
+            ctx["batch_progress"] = batch.progress
+            ctx["batch_nastepny"] = nastepny_wpis(batch)
 
         zgloszenie = _domkniete_zgloszenie(session)
         if zgloszenie is not None:

@@ -16,6 +16,11 @@ import tempfile
 from .local import *  # noqa
 from .local import CACHES, INSTALLED_APPS, LIVEOPS, MIDDLEWARE, TEMPLATES  # noqa
 
+# local.py wstrzymuje automaty wysyłki do PBN (bezpiecznik lokalnej kopii) —
+# testy kolejki sprawdzają właśnie te automaty, więc tutaj działają normalnie.
+# Bezwarunkowo, żeby zmienna środowiskowa dewelopera nie zmieniała wyniku testów.
+PBN_WSTRZYMAJ_AUTOMATY = False
+
 # MEDIA_ROOT per-proces (worker xdist). Domyślnie testy dziedziczyły
 # MEDIA_ROOT = <repo>/src/media z local.py — JEDEN wspólny katalog w drzewie
 # źródeł dla wszystkich workerów. Skutki (audyt
@@ -168,3 +173,25 @@ BPP_HASLA_SPRAWDZAJ_WYCIEKI = False
 # SENTRY_DSN w swoim .env (testy bpp.zglaszanie_bledow inicjalizują SDK same,
 # z atrapą transportu).
 SENTRY_DSN = ""
+SENTRY_CLIENT_DSN = ""
+
+# Ostra polityka CSP jest losowana — w testach domyślnie nigdy (stabilne
+# nagłówki); testy ostrej polityki ustawiają procent same.
+BPP_CSP_RAPORT_PROCENT = 0
+
+# Wiązanie parametrów po stronie serwera + prepared statements. Domyślnie
+# psycopg wkleja wartości do tekstu SQL, więc Postgres parsuje i planuje
+# każde zapytanie od nowa; testy w kółko wysyłają te same zapytania, a samo
+# planowanie to ~1/3 czasu pracy bazy. Z tym ustawieniem, od drugiego
+# wykonania tego samego zapytania na połączeniu, Postgres używa gotowego
+# planu: pełna suita przy ``-n 24`` — czas pracy bazy 372 s → 168 s.
+# Tylko testy: na produkcji (pula połączeń w procesie) zmierzone 12.2026 na
+# serwerze testowym UP — strony nie zyskały nic (czas idzie w Pythona), a
+# zapytania na nierównych danych zwalniały przez plan ogólny (+12%).
+# Uwaga przy pisaniu SQL-a: z wiązaniem po stronie serwera parametr nie może
+# stać tam, gdzie Postgres nie przyjmuje parametru (``SET … = %s``, DDL) —
+# zamiast ``SET LOCAL x = %s`` użyj ``SELECT set_config('x', %s, true)``.
+DATABASES["default"].setdefault("OPTIONS", {}).update(  # noqa: F405
+    server_side_binding=True,
+    prepare_threshold=2,
+)

@@ -7,7 +7,7 @@ powodu nie chcesz ich udostępniać.
 Ustawienia znajdziesz w panelu administracyjnym (konto z prawem edycji uczelni):
 
 1. Przejdź do **Redagowanie → Struktura → Uczelnia** i kliknij nazwę swojej uczelni.
-2. Rozwiń sekcję **REST API (/api/v1/)** — domyślnie jest zwinięta.
+2. Otwórz zakładkę **Udostępnianie danych**, sekcja **REST API (/api/v1/)**.
 3. Zaznacz lub odznacz przełączniki i kliknij **Zapisz**.
 
 ![Sekcja „REST API (/api/v1/)” formularza uczelni z sześcioma ponumerowanymi przełącznikami](../images/administrator/rest-api/01-przelaczniki.png)

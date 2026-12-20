@@ -43,7 +43,12 @@ from django.db import IntegrityError, transaction
 from django.db.models import F
 from reversion.models import Version
 
-from bpp.models import Autor, Autor_Jednostka, WybranaPublikacjaAutora
+from bpp.models import (
+    Autor,
+    Autor_Jednostka,
+    Identyfikator_Autora,
+    WybranaPublikacjaAutora,
+)
 from bpp.zrodlo_zmian import (
     ZRODLO_API,
     ZRODLO_NARZEDZIE,
@@ -60,6 +65,9 @@ KOMENTARZ_WERSJI_POCZATKOWEJ = (
 if not reversion.is_registered(WybranaPublikacjaAutora):
     reversion.register(WybranaPublikacjaAutora)
 
+if not reversion.is_registered(Identyfikator_Autora):
+    reversion.register(Identyfikator_Autora)
+
 #: Pola kosza NIE wchodzą do wersji żadnego modelu z koszem: przywrócenie
 #: wersji „z kosza" żywego rekordu (albo odwrotnie) ominęłoby
 #: ``delete()``/``restore()`` i zderzyło się z triggerem zamrożenia kosza.
@@ -71,7 +79,7 @@ if not reversion.is_registered(Autor):
     reversion.register(
         Autor,
         exclude=("search", *POLA_KOSZA),
-        follow=("wybrane_publikacje",),
+        follow=("wybrane_publikacje", "identyfikatory"),
     )
 
 
@@ -102,7 +110,8 @@ def przelicz_aktualna_jednostke(autor_id):
 #: pilnuje test (wersja autora zawiera jego wyróżnione prace).
 FOLLOW_REVERSION = {
     WybranaPublikacjaAutora: (),
-    Autor: ("wybrane_publikacje",),
+    Identyfikator_Autora: (),
+    Autor: ("wybrane_publikacje", "identyfikatory"),
 }
 
 
@@ -121,7 +130,7 @@ def sledzone_relacje(model):
 #: (``zachowaj_pola_wrazliwe``), więc przywrócenie danych użytkownika nie
 #: cofa mu hasła ani nie blokuje konta.
 POLA_WRAZLIWE = {
-    "bpp.bppuser": ("password", "last_login", "pbn_token", "pbn_token_updated"),
+    "bpp.bppuser": ("password", "last_login"),
     "oauth2_provider.application": ("client_secret",),
 }
 
@@ -142,6 +151,7 @@ POLA_UKRYTE_W_POROWNANIU = {
 
 POLA_POZA_WERSJA = {
     WybranaPublikacjaAutora: (),
+    Identyfikator_Autora: (),
     Autor: ("search", *POLA_KOSZA),
 }
 
@@ -375,8 +385,10 @@ def zapewnij_wersje_poczatkowe(model, pks, select_related=()):
     brakujace = [pk for pk in pks if str(pk) not in z_wersjami]
     if not brakujace:
         return
+    # ``_base_manager``: rekord z kosza (ukryty przez domyślny menedżer, np.
+    # ``Autor.objects``) też musi dostać stan wyjściowy przed zmianą.
     obiekty = list(
-        model._default_manager.filter(pk__in=brakujace)
+        model._base_manager.filter(pk__in=brakujace)
         .select_related(*select_related)
         .prefetch_related(*sledzone_relacje(model))
     )
@@ -578,10 +590,15 @@ def _zapisz_wersje(user, obj, komentarz):
     """Nowa wersja ``obj`` w reversion (dla modeli wersjonowanych), ze
     świeżego odczytu z bazy — żeby zawierała pola wyliczane przez triggery
     (np. ``aktualna_jednostka`` autora, przeliczaną po każdej zmianie
-    zatrudnienia)."""
+    zatrudnienia).
+
+    Odczyt przez ``_base_manager``: domyślny menedżer modeli z koszem
+    (np. ``Autor.objects``) ukrywa rekordy z ``deleted_at``, a zmiana
+    takiego rekordu też musi trafić do historii, zamiast kończyć się
+    ``DoesNotExist``."""
     if not reversion.is_registered(type(obj)):
         return
-    swiezy = type(obj)._default_manager.get(pk=obj.pk)
+    swiezy = type(obj)._base_manager.get(pk=obj.pk)
     with transaction.atomic(), reversion.create_revision():
         reversion.add_to_revision(swiezy)
         reversion.set_user(user)

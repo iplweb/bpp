@@ -1,5 +1,6 @@
 from django import forms
 from django.db.models import Q
+from django.utils.translation import gettext_lazy as _
 
 from bpp.models import Rekord
 
@@ -12,7 +13,7 @@ class OptymalizacjaForm(forms.Form):
         widget=forms.TextInput(
             attrs={
                 "class": "form-control",
-                "placeholder": "Wprowadź tytuł lub fragment tytułu publikacji",
+                "placeholder": _("Wprowadź tytuł lub fragment tytułu publikacji"),
             }
         ),
         help_text="Wpisz tytuł lub fragment tytułu publikacji",

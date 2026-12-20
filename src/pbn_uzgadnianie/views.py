@@ -56,9 +56,10 @@ def _powod_blokady(uczelnia, user):
             "identyfikatora instytucji w PBN."
         )
     pbn_user = user.get_pbn_user()
-    if not pbn_user.pbn_token:
+    # Token PBN jest osobny dla każdej uczelni (aplikacji PBN).
+    if not pbn_user.pbn_token_dla(uczelnia):
         return "Nie jesteś zalogowany w PBN — najpierw wybierz „autoryzuj PBN API”."
-    if not pbn_user.pbn_token_possibly_valid():
+    if not pbn_user.pbn_token_possibly_valid(uczelnia):
         return "Twoja autoryzacja w PBN wygasła — wybierz „autoryzuj PBN API”."
     return None
 

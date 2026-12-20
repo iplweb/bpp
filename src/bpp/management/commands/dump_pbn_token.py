@@ -1,10 +1,15 @@
-"""Wypisz token PBN użytkownika jako JSON na stdout.
+"""Wypisz tokeny PBN użytkownika (osobne dla każdej uczelni) jako JSON.
 
 Pomyślane jako jedna połowa pary z `load_pbn_token`, do przenoszenia
 sesji PBN ze zdalnego (produkcyjnego) serwera na lokalny dev przez SSH:
 
     ssh prod "uv run python src/manage.py dump_pbn_token --user=foo" \\
         | uv run python src/manage.py load_pbn_token --user=foo
+
+Format: ``{"username": ..., "tokeny": [{"uczelnia": <skrót>, "pbn_token":
+..., "pbn_token_updated": <ISO albo null>}, ...]}`` — token PBN jest
+wydawany w ramach aplikacji PBN konkretnej uczelni, więc każdy niesie
+skrót swojej uczelni.
 """
 
 import json
@@ -15,20 +20,24 @@ from django.core.management.base import BaseCommand, CommandError
 
 
 class Command(BaseCommand):
-    help = "Wypisz token PBN wskazanego użytkownika jako JSON na stdout."
+    help = "Wypisz tokeny PBN wskazanego użytkownika jako JSON na stdout."
 
     def add_arguments(self, parser):
         parser.add_argument(
             "--user",
             required=True,
-            help="username użytkownika BppUser, którego token chcemy wyeksportować",
+            help="username użytkownika BppUser, którego tokeny chcemy wyeksportować",
+        )
+        parser.add_argument(
+            "--uczelnia",
+            help="Skrót uczelni — wypisz tylko token dla jej aplikacji PBN.",
         )
         parser.add_argument(
             "--allow-empty",
             action="store_true",
             help=(
-                "Nie traktuj pustego/niezainicjalizowanego tokenu jako błąd. "
-                "Bez tej flagi komenda kończy się błędem, gdy token jest pusty."
+                "Nie traktuj braku tokenów jako błąd. Bez tej flagi komenda "
+                "kończy się błędem, gdy użytkownik nie ma żadnego tokenu."
             ),
         )
 
@@ -41,20 +50,31 @@ class Command(BaseCommand):
         except User.DoesNotExist as e:
             raise CommandError(f"Użytkownik {username!r} nie istnieje") from e
 
-        if not user.pbn_token and not options["allow_empty"]:
+        wiersze = user.tokeny_pbn.select_related("uczelnia").order_by("uczelnia__pk")
+        if options["uczelnia"]:
+            wiersze = wiersze.filter(uczelnia__skrot=options["uczelnia"])
+        tokeny = [
+            {
+                "uczelnia": str(w.uczelnia.skrot),
+                "pbn_token": str(w.token),
+                "pbn_token_updated": (
+                    w.updated.isoformat() if w.updated is not None else None
+                ),
+            }
+            for w in wiersze
+            if w.token
+        ]
+
+        if not tokeny and not options["allow_empty"]:
             raise CommandError(
-                f"Użytkownik {username!r} nie ma ustawionego tokenu PBN. "
-                "Użyj --allow-empty, jeśli chcesz wyeksportować pusty token."
+                f"Użytkownik {username!r} nie ma ustawionego tokenu PBN"
+                + (
+                    f" dla uczelni {options['uczelnia']!r}"
+                    if options["uczelnia"]
+                    else ""
+                )
+                + ". Użyj --allow-empty, jeśli chcesz wyeksportować pustą listę."
             )
 
-        payload = {
-            "username": user.username,
-            "pbn_token": user.pbn_token,
-            "pbn_token_updated": (
-                user.pbn_token_updated.isoformat()
-                if user.pbn_token_updated is not None
-                else None
-            ),
-        }
-        json.dump(payload, sys.stdout)
+        json.dump({"username": user.username, "tokeny": tokeny}, sys.stdout)
         sys.stdout.write("\n")

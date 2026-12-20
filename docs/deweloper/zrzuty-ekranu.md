@@ -2,7 +2,7 @@
 
 Zrzuty z oznaczeniami (ramki, strzałki, podpisy) do instrukcji w `docs/`
 i do artykułów bazy wiedzy Freshdesk robi skrypt
-`bin/docs-screenshots.py`. Zrzutów **nie robimy ręcznie** — skrypt odtwarza
+`bin/zrzuty/docs-screenshots.py`. Zrzutów **nie robimy ręcznie** — skrypt odtwarza
 je jednym poleceniem, więc po zmianie interfejsu wystarczy go uruchomić
 ponownie.
 
@@ -11,7 +11,7 @@ ponownie.
 | Co | Gdzie |
 |---|---|
 | Pliki PNG | `docs/images/<sekcja>/<scenariusz>/NN-opis.png`, np. `docs/images/uzytkownik/moj-profil-autora/01-menu-konto.png` |
-| Scenariusze (co klikamy, co oznaczamy) | funkcje w `bin/docs-screenshots.py`, słownik `SCENARIOS` |
+| Scenariusze (co klikamy, co oznaczamy) | funkcje w `bin/zrzuty/docs-screenshots.py`, słownik `SCENARIOS` |
 | Publiczny adres obrazka | `https://iplweb.github.io/bpp/images/<sekcja>/<scenariusz>/NN-opis.png` |
 
 Obrazki są **jedno źródło** dla dokumentacji i bazy wiedzy: strona w
@@ -27,12 +27,13 @@ plik z GitHub Pages (`<img src="https://iplweb.github.io/bpp/images/…">`).
 
 **Dane.** Wyłącznie dane demo (`create_demo_data`), nigdy zrzut bazy
 klienta — na obrazku nie może się znaleźć prawdziwe nazwisko, uczelnia ani
-adres. Domyślnie motyw **Wiedźmin** (`--motyw wiedzmin`) z flagą
+adres. Domyślnie motyw **Trylogia**
+(`--motyw trylogia`) z flagą
 **`--bez-prefiksu`** — bez niej nazwy mają przedrostek „Demo —”, który na
 zrzucie wygląda jak błąd.
 
 **Konto.** Zrzuty z punktu widzenia użytkownika robimy na **zwykłym**
-koncie demo `yennefer` (bez `is_staff`/`is_superuser`), powiązanym z
+koncie demo `olenka` (bez `is_staff`/`is_superuser`), powiązanym z
 autorem. Konto admina pokazuje pozycje menu, których zwykły użytkownik nie
 ma (np. „zaloguj jako inny użytkownik”). Zrzuty dla redaktora/administratora
 — na koncie z odpowiednią grupą, nie na superuserze, chyba że opisujemy
@@ -100,6 +101,44 @@ pomocy wyświetla go w małym okienku, więc:
 
 ## Jak wygenerować
 
+### Wszystkie zrzuty jednym poleceniem
+
+```bash
+uv run playwright install chromium      # raz na maszynie
+uv run python bin/zrzuty/docs-screenshots-wszystko.py
+```
+
+Skrypt sam stawia `run-site` na losowym porcie, buduje dane demo motywu
+„trylogia” i konta, uruchamia `bin/zrzuty/dane/*.py` we właściwej kolejności,
+zapamiętuje potrzebne stany bazy i robi każdy scenariusz
+z `bin/zrzuty/docs-screenshots.py` na **świeżej kopii** swojego stanu (scenariusze
+zmieniające dane nie psują się nawzajem). Na końcu zatrzymuje to, co sam
+uruchomił. Poczta jest wyłączona, a klient HTTP serwera kierowany na zamknięty
+port — nic nie wychodzi na zewnątrz (wyjątek: `konfigurator-wygladu`, gdzie
+przeglądarka pobiera czcionkę z Bunny Fonts). Całość trwa ok. 30 minut i zajmuje do
+8 GB RAM; na współdzielonej maszynie zamknij ją w limicie:
+
+```bash
+systemd-run --user --scope -q --slice=pytest.slice -p MemoryMax=8G -- \
+    uv run python bin/zrzuty/docs-screenshots-wszystko.py
+```
+
+Jeden albo kilka scenariuszy: podaj ich nazwy (`bin/zrzuty/docs-screenshots.py
+--list`). Z `--zostaw` serwer i bazy zostają do Ctrl-C — do poprawiania
+pojedynczego scenariusza przez `bin/zrzuty/docs-screenshots.py --base …`.
+
+Potem obejrzyj wynik — stare obok nowych, w przeglądarce:
+
+```bash
+uv run python bin/zrzuty/docs-screenshots-galeria.py ~/zrzuty-bpp --arkusze
+```
+
+Galeria bierze stare obrazy z gita (`--wzgledem`, domyślnie HEAD), nowe
+z `docs/images`; pokazuje stronę dokumentacji, w której obraz jest użyty,
+i oznacza obrazy niezmienione. `--arkusze` dokłada arkusze stykowe PNG.
+
+### Krok po kroku (ręcznie)
+
 1. Postaw stack i bazę demo (szczegóły: [Dane demo](dane-demo.md)):
 
     ```bash
@@ -109,7 +148,7 @@ pomocy wyświetla go w małym okienku, więc:
            DJANGO_BPP_DB_PORT=$PGPORT DJANGO_BPP_DB_NAME=bpp \
            DJANGO_BPP_DB_USER=bpp DJANGO_BPP_DB_PASSWORD=password
     uv run python src/manage.py seed_default_dyscypliny
-    uv run python src/manage.py create_demo_data --motyw wiedzmin --bez-prefiksu \
+    uv run python src/manage.py create_demo_data --motyw trylogia --bez-prefiksu \
         --wydzialow 4 --jednostek-na-wydzial 3 --autorow 120 \
         --ile-ciaglych 600 --ile-zwartych 300 --zrodel 20 --wydawcow 8 \
         --seed 42 --bez-dodatkow --yes-i-am-sure --confirm-db bpp
@@ -117,9 +156,13 @@ pomocy wyświetla go w małym okienku, więc:
     ```
 
     `--bez-dodatkow` trzyma dane takie, jak przy istniejących zrzutach
-    (celowe duplikaty mogłyby np. przenieść pracę Yennefer na jej
-    „duplikat”). Do zrzutów ekranów PBN, deduplikatorów czy
+    (celowe duplikaty mogłyby np. przenieść pracę Aleksandry Billewicz
+    na jej „duplikat”). Do zrzutów ekranów PBN, deduplikatorów czy
     dwudyscyplinowców pomiń tę flagę — patrz [Dane demo](dane-demo.md).
+
+    Ustaw też `export LOGNAME=bpp`: import i przeliczenia zakładają konto
+    techniczne `system-user-<login systemowy>`, a lista użytkowników trafia na
+    zrzuty.
 
     `.run-site-env.sh` eksportuje tylko `DATABASE_URL`/`PG*`, a ustawienia
     BPP czytają `DJANGO_BPP_DB_*` — stąd drugi `export`.
@@ -130,42 +173,52 @@ pomocy wyświetla go w małym okienku, więc:
     uv run python src/manage.py shell -c "
     from bpp.models import Autor, BppUser
     from password_policies.models import PasswordHistory
-    a = Autor.objects.filter(imiona='Yennefer', nazwisko='Merigold').first()
-    u, _ = BppUser.objects.get_or_create(username='yennefer', defaults=dict(
-        email='yennefer@example.com', first_name='Yennefer', last_name='z Vengerbergu'))
-    u.set_password('yennefer'); u.autor = a; u.save()
+    a = Autor.objects.filter(imiona='Aleksandra', nazwisko='Billewicz').first()
+    u, _ = BppUser.objects.get_or_create(username='olenka', defaults=dict(
+        email='olenka@example.com', first_name='Aleksandra', last_name='Billewicz'))
+    u.set_password('olenka'); u.autor = a; u.save()
     PasswordHistory.objects.create(user=u, password=u.password)
     "
     ```
 
-    Hasło = login (`yennefer`) — to lokalna baza demo, a hasło o wyglądzie
+    Hasło = login (`olenka`) — to lokalna baza demo, a hasło o wyglądzie
     „prawdziwego” zatrzymuje PR na skanerze sekretów (GitGuardian).
     Wpis w `PasswordHistory` jest potrzebny, inaczej polityka haseł
     przekierowuje świeże konto na zmianę hasła i zrzut pokazuje zły ekran.
 
     Dwa kolejne konta tak samo (hasło = login, wpis w `PasswordHistory`):
-    **`jaskier`** — bez powiązanego autora (zrzut „Brak powiązania
-    z autorem”), **`filippa`** — w grupie **„generowanie raportów”**
+    **`rzedzian`** — bez powiązanego autora (zrzut „Brak powiązania
+    z autorem”), **`krystyna`** — w grupie **„generowanie raportów”**
     (menu raporty/ewaluacja, raporty slotów).
 
 3. Stan danych pod scenariusze. Generator nie wpisuje np. dyscyplin przy
    autorach prac (raporty slotów byłyby puste), nie tworzy duplikatów, plików
    zgłoszeń ani pracy z przyszłego roku. Dokładają to skrypty
-   `bin/docs-demo-*.py` (każdy opisuje w nagłówku, co robi). Uruchom
-   **wszystkie, w tej kolejności** — kilka z nich nadpisuje to, co ustawiają
+   `bin/zrzuty/dane/*.py` (każdy opisuje w nagłówku, co robi). Uruchom je
+   **w tej kolejności** — kilka z nich nadpisuje to, co ustawiają
    inne (np. `liczba-n-faq` zaczyna od wyzerowania przypisań do dyscyplin,
    `wyszukiwanie-precyzyjne` usuwa DOI co dziesiątej pracy):
 
     ```bash
     PIERWSZE="sloty liczba-n-faq wyszukiwanie-precyzyjne"
-    RESZTA=$(ls bin/docs-demo-*.py | sed 's|bin/docs-demo-||; s|\.py$||' \
-        | grep -vxF -e sloty -e liczba-n-faq -e wyszukiwanie-precyzyjne)
+    RESZTA=$(ls bin/zrzuty/dane/*.py | sed 's|bin/zrzuty/dane/||; s|\.py$||' \
+        | grep -vxF -e sloty -e liczba-n-faq -e wyszukiwanie-precyzyjne \
+                    -e tabela-krzyzowa -e import-polon-liczba-n)
     for n in $PIERWSZE $RESZTA; do
         echo "== $n"
-        uv run python src/manage.py shell < bin/docs-demo-$n.py || break
+        uv run python src/manage.py shell < bin/zrzuty/dane/$n.py || break
     done
     uv run python src/manage.py denorm_flush
     ```
+
+    Trzy scenariusze potrzebują innego stanu bazy — zrób dla nich osobne
+    zrzuty bazy (krok 4):
+
+    | Scenariusz | Stan bazy |
+    |---|---|
+    | `import-polon-liczba-n` | kroki 1–2 i tylko `bin/zrzuty/dane/import-polon-liczba-n.py`, potem na tej samej bazie `generuj_plik_polon_demo` (plik wskaż w `BPP_DOCS_PLIK_POLON`) |
+    | `optymalizacja-ewaluacji` | kroki 1–2, `skrzetuski` (grupy „wprowadzanie danych” i „raporty”), tylko `bin/zrzuty/dane/sloty.py`, potem `denorm_flush`, `oblicz_metryki --okres 2022` i `ustaw_okres_zrzutow()` z `bpp.demo_data.zrzuty`. Po kliknięciu „Optymalizuj, odpinając sloty” zadanie czeka na przeliczenie punktów — w drugim terminalu uruchom `manage.py denorm_flush` |
+    | `tabela-krzyzowa` | wszystkie skrypty, na końcu `bin/zrzuty/dane/tabela-krzyzowa.py` — rozkłada prace Aleksandry Billewicz na lata 2002–2026, więc psuje scenariusze pokazujące jej prace z lat 2022–2025 (np. `dwudyscyplinowcy`) |
 
     Skrypty wypisują, które obiekty wybrały. Scenariusze, które zmieniają
     dane (scalanie duplikatów, importy, przemapowania), opisują to
@@ -184,8 +237,8 @@ pomocy wyświetla go w małym okienku, więc:
 6. Wygeneruj i obejrzyj:
 
     ```bash
-    uv run python bin/docs-screenshots.py --list
-    uv run python bin/docs-screenshots.py --base http://localhost:PORT moj-profil-autora
+    uv run python bin/zrzuty/docs-screenshots.py --list
+    uv run python bin/zrzuty/docs-screenshots.py --base http://localhost:PORT moj-profil-autora
     ```
 
 ## Obiekty demo w scenariuszach (bez pk i nazw na sztywno)
@@ -194,40 +247,41 @@ Scenariusze **nie wpisują** identyfikatorów ani nazw obiektów (autorów,
 jednostek, prac, czasopism, zgłoszeń). Klucze główne zależą od tego, czy baza
 była już zapełniana, a nazwy jednostek i czasopism losuje generator z puli
 motywu — po zmianie puli albo `--seed` zrzut z wpisanym `pk=1130` czy
-„Klinika Mutacji” po cichu pokazuje co innego albo pada.
+„Klinika Jazdy Pancernej” po cichu pokazuje co innego albo pada.
 
 Zamiast tego obiekty wybierają funkcje z `src/bpp/demo_data/zrzuty.py`.
-Tych samych funkcji używają skrypty `bin/docs-demo-*.py`, więc skrypt
+Tych samych funkcji używają skrypty `bin/zrzuty/dane/*.py`, więc skrypt
 przygotowujący dane i scenariusz zrzutu trafiają w **ten sam** obiekt.
 Reguły wyboru:
 
-- autorzy obowiązkowi motywu (Yennefer Merigold, Margarita Merigold,
-  Regis z Cintry…) — po imieniu i nazwisku, bo motyw tworzy ich zawsze;
-  Yennefer — przez konto `yennefer`,
+- autorzy obowiązkowi motywu (Aleksandra Billewicz, Helena Kurcewicz,
+  Andrzej Kmicic…) — po imieniu i nazwisku, bo motyw tworzy ich zawsze;
+  Aleksandra Billewicz — przez konto `olenka`,
 - poza tym pierwsze alfabetycznie obiekty spełniające warunek (np.
-  „pierwsza alfabetycznie para imienników”, „obecna jednostka Yennefer”,
+  „pierwsza alfabetycznie para imienników”, „obecna jednostka Aleksandry
+  Billewicz”,
   „pierwsze alfabetycznie zgłoszenie monografii do obsługi”),
 - obiekty tworzone przez skrypty — po tym, co skrypt ustawia (ISSN
   z wymyślonego wykazu, ORCID, stały tytuł),
 - brak potrzebnych danych kończy się czytelnym komunikatem, który skrypt
   uruchomić.
 
-Scenariusze działają w Playwright, poza ORM, więc `bin/docs-screenshots.py`
+Scenariusze działają w Playwright, poza ORM, więc `bin/zrzuty/docs-screenshots.py`
 na starcie raz uruchamia `manage.py obiekty_demo_zrzutow` (osobny proces,
 baza ze stosu `run-site` z plików `.dev_helpers_*`, chyba że ustawiłeś
 `DJANGO_BPP_DB_*`) i dostaje JSON z pk, nazwami i adresami. W scenariuszu:
-`demo("yennefer", "url")`, `demo("import_pracownikow", "wydzial")` itd.
+`demo("olenka", "url")`, `demo("import_pracownikow", "wydzial")` itd.
 Obiekty są pobierane **przed** pierwszym scenariuszem — scenariusze, które
 zmieniają dane, nie przesuwają wyboru w trakcie przebiegu.
 
 Nowy obiekt do zrzutu = funkcja w `zrzuty.py` + klucz w `obiekty()` (i użycie
-tej funkcji w skrypcie `docs-demo-*`, jeśli skrypt coś przy nim zmienia).
+tej funkcji w skrypcie `bin/zrzuty/dane/*.py`, jeśli skrypt coś przy nim zmienia).
 Teksty w `docs/` piszemy pod obiekty, które te reguły wybierają na świeżych
 danych demo (patrz „Jak wygenerować”).
 
 ## Nowy scenariusz
 
-Dopisz funkcję `def nazwa(page, base, out)` w `bin/docs-screenshots.py`
+Dopisz funkcję `def nazwa(page, base, out)` w `bin/zrzuty/docs-screenshots.py`
 (wzór: `moj_profil_autora`) i wpis w `SCENARIOS`. W funkcji: przejdź na
 stronę, poczekaj na `networkidle` (i na koniec animacji, jeśli coś się
 rozwija), wywołaj `mark(page, [...])`, zrób `page.screenshot(...)`.

@@ -241,7 +241,7 @@ def set_select2_value(
 
     Czekamy na klasę ``select2-hidden-accessible``, a NIE tylko na
     ``state="attached"``. Dla wierszy formsetu dodanych dynamicznie (przycisk
-    „dodaj autora" / ``#add-form``) django-autocomplete-light inicjalizuje
+    „Dodaj autora z bazy” / ``#dodaj-autora-z-bazy``) django-autocomplete-light inicjalizuje
     widget dopiero w callbacku ``MutationObserver``
     (``autocomplete_light.js``) — czyli asynchronicznie PO wstawieniu
     ``<select>`` do DOM. Sam ``attached`` przepuszcza więc okno, w którym

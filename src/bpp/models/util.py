@@ -12,7 +12,7 @@ except ImportError:
 from django.db import models
 from django.db.models import Max
 from django.template.loader import get_template
-from django.utils import safestring
+from django.utils.html import format_html
 
 # Skrócony widok listy autorów na stronie rekordu (patrz
 # ModelZOpisemBibliograficznym.autorzy_dla_opisu_skrocony):
@@ -180,10 +180,15 @@ class ModelZOpisemBibliograficznym(models.Model):
         """
         autorzy = self.autorzy_dla_opisu()
         # autorzy_dla_opisu() zwraca [] (zamiast QuerySetu) dla niezapisanego
-        # rekordu (pk=None) — wtedy nie ma do czego doczepić select_related.
-        if hasattr(autorzy, "select_related"):
-            autorzy = autorzy.select_related("jednostka")
-        wszyscy = list(autorzy)
+        # rekordu (pk=None), gotową listę po prefetchu, a doktorat/habilitacja
+        # sztuczną listę jednego autora — tylko do QuerySetu doczepiamy
+        # select_related i doklejamy uczelnie/dyscypliny.
+        if isinstance(autorzy, models.QuerySet):
+            autorzy = autorzy.select_related(*POWIAZANIA_AUTORA_NA_STRONIE_REKORDU)
+            wszyscy = list(autorzy)
+            dolacz_uczelnie_i_dyscypliny(wszyscy)
+        else:
+            wszyscy = list(autorzy)
         uczelnia_pk = getattr(uczelnia, "pk", None)
         for pozycja, wpis in enumerate(wszyscy, start=1):
             wpis.pozycja = pozycja
@@ -205,60 +210,28 @@ class ModelZOpisemBibliograficznym(models.Model):
         }
 
     def get_slug(self):
+        """Slug strony rekordu: początek tytułu (małe litery, cięty na
+        granicy słowa, ``bpp.util.text.slug_poczatku_tytulu``) i na końcu
+        ``<id typu obiektu>-<id rekordu>``.
+
+        Końcówka jednoznacznie wskazuje rekord — widok strony rekordu
+        rozpoznaje po niej każdy dawny slug (także sprzed skrócenia, ze
+        źródłem i autorami) i przekierowuje (301) na bieżący adres. Dlatego
+        slug zależy wyłącznie od tytułu: zmiana źródła czy autorów nie
+        zmienia adresu strony."""
         if self.pk is None:
             return
 
-        from bpp.util import slugify_function
-
-        slug_tytul_oryginalny = slugify_function(self.tytul_oryginalny)
-
-        slug_trzech_pierwszych_autorow = []
-        for wyd_autor in self.autorzy_set.all().select_related("autor")[:3]:
-            slug_trzech_pierwszych_autorow.append(
-                f"{wyd_autor.autor.nazwisko} {wyd_autor.autor.imiona[:1]}"
-            )
-        slug_trzech_pierwszych_autorow = " ".join(slug_trzech_pierwszych_autorow)
-
-        if hasattr(self, "zrodlo_id") and self.zrodlo_id is not None:
-            slug_zrodla = slugify_function(self.zrodlo.nazwa)
-        elif (
-            hasattr(self, "wydawnictwo_nadrzedne")
-            and self.wydawnictwo_nadrzedne_id is not None
-        ):
-            slug_zrodla = slugify_function(self.wydawnictwo_nadrzedne.tytul_oryginalny)
-        else:
-            slug_zrodla = ""
-
-        lt, la, lz = (
-            len(slug_tytul_oryginalny),
-            len(slug_trzech_pierwszych_autorow),
-            len(slug_zrodla),
-        )
-
-        if lt + la + lz >= 350:
-            if lt > 200:
-                lt = 200
-
-            if lt + la + lz >= 350:
-                if lz > 100:
-                    lz = 100
-
-                if lt + la + lz >= 350:
-                    la = 50
-
         from django.contrib.contenttypes.models import ContentType
 
-        ret = "-".join(
-            [
-                slug_tytul_oryginalny[:lt],
-                slug_zrodla[:lz],
-                slug_trzech_pierwszych_autorow[:la],
-                str(ContentType.objects.get_for_model(self).pk),
-                str(self.pk),
-            ]
-        )
+        from bpp.util.text import slug_poczatku_tytulu
 
-        return slugify_function(ret)
+        czesci = [
+            slug_poczatku_tytulu(self.tytul_oryginalny),
+            str(ContentType.objects.get_for_model(self).pk),
+            str(self.pk),
+        ]
+        return "-".join(c for c in czesci if c)
 
     # Ten obiekt stanowi bazę do późniejszego zapełniania pól w podklasach. Pola,
     # które powinna podklasa definiować to:
@@ -299,6 +272,62 @@ class ModelZOpisemBibliograficznym(models.Model):
         abstract = True
 
 
+#: Relacje wpisu autor–rekord, po które sięga lista autorów na stronie
+#: rekordu: "nasz" autor (jednostka, jej uczelnia) i dymek przy nazwisku
+#: (FD#671): pełne imię i nazwisko z tytułem, afiliacja, dyscyplina, ORCID.
+#:
+#: JOIN-em idą tylko tytuł autora i jednostka. Uczelnię jednostki i dyscyplinę
+#: dokleja ``dolacz_uczelnie_i_dyscypliny`` osobnym, małym zapytaniem na
+#: każdy słownik: każde kolejne złączenie wielokrotnie wydłuża PLANOWANIE
+#: zapytania (lokalnie 0,4 ms -> 1,2 ms; na produkcji 6-9 ms na stronę),
+#: a wiersz Uczelni (ok. 130 kolumn, w tym pola szyfrowane odszyfrowywane
+#: przy każdym odczycie) powtarzał się przy każdym autorze.
+POWIAZANIA_AUTORA_NA_STRONIE_REKORDU = (
+    "autor__tytul",
+    "jednostka",
+)
+
+
+def dolacz_uczelnie_i_dyscypliny(wpisy):
+    """Dokleja do wpisów autor–rekord uczelnię jednostki i dyscyplinę.
+
+    Zamiast złączeń w zapytaniu o autorów: jedno zapytanie o uczelnie i jedno
+    o dyscypliny dla całej listy (oba modele są w cacheops, więc na produkcji
+    zwykle trafiają w pamięć podręczną). Każda uczelnia i dyscyplina jest
+    jedną instancją współdzieloną przez wszystkie wpisy. Wpisy muszą mieć
+    dociągniętą jednostkę (``select_related("jednostka")``).
+    """
+    from bpp.models import Dyscyplina_Naukowa, Jednostka, Uczelnia
+
+    if not wpisy:
+        return
+
+    jednostka_uczelnia = Jednostka._meta.get_field("uczelnia")
+    jednostki = [w.jednostka for w in wpisy if w.jednostka_id is not None]
+    ids = {j.uczelnia_id for j in jednostki if not jednostka_uczelnia.is_cached(j)}
+    if ids:
+        # _base_manager, jak deskryptor FK — także uczelnia w koszu.
+        uczelnie = Uczelnia._base_manager.in_bulk(ids)
+        for j in jednostki:
+            if j.uczelnia_id in uczelnie and not jednostka_uczelnia.is_cached(j):
+                jednostka_uczelnia.set_cached_value(j, uczelnie[j.uczelnia_id])
+
+    wpis_dyscyplina = type(wpisy[0])._meta.get_field("dyscyplina_naukowa")
+    ids = {
+        w.dyscyplina_naukowa_id
+        for w in wpisy
+        if w.dyscyplina_naukowa_id is not None and not wpis_dyscyplina.is_cached(w)
+    }
+    dyscypliny = Dyscyplina_Naukowa._base_manager.in_bulk(ids) if ids else {}
+    for w in wpisy:
+        if wpis_dyscyplina.is_cached(w):
+            continue
+        if w.dyscyplina_naukowa_id is None:
+            wpis_dyscyplina.set_cached_value(w, None)
+        elif w.dyscyplina_naukowa_id in dyscypliny:
+            wpis_dyscyplina.set_cached_value(w, dyscypliny[w.dyscyplina_naukowa_id])
+
+
 def prefetch_dane_strony_rekordu(praca):
     """Materializuje — jednym zapytaniem na zestaw — dane, po które szablon
     strony rekordu sięga wielokrotnie: autorów opisu i streszczenia.
@@ -322,8 +351,11 @@ def prefetch_dane_strony_rekordu(praca):
     if attr is not None and isinstance(descriptor, ReverseManyToOneDescriptor):
         # Praca_Doktorska/Habilitacyjna mają 'autorzy_set' jako property
         # zwracającą sztuczną listę — tam prefetch nie ma sensu i by się wywalił.
+        # Jednostka z uczelnią i dyscyplina: wyróżnienie "naszych" autorów
+        # oraz dymek z afiliacją przy nazwisku (FD#671) — bez zapytania
+        # na autora.
         autorzy = praca.autorzy_set.model.objects.select_related(
-            "autor", "typ_odpowiedzialnosci"
+            "autor", "typ_odpowiedzialnosci", *POWIAZANIA_AUTORA_NA_STRONIE_REKORDU
         ).order_by("kolejnosc")
         prefetch_related_objects(
             [praca],
@@ -333,12 +365,26 @@ def prefetch_dane_strony_rekordu(praca):
                 to_attr=attr,
             ),
         )
+        dolacz_uczelnie_i_dyscypliny(getattr(praca, attr))
 
     # Patent, doktorat, habilitacja nie mają relacji 'streszczenia'. Pytamy
     # o obecność deskryptora zamiast łapać AttributeError — ten ostatni
     # zamaskowałby prawdziwy błąd wyrzucony ze środka prefetcha.
     if hasattr(type(praca), "streszczenia"):
         prefetch_related_objects([praca], "streszczenia")
+
+    # Tabela "Informacje dodatkowe" pyta o zewnętrzne bazy danych: EXISTS,
+    # potem lista, potem nazwa bazy osobno dla każdej pozycji. Jedno zapytanie
+    # z dołączoną bazą wystarcza — przy braku powiązań to wciąż jedno.
+    deskryptor = getattr(type(praca), "zewnetrzna_baza_danych", None)
+    if isinstance(deskryptor, ReverseManyToOneDescriptor):
+        prefetch_related_objects(
+            [praca],
+            Prefetch(
+                "zewnetrzna_baza_danych",
+                queryset=deskryptor.rel.related_model.objects.select_related("baza"),
+            ),
+        )
 
 
 class ZapobiegajNiewlasciwymCharakterom(models.Model):
@@ -356,18 +402,19 @@ class ZapobiegajNiewlasciwymCharakterom(models.Model):
                 raise ValidationError(
                     {
                         "charakter_formalny": [
-                            safestring.mark_safe(
+                            # Nazwa charakteru pochodzi z bazy — format_html
+                            # ją escapuje.
+                            format_html(
                                 'Jeżeli chcesz dodać rekord o typie "{}"'
-                                ', <a href="{}">kliknij tutaj</a>.'.format(
-                                    self.charakter_formalny.nazwa,
-                                    reverse(
-                                        "admin:bpp_{}_add".format(
-                                            self.charakter_formalny.nazwa.lower().replace(
-                                                " ", "_"
-                                            )
+                                ', <a href="{}">kliknij tutaj</a>.',
+                                self.charakter_formalny.nazwa,
+                                reverse(
+                                    "admin:bpp_{}_add".format(
+                                        self.charakter_formalny.nazwa.lower().replace(
+                                            " ", "_"
                                         )
-                                    ),
-                                )
+                                    )
+                                ),
                             )
                         ]
                     }

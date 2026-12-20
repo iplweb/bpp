@@ -59,7 +59,7 @@ jobs:
           persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           # Pin jak w tests.yml (job `lock-check`): bez tego setup-uv bierze
           # "latest", a `uv export` zaczyna zalezec od daty przebiegu.
@@ -71,7 +71,7 @@ jobs:
           uv export --no-dev --format requirements-txt --no-hashes --quiet \
             -o /tmp/audit/requirements.txt
 
-      # Whitelist CVE — MUSI byc zsynchronizowana z bin/scan-deps.sh
+      # Whitelist CVE — MUSI byc zsynchronizowana z bin/ci/scan-deps.sh
       # (tam PIPAUDIT_IGNORE), inaczej lokalny pre-release guard i ten gate
       # rozjada sie: jeden przepusci, drugi zablokuje.
       #
@@ -139,7 +139,7 @@ jobs:
           persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           # Pin jak wyzej — SBOM ma byc funkcja tresci repo, nie daty runu.
           version: "0.13.5"

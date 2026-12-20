@@ -21,6 +21,14 @@ def test_auth_server_settings_import():
     assert "bpp" in auth_server.INSTALLED_APPS
 
 
+def test_auth_server_liczba_zaufanych_proxy_jak_w_glownej_aplikacji():
+    """authserver wyznacza IP klienta (axes) tak samo jak główna aplikacja."""
+    from django_bpp.settings import auth_server, production
+
+    assert auth_server.AXES_CLIENT_IP_CALLABLE == production.AXES_CLIENT_IP_CALLABLE
+    assert auth_server.BPP_TRUSTED_PROXY_COUNT == production.BPP_TRUSTED_PROXY_COUNT
+
+
 def test_is_superuser_unauthenticated_returns_unauthorized():
     """Unauthenticated requests should receive 401 Unauthorized."""
     from django_bpp.views import is_superuser

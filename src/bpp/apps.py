@@ -6,13 +6,23 @@ class BppConfig(AppConfig):
     verbose_name = "BPP"
 
     def ready(self):
+        from dal.views import BaseQuerySetView
         from django.apps import apps
-        from django.contrib.auth.signals import user_logged_in
-        from django.db.models.signals import post_migrate, post_save
+        from django.contrib.auth.signals import user_logged_in, user_logged_out
+        from django.db.models.signals import post_delete, post_migrate, post_save
 
-        from . import checks  # noqa: F401
+        from . import (
+            checks,  # noqa: F401
+            signals,  # noqa: F401  (rejestruje receivery)
+        )
+        from .paginator_autocomplete import PaginatorBezLiczenia
+
+        # Pola autouzupełniania (select2) bez ``COUNT(*)`` przy każdym
+        # kliknięciu i literze — patrz ``bpp.paginator_autocomplete``.
+        BaseQuerySetView.paginator_class = PaginatorBezLiczenia
         from .auth.microsoft_conf import ostrzez_superusera_o_tenancie_microsoft
         from .konta_bez_uczelni import ostrzez_superusera_po_zalogowaniu
+        from .wylogowanie import komunikat_po_wylogowaniu
 
         # Rejestracja modeli w reversion (historia zmian) — także w procesach
         # bez admina (Celery, polecenia): importery i receiver kosza
@@ -30,6 +40,10 @@ class BppConfig(AppConfig):
             ostrzez_superusera_o_tenancie_microsoft,
             dispatch_uid="bpp.ostrzez_superusera_o_tenancie_microsoft",
         )
+        user_logged_out.connect(
+            komunikat_po_wylogowaniu,
+            dispatch_uid="bpp.komunikat_po_wylogowaniu",
+        )
 
         # Only register post_migrate signal when dbtemplates is available
         # (auth_server uses minimal INSTALLED_APPS without dbtemplates)
@@ -46,6 +60,46 @@ class BppConfig(AppConfig):
                 sender=apps.get_model("siteblog", "Article"),
                 dispatch_uid="bpp.invalidate_uczelnia_cache_on_article_change",
             )
+            post_delete.connect(
+                invalidate_uczelnia_cache_on_article_change,
+                sender=apps.get_model("siteblog", "Article"),
+                dispatch_uid="bpp.invalidate_uczelnia_cache_on_article_delete",
+            )
+            # FD 669: tłumaczenia artykułów (siteblog >= 0.3) też zmieniają
+            # stronę główną.
+            for sygnal, nazwa in ((post_save, "change"), (post_delete, "delete")):
+                sygnal.connect(
+                    invalidate_uczelnia_cache_on_article_change,
+                    sender=apps.get_model("siteblog", "ArticleTranslation"),
+                    dispatch_uid=f"bpp.invalidate_uczelnia_cache_on_translation_{nazwa}",
+                )
+
+        # FD 669: tłumaczenia z panelu (``bpp.Tlumaczenie``) przed ``.po``.
+        from . import tlumaczenia_z_bazy
+
+        tlumaczenia_z_bazy.zainstaluj()
+        tlumaczenie_model = apps.get_model("bpp", "Tlumaczenie")
+        post_save.connect(
+            tlumaczenia_z_bazy.uniewaznij,
+            sender=tlumaczenie_model,
+            dispatch_uid="bpp.tlumaczenia_z_bazy.zapis",
+        )
+        post_delete.connect(
+            tlumaczenia_z_bazy.uniewaznij,
+            sender=tlumaczenie_model,
+            dispatch_uid="bpp.tlumaczenia_z_bazy.usuniecie",
+        )
+
+        # Po każdym ``migrate``: zgłoś modele unmanaged bez tabeli/widoku
+        # w bazie (patrz ``bpp.relacje_unmanaged``). Bez ``sender`` — handler
+        # sam czeka na ostatnią aplikację, żeby inne handlery zdążyły
+        # odtworzyć swoje widoki.
+        from .relacje_unmanaged import zglos_braki_po_migracji
+
+        post_migrate.connect(
+            zglos_braki_po_migracji,
+            dispatch_uid="bpp.zglos_braki_relacji_unmanaged",
+        )
 
         self._podepnij_inwalidacje_cache_publicznego()
 
@@ -75,6 +129,20 @@ class BppConfig(AppConfig):
         from bpp.receivers import soft_delete as soft_delete_receivers
 
         soft_delete_receivers.register()
+
+        # Historia slugów: dawny adres strony autora/jednostki/… → 301.
+        from bpp.stary_slug import podepnij_receivery
+
+        podepnij_receivery()
+
+        # Klient Redisa cacheops od razu, nie przy pierwszym żądaniu: równoległe
+        # pierwsze żądania w świeżym workerze zrywały sobie połączenia
+        # (szczegóły w bpp/cacheops_klient.py). Bez warunku na INSTALLED_APPS:
+        # dekorator @cached używa tego klienta także tam, gdzie aplikacji
+        # cacheops nie ma (testy, auth_server); utworzenie nie łączy z Redisem.
+        from bpp.cacheops_klient import utworz_klienta_cacheops
+
+        utworz_klienta_cacheops()
 
         # Initialize Rollbar with global hostname handler
         from bpp.rollbar_config import configure_rollbar
@@ -155,6 +223,14 @@ class BppConfig(AppConfig):
         "Praca_Doktorska",
         "Praca_Habilitacyjna",
         "Autor",
+        # FD#640: przypisania autora decydują, czy strona autora to pełny
+        # profil, czy prosta strona „Autor spoza uczelni”. Importy dodają je
+        # bez zapisu ``Autor``; bump i tak jest jeden na transakcję.
+        "Autor_Jednostka",
+        # FD#708: identyfikatory na stronie autora (wpis i słownik typów —
+        # nazwa, szablon adresu, kolejność).
+        "Identyfikator_Autora",
+        "Typ_Identyfikatora_Autora",
         # Faza C (#438): „wydział" to jednostka top-level, więc `Jednostka`
         # wyżej pokrywa też zapisy wydziałów — osobny wpis odpadł z modelem.
         "Jednostka",
@@ -190,6 +266,25 @@ class BppConfig(AppConfig):
         # najpierw napraw integrator („zapisuj tylko gdy się zmieniło").
     )
 
+    #: Modele spoza aplikacji ``bpp`` (etykieta aplikacji, nazwa modelu),
+    #: których zapis zmienia treść KAŻDEJ strony objętej cache'em:
+    #: baner odliczania do przerwy technicznej jest w ``base.html``, a
+    #: szablony z ``dbtemplates`` (np. stopka) edytuje się w adminie.
+    #: ``siteblog.Article`` ma własny receiver
+    #: (``invalidate_uczelnia_cache_on_article_change``).
+    MODELE_SPOZA_BPP_INWALIDUJACE_CACHE_PUBLICZNY = (
+        ("django_countdown", "SiteCountdown"),
+        ("dbtemplates", "Template"),
+        # FD 697: nazwy ze słowników osiągnięć artystycznych są na stronie
+        # autora. Same osiągnięcia unieważniają cache w
+        # ``osiagniecia_artystyczne.sygnaly`` (tylko gdy dotyczy to stron
+        # publicznych — zgłoszenia pracowników nie kasują cache'u).
+        ("osiagniecia_artystyczne", "Rodzaj_Osiagniecia"),
+        ("osiagniecia_artystyczne", "Typ_Osiagniecia"),
+        ("osiagniecia_artystyczne", "Zasieg_Osiagniecia"),
+        ("osiagniecia_artystyczne", "Kraj"),
+    )
+
     def _podepnij_inwalidacje_cache_publicznego(self):
         """Zapis w adminie ma NATYCHMIAST odświeżyć publiczne strony.
 
@@ -203,13 +298,23 @@ class BppConfig(AppConfig):
 
         from bpp.views.cache_publiczny import uniewaznij_cache_publiczny
 
-        for nazwa in self.MODELE_INWALIDUJACE_CACHE_PUBLICZNY:
-            model = apps.get_model("bpp", nazwa)
+        modele = [("bpp", nazwa) for nazwa in self.MODELE_INWALIDUJACE_CACHE_PUBLICZNY]
+        modele += [
+            (aplikacja, nazwa)
+            for aplikacja, nazwa in self.MODELE_SPOZA_BPP_INWALIDUJACE_CACHE_PUBLICZNY
+            # Okrojone INSTALLED_APPS (np. auth_server) mogą ich nie mieć.
+            if apps.is_installed(aplikacja)
+        ]
+
+        for aplikacja, nazwa in modele:
+            model = apps.get_model(aplikacja, nazwa)
             for etykieta, sygnal in (("save", post_save), ("delete", post_delete)):
                 sygnal.connect(
                     uniewaznij_cache_publiczny,
                     sender=model,
-                    dispatch_uid=f"bpp.cache_publiczny.{nazwa}.{etykieta}",
+                    dispatch_uid=(
+                        f"bpp.cache_publiczny.{aplikacja}.{nazwa}.{etykieta}"
+                    ),
                 )
 
     def _register_bpp_user_admin(self):

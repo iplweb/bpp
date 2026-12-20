@@ -113,10 +113,11 @@
                     // HACK: get rid of currently/change with URL–fields. F**K!!!
                     $('p.url').each(function () {
                         $(this).find("a").remove();
-                        var text = $(this).html();
-                        text = text.replace(/^\w*: /, "");
-                        text = text.replace(/<br>.*: /, "");
-                        $(this).html(text);
+                        // Zostaje samo pole: etykiety „Obecnie:”/„Zmień:” i <br> znikają
+                        // jako węzły (bez ponownego parsowania HTML-a z wartością pola).
+                        $(this).contents().filter(function () {
+                            return this.nodeType === Node.TEXT_NODE || this.nodeName === "BR";
+                        }).remove();
                     });
                     // HACK: remove input types
                     var clean_input_types = "{% grappelli_clean_input_types %}";
@@ -391,9 +392,11 @@
                 $('#filter-panel-reset').attr('hx-push-url', 'true');
                 $('#filter-panel-reset').attr('hx-indicator', '#filter-loading-indicator');
 
-                // Initialize HTMX for the reset button
-                if (typeof htmx !== 'undefined') {
-                    htmx.process($('#filter-panel-reset')[0]);
+                // Przycisk jest tylko na listach z filtrami. htmx.process(undefined)
+                // rzuca wyjątek i przerywa całą dalszą inicjalizację listy.
+                var resetBtn = $('#filter-panel-reset')[0];
+                if (resetBtn && typeof htmx !== 'undefined') {
+                    htmx.process(resetBtn);
                 }
 
                 // Handle collapsible filter titles
@@ -535,11 +538,17 @@
 
                         if (isDefaultValue) {
                             // For default value, remove the selection display and class
-                            $filterTitleText.html(originalTitle);
+                            $filterTitleText.text(originalTitle);
                             $filterTitle.removeClass('has-selection');
                         } else {
                             // Update the title with selected value
-                            $filterTitleText.html(originalTitle + ': <strong class="selected-filter-value">' + selectedText + '</strong>');
+                            // selectedText to odkodowana etykieta filtra (np. nazwa
+                            // jednostki) — wstawiamy ją wyłącznie jako tekst.
+                            $filterTitleText.empty().append(
+                                document.createTextNode(originalTitle + ': '),
+                                $('<strong class="selected-filter-value"></strong>')
+                                    .text(selectedText)
+                            );
                             // Add has-selection class for styling non-default selections
                             $filterTitle.addClass('has-selection');
                         }
@@ -1002,7 +1011,8 @@
             {% if cl.date_hierarchy %}{% date_hierarchy cl %}{% endif %}
         {% endblock %}
     </div>
-    <form id="grp-changelist-form" action="" method="post"{% if cl.formset.is_multipart %}
+    {% load akcje_plik %}
+    <form id="grp-changelist-form" action="" method="post" data-akcje-plik="{% akcje_zwracajace_plik %}"{% if cl.formset.is_multipart %}
           enctype="multipart/form-data"{% endif %} novalidate>{% csrf_token %}
         <section id="grp-changelist" class="{% if cl.list_editable %} grp-editable{% endif %}">
             <header style="display:none"><h1>Results</h1></header>

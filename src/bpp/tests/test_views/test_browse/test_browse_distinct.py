@@ -133,17 +133,27 @@ def test_strona_glowna_bez_distinct_w_sql(
 
 
 @pytest.mark.django_db
-def test_scope_rekord_doklada_distinct_tylko_gdy_joinuje(uczelnia):
-    """Kontrakt helpera: DISTINCT idzie w parze z JOIN-em, nie osobno."""
+def test_scope_rekord_nigdy_nie_doklada_distinct(uczelnia):
+    """Kontrakt helpera: bez DISTINCT także w multi-host.
+
+    ``DISTINCT`` na ``Rekord`` porównuje wszystkie kolumny widoku
+    zmaterializowanego (teksty, tsvector) i psuje ``LIMIT`` po indeksie.
+    W multi-host helper filtruje podzapytaniem po ``pk``, które nie mnoży
+    wierszy.
+    """
     from bpp.models.cache import Rekord
     from bpp.util.uczelnia_scope import scope_rekord_do_uczelni
 
-    # single-host → no-op, bez JOIN-a i bez DISTINCT
+    # single-host → no-op
     assert not scope_rekord_do_uczelni(Rekord.objects.all(), uczelnia).query.distinct
 
-    # multi-host → JOIN po M2M ``autorzy`` + DISTINCT (helper dokłada sam)
+    # multi-host → podzapytanie, nadal bez DISTINCT i bez JOIN-a w głównym
     baker.make("bpp.Uczelnia", nazwa="Druga uczelnia", skrot="DU")
-    assert scope_rekord_do_uczelni(Rekord.objects.all(), uczelnia).query.distinct
+    qs = scope_rekord_do_uczelni(Rekord.objects.all(), uczelnia)
+    assert not qs.query.distinct
+    assert not {
+        getattr(j, "table_name", None) for j in qs.query.alias_map.values()
+    } & {"bpp_autorzy_mat"}
 
 
 # ---------------------------------------------------------------------------
@@ -185,8 +195,7 @@ def autor_z_wieloma_powiazaniami(
         )
 
     # Oba filtry uczelniane muszą być AKTYWNE, żeby test dotykał ścieżki
-    # z Exists()/OuterRef, a nie ją omijał.
-    uczelnia.pokazuj_autorow_obcych_w_przegladaniu_danych = False
+    # z Exists()/OuterRef, a nie ją omijał (zakres indeksu działa domyślnie).
     uczelnia.pokazuj_autorow_bez_prac_w_przegladaniu_danych = False
     uczelnia.save()
 
@@ -281,7 +290,7 @@ def zrodlo_z_wieloma_pracami(uczelnia, zrodlo, charaktery_formalne, jezyki):
     for _ in range(3):
         baker.make(Wydawnictwo_Ciagle, zrodlo=zrodlo)
 
-    # Domyślne False, ale ustawiamy jawnie: filtr ``pk__in=`` ma być aktywny.
+    # Domyślne False, ale ustawiamy jawnie: filtr „źródło ma prace” ma działać.
     uczelnia.pokazuj_zrodla_bez_prac_w_przegladaniu_danych = False
     uczelnia.save()
     return zrodlo
@@ -310,13 +319,15 @@ def test_zrodla_view_bez_duplikatow_przy_literce(
 
 @pytest.mark.django_db
 def test_zrodla_view_queryset_bez_distinct(uczelnia, zrodlo_z_wieloma_pracami):
-    """Zapytanie główne bez DISTINCT — mimo DISTINCT w podzapytaniu ``pk__in``."""
+    """Zapytanie główne bez DISTINCT; filtr „źródło ma prace” to EXISTS,
+    a nie JOIN mnożący źródło przez liczbę jego prac."""
     qs = _queryset_widoku(ZrodlaView, uczelnia)
 
     assert not qs.query.distinct
-    # Premisa testu: podzapytanie faktycznie zawiera DISTINCT, więc test na
-    # sam napis „DISTINCT" byłby bezużyteczny.
-    assert "DISTINCT" in str(qs.query).upper()
+    sql = str(qs.query).upper()
+    assert "DISTINCT" not in sql
+    assert "EXISTS" in sql
+    assert list(qs) == [zrodlo_z_wieloma_pracami]
 
 
 # ---------------------------------------------------------------------------

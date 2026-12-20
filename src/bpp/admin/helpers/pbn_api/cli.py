@@ -57,13 +57,19 @@ def sprobuj_wyslac_do_pbn_celery(
     if uczelnia is False:
         raise ValueError("Wysyłka do PBN nie skonfigurowana w obiekcie Uczelnia")
 
-    if user.pbn_token is None:
-        raise NeedsPBNAuthorisationException(
-            None, None, "Wymagana wcześniejsza autoryzacja w PBN"
-        )
-
     if pbn_client is None:
-        pbn_client = uczelnia.pbn_client(user.pbn_token)
+        # Token konta dla aplikacji PBN tej uczelni (każda ma własną). Brak
+        # tokenu — bez pytania PBN: wpis kolejki czeka na zalogowanie do PBN
+        # na stronie tej uczelni i rusza sam po nim. (Odmowa PBN innym
+        # komunikatem niż „podaj token” kończyłaby wpis trwałym błędem.)
+        token = user.pbn_token_dla(uczelnia)
+        if not token:
+            raise NeedsPBNAuthorisationException(
+                None,
+                None,
+                f"Wymagana autoryzacja w PBN dla uczelni {uczelnia.skrot}",
+            )
+        pbn_client = uczelnia.pbn_client(token)
 
     notificator = TextNotificator()
 

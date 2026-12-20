@@ -1,0 +1,8 @@
+{% extends "admin/change_form.html" %}
+{# Przycisk do podglądu konfliktu ze zmianami wprowadzonymi w DSpace. #}
+{% block object-tools-items %}
+    {% if original.konflikt %}
+        <li><a href="{% url 'admin:dspace_api_senttodspace_konflikt' original.pk %}">⚠️ Konflikt z DSpace — przejrzyj różnice</a></li>
+    {% endif %}
+    {{ block.super }}
+{% endblock %}

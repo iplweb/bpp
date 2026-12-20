@@ -16,7 +16,13 @@ from multiseek.views import MULTISEEK_SESSION_KEY
 from siteblog.models import Article
 
 from bpp.models import Rekord, Wydawnictwo_Zwarte
+from bpp.multiseek_registry.dawne_etykiety import pole_po_etykiecie
 from bpp.views.browse import BuildSearch, PracaViewBySlug
+
+
+def _etykieta(etykieta_pl):
+    """Etykieta pola wyszukiwarki w bieżącym języku (FD 669: tłumaczone)."""
+    return str(pole_po_etykiecie(etykieta_pl).label)
 
 
 def test_buildSearch(settings):
@@ -64,30 +70,35 @@ def test_buildSearch(settings):
         "form_data": [
             None,
             {
-                "field": "\u0179r\xf3d\u0142o",
+                "field": _etykieta("\u0179r\xf3d\u0142o"),
                 "operator": str(EQUAL_NONE),
                 "prev_op": None,
                 "value": 1,
             },
             {
-                "field": "Nazwisko i imi\u0119",
+                "field": _etykieta("Nazwisko i imi\u0119"),
                 "operator": str(EQUAL_NONE),
                 "prev_op": "and",
                 "value": 1,
             },
             {
-                "field": "Typ rekordu",
+                "field": _etykieta("Typ rekordu"),
                 "operator": str(EQUAL),
                 "prev_op": "and",
                 "value": 1,
             },
             {
-                "field": "Jednostka",
+                "field": _etykieta("Jednostka"),
                 "operator": str(EQUAL_FEMALE),
                 "prev_op": "and",
                 "value": 1,
             },
-            {"field": "Rok", "operator": str(EQUAL), "prev_op": "and", "value": "2013"},
+            {
+                "field": _etykieta("Rok"),
+                "operator": str(EQUAL),
+                "prev_op": "and",
+                "value": "2013",
+            },
         ]
     }
 
@@ -123,7 +134,7 @@ def test_buildSearch_jednostka_nadrzedna_honorowana(settings):
 
     form = json.loads(request.session[MULTISEEK_SESSION_KEY])["form_data"]
     kryteria = [c for c in form if c]
-    crit = [c for c in kryteria if c["field"] == "Jednostka nadrzędna"]
+    crit = [c for c in kryteria if c["field"] == _etykieta("Jednostka nadrzędna")]
     assert len(crit) == 1
     assert crit[0]["value"] == 123
 
@@ -420,8 +431,10 @@ def test_PracaViewMixin_redirect(wydawnictwo_zwarte, rf, admin_user, denorms):
             slug=f"zlys-lug-{ContentType.objects.get_for_model(wydawnictwo_zwarte).pk}-{wydawnictwo_zwarte.pk}"
         )
     ).get(req)
-    assert res.status_code == 302
-    assert res.url.find("/bpp/rekord/Wydawnictwo-Zwarte") == 0
+    assert res.status_code == 301
+    wydawnictwo_zwarte.refresh_from_db()
+    assert res.url == f"/bpp/rekord/{wydawnictwo_zwarte.slug}/"
+    assert res.url == res.url.lower()
 
 
 @pytest.mark.django_db

@@ -47,6 +47,8 @@ from bpp.util.orm import (
 from bpp.util.text import (
     fulltext_tokenize,
     isbn_regex,
+    nazwa_pliku_bib,
+    nazwa_pliku_bibtex,
     non_url,
     safe_html,
     safe_html_defaults,
@@ -62,6 +64,7 @@ from bpp.util.text import (
     strip_html,
     strip_nonalpha_regex,
     strip_nonalphanumeric,
+    tekst_bez_html,
     wytnij_isbn_z_uwag,
     zamien_pseudotagi_na_greke,
     zrob_cache,
@@ -94,6 +97,7 @@ _XLSX_LAZY_NAMES = frozenset(
         "worksheet_columns_autosize",
         "worksheet_create_table",
         "worksheet_create_urls",
+        "worksheet_create_visible_urls",
     }
 )
 
@@ -157,12 +161,15 @@ __all__ = [
     "sanitize_multiseek_title",
     "sanityzuj_jesli_html",
     "zamien_pseudotagi_na_greke",
+    "nazwa_pliku_bib",
+    "nazwa_pliku_bibtex",
     "slugify_function",
     "strip_extra_spaces",
     "strip_extra_spaces_regex",
     "strip_html",
     "strip_nonalpha_regex",
     "strip_nonalphanumeric",
+    "tekst_bez_html",
     "wytnij_isbn_z_uwag",
     "zrob_cache",
     # wyjatki
@@ -180,4 +187,5 @@ __all__ = [
     "worksheet_columns_autosize",
     "worksheet_create_table",
     "worksheet_create_urls",
+    "worksheet_create_visible_urls",
 ]

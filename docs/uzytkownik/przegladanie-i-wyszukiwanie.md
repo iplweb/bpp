@@ -5,6 +5,14 @@ logowania. Dane można wyszukiwać na dwa sposoby oraz przeglądać według
 autorów, jednostek, źródeł i lat. Czynności redakcyjne (dodawanie i edycja
 rekordów) opisuje osobna [Instrukcja redaktora](../redaktor/uczelnia.md).
 
+!!! note "English version"
+    Stronę można przełączyć na angielski flagą na pasku górnym, obok
+    przełącznika jasnego/ciemnego trybu (na stronie angielskiej w tym
+    miejscu jest flaga polska). Wybór zostaje zapamiętany w przeglądarce.
+    Tytuły prac i nazwy źródeł pozostają w brzmieniu oryginalnym; nazwy
+    jednostek i słowników — po angielsku, jeśli uczelnia je wpisała.
+    Szczegóły: [Wersja angielska strony](../administrator/ogolna.md#wersja-angielska).
+
 ## Gdzie szukać jakich danych
 
 | Chcę znaleźć… | Gdzie |
@@ -122,6 +130,49 @@ prace autora powstałe w innej uczelni tej samej instalacji (szczegóły
 w [instrukcji administratora](../administrator/ogolna.md#układ-podstrony-autora-profil-autora)).
 Ten sam zakres obejmuje [eksport do BibTeX i RIS](#eksport-publikacji-autora-bibtex-i-ris).
 
+### Autor spoza uczelni {#autor-spoza-uczelni}
+
+Pełną stronę autora (podsumowanie dorobku, biogram, statystyki, wykresy,
+metryki) mają wyłącznie **autorzy uczelni — obecni i byli**, czyli osoby,
+które mają lub miały przypisanie do jakiejkolwiek jednostki uczelni innej niż
+[*Obca jednostka*](../redaktor/uczelnia.md#obca-jednostka) (liczą się też
+jednostki typu „Doktoranci”, „Studenci”, „Pracownicy emerytowani” i
+zatrudnienia już zakończone).
+
+Współautor spoza uczelni — osoba przypisana wyłącznie do *Obcej jednostki* —
+pod tym samym adresem dostaje **prostą stronę informacyjną**: imię i nazwisko,
+komunikat „Autor spoza uczelni” oraz przycisk **Pokaż prace współautorskie**,
+który otwiera listę jego prac w bibliografii (przycisk nie podaje liczby
+prac). Dotychczasowe linki do takiego
+autora (z opisów prac, wyników wyszukiwania, zakładek) nadal działają.
+Taka strona nie trafia do mapy strony (sitemap) i jest oznaczona dla
+wyszukiwarek internetowych jako nieindeksowana.
+
+Autor spoza uczelni pozostaje **wyszukiwalny**, a jego prace dostępne
+(wyszukiwarka, wyniki „autor = …”, eksport listy prac), ale w publicznej
+części serwisu **nie liczymy mu podsumowań dorobku** — kilka prac
+współautorskich w naszej bibliografii nie oddaje dorobku osoby z innej
+instytucji:
+
+- **raport slotów autora** i **raporty autora** (menu *Raporty*) nie
+  przyjmują autora spoza uczelni — formularz wyświetla komunikat, że takich
+  raportów dla autorów spoza uczelni nie przygotowujemy (dotyczy także
+  zalogowanych redaktorów; panel redagowania bez zmian),
+- **ranking autorów** pomija autorów spoza uczelni — na stronie i w eksporcie,
+- w **sieci powiązań** autor spoza uczelni nadal jest węzłem grafu (z liczbą
+  wspólnych prac na powiązaniach), ale bez liczby wszystkich prac, sum IF
+  i punktów — jego kółko ma stały, neutralny rozmiar niezależnie od
+  wybranej metryki, a podpis w widoku 3D zamiast liczby prac mówi „autor
+  spoza uczelni”,
+- **eksport XLSX** prac takiego autora zawiera tylko arkusz z listą prac —
+  bez arkusza „Podsumowanie” (ani liczby prac w latach, ani sum punktów,
+  IF i slotów) i bez kolumn z punktacją autora (PKdAut, slot).
+
+W instalacjach, w których jedna baza BPP obsługuje kilka uczelni, przynależność
+sprawdzana jest względem uczelni, której stronę oglądasz: pracownik innej
+uczelni tej samej instalacji jest tu autorem spoza uczelni. Jeżeli w ustawieniach
+uczelni nie wskazano *Obcej jednostki*, strony autorów działają jak dotąd.
+
 Strona autora składa się z **pasów**: sekcja zajmuje całą szerokość strony
 albo dwie sekcje stoją obok siebie. Sekcje bez danych (np. autor bez
 zdjęcia i biogramu) po prostu się nie pokazują, a sąsiednia sekcja zajmuje
@@ -141,12 +192,16 @@ W układzie domyślnym, od góry:
 - **Zdjęcie i biogram** — zdjęcie jest klikalne (powiększenie w osobnym
   okienku). Zdjęcie i biogram uzupełnia sam autor (patrz
   [Mój profil autora](moj-profil-autora.md)) albo redaktor.
-- **Afiliacja i identyfikatory** — aktualna jednostka, historia zatrudnienia,
-  dyscypliny naukowe, stopnie naukowe (doktorat, habilitacja) oraz kafle
-  identyfikatorów (patrz niżej).
+- **Afiliacja i identyfikatory** — aktualna jednostka, historia zatrudnienia
+  (gdy autor ma więcej niż jedno miejsce zatrudnienia; uczelnia może ją też
+  ukryć), dyscypliny naukowe, stopnie naukowe (doktorat, habilitacja) oraz
+  kafle identyfikatorów (patrz niżej).
 - **Wykresy w latach** — liczba publikacji, suma punktów MNiSW oraz suma
   Impact Factor; domyślnie obejmują ostatnie 10 lat. Gdy autor nie ma
   zdjęcia ani biogramu, wykresy stają obok afiliacji, jeden pod drugim.
+  Autor z bardzo małym dorobkiem (mniej niż 10 prac albo prace z mniej niż
+  3 różnych lat) nie ma wykresów — kilka słupków niczego by nie pokazało,
+  a liczbę prac, punkty i Impact Factor widać w podsumowaniu dorobku.
 - **Statystyki wg charakteru formalnego** (np. ile artykułów, ile
   rozdziałów) oraz **najczęstsi współautorzy** — z odnośnikiem do
   wizualnej sieci powiązań. Jak czytać tę sieć i co można w niej
@@ -154,7 +209,7 @@ W układzie domyślnym, od góry:
   [Sieć powiązań autorów](powiazania-autorow.md).
 - **Liczba cytowań** (o ile uczelnia pobiera takie dane) oraz **metryki
   ewaluacyjne** — te ostatnie widzi tylko zalogowany autor na własnej
-  stronie i osoby uprawnione do metryk.
+  stronie i osoby uprawnione do metryk (o ile uczelnia ich nie ukryła).
 - **Osiągnięcia naukowe** pobierane z systemu RAD-on (dla autorów z ORCID).
 - Formularz **„Wyszukaj publikacje autora”** — zawężenie listy prac
   m.in. po typie, jednostce, roku.
@@ -171,8 +226,9 @@ W układzie domyślnym, od góry:
 W sekcji afiliacji każdy identyfikator autora ma swój kafel: ORCID, PBN
 (odnośnik „Profil w PBN”, z oznaczeniem „POL-on”, gdy autor jest w systemie
 POL-on), Web of Science, Scopus, Google Scholar, profil w portalu uczelni
-(np. PPM) oraz wewnętrzny identyfikator BPP. Numer w systemie kadrowym
-widzą tylko zalogowani.
+(np. PPM), profile w serwisach ze słownika uczelni (np. Ludzie Nauki, Most
+Wiedzy) oraz wewnętrzny identyfikator BPP. Numer w systemie kadrowym
+widzą tylko zalogowani. Kolejność kafli ustala uczelnia.
 
 - **Kliknięcie w odnośnik** na kaflu (np. numer ORCID) otwiera profil
   w danym serwisie.
@@ -193,10 +249,23 @@ Kliknięcie w dowolną pracę — na liście wyników, na stronie autora,
 jednostki czy źródła — otwiera **stronę publikacji** ze wszystkimi danymi
 o niej: opisem bibliograficznym, autorami (każde nazwisko prowadzi do strony
 autora), źródłem, rokiem, charakterem formalnym, danymi Open Access
-(licencja, wersja tekstu) oraz **punktami MNiSW/MEiN** i Impact Factor.
+(licencja, wersja tekstu) oraz **punktami MNiSW** i Impact Factor.
 
 ![Strona publikacji: przycisk otwierający DOI, metryki z punktami i eksport cytowania](../images/uzytkownik/wyszukiwanie/05-strona-publikacji.png)
 
+- **Dymek przy nazwisku autora** — po najechaniu myszą na nazwisko na
+  liście autorów (pod tytułem pracy) pojawia się dymek: w pierwszej linii
+  pełne imię i nazwisko autora z tytułem naukowym (na liście autor bywa
+  zapisany z inicjałem), dalej afiliacja autora **w tej pracy** (jednostka
+  i uczelnia), dyscyplina, jeśli ją przypisano, oraz numer ORCID, jeśli
+  autor go ma. Afiliacja i dyscyplina to dane z przypisania autora do tej konkretnej pracy, nie
+  bieżące zatrudnienie autora. Dopiski: „(bez afiliacji)” — autor podany
+  w jednostce, ale bez afiliowania na uczelnię; „(odpięta)” — dyscyplina
+  odpięta od autora w tej pracy. Przy autorach z *Obcej jednostki* dymek
+  pokazuje samą nazwę jednostki. Dymek otwiera się też klawiaturą
+  (klawisz Tab na nazwisku), znika po naciśnięciu Esc; na telefonie
+  pierwsze stuknięcie w nazwisko pokazuje dymek, drugie przechodzi na
+  stronę autora.
 - **„Otwórz”** przy DOI (i przy innych linkach zewnętrznych, np. PubMed,
   PBN) prowadzi do pełnego tekstu lub rekordu w danym serwisie; ikona obok
   kopiuje identyfikator do schowka.
@@ -206,6 +275,37 @@ autora), źródłem, rokiem, charakterem formalnym, danymi Open Access
   i menedżerów bibliografii (Zotero, Mendeley, EndNote). Z zainstalowanym
   dodatkiem do przeglądarki Zotero/Mendeley pracę zapiszesz też jednym
   kliknięciem w ikonę dodatku.
+- **„Pokaż pełny rekord (Dublin Core)”** — w karcie „Szczegóły publikacji”;
+  otwiera osobną stronę (`…/rekord/<adres>/pelny-rekord/`) z tabelą
+  metadanych pracy w formacie Dublin Core (`dc.title`, `dc.contributor.author`,
+  `dc.date.issued`, `dc.identifier.doi` …), tak jak „Pokaż pełny rekord”
+  w repozytorium DSpace. Pola są te same, które BPP wysyła do DSpace —
+  z uwzględnieniem mapowania pól ustawionego dla uczelni („Mapowanie pól
+  BPP → DSpace” w module redagowania). Link „Pokaż prosty rekord” wraca
+  na stronę publikacji.
+
+### Metadane dla Google Scholar i menedżerów bibliografii {#metadane-google-scholar}
+
+Strona publikacji zawiera niewidoczne metadane (tagi `citation_*` dla
+Google Scholar, Dublin Core, PRISM i schema.org), z których korzystają
+wyszukiwarki naukowe i dodatki Zotero/Mendeley. Wynikają one wprost
+z danych rekordu:
+
+- **autorami** są osoby o typie odpowiedzialności „autor”; redaktorzy są
+  podawani osobno jako redaktorzy. Praca zbiorowa, która ma wyłącznie
+  redaktorów, jest cytowana po redaktorach;
+- **strony** artykułu i rozdziału są rozpoznawane także w zapisach
+  „s. 55–60”, „p.1-9” czy z numerem artykułu („e70158”, „art. 16579”) —
+  wtedy podawany jest numer artykułu. W książkach pole „Strony” to
+  objętość, więc nie jest podawane jako zakres stron;
+- **język** pracy jest podawany kodem z pola „Kod języka wg BCP 47”
+  w słowniku języków (np. „pl”, „en”); język bez tego kodu nie trafia do
+  metadanych;
+- rozdział podaje tytuł książki, w której się ukazał, a referat — nazwę
+  konferencji;
+- linki z pól „WWW” i „Adres publicznie dostępny” są podawane jako
+  powiązane strony, nie jako plik PDF: Google Scholar przyjmuje PDF
+  wyłącznie z tej samej witryny co strona publikacji.
 
 ## Eksport publikacji autora (BibTeX i RIS) {#eksport-publikacji-autora-bibtex-i-ris}
 

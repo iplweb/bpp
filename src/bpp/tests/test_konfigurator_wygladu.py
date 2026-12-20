@@ -1,5 +1,11 @@
+import copy
+import dataclasses
+import hashlib
 import json
+import os
 import re
+import tempfile
+from pathlib import Path
 
 import pytest
 from django.test import Client
@@ -7,7 +13,83 @@ from django.urls import reverse
 from model_bakery import baker
 
 from bpp.models import MOTYW_WLASNY, MotywWlasny
+from bpp.models.motyw_wlasny import ZNACZNIK_PRZELACZNIKA_JEZYKA
 from django_bpp.version import VERSION
+
+# --- zapamiętana kompilacja motywu ---------------------------------------------
+#
+# Kompilacja przez Node'a (``motyw_kompilator._z_node``) to ~4 s czekania na
+# podproces na test, a wynik zależy wyłącznie od danych wejściowych (konfig,
+# adres czcionek) i plików kompilatora. Zapamiętujemy go w pamięci procesu
+# i w katalogu tymczasowym — wspólnym dla workerów xdist i kolejnych
+# przebiegów. Klucz obejmuje treść plików kompilatora, więc po ``make assets``
+# ze zmienionym SCSS/JS kompilujemy od nowa. Zapamiętujemy tylko wyniki
+# deterministyczne (CSS albo odrzucone ustawienia); brak Node'a / assetów
+# i błędy wewnętrzne idą zawsze do prawdziwego kompilatora. Testy ścieżek
+# błędów (serwis HTTP, blokada, brak kompilatora) nie przechodzą przez
+# ``_z_node`` albo podmieniają wcześniejszy krok — działają bez zmian.
+# Wyłączenie: ``BPP_TESTY_BEZ_CACHE_MOTYWU=1``.
+
+_KATALOG_CACHE_MOTYWU = Path(tempfile.gettempdir()) / "bpp-testy-kompilacja-motywu"
+_PLIKI_KOMPILATORA = (
+    "bpp/js/motyw-kompilator-serwer.js",
+    "bpp/js/motyw-konfig.js",
+    "bpp/js/motyw-kompilator.js",
+    "bpp/js/dist/sass-przegladarka.js",
+    "bpp/js/dist/motyw-zrodla-scss.json",
+)
+_cache_motywu = {}
+
+
+def _odcisk_kompilatora():
+    """Skrót treści plików kompilatora; None, gdy któregoś brakuje."""
+    import shutil
+
+    from django.contrib.staticfiles import finders
+
+    skrot = hashlib.sha256(str(shutil.which("node")).encode())
+    for nazwa in _PLIKI_KOMPILATORA:
+        sciezka = finders.find(nazwa)
+        if not sciezka:
+            return None
+        skrot.update(Path(sciezka).read_bytes())
+    return skrot.hexdigest()
+
+
+@pytest.fixture(autouse=True)
+def _zapamietana_kompilacja_motywu(monkeypatch):
+    if os.environ.get("BPP_TESTY_BEZ_CACHE_MOTYWU"):
+        return
+
+    from bpp import motyw_kompilator
+
+    oryginal = motyw_kompilator._z_node
+
+    def _z_node(dane):
+        odcisk = _odcisk_kompilatora()
+        if odcisk is None:
+            return oryginal(dane)
+        klucz = hashlib.sha256(
+            (odcisk + json.dumps(dane, sort_keys=True)).encode()
+        ).hexdigest()
+        plik = _KATALOG_CACHE_MOTYWU / f"{klucz}.json"
+        if klucz not in _cache_motywu and plik.exists():
+            _cache_motywu[klucz] = json.loads(plik.read_text())
+        if klucz not in _cache_motywu:
+            wynik = oryginal(dane)
+            if wynik.rodzaj not in (motyw_kompilator.OK, motyw_kompilator.NIEPOPRAWNE):
+                return wynik
+            _cache_motywu[klucz] = dataclasses.asdict(wynik)
+            _KATALOG_CACHE_MOTYWU.mkdir(exist_ok=True)
+            # Zapis przez plik tymczasowy + rename: równoległy worker nie
+            # przeczyta połowy pliku.
+            tymczasowy = plik.with_suffix(f".{os.getpid()}.tmp")
+            tymczasowy.write_text(json.dumps(_cache_motywu[klucz]))
+            os.replace(tymczasowy, plik)
+        return motyw_kompilator.WynikKompilacji(**copy.deepcopy(_cache_motywu[klucz]))
+
+    monkeypatch.setattr(motyw_kompilator, "_z_node", _z_node)
+
 
 # Link do CSS-a motywu z plików statycznych (w testach z haszem w nazwie).
 RE_MOTYW_STATYCZNY = re.compile(r'href="[^"]*/scss/app-[^"]*\.css"')
@@ -102,6 +184,50 @@ def test_zastosuj_odrzuca_zle_ustawienia(superuser_client, uczelnia, dane):
     assert not MotywWlasny.objects.exists()
 
 
+KONFIG_FIRA_CODE = {**KONFIG, "czcionka": "wlasna", "czcionka_wlasna": "Fira Code"}
+
+
+@pytest.mark.django_db
+def test_zastosuj_odrzuca_nowa_czcionke_stalej_szerokosci(superuser_client, uczelnia):
+    res = _zastosuj(superuser_client, konfig=KONFIG_FIRA_CODE)
+    assert res.status_code == 400
+    assert "stałej szerokości" in res.json()["blad"]
+    assert not MotywWlasny.objects.exists()
+
+
+@pytest.mark.django_db
+def test_zastosuj_zachowuje_juz_uzywana_czcionke_stalej_szerokosci(
+    superuser_client, uczelnia
+):
+    baker.make(MotywWlasny, uczelnia=uczelnia, konfig=KONFIG_FIRA_CODE, css=CSS)
+    zmieniony = {**KONFIG_FIRA_CODE, "kolor_glowny": "#1d3a7a"}
+    res = _zastosuj(superuser_client, konfig=zmieniony)
+    assert res.status_code == 200, res.content
+    assert MotywWlasny.objects.get(uczelnia=uczelnia).konfig == zmieniony
+
+    # Zamiana na INNĄ czcionkę o stałej szerokości — już nie.
+    inna = {**zmieniony, "czcionka_wlasna": "JetBrains Mono"}
+    res = _zastosuj(superuser_client, konfig=inna)
+    assert res.status_code == 400
+
+
+@pytest.mark.django_db
+def test_odswiez_motywy_przebudowuje_motyw_z_czcionka_stalej_szerokosci(uczelnia):
+    from django.core.management import call_command
+
+    motyw = baker.make(
+        MotywWlasny,
+        uczelnia=uczelnia,
+        konfig=KONFIG_FIRA_CODE,
+        css=CSS,
+        wersja_bpp="1.0",
+    )
+    call_command("odswiez_motywy")
+    motyw.refresh_from_db()
+    assert motyw.wersja_bpp == VERSION
+    assert "fira-code" in motyw.css
+
+
 @pytest.mark.django_db
 def test_zastosuj_odrzuca_zly_json(superuser_client, uczelnia):
     res = superuser_client.post(
@@ -140,6 +266,41 @@ def test_strona_dolacza_motyw_wlasny(client, uczelnia):
     html = client.get("/").content.decode()
     assert reverse("bpp:motyw_wlasny_css", args=(motyw.skrot,)) in html
     assert not RE_MOTYW_STATYCZNY.search(html)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "css,dolaczony",
+    [
+        # Motyw sprzed FD 669 — bez reguł przełącznika języka.
+        ("body{color:red}", True),
+        (".bpp-jezyk__wnetrze{display:inline-flex}body{color:red}", False),
+    ],
+)
+def test_motyw_sprzed_przelacznika_jezyka_dostaje_wyglad_domyslny(
+    client, uczelnia, css, dolaczony
+):
+    baker.make(MotywWlasny, uczelnia=uczelnia, konfig=KONFIG, css=css)
+    uczelnia.theme_name = MOTYW_WLASNY
+    uczelnia.save()
+
+    html = client.get("/").content.decode()
+    assert ("scss/przelacznik-jezyka-domyslny." in html) is dolaczony
+
+
+@pytest.mark.django_db
+def test_wyglad_domyslny_przelacznika_znika_po_przebudowie(client, uczelnia):
+    motyw = baker.make(
+        MotywWlasny, uczelnia=uczelnia, konfig=KONFIG, css="body{color:red}"
+    )
+    uczelnia.theme_name = MOTYW_WLASNY
+    uczelnia.save()
+    assert "przelacznik-jezyka-domyslny" in client.get("/").content.decode()
+
+    # Jak odswiez_motywy: nowy CSS = nowy skrót, więc nowa odpowiedź z cache.
+    motyw.css = ".bpp-jezyk__wnetrze{gap:0}"
+    motyw.save(update_fields=["css"])
+    assert "przelacznik-jezyka-domyslny" not in client.get("/").content.decode()
 
 
 @pytest.mark.django_db
@@ -187,9 +348,10 @@ def test_strona_demo_komunikatow(staff_client, uczelnia):
     html = res.content.decode()
     for klasa in ("callout primary", "callout success", "callout alert"):
         assert klasa in html
-    # Komunikaty flash (wszystkie poziomy) trafiają do skryptu channelsBroadcast.
+    # Komunikaty flash (wszystkie poziomy) trafiają do bloku JSON dla
+    # channelsBroadcast (komunikaty.js).
     for poziom in ("info", "success", "warning", "error"):
-        assert f"cssClass: '{poziom}'" in html
+        assert f'"cssClass": "{poziom}"' in html
 
 
 @pytest.mark.django_db
@@ -865,6 +1027,18 @@ def test_konfigurator_pokazuje_zapisane_motywy(staff_client, uczelnia):
 
 
 @pytest.mark.django_db
+def test_konfigurator_ma_miniatury_gotowych_motywow(staff_client, uczelnia):
+    res = staff_client.get(reverse("bpp:konfigurator_wygladu"))
+    miniatury = res.context["stan_serwera"]["miniatury_motywow"]
+    # Klucze z GOTOWE w motyw-konfig.js — pliki z bin/zrzuty/zrzuty-motywow.py.
+    # Z hashem w nazwie, gdy statyki idą przez manifest (nocny.<hash>.webp).
+    assert re.search(
+        r"/bpp/images/motywy/nocny(\.[0-9a-f]+)?\.webp$", miniatury["nocny"]
+    )
+    assert "domyslny" in miniatury
+
+
+@pytest.mark.django_db
 def test_podglad_jako_gosc_ukrywa_przyciski_obslugi(superuser_client, uczelnia):
     from bpp.models import Autor
 
@@ -880,6 +1054,17 @@ def test_podglad_jako_gosc_ukrywa_przyciski_obslugi(superuser_client, uczelnia):
 
 
 @pytest.mark.django_db
+def test_podglad_jako_gosc_strona_demo_dziala(superuser_client, uczelnia):
+    # Strona demo jest tylko dla obsługi — w trybie „Anonim” nie może
+    # przekierować na logowanie (podgląd wisiałby na „Buduję podgląd…”).
+    res = superuser_client.get(
+        reverse("bpp:konfigurator_wygladu_demo") + "?podglad_motywu=1&podglad_jako=gosc"
+    )
+    assert res.status_code == 200
+    assert 'id="bpp-motyw-podglad"' in res.content.decode()
+
+
+@pytest.mark.django_db
 def test_podglad_jako_gosc_bez_obslugi_nic_nie_zmienia(client, uczelnia):
     res = client.get("/?podglad_motywu=1&podglad_jako=gosc")
     assert res.status_code == 200
@@ -888,9 +1073,11 @@ def test_podglad_jako_gosc_bez_obslugi_nic_nie_zmienia(client, uczelnia):
 
 @pytest.mark.django_db
 def test_link_do_konfiguratora_w_menu_redagowanie(staff_client, uczelnia):
-    adres = reverse("bpp:konfigurator_wygladu")
-    assert adres in staff_client.get("/").content.decode()
-    assert adres not in Client().get("/").content.decode()
+    # Szukamy linku, nie samego adresu: adres stoi też w regułach pobierania
+    # z wyprzedzeniem (lista wykluczeń), które widzi każdy.
+    link = f'href="{reverse("bpp:konfigurator_wygladu")}"'
+    assert link in staff_client.get("/").content.decode()
+    assert link not in Client().get("/").content.decode()
 
 
 def test_link_do_konfiguratora_w_menu_www_admina():
@@ -908,7 +1095,7 @@ def test_obsluga_bez_grupy_nie_ma_konfiguratora(staff_user, uczelnia):
     assert c.get(reverse("bpp:konfigurator_wygladu")).status_code == 403
     # Bez linku w menu „redagowanie” i bez trybu podglądu.
     tresc = c.get("/?podglad_motywu=1").content.decode()
-    assert reverse("bpp:konfigurator_wygladu") not in tresc
+    assert f'href="{reverse("bpp:konfigurator_wygladu")}"' not in tresc
     assert 'id="bpp-motyw-podglad"' not in tresc
 
 
@@ -920,7 +1107,8 @@ def test_grupa_administracja_ma_konfigurator(staff_user, uczelnia):
     c = Client()
     c.force_login(staff_user)
     assert c.get(reverse("bpp:konfigurator_wygladu")).status_code == 200
-    assert reverse("bpp:konfigurator_wygladu") in c.get("/").content.decode()
+    link = f'href="{reverse("bpp:konfigurator_wygladu")}"'
+    assert link in c.get("/").content.decode()
 
 
 @pytest.mark.django_db
@@ -934,3 +1122,56 @@ def test_zastosuj_odsyla_historie_z_identyfikatorami(superuser_client, uczelnia)
     # Najnowszy pierwszy, z próbkami kolorów do rozróżnienia wpisów.
     assert "#654321" in historia[0]["kolory"]
     assert "#123456" in historia[1]["kolory"]
+
+
+def test_komunikaty_nazywaja_przycisk_jak_w_konfiguratorze():
+    """Przycisk zapisu motywu to „Zastosuj” — komunikaty konfiguratora nie
+    mogą odsyłać do nieistniejącego „Zastosuj dla wszystkich” (nazwa sprzed
+    kreatora w krokach)."""
+    src = Path(__file__).resolve().parents[2]
+    szablon = (src / "bpp/templates/bpp/konfigurator_wygladu.html").read_text()
+    assert re.search(r'id="zastosuj"[^>]*>Zastosuj</button>', szablon)
+    for plik in (
+        "bpp/templates/bpp/konfigurator_wygladu.html",
+        "bpp/static/bpp/js/konfigurator-wygladu.js",
+    ):
+        assert "Zastosuj dla wszystkich" not in (src / plik).read_text(), plik
+
+
+# --- przełącznik języka ----------------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_motyw_z_przelacznikiem_jezyka_lista_i_flaga_usa(superuser_client, uczelnia):
+    """Wariant przełącznika i flaga z ustawień trafiają do CSS-a motywu.
+
+    Flagi mają adres bezwzględny (obok czcionek): CSS motywu jest serwowany
+    spod /bpp/motyw-wlasny/, więc ścieżka względna by nie trafiła.
+    """
+    from django.templatetags.static import static
+
+    konfig = {**KONFIG, "przelacznik_jezyka": "lista", "flaga_angielska": "us"}
+    res = _zastosuj(superuser_client, konfig=konfig)
+    assert res.status_code == 200, res.content
+
+    css = MotywWlasny.objects.get(uczelnia=uczelnia).css
+    katalog = static("bpp/fonts").rstrip("/").removesuffix("/fonts")
+    assert f'url("{katalog}/images/flagi/us.svg")' in css
+    assert "flagi/gb.svg" not in css
+    # Po tym znaczniku bare.html poznaje motyw sprzed przełącznika języka.
+    assert ZNACZNIK_PRZELACZNIKA_JEZYKA in css
+    assert not MotywWlasny.bez_przelacznika_jezyka(MotywWlasny.objects.get().skrot)
+    assert re.search(
+        r"li\.bpp-jezyk__pozycja:focus-within>a\.bpp-jezyk__przycisk[^{]*\{opacity:1",
+        css,
+    )
+
+
+@pytest.mark.django_db
+def test_motyw_domyslnie_flaga_nad_kodem_i_flaga_brytyjska(superuser_client, uczelnia):
+    res = _zastosuj(superuser_client, konfig=KONFIG)
+    assert res.status_code == 200, res.content
+
+    css = MotywWlasny.objects.get(uczelnia=uczelnia).css
+    assert "/images/flagi/gb.svg" in css
+    assert re.search(r"\.bpp-jezyk \.bpp-jezyk__wnetrze\{flex-direction:column", css)

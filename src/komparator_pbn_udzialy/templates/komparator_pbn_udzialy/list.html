@@ -1,60 +1,61 @@
 {% extends "base.html" %}
 {% load i18n %}
 
-{% block title %}Problemy PBN{% endblock %}
+{% block title %}{% translate "Problemy PBN" %}{% endblock %}
 
 {% block breadcrumbs %}
-    <li><a href="/">Strona główna</a></li>
-    <li class="active">Problemy PBN</li>
+    <li><a href="/">{% translate "Strona główna" %}</a></li>
+    <li class="active">{% translate "Problemy PBN" %}</li>
 {% endblock %}
 
 {% block content %}
 <div class="row">
     <div class="large-12 columns">
-        <h2>Problemy PBN</h2>
+        <h2>{% translate "Problemy PBN" %}</h2>
 
-        {% include "includes/pbn_freshness_warning.html" with custom_message="Wyświetlane dane mogą być nieaktualne. Zaleca się pobranie świeżych danych z PBN." %}
+        {% translate "Wyświetlane dane mogą być nieaktualne. Zaleca się pobranie świeżych danych z PBN." as komunikat_nieaktualne %}
+        {% include "includes/pbn_freshness_warning.html" with custom_message=komunikat_nieaktualne %}
 
         <!-- Statystyki -->
         <div class="panel">
-            <h4>Statystyki</h4>
+            <h4>{% translate "Statystyki" %}{% if rok_min or rok_max %} — {% blocktranslate with od=rok_min|default:"…" do=rok_max|default:"…" %}publikacje z lat {{ od }}–{{ do }}{% endblocktranslate %}{% endif %}</h4>
 
             <!-- Rozbieżności dyscyplin -->
-            <h5>Rozbieżności dyscyplin ({{ rozbieznosci_total }})</h5>
+            <h5>{% translate "Rozbieżności dyscyplin" %} ({{ rozbieznosci_total }})</h5>
             <div class="row">
                 <div class="medium-4 columns">
                     <div class="stat-box">
-                        <strong>Brak w BPP:</strong> {{ bpp_empty_count }}
+                        <strong>{% translate "Brak w BPP:" %}</strong> {{ bpp_empty_count }}
                     </div>
                 </div>
                 <div class="medium-4 columns">
                     <div class="stat-box">
-                        <strong>Brak w PBN:</strong> {{ pbn_empty_count }}
+                        <strong>{% translate "Brak w PBN:" %}</strong> {{ pbn_empty_count }}
                     </div>
                 </div>
                 <div class="medium-4 columns">
                     <div class="stat-box">
-                        <strong>Różne dyscypliny:</strong> {{ both_present_count }}
+                        <strong>{% translate "Różne dyscypliny:" %}</strong> {{ both_present_count }}
                     </div>
                 </div>
             </div>
 
             <!-- Brakujący autorzy -->
-            <h5>Brakujący autorzy ({{ brakujacy_total }})</h5>
+            <h5>{% translate "Brakujący autorzy" %} ({{ brakujacy_total }})</h5>
             <div class="row">
                 <div class="medium-4 columns">
                     <div class="stat-box stat-box-alert">
-                        <strong>Brak autora:</strong> {{ missing_autor_count }}
+                        <strong>{% translate "Brak autora:" %}</strong> {{ missing_autor_count }}
                     </div>
                 </div>
                 <div class="medium-4 columns">
                     <div class="stat-box stat-box-warning">
-                        <strong>Brak powiązania:</strong> {{ missing_link_count }}
+                        <strong>{% translate "Brak powiązania:" %}</strong> {{ missing_link_count }}
                     </div>
                 </div>
                 <div class="medium-4 columns">
                     <div class="stat-box stat-box-secondary">
-                        <strong>Brak publikacji:</strong> {{ missing_publication_count }}
+                        <strong>{% translate "Brak publikacji:" %}</strong> {{ missing_publication_count }}
                     </div>
                 </div>
             </div>
@@ -62,7 +63,7 @@
             <div class="row">
                 <div class="medium-12 columns">
                     <div class="stat-box stat-box-total">
-                        <strong>Wszystkie problemy:</strong> {{ total_count }}
+                        <strong>{% translate "Wszystkie problemy:" %}</strong> {{ total_count }}
                     </div>
                 </div>
             </div>
@@ -73,41 +74,41 @@
             <form method="get">
                 <div class="row">
                     <div class="medium-3 columns">
-                        <label>Szukaj:
-                            <input type="text" name="search" value="{{ search }}" placeholder="Tytuł, nazwisko, dyscyplina...">
+                        <label>{% translate "Szukaj:" %}
+                            <input type="text" name="search" value="{{ search }}" placeholder="{% translate "Tytuł, nazwisko, dyscyplina..." %}">
                         </label>
                     </div>
                     <div class="medium-3 columns">
-                        <label>Filtruj:
+                        <label>{% translate "Filtruj:" %}
                             <select name="filter">
-                                <option value="">Wszystkie</option>
-                                <optgroup label="Rozbieżności dyscyplin">
-                                    <option value="bpp_empty" {% if filter == 'bpp_empty' %}selected{% endif %}>Brak dyscypliny w BPP</option>
-                                    <option value="pbn_empty" {% if filter == 'pbn_empty' %}selected{% endif %}>Brak dyscypliny w PBN</option>
-                                    <option value="both_present" {% if filter == 'both_present' %}selected{% endif %}>Różne dyscypliny</option>
+                                <option value="">{% translate "Wszystkie" %}</option>
+                                <optgroup label="{% translate "Rozbieżności dyscyplin" %}">
+                                    <option value="bpp_empty" {% if filter == 'bpp_empty' %}selected{% endif %}>{% translate "Brak dyscypliny w BPP" %}</option>
+                                    <option value="pbn_empty" {% if filter == 'pbn_empty' %}selected{% endif %}>{% translate "Brak dyscypliny w PBN" %}</option>
+                                    <option value="both_present" {% if filter == 'both_present' %}selected{% endif %}>{% translate "Różne dyscypliny" %}</option>
                                 </optgroup>
-                                <optgroup label="Brakujący autorzy">
-                                    <option value="{{ TYP_BRAK_AUTORA }}" {% if filter == TYP_BRAK_AUTORA %}selected{% endif %}>Brak autora w BPP</option>
-                                    <option value="{{ TYP_BRAK_POWIAZANIA }}" {% if filter == TYP_BRAK_POWIAZANIA %}selected{% endif %}>Brak powiązania</option>
-                                    <option value="{{ TYP_BRAK_PUBLIKACJI }}" {% if filter == TYP_BRAK_PUBLIKACJI %}selected{% endif %}>Brak publikacji</option>
+                                <optgroup label="{% translate "Brakujący autorzy" %}">
+                                    <option value="{{ TYP_BRAK_AUTORA }}" {% if filter == TYP_BRAK_AUTORA %}selected{% endif %}>{% translate "Brak autora w BPP" %}</option>
+                                    <option value="{{ TYP_BRAK_POWIAZANIA }}" {% if filter == TYP_BRAK_POWIAZANIA %}selected{% endif %}>{% translate "Brak powiązania" %}</option>
+                                    <option value="{{ TYP_BRAK_PUBLIKACJI }}" {% if filter == TYP_BRAK_PUBLIKACJI %}selected{% endif %}>{% translate "Brak publikacji" %}</option>
                                 </optgroup>
                             </select>
                         </label>
                     </div>
                     <div class="medium-2 columns">
-                        <label>Rok od:
+                        <label>{% translate "Rok od:" %}
                             <input type="number" name="rok_min" value="{{ rok_min }}" min="2000" max="2050">
                         </label>
                     </div>
                     <div class="medium-2 columns">
-                        <label>Rok do:
+                        <label>{% translate "Rok do:" %}
                             <input type="number" name="rok_max" value="{{ rok_max }}" min="2000" max="2050">
                         </label>
                     </div>
                     <div class="medium-2 columns">
                         <label>&nbsp;</label>
-                        <button type="submit" class="button expanded">Filtruj</button>
-                        <a href="{% url 'komparator_pbn_udzialy:list' %}" class="button secondary expanded">Wyczyść</a>
+                        <button type="submit" class="button expanded">{% translate "Filtruj" %}</button>
+                        <a href="{% url 'komparator_pbn_udzialy:list' %}" class="button secondary expanded">{% translate "Wyczyść" %}</a>
                     </div>
                 </div>
             </form>
@@ -116,29 +117,31 @@
         <!-- Akcje -->
         <div class="panel">
             <a href="{% url 'komparator_pbn_udzialy:rebuild' %}" class="button alert">
-                <span class="fi-refresh"></span> Przebuduj dane
+                <span class="fi-refresh"></span> {% translate "Przebuduj dane" %}
             </a>
 
             {% if request.session.komparator_task_id %}
             <a href="{% url 'komparator_pbn_udzialy:task_status' request.session.komparator_task_id %}" class="button info">
-                <span class="fi-magnifying-glass"></span> Sprawdź status ostatniego zadania
+                <span class="fi-magnifying-glass"></span> {% translate "Sprawdź status ostatniego zadania" %}
             </a>
             {% endif %}
         </div>
 
         <!-- Tabela problemów -->
         {% if problemy %}
+        <p>{% translate "Znaleziono:" %} <strong>{{ paginator.count }}</strong>{% if is_paginated %} ({% blocktranslate with numer=page_obj.number liczba=paginator.num_pages %}strona {{ numer }} z {{ liczba }}{% endblocktranslate %}){% endif %}</p>
+        {% include "pagination/pagination_with_anchor.html" %}
         <table class="table">
             <thead>
                 <tr>
-                    <th>Typ</th>
-                    <th>Autor</th>
-                    <th>Publikacja</th>
-                    <th>Rok</th>
-                    <th>Dyscyplina BPP</th>
-                    <th>Dyscyplina PBN</th>
-                    <th>Data wykrycia</th>
-                    <th>Akcje</th>
+                    <th>{% translate "Typ" %}</th>
+                    <th>{% translate "Autor" %}</th>
+                    <th>{% translate "Publikacja" %}</th>
+                    <th>{% translate "Rok" %}</th>
+                    <th>{% translate "Dyscyplina BPP" %}</th>
+                    <th>{% translate "Dyscyplina PBN" %}</th>
+                    <th>{% translate "Data wykrycia" %}</th>
+                    <th>{% translate "Akcje" %}</th>
                 </tr>
             </thead>
             <tbody>
@@ -151,14 +154,14 @@
                         {% if problem.autor_display %}
                             {{ problem.autor_display }}
                         {% else %}
-                            <em>Brak danych</em>
+                            <em>{% translate "Brak danych" %}</em>
                         {% endif %}
                     </td>
                     <td>
                         {% if problem.publikacja_display %}
                             {{ problem.publikacja_display }}
                         {% else %}
-                            <em>Brak danych</em>
+                            <em>{% translate "Brak danych" %}</em>
                         {% endif %}
                     </td>
                     <td>
@@ -170,14 +173,14 @@
                     </td>
                     <td>
                         {% if problem.dyscyplina_bpp %}
-                            <span class="label">{{ problem.dyscyplina_bpp.nazwa }}</span>
+                            <span class="label">{{ problem.dyscyplina_bpp.nazwa_wyswietlana }}</span>
                         {% else %}
                             <span class="label secondary">-</span>
                         {% endif %}
                     </td>
                     <td>
                         {% if problem.dyscyplina_pbn %}
-                            <span class="label">{{ problem.dyscyplina_pbn.nazwa }}</span>
+                            <span class="label">{{ problem.dyscyplina_pbn.nazwa_wyswietlana }}</span>
                         {% else %}
                             <span class="label secondary">-</span>
                         {% endif %}
@@ -185,19 +188,20 @@
                     <td>{{ problem.created_at|date:"Y-m-d H:i" }}</td>
                     <td>
                         <a href="{% url problem.detail_url_name problem.pk %}" class="button tiny">
-                            <span class="fi-magnifying-glass"></span> Szczegóły
+                            <span class="fi-magnifying-glass"></span> {% translate "Szczegóły" %}
                         </a>
                     </td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
+        {% include "pagination/pagination_with_anchor.html" %}
 
         {% else %}
         <div class="alert-box info">
-            Nie znaleziono żadnych problemów.
+            {% translate "Nie znaleziono żadnych problemów." %}
             {% if search or filter %}
-                <a href="{% url 'komparator_pbn_udzialy:list' %}">Pokaż wszystkie</a>
+                <a href="{% url 'komparator_pbn_udzialy:list' %}">{% translate "Pokaż wszystkie" %}</a>
             {% endif %}
         </div>
         {% endif %}

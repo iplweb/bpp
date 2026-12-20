@@ -46,6 +46,7 @@ class Praca_DoktorskaSerializer(
             "jezyk_alt",
             "charakter_formalny",
             "typ_kbn",
+            "typ_mnisw",
             #
             "www",
             "dostep_dnia",
@@ -55,10 +56,12 @@ class Praca_DoktorskaSerializer(
             "pubmed_id",
             "pmc_id",
             "doi",
+            "dane_badawcze",
             "pbn_id",
             #
             "impact_factor",
             "punkty_kbn",
+            "punkty_mnisw",
             #
             "informacje",
             "szczegoly",

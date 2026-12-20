@@ -3,8 +3,9 @@ import os
 import pytest
 from django.core.files.base import ContentFile
 from django.db import transaction
+from model_bakery import baker
 
-from bpp.models import Autor_Dyscyplina, Dyscyplina_Naukowa
+from bpp.models import Autor, Autor_Dyscyplina, Dyscyplina_Naukowa
 from import_dyscyplin.models import (
     Import_Dyscyplin,
     Import_Dyscyplin_Row,
@@ -204,6 +205,24 @@ def test_Import_Dyscyplin_integruj_dyscypliny_zmiana_dyscypliny(
 def test_Import_Dyscyplin_Row_serialize_dict():
     x = Import_Dyscyplin_Row(nazwisko="foo", imiona="bar", original={})
     assert x.serialize_dict()["nazwisko"] == "foo"
+
+
+@pytest.mark.django_db
+def test_Import_Dyscyplin_Row_serialize_dict_escapuje_html():
+    # DataTables wstawia te pola do tabeli jako HTML.
+    payload = "<img src=x onerror=alert(1)>"
+    autor = baker.make(Autor, nazwisko=payload, imiona="Jan")
+    x = Import_Dyscyplin_Row(
+        nazwisko=payload,
+        imiona="bar",
+        autor=autor,
+        original={"nazwa jednostki": payload},
+    )
+    ret = x.serialize_dict()
+    assert ret["nazwisko"] == "&lt;img src=x onerror=alert(1)&gt;"
+    assert ret["jednostka"] == "&lt;img src=x onerror=alert(1)&gt;"
+    assert "<img" not in ret["dopasowanie_autora"]
+    assert "&lt;img src=x onerror=alert(1)&gt; Jan" in ret["dopasowanie_autora"]
 
 
 def test_Import_Dyscyplin_integracja_zapisuje_historie_autora(

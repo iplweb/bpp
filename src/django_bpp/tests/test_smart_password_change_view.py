@@ -59,7 +59,10 @@ def test_oidc_session_does_not_500_on_password_change(client, test_user):
 def test_password_change_form_has_password_manager_hints(client, test_user):
     # Bitwarden (and other password managers) only offer a generated password
     # when the fields carry autocomplete hints and the username is present.
-    client.force_login(test_user)
+    # Jawnie logowanie hasłem: z włączonym Microsoftem pierwszym backendem
+    # jest BppMicrosoftAuthenticationBackend i widok pokazałby stronę
+    # „hasło zmieniasz u dostawcy”.
+    client.force_login(test_user, backend="django.contrib.auth.backends.ModelBackend")
 
     response = client.get(reverse("password_change"))
 

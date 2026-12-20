@@ -50,11 +50,16 @@ def _zezwol_na_hosty_testowe(settings):
 
 
 def zapytania_zliczajace(ctx):
-    """``COUNT(*)`` paginatora po tabeli autorów."""
+    """``COUNT(*)`` paginatora po tabeli autorów.
+
+    Po początku zapytania, nie po samym ``COUNT(*)``: ten występuje też
+    w podzapytaniu filtra autorów obcych (``HAVING COUNT(*) = 1``), które
+    jest częścią każdego zapytania listy."""
     return [
         q["sql"]
         for q in ctx.captured_queries
-        if "COUNT(*)" in q["sql"].upper() and "bpp_autor" in q["sql"]
+        if q["sql"].upper().startswith('SELECT COUNT(*) AS "__COUNT"')
+        and "bpp_autor" in q["sql"]
     ]
 
 

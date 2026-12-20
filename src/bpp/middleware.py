@@ -2,7 +2,9 @@ import json
 import logging
 
 from django.http import HttpResponse
+from django.urls import reverse
 from django.utils.deprecation import MiddlewareMixin
+from django.utils.html import format_html
 from rollbar.contrib.django.middleware import RollbarNotifierMiddleware
 
 logger = logging.getLogger("django.request")
@@ -287,7 +289,7 @@ class NonHtmlDebugToolbarMiddleware(MiddlewareMixin):
                 except ValueError:
                     pass
                 response = HttpResponse(
-                    f"<html><body><pre>{content}</pre></body></html>"
+                    format_html("<html><body><pre>{}</pre></body></html>", content)
                 )
 
         return response
@@ -306,7 +308,7 @@ class SiteResolutionMiddleware(MiddlewareMixin):
     """
 
     def process_request(self, request):
-        from bpp.models.uczelnia import Uczelnia
+        from bpp.models.uczelnia import Uczelnia, ustaw_uczelnie_zadania
 
         # Rozdzielczość Site i Uczelni jest WSPÓLNA z
         # ``Uczelnia.objects.get_for_request`` (jeden resolver, host-first).
@@ -316,7 +318,7 @@ class SiteResolutionMiddleware(MiddlewareMixin):
         # Multi-hosted: uczelnia z Site (domena), a gdy się nie da — jedyna
         # uczelnia w systemie. Brak → None; jedna → ta; wiele bez wskazania
         # z domeny → None (ŻADNA, nie zgadujemy „domyślnej").
-        request._uczelnia = Uczelnia.objects.uczelnia_dla_site(site)
+        ustaw_uczelnie_zadania(request, Uczelnia.objects.uczelnia_dla_site(site))
 
     def process_view(self, request, view_func, view_args, view_kwargs):
         """Block admin access for staff users without access to current site.
@@ -418,6 +420,13 @@ class NotificationsMiddleware(MiddlewareMixin):
     def process_request(self, request):
         from messages_extends.models import Message
 
+        from bpp.speculation_rules import czy_prefetch
+
+        # Pobranie z wyprzedzeniem (najechanie kursorem na link) to jeszcze
+        # nie wejście na stronę — nie oznaczamy powiadomień jako przeczytane.
+        if czy_prefetch(request):
+            return
+
         try:
             user_id = request.user.pk
         except AttributeError:
@@ -475,6 +484,20 @@ class RekordUsunietyMiddleware:
         )
         response["X-Robots-Tag"] = "noindex"
         return response
+
+
+class UzytkownikMonitoringuMiddleware:
+    """Zalogowany użytkownik trafia do zgłoszeń błędów w GlitchTipie
+    (id i login — ``bpp.zglaszanie_bledow.ustaw_uzytkownika``)."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        from bpp.zglaszanie_bledow import ustaw_uzytkownika
+
+        ustaw_uzytkownika(getattr(request, "user", None))
+        return self.get_response(request)
 
 
 class UzytkownikHistoriiMiddleware:
@@ -539,6 +562,9 @@ class PodgladJakoGoscMiddleware:
             "podglad_motywu" in request.GET
             and request.GET.get("podglad_jako") == "gosc"
             and moze_konfigurowac_wyglad(user)
+            # Strona demo („Komunikaty i przyciski”) jest tylko dla obsługi —
+            # jako anonim przekierowałaby na logowanie i podgląd by wisiał.
+            and request.path != reverse("bpp:konfigurator_wygladu_demo")
         ):
             from django.contrib.auth.models import AnonymousUser
 

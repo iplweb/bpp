@@ -1,6 +1,8 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load humanize %}
 {% load static %}
+{% load prace %}
 
 {% block title %}Wyniki optymalizacji - {{ run.dyscyplina_naukowa.nazwa }}{% endblock %}
 
@@ -11,8 +13,8 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url 'ewaluacja_optymalizacja:index' %}">Optymalizacja ewaluacji</a></li>
-    <li class="current">Wyniki optymalizacji</li>
+    <li><a href="{% url 'ewaluacja_optymalizacja:index' %}">{% translate "Optymalizacja ewaluacji" %}</a></li>
+    <li class="current">{% translate "Wyniki optymalizacji" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -152,7 +154,7 @@
         <h2><span class="fi-torsos-all"></span> Wyniki autorów</h2>
 
         <div style="margin: 15px 0;">
-            <a href="{% url 'ewaluacja_optymalizacja:export-all-authors-zip' run_pk=run.pk %}"
+            <a data-pobieranie href="{% url 'ewaluacja_optymalizacja:export-all-authors-zip' run_pk=run.pk %}"
                class="button success">
                 <span class="fi-archive"></span> Pobierz archiwum ZIP (wszystkie XLS)
             </a>
@@ -209,7 +211,7 @@
                     <td>{{ author_result.pub_count }}</td>
                     <td>{{ author_result.low_mono_count }}</td>
                     <td>
-                        <a href="{% url 'ewaluacja_optymalizacja:export-author-sedn-xlsx' run_pk=run.pk autor_pk=author_result.autor.pk %}"
+                        <a data-pobieranie href="{% url 'ewaluacja_optymalizacja:export-author-sedn-xlsx' run_pk=run.pk autor_pk=author_result.autor.pk %}"
                            class="button tiny"
                            title="Pobierz prace autora w formacie SEDN">
                             XLS
@@ -227,7 +229,7 @@
             <a href="{% url 'ewaluacja_optymalizacja:discipline-comparison' %}" class="button">
                 <span class="fi-graph-bar"></span> Porównanie dyscyplin
             </a>
-            <a href="{% url 'ewaluacja_optymalizacja:export-all-authors-zip' run_pk=run.pk %}" class="button success">
+            <a data-pobieranie href="{% url 'ewaluacja_optymalizacja:export-all-authors-zip' run_pk=run.pk %}" class="button success">
                 <span class="fi-archive"></span> Pobierz archiwum ZIP (wszystkie XLS)
             </a>
         </div>
@@ -251,9 +253,9 @@ const pointsCtx = document.getElementById('pointsChart').getContext('2d');
 new Chart(pointsCtx, {
     type: 'doughnut',
     data: {
-        labels: {{ chart_data.labels|safe }},
+        labels: {{ chart_data.labels|jsonify }},
         datasets: [{
-            data: {{ chart_data.points|safe }},
+            data: {{ chart_data.points|jsonify }},
             backgroundColor: [
                 'rgba(46, 204, 113, 0.8)',
                 'rgba(155, 89, 182, 0.8)',
@@ -273,9 +275,9 @@ const slotsCtx = document.getElementById('slotsChart').getContext('2d');
 new Chart(slotsCtx, {
     type: 'doughnut',
     data: {
-        labels: {{ chart_data.labels|safe }},
+        labels: {{ chart_data.labels|jsonify }},
         datasets: [{
-            data: {{ chart_data.slots|safe }},
+            data: {{ chart_data.slots|jsonify }},
             backgroundColor: [
                 'rgba(52, 152, 219, 0.8)',
                 'rgba(231, 76, 60, 0.8)',
@@ -295,9 +297,9 @@ const lowMonoCtx = document.getElementById('lowMonoChart').getContext('2d');
 new Chart(lowMonoCtx, {
     type: 'pie',
     data: {
-        labels: {{ chart_data.low_mono_data.labels|safe }},
+        labels: {{ chart_data.low_mono_data.labels|jsonify }},
         datasets: [{
-            data: {{ chart_data.low_mono_data.values|safe }},
+            data: {{ chart_data.low_mono_data.values|jsonify }},
             backgroundColor: [
                 'rgba(241, 196, 15, 0.8)',
                 'rgba(149, 165, 166, 0.8)',

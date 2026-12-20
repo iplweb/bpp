@@ -73,6 +73,7 @@ def _podswietl(tekst, inny):
             czesci.append(fragment)
         else:
             czesci.append(f"<mark>{fragment}</mark>")
+    # xss-ok: każdy fragment przeszedł escape(), dokładamy tylko stały <mark>
     return mark_safe("".join(czesci))  # noqa: S308 — każdy fragment po escape()
 
 

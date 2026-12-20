@@ -2,7 +2,10 @@ import logging
 from datetime import timedelta
 
 from django.apps import apps
+from django.conf import settings
 from django.core.cache import cache
+from django.db import transaction
+from django.db.models import Count, OuterRef, Subquery
 from django.urls import reverse
 from django.utils import timezone
 
@@ -83,6 +86,13 @@ def task_sprobuj_wyslac_do_pbn(pk):
 
 def check_and_send_next_in_queue():
     """Check if there are more items waiting to be sent and start sending them."""
+    from .bezpiecznik import automaty_wstrzymane
+
+    if automaty_wstrzymane():
+        # Lokalna kopia produkcji: jedna ręczna wysyłka nie może pociągnąć
+        # za sobą reszty kolejki.
+        return 0
+
     # Find the next items that haven't been processed yet
     # Priority order:
     # 1. Items that were never attempted (wysylke_podjeto=None)
@@ -125,22 +135,111 @@ def kolejka_wyczysc_wpisy_bez_rekordow():
 
 
 @app.task
-def kolejka_ponow_wysylke_prac_po_zalogowaniu(pk):
-    # Użytkownik o ID pk zalogował się.
-    # Odśwież do wysyłki prace które były jego po zalogowaniu
-    for elem in PBN_Export_Queue.objects.filter(
-        retry_after_user_authorised=True, zamowil_id=pk, wysylke_zakonczono=None
-    ):
+def kolejka_ponow_wysylke_prac_po_zalogowaniu(pk, uczelnia_pk=None):
+    """Użytkownik ``pk`` zalogował się do PBN dla uczelni ``uczelnia_pk`` —
+    ponów wysyłkę prac tej uczelni, które czekały na jego zalogowanie.
+
+    ``uczelnia_pk=None`` to wiadomość sprzed wprowadzenia tokenów osobnych
+    dla każdej uczelni (leżąca w brokerze w trakcie wdrożenia): wtedy, jak
+    dawniej, ponawiamy tylko w instalacji jednouczelnianej — przy kilku
+    uczelniach nie wiadomo, dla której jest nowy token.
+    """
+    from bpp.models import Uczelnia
+
+    from .bezpiecznik import automaty_wstrzymane
+
+    if automaty_wstrzymane():
+        logger.info(
+            "PBN: automaty wstrzymane (PBN_WSTRZYMAJ_AUTOMATY) — po zalogowaniu "
+            "użytkownika pk=%s nie ponawiam wysyłki z kolejki.",
+            pk,
+        )
+        return
+
+    if uczelnia_pk is None:
+        # 0 uczelni: ``dla_uczelni(None)`` = cała kolejka; 1: ta jedna.
+        uczelnia = Uczelnia.objects.get_single_uczelnia_or_none()
+        if uczelnia is None and Uczelnia.objects.exists():
+            logger.info(
+                "PBN: zalogowanie użytkownika pk=%s bez wskazania uczelni "
+                "w instalacji z kilkoma uczelniami — nie ponawiam wysyłki.",
+                pk,
+            )
+            return
+    else:
+        uczelnia = Uczelnia.objects.filter(pk=uczelnia_pk).first()
+        if uczelnia is None:
+            return
+
+    # ``dla_uczelni`` przy jednej uczelni bierze też wpisy legacy (NULL).
+    czekajace = PBN_Export_Queue.objects.dla_uczelni(uczelnia).filter(
+        retry_after_user_authorised=True, wysylke_zakonczono=None
+    )
+
+    # Prace samego użytkownika…
+    for elem in czekajace.filter(zamowil_id=pk):
         task_sprobuj_wyslac_do_pbn.delay(elem.pk)
 
-    # ... ale i odświez prace wszystkich użytkowników, którzy mają jego konto
-    # jako konto do wysyłki:
-    for elem in PBN_Export_Queue.objects.filter(
-        retry_after_user_authorised=True,
-        zamowil__przedstawiaj_w_pbn_jako_id=pk,
-        wysylke_zakonczono=None,
-    ):
+    # … oraz prace użytkowników, którzy wysyłają do PBN z jego konta:
+    for elem in czekajace.filter(zamowil__przedstawiaj_w_pbn_jako_id=pk):
         task_sprobuj_wyslac_do_pbn.delay(elem.pk)
+
+    # … oraz wpisy tej uczelni, których zlecający NIE ma tokenu PBN dla niej
+    # (np. praca współautorska zlecona z innej uczelni): czekały, aż ktoś się
+    # tu zaloguje — przejmuje je ten użytkownik.
+    if uczelnia is not None and PBN_Export_Queue._wiele_uczelni_w_systemie():
+        _przejmij_czekajace_wpisy(czekajace, pk, uczelnia)
+
+
+def _przejmij_czekajace_wpisy(czekajace, pk, uczelnia):
+    from django.contrib.auth import get_user_model
+
+    nowy = get_user_model().objects.filter(pk=pk).first()
+    if nowy is None:
+        return
+    # Worker wyśle tokenem ``get_pbn_user()`` — przy „przedstawiaj w PBN jako”
+    # innym kontem przejęcie nic by nie dało (wpis znów by czekał).
+    if not nowy.get_pbn_user().pbn_token_dla(uczelnia):
+        return
+    # Przejmujemy wysyłki i wycofania (praca usunięta z BPP ma zniknąć
+    # z PBN — decyzja właściciela); wycofanie anuluje przywrócenie pracy
+    # z kosza, zanim dotrze do PBN.
+    pozostale = czekajace.exclude(zamowil_id=pk).exclude(
+        zamowil__przedstawiaj_w_pbn_jako_id=pk
+    )
+    for elem_pk in pozostale.values_list("pk", flat=True):
+        with transaction.atomic():
+            # Ponowny odczyt pod blokadą: równoległe logowanie mogło już
+            # przejąć (i nawet wysłać) ten wpis.
+            elem = (
+                PBN_Export_Queue.objects.select_for_update()
+                .select_related("zamowil")
+                .filter(
+                    pk=elem_pk,
+                    wysylke_zakonczono=None,
+                    retry_after_user_authorised=True,
+                )
+                .first()
+            )
+            if elem is None or elem.zamowil_id == pk:
+                continue
+            if elem.zamowil.get_pbn_user().pbn_token_dla(uczelnia):
+                continue  # zlecający ma token — czeka na coś innego
+            poprzedni = elem.zamowil
+            elem.zamowil = nowy
+            co = (
+                "wycofania z PBN"
+                if elem.operacja == PBN_Export_Queue.Operacja.WYCOFANIE
+                else "wysyłki"
+            )
+            elem.dopisz_komunikat(
+                f"Przejęte do {co} po zalogowaniu do PBN użytkownika {nowy} "
+                f"(zlecił {poprzedni}, bez tokenu PBN dla uczelni {uczelnia}). "
+            )
+            elem.save(update_fields=["zamowil", "komunikat"])
+            transaction.on_commit(
+                lambda wpis_pk=elem.pk: task_sprobuj_wyslac_do_pbn.delay(wpis_pk)
+            )
 
 
 @app.task
@@ -170,7 +269,24 @@ def queue_pbn_export_batch(
     except User.DoesNotExist:
         return
 
-    uczelnia = Uczelnia.objects.filter(pk=uczelnia_id).first() if uczelnia_id else None
+    uczelnia = None
+    if not uczelnia_id and PBN_Export_Queue._wiele_uczelni_w_systemie():
+        # Domena bez uczelni przy kilku uczelniach: wpisy bez uczelni i tak
+        # skończyłyby się błędem przy wysyłce (nie wiadomo, na czyj profil).
+        logger.warning(
+            "PBN batch enqueue: brak uczelni przy kilku uczelniach — pomijam partię"
+        )
+        return
+    if uczelnia_id:
+        uczelnia = Uczelnia.objects.filter(pk=uczelnia_id).first()
+        if uczelnia is None:
+            # Uczelnia zlecająca zniknęła (kosz) przed startem zadania — wpis
+            # bez uczelni poszedłby z konfiguracją i tokenem innej uczelni.
+            logger.warning(
+                "PBN batch enqueue: uczelnia pk=%s nie istnieje — pomijam partię",
+                uczelnia_id,
+            )
+            return
 
     model = apps.get_model(app_label, model_name)
 
@@ -178,14 +294,10 @@ def queue_pbn_export_batch(
         try:
             record = model.objects.get(pk=record_id)
             try:
-                PBN_Export_Queue.objects.sprobuj_utowrzyc_wpis(
+                # Praca współautorska kilku uczelni: wpis dla każdej z nich.
+                for queue_entry in PBN_Export_Queue.objects.sprobuj_utworzyc_wpisy(
                     user, record, uczelnia=uczelnia
-                )
-                # Send to PBN in background
-                queue_entry = PBN_Export_Queue.objects.filter_rekord_do_wysylki(
-                    record
-                ).first()
-                if queue_entry:
+                ):
                     task_sprobuj_wyslac_do_pbn.delay(queue_entry.pk)
             except AlreadyEnqueuedError:
                 # Already in queue — to nie błąd, tylko idempotencja batcha.
@@ -224,6 +336,11 @@ def queue_watchdog():
     2. Elementy z utraconymi retry'ami (np. po PraceSerwisoweException)
        - wysylke_podjeto starsze niż 4 godziny
     """
+    from .bezpiecznik import automaty_wstrzymane
+
+    if automaty_wstrzymane():
+        return 0
+
     woken = 0
 
     # Scenariusz 1: elementy nigdy nie podjęte
@@ -270,8 +387,57 @@ def queue_watchdog():
     return woken
 
 
-#: Ile wpisów wyliczyć imiennie; resztę sygnalizuje ``wpisy_pominieto``.
+#: Ile rekordów wyliczyć imiennie (jeden wpis na rekord); resztę sygnalizuje
+#: ``wpisy_pominieto``.
 LIMIT_WPISOW_W_ALARMIE = 10
+
+
+def _fingerprint_alarmu_bledow_technicznych():
+    """Stały klucz grupowania alarmu w GlitchTip/Sentry, osobny dla instalacji.
+
+    Tytuł zawiera zmienne liczby: bez fingerprintu każda nowa liczba
+    otwierałaby nowe zgłoszenie, a serwery z tą samą liczbą sklejały się
+    w jedno (wszystkie instalacje BPP wysyłają do jednego projektu).
+    ``DJANGO_BPP_HOSTNAME`` to ten sam identyfikator instalacji, którym
+    zgłoszenia są tagowane (``sentry_config``, ``rollbar_config``).
+    """
+    return [
+        "pbn-export-queue-technical-errors",
+        getattr(settings, "DJANGO_BPP_HOSTNAME", "unknown"),
+    ]
+
+
+def _najnowsze_wpisy_rekordow(qset):
+    """Najnowszy wpis każdego rekordu z ``qset`` + liczba wpisów tego rekordu.
+
+    Ten sam rekord (``content_type`` + ``object_id``) bywa w kolejce wiele
+    razy; alarm ma wskazywać rekordy, nie powtórzenia. Wszystko w bazie
+    (``DISTINCT ON``), bez pętli po wszystkich wierszach. Przy wielu
+    uczelniach rekord liczy się osobno dla każdej uczelni
+    (``pola_klucza_rekordu``).
+    """
+    klucz = qset.pola_klucza_rekordu()
+    najnowsze_pk = (
+        qset.order_by(*klucz, "-wysylke_zakonczono", "-pk")
+        .distinct(*klucz)
+        .values("pk")
+    )
+    wpisy_rekordu = (
+        qset.filter(
+            content_type=OuterRef("content_type"), object_id=OuterRef("object_id")
+        )
+        .ta_sama_uczelnia_co_outer()
+        .order_by()
+        .values("content_type", "object_id")
+        .annotate(ile=Count("pk"))
+        .values("ile")
+    )
+    return (
+        PBN_Export_Queue.objects.filter(pk__in=najnowsze_pk)
+        .select_related("uczelnia")
+        .annotate(wpisy_rekordu=Subquery(wpisy_rekordu))
+        .order_by("-wysylke_zakonczono", "-pk")
+    )
 
 
 def _najnowszy_komunikat(komunikat):
@@ -302,20 +468,30 @@ def report_technical_errors_to_rollbar():
     Raportuje do monitoringu (Rollbar/Sentry) błędy techniczne w kolejce PBN.
     Uruchamiane przez Celery Beat raz dziennie.
 
-    Raportuje jedynie jeśli liczba błędów jest większa niż 0.
+    Raportuje jedynie jeśli liczba błędów jest większa niż 0. Zwraca liczbę
+    rekordów z błędem — ten sam rekord bywa w kolejce wiele razy, więc
+    liczba wpisów idzie osobno (``wpisy_count``).
 
-    Poza licznikiem wysyła listę wpisów (PK, rekord, powód, link do admina) —
-    sam licznik nie pozwala dojść do konkretnego wiersza. ``rodzaj_bledu``
-    czyści wyłącznie ``ponow_wysylke()``, więc wpis alarmuje codziennie, aż
-    ktoś go ręcznie ponowi.
+    Poza licznikami wysyła listę rekordów (najnowszy błędny wpis rekordu:
+    PK, rekord, liczba jego wpisów, powód, link do admina) — sam licznik nie
+    pozwala dojść do konkretnego wiersza. ``rodzaj_bledu`` czyści wyłącznie
+    ``ponow_wysylke()``, więc wpis alarmuje codziennie, aż ktoś go ręcznie ponowi albo rekord zostanie później wysłany pomyślnie
+    (``bez_nieaktualnych``).
     """
+    # Pomijamy wpisy wykluczone z eksportu (to nie błąd) i błędy, których
+    # rekord wysłano później pomyślnie — inaczej alarm wisi na nich wiecznie.
     qset = PBN_Export_Queue.objects.filter(
-        rodzaj_bledu=RodzajBledu.TECHNICZNY, wysylke_zakonczono__isnull=False
-    )
-    technical_errors_count = qset.count()
+        rodzaj_bledu=RodzajBledu.TECHNICZNY,
+        wysylke_zakonczono__isnull=False,
+        wykluczone=False,
+    ).bez_nieaktualnych()
+    wpisy_count = qset.count()
 
-    if not technical_errors_count:
-        return technical_errors_count
+    if not wpisy_count:
+        return 0
+
+    # Ten sam rekord bywa w kolejce kilka razy — liczymy i wyliczamy rekordy.
+    rekordy_count = qset.liczba_rekordow()
 
     wpisy = [
         {
@@ -328,28 +504,32 @@ def report_technical_errors_to_rollbar():
                 if wpis.check_if_record_still_exists()
                 else "<rekord usunięty>"
             ),
+            "uczelnia": str(wpis.uczelnia) if wpis.uczelnia_id else None,
+            "wpisy_rekordu": wpis.wpisy_rekordu,
             "zakonczono": wpis.wysylke_zakonczono.isoformat(),
             "komunikat": _najnowszy_komunikat(wpis.komunikat),
             "admin_url": reverse(
                 "admin:pbn_export_queue_pbn_export_queue_change", args=[wpis.pk]
             ),
         }
-        for wpis in qset.order_by("-wysylke_zakonczono")[:LIMIT_WPISOW_W_ALARMIE]
+        for wpis in _najnowsze_wpisy_rekordow(qset)[:LIMIT_WPISOW_W_ALARMIE]
     ]
 
     capture_message(
         (
-            f"PBN Export Queue contains {technical_errors_count} "
-            "TECHNICAL errors that require investigation"
+            f"PBN Export Queue: {rekordy_count} records with TECHNICAL errors "
+            f"({wpisy_count} queue entries) require investigation"
         ),
         level="warning",
+        fingerprint=_fingerprint_alarmu_bledow_technicznych(),
         extra={
-            "technical_errors_count": technical_errors_count,
+            "rekordy_count": rekordy_count,
+            "wpisy_count": wpisy_count,
             "queue_name": "pbn_export_queue",
             "error_type": "TECHNICZNY",
             "wpisy": wpisy,
-            "wpisy_pominieto": technical_errors_count - len(wpisy),
+            "wpisy_pominieto": rekordy_count - len(wpisy),
         },
     )
 
-    return technical_errors_count
+    return rekordy_count

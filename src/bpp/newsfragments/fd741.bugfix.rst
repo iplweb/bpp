@@ -1,0 +1,13 @@
+Wysyłka do PBN i „Wzbogać z PBN”: dwie poprawki. (1) Słowa kluczowe nie
+trafiały do PBN, gdy praca była wysyłana bez oświadczeń (uczelnia ma
+włączone „Wysyłaj prace bez oświadczeń”, a w pracy żaden autor nie ma
+dyscypliny) — PBN dostawał tytuł, autorów, streszczenie i dane otwartego
+dostępu, ale bez „Słów kluczowych” i „Słów kluczowych -- język angielski”.
+Teraz słowa kluczowe idą do PBN także tą drogą; żeby pojawiły się w PBN przy
+pracy wysłanej wcześniej, wystarczy wysłać ją ponownie. (2) Data
+udostępnienia w otwartym dostępie pobrana z PBN wychodziła o dzień
+wcześniej: rekord, który w PBN ma „20 gru 2025”, na ekranie „Wzbogać z PBN”
+w kolumnie „Źródło: PBN” pokazywał 19.12.2025 (i tak też zapisywał się przy
+przeniesieniu oraz przy imporcie pracy z PBN). Teraz BPP pokazuje
+i zapisuje ten sam dzień, który widać na stronie PBN. Daty wysyłane z BPP
+do PBN były poprawne i się nie zmieniają.

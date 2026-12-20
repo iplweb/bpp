@@ -5,7 +5,6 @@ Struktura uczelni.
 from collections import defaultdict
 from datetime import date, timedelta
 
-from autoslug import AutoSlugField
 from denorm import denormalized, depend_on_fields, depend_on_related
 from django.conf import settings
 from django.contrib.postgres.search import SearchVectorField as VectorField
@@ -17,7 +16,7 @@ from django.db.models.query_utils import Q
 from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 from django.urls.base import reverse
-from django.utils import timezone
+from django.utils import timezone, translation
 from mptt.fields import TreeForeignKey
 from mptt.managers import TreeManager
 from mptt.models import MPTTModel
@@ -25,9 +24,15 @@ from mptt.querysets import TreeQuerySet
 from tinymce.models import HTMLField
 
 from bpp.models import ModelZAdnotacjami, ModelZPBN_UID
-from bpp.models.abstract import ModelOpcjonalnieNieEksportowanyDoAPI, ModelZPBN_ID
+from bpp.models.abstract import (
+    ModelOpcjonalnieNieEksportowanyDoAPI,
+    ModelZPBN_ID,
+    NazwaAngielska,
+)
 from bpp.models.autor import Autor, Autor_Jednostka
+from bpp.stary_slug import AutoSlugFieldZHistoria
 from bpp.util import FulltextSearchMixin, safe_opis_html, sanityzuj_jesli_html
+from bpp.util.pamiec_zadania import zapamietaj
 from bpp.util.ror import waliduj as waliduj_ror
 
 from .uczelnia import Uczelnia
@@ -123,6 +128,7 @@ class Jednostka(
     ModelZPBN_ID,
     ModelZPBN_UID,
     ModelOpcjonalnieNieEksportowanyDoAPI,
+    NazwaAngielska,
     MPTTModel,
 ):
     parent = TreeForeignKey(
@@ -179,11 +185,17 @@ class Jednostka(
     nazwa = models.CharField(max_length=512, unique=True)
     skrot = models.CharField("Skrót", max_length=128, unique=True)
     opis = HTMLField(blank=True, null=True)  # models.TextField(blank=True, null=True)
+    opis_en = HTMLField(
+        "Opis po angielsku",
+        blank=True,
+        default="",
+        help_text="Opis w angielskiej wersji strony jednostki. Puste = opis polski.",
+    )
     pokazuj_opis = models.BooleanField(
         default=True,
         help_text="Gdy to pole jest zaznaczone, system wyświetli pole 'Opis' na podstronie jednostki.",
     )
-    slug = AutoSlugField(populate_from="nazwa", max_length=512, unique=True)
+    slug = AutoSlugFieldZHistoria(populate_from="nazwa", max_length=512, unique=True)
 
     widoczna = models.BooleanField(default=True, db_index=True)
     wchodzi_do_rankingu_autorow = models.BooleanField(
@@ -195,6 +207,14 @@ class Jednostka(
     )
     email = models.EmailField("E-mail", max_length=128, blank=True, default="")
     www = models.URLField("WWW", max_length=1024, blank=True, default="")
+    telefon = models.CharField(
+        "Telefon",
+        max_length=50,
+        blank=True,
+        default="",
+        help_text="Ogólny numer telefonu jednostki, np. sekretariatu. "
+        "Pokazywany na stronie jednostki.",
+    )
 
     ror_id = models.CharField(
         "Identyfikator ROR",
@@ -275,17 +295,28 @@ class Jednostka(
         # Opis jest renderowany na publicznej stronie jednostki; sanityzujemy
         # także przy zapisie poza formularzem (import, ``objects.create()``).
         self.opis = sanityzuj_jesli_html(self.opis, safe_opis_html)
+        self.opis_en = sanityzuj_jesli_html(self.opis_en, safe_opis_html)
         return super().save(*args, **kwargs)
 
     def clean(self):
         super().clean()
         self.opis = sanityzuj_jesli_html(self.opis, safe_opis_html)
+        self.opis_en = sanityzuj_jesli_html(self.opis_en, safe_opis_html)
+
+    @property
+    def opis_wyswietlany(self):
+        """Opis w języku strony: po angielsku ``opis_en``, a bez niego polski
+        (FD 669)."""
+        if self.opis_en and translation.get_language() == "en":
+            return self.opis_en
+        return self.opis
 
     def get_absolute_url(self):
         return reverse("bpp:browse_jednostka", args=(self.slug,))
 
     def __str__(self):
-        ret = self.nazwa
+        # FD 669: w angielskiej wersji strony nazwa angielska (gdy wpisana).
+        ret = self.nazwa_wyswietlana
 
         if settings.DJANGO_BPP_SKROT_WYDZIALU_W_NAZWIE_JEDNOSTKI is False:
             return ret
@@ -302,8 +333,13 @@ class Jednostka(
         # jak „pokaż wydział"). Bez ``uczelnia_id`` (niezapisany obiekt w
         # pamięci) też pomijamy sprawdzenie.
         if self.uczelnia_id is not None:
+            # Jedna uczelnia na żądanie zamiast osobnego odczytu dla każdej
+            # wyświetlanej jednostki (strona główna: 7 → 1).
             try:
-                if self.uczelnia.uzywaj_wydzialow is False:
+                uczelnia = zapamietaj(
+                    ("uczelnia", self.uczelnia_id), lambda: self.uczelnia
+                )
+                if uczelnia.uzywaj_wydzialow is False:
                     return ret
             except Uczelnia.DoesNotExist:
                 pass

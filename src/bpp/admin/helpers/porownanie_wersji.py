@@ -142,6 +142,7 @@ def diff_slow(stary, nowy):
             wynik.append(f"<ins>{escape(tekst_b)}</ins>")
         if not tekst_a.strip() and not tekst_b.strip():
             wynik.append(escape(tekst_b))
+    # xss-ok: każda wartość przez escape()
     return mark_safe("".join(wynik))
 
 
@@ -338,6 +339,7 @@ def _wiersze_list(model, obj, wersja1, wersja2, fmt):
         yield {
             "etykieta": nazwa[:1].upper() + nazwa[1:],
             "stare": _lista(e1, e2, klucz, powiazany, fmt, etykiety_zmian, "stara"),
+            # xss-ok: elementy listy zbudowane przez format_html
             "zmiana": format_html("<ul>{}</ul>", mark_safe("".join(zmiana))),
             "nowe": _lista(e2, e1, klucz, powiazany, fmt, etykiety_zmian, "nowa"),
             "lista": True,
@@ -430,10 +432,12 @@ def _lista(elementy, inne, klucz, model, fmt, zmienione, strona):
                 '<li class="bpp-pozycja"><strong>{}</strong> {}'
                 '<ul class="bpp-pola-pozycji">{}</ul></li>',
                 nazwa,
+                # xss-ok: znacznik to jeden z trzech stałych napisów
                 mark_safe(znacznik),
                 pola,
             )
         )
+    # xss-ok: wiersze zbudowane przez format_html
     return format_html("<ol>{}</ol>", mark_safe("".join(wiersze)))
 
 

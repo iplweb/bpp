@@ -7,12 +7,15 @@ pola trudne nadpisuja metode `to_djangoql(value, operation)`. Kazdy fragment
 jest walidowany przeciw BppQLSchema(Rekord) — niepoprawne -> warning.
 """
 
+import json
 import logging
 from dataclasses import dataclass
 from dataclasses import field as dataclass_field
 from decimal import Decimal, InvalidOperation
 from urllib.parse import urlencode
 
+from django.core.exceptions import ObjectDoesNotExist
+from django.db import models
 from django.urls import reverse
 from djangoql.parser import DjangoQLParser
 from multiseek.logic import (
@@ -36,8 +39,12 @@ from multiseek.logic import (
     STARTS_WITH,
 )
 
-from bpp.djangoql_schema import BppQLSchemaOgraniczony
+from bpp.djangoql_schema import BppQLSchemaOgraniczony, nazwa_z_aliasem
 from bpp.models import Rekord
+from bpp.multiseek_registry.dawne_etykiety import (
+    pole_po_etykiecie,
+    przetlumacz_warunek,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +55,129 @@ logger = logging.getLogger(__name__)
 # fragment wygenerowany z multiseek waliduje sie wobec tego samego schematu,
 # ktorym widok go potem uruchomi.
 _REKORD_SCHEMA = BppQLSchemaOgraniczony(Rekord)
+
+#: Najdłuższa wartość pojedynczego warunku formularza (po zapisaniu jako
+#: JSON — obejmuje też listy, np. zakresy). Formularz z przeglądarki nie
+#: ma powodu jej przekraczać; dłuższa to spreparowane dane, które
+#: konwerter wielokrotnie kopiowałby (escapowanie, parser, URL edytora).
+MAKS_DLUGOSC_WARTOSCI = 1000
+
+#: Najdłuższe wynikowe zapytanie DjangoQL zwracane przez konwerter.
+MAKS_DLUGOSC_ZAPYTANIA = 20_000
+
+#: Najdłuższy tekst w strukturze formularza poza wartością: nazwa pola,
+#: operator warunku, operator łączący (``prev_op``) i operator grupy.
+#: Etykiety pól i operatorów z rejestru mają najwyżej kilkadziesiąt znaków.
+MAKS_DLUGOSC_ELEMENTU = 200
+
+#: Najdłuższy surowy formularz (tekst JSON) przyjmowany przez konwerter,
+#: sprawdzany przed dekodowaniem. Warunek z przeglądarki to ok. 100 znaków
+#: (klucze JSON, pole, operator, ``prev_op``) plus wartość, więc przy
+#: limicie liczby warunków (``MULTISEEK_MAX_FIELDS``, domyślnie 500) zostaje
+#: ok. 300 znaków na wartość każdego warunku. Formularz z dłuższymi
+#: wartościami i tak nie zmieściłby się w ``MAKS_DLUGOSC_ZAPYTANIA``, bo
+#: wartości trafiają do zapytania.
+MAKS_ROZMIAR_FORMULARZA = 200_000
+
+#: Ostrzeżenia konwertera: najwyżej tyle pozycji, każda przycięta do tylu
+#: znaków (łącznie kilkanaście kB niezależnie od formularza).
+MAKS_LICZBA_OSTRZEZEN = 50
+MAKS_DLUGOSC_OSTRZEZENIA = 300
+
+#: Nazwa pola i operatora w treści ostrzeżenia — przycinana do tylu znaków.
+MAKS_DLUGOSC_ETYKIETY_W_OSTRZEZENIU = 100
+
+KOMUNIKAT_WARTOSC_ZA_DLUGA = (
+    "Wartość warunku wyszukiwania jest za długa (najwyżej {limit} znaków)."
+)
+KOMUNIKAT_ELEMENT_ZA_DLUGI = (
+    "Nazwa pola albo operator w formularzu wyszukiwania jest za długi "
+    "(najwyżej {limit} znaków)."
+)
+KOMUNIKAT_FORMULARZ_ZA_DLUGI = (
+    "Formularz wyszukiwania jest za duży (najwyżej {limit} znaków). "
+    "Uprość kryteria wyszukiwania."
+)
+KOMUNIKAT_ZAPYTANIE_ZA_DLUGIE = (
+    "Zapytanie DjangoQL z tego formularza byłoby za długie (najwyżej {limit} "
+    "znaków). Uprość kryteria wyszukiwania."
+)
+
+
+def _grupy(grupa):
+    """Grupa formularza i wszystkie jej podgrupy (listy)."""
+    if not isinstance(grupa, list):
+        return
+    yield grupa
+    for element in grupa[1:]:
+        if isinstance(element, list):
+            yield from _grupy(element)
+
+
+def _warunki(grupa):
+    """Wszystkie warunki (słowniki) grupy formularza, także z podgrup."""
+    for element in grupa[1:] if isinstance(grupa, list) else ():
+        if isinstance(element, list):
+            yield from _warunki(element)
+        elif isinstance(element, dict):
+            yield element
+
+
+def dlugosc_wartosci(value):
+    """Długość wartości warunku zapisanej jako JSON; zbyt głęboko
+    zagnieżdżona wartość liczy się jako nieskończenie długa. Tekst liczymy
+    wprost (bez cudzysłowów i escapowania JSON)."""
+    if isinstance(value, str):
+        return len(value)
+    try:
+        return len(json.dumps(value, ensure_ascii=False))
+    except (RecursionError, TypeError, ValueError):
+        return float("inf")
+
+
+def za_dluga_wartosc(form_json):
+    """Czy któryś warunek formularza (słownik po ``json.loads``) ma wartość
+    dłuższą niż ``MAKS_DLUGOSC_WARTOSCI``."""
+    return any(
+        dlugosc_wartosci(warunek.get("value")) > MAKS_DLUGOSC_WARTOSCI
+        for warunek in _warunki(form_json.get("form_data"))
+    )
+
+
+def _za_dlugi_tekst(tekst):
+    return isinstance(tekst, str) and len(tekst) > MAKS_DLUGOSC_ELEMENTU
+
+
+def za_dlugi_element(form_json):
+    """Czy w formularzu (słownik po ``json.loads``) jest nazwa pola, operator
+    warunku, ``prev_op`` albo operator grupy dłuższy niż
+    ``MAKS_DLUGOSC_ELEMENTU``. Wartości warunków sprawdza
+    ``za_dluga_wartosc``."""
+    form_data = form_json.get("form_data")
+    if any(_za_dlugi_tekst(grupa[0]) for grupa in _grupy(form_data) if grupa):
+        return True
+    return any(
+        _za_dlugi_tekst(warunek.get(klucz))
+        for warunek in _warunki(form_data)
+        for klucz in ("field", "operator", "prev_op")
+    )
+
+
+def _przytnij(tekst, limit):
+    tekst = str(tekst)
+    return tekst if len(tekst) <= limit else tekst[: limit - 1] + "…"
+
+
+def _ogranicz_ostrzezenia(warnings):
+    """Najwyżej ``MAKS_LICZBA_OSTRZEZEN`` ostrzeżeń, każde przycięte do
+    ``MAKS_DLUGOSC_OSTRZEZENIA`` znaków; nadmiar zastępuje jedna pozycja."""
+    wynik = [
+        _przytnij(w, MAKS_DLUGOSC_OSTRZEZENIA) for w in warnings[:MAKS_LICZBA_OSTRZEZEN]
+    ]
+    pominiete = len(warnings) - MAKS_LICZBA_OSTRZEZEN
+    if pominiete > 0:
+        wynik.append(f"… oraz {pominiete} kolejnych ostrzeżeń.")
+    return wynik
 
 
 def _build_scalar_op_map():
@@ -103,8 +233,12 @@ def render_value(value):
 
 
 def _orm_path_to_djangoql(field_name):
-    """field_name multiseek (ORM, '__') -> sciezka DjangoQL ('.')."""
-    return field_name.replace("__", ".")
+    """field_name multiseek (ORM, '__') -> sciezka DjangoQL ('.').
+
+    FD#527: pola punktów i typu MNiSW wychodzą pod nowymi nazwami
+    (``punkty_mnisw``, ``typ_mnisw``) — w interfejsie nie pokazujemy już
+    ``…_kbn``; schemat rozumie obie formy."""
+    return (nazwa_z_aliasem(field_name) or field_name).replace("__", ".")
 
 
 def is_valid_rekord_djangoql(fragment):
@@ -177,6 +311,21 @@ _UNION_WARNING = (
 )
 
 
+def _wartosc_kanoniczna_slownika(field, value, value_field):
+    """Wartość z formularza w wersji angielskiej (``nazwa_en``) → polska
+    nazwa ze słownika, tak jak ją zapisuje baza (FD 669)."""
+    value_from_web = getattr(field, "value_from_web", None)
+    if not value or value_from_web is None:
+        return value
+    try:
+        obj = value_from_web(value)
+    except ObjectDoesNotExist:
+        return value
+    if isinstance(obj, models.Model):
+        return getattr(obj, value_field, value)
+    return value
+
+
 def _value_list_leaf(field, value, operation):
     """value-list (lista stringów) -> '<sciezka>.<pole> = "wartosc"'.
 
@@ -196,6 +345,7 @@ def _value_list_leaf(field, value, operation):
     else:
         return None
     path = _orm_path_to_djangoql(name)
+    value = _wartosc_kanoniczna_slownika(field, value, value_field)
     frag = f"{path}.{value_field} {dql_op} {render_value(value or '')}"
     if _is_union(op):
         return frag, _UNION_WARNING
@@ -285,9 +435,13 @@ def leaf_to_djangoql(registry, leaf, warnings=None):
     """
     if not isinstance(leaf, dict):
         return None
-    field = registry.field_by_name.get(leaf.get("field"))
+    field = pole_po_etykiecie(leaf.get("field"), registry)
     if field is None:
         return None
+    # Operator i stała wartość w bieżącym języku interfejsu (FD 669) — tak
+    # porównuje je kod pól.
+    leaf = dict(leaf)
+    przetlumacz_warunek(leaf, registry)
     value = leaf.get("value")
     operation = leaf.get("operator")
     if operation is None:
@@ -337,7 +491,8 @@ def _is_andnot(prev_op):
 
 
 def _leaf_label(leaf):
-    return f"{leaf.get('field')} {leaf.get('operator')}".strip()
+    limit = MAKS_DLUGOSC_ETYKIETY_W_OSTRZEZENIU
+    return _przytnij(f"{leaf.get('field')} {leaf.get('operator')}".strip(), limit)
 
 
 def _join_parts(parts):
@@ -471,4 +626,4 @@ def multiseek_form_to_djangoql(form_json, registry):
     warnings = []
     form_data = form_json.get("form_data") or [None]
     query = _walk_frame(registry, form_data, warnings)
-    return ConversionResult(query=query, warnings=warnings)
+    return ConversionResult(query=query, warnings=_ogranicz_ostrzezenia(warnings))

@@ -5,6 +5,8 @@
 - ``bpp.W101``–``bpp.W104``: szyfrowanie sekretów integracji
   (EncryptedTextField).
 - ``bpp.W201``: logowanie Microsoft bez konkretnego katalogu (tenanta).
+- ``bpp.W301``: uczelnia bez ustawionej obcej jednostki (FD#640).
+- ``bpp.W401``: model ``managed = False`` bez tabeli/widoku w bazie.
 
 Wszystkie są ostrzeżeniami (Warning) — nie blokują startu, ``migrate`` ani
 buildu. Checki zaglądające do bazy mają tag ``Tags.database`` i działają
@@ -72,6 +74,43 @@ def konta_staff_bez_uczelni_check(app_configs, databases=None, **kwargs):
             "w adminie (edycja użytkownika → sekcja „Dostęp do uczelni”).",
             id=W001_ID,
         )
+    ]
+
+
+W301_ID = "bpp.W301"
+
+
+@checks.register(checks.Tags.database)
+def uczelnia_bez_obcej_jednostki_check(app_configs, databases=None, **kwargs):
+    """FD#640: uczelnia bez ``obca_jednostka``. Autora spoza uczelni można
+    zgłosić (formularz zgłaszania prac) wyłącznie z obcą jednostką uczelni —
+    bez niej takiego autora nie da się zgłosić. Jednostki NIE zakładamy
+    automatycznie: redakcja ustawia ją ręcznie."""
+    if not databases:
+        return []
+
+    from bpp.models import Uczelnia
+
+    try:
+        bez_obcej = list(
+            Uczelnia.objects.filter(obca_jednostka=None)
+            .order_by("nazwa")
+            .values_list("nazwa", flat=True)
+        )
+    except DatabaseError:
+        # Tabele mogą jeszcze nie istnieć (check przed pierwszym ``migrate``).
+        return []
+
+    return [
+        checks.Warning(
+            f"Uczelnia „{nazwa}” nie ma ustawionej obcej jednostki — w "
+            "formularzu zgłaszania prac nie da się zgłosić autora spoza "
+            "uczelni.",
+            hint="Ustaw ręcznie w module redagowania: Uczelnia → pole "
+            "„Obca jednostka” (jednostka z wyłączonym „Skupia pracowników”).",
+            id=W301_ID,
+        )
+        for nazwa in bez_obcej
     ]
 
 
@@ -166,6 +205,41 @@ def sekrety_w_bazie_check(app_configs, databases=None, **kwargs):
             )
         )
     return wynik
+
+
+W401_ID = "bpp.W401"
+
+
+@checks.register(checks.Tags.database)
+def relacje_modeli_unmanaged_check(app_configs, databases=None, **kwargs):
+    """Model ``managed = False`` bez tabeli/widoku w bazie (np. widok
+    skasowany przez ``DROP ... CASCADE`` w migracji) — strona, która go
+    czyta, kończy się błędem 500. Patrz ``bpp.relacje_unmanaged``."""
+    if not databases or "default" not in databases:
+        return []
+
+    from bpp.relacje_unmanaged import brakujace_relacje, opis_brakow
+
+    try:
+        braki = brakujace_relacje("default")
+    except DatabaseError as e:
+        # Baza niedostępna — nic do sprawdzenia.
+        logger.debug("Pomijam sprawdzenie relacji modeli unmanaged: %s", e)
+        return []
+    if not braki:
+        return []
+
+    return [
+        checks.Warning(
+            "W bazie brakuje tabel/widoków modeli unmanaged: "
+            + opis_brakow(braki)
+            + ". Strony, które z nich czytają, zwrócą błąd 500.",
+            hint="Przed ``migrate`` ostrzeżenie może zniknąć po migracji "
+            "(część widoków odtwarza sygnał post_migrate). Jeśli zostaje po "
+            "migracji: relację skasowała migracja i nic jej nie odtworzyło.",
+            id=W401_ID,
+        )
+    ]
 
 
 @checks.register(checks.Tags.security)

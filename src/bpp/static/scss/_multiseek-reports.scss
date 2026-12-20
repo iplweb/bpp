@@ -129,7 +129,21 @@
   .removed-actions {
     margin-top: 10px;
 
-    a {
+    // „Przywróć wszystkie” to przycisk formularza POST — wygląda jak linki obok.
+    .removed-actions__form {
+      display: inline;
+      margin: 0;
+    }
+
+    .removed-actions__przycisk {
+      background: none;
+      border: 0;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    a,
+    .removed-actions__przycisk {
       color: #997404;
       text-decoration: none;
       margin-right: 15px;

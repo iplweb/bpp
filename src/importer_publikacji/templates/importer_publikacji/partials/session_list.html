@@ -1,4 +1,4 @@
-{% load i18n static bezpieczny_url %}
+{% load i18n static bezpieczny_url %}{% get_current_language as LANGUAGE_CODE %}
 
 <div id="session-list-container">
 
@@ -13,12 +13,12 @@
                hx-target="#importer-wizard"
                hx-push-url="true">
                 <span class="fi-arrow-left"></span>
-                Powrót do importera
+                {% translate "Powrót do importera" %}
             </a>
         </p>
     {% endif %}
 
-    <h5>Sesje importu</h5>
+    <h5>{% translate "Sesje importu" %}</h5>
 
     {% if przywrocone_filtry %}
         {# FD#615: wejście na listę bez parametrów przywróciło ostatni widok. #}
@@ -26,8 +26,10 @@
             <div class="grid-x grid-margin-x align-middle">
                 <div class="cell auto">
                     <span class="fi-info"></span>
-                    Pokazuję zapamiętane filtry i sortowanie z Twojej ostatniej
-                    wizyty na tej liście:
+                    {% blocktranslate trimmed %}
+                        Pokazuję zapamiętane filtry i sortowanie z Twojej ostatniej
+                        wizyty na tej liście:
+                    {% endblocktranslate %}
                     <strong>{{ przywrocone_filtry|join:"; " }}</strong>.
                 </div>
                 <div class="cell shrink">
@@ -37,17 +39,18 @@
                        hx-get="{% url 'importer_publikacji:sessions' %}?wyczysc=1"
                        hx-target="#session-list-container"
                        hx-swap="outerHTML">
-                        Wyczyść
+                        {% translate "Wyczyść" %}
                     </a>
                 </div>
             </div>
         </div>
     {% endif %}
 
-    {# hx-trigger: natywne „change” z nazwanych pól bąbelkuje do formularza #}
-    {# (bez pola wyszukiwania select2, które nie ma name); select2, przyciski #}
-    {# i sortowanie wysyłają własne zdarzenie „filtry”. hx-sync: Enter w polu #}
-    {# daje change+submit — liczy się tylko ostatnie żądanie. #}
+    {# hx-trigger: pola, select2, przyciski i sortowanie wysyłają zdarzenie #}
+    {# „filtry” (skrypt niżej; natywne „change” tylko z nazwanych pól, czyli bez #}
+    {# pola wyszukiwania select2). Bez filtra htmx `change[target.name]` — htmx #}
+    {# wykonuje go przez Function(), czego CSP bez 'unsafe-eval' nie wpuści. #}
+    {# hx-sync: Enter w polu daje change+submit — liczy się tylko ostatnie żądanie. #}
     {# Adres URL ustawia serwer (HX-Replace-Url / HX-Push-Url), patrz #}
     {# SessionListView — dzięki temu odświeżenie i „Wstecz” pokazują ten sam widok. #}
     <form id="session-filter-form"
@@ -56,14 +59,14 @@
           hx-get="{% url 'importer_publikacji:sessions' %}"
           hx-target="#session-list-container"
           hx-swap="outerHTML"
-          hx-trigger="change[target.name], submit, filtry"
+          hx-trigger="submit, filtry"
           hx-sync="this:replace">
 
         <input type="hidden" name="sort" value="{{ sort }}">
 
         {% if filter_form.errors %}
             <div class="callout warning" role="alert" id="session-filter-bledy">
-                Pominięto nieprawidłowe filtry:
+                {% translate "Pominięto nieprawidłowe filtry:" %}
                 {% for pole in filter_form %}
                     {% if pole.errors %}
                         <strong>{{ pole.label }}</strong> ({{ pole.errors|join:" " }})
@@ -120,18 +123,22 @@
                 {{ filter_form.rekord }}
             </div>
             <div class="cell shrink">
+                <label for="{{ filter_form.paczka.id_for_label }}">{{ filter_form.paczka.label }}</label>
+                {{ filter_form.paczka }}
+            </div>
+            <div class="cell shrink">
                 <button type="button"
                         class="button small {% if tylko_bledy %}alert{% else %}alert hollow{% endif %}"
                         id="session-filter-tylko-bledy"
                         data-status="{{ status_import_failed }}"
                         aria-pressed="{% if tylko_bledy %}true{% else %}false{% endif %}">
                     <span class="fi-alert"></span>
-                    Tylko błędy importu
+                    {% translate "Tylko błędy importu" %}
                 </button>
                 <button type="button"
                         class="button small secondary"
                         id="session-filter-reset">
-                    Reset
+                    {% translate "Reset" %}
                 </button>
             </div>
         </div>
@@ -141,14 +148,14 @@
         <table class="hover" id="sessions-table">
             <thead>
                 <tr>
-                    <th data-sort-key="created">Data</th>
-                    <th data-sort-key="normalized_data__title">Tytuł</th>
-                    <th data-sort-key="normalized_data__doi">DOI / Identyfikator</th>
-                    <th data-sort-key="provider_name">Źródło</th>
-                    <th data-sort-key="status">Status</th>
-                    <th>Rekord</th>
-                    <th data-sort-key="created_by__username">Utworzył</th>
-                    <th data-sort-key="modified_by__username">Zmodyfikował</th>
+                    <th data-sort-key="created">{% translate "Data" %}</th>
+                    <th data-sort-key="normalized_data__title">{% translate "Tytuł" %}</th>
+                    <th data-sort-key="normalized_data__doi">{% translate "DOI / Identyfikator" %}</th>
+                    <th data-sort-key="provider_name">{% translate "Źródło" %}</th>
+                    <th data-sort-key="status">{% translate "Status" %}</th>
+                    <th>{% translate "Rekord" %}</th>
+                    <th data-sort-key="created_by__username">{% translate "Utworzył" %}</th>
+                    <th data-sort-key="modified_by__username">{% translate "Zmodyfikował" %}</th>
                     <th></th>
                 </tr>
             </thead>
@@ -160,10 +167,16 @@
                         </td>
                         <td>
                             {{ s.normalized_data.title|default:""|truncatechars:60 }}
+                            {% if s.batch_entry %}
+                                <br>
+                                <small class="session-paczka">
+                                    <a href="{% url 'importer_publikacji:batch-detail' batch_id=s.batch_entry.parent_id %}">{% blocktranslate trimmed with nr=s.batch_entry.parent_id %}paczka nr {{ nr }}{% endblocktranslate %}</a>
+                                </small>
+                            {% endif %}
                         </td>
-                        <td>
+                        <td class="session-identyfikator">
                             {% if s.normalized_data.doi %}
-                                {{ s.normalized_data.doi }}
+                                {{ s.normalized_data.doi|truncatechars:120 }}
                             {% elif s.normalized_data.url %}
                                 {% if s.normalized_data.url|bezpieczny_url %}
                                     <a href="{{ s.normalized_data.url|bezpieczny_url }}"
@@ -178,29 +191,29 @@
                                 {{ s.identifier|truncatechars:40 }}
                             {% endif %}
                         </td>
-                        <td>{{ s.provider_name }}</td>
+                        <td>{% translate s.provider_name %}</td>
                         <td>
                             <span class="label {{ s.status_badge_class }}"
                                   {% if s.last_error_message %}title="{{ s.last_error_message }}"{% endif %}>
                                 {{ s.get_status_display }}
                             </span>
                             {% if s.last_failed_stage %}
-                                <br><small class="session-etap-bledu">etap:
-                                    {% if s.last_failed_stage == "fetch" %}pobieranie danych{% elif s.last_failed_stage == "create" %}tworzenie rekordu{% else %}{{ s.last_failed_stage }}{% endif %}
+                                <br><small class="session-etap-bledu">{% translate "etap:" %}
+                                    {% if s.last_failed_stage == "fetch" %}{% translate "pobieranie danych" %}{% elif s.last_failed_stage == "create" %}{% translate "tworzenie rekordu" %}{% else %}{{ s.last_failed_stage }}{% endif %}
                                 </small>
                             {% endif %}
                         </td>
                         <td class="session-rekord">
                             {% if s.created_record %}
                                 <a href="{{ s.created_record.get_absolute_url }}"
-                                   aria-label="Pokaż rekord w BPP: {{ s.created_record|striptags|truncatechars:80 }}">Pokaż</a>
+                                   aria-label="{% blocktranslate trimmed with rekord=s.created_record|striptags|truncatechars:80 %}Pokaż rekord w BPP: {{ rekord }}{% endblocktranslate %}">{% translate "Pokaż" %}</a>
                                 {% if s.created_record_admin_url %}
                                     | <a href="{{ s.created_record_admin_url }}"
-                                         aria-label="Edytuj rekord w module redagowania">Edytuj</a>
+                                         aria-label="{% translate "Edytuj rekord w module redagowania" %}">{% translate "Edytuj" %}</a>
                                 {% endif %}
                             {% elif s.created_record_id %}
                                 <span class="session-rekord-usuniety"
-                                      title="Rekord o ID {{ s.created_record_id }} został usunięty">usunięty</span>
+                                      title="{% blocktranslate trimmed with id=s.created_record_id %}Rekord o ID {{ id }} został usunięty{% endblocktranslate %}">{% translate "usunięty" %}</span>
                             {% endif %}
                         </td>
                         <td>
@@ -215,7 +228,7 @@
                             {% if s.get_continue_url %}
                                 <a href="{{ s.get_continue_url }}"
                                    class="button tiny">
-                                    Kontynuuj
+                                    {% translate "Kontynuuj" %}
                                 </a>
                             {% endif %}
                         </td>
@@ -224,7 +237,7 @@
             </tbody>
         </table>
     {% else %}
-        <p>{% if aktywne_filtry %}Brak sesji importu spełniających wybrane filtry.{% else %}Brak sesji importu.{% endif %}</p>
+        <p>{% if aktywne_filtry %}{% translate "Brak sesji importu spełniających wybrane filtry." %}{% else %}{% translate "Brak sesji importu." %}{% endif %}</p>
     {% endif %}
 
 </div>
@@ -256,6 +269,12 @@
 #sessions-table .session-rekord {
     white-space: nowrap;
 }
+/* FD#635: długi DOI czy wpis BibTeX to jedno „słowo” bez spacji — bez */
+/* zawijania w dowolnym miejscu rozpychał kolumnę i tabela nie mieściła się */
+/* w oknie (zwłaszcza przy szerokiej czcionce motywu i większym tekście). */
+#sessions-table .session-identyfikator {
+    overflow-wrap: anywhere;
+}
 </style>
 
 <script>
@@ -272,6 +291,19 @@
             var $form = $('#session-filter-form');
             if (!$form.length) {
                 return;
+            }
+
+            // Natywne „change” z nazwanych pól → „filtry”. Formularz jest
+            // podmieniany razem z listą, więc nasłuch podpinamy raz na
+            // każdy nowy element formularza.
+            var formularz = $form[0];
+            if (!formularz.bppNasluchZmian) {
+                formularz.bppNasluchZmian = true;
+                formularz.addEventListener('change', function(e) {
+                    if (e.target.name) {
+                        htmx.trigger(formularz, 'filtry');
+                    }
+                });
             }
 
             {% if sessions_full_page %}
@@ -295,9 +327,9 @@
             $('#session-list-container .importer-user-select2')
                 .not('.select2-hidden-accessible')
                 .select2({
-                    placeholder: 'Wybierz...',
+                    placeholder: '{% filter escapejs %}{% translate "Wybierz..." %}{% endfilter %}',
                     allowClear: true,
-                    language: 'pl',
+                    language: '{% if LANGUAGE_CODE == "en" %}en{% else %}pl{% endif %}',
                     width: '150px'
                 })
                 .on('change', function() {
@@ -311,7 +343,7 @@
                         placeholder: $(this).data('placeholder'),
                         allowClear: true,
                         closeOnSelect: false,
-                        language: 'pl',
+                        language: '{% if LANGUAGE_CODE == "en" %}en{% else %}pl{% endif %}',
                         width: '100%'
                     });
                     $(this).data('wartoscPrzyOtwarciu',
@@ -412,9 +444,11 @@
                     order: [[sortKolumna, '{% if sort_desc %}desc{% else %}asc{% endif %}']],
                     info: true,
                     searching: false,
+                    {% if LANGUAGE_CODE != "en" %}
                     language: {
                         url: "{% static 'bpp/js/Polish.json' %}"
                     },
+                    {% endif %}
                     columnDefs: [
                         {orderable: false, targets: [5, 8]}
                     ],
@@ -423,6 +457,17 @@
                     // nie może wysyłać żądania.
                     initComplete: function() {
                         table.on('order.dt', wyslijSortowanie);
+                        // FD#635: tabela, która nie mieści się w oknie,
+                        // przewija się w poziomie we własnym kontenerze —
+                        // strona nie dostaje poziomego paska, a skrajne
+                        // kolumny („Zmodyfikował”, „Kontynuuj”) da się
+                        // przewinąć. Dopiero tutaj: DataTables buduje swój
+                        // układ po wczytaniu tłumaczeń (language.url), więc
+                        // wcześniejsze owinięcie by rozebrał. Wybór liczby
+                        // pozycji i stronicowanie zostają poza kontenerem.
+                        if (!table.parent().hasClass('table-scroll')) {
+                            table.wrap('<div class="table-scroll"></div>');
+                        }
                     }
                 });
             }

@@ -29,6 +29,18 @@ SHARED_ZRODLO_PREFIKSY: tuple[str, ...] = (
     "Studia",
 )
 
+# Same rzeczowniki w liczbie mnogiej — do motywów, których ``zrodlo_human`` to
+# przymiotniki w liczbie mnogiej („Acta Kresowe”, nie „Przegląd Kresowe”).
+ZRODLO_PREFIKSY_MNOGIE: tuple[str, ...] = (
+    "Acta",
+    "Annales",
+    "Folia",
+    "Roczniki",
+    "Prace",
+    "Zeszyty Naukowe",
+    "Studia",
+)
+
 # Przypadki: {topic} — dopełniacz („stresu oksydacyjnego”), {subject} — biernik
 # jak po „na” („jakość życia”), {context} — miejscownik po „w” („warunkach
 # polowych”).
@@ -64,6 +76,10 @@ SHARED_TYTUL_TEMPLATES: tuple[str, ...] = (
 )
 
 
+# (końcówka męska, żeńska) nazwisk przymiotnikowych:
+KONCOWKI_ZENSKIE: tuple[tuple[str, str], ...] = (("ski", "ska"), ("cki", "cka"))
+
+
 @dataclass(frozen=True, kw_only=True)
 class Theme:
     key: str
@@ -92,6 +108,11 @@ class Theme:
     jednostka_prefiksy: tuple[str, ...] = SHARED_JEDNOSTKA_PREFIKSY
     zrodlo_prefiksy: tuple[str, ...] = SHARED_ZRODLO_PREFIKSY
     tytul_templates: tuple[str, ...] = SHARED_TYTUL_TEMPLATES
+    # Żeńskie imiona z ``autor_imiona``: przy nich końcówka nazwiska z
+    # ``koncowki_zenskie`` jest zamieniana („Łęcki” → „Izabela Łęcka”).
+    # Motyw bez listy nie odmienia nazwisk.
+    imiona_zenskie: tuple[str, ...] = ()
+    koncowki_zenskie: tuple[tuple[str, str], ...] = KONCOWKI_ZENSKIE
     # Autorzy (imiona, nazwisko) tworzeni zawsze jako pierwsi (i nigdy
     # losowani drugi raz) — skrypty zrzutów ekranu do dokumentacji
     # odwołują się do nich po nazwisku:

@@ -9,6 +9,7 @@ from bpp.admin.filters import OrcidObecnyFilter
 from bpp.util import zaloguj_polkniety_wyjatek
 from pbn_api.admin.base import BaseMongoDBAdmin
 from pbn_api.admin.filters import (
+    NaukowiecPBNBiezacejUczelniFilter,
     OdpowiednikAutoraWBPPFilter,
     PbnIdObecnyFilter,
     PolonUidObecnyFilter,
@@ -51,6 +52,7 @@ class ScientistAdmin(BaseMongoDBAdmin):
         PbnIdObecnyFilter,
         "from_institution_api",
         "qualifications",
+        NaukowiecPBNBiezacejUczelniFilter,
     ] + BaseMongoDBAdmin.list_filter
 
     def change_view(self, request, object_id, form_url="", extra_context=None):

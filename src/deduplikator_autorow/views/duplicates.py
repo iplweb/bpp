@@ -11,6 +11,8 @@ import traceback
 from django.contrib import messages
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views.decorators.http import require_http_methods
 
 from bpp.const import GR_WPROWADZANIE_DANYCH
@@ -27,6 +29,7 @@ from ..models import (
     NotADuplicate,
 )
 from ..utils.counters import get_latest_usable_scan
+from ..utils.teksty_js import teksty_js
 from .helpers import (
     MIN_PEWNOSC_DO_WYSWIETLENIA,
     _add_dyscypliny_to_duplicates,
@@ -91,6 +94,7 @@ def _build_base_context(request, running_scan, completed_scan, mode):
         "pbn_data_fresh": pbn_data_fresh,
         "pbn_stale_message": pbn_stale_message,
         "pbn_last_download": pbn_last_download,
+        "teksty_js": teksty_js(),
     }
 
 
@@ -289,8 +293,15 @@ def duplicate_authors_view(request):
         if running_scan:
             messages.info(
                 request,
-                f"Skanowanie w toku: {running_scan.progress_percent}% "
-                f"({running_scan.authors_scanned}/{running_scan.total_authors_to_scan} autorów)",
+                _(
+                    "Skanowanie w toku: %(procent)s%% "
+                    "(%(zeskanowano)s/%(wszystkich)s autorów)"
+                )
+                % {
+                    "procent": running_scan.progress_percent,
+                    "zeskanowano": running_scan.authors_scanned,
+                    "wszystkich": running_scan.total_authors_to_scan,
+                },
             )
         return render(request, TEMPLATE_DUPLICATE_AUTHORS, context)
 
@@ -321,7 +332,10 @@ def duplicate_authors_view(request):
         if context["pending_candidates_count"] == 0:
             messages.info(
                 request,
-                "Brak duplikatów do sprawdzenia. Wszystkie zostały już przetworzone.",
+                _(
+                    "Brak duplikatów do sprawdzenia. Wszystkie zostały już "
+                    "przetworzone."
+                ),
             )
         return render(request, TEMPLATE_DUPLICATE_AUTHORS, context)
 
@@ -361,7 +375,11 @@ def mark_non_duplicate(request):
         return redirect("deduplikator_autorow:duplicate_authors")
 
     if not scientist_pk:
-        return _respond(False, "Brak wymaganego parametru: scientist_pk", status=400)
+        return _respond(
+            False,
+            _("Brak wymaganego parametru: %(parametr)s") % {"parametr": "scientist_pk"},
+            status=400,
+        )
 
     try:
         autor = Autor.objects.get(pk=scientist_pk)
@@ -371,24 +389,34 @@ def mark_non_duplicate(request):
         )
 
         if created:
-            return _respond(True, f"Autor {autor} oznaczony jako nie-duplikat.")
+            return _respond(
+                True,
+                _("Autor %(autor)s oznaczony jako nie-duplikat.") % {"autor": autor},
+            )
         return _respond(
-            True, f"Autor {autor} był już oznaczony jako nie-duplikat.", level="info"
+            True,
+            _("Autor %(autor)s był już oznaczony jako nie-duplikat.")
+            % {"autor": autor},
+            level="info",
         )
 
     except Autor.DoesNotExist:
-        return _respond(False, "Nie znaleziono autora o podanym ID.", status=404)
+        return _respond(False, _("Nie znaleziono autora o podanym ID."), status=404)
     except Exception:
         traceback.print_exc()
         capture_exception(sys.exc_info())
         return _respond(
             False,
-            "Wystąpił wewnętrzny błąd podczas oznaczania autora. Spróbuj ponownie później.",
+            _(
+                "Wystąpił wewnętrzny błąd podczas oznaczania autora. Spróbuj "
+                "ponownie później."
+            ),
             status=500,
         )
 
 
 @group_required(GR_WPROWADZANIE_DANYCH)
+@require_http_methods(["POST"])
 def reset_skipped_authors(request):
     """
     Widok do resetowania listy pominiętych autorów i rozpoczęcia od początku.
@@ -406,7 +434,10 @@ def reset_skipped_authors(request):
         request.session.modified = True
         messages.success(
             request,
-            "Lista pominiętych autorów i historia nawigacji zostały wyczyszczone. Rozpoczynasz od początku.",
+            _(
+                "Lista pominiętych autorów i historia nawigacji zostały "
+                "wyczyszczone. Rozpoczynasz od początku."
+            ),
         )
 
     return redirect("deduplikator_autorow:duplicate_authors")
@@ -421,7 +452,13 @@ def reset_not_duplicates(request):
         count = NotADuplicate.objects.count()
         NotADuplicate.objects.all().delete()
         _trigger_rescan_after_reset(
-            request, f"Zresetowano {count} autorów oznaczonych jako nie-duplikat"
+            request,
+            ngettext(
+                "Zresetowano %(count)s autora oznaczonego jako nie-duplikat",
+                "Zresetowano %(count)s autorów oznaczonych jako nie-duplikat",
+                count,
+            )
+            % {"count": count},
         )
     return redirect("deduplikator_autorow:duplicate_authors")
 
@@ -479,7 +516,11 @@ def mark_candidate_not_duplicate(request):
         return redirect("deduplikator_autorow:duplicate_authors")
 
     if not candidate_id:
-        return _respond(False, "Brak wymaganego parametru: candidate_id", status=400)
+        return _respond(
+            False,
+            _("Brak wymaganego parametru: %(parametr)s") % {"parametr": "candidate_id"},
+            status=400,
+        )
 
     try:
         candidate = DuplicateCandidate.objects.get(pk=candidate_id)
@@ -494,14 +535,17 @@ def mark_candidate_not_duplicate(request):
 
         return _respond(
             True,
-            f"Autor {candidate.duplicate_autor_name} oznaczony jako nie-duplikat.",
+            _("Autor %(autor)s oznaczony jako nie-duplikat.")
+            % {"autor": candidate.duplicate_autor_name},
         )
 
     except DuplicateCandidate.DoesNotExist:
-        return _respond(False, "Nie znaleziono kandydata o podanym ID.", status=404)
+        return _respond(False, _("Nie znaleziono kandydata o podanym ID."), status=404)
     except Exception:
         traceback.print_exc()
         capture_exception(sys.exc_info())
         return _respond(
-            False, "Wystąpił wewnętrzny błąd podczas oznaczania kandydata.", status=500
+            False,
+            _("Wystąpił wewnętrzny błąd podczas oznaczania kandydata."),
+            status=500,
         )

@@ -25,8 +25,6 @@ const PEŁNY = {
     przyciski_styl: "obrys",
     przyciski_kolory: "jednolite",
     cien_menu: "wyrazny",
-    kolor_userway: "#aa0000",
-    cien_userway: "delikatny",
 };
 
 const PIKSEL =
@@ -124,17 +122,57 @@ describe("czcionki", () => {
         expect(M.waliduj(ok)).toEqual([]);
         expect(M.wylicz(ok).czcionkiWebUrl).toContain("red-hat-display");
     });
-});
 
-describe("UserWay i obrazek tła", () => {
-    test("kolor UserWay pusty = kolor główny", () => {
-        expect(M.wylicz({ ...PEŁNY, kolor_userway: "" }).kolorUserway).toBe("#284fab");
+    test.each([
+        ["Fira Code", true],
+        ["  jetbrains   MONO ", true],
+        ["Source Code Pro", true],
+        ["Courier Prime", true],
+        ["Inconsolata", true],
+        ["VT323", true],
+        ["Fira Sans", false],
+        ["Encode Sans", false],
+        ["Monoton", false],
+        ["Lexend", false],
+        ["Atkinson Hyperlegible Next", false],
+    ])("czcionka o stałej szerokości: %s → %s", (nazwa, wynik) => {
+        expect(M.czyCzcionkaStalejSzerokosci(nazwa)).toBe(wynik);
     });
 
-    test("za jasny kolor UserWay: błąd z poprawką 3:1", () => {
-        const bledy = M.waliduj({ ...PEŁNY, kolor_userway: "#ffee88" });
-        expect(bledy.map((b) => b.pole)).toEqual(["kolor_userway"]);
-        expect(M.kontrast("#fefefe", bledy[0].poprawka)).toBeGreaterThanOrEqual(3);
+    test("nowej czcionki o stałej szerokości nie wolno wybrać", () => {
+        const k = { ...PEŁNY, czcionka: M.WLASNA, czcionka_wlasna: "Fira Code" };
+        const bledy = M.waliduj(k);
+        expect(bledy.map((b) => b.pole)).toEqual(["czcionka_wlasna"]);
+        expect(bledy[0].komunikat).toContain("stałej szerokości");
+        // Także jako czcionka nagłówków.
+        const nagl = { ...PEŁNY, czcionka_naglowkow: M.WLASNA, czcionka_wlasna: "Roboto Mono" };
+        expect(M.waliduj(nagl).map((b) => b.pole)).toEqual(["czcionka_wlasna"]);
+    });
+
+    test("motyw, który już ma taką czcionkę, ją zachowuje", () => {
+        const k = { ...PEŁNY, czcionka: M.WLASNA, czcionka_wlasna: "Fira Code" };
+        expect(M.waliduj(k, { dozwolonaCzcionkaStala: "fira  code" })).toEqual([]);
+        // …ale nie może jej zamienić na inną o stałej szerokości.
+        const inna = { ...k, czcionka_wlasna: "JetBrains Mono" };
+        expect(M.waliduj(inna, { dozwolonaCzcionkaStala: "Fira Code" })).not.toEqual([]);
+        // Przebudowa zatwierdzonych motywów (kompilator bez „Zastosuj”).
+        expect(M.waliduj(inna, { bezSprawdzaniaCzcionkiStalej: true })).toEqual([]);
+    });
+
+    test("czcionki o zwiększonej czytelności są na liście i oznaczone", () => {
+        for (const nazwa of ["Atkinson Hyperlegible Next", "Lexend", "Andika", "Inclusive Sans"]) {
+            const c = M.CZCIONKI["web:" + nazwa];
+            expect(c.czytelna).toBe(true);
+            expect(M.waliduj({ ...PEŁNY, czcionka: "web:" + nazwa })).toEqual([]);
+        }
+    });
+});
+
+describe("obrazek tła", () => {
+    test("dawne opcje UserWay w zapisanym konfigu są pomijane", () => {
+        const stary = { ...PEŁNY, userway: false, kolor_userway: "#ffee88" };
+        expect(M.waliduj(stary)).toEqual([]);
+        expect(M.normalizuj(stary)).not.toHaveProperty("kolor_userway");
     });
 
     test.each([
@@ -183,6 +221,29 @@ describe("przyciski, komunikaty, kafle, logo", () => {
     }, 30000);
 });
 
+describe("przyciski importera publikacji", () => {
+    const ZAKRES = ":is(#importer-wizard,#author-edit-modal,#importer-publikacji-status)";
+
+    test("domyślnie neutralny obrys w kolorze tekstu", () => {
+        expect(M.normalizuj({}).importer_przyciski).toBe("obrys");
+        const css = kompiluj(PEŁNY);
+        expect(css).toContain(ZAKRES + " .button:not(.clear):not(.close-button){");
+        expect(css).toMatch(/color:var\(--bpp-tekst, ?#[0-9a-f]+\)/);
+        expect(css).toContain(ZAKRES + " .tile-card .tile-icon{");
+    }, 30000);
+
+    test("wypełnione: akcja główna na kolorze głównym z białym napisem", () => {
+        const css = kompiluj({ ...PEŁNY, importer_przyciski: "wypelnione" });
+        expect(css).toMatch(/background-color:var\(--tc-akcent-tlo, ?#284fab\)/);
+        expect(css).not.toContain(ZAKRES + " .tile-card .tile-icon{");
+    }, 30000);
+
+    test("kolorowe: bez osobnych reguł dla importera", () => {
+        const css = kompiluj({ ...PEŁNY, importer_przyciski: "kolorowe" });
+        expect(css).not.toContain("#importer-wizard");
+    }, 30000);
+});
+
 describe("przetworzCss — tryb ciemny i tło treści", () => {
     const CSS =
         '@import"x";a{color:#1779ba}body{background:#fefefe;color:#0a0a0a}' +
@@ -225,6 +286,22 @@ describe("przetworzCss — tryb ciemny i tło treści", () => {
         expect(css).toContain("@media print{a{color:#000}}");
         expect(css).toContain('url("data:image/png;base64,white")');
         expect(css.startsWith('@import"x";')).toBe(true);
+    });
+
+    test("ciemna kopia reguły ma tylko kolory — bez padding i innych właściwości", () => {
+        // Kopia pod `html:where(…)` ma wyższą specyficzność niż oryginał;
+        // powtórzony padding nadpisywał miejsce na strzałkę przy pozycjach menu
+        // z podmenu (`.dropdown.menu > li.is-dropdown-submenu-parent > a`).
+        const wejscie =
+            ".top-bar .dropdown.menu>li>a{color:#2c3e50;font-weight:500;padding:10px 15px}" +
+            ".dropdown.menu>li.is-dropdown-submenu-parent>a{padding-right:1.5rem}";
+        const css = M.przetworzCss(wejscie, { tryb_kolorow: "jasny" });
+        const ciemna = /html:where\(\[data-tryb-kolorow="ciemny"\]\) \.top-bar \.dropdown\.menu>li>a\{([^}]*)\}/.exec(css);
+        expect(ciemna).not.toBeNull();
+        expect(ciemna[1]).toMatch(/^color:#[0-9a-f]{6}$/);
+        // Jasna wersja bez zmian, reguła bez kolorów nie ma ciemnej kopii.
+        expect(css.startsWith(wejscie)).toBe(true);
+        expect(css).not.toContain('"]) .dropdown.menu>li.is-dropdown-submenu-parent');
     });
 
     test("tekst w kolorze głównym zostaje w odcieniu, ale jaśnieje", () => {
@@ -407,6 +484,70 @@ describe("doScss", () => {
     });
 });
 
+describe("szerokość treści", () => {
+    // max-width z pierwszej reguły o dokładnie takim selektorze, która go ustawia.
+    function maxWidth(css, selektor) {
+        const esc = selektor.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const re = new RegExp("(?:^|[{}])" + esc + "\\{([^}]*)\\}", "g");
+        for (const m of css.matchAll(re)) {
+            const w = m[1].match(/max-width:([^;]+)/);
+            if (w) return w[1];
+        }
+        return undefined;
+    }
+
+    test("brak klucza (stary motyw) = standardowa 1200 px", () => {
+        expect(M.normalizuj({}).szerokosc_tresci).toBe("standardowa");
+        expect(M.doScss(PEŁNY)).not.toContain("$grid-container");
+        const css = kompiluj(PEŁNY);
+        // PEŁNY: tekst „większy” (100%), więc rem-calc(1200) = 75rem.
+        expect(maxWidth(css, ".grid-container")).toBe("75rem");
+        expect(maxWidth(css, ".row")).toBe("75rem");
+        expect(maxWidth(css, "hr")).toBe("75rem");
+        expect(maxWidth(css, ".reveal")).toBe("75rem");
+    }, 30000);
+
+    test("standardowa przy tekście 92%: też 1200 px", () => {
+        const css = kompiluj({ ...PEŁNY, rozmiar_tekstu: "standardowy" });
+        const rem = parseFloat(maxWidth(css, ".grid-container"));
+        expect(rem * 16 * 0.92).toBeCloseTo(1200, 0);
+    }, 30000);
+
+    test.each([
+        ["wiekszy", 1],
+        ["standardowy", 0.92],
+    ])("szeroka: 1600 px (tekst %s), modal bez zmian", (rozmiar, mnoznik) => {
+        const konfig = { ...PEŁNY, rozmiar_tekstu: rozmiar, szerokosc_tresci: "szeroka" };
+        expect(M.waliduj(konfig)).toEqual([]);
+        const css = kompiluj(konfig);
+        for (const selektor of [".grid-container", ".row", "hr"]) {
+            const rem = parseFloat(maxWidth(css, selektor));
+            expect(rem * 16 * mnoznik).toBeCloseTo(1600, 0);
+        }
+        expect(parseFloat(maxWidth(css, ".reveal")) * 16 * mnoznik).toBeCloseTo(1200, 0);
+    }, 30000);
+
+    test("szeroka: boczny margines rośnie z oknem, standardowa bez zmian", () => {
+        const odstep = "max(.9375rem,2.5vw - max(0px, (100vw - 100rem) / 2))";
+        const margines =
+            "@media screen and (min-width: 64em){.grid-container:not(.full)" +
+            `{padding-left:${odstep};padding-right:${odstep}}}`;
+        // PEŁNY ma tekst „większy” (100%), więc 1600 px = 100 rem.
+        expect(kompiluj({ ...PEŁNY, szerokosc_tresci: "szeroka" })).toContain(margines);
+        const standardowa = kompiluj({ ...PEŁNY, szerokosc_tresci: "standardowa" });
+        expect(standardowa).not.toContain("2.5vw");
+    }, 60000);
+
+    test("bez limitu nie jest już do wyboru", () => {
+        expect(M.waliduj({ ...PEŁNY, szerokosc_tresci: "bez_limitu" })).not.toEqual([]);
+    });
+
+    test("nieznana wartość to błąd walidacji", () => {
+        const bledy = M.waliduj({ ...PEŁNY, szerokosc_tresci: "ogromna" });
+        expect(bledy.map((b) => b.pole)).toContain("szerokosc_tresci");
+    });
+});
+
 describe("kompilacja SCSS", () => {
     test("domyślny konfig", () => {
         const css = kompiluj({});
@@ -421,7 +562,7 @@ describe("kompilacja SCSS", () => {
         expect(css).toContain("background-color:rgba(0,0,0,0)");
     }, 30000);
 
-    test("rogi, cień menu, UserWay i obrazek tła", () => {
+    test("rogi, cień menu i obrazek tła", () => {
         const css = kompiluj({
             ...PEŁNY,
             zaokraglenia: "pigulka",
@@ -430,9 +571,10 @@ describe("kompilacja SCSS", () => {
         });
         expect(css).toContain("border-radius:999px !important");
         expect(css).toMatch(/nav\.sticky-header\{[^}]*box-shadow:0 3px 10px rgba\(0, ?0, ?0, ?0?\.2\)/);
-        expect(css).toMatch(/#userwayAccessibilityIcon\.uai[^{]*\{background-color:#a00 ?!important/);
         expect(css).toMatch(/html::after\{[^}]*background-position:left top/);
-        expect(css).toContain("--bpp-userway-kolor: #aa0000");
+        expect(css).not.toContain("userway");
+        // Rozmiar bazowy dla wielkości tekstu z panelu ułatwień dostępu.
+        expect(css).toMatch(/--bpp-rozmiar-tekstu: ?100%/); // rozmiar_tekstu: "wiekszy"
     }, 30000);
 
     test.each([
@@ -447,6 +589,117 @@ describe("kompilacja SCSS", () => {
         );
         // Wybrane zaokrąglenie działa mimo `$global-radius: 6px` w _callouts.scss.
         expect(css).toContain("[class*=__card]{border-radius:" + gora + " !important}");
+    }, 30000);
+
+    test("pigułka: przycisk dzielony „Pokaż prace” zaokrąglony jako całość", () => {
+        const css = kompiluj({ ...PEŁNY, zaokraglenia: "pigulka" });
+        expect(css).toContain(".przycisk-prac{border-radius:999px}");
+        // Potrojona klasa przebija `button:not(…):not(…):not(…)` (0,3,1).
+        expect(css).toMatch(
+            /\.przycisk-prac \.przycisk-prac__glowny\.przycisk-prac__glowny\.przycisk-prac__glowny\{border-top-right-radius:0 ?!important;border-bottom-right-radius:0 ?!important\}/,
+        );
+        expect(css).toMatch(
+            /\.przycisk-prac \.przycisk-prac__strzalka\.przycisk-prac__strzalka\.przycisk-prac__strzalka\{border-top-left-radius:0 ?!important;border-bottom-left-radius:0 ?!important\}/,
+        );
+    }, 30000);
+
+    test("menu na środku: siatka 1fr | menu | 1fr, pigułka nie przesuwa menu", () => {
+        const css = kompiluj({ ...PEŁNY, menu_polozenie: "srodek" });
+        expect(css).toMatch(
+            /\.top-bar\{display:grid;grid-template-columns:1fr auto 1fr;align-items:center\}/,
+        );
+        expect(css).toMatch(/\.top-bar \.top-bar-left\{grid-column:2;/);
+        expect(css).toMatch(
+            /\.top-bar \.bpp-pigulka-miejsce\{grid-column:3;justify-self:end;margin-left:0\}/,
+        );
+        expect(kompiluj({ ...PEŁNY, menu_polozenie: "lewo" })).not.toContain(
+            "grid-template-columns:1fr auto 1fr",
+        );
+    }, 30000);
+
+    test("wspólny cień menu i okruszków: menu bez cienia, cień pod okruszkami", () => {
+        const css = kompiluj(PEŁNY);
+        expect(css).toContain("body:has(#breadcrumbs-wrapper) nav.sticky-header{box-shadow:none}");
+        expect(css).toMatch(/#breadcrumbs-wrapper\{box-shadow:0 3px 10px rgba\(0, ?0, ?0, ?\.2\)\}/);
+    }, 30000);
+
+    test.each([
+        ["ciagla", "solid"],
+        ["przerywana", "dashed"],
+        ["kropkowana", "dotted"],
+    ])("okruszki połączone z menu: linia %s", (linia, css) => {
+        const wynik = kompiluj({
+            ...PEŁNY,
+            okruszki_tlo: "jak_pasek",
+            okruszki_linia: linia,
+            okruszki_linia_kolor: "#aabbcc",
+        });
+        expect(wynik).toContain("#breadcrumbs-wrapper{border-top:1px " + css + " #abc}");
+        // Osobny pasek — bez linii.
+        expect(kompiluj({ ...PEŁNY, okruszki_linia: linia })).not.toContain("#breadcrumbs-wrapper{border-top:1px");
+    }, 30000);
+
+    test.each(["gradient", "3d", "miekkie"])("styl przycisków %s się kompiluje", (styl) => {
+        expect(kompiluj({ ...PEŁNY, przyciski_styl: styl })).toContain(".button");
+    }, 30000);
+
+    test.each([
+        ["gradient", "swiatlo"],
+        ["gradient_jasny", "3d"],
+        ["wypelnione", "3d"],
+    ])("kafle %s z efektem %s się kompilują", (styl, efekt) => {
+        const css = kompiluj({ ...PEŁNY, kafle_styl: styl, kafle_efekt: efekt });
+        expect(css).toContain(".uczelnia__tile::before");
+        expect(css).toContain("var(--mx, 50%)");
+    }, 30000);
+
+    test.each(["ziarno", "papier", "kreski"])("faktura kafli %s", (f) => {
+        expect(kompiluj({ ...PEŁNY, kafle_faktura: f })).toContain(".uczelnia__tile::after");
+    }, 30000);
+
+    test.each(["cien", "cien_mocny", "blask", "blask_hover"])("kafle: %s, także z efektem 3D", (c) => {
+        const css = kompiluj({
+            ...PEŁNY,
+            kafle_cien: c,
+            kafle_efekt: "3d",
+            kafle_blask_kolor: "#ff0000",
+            kafle_swiatlo_kolor: "#00ff00",
+        });
+        expect(css).toContain(".uczelnia__tile");
+        if (c.startsWith("blask")) expect(css).toMatch(/0 0 28px rgba\(255, ?0, ?0, ?0?\.75\)/);
+        expect(css).toMatch(/rgba\(0, ?255, ?0, ?0?\.45\)/);
+    }, 30000);
+
+    // FD#635: strona renderuje wszystkie wersje liczników, CSS ukrywa
+    // wszystkie poza wybraną.
+    test.each(["karty", "kafle", "pasek", "zdanie", "duza", "pigulki"])(
+        "liczniki w wersji %s: pozostałe wersje ukryte",
+        (wersja) => {
+            const css = kompiluj({ ...PEŁNY, liczniki_styl: wersja });
+            ["karty", "kafle", "pasek", "zdanie", "duza", "pigulki"].forEach((w) => {
+                const ukryta = new RegExp("\\.liczniki-" + w + "[,{][^}]*display:none");
+                if (w === wersja) expect(css).not.toMatch(ukryta);
+                else expect(css).toMatch(ukryta);
+            });
+        },
+        30000,
+    );
+
+    test("liczniki: brak klucza = karty, zła wartość odrzucona", () => {
+        expect(M.normalizuj({}).liczniki_styl).toBe("karty");
+        expect(M.doScss(PEŁNY)).toContain('$cfg-liczniki-styl: "karty";');
+        const bledy = M.waliduj({ ...PEŁNY, liczniki_styl: "<script>" });
+        expect(bledy.map((b) => b.pole)).toContain("liczniki_styl");
+    });
+
+    test("menu bez strzałek przy rozwijanych pozycjach", () => {
+        const bez = kompiluj({ ...PEŁNY, strzalki_w_menu: false });
+        expect(bez).toContain(".top-bar .dropdown.menu>li>a::after");
+        expect(kompiluj(PEŁNY)).not.toContain(".top-bar .dropdown.menu>li>a::after,");
+    }, 30000);
+
+    test("wielkie litery na przyciskach", () => {
+        expect(kompiluj({ ...PEŁNY, przyciski_napisy: "wielkie" })).toContain("text-transform:uppercase");
     }, 30000);
 
     test.each(["pelne", "cien"])("styl przycisków %s się kompiluje", (styl) => {
@@ -484,4 +737,121 @@ describe("położenie menu i ukryta stopka", () => {
         expect(scss).toContain('$cfg-menu-polozenie: "lewo";');
         expect(scss).toContain("$cfg-stopka-ukryta: false;");
     });
+});
+
+describe("przełącznik języka", () => {
+    const pole = (klucz) => M.SCHEMAT.find((p) => p.klucz === klucz);
+    const WARIANTY = [
+        "flaga_nad_kodem",
+        "kod_w_ramce",
+        "flaga_kod_w_ramce",
+        "glob_kod",
+        "segment",
+        "nazwa",
+        "dymki",
+        "plakietka",
+        "lista",
+        "flaga_kod_kreska",
+    ];
+
+    test("dziesięć wariantów, domyślnie flaga nad kodem; flaga domyślnie brytyjska", () => {
+        const p = pole("przelacznik_jezyka");
+        expect(p.typ).toBe("wybor");
+        expect(p.grupa).toBe("Menu");
+        expect(p.opcje.map((o) => o[0])).toEqual(WARIANTY);
+        expect(p.domyslnie).toBe("flaga_nad_kodem");
+        const f = pole("flaga_angielska");
+        expect(f.opcje.map((o) => o[0])).toEqual(["gb", "us", "gb-us"]);
+        expect(f.domyslnie).toBe("gb");
+        expect(M.DOMYSLNE.przelacznik_jezyka).toBe("flaga_nad_kodem");
+        expect(M.DOMYSLNE.flaga_angielska).toBe("gb");
+    });
+
+    test("wybór flagi widać tylko przy wariantach z flagą", () => {
+        const f = pole("flaga_angielska");
+        expect(f.pokaz({ przelacznik_jezyka: "flaga_nad_kodem" })).toBe(true);
+        expect(f.pokaz({ przelacznik_jezyka: "lista" })).toBe(true);
+        expect(f.pokaz({ przelacznik_jezyka: "kod_w_ramce" })).toBe(false);
+        expect(f.pokaz({ przelacznik_jezyka: "dymki" })).toBe(false);
+    });
+
+    test.each([
+        ["przelacznik_jezyka", "11"],
+        ["przelacznik_jezyka", 8],
+        ["flaga_angielska", "au"],
+    ])("odrzuca złą wartość %s = %s", (klucz, wartosc) => {
+        const bledy = M.waliduj({ ...PEŁNY, [klucz]: wartosc });
+        expect(bledy.map((b) => b.pole)).toContain(klucz);
+    });
+
+    test("zmienne SCSS: wariant i flaga; domyślne bez konfiguracji", () => {
+        const scss = M.doScss(M.normalizuj({ przelacznik_jezyka: "lista", flaga_angielska: "gb-us" }), {});
+        expect(scss).toContain('$cfg-przelacznik-jezyka: "lista";');
+        expect(scss).toContain('$cfg-flaga-angielska: "gb-us";');
+        const domyslny = M.doScss(M.normalizuj({}), {});
+        expect(domyslny).toContain('$cfg-przelacznik-jezyka: "flaga_nad_kodem";');
+        expect(domyslny).toContain('$cfg-flaga-angielska: "gb";');
+        // Bez adresu czcionek (Grunt) — ścieżka względna z _przelacznik-jezyka.scss.
+        expect(domyslny).not.toContain("$cfg-flagi-url");
+    });
+
+    test("adres flag obok adresu czcionek (konfigurator, serwis kompilatora)", () => {
+        const scss = M.doScss(M.normalizuj({}), { czcionkiUrl: "/static/bpp/fonts" });
+        expect(scss).toContain('$cfg-flagi-url: "/static/bpp/images/flagi";');
+        // Zmienna przed importem motywu, żeby `!default` jej nie nadpisał.
+        expect(scss.indexOf("$cfg-flagi-url")).toBeLessThan(scss.indexOf('@import "app-konfig"'));
+    });
+});
+
+describe("kompilacja SCSS: przełącznik języka", () => {
+    test("domyślnie flaga nad kodem i flaga brytyjska", () => {
+        const css = kompiluj({});
+        expect(css).toContain(".bpp-jezyk__flaga--en{background-image:url(\"../bpp/images/flagi/gb.svg\")}");
+        expect(css).toContain(".bpp-jezyk__flaga--pl{background-image:url(\"../bpp/images/flagi/pl.svg\")}");
+        expect(css).toMatch(/\.bpp-jezyk \.bpp-jezyk__wnetrze\{flex-direction:column/);
+        expect(css).toContain(".bpp-jezyk .bpp-jezyk__kod{display:block}");
+        expect(css).toContain(".bpp-jezyk .bpp-jezyk__flaga{display:block}");
+        expect(css).not.toContain(".bpp-jezyk .bpp-jezyk__glob{display:block}");
+    }, 30000);
+
+    test.each([
+        ["us", "flagi/us.svg"],
+        ["gb-us", "flagi/gb-us.svg"],
+    ])("flaga angielska %s", (flaga, plik) => {
+        const css = kompiluj({ flaga_angielska: flaga });
+        expect(css).toContain(plik);
+        expect(css).not.toContain("flagi/gb.svg");
+    }, 30000);
+
+    test.each([
+        ["kod_w_ramce", /\.bpp-jezyk \.bpp-jezyk__wnetrze\{padding:4px 6px;border:1\.5px solid currentColor/],
+        ["glob_kod", /\.bpp-jezyk \.bpp-jezyk__glob\{display:block\}/],
+        ["segment", /\.bpp-jezyk\[data-jezyk=en\]>li>a\.bpp-jezyk__przycisk\{order:-1/],
+        ["nazwa", /\.bpp-jezyk \.bpp-jezyk__nazwa\{text-decoration:underline/],
+        ["dymki", /\.bpp-jezyk \.bpp-jezyk__dymki\{display:block\}/],
+        ["plakietka", /\.bpp-jezyk \.bpp-jezyk__wnetrze\{padding:5px 8px;border-radius:0;background:#284fab;color:#fefefe\}/],
+        ["lista", /li\.bpp-jezyk__pozycja:focus-within>a\.bpp-jezyk__przycisk[^{]*\{opacity:1/],
+        ["flaga_kod_kreska", /a\.bpp-jezyk__przycisk::after\{content:"";position:absolute/],
+    ])("wariant %s ma swoje reguły", (wariant, wzor) => {
+        const css = kompiluj({ ...PEŁNY, przelacznik_jezyka: wariant });
+        expect(css).toMatch(wzor);
+        // Domyślny układ w kolumnie tylko w wariancie domyślnym.
+        expect(css).not.toMatch(/\.bpp-jezyk \.bpp-jezyk__wnetrze\{flex-direction:column/);
+    }, 30000);
+});
+
+describe("kompilacja SCSS: bieżący język w wariantach segment i lista", () => {
+    test.each(["segment", "lista"])("%s: bieżący język widoczny mimo reguły bazowej", (wariant) => {
+        const css = kompiluj({ przelacznik_jezyka: wariant });
+        // Ta sama specyficzność co bazowe `display:none` (i później w arkuszu).
+        expect(css).toMatch(
+            /\.top-bar \.dropdown\.menu\.bpp-jezyk>li>a\.bpp-jezyk__biezacy,\.title-bar \.dropdown\.menu\.bpp-jezyk>li>a\.bpp-jezyk__biezacy\{display:flex/,
+        );
+    }, 30000);
+
+    test("lista: globus tylko przy bieżącym języku", () => {
+        const css = kompiluj({ przelacznik_jezyka: "lista" });
+        expect(css).toContain("a.bpp-jezyk__biezacy .bpp-jezyk__glob");
+        expect(css).not.toContain(".bpp-jezyk .bpp-jezyk__glob{display:block}");
+    }, 30000);
 });

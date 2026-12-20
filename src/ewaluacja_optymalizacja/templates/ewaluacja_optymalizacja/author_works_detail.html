@@ -1,13 +1,14 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load humanize %}
 
 {% block title %}Prace autora - {{ autor }}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url 'ewaluacja_optymalizacja:index' %}">Optymalizacja ewaluacji</a></li>
-    <li><a href="{% url 'ewaluacja_optymalizacja:run-detail' run.pk %}">Wyniki optymalizacji</a></li>
-    <li class="current">Prace autora</li>
+    <li><a href="{% url 'ewaluacja_optymalizacja:index' %}">{% translate "Optymalizacja ewaluacji" %}</a></li>
+    <li><a href="{% url 'ewaluacja_optymalizacja:run-detail' run.pk %}">{% translate "Wyniki optymalizacji" %}</a></li>
+    <li class="current">{% translate "Prace autora" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -70,7 +71,7 @@
         <h2>
             <span class="fi-check"></span> Prace nazbierane ({{ liczba_nazbieranych }})
             {% if prace_nazbierane %}
-            <a href="{% url 'ewaluacja_optymalizacja:export-prace-nazbierane-xlsx' run_pk=run.pk autor_pk=autor.pk %}"
+            <a data-pobieranie href="{% url 'ewaluacja_optymalizacja:export-prace-nazbierane-xlsx' run_pk=run.pk autor_pk=autor.pk %}"
                class="button tiny success" style="margin-left: 10px;">
                 <span class="fi-download"></span> XLS
             </a>
@@ -117,7 +118,7 @@
         <h2>
             <span class="fi-minus-circle"></span> Prace nienazbierane ({{ liczba_nienazbieranych }})
             {% if prace_nienazbierane %}
-            <a href="{% url 'ewaluacja_optymalizacja:export-prace-nienazbierane-xlsx' run_pk=run.pk autor_pk=autor.pk %}"
+            <a data-pobieranie href="{% url 'ewaluacja_optymalizacja:export-prace-nienazbierane-xlsx' run_pk=run.pk autor_pk=autor.pk %}"
                class="button tiny" style="margin-left: 10px;">
                 <span class="fi-download"></span> XLS
             </a>
@@ -164,7 +165,7 @@
         <h2>
             <span class="fi-unlink"></span> Prace z odpietymi dyscyplinami ({{ liczba_odpietych }})
             {% if prace_odpiete %}
-            <a href="{% url 'ewaluacja_optymalizacja:export-prace-odpiete-xlsx' run_pk=run.pk autor_pk=autor.pk %}"
+            <a data-pobieranie href="{% url 'ewaluacja_optymalizacja:export-prace-odpiete-xlsx' run_pk=run.pk autor_pk=autor.pk %}"
                class="button tiny warning" style="margin-left: 10px;">
                 <span class="fi-download"></span> XLS
             </a>
@@ -203,7 +204,7 @@
             <a href="{% url 'ewaluacja_optymalizacja:run-detail' run.pk %}" class="button secondary">
                 <span class="fi-arrow-left"></span> Powrot do wynikow optymalizacji
             </a>
-            <a href="{% url 'ewaluacja_optymalizacja:export-all-works-xlsx' run_pk=run.pk autor_pk=autor.pk %}"
+            <a data-pobieranie href="{% url 'ewaluacja_optymalizacja:export-all-works-xlsx' run_pk=run.pk autor_pk=autor.pk %}"
                class="button success">
                 <span class="fi-download"></span> Pobierz wszystkie prace (XLS)
             </a>

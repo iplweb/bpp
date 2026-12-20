@@ -210,3 +210,123 @@ def test_ponow_wyfiltrowane_tylko_uczelnia_z_domeny(zalogowany, wpisy, site1, mo
         HTTP_HOST=site1.domain,
     )
     assert _wyslane_pk(delay) == {wpisy["u1"].pk}
+
+
+# --- błędy nieaktualne (bez_nieaktualnych) per uczelnia ---------------------
+
+
+def _wpis_rekordu(rekord, uczelnia, user, kiedy, **kw):
+    return baker.make(
+        PBN_Export_Queue,
+        rekord_do_wysylki=rekord,
+        zamowil=user,
+        uczelnia=uczelnia,
+        wysylke_zakonczono=kiedy,
+        **kw,
+    )
+
+
+def _blad(rekord, uczelnia, user, kiedy):
+    return _wpis_rekordu(
+        rekord,
+        uczelnia,
+        user,
+        kiedy,
+        zakonczono_pomyslnie=False,
+        rodzaj_bledu=RodzajBledu.TECHNICZNY,
+    )
+
+
+def _sukces(rekord, uczelnia, user, kiedy):
+    return _wpis_rekordu(rekord, uczelnia, user, kiedy, zakonczono_pomyslnie=True)
+
+
+@pytest.mark.django_db
+def test_sukces_innej_uczelni_nie_uniewaznia_bledu(
+    uczelnia1, uczelnia2, superuser_multisite, mocker
+):
+    """Praca wspólna: błąd techniczny uczelni B zostaje, gdy później ten sam
+    rekord wysłała pomyślnie uczelnia A — na profil B nadal nie trafił."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from pbn_export_queue.tasks import report_technical_errors_to_rollbar
+
+    rekord = baker.make("bpp.Wydawnictwo_Ciagle", rok=2024)
+    teraz = timezone.now()
+    blad_b = _blad(rekord, uczelnia2, superuser_multisite, teraz - timedelta(days=2))
+    _sukces(rekord, uczelnia1, superuser_multisite, teraz - timedelta(days=1))
+
+    kolejka_b = PBN_Export_Queue.objects.dla_uczelni(uczelnia2)
+    assert set(kolejka_b.bledy_techniczne()) == {blad_b}
+    assert kolejka_b.bledy_techniczne().liczba_rekordow() == 1
+
+    zgloszenie = mocker.patch("pbn_export_queue.tasks.capture_message")
+    assert report_technical_errors_to_rollbar() == 1
+    wpisy = zgloszenie.call_args[1]["extra"]["wpisy"]
+    assert [w["pk"] for w in wpisy] == [blad_b.pk]
+    assert wpisy[0]["uczelnia"] == str(uczelnia2)
+
+
+@pytest.mark.django_db
+def test_sukces_tej_samej_uczelni_uniewaznia_blad(
+    uczelnia1, uczelnia2, superuser_multisite
+):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    rekord = baker.make("bpp.Wydawnictwo_Ciagle", rok=2024)
+    teraz = timezone.now()
+    _blad(rekord, uczelnia2, superuser_multisite, teraz - timedelta(days=2))
+    _sukces(rekord, uczelnia2, superuser_multisite, teraz - timedelta(days=1))
+    # legacy NULL + NULL: nadal nieaktualny (NULL pasuje do NULL)
+    _blad(rekord, None, superuser_multisite, teraz - timedelta(days=4))
+    _sukces(rekord, None, superuser_multisite, teraz - timedelta(days=3))
+
+    assert not PBN_Export_Queue.objects.bledy_techniczne().exists()
+
+
+@pytest.mark.django_db
+def test_wiele_uczelni_ten_sam_rekord_to_osobne_rekordy_w_alarmie(
+    uczelnia1, uczelnia2, superuser_multisite, mocker
+):
+    from django.utils import timezone
+
+    from pbn_export_queue.tasks import report_technical_errors_to_rollbar
+
+    rekord = baker.make("bpp.Wydawnictwo_Ciagle", rok=2024)
+    teraz = timezone.now()
+    blad_a = _blad(rekord, uczelnia1, superuser_multisite, teraz)
+    blad_b = _blad(rekord, uczelnia2, superuser_multisite, teraz)
+
+    zgloszenie = mocker.patch("pbn_export_queue.tasks.capture_message")
+    assert report_technical_errors_to_rollbar() == 2
+    wpisy = zgloszenie.call_args[1]["extra"]["wpisy"]
+    assert {(w["pk"], w["wpisy_rekordu"]) for w in wpisy} == {
+        (blad_a.pk, 1),
+        (blad_b.pk, 1),
+    }
+
+
+@pytest.mark.django_db
+def test_jedna_uczelnia_sukces_uniewaznia_blad_legacy_null(
+    uczelnia1, superuser_multisite
+):
+    """Jedna uczelnia: wpisy NULL i wpisy uczelni to ta sama uczelnia —
+    jak dotąd późniejszy sukces unieważnia błąd bez względu na FK."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    rekord = baker.make("bpp.Wydawnictwo_Ciagle", rok=2024)
+    teraz = timezone.now()
+    _blad(rekord, None, superuser_multisite, teraz - timedelta(days=2))
+    _sukces(rekord, uczelnia1, superuser_multisite, teraz - timedelta(days=1))
+    _blad(rekord, uczelnia1, superuser_multisite, teraz - timedelta(days=4))
+    _sukces(rekord, None, superuser_multisite, teraz - timedelta(days=3))
+
+    kolejka = PBN_Export_Queue.objects.dla_uczelni(uczelnia1)
+    assert not kolejka.bledy_techniczne().exists()
+    assert kolejka.filter(object_id=rekord.pk).liczba_rekordow() == 1

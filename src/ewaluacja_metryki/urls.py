@@ -33,6 +33,11 @@ urlpatterns = [
         name="metryki_jednostki",
     ),
     path(
+        "jednostki/<int:pk>/z-podjednostkami/",
+        views.MetrykiJednostkiZPodjednostkamiView.as_view(),
+        name="metryki_jednostki_z_podjednostkami",
+    ),
+    path(
         "wydzialy/",
         views.MetrykiWydzialowListaView.as_view(),
         name="metryki_wydzialow",

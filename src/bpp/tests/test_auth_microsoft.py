@@ -599,3 +599,225 @@ def test_backend_opt_in_odmawia_przy_pustym_lub_wieloznacznym_emailu():
     assert _backend(_claims(email=""))._authenticate_microsoft_user() is None
     assert _backend(_claims(sub="ms-2"))._authenticate_microsoft_user() is None
     assert get_user_model().objects.count() == liczba
+
+
+# --- GHSA-mg27-f6hp-rvm8: konta Microsoft a reset hasła ---------------------
+
+
+@pytest.mark.uruchom_tylko_z_microsoft_auth
+@pytest.mark.django_db
+@override_settings(MICROSOFT_AUTH_TENANT_ID=TENANT)
+def test_backend_nowe_konto_ma_nieuzywalne_haslo():
+    backend = _backend(_claims(email="nowy@example.com", sub="ms-sub-nowy"))
+    user = backend._authenticate_microsoft_user()
+
+    user.refresh_from_db()
+    assert user.password != ""
+    assert not user.has_usable_password()
+
+
+@pytest.mark.uruchom_tylko_z_microsoft_auth
+@pytest.mark.django_db
+@override_settings(MICROSOFT_AUTH_TENANT_ID=TENANT)
+def test_link_resetu_konta_microsoft_nie_otwiera_innego_konta(client):
+    # Scenariusz z advisory: dwa konta założone przez logowanie Microsoft,
+    # ofiara awansowana na superusera. Napastnik nie dostaje linku resetu,
+    # a link wygenerowany dla jego konta nie otwiera konta ofiary.
+    from django.core import mail
+    from django.urls import reverse
+    from django.utils.encoding import force_bytes
+    from django.utils.http import urlsafe_base64_encode
+
+    from django_bpp.reset_hasla import parametry_linku
+
+    napastnik = _backend(
+        _claims(
+            email="napastnik@example.com",
+            preferred_username="napastnik@example.com",
+            sub="ms-sub-n",
+        )
+    )._authenticate_microsoft_user()
+    ofiara = _backend(
+        _claims(
+            email="ofiara@example.com",
+            preferred_username="ofiara@example.com",
+            sub="ms-sub-o",
+        )
+    )._authenticate_microsoft_user()
+    ofiara.is_superuser = ofiara.is_staff = True
+    ofiara.save()
+
+    client.post(reverse("password_reset"), {"email": "napastnik@example.com"})
+    assert len(mail.outbox) == 0
+
+    _, ts, sig = parametry_linku(napastnik)
+    uid_ofiary = urlsafe_base64_encode(force_bytes(ofiara.pk))
+    url = reverse("password_reset_confirm", args=(uid_ofiary, ts, sig))
+    assert not client.get(url).context["validlink"]
+
+
+# --- MICROSOFT_AUTH_UPN_JAKO_EMAIL: konto bez skrzynki (token bez e-maila) ---
+
+UPN = "Jan.Kowalski@uczelnia.edu.pl"
+
+
+def _claims_bez_emaila(**extra):
+    claims = _claims(preferred_username=UPN, **extra)
+    del claims["email"]
+    return claims
+
+
+@pytest.mark.uruchom_tylko_z_microsoft_auth
+@pytest.mark.django_db
+@override_settings(MICROSOFT_AUTH_TENANT_ID=TENANT)
+def test_upn_domyslnie_wylaczone_token_bez_emaila_odrzucony():
+    from microsoft_auth.models import MicrosoftAccount
+
+    from django.conf import settings
+
+    assert not getattr(settings, "MICROSOFT_AUTH_UPN_JAKO_EMAIL", False)
+    user = baker.make(get_user_model(), email=UPN.lower(), password="")
+    liczba = get_user_model().objects.count()
+
+    assert _backend(_claims_bez_emaila())._authenticate_microsoft_user() is None
+    assert not MicrosoftAccount.objects.filter(user=user).exists()
+    assert get_user_model().objects.count() == liczba
+
+
+@pytest.mark.uruchom_tylko_z_microsoft_auth
+@pytest.mark.django_db
+@override_settings(MICROSOFT_AUTH_TENANT_ID=TENANT, MICROSOFT_AUTH_UPN_JAKO_EMAIL=True)
+def test_upn_wlaczone_wiaze_istniejace_konto_bez_wzgledu_na_wielkosc_liter():
+    from microsoft_auth.models import MicrosoftAccount
+
+    user = baker.make(get_user_model(), email=UPN.lower(), password="")
+    assert _backend(_claims_bez_emaila())._authenticate_microsoft_user() == user
+    assert MicrosoftAccount.objects.get(microsoft_id="ms-sub-1").user == user
+
+
+@pytest.mark.uruchom_tylko_z_microsoft_auth
+@pytest.mark.django_db
+@override_settings(MICROSOFT_AUTH_TENANT_ID=TENANT, MICROSOFT_AUTH_UPN_JAKO_EMAIL=True)
+@pytest.mark.parametrize("email", [None, "", "   "])
+def test_upn_wlaczone_zaklada_nowe_konto_z_upn_jako_email(email, caplog):
+    claims = _claims_bez_emaila(sub="ms-sub-nowy")
+    if email is not None:
+        claims["email"] = email
+    with caplog.at_level("INFO", logger="bpp.auth.microsoft"):
+        user = _backend(claims)._authenticate_microsoft_user()
+    assert user is not None
+    assert user.email == UPN
+    assert user.username == UPN
+    assert not user.has_usable_password()
+    assert "UPN" in caplog.text
+    assert UPN not in caplog.text
+
+
+@pytest.mark.uruchom_tylko_z_microsoft_auth
+@pytest.mark.django_db
+@override_settings(MICROSOFT_AUTH_TENANT_ID=TENANT, MICROSOFT_AUTH_UPN_JAKO_EMAIL=True)
+def test_upn_wlaczone_email_w_tokenie_ma_pierwszenstwo():
+    user = baker.make(get_user_model(), email="jan@example.com", password="")
+    baker.make(get_user_model(), email=UPN, password="")
+    claims = _claims(email="jan@example.com", preferred_username=UPN)
+    assert _backend(claims)._authenticate_microsoft_user() == user
+
+
+@pytest.mark.uruchom_tylko_z_microsoft_auth
+@pytest.mark.django_db
+@override_settings(MICROSOFT_AUTH_TENANT_ID=TENANT, MICROSOFT_AUTH_UPN_JAKO_EMAIL=True)
+@pytest.mark.parametrize("upn", ["jkowalski", "jan@", "", None])
+def test_upn_wlaczone_upn_nie_jest_adresem_odrzucony(upn, rf):
+    from django.contrib.messages.storage.fallback import FallbackStorage
+
+    from bpp.auth.microsoft import KOMUNIKAT_BRAK_EMAILA
+
+    liczba = get_user_model().objects.count()
+    request = rf.get("/microsoft/auth-callback/")
+    request.session = {}
+    request._messages = FallbackStorage(request)
+
+    claims = _claims_bez_emaila(sub="ms-sub-nowy")
+    claims["preferred_username"] = upn
+    backend = _backend(claims)
+    backend._request = request
+    assert backend._authenticate_microsoft_user() is None
+    assert [str(m) for m in request._messages] == [KOMUNIKAT_BRAK_EMAILA]
+    assert get_user_model().objects.count() == liczba
+
+
+@pytest.mark.uruchom_tylko_z_microsoft_auth
+@pytest.mark.django_db
+@override_settings(
+    MICROSOFT_AUTH_TENANT_ID="common",
+    MICROSOFT_AUTH_UPN_JAKO_EMAIL=True,
+    MICROSOFT_AUTH_LINK_BY_EMAIL=True,
+)
+@pytest.mark.parametrize("allow_linking", [False, True])
+def test_upn_wlaczone_tryb_wielokatalogowy_bez_zmian(allow_linking):
+    from microsoft_auth.models import MicrosoftAccount
+
+    konto = baker.make(get_user_model(), email=UPN, password="")
+    liczba = get_user_model().objects.count()
+
+    backend = _backend(
+        _claims_bez_emaila(tid=OTHER_TENANT, iss=OTHER_ISSUER),
+        issuer=TEMPLATE_ISSUER,
+    )
+    with override_settings(MICROSOFT_AUTH_MULTI_TENANT_ALLOW_LINKING=allow_linking):
+        assert backend._authenticate_microsoft_user() is None
+    assert not MicrosoftAccount.objects.filter(user=konto).exists()
+    assert get_user_model().objects.count() == liczba
+
+
+@pytest.mark.uruchom_tylko_z_microsoft_auth
+@pytest.mark.django_db
+@override_settings(
+    MICROSOFT_AUTH_TENANT_ID="common", MICROSOFT_AUTH_UPN_JAKO_EMAIL=True
+)
+def test_upn_wlaczone_tryb_wielokatalogowy_powiazane_konto_loguje_sie():
+    from microsoft_auth.models import MicrosoftAccount
+
+    user = baker.make(get_user_model(), email="", password="")
+    baker.make(MicrosoftAccount, microsoft_id="ms-sub-1", user=user)
+    backend = _backend(
+        _claims_bez_emaila(tid=OTHER_TENANT, iss=OTHER_ISSUER),
+        issuer=TEMPLATE_ISSUER,
+    )
+    assert backend._authenticate_microsoft_user() == user
+
+
+@pytest.mark.uruchom_tylko_z_microsoft_auth
+@pytest.mark.django_db
+@override_settings(
+    MICROSOFT_AUTH_TENANT_ID=TENANT,
+    MICROSOFT_AUTH_UPN_JAKO_EMAIL=True,
+    MICROSOFT_AUTH_LINK_BY_EMAIL=False,
+)
+@pytest.mark.parametrize(
+    "attrs",
+    [{"is_staff": True}, {"is_superuser": True}, {"haslo_lokalne": True}],
+    ids=["staff", "superuser", "haslo-lokalne"],
+)
+def test_upn_wlaczone_nie_wiaze_konta_uprzywilejowanego(attrs):
+    from microsoft_auth.models import MicrosoftAccount
+
+    attrs = dict(attrs)
+    haslo_lokalne = attrs.pop("haslo_lokalne", False)
+    konto = baker.make(get_user_model(), email=UPN.lower(), password="", **attrs)
+    if haslo_lokalne:
+        konto.set_password(HASLO)
+        konto.save()
+    assert _backend(_claims_bez_emaila())._authenticate_microsoft_user() is None
+    assert not MicrosoftAccount.objects.filter(user=konto).exists()
+
+
+@pytest.mark.uruchom_tylko_z_microsoft_auth
+@pytest.mark.django_db
+@override_settings(MICROSOFT_AUTH_TENANT_ID=TENANT, MICROSOFT_AUTH_UPN_JAKO_EMAIL=True)
+def test_upn_wlaczone_wiele_pasujacych_kont_odrzucone():
+    baker.make(get_user_model(), email=UPN, password="")
+    baker.make(get_user_model(), email=UPN.upper(), password="")
+    liczba = get_user_model().objects.count()
+    assert _backend(_claims_bez_emaila())._authenticate_microsoft_user() is None
+    assert get_user_model().objects.count() == liczba

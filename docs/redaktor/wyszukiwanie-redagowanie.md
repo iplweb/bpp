@@ -22,6 +22,20 @@ autorów — możesz wpisać jednocześnie słowo z tytułu i nazwisko.
     W to pole możesz też wpisać numer ID rekordu, DOI, ISBN albo PBN UID
     publikacji, aby od razu znaleźć konkretny rekord.
 
+### Ustawienia uczelni w wyszukiwaniu globalnym
+
+Wyszukiwanie globalne znajduje też pojedyncze ustawienia z formularza
+[danych uczelni](uczelnia.md). Wpisz kilka słów z nazwy ustawienia, np.
+`pokazuj raport autora` — pasujące pola pojawią się na górze listy, w grupie
+**„Ustawienia uczelni”** (w nawiasie nazwa sekcji formularza). Wielkość liter
+i polskie znaki nie mają znaczenia. Po kliknięciu otworzy się formularz
+uczelni z rozwiniętą właściwą sekcją, przewinięty do wybranego pola, które na
+kilka sekund zostanie podświetlone.
+
+Lista obejmuje tylko pola, które możesz zobaczyć w formularzu — na przykład
+ustawienia integracji (PBN, ORCID, DSpace) znajdzie wyłącznie
+superużytkownik.
+
 
 ## Filtrowanie konkretnych tabel
 
@@ -80,7 +94,7 @@ otrzymujesz wynik wyszukiwania:
 ![Wynik zapytania DjangoQL rok = 2022 or rok = 2024](../images/redaktor/wyszukiwanie-redagowanie/07-djangoql-wynik.png)
 
 Spróbujmy czegoś trudniejszego: wyszukajmy prace o charakterze formalnym
-„KSP” lub „AC”, które mają co najmniej 100 punktów MNiSW/MEiN. Podczas
+„KSP” lub „AC”, które mają co najmniej 100 punktów MNiSW. Podczas
 pisania zapytania system podpowiada nazwy pól:
 
 ![Podpowiedzi nazw pól podczas pisania zapytania DjangoQL](../images/redaktor/wyszukiwanie-redagowanie/08-djangoql-podpowiedzi.png)
@@ -93,8 +107,13 @@ obiektu „Charakter formalny”, po których można wyszukiwać:
 Dokończmy zapytanie:
 
 ``` python
-(charakter_formalny.skrot = "KSP" or charakter_formalny.skrot = "AC") and punkty_kbn >= 100
+(charakter_formalny.skrot = "KSP" or charakter_formalny.skrot = "AC") and punkty_mnisw >= 100
 ```
+
+!!! note "Dawne nazwy pól"
+    Dawne nazwy `punkty_kbn` i `typ_kbn` nadal działają i znaczą dokładnie
+    to samo co `punkty_mnisw` i `typ_mnisw` — zapisanych zapytań nie trzeba
+    poprawiać.
 
 Jak widać na zrzucie ekranu poniżej, zadziałało ono:
 
@@ -227,6 +246,52 @@ od tego, jaką jednostkę wpisano przy konkretnej pracy:
 autorzy.autor_jednostka.jednostka.nazwa ~ "SKN" and autorzy.pokazuj_strone_autora = False
 ```
 
+#### Ile rekordów w danym miesiącu wprowadził dany użytkownik? {#rekordy-uzytkownika-w-miesiacu}
+
+Połącz filtr **Utworzone przez** z zapytaniem o datę utworzenia rekordu.
+Przykład dla listopada 2026:
+
+1. Wejdź w Redagowanie → Wydawnictwa ciągłe.
+2. Zaznacz pole wyboru na początku pola filtru tekstowego (włącza język
+   zapytań — patrz
+   [Filtrowanie przy pomocy języka zapytań](#filtrowanie-przy-pomocy-języka-zapytań)),
+   wpisz poniższe zapytanie i naciśnij ENTER:
+
+    ``` python
+    utworzono >= "2026-11-01" and utworzono < "2026-12-01"
+    ```
+
+3. Kliknij **Filtruj**, w panelu **Filtry** rozwiń **Utworzone przez**
+   i wybierz użytkownika. Zapytanie o datę pozostaje aktywne.
+4. Odczytaj liczbę wyników po lewej stronie nad listą, obok numeracji stron
+   (np. „188 wyników”). Liczba z dopiskiem „łącznie” obok niej to wszystkie
+   rekordy w tabeli, a nie wynik filtrowania.
+5. Powtórz to samo dla pozostałych tabel — wydawnictw zwartych, patentów,
+   prac doktorskich i prac habilitacyjnych — i zsumuj pięć liczb.
+
+Datą początkową jest pierwszy dzień miesiąca, a końcową (z operatorem `<`)
+pierwszy dzień **następnego** miesiąca. Tak samo działa zapytanie:
+
+``` python
+utworzono__year = 2026 and utworzono__month = 11
+```
+
+Zapytanie `utworzono ~ "2026-11"` nie zadziała — operatora `~` („zawiera”)
+nie można użyć z datą, a pole „utworzono” jest datą.
+
+!!! note "Czego ta liczba nie obejmuje"
+
+    - Rekordy przeniesione do kosza nie są liczone (domyślne ustawienie
+      filtru **♻️ Kosz** to „Bez kosza (tylko żywe)”).
+    - Filtr **Utworzone przez** korzysta z historii zmian rekordu. Rekordy
+      dodane w module Redagowanie i importerem publikacji mają w niej
+      użytkownika, który je dodał. Rekordy założone automatycznie (np.
+      importem z PBN) albo w starszych importach mogą nie mieć takiego
+      wpisu — wtedy nie są zaliczone żadnemu użytkownikowi.
+    - Na liście wartości filtru są tylko użytkownicy, którzy dodali
+      przynajmniej jeden rekord w danej tabeli. Jeżeli kogoś na niej nie ma,
+      jego wynik dla tej tabeli to 0.
+
 #### Operatory logiczne a ich kolejność
 
 Operator logiczny `and` (po polsku „i”) oraz operator logiczny `or` (po
@@ -236,7 +301,7 @@ Oznacza to, że ciąg warunków połączonych `and` jest traktowany jak jedna
 całość:
 
 ``` python
-rok = 2024 and charakter_formalny.skrot = "KSP" and punkty_kbn >= 100
+rok = 2024 and charakter_formalny.skrot = "KSP" and punkty_mnisw >= 100
 ```
 
 To zapytanie wyszuka prace z 2024 roku, z charakterem formalnym „KSP”, czyli
@@ -246,7 +311,7 @@ Dołożenie operatora `or` do takiego ciągu warunków może nie dać dobrych
 efektów:
 
 ``` python
-rok = 2024 or rok = 2025 and charakter_formalny.skrot = "KSP" and punkty_kbn >= 100
+rok = 2024 or rok = 2025 and charakter_formalny.skrot = "KSP" and punkty_mnisw >= 100
 ```
 
 Takie zapytanie znajdzie **wszystkie** rekordy z 2024 roku oraz prace z 2025
@@ -269,7 +334,7 @@ dodawanie. Porównajmy pierwsze zapytanie:
 Na pierwszy rzut oka widać, co trzeba zrobić — dodać nawiasy:
 
 ``` python
-(rok = 2024 or rok = 2025) and charakter_formalny.skrot = "KSP" and punkty_kbn >= 100
+(rok = 2024 or rok = 2025) and charakter_formalny.skrot = "KSP" and punkty_mnisw >= 100
 ```
 
 Analogicznie w przykładzie matematycznym:
@@ -315,7 +380,7 @@ Dla modelu **rekord** dostępne są:
   i linkami "Zobacz" / "Edytuj",
 - **lista** — numerowana lista opisów bibliograficznych,
 - **tabela** — tabela z sumami (impact factor, liczba cytowań, punkty
-  KBN, punktacja wewnętrzna),
+  MNiSW, punktacja wewnętrzna),
 - **punktacja z wewnętrzną** / **punktacja sumaryczna** — warianty
   tabeli z innym zestawem kolumn punktowych,
 - **BibTeX** — lista opisów jako brama do eksportu pliku `.bib`,

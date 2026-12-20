@@ -22,9 +22,10 @@ class StrictOAuth2Authentication(OAuth2Authentication):
     required_scopes = ["read"]
 
     #: Zakres, bez którego token nie może wykonywać metod innych niż
-    #: bezpieczne. Dziś serwer nie wydaje takiego zakresu, więc każdy token
-    #: OAuth jest read-only — niezależnie od tego, czy przyszedł w nagłówku,
-    #: czy w ciele żądania (middleware widzi tylko nagłówek).
+    #: bezpieczne — niezależnie od tego, czy przyszedł w nagłówku, czy
+    #: w ciele żądania (middleware widzi tylko nagłówek). Z tym zakresem
+    #: zapis i tak jest możliwy wyłącznie pod ``/api/v1/redakcja/``
+    #: (``ApiReadOnlyForBearerMiddleware``) i tylko dla redaktorów.
     write_scopes = ["write"]
 
     def authenticate(self, request):
@@ -48,5 +49,8 @@ class StrictOAuth2Authentication(OAuth2Authentication):
         if request.method not in SAFE_METHODS and not token.allow_scopes(
             self.write_scopes
         ):
-            raise PermissionDenied("Zapis przez token OAuth jest wyłączony.")
+            raise PermissionDenied(
+                "Token nie ma zgody na zapis (zakres 'write'). Połącz aplikację "
+                "z BPP ponownie i na ekranie zgody zezwól na zapis."
+            )
         return user, token

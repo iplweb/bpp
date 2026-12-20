@@ -192,7 +192,7 @@ w ilu latach osoba ma dane. Osoba zatrudniona od 2024 na pełny etat wnosi
 (0 + 0 + 1 + 1) ÷ 4 = 0,50. Tak samo osoba bez przypisania w którymś roku
 (np. nie zaimportowano tego roku z POL-on) wnosi za ten rok 0.
 
-![Lista udziałów za rok: jedna osoba ma wiersze tylko za 2024 i 2025, druga za wszystkie cztery lata](../images/redaktor/liczba-n-faq/04-osoba-od-2024.png)
+![Lista udziałów za rok: osoba zatrudniona od 2024 ma wiersze tylko za 2024 i 2025](../images/redaktor/liczba-n-faq/04-osoba-od-2024.png)
 
 Gdzie sprawdzić: **„Lista udziałów za rok”**, wpisz w pole **Autor**
 nazwisko **albo** imię (jedno słowo — pole nie szuka po „nazwisko imię”)

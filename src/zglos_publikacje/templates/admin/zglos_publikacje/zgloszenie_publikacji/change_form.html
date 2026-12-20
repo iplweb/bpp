@@ -10,6 +10,9 @@
     {% endif %}
     {# Zgłoszenie z kosza: tylko do odczytu, bez zwrotu i dodawania rekordu. #}
     {% if not original.deleted_at %}
+    {% if autorow_spoza_bpp and moze_zwracac %}
+        <li><a href="../dopasuj-autorow/">🔗 Dopasuj autorów spoza BPP ({{ autorow_spoza_bpp }})</a></li>
+    {% endif %}
     {% if original.moze_zostac_zwrocony and moze_zwracac %}
         <li><a href="../zwroc/">Zwróć do autora</a></li>
     {% endif %}

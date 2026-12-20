@@ -6,6 +6,7 @@ from django import forms
 from django.db.models import Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext_lazy as _
 from django.views import View
 from django.views.generic import DetailView, ListView
 from django_sendfile import sendfile
@@ -26,9 +27,9 @@ EXPORT_CHUNK_SIZE = 5000
 
 
 PRZYPIETA_CHOICES = [
-    ("", "-- wszystkie --"),
-    ("tak", "tak"),
-    ("nie", "nie"),
+    ("", _("-- wszystkie --")),
+    ("tak", _("tak")),
+    ("nie", _("nie")),
 ]
 
 
@@ -48,17 +49,17 @@ class WydrukOswiadczenFilterForm(forms.Form):
     szukaj_autor = forms.CharField(
         max_length=200,
         required=False,
-        widget=forms.TextInput(attrs={"placeholder": "Szukaj autora..."}),
+        widget=forms.TextInput(attrs={"placeholder": _("Szukaj autora...")}),
     )
     szukaj_tytul = forms.CharField(
         max_length=200,
         required=False,
-        widget=forms.TextInput(attrs={"placeholder": "Szukaj tytulu..."}),
+        widget=forms.TextInput(attrs={"placeholder": _("Szukaj tytułu...")}),
     )
     dyscyplina = forms.ModelChoiceField(
         queryset=Dyscyplina_Naukowa.objects.all(),
         required=False,
-        empty_label="-- wszystkie dyscypliny --",
+        empty_label=_("-- wszystkie dyscypliny --"),
     )
     przypieta = forms.ChoiceField(
         choices=PRZYPIETA_CHOICES,

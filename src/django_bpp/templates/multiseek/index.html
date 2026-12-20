@@ -5,57 +5,35 @@
 {% load query_editor %}
 
 {% block title %}
-    BPP - wyszukiwanie zaawansowane
+    BPP - {% translate "wyszukiwanie zaawansowane" %}
 {% endblock %}
 
 {% block extrahead %}
     {{ block.super }}
 
-    <script type="text/javascript">
-        /* multiseek.js needs that to be set before */
-        var djangoLanguageCode = '{{ LANGUAGE_CODE }}';
-        var multiseekDateFormat = 'yyyy-mm-dd';
-        var multiseekDateWeekStart = 1;
-
-        {# saveForm()/submitEvent() z multiseek.js czytaja window.multiseekCSRFToken #}
-        {# i wstawiaja go jako pole csrfmiddlewaretoken do POST-a (np. ./save_form/). #}
-        {# Renderowanie {{ csrf_token }} ustawia tez ciasteczko csrftoken. Bez tej #}
-        {# linii zapis formularza zwraca 403 CSRF — patrz FreshDesk #378. #}
-        var multiseekCSRFToken = '{{ csrf_token }}';
-    </script>
+    <script src="{% static 'bpp/js/multiseek-ustawienia.js' %}"
+            data-jezyk="{{ LANGUAGE_CODE }}" data-csrf="{{ csrf_token }}"></script>
     <script src="{% static 'multiseek/js/multiseek.js' %}"></script>
 
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li class="current">szukaj</li>
+    <li class="current">{% translate "szukaj" %}</li>
 {% endblock %}
 
 {% block content %}
 
     <form>
         {% include "multiseek/multiseek_fields.html" %}
-        <script type="text/javascript">
-            {# Formularz z sesji bez żadnego warunku (np. „Przeglądaj najnowsze #}
-            {# prace" przy małej bazie) dawał samą ramkę z przyciskami „dodaj #}
-            {# pole/dodaj ramkę". Dokładamy wtedy domyślne puste pole — tak jak #}
-            {# na świeżym formularzu (initialize_empty_form w multiseeku). #}
-            {# Ten ready() rejestruje się po tym z multiseek_fields.html. #}
-            $(document).ready(function () {
-                {# serialize() zwraca [null, ...warunki] — sam null = brak pól. #}
-                if ($("#frame-0").multiseekFrame("serialize").length === 1) {
-                    $("#frame-0").multiseekFrame("addField");
-                }
-            });
-        </script>
+        <script src="{% static 'bpp/js/multiseek-puste-pole.js' %}"></script>
         {# Pasek opcji: rodzaj raportu + sortowanie w jednym wierszu. #}
         {# Kierunek sortowania to nadal checkbox ``order_N_dir`` (czyta go #}
         {# formOrdering() z multiseek.js), tylko schowany wizualnie — #}
         {# klikalna jest jego etykieta, stylowana jak przełącznik ↑/↓. #}
         <div class="multiseek-opcje">
             <div class="multiseek-opcje__grupa">
-                <label for="id_report_type" class="multiseek-opcje__etykieta">Raport</label>
+                <label for="id_report_type" class="multiseek-opcje__etykieta">{% translate "Raport" %}</label>
                 <select name="{{ MULTISEEK_REPORT_TYPE }}" id="id_report_type"
                         class="multiseek-opcje__raport">
                     {% for t in report_types %}
@@ -65,13 +43,13 @@
             </div>
 
             <div class="multiseek-opcje__grupa multiseek-sortowanie">
-                <label for="id_ordering_0" class="multiseek-opcje__etykieta">Sortuj</label>
+                <label for="id_ordering_0" class="multiseek-opcje__etykieta">{% translate "Sortuj" %}</label>
                 {% for element in order_boxes %}
                     <div class="multiseek-sort" data-sort-index="{{ forloop.counter0 }}"
                          {% if not forloop.first %}hidden{% endif %}>
                         {% if not forloop.first %}
                             <label for="id_ordering_{{ forloop.counter0 }}"
-                                   class="multiseek-sort__potem">potem</label>
+                                   class="multiseek-sort__potem">{% translate "potem" %}</label>
                         {% endif %}
                         <select name="{{ MULTISEEK_ORDERING_PREFIX }}{{ forloop.counter0 }}"
                                 class="multiseek-ordering"
@@ -86,20 +64,20 @@
                                value="1">
                         <label for="{{ MULTISEEK_ORDERING_PREFIX }}{{ forloop.counter0 }}_dir"
                                class="multiseek-sort__kierunek"
-                               title="Zmień kierunek sortowania">
-                            <span class="multiseek-sort__rosnaco"><i class="fi-arrow-up" aria-hidden="true"></i> rosnąco</span>
-                            <span class="multiseek-sort__malejaco"><i class="fi-arrow-down" aria-hidden="true"></i> malejąco</span>
+                               title="{% translate "Zmień kierunek sortowania" %}">
+                            <span class="multiseek-sort__rosnaco"><i class="fi-arrow-up" aria-hidden="true"></i> {% translate "rosnąco" %}</span>
+                            <span class="multiseek-sort__malejaco"><i class="fi-arrow-down" aria-hidden="true"></i> {% translate "malejąco" %}</span>
                         </label>
                         {% if not forloop.first %}
                             <button type="button" class="multiseek-sort__usun"
                                     data-action="usun-sortowanie"
-                                    title="Usuń to kryterium sortowania"
-                                    aria-label="Usuń to kryterium sortowania">&times;</button>
+                                    title="{% translate "Usuń to kryterium sortowania" %}"
+                                    aria-label="{% translate "Usuń to kryterium sortowania" %}">&times;</button>
                         {% endif %}
                     </div>
                 {% endfor %}
                 <button type="button" class="multiseek-sort__dodaj"
-                        id="multiseekDodajSortowanie">+ dodaj sortowanie</button>
+                        id="multiseekDodajSortowanie">+ {% translate "dodaj sortowanie" %}</button>
             </div>
         </div>
 
@@ -108,20 +86,20 @@
                 <button type="button" class="button success"
                         data-action="submit-mine"
                         id="multiseek-szukaj">
-                    <i class="fi-magnifying-glass" aria-hidden="true"></i> Wyświetl wyniki
+                    <i class="fi-magnifying-glass" aria-hidden="true"></i> {% translate "Wyświetl wyniki" %}
                 </button>
 
                 <button type="button" class="button hollow"
                         data-action="submit-live"
                         id="sendQueryButton">
-                    <i class="fi-refresh" aria-hidden="true"></i> Odśwież podgląd
+                    <i class="fi-refresh" aria-hidden="true"></i> {% translate "Odśwież podgląd" %}
                 </button>
 
                 <button type="button" class="button alert hollow"
                         data-action="reset-form"
-                        data-confirm="Czy na pewno? Zatwierdzenie tej opcji spowoduje zresetowanie formularza do stanu wyjściowego."
+                        data-confirm="{% translate "Czy na pewno? Zatwierdzenie tej opcji spowoduje zresetowanie formularza do stanu wyjściowego." %}"
                         id="resetFormButton">
-                    <i class="fi-x" aria-hidden="true"></i> Wyczyść formularz
+                    <i class="fi-x" aria-hidden="true"></i> {% translate "Wyczyść formularz" %}
                 </button>
             </div>
 
@@ -131,7 +109,7 @@
                             data-toggle="multiseek-form-menu"
                             aria-haspopup="menu"
                             id="multiseekFormularzMenu">
-                        Formularz
+                        {% translate "Formularz" %}
                     </button>
 
                     <div class="dropdown-pane multiseek-form-menu" id="multiseek-form-menu"
@@ -141,19 +119,19 @@
                             {% if user_allowed_to_save_forms %}
                                 <li>
                                     <a href="#" data-action="save-form" id="saveFormButton">
-                                        <i class="fi-save" aria-hidden="true"></i> Zapisz formularz…
+                                        <i class="fi-save" aria-hidden="true"></i> {% translate "Zapisz formularz…" %}
                                     </a>
                                 </li>
                             {% endif %}
                             {% if user|can_use_query_editor %}
                                 <li>
                                     <a href="#" data-action="to-djangoql" id="toDjangoqlButton">
-                                        <i class="fi-clipboard-notes" aria-hidden="true"></i> Pokaż jako zapytanie DjangoQL
+                                        <i class="fi-clipboard-notes" aria-hidden="true"></i> {% translate "Pokaż jako zapytanie DjangoQL" %}
                                     </a>
                                 </li>
                             {% endif %}
                             {% if saved_forms %}
-                                <li class="multiseek-form-menu__naglowek">Wczytaj zapisany formularz</li>
+                                <li class="multiseek-form-menu__naglowek">{% translate "Wczytaj zapisany formularz" %}</li>
                                 {% for form in saved_forms %}
                                     <li>
                                         <a href="#" data-load-form-id="{{ form.pk }}">
@@ -168,265 +146,35 @@
 
             </div>
         </div>
-        <script type="text/javascript">
-            {# Zmiana raportu / sortowania / kierunku od razu odświeża podgląd. #}
-            $("#id_report_type, .multiseek-ordering, .multiseek-sort__kierunek-pole")
-                .on("change", function () {
-                    $("#sendQueryButton").click();
-                });
-
-            {# Dodatkowe kryteria sortowania są schowane, dopóki nie są używane. #}
-            {# Ten ready() rejestruje się po tym z multiseek_fields.html, który #}
-            {# odtwarza z sesji wybrane sortowanie — więc widzimy już wartości. #}
-            function multiseekPokazSortowania() {
-                $(".multiseek-sort").each(function () {
-                    var uzywane = $(this).find("select").prop("selectedIndex") > 0;
-                    if (uzywane) {
-                        $(this).prop("hidden", false);
-                    }
-                });
-                $("#multiseekDodajSortowanie").prop(
-                    "hidden", $(".multiseek-sort[hidden]").length === 0
-                );
-            }
-
-            $(document).ready(multiseekPokazSortowania);
-
-            $(".multiseek-sort [data-action=usun-sortowanie]").on("click", function () {
-                var sort = $(this).closest(".multiseek-sort");
-                sort.find("select").prop("selectedIndex", 0);
-                sort.find(".multiseek-sort__kierunek-pole").prop("checked", false);
-                sort.prop("hidden", true);
-                $("#multiseekDodajSortowanie").prop("hidden", false);
-                $("#sendQueryButton").click();
-            });
-
-            $("#multiseekDodajSortowanie").on("click", function () {
-                var nastepne = $(".multiseek-sort[hidden]").first();
-                nastepne.prop("hidden", false);
-                nastepne.find("select").trigger("focus");
-                $(this).prop("hidden", $(".multiseek-sort[hidden]").length === 0);
-            });
-        </script>
-        <script type="text/javascript">
-
-            function submitEvent(button) {
-                var value = formAsJSON();
-
-                var form = $("<form/>").attr({
-                    method: "post",
-                    action: "./live-results/",
-                    target: "list_frame"
-                }).append($("<input/>").attr('name', 'json').attr({"value": value}));
-
-                $("body").append(form);
-
-                form.submit().remove();
-            }
-
-
-            function submitEventMine(button) {
-                var value = formAsJSON();
-
-                var form = $("<form/>").attr({
-                    method: "post",
-                    action: "./results/"
-                }).append($("<input/>").attr('name', 'json').attr({"value": value}));
-
-                $("body").append(form);
-
-                form.submit().remove();
-            }
-
-            // Event delegation handlers
-            document.addEventListener('click', function(e) {
-                var btn;
-
-                // Submit to results page
-                btn = e.target.closest('[data-action="submit-mine"]');
-                if (btn) {
-                    e.preventDefault();
-                    submitEventMine(btn);
-                    return;
-                }
-
-                // Submit to live results
-                btn = e.target.closest('[data-action="submit-live"]');
-                if (btn) {
-                    e.preventDefault();
-                    submitEvent(btn);
-                    return;
-                }
-
-                // Reset form
-                // (data-confirm is handled globally by event-handlers.js)
-                btn = e.target.closest('[data-action="reset-form"]');
-                if (btn) {
-                    e.preventDefault();
-                    resetMultiseekTitle(btn);
-                    return;
-                }
-
-                // Save form
-                btn = e.target.closest('[data-action="save-form"]');
-                if (btn) {
-                    e.preventDefault();
-                    zamknijMenuFormularza();
-                    saveForm(btn);
-                    return;
-                }
-
-                // Load form
-                btn = e.target.closest('[data-load-form-id]');
-                if (btn) {
-                    e.preventDefault();
-                    location.href = multiseek.LOAD_FORM_URL + btn.dataset.loadFormId;
-                    return;
-                }
-
-                // Show form as DjangoQL query
-                btn = e.target.closest('[data-action="to-djangoql"]');
-                if (btn) {
-                    e.preventDefault();
-                    zamknijMenuFormularza();
-                    openDjangoqlDrawer();
-                    return;
-                }
-
-                // Copy DjangoQL query to clipboard
-                btn = e.target.closest('#djangoqlCopy');
-                if (btn) {
-                    e.preventDefault();
-                    copyDjangoqlQuery(btn);
-                    return;
-                }
-            });
-
-            function zamknijMenuFormularza() {
-                var menu = $("#multiseek-form-menu");
-                if (menu.length) {
-                    menu.foundation("close");
-                }
-            }
-
-            function getCsrfToken() {
-                var el = document.querySelector('input[name="csrfmiddlewaretoken"]');
-                return el ? el.value : '';
-            }
-
-            function openDjangoqlDrawer() {
-                var queryEl = document.getElementById('djangoqlPretty');
-                if (!queryEl) { return; }  // drawer niedostepny dla tego usera
-                var payload = formAsJSON();  // JSON string
-                var body = new URLSearchParams();
-                body.append('json', payload);
-                fetch('./do-djangoql/', {
-                    method: 'POST',
-                    headers: {
-                        'X-CSRFToken': getCsrfToken(),
-                        'Content-Type': 'application/x-www-form-urlencoded'
-                    },
-                    body: body.toString()
-                }).then(function (r) {
-                    if (!r.ok) { throw new Error('HTTP ' + r.status); }
-                    return r.json();
-                }).then(function (data) {
-                    if (window.djangoqlRenderPretty) {
-                        window.djangoqlRenderPretty(data.query || '');
-                    }
-                    document.getElementById('djangoqlOpenEditor').href = data.editor_url;
-                    var w = document.getElementById('djangoqlWarnings');
-                    w.innerHTML = '';
-                    if (data.warnings && data.warnings.length) {
-                        var strong = document.createElement('strong');
-                        strong.textContent = 'Uwaga — pominięto warunki:';
-                        w.appendChild(strong);
-                        var ul = document.createElement('ul');
-                        data.warnings.forEach(function (s) {
-                            var li = document.createElement('li');
-                            li.textContent = s;       // text node -> escaped
-                            ul.appendChild(li);
-                        });
-                        w.appendChild(ul);
-                        w.style.display = '';
-                    } else {
-                        w.style.display = 'none';
-                    }
-                    var copyBtn = document.getElementById('djangoqlCopy');
-                    if (copyBtn) { copyBtn.classList.remove('success'); }
-                    $('#djangoqlDrawer').foundation('open');
-                }).catch(function (err) {
-                    alert('Nie udało się przetłumaczyć formularza: ' + err.message);
-                });
-            }
-
-            function copyDjangoqlQuery(btn) {
-                var pre = document.getElementById('djangoqlPretty');
-                var raw = document.getElementById('djangoqlQueryRaw');
-                var text = (pre && pre.textContent) || (raw && raw.value) || '';
-                if (!text) { return; }
-                navigator.clipboard.writeText(text).then(function () {
-                    btn.classList.add('success');
-                });
-            }
-
-        </script>
+        <script src="{% static 'bpp/js/multiseek-sortowanie.js' %}"></script>
+        <script src="{% static 'bpp/js/multiseek-formularz.js' %}"></script>
         {% if user|can_use_query_editor %}
             {% csrf_token %}
             <div class="reveal" id="djangoqlDrawer" data-reveal aria-labelledby="djangoqlDrawerTitle">
-                <h4 id="djangoqlDrawerTitle">Zapytanie DjangoQL</h4>
-                <p class="help-text">Równoważne zapytanie nad modelem Rekord. Możesz je skopiować lub otworzyć w edytorze zapytań.</p>
+                <h4 id="djangoqlDrawerTitle">{% translate "Zapytanie DjangoQL" %}</h4>
+                <p class="help-text">{% translate "Równoważne zapytanie nad modelem Rekord. Możesz je skopiować lub otworzyć w edytorze zapytań." %}</p>
                 <pre class="djangoql-pretty"><code id="djangoqlPretty"></code></pre>
                 {# Surowe (jednoliniowe) zapytanie — fallback do kopiowania/edytora. #}
                 <input type="hidden" id="djangoqlQueryRaw" value="">
                 <div id="djangoqlWarnings" class="callout warning" style="display:none"></div>
                 <div class="button-group">
                     <button type="button" class="button" id="djangoqlCopy">
-                        <i class="fi-clipboard" aria-hidden="true"></i> Kopiuj
+                        <i class="fi-clipboard" aria-hidden="true"></i> {% translate "Kopiuj" %}
                     </button>
                     <a class="button success" id="djangoqlOpenEditor" href="#" target="_blank" rel="noopener">
-                        <i class="fi-arrow-right" aria-hidden="true"></i> Otwórz w edytorze zapytań
+                        <i class="fi-arrow-right" aria-hidden="true"></i> {% translate "Otwórz w edytorze zapytań" %}
                     </a>
                 </div>
-                <button class="close-button" data-close aria-label="Zamknij" type="button">
+                <button class="close-button" data-close aria-label="{% translate "Zamknij" %}" type="button">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
             <script src="{% static 'djangoql/js/completion.js' %}"></script>
+            {# Zaraz po completion.js: tekst podpowiedzi to dane, nie HTML. #}
+            <script src="{% static 'bpp/js/djangoql-completion-escape.js' %}"></script>
             <script src="{% static 'bpp/js/djangoql-pretty.js' %}"></script>
-            <script>
-            (function () {
-                var _dql = null;
-                function getLexer() {
-                    if (_dql) { return _dql.lexer; }
-                    var ta = document.getElementById('djangoqlLexerProbe');
-                    if (!ta) {
-                        ta = document.createElement('textarea');
-                        ta.id = 'djangoqlLexerProbe';
-                        ta.style.display = 'none';
-                        document.body.appendChild(ta);
-                    }
-                    try {
-                        _dql = DjangoQL.init({
-                            introspections: "{% url 'bpp:zapytanie_introspect' 'rekord' %}",
-                            selector: ta,
-                            autoResize: false
-                        });
-                    } catch (e) { return null; }
-                    return _dql.lexer;
-                }
-                window.djangoqlRenderPretty = function (query) {
-                    var raw = document.getElementById('djangoqlQueryRaw');
-                    var pre = document.getElementById('djangoqlPretty');
-                    if (raw) { raw.value = query || ''; }
-                    if (!pre) { return; }
-                    var lexer = getLexer();
-                    pre.innerHTML = (lexer && window.djangoqlPretty)
-                        ? window.djangoqlPretty.formatAndHighlight(query || '', lexer)
-                        : (query || '');
-                };
-            })();
-            </script>
+            <script src="{% static 'bpp/js/multiseek-djangoql.js' %}"
+                    data-introspections="{% url 'bpp:zapytanie_introspect' 'rekord' %}"></script>
         {% endif %}
     </form>
     <hr size="1"/>
@@ -452,182 +200,10 @@
         .dql-paren { color: var(--bpp-tekst-przygaszony, #555); }
     </style>
     <iframe src="./live-results/" width="100%" id="if"
+            data-url-tytulu="{% url 'bpp:update_multiseek_title' %}"
             name="list_frame" scrolling="no"
-            title="Podgląd wyników wyszukiwania">
+            title="{% translate "Podgląd wyników wyszukiwania" %}">
     </iframe>
-    <script type="text/javascript">
-        function resetMultiseekTitle(form) {
-            $.ajax({
-                method: 'POST',
-                url: '{% url 'bpp:update_multiseek_title' %}',
-                data: {'value': ''},
-                success: function () {
-                    return resetForm(form);
-                }
-            });
-        }
-
-        // Global variables to track listeners and observers
-        var iframeLoadHandler = null;
-        var iframeMutationObserver = null;
-        var isIframeInitialized = false;
-        var adjustHeightTimeout = null;
-
-        function adjustIframeHeight() {
-            var iframe = document.getElementById('if');
-
-            if (iframe) {
-                try {
-                    // CRITICAL: Reset iframe height to auto BEFORE measuring content
-                    // This prevents cumulative growth
-                    iframe.style.height = 'auto';
-
-                    // Access iframe content (only works for same-origin)
-                    var iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
-                    if (iframeDoc) {
-                        // Force a reflow to ensure the auto height is applied
-                        void iframe.offsetHeight;
-
-                        // Look for the end-of-content marker
-                        var endMarker = iframeDoc.getElementById('end-of-content');
-
-                        if (endMarker) {
-                            // Get the absolute position of the marker from top of document
-                            var contentHeight = endMarker.offsetTop + endMarker.offsetHeight;
-                            // Add a small buffer for any margins/padding
-                            contentHeight += 20;
-
-                            // Set the iframe height to match content
-                            iframe.style.height = contentHeight + 'px';
-                        } else {
-                            // Fallback to old method if marker not found
-                            var contentHeight = Math.max(
-                                iframeDoc.body.scrollHeight,
-                                iframeDoc.body.offsetHeight,
-                                iframeDoc.documentElement.scrollHeight,
-                                iframeDoc.documentElement.offsetHeight
-                            );
-                            contentHeight += 20;
-                            iframe.style.height = contentHeight + 'px';
-                        }
-                    }
-                } catch (e) {
-                    // Cross-origin or access denied - set a default height
-                    console.log('Cannot access iframe content:', e);
-                    iframe.style.height = '600px';
-                }
-            }
-        }
-
-        // Function to setup iframe height adjustment after its document is ready
-        function setupIframeHeightAdjustment() {
-            var iframe = document.getElementById('if');
-
-            if (!iframe) return;
-
-            // Remove old load event listener if it exists
-            if (iframeLoadHandler) {
-                iframe.removeEventListener('load', iframeLoadHandler);
-                iframeLoadHandler = null;
-            }
-
-            // Disconnect old mutation observer if it exists
-            if (iframeMutationObserver) {
-                iframeMutationObserver.disconnect();
-                iframeMutationObserver = null;
-            }
-
-            // Create new load handler
-            iframeLoadHandler = function() {
-                // Wait for iframe's document.ready
-                try {
-                    var iframeWindow = iframe.contentWindow;
-                    if (iframeWindow && iframeWindow.$) {
-                        // Use jQuery from iframe if available
-                        iframeWindow.$(iframeWindow.document).ready(function() {
-                            adjustIframeHeight();
-                        });
-                    } else if (iframeWindow && iframeWindow.document) {
-                        // Fallback to DOMContentLoaded if jQuery not available in iframe
-                        if (iframeWindow.document.readyState === 'complete' ||
-                            iframeWindow.document.readyState === 'interactive') {
-                            // Document already loaded
-                            adjustIframeHeight();
-                        } else {
-                            iframeWindow.document.addEventListener('DOMContentLoaded', function() {
-                                adjustIframeHeight();
-                            });
-                        }
-                    }
-                } catch (e) {
-                    // If we can't access iframe content, adjust after a delay
-                    setTimeout(adjustIframeHeight, 100);
-                }
-
-                // Setup mutation observer for content changes (inside load handler to ensure document is ready)
-                try {
-                    var iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
-                    if (iframeDoc && window.MutationObserver) {
-                        // Disconnect any existing observer first
-                        if (iframeMutationObserver) {
-                            iframeMutationObserver.disconnect();
-                        }
-
-                        iframeMutationObserver = new MutationObserver(function(mutations) {
-                            // Debounce the height adjustment to prevent rapid successive calls
-                            if (adjustHeightTimeout) {
-                                clearTimeout(adjustHeightTimeout);
-                            }
-                            adjustHeightTimeout = setTimeout(function() {
-                                adjustIframeHeight();
-                            }, 50);
-                        });
-
-                        iframeMutationObserver.observe(iframeDoc.body, {
-                            childList: true,
-                            subtree: true,
-                            attributes: false, // Don't watch attribute changes to reduce calls
-                            characterData: false // Don't watch text changes to reduce calls
-                        });
-                    }
-                } catch (e) {
-                    // Can't access iframe content for mutation observer
-                }
-            };
-
-            // Add the new load event listener
-            iframe.addEventListener('load', iframeLoadHandler);
-
-            // If iframe is already loaded, call the handler directly
-            try {
-                if (iframe.contentDocument && iframe.contentDocument.readyState === 'complete') {
-                    iframeLoadHandler();
-                }
-            } catch (e) {
-                // Can't access iframe
-            }
-        }
-
-        // Initialize only once when main document is ready
-        document.addEventListener('DOMContentLoaded', function() {
-            if (!isIframeInitialized) {
-                setupIframeHeightAdjustment();
-                adjustIframeHeight();
-                isIframeInitialized = true;
-            }
-        });
-
-        // Re-setup when iframe content changes (after form submissions)
-        $(document).ready(function() {
-            $('#sendQueryButton, #multiseek-szukaj').on('click', function() {
-                setTimeout(function() {
-                    setupIframeHeightAdjustment();
-                }, 100);
-            });
-        });
-
-        // Adjust iframe height on window resize
-        window.addEventListener('resize', adjustIframeHeight);
-    </script>
+    <script src="{% static 'bpp/js/multiseek-wyniki-ramka.js' %}"></script>
 
 {% endblock %}

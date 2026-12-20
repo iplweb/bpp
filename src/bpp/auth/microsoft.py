@@ -10,7 +10,10 @@ Rozszerza ``microsoft_auth.backends.MicrosoftAuthenticationBackend``:
   powiązane z kontem BPP (bez wiązania po e-mailu i bez zakładania nowych
   kont), chyba że ``MICROSOFT_AUTH_MULTI_TENANT_ALLOW_LINKING = True``,
 * nie wiąże nowego konta Microsoft z kontem BPP, gdy token nie ma e-maila
-  albo e-mail pasuje do więcej niż jednego konta,
+  albo e-mail pasuje do więcej niż jednego konta; przy
+  ``MICROSOFT_AUTH_UPN_JAKO_EMAIL = True`` i konkretnym katalogu token bez
+  e-maila jest dopasowywany po UPN (``preferred_username``), o ile UPN ma
+  postać adresu e-mail,
 * nie wiąże automatycznie nowego konta Microsoft z istniejącym kontem
   z uprawnieniami lub z lokalnym hasłem, chyba że
   ``MICROSOFT_AUTH_LINK_BY_EMAIL = True``.
@@ -24,6 +27,8 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from microsoft_auth.backends import MicrosoftAuthenticationBackend
 from microsoft_auth.conf import CACHE_KEY_JWKS, CACHE_KEY_OPENID
 
@@ -42,16 +47,33 @@ KOMUNIKAT_NIEPOWIAZANE = (
     "z administratorem."
 )
 
+#: Komunikat dla użytkownika, gdy token Microsoftu nie ma adresu e-mail.
+KOMUNIKAT_BRAK_EMAILA = (
+    "Konto Microsoft nie ma adresu e-mail, więc BPP nie może dopasować go "
+    "do konta w BPP. Skontaktuj się z administratorem, aby powiązał je "
+    "z Twoim kontem."
+)
+
+# Znacznik na żądaniu: backend sam dodał komunikat z powodem odmowy, więc
+# callback nie dokłada ogólnego.
+_ATRYBUT_KOMUNIKATU = "_bpp_microsoft_komunikat_odmowy"
+
+
+def komunikat_odmowy_dodany(request):
+    """Czy backend dodał już (``django.contrib.messages``) powód odmowy."""
+    return getattr(request, _ATRYBUT_KOMUNIKATU, False)
+
 
 class BppMicrosoftAuthenticationBackend(MicrosoftAuthenticationBackend):
     def authenticate(self, request, code=None):
         self._request = request
         return super().authenticate(request, code=code)
 
-    def _odmowa_niepowiazane(self):
+    def _odmowa_niepowiazane(self, komunikat=KOMUNIKAT_NIEPOWIAZANE):
         request = getattr(self, "_request", None)
         if request is not None:
-            messages.error(request, KOMUNIKAT_NIEPOWIAZANE, fail_silently=True)
+            messages.error(request, komunikat, fail_silently=True)
+            setattr(request, _ATRYBUT_KOMUNIKATU, True)
         return None
 
     def _get_linked_user_only(self, claims):
@@ -133,24 +155,62 @@ class BppMicrosoftAuthenticationBackend(MicrosoftAuthenticationBackend):
                     first_name = fullname
         return first_name, last_name
 
+    @staticmethod
+    def _upn_jako_email(data, microsoft_id):
+        """UPN (``preferred_username``) w miejsce brakującego e-maila.
+
+        Tylko przy ``MICROSOFT_AUTH_UPN_JAKO_EMAIL = True`` i konkretnym
+        katalogu (w trybie wielokatalogowym UPN pochodzi z dowolnego katalogu,
+        więc nie może służyć do dopasowania kont). UPN musi mieć postać adresu
+        e-mail. Zwraca adres albo ``""``.
+        """
+        if not getattr(settings, "MICROSOFT_AUTH_UPN_JAKO_EMAIL", False):
+            return ""
+        if is_multi_tenant(getattr(settings, "MICROSOFT_AUTH_TENANT_ID", None)):
+            return ""
+
+        upn = (data.get("preferred_username") or "").strip()
+        if not upn:
+            return ""
+        try:
+            validate_email(upn)
+        except ValidationError:
+            logger.warning(
+                "Logowanie Microsoft %r: token bez adresu e-mail, a UPN nie ma "
+                "postaci adresu e-mail — nie można go użyć zamiast e-maila.",
+                microsoft_id,
+            )
+            return ""
+
+        logger.info(
+            "Logowanie Microsoft %r: token bez adresu e-mail, dopasowanie po "
+            "UPN (MICROSOFT_AUTH_UPN_JAKO_EMAIL).",
+            microsoft_id,
+        )
+        return upn
+
     def _verify_microsoft_user(self, microsoft_user, data):
         """Zwróć użytkownika BPP dla konta Microsoft (fail-closed).
 
         Konto już powiązane — bez zmian. Nowe konto Microsoft: wymagany
         niepusty e-mail; wyszukanie bez rozróżniania wielkości liter; więcej
         niż jedno trafienie, konto z uprawnieniami lub z hasłem lokalnym
-        (bez ``MICROSOFT_AUTH_LINK_BY_EMAIL``) — odmowa.
+        (bez ``MICROSOFT_AUTH_LINK_BY_EMAIL``) — odmowa. Token bez e-maila:
+        przy ``MICROSOFT_AUTH_UPN_JAKO_EMAIL`` zamiast e-maila używany jest
+        UPN (patrz ``_upn_jako_email``) — według tych samych zasad.
         """
         if microsoft_user.user is not None:
             return microsoft_user.user
 
-        email = (data.get("email") or "").strip()
+        email = (data.get("email") or "").strip() or self._upn_jako_email(
+            data, microsoft_user.microsoft_id
+        )
         if not email:
             logger.warning(
                 "Odrzucono logowanie Microsoft %r: token bez adresu e-mail.",
                 microsoft_user.microsoft_id,
             )
-            return self._odmowa_niepowiazane()
+            return self._odmowa_niepowiazane(KOMUNIKAT_BRAK_EMAILA)
 
         User = get_user_model()
         matching = list(User.objects.filter(email__iexact=email)[:2])
@@ -180,6 +240,10 @@ class BppMicrosoftAuthenticationBackend(MicrosoftAuthenticationBackend):
                 last_name=last_name,
                 email=email,
             )
+            # Konto logujące się przez Microsoft nie ma hasła lokalnego.
+            # Bez tego kolumna ``password`` zostaje pusta (``""``), co Django
+            # uznaje za hasło „używalne” (GHSA-mg27-f6hp-rvm8).
+            user.set_unusable_password()
             user.save()
 
         existing_account = self._get_existing_microsoft_account(user)

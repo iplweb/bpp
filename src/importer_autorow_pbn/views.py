@@ -10,11 +10,13 @@ from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.utils.http import urlencode
+from django.utils.translation import gettext, ngettext
 from django.views.decorators.http import require_POST
 from django.views.generic import DetailView, ListView, TemplateView, View
 
 from bpp.models import Autor, Tytul, Uczelnia
 from bpp.util import zaloguj_polkniety_wyjatek
+from bpp.util.uczelnia_scope import scope_autor_do_uczelni
 from bpp.wersjonowanie import (
     zarejestruj_utworzenie,
     zmiana_rekordu,
@@ -31,6 +33,30 @@ from .models import CachedScientistMatch, DoNotRemind, MatchCacheRebuildOperatio
 logger = logging.getLogger(__name__)
 
 
+def _komunikat_inny_profil(autor):
+    """Opis konfliktu: autor BPP ma już przypisany inny profil PBN (FD 716)."""
+    return gettext(
+        "autor %(autor)s ma już przypisany inny profil PBN "
+        "(%(pbn_uid)s). Jeżeli to ta sama osoba, w PBN istnieje "
+        "zdublowany profil — zgłoś do PBN jego scalenie, a ten profil pomiń "
+        "przyciskiem „Ignoruj”. Jeżeli to inna osoba, użyj „Utwórz w BPP”."
+    ) % {"autor": autor, "pbn_uid": autor.pbn_uid_id}
+
+
+def _autorzy_dla(request):
+    """Autorzy, których ``request.user`` może powiązać z naukowcem PBN.
+
+    Superużytkownik — wszyscy. Pozostali — w instalacji wielouczelnianej
+    tylko autorzy związani (obecnie lub historycznie) z uczelnią bieżącego
+    hosta, spójnie z zawężeniem w ``AutorAdmin``. W instalacji z jedną
+    uczelnią bez zawężenia.
+    """
+    qs = Autor.objects.all()
+    if request.user.is_superuser:
+        return qs
+    return scope_autor_do_uczelni(qs, Uczelnia.objects.get_for_request(request))
+
+
 @method_decorator(staff_member_required, name="dispatch")
 class ImporterAutorowPBNView(ListView):
     """Main view for matching PBN Scientists to BPP Autors"""
@@ -45,8 +71,11 @@ class ImporterAutorowPBNView(ListView):
         if not is_valid:
             messages.warning(
                 request,
-                f"Cache dopasowań jest nieaktualny: {message}. "
-                "Proszę przebudować cache przed kontynuowaniem.",
+                gettext(
+                    "Cache dopasowań jest nieaktualny: %(powod)s. "
+                    "Proszę przebudować cache przed kontynuowaniem."
+                )
+                % {"powod": message},
             )
             return HttpResponseRedirect(reverse("importer_autorow_pbn:rebuild"))
         return super().dispatch(request, *args, **kwargs)
@@ -81,12 +110,13 @@ class ImporterAutorowPBNView(ListView):
             # z brzegu (get_default).
             uczelnia = Uczelnia.objects.get_for_request(self.request)
             if uczelnia and uczelnia.pbn_uid_id:
-                # Filter by institution ID in currentEmployments JSON
-                queryset = queryset.filter(
-                    versions__0__object__currentEmployments__contains=[
-                        {"institutionId": str(uczelnia.pbn_uid_id)}
-                    ]
+                # Zatrudnienie w bieżącej wersji (``current: true``), która
+                # nie musi być pierwsza na liście wersji.
+                from pbn_integrator.utils.jednostka_domyslna import (
+                    q_zatrudniony_w,
                 )
+
+                queryset = queryset.filter(q_zatrudniony_w(uczelnia.pbn_uid_id))
 
         # Search functionality
         query = self.request.GET.get("q", "")
@@ -112,15 +142,24 @@ class ImporterAutorowPBNView(ListView):
             cm.scientist_id: cm.matched_autor
             for cm in CachedScientistMatch.objects.filter(
                 scientist_id__in=scientist_ids
-            ).select_related("matched_autor")
+            ).select_related("matched_autor", "matched_autor__tytul")
         }
 
         # Add match suggestions for each scientist from cache
+        # Dopasowanie do autora, który ma już INNY profil PBN, nie nadaje się
+        # do powiązania (FD 716) — pokazujemy je jako konflikt, nie liczymy.
+        # Autor z pbn_uid == ten naukowiec nie wystąpi: taki naukowiec jest
+        # odfiltrowany z listy w get_queryset.
         matches_count = 0
         for scientist in context["scientists"]:
             scientist.match_suggestion = cached_matches.get(scientist.pk)
+            scientist.match_konflikt = bool(
+                scientist.match_suggestion
+                and scientist.match_suggestion.pbn_uid_id
+                and scientist.match_suggestion.pbn_uid_id != scientist.pk
+            )
             scientist.create_url = self._get_create_url(scientist)
-            if scientist.match_suggestion:
+            if scientist.match_suggestion and not scientist.match_konflikt:
                 matches_count += 1
 
         # Get total matches using cache (fast COUNT query)
@@ -128,10 +167,31 @@ class ImporterAutorowPBNView(ListView):
         total_unmatched = queryset.count()
 
         # Count matches from cache for scientists in our queryset
-        total_with_matches = CachedScientistMatch.objects.filter(
+        dopasowania = CachedScientistMatch.objects.filter(
             scientist_id__in=queryset.values_list("mongoId", flat=True),
             matched_autor__isnull=False,
+        )
+        do_powiazania = dopasowania.filter(matched_autor__pbn_uid_id__isnull=True)
+        # Autor dopasowany do kilku profili PBN — „Powiąż wszystkich” go
+        # pomija (patrz _bez_wielu_profili_do_autora), więc go nie liczymy.
+        wielu_profili = (
+            do_powiazania.values("matched_autor")
+            .annotate(ile=models.Count("pk"))
+            .filter(ile__gt=1)
+            .values("matched_autor")
+        )
+        total_with_matches = do_powiazania.exclude(
+            matched_autor__in=wielu_profili
         ).count()
+        total_wiele_profili = do_powiazania.filter(
+            matched_autor__in=wielu_profili
+        ).count()
+        total_konflikty = dopasowania.filter(
+            matched_autor__pbn_uid_id__isnull=False
+        ).count()
+        total_bez_dopasowania = (
+            total_unmatched - total_with_matches - total_konflikty - total_wiele_profili
+        )
 
         total_ignored = DoNotRemind.objects.count()
 
@@ -149,6 +209,9 @@ class ImporterAutorowPBNView(ListView):
                 "total_ignored": total_ignored,
                 "matches_count": matches_count,  # Matches on current page
                 "total_with_matches": total_with_matches,  # Total matches across all pages
+                "total_konflikty": total_konflikty,
+                "total_wiele_profili": total_wiele_profili,
+                "total_bez_dopasowania": total_bez_dopasowania,
                 "pbn_data_fresh": pbn_data_fresh,
                 "pbn_stale_message": pbn_stale_message,
                 "pbn_last_download": pbn_last_download,
@@ -263,42 +326,76 @@ class ImporterAutorowPBNView(ListView):
                 return None
 
     def _get_employment_data(self, scientist):
-        """Extract employment data from scientist"""
-        from bpp.models import Jednostka
-        from pbn_api.models import Institution
+        """Dane zatrudnienia naukowca PBN do utworzenia autora.
 
-        current_employments = scientist.value(
-            "object", "currentEmployments", return_none=True
-        )
+        Bierze zatrudnienie w uczelni bieżącego hosta (a gdy go nie ma —
+        pierwsze z listy). Jednostka: patrz ``_jednostka_dla_instytucji``.
+        """
+        from pbn_integrator.utils.jednostka_domyslna import biezace_zatrudnienia
+
+        current_employments = biezace_zatrudnienia(scientist)
         if not current_employments:
             return None
 
-        # Get first employment
-        employment = current_employments[0] if current_employments else None
-        if not employment:
-            return None
+        request = getattr(self, "request", None)
+        uczelnia = Uczelnia.objects.get_for_request(request) if request else None
+        employment = _wybierz_zatrudnienie(current_employments, uczelnia)
 
         result = {}
+        jednostka = _jednostka_dla_instytucji(employment.get("institutionId"), uczelnia)
+        if jednostka is not None:
+            result["jednostka_id"] = jednostka.pk
 
-        # Try to find the unit
-        institution_id = employment.get("institutionId")
-        if institution_id:
-            try:
-                institution = Institution.objects.get(pk=institution_id)  # noqa
-                # Try to find corresponding Jednostka
-                jednostka = Jednostka.objects.filter(pbn_uid_id=institution_id).first()
-                if jednostka:
-                    result["jednostka_id"] = jednostka.pk
-            except Institution.DoesNotExist:
-                pass
-
-        # Dates
-        if employment.get("startDate"):
-            result["od"] = employment["startDate"]
-        if employment.get("endDate"):
-            result["do"] = employment["endDate"]
+        # PBN podaje daty jako ``from``/``to``; ``startDate``/``endDate`` —
+        # dawne klucze, zostawione na wszelki wypadek.
+        od = employment.get("from") or employment.get("startDate")
+        do = employment.get("to") or employment.get("endDate")
+        if od:
+            result["od"] = od
+        if do:
+            result["do"] = do
 
         return result if result else None
+
+
+def _wybierz_zatrudnienie(current_employments, uczelnia):
+    """Zatrudnienie w ``uczelnia``, a gdy go nie ma — pierwsze z listy."""
+    if uczelnia is not None and uczelnia.pbn_uid_id:
+        for employment in current_employments:
+            if employment.get("institutionId") == uczelnia.pbn_uid_id:
+                return employment
+    return current_employments[0]
+
+
+def _jednostka_dla_instytucji(institution_id, uczelnia):
+    """Jednostka z „Odpowiednikiem w PBN” równym instytucji zatrudnienia,
+    a gdy takiej nie ma — jednostka domyślna uczelni tej instytucji
+    (preferowana uczelnia bieżącego hosta). FD 728: PBN nie zna wydziału,
+    więc bez tego autor nie dostawał żadnej jednostki."""
+    from bpp.models import Jednostka
+    from pbn_integrator.utils.jednostka_domyslna import jednostka_domyslna_uczelni
+
+    if not institution_id:
+        return None
+    # ``Jednostka.pbn_uid`` nie jest unikalne — przy kilku uczelniach
+    # najpierw jednostka uczelni bieżącego hosta.
+    z_odpowiednikiem = Jednostka.objects.filter(pbn_uid_id=institution_id)
+    jednostka = None
+    if uczelnia is not None:
+        jednostka = z_odpowiednikiem.filter(uczelnia=uczelnia).first()
+    if jednostka is None:
+        jednostka = z_odpowiednikiem.first()
+    if jednostka is not None:
+        return jednostka
+
+    uczelnie = list(Uczelnia.objects.filter(pbn_uid_id=institution_id))
+    if uczelnia in uczelnie:
+        uczelnie = [uczelnia]
+    for kandydatka in uczelnie:
+        jednostka = jednostka_domyslna_uczelni(kandydatka)
+        if jednostka is not None:
+            return jednostka
+    return None
 
 
 @login_required
@@ -330,19 +427,27 @@ def link_scientist(request, scientist_id):
     autor_id = request.POST.get("autor_id")
 
     if not autor_id:
-        return JsonResponse({"status": "error", "message": "No autor_id provided"})
+        return JsonResponse(
+            {
+                "status": "error",
+                "message": gettext("Nie podano autora do powiązania."),
+            }
+        )
 
     try:
-        autor = Autor.objects.get(pk=autor_id)
-    except Autor.DoesNotExist:
-        return JsonResponse({"status": "error", "message": "Autor not found"})
+        autor = _autorzy_dla(request).get(pk=autor_id)
+    except (Autor.DoesNotExist, ValueError):
+        return JsonResponse(
+            {"status": "error", "message": gettext("Nie znaleziono autora.")}
+        )
 
     # Check if autor already has a different PBN UID
     if autor.pbn_uid_id and autor.pbn_uid_id != scientist_id:
         return JsonResponse(
             {
                 "status": "error",
-                "message": f"Autor already linked to different PBN UID: {autor.pbn_uid_id}",
+                "message": gettext("Nie można powiązać: %(powod)s")
+                % {"powod": _komunikat_inny_profil(autor)},
             }
         )
 
@@ -360,10 +465,40 @@ def link_scientist(request, scientist_id):
         autor.save()
 
     messages.success(
-        request, f"Pomyślnie powiązano naukowca PBN {scientist} z autorem {autor}"
+        request,
+        gettext("Pomyślnie powiązano naukowca PBN %(naukowiec)s z autorem %(autor)s")
+        % {"naukowiec": scientist, "autor": autor},
     )
 
     return JsonResponse({"status": "success"})
+
+
+def _bez_wielu_profili_do_autora(do_powiazania, errors):
+    """Odrzuca pary, w których kilka profili PBN pasuje do jednego autora.
+
+    Np. zdublowany profil tej samej osoby (FD 716): nie wiemy, który jest
+    właściwy, więc żadnego nie wiążemy — inaczej autor po cichu dostałby
+    profil, który przyszedł ostatni. Pojedyncze „Powiąż” zostaje do decyzji
+    człowieka. Komunikat dopisuje do ``errors``.
+    """
+    profile_autora = {}
+    for scientist, autor in do_powiazania:
+        profile_autora.setdefault(autor.pk, []).append((scientist, autor))
+    wynik = []
+    for pary in profile_autora.values():
+        if len(pary) == 1:
+            wynik.append(pary[0])
+            continue
+        profile = ", ".join(s.pk for s, _ in pary)
+        errors.append(
+            gettext(
+                "Pominięto autora %(autor)s: dopasowano do niego kilka profili "
+                "PBN (%(profile)s). Wybierz właściwy przyciskiem „Powiąż” "
+                "przy jednym z nich."
+            )
+            % {"autor": pary[0][1], "profile": profile}
+        )
+    return wynik
 
 
 @login_required
@@ -383,22 +518,46 @@ def link_all_scientists(request):
         cm.scientist_id: cm.matched_autor
         for cm in CachedScientistMatch.objects.filter(
             scientist_id__in=scientist_ids, matched_autor__isnull=False
-        ).select_related("matched_autor")
+        ).select_related("matched_autor", "matched_autor__tytul")
     }
 
     linked_count = 0
     errors = []
 
+    dozwoleni = None
+    if not request.user.is_superuser:
+        dozwoleni = set(
+            _autorzy_dla(request)
+            .filter(pk__in=[a.pk for a in cached_matches.values()])
+            .values_list("pk", flat=True)
+        )
+
     do_powiazania = []
+    konflikty = []
     for scientist in scientists:
         # Get match from cache
         autor = cached_matches.get(scientist.pk)
         if autor:
+            if dozwoleni is not None and autor.pk not in dozwoleni:
+                errors.append(
+                    gettext("%(naukowiec)s - autor spoza bieżącej uczelni")
+                    % {"naukowiec": scientist}
+                )
+                continue
             # Check if autor already has a different PBN UID
             if autor.pbn_uid_id and autor.pbn_uid_id != scientist.pk:
-                errors.append(f"{scientist} - autor już powiązany z innym PBN UID")
+                konflikty.append(
+                    gettext("%(naukowiec)s (autor %(autor)s: %(pbn_uid)s)")
+                    % {
+                        "naukowiec": scientist,
+                        "autor": autor,
+                        "pbn_uid": autor.pbn_uid_id,
+                    }
+                )
                 continue
             do_powiazania.append((scientist, autor))
+
+    do_powiazania = _bez_wielu_profili_do_autora(do_powiazania, errors)
 
     # Historia autorów hurtowo: wersje początkowe przed zmianą, potem wersja
     # i wpis LogEntry dla każdego faktycznie zmienionego autora.
@@ -418,9 +577,31 @@ def link_all_scientists(request):
             autor.save()
             linked_count += 1
 
+    if konflikty:
+        # Jedna linia zbiorcza zamiast porady przy każdym naukowcu (FD 716);
+        # te same przypadki lista importera pokazuje osobno, z opisem.
+        errors.append(
+            ngettext(
+                "Pominięto %(liczba)s naukowca dopasowanego do autora, który "
+                "ma już przypisany inny profil PBN (opis przy każdym na liście): "
+                "%(lista)s",
+                "Pominięto %(liczba)s naukowców dopasowanych do autora, który "
+                "ma już przypisany inny profil PBN (opis przy każdym na liście): "
+                "%(lista)s",
+                len(konflikty),
+            )
+            % {"liczba": len(konflikty), "lista": "; ".join(konflikty)}
+        )
+
     if linked_count > 0:
         messages.success(
-            request, f"Pomyślnie powiązano {linked_count} naukowców PBN z autorami BPP"
+            request,
+            ngettext(
+                "Pomyślnie powiązano %(liczba)s naukowca PBN z autorem BPP",
+                "Pomyślnie powiązano %(liczba)s naukowców PBN z autorami BPP",
+                linked_count,
+            )
+            % {"liczba": linked_count},
         )
 
     return JsonResponse(
@@ -515,12 +696,18 @@ def create_all_unmatched_scientists(request):
                     **autor_data,
                 ):
                     errors.append(
-                        f"{scientist} - pominięto: pasujący autor jest w koszu"
+                        gettext(
+                            "%(naukowiec)s - pominięto: pasujący autor jest w koszu"
+                        )
+                        % {"naukowiec": scientist}
                     )
                     continue
                 autor = Autor.objects.create(**autor_data)
                 employment_data = view._get_employment_data(scientist)
                 _create_autor_jednostka(autor, employment_data)
+                # ``aktualna_jednostka`` ustawia trigger — wersja w historii
+                # ma ją już zawierać.
+                autor.refresh_from_db()
                 zarejestruj_utworzenie(
                     request.user,
                     autor,
@@ -538,13 +725,22 @@ def create_all_unmatched_scientists(request):
                     do_monitoringu=True,
                 )
                 errors.append(
-                    f"{scientist} - błąd podczas tworzenia autora "
-                    "(szczegóły przekazano administratorowi)"
+                    gettext(
+                        "%(naukowiec)s - błąd podczas tworzenia autora "
+                        "(szczegóły przekazano administratorowi)"
+                    )
+                    % {"naukowiec": scientist}
                 )
 
     if created_count > 0:
         messages.success(
-            request, f"Pomyślnie utworzono {created_count} nowych autorów w BPP"
+            request,
+            ngettext(
+                "Pomyślnie utworzono %(liczba)s nowego autora w BPP",
+                "Pomyślnie utworzono %(liczba)s nowych autorów w BPP",
+                created_count,
+            )
+            % {"liczba": created_count},
         )
 
     return JsonResponse(
@@ -600,7 +796,7 @@ class StartCacheRebuildView(View):
         ).exists()
 
         if running:
-            messages.warning(request, "Przebudowa cache jest już w toku.")
+            messages.warning(request, gettext("Przebudowa cache jest już w toku."))
             return HttpResponseRedirect(reverse("importer_autorow_pbn:rebuild"))
 
         # Create new operation
@@ -615,7 +811,7 @@ class StartCacheRebuildView(View):
             lambda: rebuild_match_cache_task.delay(str(operation.pk))
         )
 
-        messages.info(request, "Rozpoczęto przebudowę cache'u dopasowań.")
+        messages.info(request, gettext("Rozpoczęto przebudowę cache'u dopasowań."))
         return HttpResponseRedirect(
             reverse("importer_autorow_pbn:rebuild_status", args=[operation.pk])
         )

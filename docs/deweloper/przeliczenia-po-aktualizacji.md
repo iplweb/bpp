@@ -17,6 +17,18 @@ przeliczenia i zwracająca ich liczbę — zwykle wystarczy
 
 Nie pisz do tego migracji danych.
 
+Wyjątek od schematu „oznacz w denorm”: wpis `ostatnio_zmieniony` (FD#651,
+`src/bpp/naprawa_ostatnio_zmieniony.py`) od razu zapisuje dane — odtwarza z historii
+zmian daty nadpisane nocnym `denorm_rebuild`. Działa w zadaniu Celery, paczkami
+po 100 rekordów w krótkich transakcjach, i pomija rekordy zajęte przez redaktorów.
+
+Wpis `slugi_rekordow` (krótkie adresy stron publikacji) oznacza w denorm samo
+pole `slug` wszystkich publikacji. Ponieważ `slug` jest w `denorm_always_skip`
+modeli publikacji, nowy slug nie zleca przeliczenia opisu ani punktacji —
+każdy rekord to jeden krótki `UPDATE`. Dawny slug trafia do historii slugów
+(`StarySlug`, receivery w `bpp/stary_slug.py`), patrz
+[Adresy stron rekordów](../administrator/adresy-rekordow.md).
+
 ## Jak to działa
 
 1. Worker Celery po starcie (sygnał `worker_ready`, `django_bpp/celery_tasks.py`)

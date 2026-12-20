@@ -1,4 +1,3 @@
-import importlib
 import pickle
 from io import StringIO
 
@@ -122,38 +121,54 @@ def test_uczelnia_sekrety_zaszyfrowane_w_bazie(klucz):
         assert getattr(u, pole) == wartosci[pole]
 
 
+T = "bpp_pbntokenuzytkownika"
+
+
+def _wiersz_tokenu(token=""):
+    from bpp.models import PBNTokenUzytkownika
+
+    return PBNTokenUzytkownika.objects.create(
+        user=baker.make(BppUser), uczelnia=baker.make(Uczelnia), token=token
+    )
+
+
 @pytest.mark.django_db
-def test_bppuser_pbn_token_zaszyfrowany_i_filtr_po_pustym(klucz):
-    z_tokenem = baker.make(BppUser, pbn_token="user-token")
-    bez_tokena = baker.make(BppUser, pbn_token="")
+def test_token_pbn_zaszyfrowany_i_filtr_po_pustym(klucz):
+    from bpp.models import PBNTokenUzytkownika
 
-    assert _surowa("bpp_bppuser", "pbn_token", z_tokenem.pk).startswith(PREFIKS)
-    assert _surowa("bpp_bppuser", "pbn_token", bez_tokena.pk) == ""
+    z_tokenem = _wiersz_tokenu("user-token")
+    bez_tokena = _wiersz_tokenu("")
 
-    pks = set(BppUser.objects.exclude(pbn_token="").values_list("pk", flat=True))
+    assert _surowa(T, "token", z_tokenem.pk).startswith(PREFIKS)
+    assert _surowa(T, "token", bez_tokena.pk) == ""
+
+    qs = PBNTokenUzytkownika.objects
+    pks = set(qs.exclude(token="").values_list("pk", flat=True))
     assert z_tokenem.pk in pks
     assert bez_tokena.pk not in pks
-    assert BppUser.objects.filter(pbn_token="", pk=bez_tokena.pk).exists()
+    assert qs.filter(token="", pk=bez_tokena.pk).exists()
 
     z_tokenem.refresh_from_db()
-    assert z_tokenem.pbn_token == "user-token"
+    assert z_tokenem.token == "user-token"
 
 
 @pytest.mark.django_db
-def test_bppuser_update_queryset_szyfruje(klucz):
-    user = baker.make(BppUser)
-    BppUser.objects.filter(pk=user.pk).update(pbn_token="nowy")
-    assert _surowa("bpp_bppuser", "pbn_token", user.pk).startswith(PREFIKS)
-    user.refresh_from_db()
-    assert user.pbn_token == "nowy"
+def test_token_pbn_update_queryset_szyfruje(klucz):
+    from bpp.models import PBNTokenUzytkownika
+
+    wiersz = _wiersz_tokenu()
+    PBNTokenUzytkownika.objects.filter(pk=wiersz.pk).update(token="nowy")
+    assert _surowa(T, "token", wiersz.pk).startswith(PREFIKS)
+    wiersz.refresh_from_db()
+    assert wiersz.token == "nowy"
 
 
 @pytest.mark.django_db
-def test_bppuser_jawny_token_z_bazy_czytelny(klucz):
-    user = baker.make(BppUser)
-    _ustaw_surowa("bpp_bppuser", "pbn_token", user.pk, "stary-jawny")
-    user.refresh_from_db()
-    assert user.pbn_token == "stary-jawny"
+def test_token_pbn_jawny_z_bazy_czytelny(klucz):
+    wiersz = _wiersz_tokenu()
+    _ustaw_surowa(T, "token", wiersz.pk, "stary-jawny")
+    wiersz.refresh_from_db()
+    assert wiersz.token == "stary-jawny"
 
 
 @pytest.mark.django_db
@@ -184,57 +199,11 @@ def test_pbn_client_dostaje_odszyfrowane_tokeny(klucz):
     assert "user-token" in wartosci
 
 
-# --- migracja -----------------------------------------------------------
-
-
-def _migracja():
-    return importlib.import_module(
-        "bpp.migrations.0497_uczelnia_bppuser_szyfrowanie_sekretow"
-    )
-
-
-@pytest.mark.django_db
-def test_migracja_szyfruje_jawne_i_cofa(klucz):
-    from django.apps import apps
-
-    user = baker.make(BppUser)
-    _ustaw_surowa("bpp_bppuser", "pbn_token", user.pk, "jawny")
-
-    class SE:
-        pass
-
-    se = SE()
-    se.connection = connection
-
-    _migracja().zaszyfruj(apps, se)
-    surowa = _surowa("bpp_bppuser", "pbn_token", user.pk)
-    assert surowa.startswith(PREFIKS)
-    user.refresh_from_db()
-    assert user.pbn_token == "jawny"
-
-    # idempotencja
-    _migracja().zaszyfruj(apps, se)
-    assert _surowa("bpp_bppuser", "pbn_token", user.pk) == surowa
-
-    _migracja().odszyfruj(apps, se)
-    assert _surowa("bpp_bppuser", "pbn_token", user.pk) == "jawny"
-
-
-@pytest.mark.django_db
-def test_migracja_bez_klucza_zostawia_jawne(bez_klucza, capsys):
-    from django.apps import apps
-
-    user = baker.make(BppUser)
-    _ustaw_surowa("bpp_bppuser", "pbn_token", user.pk, "jawny")
-
-    class SE:
-        pass
-
-    se = SE()
-    se.connection = connection
-    _migracja().zaszyfruj(apps, se)
-    assert _surowa("bpp_bppuser", "pbn_token", user.pk) == "jawny"
-    assert "zaszyfruj_sekrety" in capsys.readouterr().out
+# --- migracja 0497 ------------------------------------------------------
+# Testy funkcji migracji 0497 (szyfrowanie starej kolumny tokenu) usunięte:
+# migracja 0580 usuwa tę kolumnę, więc na bieżącym schemacie nie ma na czym
+# ich uruchomić. Sama migracja 0497 przechodzi w każdej świeżej bazie przed
+# 0580 (budowa baseline).
 
 
 # --- komenda ------------------------------------------------------------
@@ -242,14 +211,14 @@ def test_migracja_bez_klucza_zostawia_jawne(bez_klucza, capsys):
 
 @pytest.mark.django_db
 def test_komenda_szyfruje_jawne(klucz):
-    user = baker.make(BppUser)
+    wiersz = _wiersz_tokenu()
     u = baker.make(Uczelnia)
-    _ustaw_surowa("bpp_bppuser", "pbn_token", user.pk, "jawny")
+    _ustaw_surowa(T, "token", wiersz.pk, "jawny")
     _ustaw_surowa("bpp_uczelnia", "orcid_client_secret", u.pk, "orcid")
 
     call_command("zaszyfruj_sekrety", stdout=StringIO())
 
-    assert _surowa("bpp_bppuser", "pbn_token", user.pk).startswith(PREFIKS)
+    assert _surowa(T, "token", wiersz.pk).startswith(PREFIKS)
     assert _surowa("bpp_uczelnia", "orcid_client_secret", u.pk).startswith(PREFIKS)
     u.refresh_from_db()
     assert u.orcid_client_secret == "orcid"
@@ -257,10 +226,10 @@ def test_komenda_szyfruje_jawne(klucz):
 
 @pytest.mark.django_db
 def test_komenda_dry_run_nic_nie_zapisuje(klucz):
-    user = baker.make(BppUser)
-    _ustaw_surowa("bpp_bppuser", "pbn_token", user.pk, "jawny")
+    wiersz = _wiersz_tokenu()
+    _ustaw_surowa(T, "token", wiersz.pk, "jawny")
     call_command("zaszyfruj_sekrety", "--dry-run", stdout=StringIO())
-    assert _surowa("bpp_bppuser", "pbn_token", user.pk) == "jawny"
+    assert _surowa(T, "token", wiersz.pk) == "jawny"
 
 
 @pytest.mark.django_db
@@ -275,17 +244,17 @@ def test_komenda_rotuj_przepisuje_na_glowny_klucz(settings):
     nowy = Fernet.generate_key().decode()
     settings.DSPACE_CREDENTIALS_KEY = ""
     settings.FIELD_ENCRYPTION_KEY = stary
-    user = baker.make(BppUser, pbn_token="token")
+    wiersz = _wiersz_tokenu("token")
 
     settings.FIELD_ENCRYPTION_KEY = f"{nowy},{stary}"
     call_command("zaszyfruj_sekrety", "--rotuj", stdout=StringIO())
 
-    surowa = _surowa("bpp_bppuser", "pbn_token", user.pk)
+    surowa = _surowa(T, "token", wiersz.pk)
     assert Fernet(nowy.encode()).decrypt(surowa.encode()) == b"token"
 
     settings.FIELD_ENCRYPTION_KEY = nowy
-    user.refresh_from_db()
-    assert user.pbn_token == "token"
+    wiersz.refresh_from_db()
+    assert wiersz.token == "token"
 
 
 # --- system check -------------------------------------------------------
@@ -313,9 +282,9 @@ def test_check_bazy_bez_databases_nic_nie_robi(klucz):
 
 @pytest.mark.django_db
 def test_check_bazy_wykrywa_nieodszyfrowalne_i_jawne(klucz, settings):
-    zaszyfrowany = baker.make(BppUser, pbn_token="token")
-    jawny = baker.make(BppUser)
-    _ustaw_surowa("bpp_bppuser", "pbn_token", jawny.pk, "jawny")
+    zaszyfrowany = _wiersz_tokenu("token")
+    jawny = _wiersz_tokenu()
+    _ustaw_surowa(T, "token", jawny.pk, "jawny")
 
     wynik = bpp_checks.sekrety_w_bazie_check(None, databases=["default"])
     assert [w.id for w in wynik] == [bpp_checks.W_JAWNE]
@@ -366,3 +335,16 @@ def test_historia_reversion_bez_jawnego_sekretu(klucz):
     wersja.revert()
     u.refresh_from_db()
     assert u.orcid_client_secret == "orcid-secret-xyz"
+
+
+@pytest.mark.django_db
+def test_token_pbn_uczelni_zaszyfrowany_i_wykrywany_przez_sekrety(klucz, uczelnia):
+    from bpp.models import PBNTokenUzytkownika
+    from bpp.sekrety import kolumny_szyfrowane
+
+    assert ("bpp_pbntokenuzytkownika", "token") in kolumny_szyfrowane()
+    user = baker.make(BppUser)
+    wiersz = user.zapisz_pbn_token(uczelnia, "token-" + "uczelni")
+    surowa = _surowa("bpp_pbntokenuzytkownika", "token", wiersz.pk)
+    assert surowa.startswith(PREFIKS)
+    assert PBNTokenUzytkownika.objects.get(pk=wiersz.pk).token == "token-" + "uczelni"

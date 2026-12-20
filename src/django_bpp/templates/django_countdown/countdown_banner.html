@@ -1,0 +1,74 @@
+{# Nadpisuje django_countdown/countdown_banner.html z pakietu django-countdown. #}
+{# Znaczniki jak w pakiecie (0.4.0); różnica: odliczanie w pliku statycznym #}
+{# bpp/js/odliczanie-przerwy.js zamiast skryptu inline (ostra CSP, #}
+{# docs/administrator/zaawansowane.md). Etykiety idą przez atrybuty data-*. #}
+{# Przy aktualizacji pakietu porównaj znaczniki z jego wersją. #}
+{% load i18n static %}
+{% if active_countdown or maintenance_countdown %}
+    <link rel="stylesheet" type="text/css" href="{% static 'django_countdown/scss/countdown.css' %}"/>
+
+    {% if active_countdown %}
+        {# Regular countdown banner - shown to all users before maintenance starts #}
+        <div class="countdown-banner hide-on-print">
+            <div class="countdown-content">
+                <span class="countdown-icon fi-alert"></span>
+                <div class="countdown-text">
+                    <div class="countdown-message">{{ active_countdown.message }}</div>
+                    <div class="countdown-line">
+                        {% trans "Scheduled maintenance is planned. The system will stop responding in:" %}
+                        <span class="countdown-timer" id="countdown-timer"
+                              data-target-time="{{ active_countdown.countdown_time.isoformat }}">
+                            {% trans "Counting down…" %}
+                        </span>
+                    </div>
+                    <div class="countdown-line countdown-line--strong">
+                        {% trans "You can keep working, but remember to save your data regularly." %}
+                        {% if active_countdown.maintenance_until %}
+                            <br>
+                            <span class="maintenance-duration">
+                                {% blocktrans with minutes=active_countdown.maintenance_duration_minutes %}Estimated maintenance duration: {{ minutes }} minutes (actual time may vary).{% endblocktrans %}
+                            </span>
+                        {% else %}
+                            <br>
+                            <span class="maintenance-duration">
+                                {% trans "Maintenance duration: indefinite — the site will stay blocked until an administrator unblocks it." %}
+                            </span>
+                        {% endif %}
+                    </div>
+                </div>
+                <span class="countdown-icon fi-alert"></span>
+            </div>
+        </div>
+    {% endif %}
+
+    {% if maintenance_countdown %}
+        {# Maintenance countdown banner - shown only to superusers during maintenance #}
+        <div class="maintenance-banner hide-on-print">
+            <div class="countdown-content">
+                <span class="countdown-icon fi-wrench"></span>
+                <span class="countdown-message">
+                    {% blocktrans with msg=maintenance_countdown.message %}System under maintenance — {{ msg }}{% endblocktrans %}
+                </span>
+                {% if maintenance_countdown.maintenance_until %}
+                    <span class="countdown-timer" id="maintenance-timer"
+                          data-target-time="{{ maintenance_countdown.maintenance_until.isoformat }}">
+                        {% trans "Counting down…" %}
+                    </span>
+                {% else %}
+                    <span class="countdown-timer countdown-timer--indefinite">
+                        {% trans "Indefinite — remove the countdown to unblock the site." %}
+                    </span>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+
+    <script src="{% static 'bpp/js/odliczanie-przerwy.js' %}"
+            data-dni="{% trans 'days' %}"
+            data-godz="{% trans 'h' %}"
+            data-min="{% trans 'min' %}"
+            data-sek="{% trans 'sec' %}"
+            data-przerwa-trwa="{% trans 'Maintenance running — page will refresh shortly' %}"
+            data-przerwa-skonczona="{% trans 'Maintenance finished — please refresh' %}"
+            data-konczy-sie="{% trans 'Ends in:' %}"></script>
+{% endif %}

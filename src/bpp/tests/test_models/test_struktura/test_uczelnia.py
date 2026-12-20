@@ -6,12 +6,14 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.urls.base import reverse
+from model_bakery import baker
 
 from bpp.const import DO_STYCZNIA_POPRZEDNI_POTEM_OBECNY, NAJWIEKSZY_REKORD
 from bpp.models import Uczelnia
 from bpp.models.fields import OpcjaWyswietlaniaField
 from bpp.tests import browse_praca_url, normalize_html
 from raport_slotow import const
+from raport_slotow.models.uczelnia import RaportSlotowUczelnia
 from raport_slotow.views import SESSION_KEY
 
 # Disable cache for all tests in this file
@@ -331,9 +333,19 @@ def test_pokazuj_raport_slotow_menu_na_glownej(
 )
 @pytest.mark.django_db
 def test_pokazuj_raport_slotow_czy_mozna_kliknac(
-    uczelnia, admin_client, client, autor, nazwa_url, atrybut_uczelni, params
+    uczelnia,
+    admin_client,
+    admin_user,
+    client,
+    autor,
+    nazwa_url,
+    atrybut_uczelni,
+    params,
 ):
     url = reverse(nazwa_url)
+    if nazwa_url == "raport_slotow:lista-raport-slotow-uczelnia":
+        # Pusta lista przekierowałaby na formularz nowego raportu.
+        baker.make(RaportSlotowUczelnia, owner=admin_user)
     if nazwa_url == "raport_slotow:raport":
         dane_raportu = {
             "obiekt": autor.pk,

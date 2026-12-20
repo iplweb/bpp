@@ -131,3 +131,50 @@ def test_data_confirm_cancel_prevents_action(
     assert not form_submitted, (
         "Formularz został wysłany mimo anulowania dialogu potwierdzenia"
     )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("akceptuj", [True, False], ids=["akceptacja", "anulowanie"])
+def test_przycisk_optymalizacji_z_odpinaniem_wysyla_post(
+    admin_page: Page,
+    channels_live_server,
+    okresy_ewaluacji,
+    akceptuj,
+):
+    """Przycisk „Optymalizuj, odpinając sloty” (dawniej link GET) wysyła
+    formularz POST z tokenem CSRF — po potwierdzeniu, a po anulowaniu nic."""
+    baker.make(Uczelnia, nazwa="Testowa Uczelnia")
+
+    def handle_dialog(dialog):
+        if akceptuj:
+            dialog.accept()
+        else:
+            dialog.dismiss()
+
+    wyslane = []
+
+    def handle_request(request):
+        if "optimize-unpin/" in request.url and "status" not in request.url:
+            wyslane.append((request.method, request.post_data or ""))
+
+    admin_page.on("dialog", handle_dialog)
+    admin_page.on("request", handle_request)
+
+    admin_page.goto(channels_live_server.url + reverse("ewaluacja_optymalizacja:index"))
+    admin_page.evaluate("if(window.Cookielaw) Cookielaw.accept()")
+
+    przycisk = admin_page.locator("#optimize-unpin-btn")
+    expect(przycisk).to_be_visible(timeout=5000)
+    przycisk.click()
+    admin_page.wait_for_timeout(1000)
+
+    if akceptuj:
+        assert len(wyslane) == 1
+        metoda, dane = wyslane[0]
+        assert metoda == "POST"
+        assert "csrfmiddlewaretoken" in dane
+        # Widok przyjął żądanie (bez danych do optymalizacji odsyła na
+        # stronę główną z komunikatem) — nie 405 ani 403.
+        expect(admin_page.locator("body")).not_to_contain_text("CSRF")
+    else:
+        assert wyslane == []

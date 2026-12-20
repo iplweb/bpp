@@ -1,7 +1,8 @@
-{% load user_in_group %}{% if request.user.is_superuser or request.user|has_group:group %}
+{% load i18n user_in_group %}{% if request.user.is_superuser or request.user|has_group:group %}
     <div class="hide-for-print">
         <a target="_blank" href="{% url url %}" class="{% if 'edycji' in text or 'Otwórz' in text %}jednostka-edit-button{% else %}jednostka-add-button{% endif %}">
             {% if '<i' in text %}
+                {# xss-ok: text to stały napis podany w {% include %} w szablonach #}
                 {{ text|safe }}
             {% else %}
                 {% if 'edycji' in text or 'Otwórz' in text %}
@@ -9,7 +10,7 @@
                 {% else %}
                     <span class="fi fi-plus"></span>
                 {% endif %}
-                {{ text|default:"Dodaj nowy rekord" }}
+                {% if text %}{{ text }}{% else %}{% translate "Dodaj nowy rekord" %}{% endif %}
             {% endif %}
         </a>
     </div>

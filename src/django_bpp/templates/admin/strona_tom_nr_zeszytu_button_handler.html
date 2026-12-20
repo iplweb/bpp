@@ -3,6 +3,7 @@
 
         $(document).ready(function () {
 
+            {# xss-ok: stały znacznik z kodu, bez danych #}
             $("<span> <input id='id_strony_get' type='button' value='Uzupełnij " +
                 "strony, tom, nr zeszytu'/></span>")
                 .insertAfter($("#id_strony"));

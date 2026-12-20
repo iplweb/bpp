@@ -45,7 +45,9 @@ def _tresc(odpowiedz) -> str:
 
 
 def _uzytkownik(nazwa, *, grupa=False, autor=None):
-    user = baker.make(BppUser, username=nazwa, autor=autor)
+    user = baker.make(
+        BppUser, username=nazwa, autor=autor, autor_potwierdzony=autor is not None
+    )
     user.set_password(HASLO)
     if grupa:
         grupa_obiekt, _ = Group.objects.get_or_create(name=GR_WPROWADZANIE_DANYCH)

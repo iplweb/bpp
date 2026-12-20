@@ -1,29 +1,29 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load humanize static %}
 
 {% block extratitle %}
-    Import dyscyplin naukowych
+    {% translate "Import dyscyplin naukowych" %}
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="../../">import dyscyplin</a></li>
-    <li class="current">import pliku {{ object.plik }} dla roku {{ object.rok }}</li>
+    <li><a href="../../">{% translate "import dyscyplin" %}</a></li>
+    <li class="current">{% blocktranslate with plik=object.plik rok=object.rok %}import pliku {{ plik }} dla roku {{ rok }}{% endblocktranslate %}</li>
 {% endblock %}
 
 
 {% block content %}
     <div class="reveal" id="modal1" data-reveal>
         <h1>Przetwarzanie danych</h1>
-        <p class="lead">Poproszę o dwie chwile cierpliwości...</p>
+        <p class="lead">{% translate "Poproszę o dwie chwile cierpliwości..." %}</p>
         <div class="spinner">
             <div class="bounce1"></div>
             <div class="bounce2"></div>
             <div class="bounce3"></div>
         </div>
-        <p>Trwa przetwarzanie danych. Możesz zamknąć to okno dialogowe, kontynuować pracę normalnie
-            i wrócić ponownie tą stronę w późniejszym czasie. </p>
-        <button class="close-button" data-close aria-label="Zamknij okienko" type="button">
+        <p>{% translate "Trwa przetwarzanie danych. Możesz zamknąć to okno dialogowe, kontynuować pracę normalnie i wrócić ponownie tą stronę w późniejszym czasie." %} </p>
+        <button class="close-button" data-close aria-label="{% translate 'Zamknij okienko' %}" type="button">
             <span aria-hidden="true">&times;</span>
         </button>
     </div>
@@ -35,7 +35,7 @@
             {% csrf_token %}
             <button class="button warning" type="submit"
                     data-confirm="Czy na pewno usunąć ten plik z systemu?">
-                <i class="fi-page-remove"></i> usuń plik
+                <i class="fi-page-remove"></i> {% translate "usuń plik" %}
             </button>
         </form>
     </h2>
@@ -44,7 +44,7 @@
     Ostatnia zmiana: <strong>{{ object.modified }}</strong>. Stan: <strong>{{ object.stan }}</strong>.
 
     {% if object.stan == "nowy" %}
-        <p>Plik został dodany do systemu i będzie analizowany za chwilę.</p>
+        <p>{% translate "Plik został dodany do systemu i będzie analizowany za chwilę." %}</p>
 
         <script type="text/javascript">
             $(document).ready(function () {
@@ -62,12 +62,12 @@
         <script>
             location.href = '{% url "import_dyscyplin:okresl_kolumny" object.pk %}'
         </script>
-        <a href="{% url "import_dyscyplin:okresl_kolumny" object.pk %}">Przejdź pod ten adres. </a>
+        <a href="{% url "import_dyscyplin:okresl_kolumny" object.pk %}">{% translate "Przejdź pod ten adres." %} </a>
     {% endif %}
 
 
     {% if object.stan == "opcje importu określone" %}
-        <p>Opcje importu zostały określone - nastąpi analiza pliku. </p>
+        <p>{% translate "Opcje importu zostały określone - nastąpi analiza pliku." %} </p>
 
         <script type="text/javascript">
             $(document).ready(function () {
@@ -86,7 +86,7 @@
         {% if notification == "1" %}
             <div class="flash-on-notification">
         {% endif %}
-    <p>Wystąpił błąd podczas analizy pliku.
+    <p>{% translate "Wystąpił błąd podczas analizy pliku." %}
     <pre>
 {{ object.info }}</pre>.</p>
     {% if notification == "1" %}
@@ -127,7 +127,7 @@
                                 data-integrate-url="{% url "import_dyscyplin:integruj" object.pk %}"
                                 data-confirm="Po zatwierdzeniu, informacje wyświetlane zostaną wprowadzone do bazy danych"
                                 data-modal-id="modal1">
-                            <i class="fi-arrows-in"></i> zintegruj dane
+                            <i class="fi-arrows-in"></i> {% translate "zintegruj dane" %}
                         </button>
                     {% endif %}
                 </h2>
@@ -135,10 +135,10 @@
                 <table id="do_integracji" width="100%">
                     <thead>
                     <tr>
-                        <th>Autor</th>
-                        <th>Jednostka</th>
-                        <th>Wydział</th>
-                        <th>Dyscyplina</th>
+                        <th>{% translate "Autor" %}</th>
+                        <th>{% translate "Jednostka" %}</th>
+                        <th>{% translate "Wydział" %}</th>
+                        <th>{% translate "Dyscyplina" %}</th>
                         <th>Procent dyscypliny</th>
                         <th>Subdyscyplina</th>
                         <th>Procent subdyscypliny</th>
@@ -150,7 +150,7 @@
             </div>
             <div class="tabs-panel {% if object.stan == "przeanalizowany" and object.poprawne_wiersze_do_integracji.count == 0 %}is-active{% endif %}"
                  id="panel2">
-                <h2>Rekordy nie do integracji</h2>
+                <h2>{% translate "Rekordy nie do integracji" %}</h2>
                 <strong>Przyczyny</strong>:
                 <a href="#"
                    data-filter-target="nie_do_integracji"
@@ -167,13 +167,13 @@
                 <table id="nie_do_integracji" width="100%">
                     <thead>
                     <tr>
-                        <th>Nazwisko</th>
-                        <th>Imiona</th>
+                        <th>{% translate "Nazwisko" %}</th>
+                        <th>{% translate "Imiona" %}</th>
 
-                        <th>Jednostka</th>
-                        <th>Wydział</th>
+                        <th>{% translate "Jednostka" %}</th>
+                        <th>{% translate "Wydział" %}</th>
 
-                        <th>Dyscyplina</th>
+                        <th>{% translate "Dyscyplina" %}</th>
                         <th>Procent dyscypliny</th>
                         <th>Subdyscyplina</th>
                         <th>Procent subdyscypliny</th>
@@ -184,7 +184,7 @@
             </div>
 
             <div class="tabs-panel {% if object.stan == "zintegrowany" %}is-active{% endif %}" id="panel3">
-                <h2>Rekordy zintegrowane</h2>
+                <h2>{% translate "Rekordy zintegrowane" %}</h2>
                 <strong>Rezultaty</strong>:
                 <a href="#"
                    data-filter-target="zintegrowane"
@@ -202,11 +202,11 @@
                 <table id="zintegrowane" width="100%">
                     <thead>
                     <tr>
-                        <th>Autor</th>
-                        <th>Jednostka</th>
-                        <th>Wydział</th>
+                        <th>{% translate "Autor" %}</th>
+                        <th>{% translate "Jednostka" %}</th>
+                        <th>{% translate "Wydział" %}</th>
 
-                        <th>Dyscyplina</th>
+                        <th>{% translate "Dyscyplina" %}</th>
                         <th>Procent dyscypliny</th>
                         <th>Subdyscyplina</th>
                         <th>Procent subdyscypliny</th>
@@ -297,6 +297,8 @@
             var integrateBtn = e.target.closest('[data-integrate-action]');
             if (integrateBtn) {
                 e.preventDefault();
+                if (integrateBtn.dataset.wToku) return;
+                integrateBtn.dataset.wToku = "1";
                 var modalId = integrateBtn.dataset.modalId;
                 var url = integrateBtn.dataset.integrateUrl;
                 if (modalId) {
@@ -307,6 +309,8 @@
                     method: 'POST',
                     headers: {"X-CSRFToken": "{{ csrf_token }}"},
                     data: {'web_page_uid': channelsBroadcast.messageCookieId}
+                }).always(function() {
+                    delete integrateBtn.dataset.wToku;
                 });
                 return;
             }

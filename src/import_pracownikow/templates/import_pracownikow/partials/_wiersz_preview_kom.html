@@ -80,17 +80,19 @@
                     {# Pomiń=False, Utwórz=True; „Dopasuj" nie POST-uje tu — #}
                     {# odsłania Select2, a wybór autora idzie do dopasuj-autora #}
                     {# i przenosi wiersz poza „brak". #}
-                    {# hx-trigger z filtrem zdarzenia (event filter) zamiast #}
-                    {# `from:` — bare selektor w `from:` w htmx 1.x wiąże na #}
+                    {# hx-trigger na własnym zdarzeniu „brak-wybor”, które skrypt #}
+                    {# listy (importpracownikowrow_list.html) wysyła tylko po zmianie #}
+                    {# dwóch radia z klasą js-brak-radio-post (Dopasuj jej nie ma). #}
+                    {# Nie `from:` — bare selektor w `from:` w htmx 1.x wiąże na #}
                     {# CAŁYM dokumencie, więc jeden klik odpalałby POST każdego #}
-                    {# wiersza. Filtr `target.classList…` odpala tylko dla dwóch #}
-                    {# radia z klasą js-brak-radio-post (Dopasuj jej nie ma). #}
+                    {# wiersza. Nie filtr zdarzenia `change[…]` — htmx wykonuje go #}
+                    {# przez Function(), czego CSP bez 'unsafe-eval' nie wpuści. #}
                     <form class="import-brak-wybor"
                           method="post"
                           hx-post="{% url "import_pracownikow:utworz-nowego" parent_object.pk row.pk %}"
                           hx-target="#wiersz-{{ row.pk }}"
                           hx-swap="innerHTML"
-                          hx-trigger="change[target.classList.contains('js-brak-radio-post')]">
+                          hx-trigger="brak-wybor">
                         {% csrf_token %}
                         <label>
                             <input type="radio" name="wybor" value="pomin"
@@ -258,6 +260,14 @@
                             do „{{ row.jednostka }}”
                         </label>
                     </form>
+                {% elif parent_object.edytowalny_podglad and parent_object.przepnij_wszystkie_prace and row.przepnij_inna_uczelnia %}
+                    {# FD 730: aktualna jednostka autora z innej uczelni — bez przepięcia #}
+                    <span class="import-przepnij-inna-uczelnia">
+                        <span class="fi-info"></span>
+                        bez przepięcia — aktualna jednostka „{{ row.przepnij_inna_uczelnia }}”
+                        należy do innej uczelni ({{ row.przepnij_inna_uczelnia.uczelnia }});
+                        jej prace zostają bez zmian
+                    </span>
                 {% elif row.log_zmian.przepiecie %}
                     {# po integracji: audyt wykonanego przepięcia #}
                     <span class="label success">

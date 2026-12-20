@@ -1,4 +1,4 @@
-# BPP 202611.1408
+# BPP 202612.1431
 # Model: bpp.Rekord   Schemat: bpp.djangoql_schema.RekordLLMSchema
 # Wygenerowano: manage.py opisz_schemat_djangoql_dla_llm
 # Plik generowany — nie edytuj ręcznie.
@@ -58,7 +58,7 @@ bpp.rekord:
   public_www                                   str  "Adres WWW (wolny dostęp)"
   punktacja_snip                               float
   punktacja_wewnetrzna                         float  "Punktacja wewnętrzna"
-  punkty_kbn                                   float  "punkty MNiSW/MEiN"
+  punkty_kbn                                   float  "punkty MNiSW"
   recenzowana                                  bool
   rok                                          int
   search_index                                 unknown
@@ -67,7 +67,7 @@ bpp.rekord:
   slug                                         str
   status_korekty                               -> bpp.status_korekty  match nazwa
   szczegoly                                    str  "Szczegóły" — Np. str. 23-45
-  typ_kbn                                      -> bpp.typ_kbn  match nazwa  "typ MNiSW/MEiN"
+  typ_kbn                                      -> bpp.typ_kbn  match nazwa  "typ MNiSW"
   tytul                                        str
   tytul_oryginalny                             str
   tytul_oryginalny_sort                        str
@@ -108,6 +108,7 @@ bpp.charakter_formalny:
   level                int
   lft                  int
   nazwa                str
+  nazwa_en             str  "Nazwa angielska" — Pokazywana w angielskiej wersji strony publicznej. Puste = w wersji angielskiej pokazuje się nazwa polska.
   nazwa_w_primo        str  choices:  | Artykuł | Książka | Zasób tekstowy | Rozprawa naukowa | Recenzja | Artykuł prasowy | Rozdział | Czasopismo | Dane badawcze | Materiał konferencyjny | Obraz | Baza | Zestaw danych statystycznych | Multimedia | Inny
   parent               -> bpp.charakter_formalny?  match nazwa  "Charakter nadrzędny"
   publikacja           bool
@@ -116,6 +117,7 @@ bpp.charakter_formalny:
   rodzaj_pbn           int?  "Rodzaj dla PBN" — Pole określające, czy wydawnictwa posiadające dany charakter formalny zostaną włączone
         do eksportu PBN jako artykuły, rozdziały czy książki.  choices: nie eksportuj do PBN | artykuł | książka | rozdział | postępowanie
   skrot                str
+  skrot_en             str  "Skrót angielski" — Pokazywany w angielskiej wersji strony publicznej. Puste = w wersji angielskiej pokazuje się skrót polski.
   streszczenie         bool
   tree_id              int
   ukryty               bool  "Ukryj na listach wyboru" — Jeżeli zaznaczone, ten charakter formalny nie będzie
@@ -129,12 +131,14 @@ bpp.jezyk:
   id                               int
   kod_bcp47                        str  "Kod języka wg BCP 47" — Kod języka w notacji BCP 47 (RFC 5646), np. „pl”, „en”, „en-GB”. Używany w eksporcie CERIF/OpenAIRE jako wartość atrybutu xml:lang; gdy pusty, elementy w tym języku zostaną wyeksportowane bez oznaczenia języka.
   nazwa                            str
+  nazwa_en                         str  "Nazwa angielska" — Pokazywana w angielskiej wersji strony publicznej. Puste = w wersji angielskiej pokazuje się nazwa polska.
   pbn_uid                          -> pbn_api.language?
   praca_doktorska                  -> bpp.praca_doktorska?
   praca_habilitacyjna              -> bpp.praca_habilitacyjna?
   rekord                           -> bpp.rekord?
   skrot                            str
-  skrot_crossref                   str?  "Skrót nazwy języka wg API CrossRef"  choices: en - angielski | es - hiszpański | pl - polski
+  skrot_crossref                   str?  "Skrót nazwy języka wg API CrossRef" — Dwuliterowy kod (ISO 639-1), pod jakim CrossRef opisuje publikacje w tym języku, np. „en”, „de”, „uk”. Gdy puste, język publikacji z CrossRef jest dopasowywany po polu „Kod języka wg BCP 47”.
+  skrot_en                         str  "Skrót angielski" — Pokazywany w angielskiej wersji strony publicznej. Puste = w wersji angielskiej pokazuje się skrót polski.
   widoczny                         bool
   wydawnictwo_ciagle               -> bpp.wydawnictwo_ciagle?
   wydawnictwo_ciagle_streszczenie  -> bpp.wydawnictwo_ciagle_streszczenie?
@@ -169,16 +173,20 @@ bpp.konferencja:
 bpp.czas_udostepnienia_openaccess:
   id                  int
   nazwa               str
+  nazwa_en            str  "Nazwa angielska" — Pokazywana w angielskiej wersji strony publicznej. Puste = w wersji angielskiej pokazuje się nazwa polska.
   rekord              -> bpp.rekord?
   skrot               str
+  skrot_en            str  "Skrót angielski" — Pokazywany w angielskiej wersji strony publicznej. Puste = w wersji angielskiej pokazuje się skrót polski.
   wydawnictwo_ciagle  -> bpp.wydawnictwo_ciagle?
   wydawnictwo_zwarte  -> bpp.wydawnictwo_zwarte?
 
 bpp.licencja_openaccess:
   id                  int
   nazwa               str
+  nazwa_en            str  "Nazwa angielska" — Pokazywana w angielskiej wersji strony publicznej. Puste = w wersji angielskiej pokazuje się nazwa polska.
   rekord              -> bpp.rekord?
   skrot               str
+  skrot_en            str  "Skrót angielski" — Pokazywany w angielskiej wersji strony publicznej. Puste = w wersji angielskiej pokazuje się skrót polski.
   uri                 str  "Adres URI licencji" — Kanoniczny adres URI licencji, np. https://creativecommons.org/licenses/by/4.0/ . Używany w eksporcie CERIF/OpenAIRE; gdy pusty, prace na tej licencji zostaną wyeksportowane bez odnośnika do jej treści.
   wydawnictwo_ciagle  -> bpp.wydawnictwo_ciagle?
   wydawnictwo_zwarte  -> bpp.wydawnictwo_zwarte?
@@ -187,8 +195,10 @@ bpp.licencja_openaccess:
 bpp.wersja_tekstu_openaccess:
   id                  int
   nazwa               str
+  nazwa_en            str  "Nazwa angielska" — Pokazywana w angielskiej wersji strony publicznej. Puste = w wersji angielskiej pokazuje się nazwa polska.
   rekord              -> bpp.rekord?
   skrot               str
+  skrot_en            str  "Skrót angielski" — Pokazywany w angielskiej wersji strony publicznej. Puste = w wersji angielskiej pokazuje się skrót polski.
   wydawnictwo_ciagle  -> bpp.wydawnictwo_ciagle?
   wydawnictwo_zwarte  -> bpp.wydawnictwo_zwarte?
 
@@ -234,15 +244,17 @@ bpp.status_korekty:
 
 bpp.typ_kbn:
   artykul_pbn          bool  "Artykuł w PBN" — Wydawnictwa ciągłe posiadające
-    ten typ MNiSW/MEiN zostaną włączone do eksportu PBN jako artykuły
+    ten typ MNiSW zostaną włączone do eksportu PBN jako artykuły
   charakter_pbn        -> bpp.charakter_pbn?  match help_text
   id                   int
   nazwa                str
+  nazwa_en             str  "Nazwa angielska" — Pokazywana w angielskiej wersji strony publicznej. Puste = w wersji angielskiej pokazuje się nazwa polska.
   praca_doktorska      -> bpp.praca_doktorska?
   praca_habilitacyjna  -> bpp.praca_habilitacyjna?
   rekord               -> bpp.rekord?
   skrot                str
-  ukryty               bool  "Ukryj na listach wyboru" — Jeżeli zaznaczone, ten typ MNiSW/MEiN nie będzie
+  skrot_en             str  "Skrót angielski" — Pokazywany w angielskiej wersji strony publicznej. Puste = w wersji angielskiej pokazuje się skrót polski.
+  ukryty               bool  "Ukryj na listach wyboru" — Jeżeli zaznaczone, ten typ MNiSW nie będzie
         proponowany na listach wyboru przy wprowadzaniu nowych rekordów.
         Istniejące rekordy korzystające z tej wartości pozostają bez zmian.
   wliczaj_do_rankingu  bool
@@ -274,6 +286,7 @@ bpp.wydawnictwo_zwarte:
   calkowita_liczba_autorow                     int?
   calkowita_liczba_redaktorow                  int?
   charakter_formalny                           -> bpp.charakter_formalny  match nazwa
+  dane_badawcze                                str  "Surowe dane badawcze" — Link albo DOI zbioru danych badawczych, na których oparto pracę, np. https://doi.org/10.18150/ABCDEF (RepOD) albo sam 10.18150/ABCDEF. Na stronie pracy pokazywany w karcie „Linki zewnętrzne” jako „Surowe dane badawcze”.
   deleted_at                                   datetime?
   dodatkowe_tytuly                             -> bpp.wydawnictwo_zwarte_tytul?
   doi                                          str?
@@ -333,7 +346,7 @@ bpp.wydawnictwo_zwarte:
   pubmed_id                                    int?
   punktacja_snip                               float
   punktacja_wewnetrzna                         float  "Punktacja wewnętrzna"
-  punkty_kbn                                   float  "punkty MNiSW/MEiN"
+  punkty_kbn                                   float  "punkty MNiSW"
   recenzowana                                  bool
   redakcja                                     str
   rekord                                       -> bpp.rekord?
@@ -352,7 +365,7 @@ bpp.wydawnictwo_zwarte:
   tekst_przed_pierwszym_autorem                str?
   tom                                          str
   transaction_id                               str?
-  typ_kbn                                      -> bpp.typ_kbn  match nazwa  "typ MNiSW/MEiN"
+  typ_kbn                                      -> bpp.typ_kbn  match nazwa  "typ MNiSW"
   tytul                                        str  "Tytuł"
   tytul_oryginalny                             str  "Tytuł oryginalny"
   tytul_oryginalny_sort                        str
@@ -414,10 +427,10 @@ bpp.autor:
   autorzy                       -> bpp.autorzy?
   biogram                       str
   biogram_format                str  "Format biogramu"  choices: Markdown | HTML
+  biogram_tytul                 str  "Tytuł sekcji biogramu" — Nagłówek sekcji biogramu na podstronie autora, np. „O mnie” albo „Nota biograficzna”. Puste pole oznacza „Biogram”.
   cache_punktacja_autora        -> bpp.cache_punktacja_autora?
   deleted_at                    datetime?
   expertus_id                   str?  "Identyfikator w bazie Expertus"
-  google_scholar_id             str  "Identyfikator Google Scholar" — Np. qc6CJjYAAAAJ. Można wkleić cały adres profilu w Google Scholar.
   id                            int
   imiona                        str
   jednostki                     -> bpp.jednostka
@@ -447,21 +460,18 @@ bpp.autor:
   promotor_doktoratu            -> bpp.praca_doktorska?
   pseudonim                     str
   restored_at                   datetime?
-  scopus_author_id              str
   search                        unknown
   slug                          str
   sort                          str
   system_kadrowy_id             int?  "Identyfikator w systemie kadrowym" — Identyfikator cyfrowy, używany do matchowania autora z danymi z systemu kadrowego Uczelni
   transaction_id                str?
   tytul                         -> bpp.tytul?  match nazwa
-  url_profilu_uczelni           str  "Adres profilu w portalu uczelni" — Pełny adres profilu w uczelnianym portalu (np. PPM). Etykietę linku ustawia się w konfiguracji uczelni.
-  wos_researcherid              str  "Web of Science ResearcherID" — Np. A-1234-2008. Można wkleić cały adres profilu w WoS.
   www                           str
   wydawnictwo_ciagle            -> bpp.wydawnictwo_ciagle?
   wydawnictwo_ciagle_autor      -> bpp.wydawnictwo_ciagle_autor?
   wydawnictwo_zwarte            -> bpp.wydawnictwo_zwarte?
   wydawnictwo_zwarte_autor      -> bpp.wydawnictwo_zwarte_autor?
-  zdjecie                       unknown?  "Zdjęcie" — Zdjęcie profilowe autora. Przy zapisie przez formularz jest przeskalowane do kwadratu.
+  zdjecie                       unknown?  "Zdjęcie" — Zdjęcie profilowe autora. Przy zapisie przez formularz jest przycinane do kwadratu albo portretu 3:4 i przeskalowane.
   zmarl                         date?
 
 bpp.dyscyplina_naukowa:
@@ -471,6 +481,7 @@ bpp.dyscyplina_naukowa:
   id                        int
   kod                       str
   nazwa                     str
+  nazwa_en                  str  "Nazwa angielska" — Pokazywana w angielskiej wersji strony publicznej. Puste = w wersji angielskiej pokazuje się nazwa polska.
   patent_autor              -> bpp.patent_autor?
   subdyscyplina             -> bpp.autor_dyscyplina?
   widoczna                  bool
@@ -493,9 +504,11 @@ bpp.jednostka:
   level                        int
   lft                          int
   nazwa                        str
+  nazwa_en                     str  "Nazwa angielska" — Pokazywana w angielskiej wersji strony publicznej. Puste = w wersji angielskiej pokazuje się nazwa polska.
   nie_eksportuj_przez_api      bool
   obca_jednostka               -> bpp.uczelnia?
   opis                         str?
+  opis_en                      str  "Opis po angielsku" — Opis w angielskiej wersji strony jednostki. Puste = opis polski.
   ostatnio_zmieniony           datetime?
   parent                       -> bpp.jednostka?  "Jednostka nadrzędna"
   patent                       -> bpp.patent?
@@ -514,6 +527,7 @@ bpp.jednostka:
   skupia_pracownikow           bool  "Skupia pracowników" — Ta jednostka skupia osoby będące faktycznymi pracownikami uczelni. Odznacz dla jednostek
          typu 'Studenci', 'Doktoranci', 'Pracownicy emerytowani' itp. Odznacz dla 'obcych' jednostek.
   slug                         str
+  telefon                      str
   tree_id                      int
   uczelnia                     -> bpp.uczelnia
   wchodzi_do_rankingu_autorow  bool  "Wlicza prace jednostki do rankingu autorów" — Jeżeli odznaczone, prace z tej jednostki NIE sumują się w rankingu autorów.
@@ -542,8 +556,10 @@ bpp.typ_odpowiedzialnosci:
   autorzy                   -> bpp.autorzy?
   id                        int
   nazwa                     str
+  nazwa_en                  str  "Nazwa angielska" — Pokazywana w angielskiej wersji strony publicznej. Puste = w wersji angielskiej pokazuje się nazwa polska.
   patent_autor              -> bpp.patent_autor?
   skrot                     str
+  skrot_en                  str  "Skrót angielski" — Pokazywany w angielskiej wersji strony publicznej. Puste = w wersji angielskiej pokazuje się skrót polski.
   typ_ogolny                int  "Ogólny typ odpowiedzialności" — Pole to jest używane celem rozróżniania typu odpowiedzialności
         na cele eksportu do PBN (autor i redaktor) oraz może być też wykorzystywane
         np. w raportach autorów i jednostek.  choices: autor | redaktor | inny | tłumacz | komentator | recenzent | opracował | redaktor tłumaczenia
@@ -567,6 +583,7 @@ bpp.wydawnictwo_ciagle:
   autorzy_set                                  -> bpp.wydawnictwo_ciagle_autor?
   cached_punkty_dyscyplin                      unknown?
   charakter_formalny                           -> bpp.charakter_formalny  match nazwa
+  dane_badawcze                                str  "Surowe dane badawcze" — Link albo DOI zbioru danych badawczych, na których oparto pracę, np. https://doi.org/10.18150/ABCDEF (RepOD) albo sam 10.18150/ABCDEF. Na stronie pracy pokazywany w karcie „Linki zewnętrzne” jako „Surowe dane badawcze”.
   deleted_at                                   datetime?
   dodatkowe_tytuly                             -> bpp.wydawnictwo_ciagle_tytul?
   doi                                          str?
@@ -624,7 +641,7 @@ bpp.wydawnictwo_ciagle:
   pubmed_id                                    int?
   punktacja_snip                               float
   punktacja_wewnetrzna                         float  "Punktacja wewnętrzna"
-  punkty_kbn                                   float  "punkty MNiSW/MEiN"
+  punkty_kbn                                   float  "punkty MNiSW"
   recenzowana                                  bool
   restored_at                                  datetime?
   rok                                          int
@@ -640,7 +657,7 @@ bpp.wydawnictwo_ciagle:
   tekst_przed_pierwszym_autorem                str?
   tom                                          str
   transaction_id                               str?
-  typ_kbn                                      -> bpp.typ_kbn  match nazwa  "typ MNiSW/MEiN"
+  typ_kbn                                      -> bpp.typ_kbn  match nazwa  "typ MNiSW"
   tytul                                        str  "Tytuł"
   tytul_oryginalny                             str  "Tytuł oryginalny"
   tytul_oryginalny_sort                        str
@@ -662,6 +679,7 @@ pbn_api.language:
 
 bpp.praca_doktorska:
   autor                                        -> bpp.autor
+  dane_badawcze                                str  "Surowe dane badawcze" — Link albo DOI zbioru danych badawczych, na których oparto pracę, np. https://doi.org/10.18150/ABCDEF (RepOD) albo sam 10.18150/ABCDEF. Na stronie pracy pokazywany w karcie „Linki zewnętrzne” jako „Surowe dane badawcze”.
   deleted_at                                   datetime?
   doi                                          str?
   dostep_dnia                                  date?  "Dostęp dnia (płatny dostęp)" — Data dostępu do strony WWW.
@@ -700,7 +718,7 @@ bpp.praca_doktorska:
   pubmed_id                                    int?
   punktacja_snip                               float
   punktacja_wewnetrzna                         float  "Punktacja wewnętrzna"
-  punkty_kbn                                   float  "punkty MNiSW/MEiN"
+  punkty_kbn                                   float  "punkty MNiSW"
   recenzowana                                  bool
   redakcja                                     str
   restored_at                                  datetime?
@@ -716,7 +734,7 @@ bpp.praca_doktorska:
   tekst_przed_pierwszym_autorem                str?
   tom                                          str
   transaction_id                               str?
-  typ_kbn                                      -> bpp.typ_kbn  match nazwa  "typ MNiSW/MEiN"
+  typ_kbn                                      -> bpp.typ_kbn  match nazwa  "typ MNiSW"
   tytul                                        str  "Tytuł"
   tytul_oryginalny                             str  "Tytuł oryginalny"
   tytul_oryginalny_sort                        str
@@ -729,6 +747,7 @@ bpp.praca_doktorska:
 
 bpp.praca_habilitacyjna:
   autor                                        -> bpp.autor
+  dane_badawcze                                str  "Surowe dane badawcze" — Link albo DOI zbioru danych badawczych, na których oparto pracę, np. https://doi.org/10.18150/ABCDEF (RepOD) albo sam 10.18150/ABCDEF. Na stronie pracy pokazywany w karcie „Linki zewnętrzne” jako „Surowe dane badawcze”.
   deleted_at                                   datetime?
   doi                                          str?
   dostep_dnia                                  date?  "Dostęp dnia (płatny dostęp)" — Data dostępu do strony WWW.
@@ -766,7 +785,7 @@ bpp.praca_habilitacyjna:
   pubmed_id                                    int?
   punktacja_snip                               float
   punktacja_wewnetrzna                         float  "Punktacja wewnętrzna"
-  punkty_kbn                                   float  "punkty MNiSW/MEiN"
+  punkty_kbn                                   float  "punkty MNiSW"
   recenzowana                                  bool
   redakcja                                     str
   restored_at                                  datetime?
@@ -782,7 +801,7 @@ bpp.praca_habilitacyjna:
   tekst_przed_pierwszym_autorem                str?
   tom                                          str
   transaction_id                               str?
-  typ_kbn                                      -> bpp.typ_kbn  match nazwa  "typ MNiSW/MEiN"
+  typ_kbn                                      -> bpp.typ_kbn  match nazwa  "typ MNiSW"
   tytul                                        str  "Tytuł"
   tytul_oryginalny                             str  "Tytuł oryginalny"
   tytul_oryginalny_sort                        str
@@ -834,6 +853,7 @@ bpp.patent:
   autorzy_set                                  -> bpp.patent_autor?
   cached_punkty_dyscyplin                      unknown?
   data_decyzji                                 date?
+  data_opublikowania                           date?
   data_zgloszenia                              date?  "Data zgłoszenia"
   deleted_at                                   datetime?
   dostep_dnia                                  date?  "Dostęp dnia (płatny dostęp)" — Data dostępu do strony WWW.
@@ -842,6 +862,7 @@ bpp.patent:
   index_copernicus                             float
   informacja_z                                 -> bpp.zrodlo_informacji?  match nazwa
   informacje                                   str
+  kraj                                         str
   nie_eksportuj_przez_api                      bool
   numer_prawa_wylacznego                       str?  "Numer prawa wyłącznego"
   numer_zgloszenia                             str?  "Numer zgłoszenia"
@@ -849,11 +870,12 @@ bpp.patent:
   opis_bibliograficzny_cache                   str
   opis_bibliograficzny_zapisani_autorzy_cache  str?
   ostatnio_zmieniony                           datetime?
+  pierwszenstwo_nr_zgloszenia                  str  "Pierwszeństwo z polskiego patentu o nr zgłoszenia" — Numer zgłoszenia polskiego patentu, z którego patent zagraniczny wywodzi pierwszeństwo, np. „P.123456”. Wpisz numer ręcznie — także wtedy, gdy polski patent jest w bazie (numery nie zawsze są takie same jak w polu „Numer zgłoszenia”). Wypełnij tylko dla patentu zagranicznego.
   public_dostep_dnia                           date?  "Dostęp dnia (wolny dostęp)" — Data wolnego dostępu do strony WWW.
   public_www                                   str  "Adres WWW (wolny dostęp)"
   punktacja_snip                               float
   punktacja_wewnetrzna                         float  "Punktacja wewnętrzna"
-  punkty_kbn                                   float  "punkty MNiSW/MEiN"
+  punkty_kbn                                   float  "punkty MNiSW"
   recenzowana                                  bool
   restored_at                                  datetime?
   rodzaj_prawa                                 -> bpp.rodzaj_prawa_patentowego?  match nazwa
@@ -869,8 +891,10 @@ bpp.patent:
   tekst_przed_pierwszym_autorem                str?
   tom                                          str
   transaction_id                               str?
+  typ_patentu                                  str  choices: polski | zagraniczny
   tytul_oryginalny                             str  "Tytuł oryginalny"
   tytul_oryginalny_sort                        str
+  uprawnieni                                   str
   utworzono                                    datetime?
   uwagi                                        str
   wdrozenie                                    bool?  "Wdrożenie"
@@ -938,7 +962,9 @@ bpp.tryb_openaccess_wydawnictwo_zwarte:
   coar_access_right   str  "Prawo dostępu wg COAR" — Pełny identyfikator prawa dostępu ze słownika COAR Access Rights, np. http://purl.org/coar/access_right/c_abf2 dla „open access”. Używany w eksporcie CERIF/OpenAIRE; gdy pusty, prace o tym trybie zostaną wyeksportowane bez określonego prawa dostępu.
   id                  int
   nazwa               str
+  nazwa_en            str  "Nazwa angielska" — Pokazywana w angielskiej wersji strony publicznej. Puste = w wersji angielskiej pokazuje się nazwa polska.
   skrot               str
+  skrot_en            str  "Skrót angielski" — Pokazywany w angielskiej wersji strony publicznej. Puste = w wersji angielskiej pokazuje się skrót polski.
   wydawnictwo_zwarte  -> bpp.wydawnictwo_zwarte?
 
 bpp.seria_wydawnicza:
@@ -993,8 +1019,10 @@ bpp.funkcja_autora:
   autor_jednostka        -> bpp.autor_jednostka?
   id                     int
   nazwa                  str
+  nazwa_en               str  "Nazwa angielska" — Pokazywana w angielskiej wersji strony publicznej. Puste = w wersji angielskiej pokazuje się nazwa polska.
   pokazuj_za_nazwiskiem  bool
   skrot                  str
+  skrot_en               str  "Skrót angielski" — Pokazywany w angielskiej wersji strony publicznej. Puste = w wersji angielskiej pokazuje się skrót polski.
 
 bpp.autor_dyscyplina:
   autor                  -> bpp.autor
@@ -1073,10 +1101,14 @@ bpp.plec:
   skrot  str
 
 bpp.tytul:
-  autor  -> bpp.autor?
-  id     int
-  nazwa  str
-  skrot  str
+  autor           -> bpp.autor?
+  id              int
+  nazwa           str
+  nazwa_en        str  "Nazwa angielska" — Pokazywana w angielskiej wersji strony publicznej. Puste = w wersji angielskiej pokazuje się nazwa polska.
+  skrot           str
+  skrot_en        str  "Skrót angielski" — Pokazywany w angielskiej wersji strony publicznej. Puste = w wersji angielskiej pokazuje się skrót polski.
+  skrot_en_po     str  "Skrót EN po nazwisku" — W wersji angielskiej po imieniu i nazwisku, po przecinku, np. „PhD, DSc”. Oba pola puste = w wersji angielskiej po nazwisku pokazuje się skrót polski.
+  skrot_en_przed  str  "Skrót EN przed nazwiskiem" — W wersji angielskiej przed imieniem i nazwiskiem, np. „Prof.”.
 
 bpp.wydawnictwo_ciagle_autor:
   afiliuje               bool
@@ -1125,16 +1157,20 @@ bpp.rodzajjednostki:
   jednostki                       -> bpp.jednostka?
   kolejnosc                       int
   nazwa                           str
+  nazwa_en                        str  "Nazwa angielska" — Pokazywana w angielskiej wersji strony publicznej. Puste = w wersji angielskiej pokazuje się nazwa polska.
   pokazuj_jako_odrebna_sekcje     bool
   pokazuj_strukture_podjednostek  bool  "Pokazuj stronę w stylu wydziału"
   skrot                           str
+  skrot_en                        str  "Skrót angielski" — Pokazywany w angielskiej wersji strony publicznej. Puste = w wersji angielskiej pokazuje się skrót polski.
   wyklucz_z_rankingu_autorow      bool
 
 bpp.tryb_openaccess_wydawnictwo_ciagle:
   coar_access_right   str  "Prawo dostępu wg COAR" — Pełny identyfikator prawa dostępu ze słownika COAR Access Rights, np. http://purl.org/coar/access_right/c_abf2 dla „open access”. Używany w eksporcie CERIF/OpenAIRE; gdy pusty, prace o tym trybie zostaną wyeksportowane bez określonego prawa dostępu.
   id                  int
   nazwa               str
+  nazwa_en            str  "Nazwa angielska" — Pokazywana w angielskiej wersji strony publicznej. Puste = w wersji angielskiej pokazuje się nazwa polska.
   skrot               str
+  skrot_en            str  "Skrót angielski" — Pokazywany w angielskiej wersji strony publicznej. Puste = w wersji angielskiej pokazuje się skrót polski.
   wydawnictwo_ciagle  -> bpp.wydawnictwo_ciagle?
 
 bpp.wydawnictwo_ciagle_zewnetrzna_baza_danych:

@@ -3,10 +3,12 @@ from django.utils.functional import cached_property
 from django.views.generic import ListView
 from liveops.views import CreateLiveOperationView
 
+from bpp.views.mixins import PrzekierujGdyPustaListaMixin
 from import_polon.forms import NowyImportAbsencjiForm
 from import_polon.models import ImportPlikuAbsencji
 from import_polon.views.plik_polon import (
     BaseImportPlikuPolonMixin,
+    UtworzImportZHaslemMixin,
     ZapiszDoBazyMixin,
     _PkOwnerRestartMixin,
 )
@@ -16,7 +18,9 @@ class BaseImportPlikuAbsencjiMixin(BaseImportPlikuPolonMixin):
     model = ImportPlikuAbsencji
 
 
-class PokazImportyAbsencji(BaseImportPlikuAbsencjiMixin, ListView):
+class PokazImportyAbsencji(
+    PrzekierujGdyPustaListaMixin, BaseImportPlikuAbsencjiMixin, ListView
+):
     """Lista importów absencji bieżącego użytkownika (owner-scoped).
 
     Absencje NIE mają pola ``uczelnia`` (import globalny, nie per-uczelnia),
@@ -27,6 +31,7 @@ class PokazImportyAbsencji(BaseImportPlikuAbsencjiMixin, ListView):
 
     max_previous_ops = 10
     template_name = "import_polon/importplikuabsencji_list.html"
+    url_gdy_pusta = "import_polon:utworz-import-absencji"
 
     def get_queryset(self):
         qset = self.model.objects.filter(owner=self.request.user).order_by(
@@ -37,7 +42,9 @@ class PokazImportyAbsencji(BaseImportPlikuAbsencjiMixin, ListView):
         return qset
 
 
-class UtworzImportPlikuAbsencji(BaseImportPlikuAbsencjiMixin, CreateLiveOperationView):
+class UtworzImportPlikuAbsencji(
+    UtworzImportZHaslemMixin, BaseImportPlikuAbsencjiMixin, CreateLiveOperationView
+):
     form_class = NowyImportAbsencjiForm
 
 

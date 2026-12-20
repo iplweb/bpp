@@ -74,6 +74,10 @@ class EksportDanychMixin(PerRequestChangelistInstanceMixin, ExportMixin):
 
     max_allowed_export_items = None
 
+    #: Link „Eksport” daje plik od razu (bez strony wyboru formatu), więc
+    #: pobiera go skrypt blokada-wysylania.js.
+    eksport_daje_plik = True
+
     def has_export_permission(self, request):
         try:
             cl = self.get_changelist_instance(request)
@@ -297,6 +301,9 @@ class ExportActionsMixin:
         # Set short descriptions
         export_bibtex_action.short_description = "Eksportuj wybrane jako BibTeX"
         export_xlsx_action.short_description = "Eksportuj wybrane jako XLSX"
+        # Plik pobiera skrypt (blokada-wysylania.js), bez podmieniania strony.
+        export_bibtex_action.zwraca_plik = True
+        export_xlsx_action.zwraca_plik = True
 
         actions["export_selected_bibtex"] = (
             export_bibtex_action,

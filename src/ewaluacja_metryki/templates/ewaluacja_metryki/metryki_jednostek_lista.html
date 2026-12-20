@@ -1,13 +1,14 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load humanize %}
 
 {% block title %}Metryki jednostek{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="/">Strona główna</a></li>
-    <li><a href="{% url 'ewaluacja_metryki:lista' %}">Metryki ewaluacyjne</a></li>
-    <li class="current">Metryki jednostek</li>
+    <li><a href="/">{% translate "Strona główna" %}</a></li>
+    <li><a href="{% url 'ewaluacja_metryki:lista' %}">{% translate "Metryki ewaluacyjne" %}</a></li>
+    <li class="current">{% translate "Metryki jednostek" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -45,7 +46,7 @@
                 <div class="input-group">
                     <input class="input-group-field" type="search" id="metryki-jednostek-q" name="q"
                            value="{{ q }}" autocomplete="off" autofocus
-                           placeholder="nazwa, skrót{% if pokaz_wydzial %} albo wydział{% endif %} — np. „klinika pediatrii”">
+                           placeholder="{% if pokaz_wydzial %}{% translate "nazwa, skrót albo wydział — np. „klinika pediatrii”" %}{% else %}{% translate "nazwa, skrót — np. „klinika pediatrii”" %}{% endif %}">
                     <div class="input-group-button">
                         <button type="submit" class="button">Szukaj</button>
                     </div>
@@ -68,15 +69,16 @@
                 <tbody>
                     {% for j in jednostki %}
                         <tr data-szukaj="{{ j.szukaj }}"{% if not j.pasuje %} hidden{% endif %}>
-                            <td>{{ j.jednostka__nazwa }}</td>
+                            <td>{{ j.jednostka__nazwa }}{% if j.z_podjednostkami %} <span class="label secondary" title="Suma dla jednostki i wszystkich jej podjednostek">z podjednostkami</span>{% endif %}</td>
                             {% if pokaz_wydzial %}<td>{{ j.jednostka__wydzial__nazwa|default:"" }}</td>{% endif %}
                             <td class="text-right">{{ j.liczba_autorow }}</td>
                             <td class="text-right">{{ j.punkty|floatformat:0|intcomma }}</td>
                             <td>
-                                <a class="button tiny margin-0" href="{% url 'ewaluacja_metryki:metryki_jednostki' j.jednostka_id %}">
+                                {% if j.z_podjednostkami %}{% url 'ewaluacja_metryki:metryki_jednostki_z_podjednostkami' j.jednostka_id as url_zestawienia %}{% else %}{% url 'ewaluacja_metryki:metryki_jednostki' j.jednostka_id as url_zestawienia %}{% endif %}
+                                <a data-pobieranie class="button tiny margin-0" href="{{ url_zestawienia }}">
                                     <span class="fi-download"></span> PDF
                                 </a>
-                                <a class="button tiny secondary margin-0" href="{% url 'ewaluacja_metryki:metryki_jednostki' j.jednostka_id %}?format=html">
+                                <a class="button tiny secondary margin-0" href="{{ url_zestawienia }}?format=html">
                                     <span class="fi-eye"></span> podgląd
                                 </a>
                             </td>
@@ -96,6 +98,7 @@
                 var wiersze = document.querySelectorAll("#metryki-jednostek-tabela tbody tr");
                 var brak = document.getElementById("metryki-jednostek-brak");
                 var licznik = document.getElementById("metryki-jednostek-licznik");
+                {# xss-ok: liczba policzona w widoku #}
                 var wszystkich = {{ liczba_wszystkich }};
                 if (!pole) { return; }
                 function normalizuj(t) {

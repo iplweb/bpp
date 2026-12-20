@@ -112,6 +112,11 @@ class BazaModeluOdpowiedzialnosciAutorow(models.Model):
     def __str__(self):
         return str(self.autor) + " - " + str(self.jednostka.skrot)
 
+    # Czy zapis autorstwa zakłada autorowi powiązanie z jednostką
+    # (``Autor_Jednostka``), gdy go brak. Wyłączają to modele, których dane
+    # nie są zweryfikowane przez redakcję (zgłoszenia prac, FD#640).
+    dodawaj_jednostke_autorowi_przy_zapisie = True
+
     def save(self, *args, **kw):
         if "__disable_bmoa_clean_method" in kw:
             del kw["__disable_bmoa_clean_method"]
@@ -120,7 +125,8 @@ class BazaModeluOdpowiedzialnosciAutorow(models.Model):
         from bpp.models import Autor_Jednostka
 
         if (
-            getattr(settings, "BPP_DODAWAJ_JEDNOSTKE_PRZY_ZAPISIE_PRACY", True)
+            self.dodawaj_jednostke_autorowi_przy_zapisie
+            and getattr(settings, "BPP_DODAWAJ_JEDNOSTKE_PRZY_ZAPISIE_PRACY", True)
             and not Autor_Jednostka.objects.filter(
                 autor_id=self.autor_id, jednostka_id=self.jednostka_id
             ).exists()
@@ -319,8 +325,21 @@ class BazaModeluOdpowiedzialnosciAutorow(models.Model):
         self._waliduj_oswiadczenia_ken()
 
 
+def autorzy_z_prefetchu(praca):
+    """Lista autorów podstawiona przez ``prefetch_dane_strony_rekordu`` albo
+    ``None``, gdy jej nie ma (wtedy trzeba zapytać bazę)."""
+    attr = getattr(praca, "PREFETCH_AUTORZY_ATTR", None)
+    if attr is None:
+        return None
+    return getattr(praca, attr, None)
+
+
 class MaProcentyMixin:
     def ma_procenty(self):
+        # Strona rekordu ma już wszystkich autorów w pamięci — bez EXISTS.
+        wpisy = autorzy_z_prefetchu(self)
+        if wpisy is not None:
+            return any(wpis.procent for wpis in wpisy)
         return (
             self.autorzy_set.filter(procent__isnull=False).exclude(procent=0).exists()
         )

@@ -1,4 +1,5 @@
-{% extends "base.html" %}{% load render_table from django_tables2 %}
+{% extends "base.html" %}{% load i18n %}
+{% load render_table from django_tables2 %}
 
 {% block extratitle %}
     Import pracowników i jednostek
@@ -6,7 +7,7 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "import_pracownikow:index" %}">import pracowników i jednostek</a></li>
+    <li><a href="{% url "import_pracownikow:index" %}">{% translate "import pracowników i jednostek" %}</a></li>
 {% endblock %}
 
 {% block content %}{% load static %}
@@ -42,10 +43,5 @@
         {% endfor %}
     </ul>
 
-    {% if object_list.count == 0 %}
-        <script>
-            location.href = "./new";
-        </script>
-    {% endif %}
 
 {% endblock %}

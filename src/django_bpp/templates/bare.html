@@ -1,15 +1,16 @@
-{% load compress %}<!DOCTYPE html>
+{% load compress i18n jezyk_danych %}<!DOCTYPE html>
 {#PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"#}
 {#        "http://www.w3.org/TR/html4/loose.dtd">#}
 {# data-tryb-domyslny: tryb kolorów motywu bez wyboru odwiedzającego (jasny/ciemny/auto) — dla pigułki ☀ | ☾. #}
-<html class="no-js" lang="pl" dir="ltr"{% if TRYB_KOLOROW_DOMYSLNY %} data-tryb-domyslny="{{ TRYB_KOLOROW_DOMYSLNY }}"{% endif %}>
+{% get_current_language as LANGUAGE_CODE %}
+<html class="no-js" lang="{{ LANGUAGE_CODE }}" dir="ltr"{% if TRYB_KOLOROW_DOMYSLNY %} data-tryb-domyslny="{{ TRYB_KOLOROW_DOMYSLNY }}"{% endif %}>
 <head>
     <meta http-equiv="X-UA-Compatible" content="IE=10">
     {% load static %}
     {% load compress %}
-    <title>{% if DJANGO_BPP_ENABLE_TEST_CONFIGURATION %}** SERWER TESTOWY ** {% endif %}{% block title %}{% block extratitle %}
+    <title>{% if DJANGO_BPP_ENABLE_TEST_CONFIGURATION %}** {% translate "SERWER TESTOWY" %} ** {% endif %}{% block title %}{% block extratitle %}
     {% endblock %}
-        - Bibliografia Publikacji {{ uczelnia.skrot }}
+        - {{ uczelnia.skrot|tytul_serwisu }}
     {% endblock %}</title>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -19,7 +20,7 @@
     {# publikacji, autor) nadpisują blok własnym, konkretnym opisem. #}
     {% block meta_description %}
         <meta name="description"
-              content="Bibliografia Publikacji Pracowników {{ uczelnia.nazwa|default:uczelnia.skrot }} — baza publikacji naukowych."/>
+              content="{% blocktranslate with system=nazwa_systemu nazwa=uczelnia.nazwa_wyswietlana|default:uczelnia.skrot %}{{ system }} {{ nazwa }} — baza publikacji naukowych.{% endblocktranslate %}"/>
     {% endblock %}
 
     {# SEO: link kanoniczny. Domyślnie pusty — strony, które mają #}
@@ -28,7 +29,7 @@
 
     {# SEO: Open Graph — podgląd przy udostępnianiu (FB/LinkedIn/Slack). #}
     {% block opengraph %}
-        <meta property="og:site_name" content="Bibliografia Publikacji {{ uczelnia.skrot }}"/>
+        <meta property="og:site_name" content="{{ uczelnia.skrot|tytul_serwisu }}"/>
         <meta property="og:type" content="website"/>
         {% if request %}<meta property="og:url" content="{{ request.build_absolute_uri }}"/>{% endif %}
     {% endblock %}
@@ -56,27 +57,13 @@
     {# CSS motywu i tak blokuje rysowanie strony, więc nieostylowanej treści nie widać. #}
     {# Klasę ustawia skrypt (bez JS nic nie jest ukryte), zdejmuje ją inicjalizacja niżej. #}
     {# Bezpiecznik: gdyby JS padł przed inicjalizacją, po 3 s i tak pokaż menu. #}
-    <script>
-        document.documentElement.classList.add("bpp-js-init");
-        setTimeout(function () { document.documentElement.classList.remove("bpp-js-init"); }, 3000);
-    </script>
+    {# Skrypty jako pliki, nie inline — warunek ostrej CSP (docs/administrator/zaawansowane.md). #}
+    <script src="{% static 'bpp/js/start-strony.js' %}"></script>
 
     {# Przełącznik trybu kolorów (top_bar.html): wybór z localStorage jako atrybut elementu html #}
     {# PRZED arkuszami stylów — bez mignięcia jasnej strony. Brak wpisu = jak system. #}
     {% if TRYB_KOLOROW_PRZELACZNIK %}
-        <script>
-            (function () {
-                try {
-                    var tryb = window.localStorage.getItem("bpp-tryb-kolorow");
-                    if (tryb === "jasny" || tryb === "ciemny") {
-                        document.documentElement.setAttribute("data-tryb-kolorow", tryb);
-                    }
-                } catch (e) {
-                    // localStorage zablokowany (np. tryb prywatny) — zostaje tryb systemu.
-                    if (e.name !== "SecurityError") throw e;
-                }
-            })();
-        </script>
+        <script src="{% static 'bpp/js/tryb-kolorow-start.js' %}"></script>
     {% endif %}
 
     <style>
@@ -98,40 +85,15 @@
     {# który przy starcie odczytuje z CSS-a breakpointy. #}
     {% if PODGLAD_MOTYWU %}
         <style id="bpp-motyw-podglad"></style>
-        <script>
-            {# Dev: przeładowanie strony z django-dev-helpers trzyma stałe połączenie (SSE). #}
-            {# Kilkanaście podglądów wyczerpałoby limit 6 połączeń przeglądarki na host — #}
-            {# w podglądzie wyłączamy je (na produkcji tego skryptu nie ma). #}
-            (function () {
-                var Oryginalny = window.EventSource;
-                if (!Oryginalny) return;
-                window.EventSource = function (adres, opcje) {
-                    if (String(adres).indexOf("/__dev_reload__/") === 0) {
-                        return { close: function () {}, addEventListener: function () {} };
-                    }
-                    return new Oryginalny(adres, opcje);
-                };
-            })();
-            try {
-                {# window.top — także strony w ramkach zagnieżdżonych (wyniki multiseek). #}
-                if (window.top !== window && window.top.BppKonfiguratorCss) {
-                    {# Wersja (jasna/ciemna) z atrybutu ramki konfiguratora. #}
-                    var bppOkno = window;
-                    while (bppOkno.parent !== window.top) { bppOkno = bppOkno.parent; }
-                    var bppRamka = bppOkno.frameElement;
-                    var bppWarianty = window.top.BppKonfiguratorCssWarianty || {};
-                    document.getElementById("bpp-motyw-podglad").textContent =
-                        (bppRamka && bppWarianty[bppRamka.getAttribute("data-wariant")]) ||
-                        window.top.BppKonfiguratorCss;
-                }
-            } catch (e) {
-                // Rodzic z innej domeny — zostaje pusty <style>.
-                if (e.name !== "SecurityError") throw e;
-            }
-        </script>
+        <script src="{% static 'bpp/js/podglad-motywu-start.js' %}"></script>
     {% elif MOTYW_WLASNY_URL %}
         {# Motyw z konfiguratora wyglądu — z bazy, więc poza compress. #}
         <link rel="stylesheet" type="text/css" href="{{ MOTYW_WLASNY_URL }}"/>
+        {% if MOTYW_BEZ_PRZELACZNIKA_JEZYKA %}
+            {# Motyw sprzed przełącznika języka (FD 669): bez tego widać części wszystkich wariantów naraz. #}
+            {# Znika sam po przebudowie motywu (odswiez_motywy, „Zastosuj”) — patrz MotywWlasny.bez_przelacznika_jezyka. #}
+            <link rel="stylesheet" type="text/css" href="{% static "scss/przelacznik-jezyka-domyslny.css" %}"/>
+        {% endif %}
     {% endif %}
     {% compress css %}
         {% if not PODGLAD_MOTYWU and not MOTYW_WLASNY_URL %}
@@ -148,8 +110,12 @@
         <link rel="stylesheet" type="text/css" href="{% static "autocomplete_light/select2.css" %}">
         <link rel="stylesheet" type="text/css"
               href="{% static "select2-foundation-theme/dist/select2-foundation-theme.css" %}">
+        {# Odstęp „×” (czyszczenie) od strzałki select2 — PO arkuszach select2. #}
+        <link rel="stylesheet" type="text/css" href="{% static "bpp/css/select2-czyszczenie.css" %}">
         <link rel="stylesheet" href="{% static "cookielaw/css/cookielaw.css" %}"/>
         <link rel="stylesheet" href="{% static "datatables.net-zf/css/dataTables.foundation.css" %}"/>
+        {# Panel ułatwień dostępu — ostatni: ustawienia czytelnika wygrywają z motywem i dostawcami. #}
+        <link rel="stylesheet" type="text/css" href="{% static "scss/panel-dostepnosci.css" %}"/>
     {% endcompress %}
 
     {# Nadpisanie @font-face Foundation Icons: vendorowy foundation-icons.css #}
@@ -184,6 +150,19 @@
         }
     </style>
 
+    {# Panel ułatwień dostępu: zapisane ustawienia jako atrybuty elementu html przed pierwszym rysowaniem. #}
+    {# ZA arkuszami stylów: dołączany tu arkusz wysokiego kontrastu musi być ostatni w kaskadzie. #}
+    {# W podglądzie konfiguratora wyglądu (data-podglad) zapisanych ustawień nie stosuje — ramki pokazują sam motyw. #}
+    {# Arkusz wysokiego kontrastu w template: bezczynny (nic się nie pobiera), skrypty klonują go do head dopiero po włączeniu. #}
+    <template id="bpp-wysoki-kontrast-szablon"><link id="bpp-wysoki-kontrast" rel="stylesheet" href="{% static "scss/wysoki-kontrast.css" %}" blocking="render"></template>
+    <script src="{% static 'bpp/js/panel-dostepnosci-start.js' %}"{% if PODGLAD_MOTYWU %} data-podglad{% endif %}></script>
+
+    {# Nieudane pobranie skryptów poniżej: SDK błędów wczytuje się dopiero po nich, #}
+    {# więc samo by tego nie zobaczyło. Zgłasza to nieudane-zasoby.js. #}
+    {% if SENTRY_CLIENT %}
+        <script src="{% static 'bpp/js/nieudane-zasoby-start.js' %}"></script>
+    {% endif %}
+
     {# JavaScript bundle - built with esbuild, includes jQuery and all JS deps. #}
     {# Owinięte w {% compress js %}, żeby django-compressor wyemitował plik z #}
     {# content-hashem (CACHE/js/output.<hash>.js) — cache-busted tak #}
@@ -193,26 +172,29 @@
         <script src="{% static 'bpp/js/dist/bundle.js' %}"></script>
         {# Centralized event handlers: data-confirm, data-submit-on-change, data-open-url #}
         <script src="{% static 'bpp/js/event-handlers.js' %}"></script>
+        {# Podwójne kliknięcie: blokada drugiego wysłania formularza (także w redagowaniu). #}
+        <script src="{% static 'bpp/js/blokada-wysylania.js' %}"></script>
+        {# Formularze „szukaj” stron przeglądania: token dla BuildSearch w locie. #}
+        <script src="{% static 'bpp/js/token-wyszukiwania.js' %}"></script>
+        {# Menu górne: mysz i dotyk (podmenu zwykłe i wielokolumnowe). #}
+        <script src="{% static 'bpp/js/top-bar-menu.js' %}"></script>
+        {# Menu na telefonie: animacja rozwijania i zwijania akordeonu. #}
+        <script src="{% static 'bpp/js/top-bar-menu-animacja.js' %}"></script>
         <script src="{% static 'bpp/js/tryb-kolorow.js' %}"></script>
+        <script src="{% static 'bpp/js/panel-dostepnosci.js' %}"></script>
     {% endcompress %}
+    {# FD 669: tłumaczenia tekstów JS wpisane w panelu (po bundlu, poza compress). #}
+    {% load tlumaczenia_z_panelu %}{% tlumaczenia_z_panelu_js %}
 
-    {# DataTables: polski język + lengthMenu ustawiamy SYNCHRONICZNIE tu, zaraz #}
-    {# po bundlu (który definiuje $.fn.dataTable), a NIE w $(document).ready na #}
-    {# dole <body>. Inline-inity DataTables w blokach content rejestrują swój #}
-    {# $(document).ready WCZEŚNIEJ (są wyżej w DOM) i odpalały się przed #}
-    {# ready-em z bare.html → tabela startowała z angielskim „Search". Ustawienie #}
-    {# defaultu synchronicznie gwarantuje, że każdy późniejszy .DataTable() go #}
-    {# widzi. #}
-    <script>
-        if (window.jQuery && jQuery.fn.dataTable && jQuery.fn.dataTable.defaults) {
-            jQuery.extend(true, jQuery.fn.dataTable.defaults, {
-                "language": {
-                    "url": "{% static "bpp/js/Polish.json" %}"
-                },
-                "lengthMenu": [[10, 25, 50, 100, -1], [10, 25, 50, 100, "wszystkie"]]
-            });
-        }
-    </script>
+    {# DataTables: polski język + lengthMenu — synchronicznie, zaraz po bundlu #}
+    {# (dlaczego tu, a nie w ready: komentarz w datatables-domyslne.js). #}
+    {# FD 669: w wersji angielskiej bez pliku języka — DataTables mówi po angielsku. #}
+    <script src="{% static 'bpp/js/datatables-domyslne.js' %}"
+            {% if LANGUAGE_CODE != "en" %}data-jezyk-url="{% static "bpp/js/Polish.json" %}"{% endif %}></script>
+    {# Pobieranie z wyprzedzeniem (Speculation Rules API, tylko prefetch) — szybsze przejścia między stronami. #}
+    {# Reguły i wykluczenia: bpp/speculation_rules.py; przełącznik: Uczelnia.przyspieszaj_nawigacje. #}
+    {% load speculation_rules %}
+    {% speculation_rules %}
     {% block extrahead_js %}{% endblock %}
 
     {% block extrahead %}
@@ -230,37 +212,11 @@
 {# djlint:off H025 #}
 <body>
 {# djlint:on H025 #}
-{% block skip_link %}<a href="#main-content" class="skip-link">Przejdź do głównej zawartości</a>{% endblock %}
+{% block skip_link %}<a href="#main-content" class="skip-link">{% translate "Przejdź do głównej zawartości" %}</a>{% endblock %}
 {% block body %}
 {% endblock %}
-<script type="text/javascript">
-    // Initialize Foundation and plugins after DOM is ready
-    $(document).ready(function() {
-        // Initialize Foundation
-        $(document).foundation();
-
-        // Configure Select2 defaults (Polish language already set in bundle, Foundation theme)
-        if ($.fn.select2 && $.fn.select2.defaults) {
-            $.fn.select2.defaults.set('theme', 'foundation');
-        }
-
-        // DataTables defaults (polski język + lengthMenu) są ustawiane
-        // SYNCHRONICZNIE w <head>, zaraz po bundlu — patrz komentarz tam.
-        // Tu ich NIE ustawiamy: ready na dole <body> przegrywał wyścig z
-        // inline-initami DataTables w blokach content (startowały z „Search").
-
-        // Foundation gotowe — pokaż menu ukryte do inicjalizacji (head).
-        document.documentElement.classList.remove('bpp-js-init');
-    });
-
-    // Focus search field when Select2 opens
-    $(document).on('select2:open', () => {
-        setTimeout(() => {
-            var field = document.querySelector('.select2-search__field');
-            if (field) field.focus();
-        }, 10);
-    });
-</script>
+{# Inicjalizacja Foundation — NA KOŃCU body, po ready-ach z treści strony. #}
+<script src="{% static 'bpp/js/inicjalizacja-strony.js' %}"></script>
 </body>
 <footer>
     {% load bpp_version %}

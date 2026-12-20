@@ -3,6 +3,7 @@ from django.urls import re_path as url
 from rest_framework import routers
 
 from api_v1.permissions import z_bramka_api_v1
+from api_v1.redakcja.widoki import RedakcjaViewSet
 from api_v1.views import CustomAPIRootView
 from api_v1.viewsets.autor import (
     Autor_JednostkaViewSet,
@@ -257,6 +258,18 @@ router.register(
     RaportSlotowUczelniaWierszViewSet,
     basename="raport_slotow_uczelnia_wiersz",
     grupa=NARZEDZIA,
+)
+
+#
+# Redagowanie rekordów (zapis) — domyślnie wyłączone na uczelni
+# (``api_v1_redakcja``). Spec: docs/deweloper/spec-redakcja-przez-api-i-mcp.md
+#
+
+router.register(
+    r"redakcja",
+    RedakcjaViewSet,
+    basename="redakcja",
+    grupa=GrupaApiV1.REDAKCJA,
 )
 
 #

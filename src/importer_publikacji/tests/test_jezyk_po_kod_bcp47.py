@@ -74,6 +74,8 @@ def test_resolve_jezyk_woli_skrot_crossref_od_kod_bcp47(jezyki):
     kodem BCP 47, gdy oba wskazują na różne rekordy."""
     from bpp.models import Jezyk
 
+    # Pole jest unikalne, a „es" ma już hiszpański (migracja 0539, FD#513).
+    Jezyk.objects.filter(skrot_crossref="es").update(skrot_crossref=None)
     jawny = Jezyk.objects.create(
         nazwa="TEST-jawny", skrot="tj.", skrot_crossref="es", kod_bcp47=""
     )
@@ -137,7 +139,7 @@ def test_krok_weryfikacji_pokazuje_wykryty_jezyk_jako_wybrany(
     session.save()
 
     content = importer_client.get(
-        reverse("importer_publikacji:verify", args=[session.pk])
+        reverse("importer_publikacji:klasyfikacja", args=[session.pk])
     ).content.decode()
 
     assert f'<option value="{angielski.pk}" selected>' in content, (

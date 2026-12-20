@@ -136,6 +136,26 @@ services:
     ports:
       - ${DJANGO_BPP_HTML2DOCX_PORT:-3030}:3030
 
+  # GROBID — odczyt metadanych publikacji z PDF (importer publikacji,
+  # formularz zgłoszeń). Opcjonalny: startuje tylko z profilem `grobid`
+  # (`docker compose --profile grobid up`), a Django używa go dopiero, gdy
+  # DJANGO_BPP_GROBID_URL jest ustawione. Wariant `-crf` (~0,5 GB, amd64 +
+  # arm64) — pełny `-full` z modelami deep learning ma ~15 GB i potrzebuje GPU.
+  grobid:
+    image: grobid/grobid:0.9.1-crf
+    profiles: ['grobid']
+    restart: always
+    # Stale ~3,4 GB: modele CRF siedzą w pamięci natywnej, poza stertą Javy
+    # (stąd mała sterta). Konfiguracja bez preloadu modeli i z 1 wątkiem —
+    # opis w docker/grobid/grobid.yaml.
+    mem_limit: 4g
+    environment:
+      JAVA_OPTS: "-Xmx512m -XX:MaxMetaspaceSize=256m -XX:+UseSerialGC"
+    volumes:
+      - ./docker/grobid/grobid.yaml:/opt/grobid/grobid-home/config/grobid.yaml:ro
+    ports:
+      - ${DJANGO_BPP_GROBID_PORT:-8070}:8070
+
 
   # ── Workers ────────────────────────────────────────────────────────────
 

@@ -293,19 +293,17 @@ def test_ograniczony_happy_path_tworzy_zalaczniki(
 
 
 # --------------------------------------------------------------------------
-# 6. Krok 2 OTWARTY (bez pola pliki) z doczepionym 2-pliki → NIC nie utrwalone.
+# 6. Krok 2 OTWARTY: plik nieobowiązkowy, ale dołączony — utrwalony (tmp).
 # --------------------------------------------------------------------------
 @pytest.mark.django_db
-def test_krok2_otwarty_z_doczepionymi_plikami_nic_nie_utrwalone(
-    webtest_app, uczelnia, settings, tmp_path
-):
+def test_krok2_otwarty_z_plikami_utrwala_je(webtest_app, uczelnia, settings, tmp_path):
     settings.MEDIA_ROOT = str(tmp_path)
     page = _do_kroku2(webtest_app, forma="OTWARTY")
-    resp = _post_step2_pliki(webtest_app, page, ile_plikow=3)
+    assert "Plik PDF (nieobowiązkowo)" in page.text
+    resp = _post_step2_pliki(webtest_app, page, ile_plikow=1)
     assert resp.status_code == 200
     assert b"autor" in resp.content.lower()  # krok 2 OTWARTY ważny → krok 3
-    assert _list_files(_tmp_dir(str(tmp_path))) == []
-    assert _list_files(_perm_dir(str(tmp_path))) == []
+    assert len(_list_files(_tmp_dir(str(tmp_path)))) == 1
 
 
 # --------------------------------------------------------------------------

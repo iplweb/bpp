@@ -108,7 +108,11 @@ def test_post_deduplikuje(client, autor, delay, normal_django_user):
     delay.assert_called_once()
 
 
-def test_linki_eksportu_na_stronie_autora_sa_nofollow(client, autor):
+def test_linki_eksportu_na_stronie_autora_sa_nofollow(
+    client, autor, jednostka, wydawnictwo_ciagle
+):
+    # Eksport jest na stronie tylko autora z pracami.
+    wydawnictwo_ciagle.dodaj_autora(autor, jednostka, zapisany_jako="Autor T.")
     tresc = client.get(autor.get_absolute_url()).content.decode()
     for fmt in ("bib", "ris"):
         url = _url(autor, fmt)

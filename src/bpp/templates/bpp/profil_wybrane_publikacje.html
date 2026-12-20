@@ -1,31 +1,31 @@
 {% extends "base.html" %}
+{% load i18n %}
 
-{% block title %}Wyróżnione publikacje{% endblock %}
+{% block title %}{% translate "Wyróżnione publikacje" %}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="/">Strona główna</a></li>
-    <li><a href="{% url 'bpp:profil-uzytkownika' %}">Mój profil</a></li>
-    <li><a href="{% url 'bpp:profil-edycja' %}">Edycja</a></li>
-    <li class="current">Wyróżnione publikacje</li>
+    <li><a href="/">{% translate "Strona główna" %}</a></li>
+    <li><a href="{% url 'bpp:profil-uzytkownika' %}">{% translate "Mój profil" %}</a></li>
+    <li><a href="{% url 'bpp:profil-edycja' %}">{% translate "Edycja" %}</a></li>
+    <li class="current">{% translate "Wyróżnione publikacje" %}</li>
 {% endblock %}
 
 {% block content %}
 <div class="row">
     <div class="medium-10 medium-centered columns">
-        <h2><span class="fi-star"></span> Wyróżnione publikacje</h2>
+        <h2><span class="fi-star"></span> {% translate "Wyróżnione publikacje" %}</h2>
         <p class="lead">
-            Wskaż prace, które mają być pokazane na początku
-            <a href="{% url 'bpp:browse_autor' request.user.autor.pk %}">Twojej
-            podstrony autora</a>. Możesz dodawać, usuwać i zmieniać ich kolejność.
+            {% translate "Wskaż prace, które mają być pokazane na początku" %}
+            <a href="{% url 'bpp:browse_autor' request.user.autor.pk %}">{% translate "Twojej podstrony autora" %}</a>{% translate ". Możesz dodawać, usuwać i zmieniać ich kolejność." %}
         </p>
 
         {% csrf_token %}
 
         <fieldset class="fieldset">
-            <legend><span class="fi-plus"></span> Dodaj publikację</legend>
+            <legend><span class="fi-plus"></span> {% translate "Dodaj publikację" %}</legend>
             <label for="{{ form_dodaj.praca.id_for_label }}">
-                Wyszukaj wśród swoich prac i wybierz, by wyróżnić:
+                {% translate "Wyszukaj wśród swoich prac i wybierz, by wyróżnić:" %}
             </label>
             {# Select2 (DAL ListSelect2) — spójny z resztą serwisu. Media #}
             {# (jQuery + select2 + DAL) ładuje globalnie pasek nawigacji, więc #}
@@ -35,10 +35,10 @@
         </fieldset>
 
         <fieldset class="fieldset">
-            <legend><span class="fi-star"></span> Twoje wyróżnione prace</legend>
+            <legend><span class="fi-star"></span> {% translate "Twoje wyróżnione prace" %}</legend>
             <p id="wpa-pusta"{% if wybrane %} hidden{% endif %}>
                 <span class="fi-info"></span>
-                Nie wyróżniono jeszcze żadnej pracy.
+                {% translate "Nie wyróżniono jeszcze żadnej pracy." %}
             </p>
             <ol id="wpa-lista" class="no-bullet">
                 {% for w in wybrane %}
@@ -53,15 +53,15 @@
                         <div class="cell shrink">
                             <div class="button-group small">
                                 <button type="button" class="button secondary wpa-gora"
-                                        title="W górę">
+                                        title="{% translate 'W górę' %}">
                                     <span class="fi-arrow-up"></span>
                                 </button>
                                 <button type="button" class="button secondary wpa-dol"
-                                        title="W dół">
+                                        title="{% translate 'W dół' %}">
                                     <span class="fi-arrow-down"></span>
                                 </button>
                                 <button type="button" class="button alert wpa-usun"
-                                        title="Usuń z wyróżnionych">
+                                        title="{% translate 'Usuń z wyróżnionych' %}">
                                     <span class="fi-trash"></span>
                                 </button>
                             </div>
@@ -73,7 +73,7 @@
         </fieldset>
 
         <a href="{% url 'bpp:profil-edycja' %}" class="button secondary large">
-            <span class="fi-arrow-left"></span> Powrót do edycji profilu
+            <span class="fi-arrow-left"></span> {% translate "Powrót do edycji profilu" %}
         </a>
     </div>
 </div>
@@ -87,15 +87,15 @@
             <div class="cell shrink">
                 <div class="button-group small">
                     <button type="button" class="button secondary wpa-gora"
-                            title="W górę">
+                            title="{% translate 'W górę' %}">
                         <span class="fi-arrow-up"></span>
                     </button>
                     <button type="button" class="button secondary wpa-dol"
-                            title="W dół">
+                            title="{% translate 'W dół' %}">
                         <span class="fi-arrow-down"></span>
                     </button>
                     <button type="button" class="button alert wpa-usun"
-                            title="Usuń z wyróżnionych">
+                            title="{% translate 'Usuń z wyróżnionych' %}">
                         <span class="fi-trash"></span>
                     </button>
                 </div>
@@ -152,7 +152,9 @@
     }
 
     function podepnijPrzyciski(li) {
-        li.querySelector('.wpa-usun').addEventListener('click', function () {
+        var usun = li.querySelector('.wpa-usun');
+        usun.addEventListener('click', function () {
+            usun.disabled = true;
             var pk = li.getAttribute('data-pk');
             var dane = new FormData();
             dane.append('akcja', 'usun');
@@ -162,6 +164,8 @@
                     li.parentNode.removeChild(li);
                     odswiezPusta();
                 }
+            }).finally(function () {
+                usun.disabled = false;
             });
         });
         li.querySelector('.wpa-gora').addEventListener('click', function () {
@@ -208,6 +212,7 @@
     {# Select2 jest wpięty przez jQuery, więc używamy django.jQuery. #}
     var jq = window.django && window.django.jQuery;
     if (jq) {
+        {# xss-ok: id pola formularza wynika z nazwy pola w kodzie #}
         var $select = jq('#{{ form_dodaj.praca.id_for_label }}');
         $select.on('select2:select', function (e) {
             var dane = e.params.data;

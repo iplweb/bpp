@@ -31,6 +31,13 @@ MODELE_Z_HISTORIA = frozenset(
         "bpp.konferencja",
         "bpp.seria_wydawnicza",
         "zglos_publikacje.zgloszenie_publikacji",
+        # FD 697: osiągnięcia artystyczne (z autorami, nagrodami, kolekcjami,
+        # linkami) i ich słowniki.
+        "osiagniecia_artystyczne.osiagniecie_artystyczne",
+        "osiagniecia_artystyczne.rodzaj_osiagniecia",
+        "osiagniecia_artystyczne.typ_osiagniecia",
+        "osiagniecia_artystyczne.zasieg_osiagniecia",
+        "osiagniecia_artystyczne.kraj",
         # Autorzy publikacji mają też własny admin (poza formularzem rekordu).
         "bpp.wydawnictwo_ciagle_autor",
         "bpp.wydawnictwo_zwarte_autor",
@@ -63,6 +70,7 @@ MODELE_Z_HISTORIA = frozenset(
         "bpp.tryb_openaccess_wydawnictwo_ciagle",
         "bpp.tryb_openaccess_wydawnictwo_zwarte",
         "bpp.typ_kbn",
+        "bpp.typ_identyfikatora_autora",
         "bpp.typ_odpowiedzialnosci",
         "bpp.tytul",
         "bpp.wersja_tekstu_openaccess",
@@ -78,6 +86,8 @@ MODELE_Z_HISTORIA = frozenset(
         "deduplikator_zrodel.notaduplicate",
         "django_countdown.sitecountdown",
         "dspace_api.mapowanie_dspace",
+        "dspace_api.odpowiednik_dspace",
+        "dspace_api.regula_kolekcji_dspace",
         "ewaluacja_common.okresewaluacji",
         "ewaluacja_common.rodzaj_autora",
         "ewaluacja_liczba_n.dyscyplinanieraportowana",
@@ -102,6 +112,8 @@ MODELE_Z_HISTORIA = frozenset(
 
 #: Modele w adminie BEZ historii wersji — z powodem.
 MODELE_BEZ_HISTORII = {
+    "bpp.profilautora": "proxy Autora — historia jest w bpp.autor",
+    "bpp.tlumaczenie": "własne tłumaczenia interfejsu (FD 669), wpis z datami",
     # Logi i dzienniki (same są historią).
     "admin_dashboard.menuclick": "statystyka kliknięć menu",
     "axes.accessattempt": "log logowań",
@@ -111,6 +123,7 @@ MODELE_BEZ_HISTORII = {
     "deduplikator_autorow.logscalania": "log scalania autorów",
     "easyaudit.crudevent": "dziennik audytu",
     "easyaudit.loginevent": "dziennik audytu",
+    "historia_zmian.archiwalnyplik": "archiwum plików (tylko do odczytu)",
     "historia_zmian.zrodlozmiany": "sama historia zmian",
     "pbn_import.importinconsistency": "log importu z PBN",
     "pbn_import.importlog": "log importu z PBN",
@@ -121,7 +134,9 @@ MODELE_BEZ_HISTORII = {
     "przemapuj_zrodlo.przemapowazrodla": "log przemapowań",
     "rozbieznosci.rozbieznosclog": "log rozbieżności",
     # Wyniki zadań, obliczeń i skanów (odtwarzalne).
+    "bpp.staryslug": "log dawnych adresów (zakłada go system)",
     "bpp.wersja_przeliczenia": "wynik przeliczenia",
+    "bpp_setup_wizard.generowaniedanychdemo": "zadanie w tle",
     "deduplikator_autorow.duplicatecandidate": "wynik skanu duplikatów",
     "deduplikator_autorow.duplicatescanrun": "wynik skanu duplikatów",
     "deduplikator_publikacji.publicationduplicatecandidate": "wynik skanu",
@@ -145,6 +160,7 @@ MODELE_BEZ_HISTORII = {
     "pbn_downloader_app.pbninstitutionpeopletask": "zadanie w tle",
     "pbn_downloader_app.pbnjournalsdownloadtask": "zadanie w tle",
     "pbn_export_queue.pbn_export_queue": "kolejka wysyłki do PBN",
+    "pbn_integrator.pobieranieodpowiednikowpbn": "zadanie w tle",
     "pbn_integrator.rekordwkoszupominietyprzezimport": "log importu",
     "pbn_komparator_zrodel.komparatorzrodelmeta": "stan porównania",
     "pbn_komparator_zrodel.rozbieznosczrodlapbn": "wynik porównania",
@@ -159,6 +175,9 @@ MODELE_BEZ_HISTORII = {
     "importer_publikacji.multipleworksimport": "sesja importu",
     "pbn_import.importsession": "sesja importu",
     "dspace_api.senttodspace": "log wysyłki do DSpace",
+    "dspace_api.dopasowanie_dspace": "zadanie w tle",
+    "dspace_api.przeliczenie_kolekcji_dspace": "zadanie w tle",
+    "dspace_api.propozycja_odpowiednika_dspace": "wynik wyszukiwania w DSpace",
     # Kopie danych pobranych z PBN (źródłem prawdy jest PBN).
     "pbn_api.conference": "kopia danych z PBN",
     "pbn_api.discipline": "kopia danych z PBN",

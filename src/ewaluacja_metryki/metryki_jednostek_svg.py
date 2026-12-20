@@ -97,6 +97,7 @@ def pierscien(procent, kolor, tekst, rozmiar=54, grubosc=6):
         f'fill="{TEKST}">{escape(tekst)}</text>'
     )
     czesci.append("</svg>")
+    # xss-ok: teksty przez escape(), reszta to liczby i stałe
     return mark_safe("".join(czesci))
 
 
@@ -254,6 +255,7 @@ def wykres_babelkowy(grupa, szerokosc=760, wysokosc=400, dopelniacz="jednostki")
         ly += 14 + 10 * len(slowa)
 
     s.append("</svg>")
+    # xss-ok: teksty przez escape(), reszta to liczby i stałe
     return mark_safe("".join(s))
 
 
@@ -371,4 +373,5 @@ def pasek_struktury(grupa, szerokosc=760, wysokosc=26):
             )
         x += dlugosc
     s.append("</svg>")
+    # xss-ok: tylko liczby i stałe kolory
     return mark_safe("".join(s))

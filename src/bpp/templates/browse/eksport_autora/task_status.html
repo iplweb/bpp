@@ -1,17 +1,18 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block title %}
-    Eksport publikacji autora
+    {% translate "Eksport publikacji autora" %}
 {% endblock %}
 
 {% block content %}
 <div class="row">
     <div class="medium-8 medium-centered columns">
-        <h2>Eksport publikacji autora</h2>
+        <h2>{% translate "Eksport publikacji autora" %}</h2>
 
         <div class="callout">
-            <p><strong>Autor:</strong> {{ task.autor }}</p>
-            <p><strong>Format:</strong> {{ task.get_format_display }}</p>
+            <p><strong>{% translate "Autor:" %}</strong> {{ task.autor }}</p>
+            <p><strong>{% translate "Format:" %}</strong> {% translate task.get_format_display %}</p>
         </div>
 
         {# Kontener pollingowy HTMX: dopóki zadanie pending/running, co 2 s #}
@@ -25,7 +26,7 @@
 
         <p style="margin-top: 1rem;">
             <a href="{{ task.autor.get_absolute_url }}" class="button secondary">
-                <span class="fi-arrow-left"></span> Powrót do strony autora
+                <span class="fi-arrow-left"></span> {% translate "Powrót do strony autora" %}
             </a>
         </p>
     </div>

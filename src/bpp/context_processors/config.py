@@ -51,10 +51,14 @@ def bpp_configuration(request):
     # dołączany w bare.html poza {% compress %}. Bez zapisanego motywu —
     # motyw domyślny.
     motyw_wlasny_url = None
+    # Motyw sprzed przełącznika języka (FD 669) — bare.html dokłada wygląd
+    # domyślny przełącznika, dopóki motyw nie zostanie przebudowany.
+    motyw_bez_przelacznika_jezyka = False
     if theme == MOTYW_WLASNY:
         skrot = MotywWlasny.skrot_dla(uczelnia.pk) if uczelnia else None
         if skrot:
             motyw_wlasny_url = reverse("bpp:motyw_wlasny_css", args=(skrot,))
+            motyw_bez_przelacznika_jezyka = MotywWlasny.bez_przelacznika_jezyka(skrot)
         else:
             theme = settings.THEME_NAME
 
@@ -73,6 +77,8 @@ def bpp_configuration(request):
     przymiarka = przymiarka_aktywna(request) if request is not None else None
     if przymiarka:
         motyw_wlasny_url = reverse("bpp:motyw_przymiarka_css", args=(przymiarka,))
+        # Przymiarkę buduje bieżący SCSS — przełącznik zna.
+        motyw_bez_przelacznika_jezyka = False
 
     return {
         "TRYB_KOLOROW_PRZELACZNIK": przelacznik_trybu_kolorow(
@@ -84,9 +90,22 @@ def bpp_configuration(request):
         "MOZE_KONFIGUROWAC_WYGLAD": SimpleLazyObject(
             lambda: moze_konfigurowac_wyglad(user)
         ),
+        # FD 697: „moje osiągnięcia artystyczne” w menu „konto” (top_bar.html).
+        "ZGLASZANIE_OSIAGNIEC_ARTYSTYCZNYCH": SimpleLazyObject(
+            lambda: bool(
+                uczelnia is not None
+                and request is not None
+                and uczelnia.sprawdz_uprawnienie(
+                    "formularz_zglaszania_osiagniec_artystycznych",
+                    request,
+                    "ignoruj_grupe",
+                )
+            )
+        ),
         "PRZYMIARKA_MOTYWU": bool(przymiarka) and not podglad_motywu,
         "FAVICON_WERSJA": favicon_wersja(),
         "MOTYW_WLASNY_URL": motyw_wlasny_url,
+        "MOTYW_BEZ_PRZELACZNIKA_JEZYKA": motyw_bez_przelacznika_jezyka,
         "THEME_NAME": "scss/" + theme + ".css",
         "THEME_NAME_RAW": theme,
         "ENABLE_NEW_REPORTS": settings.ENABLE_NEW_REPORTS,

@@ -70,7 +70,7 @@ def test_wzorzec_prywatnego_api(linia, prywatna):
 
 
 def test_follow_reversion_autora_i_brak_wpisu():
-    assert sledzone_relacje(Autor) == ("wybrane_publikacje",)
+    assert sledzone_relacje(Autor) == ("wybrane_publikacje", "identyfikatory")
     # Model nieznany BPP: brak prefetchu, nigdy błąd.
     assert sledzone_relacje(object) == ()
 

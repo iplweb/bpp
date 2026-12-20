@@ -30,7 +30,8 @@ pytestmark = pytest.mark.django_db
 def _zaloguj_jako_autora(client, django_user_model, autor, username="hist-user"):
     user = django_user_model.objects.create_user(username=username, password="x")
     user.autor = autor
-    user.save(update_fields=["autor"])
+    user.autor_potwierdzony = True
+    user.save(update_fields=["autor", "autor_potwierdzony"])
     client.force_login(user)
     return user
 
@@ -58,7 +59,7 @@ def test_rejestracja_autora_w_reversion():
     assert wersja.field_dict["biogram"] == "Biogram"
     # Zatrudnienie/dyscypliny/absencje NIE są przywracane razem z autorem
     # (cudze uczelnie, ewaluacja); dane wyliczane też nie.
-    assert FOLLOW_REVERSION[Autor] == ("wybrane_publikacje",)
+    assert FOLLOW_REVERSION[Autor] == ("wybrane_publikacje", "identyfikatory")
     w_rewizji = {
         (v.content_type.model_class(), v.object_id)
         for v in wersja.revision.version_set.all()
@@ -77,7 +78,7 @@ def test_edycja_profilu_przez_strone_tworzy_wersje_i_logentry(
 
     resp = client.post(
         reverse("bpp:profil-edycja"),
-        {"biogram": "Nowy biogram", "biogram_format": "md"},
+        {"biogram": "Nowy biogram"},
     )
     assert resp.status_code == 302
 
@@ -104,8 +105,8 @@ def test_druga_edycja_nie_dubluje_wersji_poczatkowej(client, django_user_model):
     autor = baker.make(Autor, biogram="v1")
     _zaloguj_jako_autora(client, django_user_model, autor)
     url = reverse("bpp:profil-edycja")
-    client.post(url, {"biogram": "v2", "biogram_format": "md"})
-    client.post(url, {"biogram": "v3", "biogram_format": "md"})
+    client.post(url, {"biogram": "v2"})
+    client.post(url, {"biogram": "v3"})
     assert [w.field_dict["biogram"] for w in _wersje(autor)] == ["v1", "v2", "v3"]
 
 
@@ -114,7 +115,7 @@ def test_zapis_bez_zmian_nie_tworzy_wersji(client, django_user_model):
     _zaloguj_jako_autora(client, django_user_model, autor)
     resp = client.post(
         reverse("bpp:profil-edycja"),
-        {"biogram": "Bez zmian", "biogram_format": "md"},
+        {"biogram": "<p>Bez zmian</p>"},
     )
     assert resp.status_code == 302
     assert _wersje(autor) == []
@@ -125,7 +126,7 @@ def test_przywrocenie_wersji_sprzed_edycji_przez_strone(client, django_user_mode
     _zaloguj_jako_autora(client, django_user_model, autor)
     client.post(
         reverse("bpp:profil-edycja"),
-        {"biogram": "Zepsute", "biogram_format": "md"},
+        {"biogram": "Zepsute"},
     )
 
     _wersje(autor)[0].revision.revert()
@@ -141,7 +142,10 @@ def test_historia_w_adminie_pokazuje_edycje_ze_strony(
 ):
     autor = baker.make(Autor, biogram="a")
     _zaloguj_jako_autora(client, django_user_model, autor, username="jan-hist")
-    client.post(reverse("bpp:profil-edycja"), {"biogram": "b", "biogram_format": "md"})
+    client.post(
+        reverse("bpp:profil-edycja"),
+        {"biogram": "b"},
+    )
 
     resp = admin_client.get(reverse("admin:bpp_autor_history", args=[autor.pk]))
     assert resp.status_code == 200
@@ -203,6 +207,7 @@ def _dane_formularza_admina(response):
         "autor_absencja_set",
         "iloscudzialowdlaautorazarok_set",
         "wybrane_publikacje",
+        "identyfikatory",
     ):
         dane[f"{prefix}-TOTAL_FORMS"] = "0"
         dane[f"{prefix}-INITIAL_FORMS"] = "0"
@@ -229,7 +234,10 @@ def test_przywrocenie_w_adminie_przelicza_aktualna_jednostke(
     autor = baker.make(Autor, biogram="Przed")
     assert autor.aktualna_jednostka is None
     _zaloguj_jako_autora(client, django_user_model, autor)
-    client.post(reverse("bpp:profil-edycja"), {"biogram": "Po", "biogram_format": "md"})
+    client.post(
+        reverse("bpp:profil-edycja"),
+        {"biogram": "Po"},
+    )
     poczatkowa = _wersje(autor)[0]
 
     # Autor dostaje zatrudnienie PO zapisaniu wersji początkowej.

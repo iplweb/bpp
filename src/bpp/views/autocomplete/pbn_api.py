@@ -107,7 +107,7 @@ class BasePBNAutocomplete(
 
     def create_object(self, text):
         uczelnia = Uczelnia.objects.get_for_request(self.request)
-        client = uczelnia.pbn_client(self.request.user.pbn_token)
+        client = uczelnia.pbn_client(self.request.user.pbn_token_dla(uczelnia))
         return zapisz_mongodb(self.fetch_pbn_data(client, text), self.pbn_api_model)
 
     def post(self, request, *args, **kwargs):

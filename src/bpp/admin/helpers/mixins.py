@@ -62,11 +62,13 @@ class OptionalPBNSaveMixin:
         self, request, context, add=False, change=False, form_url="", obj=None
     ):
         from bpp.models import Uczelnia
+        from bpp.permissions import moze_wprowadzac_dane
 
         # „Zapisz i wyślij do PBN" ma sens tylko, gdy formularz da się zapisać.
         # Rekord z kosza (albo widok tylko do odczytu) nie ma przycisku „Zapisz",
-        # więc nie może też mieć przycisków wysyłki do PBN.
-        moze_zapisac = (
+        # więc nie może też mieć przycisków wysyłki do PBN. Wysyłka do PBN
+        # wymaga ponadto roli „wprowadzanie danych” (jak akcje listy).
+        moze_zapisac = moze_wprowadzac_dane(request.user) and (
             self.has_add_permission(request)
             if add
             else self.has_change_permission(request, obj)
@@ -79,12 +81,26 @@ class OptionalPBNSaveMixin:
         return super().render_change_form(request, context, add, change, form_url, obj)
 
     def response_post_save_change(self, request, obj):
+        from bpp.permissions import moze_wprowadzac_dane
+
         from .pbn_api.gui import (
             sprobuj_utworzyc_zlecenie_eksportu_do_PBN_gui,
             sprobuj_wyslac_do_pbn_gui,
         )
 
-        if "_continue_and_pbn" in request.POST:
+        wysylka_do_pbn = (
+            "_continue_and_pbn" in request.POST
+            or "_continue_and_pbn_later" in request.POST
+        )
+        if wysylka_do_pbn and not moze_wprowadzac_dane(request.user):
+            # Rekord jest już zapisany — pomijamy tylko wysyłkę do PBN.
+            messages.error(
+                request,
+                "Rekord zapisano, ale nie wysłano do PBN — brak uprawnień "
+                "do wprowadzania danych.",
+            )
+
+        elif "_continue_and_pbn" in request.POST:
             sprobuj_wyslac_do_pbn_gui(request, obj)
 
         elif "_continue_and_pbn_later" in request.POST:
@@ -552,10 +568,21 @@ class BppSoftDeleteAdminMixin:
             return False
         try:
             obj.delete(user=request.user, reason=powod)
-            return True
         except (ProtectedError, RekordWKolejcePBN, NiedozwolonaZmianaKosza) as e:
             self.message_user(request, e.args[0], level=messages.ERROR)
             return False
+        self._komunikat_wycofania_z_dspace(request, obj)
+        return True
+
+    def _komunikat_wycofania_z_dspace(self, request, obj):
+        from dspace_api.wycofanie import wysylki_rekordu_w_dspace
+
+        if wysylki_rekordu_w_dspace(obj).filter(wycofany=False).exists():
+            self.message_user(
+                request,
+                f"„{obj}”: praca zostanie wycofana z repozytorium DSpace.",
+                level=messages.INFO,
+            )
 
     def _dlaczego_nie_mozna_usunac(self, obj):
         if getattr(obj, "pbn_uid_id", None):

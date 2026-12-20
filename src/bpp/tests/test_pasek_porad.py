@@ -36,7 +36,7 @@ def test_pasek_porad_przycisk_zamkniecia():
         html,
     )
     assert f'data-wersja-porad="{wersja_porad()}"' in html
-    assert "localStorage" in html
+    assert "bpp/js/pasek-porad" in html
 
 
 def test_pasek_porad_linki_w_nowym_oknie():

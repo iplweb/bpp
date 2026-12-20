@@ -19,7 +19,10 @@ from bpp.models import (  # Publikacja_Habilitacyjna
 from bpp.models.praca_habilitacyjna import Publikacja_Habilitacyjna
 from dspace_api.admin_mixins import DSpaceLinkAdminMixin
 
-from .element_repozytorium import Element_RepozytoriumInline
+from .element_repozytorium import (
+    Element_RepozytoriumInline,
+    Element_RepozytoriumKoszInline,
+)
 from .grant import Grant_RekorduInline
 from .helpers.constance_field_mixin import ConstanceScoringFieldsMixin
 from .helpers.fieldsets import (
@@ -40,6 +43,7 @@ from .helpers.mixins import (
     DomyslnyStatusKorektyMixin,
     Wycinaj_W_z_InformacjiMixin,
 )
+from .helpers.ukryte_slowniki import ZachowajUkrytaPozycjeSlownikaMixin
 from .praca_doktorska import Praca_Doktorska_Habilitacyjna_Admin_Base
 
 #
@@ -99,7 +103,7 @@ class Publikacja_Habilitacyjna_Inline(admin.TabularInline):
     sortable_field_name = "kolejnosc"
 
 
-class Praca_HabilitacyjnaForm(forms.ModelForm):
+class Praca_HabilitacyjnaForm(ZachowajUkrytaPozycjeSlownikaMixin, forms.ModelForm):
     autor = forms.ModelChoiceField(
         queryset=Autor.objects.all(),
         widget=autocomplete.ModelSelect2(url="bpp:autor-autocomplete"),
@@ -172,6 +176,7 @@ class Praca_HabilitacyjnaForm(forms.ModelForm):
             "pubmed_id",
             "pmc_id",
             "doi",
+            "dane_badawcze",
             "liczba_cytowan",
             "numer_odbitki",
             "jezyk",
@@ -236,7 +241,11 @@ class Praca_HabilitacyjnaAdmin(
         MODEL_Z_OPLATA_ZA_PUBLIKACJE_FIELDSET,
     )
 
-    inlines = (Grant_RekorduInline, Element_RepozytoriumInline)
+    inlines = (
+        Grant_RekorduInline,
+        Element_RepozytoriumInline,
+        Element_RepozytoriumKoszInline,
+    )
 
 
 admin.site.register(Praca_Habilitacyjna, Praca_HabilitacyjnaAdmin)

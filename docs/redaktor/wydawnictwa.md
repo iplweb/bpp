@@ -59,6 +59,129 @@ mają w tym polu wpisany miesiąc i rok (bez zmyślonego dnia). Jeśli PBN
 podaje sam rok, BPP nie wpisuje daty — uzupełnij ją ręcznie przed wysyłką
 do PBN (raport kompletności danych POL-on pokaże taki brak).
 
+## Surowe dane badawcze {#dane-badawcze}
+
+Wydawnictwa ciągłe i zwarte, prace doktorskie i habilitacyjne mają w sekcji
+**„Ekstra informacje”** pole **„Surowe dane badawcze”**. Wpisz w nie link
+do zbioru danych, na których oparto pracę — np. zbioru w repozytorium
+RepOD — w jednej z dwóch postaci:
+
+- pełny adres, np. `https://doi.org/10.18150/ABCDEF` albo adres strony
+  zbioru danych,
+- sam DOI zbioru, np. `10.18150/ABCDEF` — BPP sam zrobi z niego link
+  `https://doi.org/…`.
+
+Na stronie pracy link pojawia się w karcie **„Linki zewnętrzne”** jako
+**„Surowe dane badawcze”**. Jego miejsce na liście (albo ukrycie) ustawia
+administrator uczelni — patrz
+[Linki zewnętrzne na stronie pracy](uczelnia.md#linki-zewnetrzne).
+Link trafia też do REST API (pole `dane_badawcze`), do metadanych strony
+pracy (Dublin Core, schema.org) i do eksportu do repozytorium DSpace
+(pole `dc.relation.uri`). Do PBN nie jest wysyłany — PBN nie ma pola na
+dane badawcze. Patenty tego pola nie mają.
+
+## Opis bibliograficzny artykułu — rok, tom, numer, strony {#opis-artykulu}
+
+W opisie bibliograficznym artykułu (wydawnictwa ciągłego) po nazwie
+źródła stoi treść pola **„Informacje”**, a dalej pola **„Szczegóły”**
+i **„Uwagi”**.
+
+Gdy pole „Informacje” jest **puste** — tak zwykle wyglądają rekordy
+zaimportowane z PBN albo przez importer publikacji — opis składa się
+z pól **„Rok”**, **„Tom”**, **„Nr zeszytu”** i **„Strony”**:
+
+> **Architektura a natura.** [AUT.] JAN KOWALSKI. *Państwo
+> i Społeczeństwo* 2026, t. 26, nr 3, s. 12-34. DOI: 10.31749/…
+
+- Puste pole nie zostawia w opisie śladu (np. bez numeru zeszytu:
+  „2026, t. 26, s. 12-34”).
+- Numer zeszytu „0” jest traktowany jak puste pole. Tak Crossref
+  oznacza artykuły wydawane w trybie ciągłym, bez zeszytów; na stronie
+  publikacji przy źródle pojawia się wtedy dopisek „(publikacja w trybie
+  ciągłym)”, a w formularzu edycji pod polem „Nr zeszytu” — podpowiedź,
+  że pole można zostawić puste.
+- Jeśli wpisano „Szczegóły” (np. „s. 12-34”), strony są brane z nich,
+  a nie z pola „Strony” — żeby się nie powtarzały.
+- Jeśli pole „Informacje” jest wypełnione, opis zawiera dokładnie to, co
+  w nim wpisano; pola „Rok”, „Tom”, „Nr zeszytu” i „Strony” nie są wtedy
+  do opisu dokładane.
+
+Uczelnia, która ma własny szablon opisu bibliograficznego, zachowuje swój
+szablon — opisana wyżej zmiana dotyczy szablonu domyślnego.
+
+## Patenty — pola i opis bibliograficzny {#patenty}
+
+Formularz patentu (**Redagowanie → Patenty**) ma, obok pól wspólnych
+z innymi rekordami, pola właściwe tylko patentom:
+
+| Pole | Do czego służy |
+|---|---|
+| „Numer zgłoszenia”, „Data zgłoszenia” | dane zgłoszenia patentowego |
+| „Numer prawa wyłącznego” | numer patentu (np. `PL123456`) |
+| „Data decyzji” | data decyzji o udzieleniu prawa |
+| „Data opublikowania” | data ogłoszenia o udzieleniu prawa, np. w „Wiadomościach Urzędu Patentowego”; niezależna od daty decyzji |
+| „Rodzaj prawa” | słownik: patent, wzór użytkowy, wzór przemysłowy… |
+| „Typ patentu” | `polski` albo `zagraniczny` — klasyfikacja niezależna od rodzaju prawa |
+| „Kraj” | kraj udzielenia prawa; pojawia się w formularzu po wybraniu typu `zagraniczny` |
+| „Pierwszeństwo z polskiego patentu o nr zgłoszenia” | numer zgłoszenia polskiego patentu, z którego patent zagraniczny wywodzi pierwszeństwo (np. `P.123456`); pojawia się w formularzu po wybraniu typu `zagraniczny` |
+| „Wydzial” | jednostka uczelni, z którą patent jest powiązany (m.in. do raportów) |
+| „Uprawnieni” | podmioty uprawnione z patentu, także spoza uczelni — wpisane tak, jak mają się pojawić w opisie |
+| „Strony” | zakres stron w publikatorze |
+
+Wszystkie pola patentowe są opcjonalne. „Kraj” oraz „Pierwszeństwo
+z polskiego patentu o nr zgłoszenia” można wypełnić wyłącznie przy typie
+`zagraniczny` — w innym wypadku formularz zgłosi błąd przy wypełnionym polu.
+
+Numer w polu „Pierwszeństwo z polskiego patentu o nr zgłoszenia” wpisuje się
+ręcznie, także wtedy, gdy polski patent jest w bazie — pole nie tworzy
+odnośnika do jego rekordu, a numer nie musi być taki sam jak w polu „Numer
+zgłoszenia”.
+
+### Opis bibliograficzny patentu
+
+Opis bibliograficzny patentu składa się z pól w takiej kolejności:
+
+1. „Numer prawa wyłącznego”,
+2. tytuł,
+3. „Uprawnieni”,
+4. twórcy,
+5. „Informacje”, „Szczegóły”, „Uwagi” — jak w pozostałych rekordach,
+6. „Strony” (z przedrostkiem `s.`), „Numer zgłoszenia”, „Pierwszeństwo
+   z polskiego patentu o nr zgłoszenia”, „Data zgłoszenia”, „Data decyzji”,
+   „Data opublikowania”,
+7. adres WWW, poprzedzony słowami `Opublikowano w:` (jeśli wypełniono
+   zarówno „Adres WWW (płatny dostęp)”, jak i „Adres WWW (wolny dostęp)”,
+   w opisie jest ten drugi).
+
+Przykład:
+
+> PL123456. **Sposób otrzymywania związku chemicznego.** Uniwersytet X,
+> Warszawa, PL. [AUT.] ANNA KOWALSKA,
+> JAN NOWAK. W: WUP 06/25. Nr zgłoszenia: P.654321, Data zgłoszenia:
+> 14.06.2022, Data decyzji: 13.11.2024, Data opublikowania: 10.02.2025.
+> Opublikowano w: https://example.com/wup06_2025.pdf
+
+Przykład patentu zagranicznego (z pierwszeństwem z polskiego zgłoszenia):
+
+> CA1234567. **Method of obtaining a chemical compound.** Uniwersytet X,
+> Warszawa, PL. [AUT.] ANNA KOWALSKA. Pierwszeństwo z polskiego patentu
+> o nr zgłoszenia: P.654321, Data zgłoszenia: 14.06.2022, Data
+> opublikowania: 19.09.2023. Opublikowano w: https://example.com/CA1234567
+
+Pole niewypełnione nie zostawia w opisie żadnego śladu — ani etykiety, ani
+przecinka. Patent, w którym nie wypełniono żadnego z pól patentowych ani
+adresu WWW, ma opis taki jak dotąd (tytuł, twórcy, „Informacje”,
+„Szczegóły”, „Uwagi”). Jeśli zakres stron jest już wpisany w „Szczegółach”,
+nie jest powtarzany z pola „Strony”.
+
+„Typ patentu”, „Kraj” i „Rodzaj prawa” nie wchodzą do opisu
+bibliograficznego — są widoczne na stronie rekordu, w ramce „Patent” karty
+„Informacje dodatkowe”, razem z pozostałymi danymi patentowymi.
+
+Uczelnia, która ma własny szablon opisu bibliograficznego przypisany do
+patentów (albo do wszystkich rekordów), zachowuje swój szablon — opisana
+wyżej zmiana dotyczy szablonu domyślnego.
+
 ## Historia zmian i przywracanie poprzedniej wersji {#historia-zmian}
 
 Każda zmiana rekordu publikacji (wydawnictwa ciągłego, zwartego, patentu,
@@ -110,8 +233,15 @@ Uwagi:
   przed pierwszą zmianą (komentarz „Stan sprzed pierwszej zarejestrowanej
   zmiany”) — dzięki temu i tę zmianę można cofnąć. Starsze zmiany widać
   w tabeli **„Wcześniejsza historia”** (kto i kiedy, bez przywracania).
-- Przywrócenie wersji z plikiem w repozytorium przywraca wpis o pliku,
-  ale nie treść pliku usuniętego z serwera.
+- Przywrócenie wersji **nie wyjmuje niczego z kosza**. Pliki repozytorium
+  usunięte po tej wersji zostają w koszu — podgląd wersji wymienia je
+  osobno („Nie zostaną przywrócone — są w koszu”), a przywraca się je
+  w formularzu rekordu (patrz [Pliki w repozytorium](#pliki-repozytorium)).
+- Wersji nie da się przywrócić, gdy jej stan nie pasuje do dzisiejszych
+  danych — np. pozycja z listy należy teraz do innego rekordu albo dawna
+  jednostka nadrzędna jest dziś podjednostką przywracanej jednostki.
+  Podgląd wersji wyjaśnia wtedy, co poprawić, i nie pokazuje przycisku
+  przywracania.
 - Historia jest przechowywana bez limitu czasu.
 - Historię i porównanie wersji rekordu z kosza można oglądać, ale
   przywrócić wersję da się dopiero po wyjęciu rekordu z kosza — strona
@@ -125,6 +255,30 @@ Uwagi:
 - Przywrócenie wersji jednego rekordu nigdy nie zmienia innych rekordów —
   także po akcji masowej (np. zmianie statusu korekty wielu prac) każdy
   rekord ma własną wersję.
+
+## Pliki w repozytorium — kosz i archiwum plików {#pliki-repozytorium}
+
+Pliki dodane do rekordu (sekcja **„elementy repozytorium”** w formularzu
+publikacji), pliki i załączniki zgłoszeń publikacji **nigdy nie są
+kasowane z serwera**.
+
+- **Usunięcie pliku w formularzu** (pole „Usunąć?” przy pliku i zapis
+  rekordu) przenosi go do kosza. Pliki z kosza są widoczne w tym samym
+  formularzu, w sekcji **„pliki repozytorium w koszu”**. Aby przywrócić
+  plik, zaznacz przy nim **„♻️ Przywróć z kosza”** i zapisz rekord.
+- **Archiwum plików** (moduł redagowania → **Historia zmian → Archiwum
+  plików**) zbiera pliki, które straciły powiązanie z rekordem: rekord
+  usunięty trwale z kosza (razem z jego plikami), usunięty załącznik
+  zgłoszenia, plik podmieniony na inny albo usunięty z pola. Przy każdym
+  wpisie widać, do czego plik należał, kto i kiedy go odpiął, a plik
+  można pobrać (⬇️). Archiwum widzą członkowie grup „wprowadzanie
+  danych” i „zgłoszenia publikacji” (oraz superużytkownik), ale każdy
+  tylko pliki z rekordów, do których ma dostęp — np. załączniki zgłoszeń
+  wyłącznie osoby z uprawnieniami do zgłoszeń.
+- Pliki leżą w chronionym katalogu serwera — nie da się ich pobrać
+  bezpośrednim adresem, tylko przez BPP po zalogowaniu.
+- Przywrócić plik z kosza może osoba z uprawnieniem do usuwania plików
+  repozytorium (jak w przypadku kosza rekordów).
 
 ## Dlaczego nie można usunąć pracy z wpisanym „Odpowiednikiem w PBN"
 

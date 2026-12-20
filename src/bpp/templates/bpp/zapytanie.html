@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 {% load polish_inflection %}
 
 {% block extratitle %}
-    Szukaj zapytaniem
+    {% translate "Szukaj zapytaniem" %}
 {% endblock %}
 
 {% block extrahead %}
@@ -245,7 +246,7 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li class="current">Szukaj zapytaniem (DjangoQL)</li>
+    <li class="current">{% translate "Szukaj zapytaniem (DjangoQL)" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -253,20 +254,14 @@
     <div class="cell">
         <h1>
             <span class="fi-clipboard-pencil" aria-hidden="true"></span>
-            Szukaj zapytaniem
+            {% translate "Szukaj zapytaniem" %}
             <span class="beta-badge" title="Funkcja w wersji beta">beta</span>
         </h1>
 
         <div class="callout secondary" role="note" style="border-left: 4px solid #f39c12;">
             <p style="margin: 0;">
-                <strong>Podgląd technologiczny.</strong>
-                Ta funkcja jest udostępniona w ramach <em>podglądu
-                technologicznego</em> &mdash; pozwala przeszukiwać rekordy
-                i autorów zapytaniami w języku
-                <a href="https://github.com/ivelum/djangoql" target="_blank" rel="noopener">DjangoQL</a>,
-                podobnie jak w panelu administracyjnym Django. Interfejs
-                i zakres dostępnych pól mogą się zmieniać. Jeśli coś nie
-                działa albo masz pomysł na ulepszenie &mdash; daj znac.
+                {% translate "<strong>Podgląd technologiczny.</strong> Ta funkcja jest udostępniona w ramach <em>podglądu technologicznego</em> &mdash; pozwala przeszukiwać rekordy i autorów zapytaniami w języku" %}
+                <a href="https://github.com/ivelum/djangoql" target="_blank" rel="noopener">DjangoQL</a>{% translate ", podobnie jak w panelu administracyjnym Django. Interfejs i zakres dostępnych pól mogą się zmieniać. Jeśli coś nie działa albo masz pomysł na ulepszenie &mdash; daj znac." %}
             </p>
         </div>
 
@@ -299,30 +294,26 @@
             <details class="zapytanie-help-card">
                 <summary>
                     <span class="fi-info" aria-hidden="true"></span>
-                    Składnia DjangoQL &mdash; rozwiń pomoc i przykłady
+                    {% translate "Składnia DjangoQL &mdash; rozwiń pomoc i przykłady" %}
                 </summary>
                 <p style="margin-top: 0.75rem;">
-                    Zapytania pisz w postaci <code>pole operator wartość</code>,
-                    łączone przez <kbd>and</kbd> / <kbd>or</kbd>. Stringi
-                    obejmij cudzysłowem. Edytor podpowiada nazwy pól i
-                    wartości &mdash; użyj klawiszy <kbd>&uarr;</kbd>
-                    <kbd>&darr;</kbd> do wyboru, <kbd>Tab</kbd>, aby wstawić.
+                    {% translate "Zapytania pisz w postaci <code>pole operator wartość</code>, łączone przez" %} <kbd>and</kbd> / <kbd>or</kbd>{% translate ". Stringi obejmij cudzysłowem. Edytor podpowiada nazwy pól i wartości &mdash; użyj klawiszy" %} <kbd>&uarr;</kbd>
+                    <kbd>&darr;</kbd> do wyboru, <kbd>Tab</kbd>{% translate ", aby wstawić." %}
                 </p>
                 <table class="hover stack unstriped">
                     <thead>
                         <tr><th>Operator</th><th>Znaczenie</th></tr>
                     </thead>
                     <tbody>
-                        <tr><td>=, !=</td><td>równe / różne</td></tr>
-                        <tr><td>&gt;, &gt;=, &lt;, &lt;=</td><td>porównania liczbowe / dat</td></tr>
-                        <tr><td>~, !~</td><td>zawiera / nie zawiera (tekst)</td></tr>
-                        <tr><td>startswith, endswith</td><td>zaczyna się / kończy</td></tr>
-                        <tr><td>in, not in</td><td>należy do listy: <code>rok in (2023, 2024)</code></td></tr>
+                        <tr><td>=, !=</td><td>{% translate "równe / różne" %}</td></tr>
+                        <tr><td>&gt;, &gt;=, &lt;, &lt;=</td><td>{% translate "porównania liczbowe / dat" %}</td></tr>
+                        <tr><td>~, !~</td><td>{% translate "zawiera / nie zawiera (tekst)" %}</td></tr>
+                        <tr><td>startswith, endswith</td><td>{% translate "zaczyna się / kończy" %}</td></tr>
+                        <tr><td>in, not in</td><td>{% translate "należy do listy: <code>rok in (2023, 2024)</code>" %}</td></tr>
                     </tbody>
                 </table>
                 <p style="margin-top: 1rem;">
-                    <strong>Przykłady &mdash; rozwiń wg poziomu trudności.
-                    Kliknij wybrane zapytanie, żeby je wstawić do edytora.</strong>
+                    {% translate "<strong>Przykłady &mdash; rozwiń wg poziomu trudności. Kliknij wybrane zapytanie, żeby je wstawić do edytora.</strong>" %}
                 </p>
 
                 {% for level in examples %}
@@ -349,35 +340,35 @@
                 {% endfor %}
 
                 <details class="zapytanie-help-sublevel">
-                    <summary><strong>Wskazówki dla power-userów</strong></summary>
+                    <summary>{% translate "<strong>Wskazówki dla power-userów</strong>" %}</summary>
                     <ul>
                         <li>
                             <strong>Grupowanie</strong> &mdash; nawiasy do logicznych grup: <code>(A or B) and C</code>.
                         </li>
                         <li>
-                            <strong>Negacja</strong> &mdash; <code>not</code> przed wyrażeniem: <code>not (charakter_formalny.skrot = "AC")</code>.
+                            {% translate '<strong>Negacja</strong> &mdash; <code>not</code> przed wyrażeniem: <code>not (charakter_formalny.skrot = "AC")</code>.' %}
                         </li>
                         <li>
-                            <strong>Pola relacji</strong> &mdash; po kropce, można zagnieżdżać: <code>charakter_formalny.skrot</code>, <code>zrodlo.wydawca.nazwa</code>.
+                            {% translate "<strong>Pola relacji</strong> &mdash; po kropce, można zagnieżdżać: <code>charakter_formalny.skrot</code>, <code>zrodlo.wydawca.nazwa</code>." %}
                         </li>
                         <li>
-                            <strong>Listy wartości</strong> &mdash; <code>in (...)</code> oszczędza wielu <code>or</code>.
+                            {% translate "<strong>Listy wartości</strong> &mdash; <code>in (...)</code> oszczędza wielu <code>or</code>." %}
                         </li>
                         <li>
-                            <strong>Daty / datetime</strong> &mdash; ISO-string w cudzysłowie: <code>"2025-01-01"</code>.
+                            {% translate '<strong>Daty / datetime</strong> &mdash; ISO-string w cudzysłowie: <code>"2025-01-01"</code>.' %}
                         </li>
                         <li>
-                            <strong>Pusty FK</strong> &mdash; <code>pole != None</code> / <code>pole = None</code>; dla stringa <code>pole = ""</code>.
+                            {% translate '<strong>Pusty FK</strong> &mdash; <code>pole != None</code> / <code>pole = None</code>; dla stringa <code>pole = ""</code>.' %}
                         </li>
                         <li>
-                            <strong>Granice zakresów</strong> &mdash; brak <code>between</code>, złóż z <code>&gt;= X and &lt;= Y</code>.
+                            {% translate "<strong>Granice zakresów</strong> &mdash; brak <code>between</code>, złóż z <code>&gt;= X and &lt;= Y</code>." %}
                         </li>
                     </ul>
                 </details>
 
                 {% if pivot_presety %}
                     <details class="zapytanie-help-sublevel">
-                        <summary><strong>Gotowe tabele krzyżowe</strong> &mdash; jeden klik do macierzy</summary>
+                        <summary>{% translate "<strong>Gotowe tabele krzyżowe</strong> &mdash; jeden klik do macierzy" %}</summary>
                         {% if query %}
                             <p>
                                 Linki dokładają wiersz/kolumnę/metrykę tabeli
@@ -402,11 +393,7 @@
                             {# robil NIC. Pokazujemy wiec, co jest w ofercie, #}
                             {# ale bez klikalnej obietnicy. #}
                             <p>
-                                Skróty do gotowych macierzy pojawią się tutaj
-                                <strong>po wykonaniu zapytania</strong> &mdash;
-                                dokładają wiersz/kolumnę/metrykę do wysłanego
-                                zapytania, a puste zapytanie nie zwraca żadnych
-                                wyników. W ofercie:
+                                {% translate "Skróty do gotowych macierzy pojawią się tutaj <strong>po wykonaniu zapytania</strong> &mdash; dokładają wiersz/kolumnę/metrykę do wysłanego zapytania, a puste zapytanie nie zwraca żadnych wyników. W ofercie:" %}
                             </p>
                             <ul class="examples">
                                 {% for preset in pivot_presety %}
@@ -420,7 +407,7 @@
             </details>
 
             <label for="id_postac" style="margin-top: 0.6rem;">
-                Postać wyniku
+                {% translate "Postać wyniku" %}
                 <select name="postac" id="id_postac">
                     {% for value, label in postacie %}
                         <option value="{{ value }}"
@@ -431,18 +418,18 @@
 
             <p style="margin-top: 1rem;" class="zapytanie-toolbar">
                 <button type="submit" class="button primary">
-                    <span class="fi-magnifying-glass" aria-hidden="true"></span> Szukaj
+                    <span class="fi-magnifying-glass" aria-hidden="true"></span> {% translate "Szukaj" %}
                 </button>
                 <button type="button" class="button secondary" id="zapytanie-format"
-                        title="Sformatuj zapytanie — wcięcia, wieloliniowo (Shift+Enter wstawia nową linię)">
+                        title="{% translate 'Sformatuj zapytanie — wcięcia, wieloliniowo (Shift+Enter wstawia nową linię)' %}">
                     <span class="fi-indent-more" aria-hidden="true"></span> Sformatuj
                 </button>
                 <button type="button" class="button secondary" id="zapytanie-explain"
-                        title="Pokaż liczbę trafień dla każdej gałęzi zapytania">
-                    <span class="fi-results" aria-hidden="true"></span> Wyjaśnij liczby
+                        title="{% translate 'Pokaż liczbę trafień dla każdej gałęzi zapytania' %}">
+                    <span class="fi-results" aria-hidden="true"></span> {% translate "Wyjaśnij liczby" %}
                 </button>
                 <a href="{% url 'bpp:zapytanie' %}" class="button secondary">
-                    Wyczyść
+                    {% translate "Wyczyść" %}
                 </a>
             </p>
             <div id="zapytanie-error" class="callout alert" role="alert" hidden></div>
@@ -452,19 +439,17 @@
                  id="zapytanie-history" style="display: none; margin-top: 1rem;">
             <summary>
                 <span class="fi-clock" aria-hidden="true"></span>
-                Historia zapytań
-                (<span id="zapytanie-history-count">0</span>)
+                {% translate "Historia zapytań (" %}<span id="zapytanie-history-count">0</span>)
             </summary>
             <p style="margin-top: 0.5rem; color: var(--bpp-tekst-przygaszony, #64748b); font-size: 0.85rem;">
-                <em>Historia ostatnich 20 różnych zapytań z tej przeglądarki.
-                Kliknij wpis, żeby je przywrócić.</em>
+                {% translate "<em>Historia ostatnich 20 różnych zapytań z tej przeglądarki. Kliknij wpis, żeby je przywrócić.</em>" %}
             </p>
             <table class="hover stack unstriped" style="margin-top: 0.5rem;">
                 <thead>
                     <tr>
                         <th style="width: 5rem;">Model</th>
                         <th>Zapytanie</th>
-                        <th style="text-align: right; width: 5rem;">Wyników</th>
+                        <th style="text-align: right; width: 5rem;">{% translate "Wyników" %}</th>
                         <th style="width: 9rem;">Kiedy</th>
                         <th style="width: 2rem;"></th>
                     </tr>
@@ -475,28 +460,26 @@
                 <button type="button"
                         class="button tiny alert hollow"
                         id="zapytanie-history-clear">
-                    Wyczyść całą historię
+                    {% translate "Wyczyść całą historię" %}
                 </button>
             </p>
         </details>
 
         <section id="zapytanie-explain-panel" hidden>
             <h3 style="margin-bottom: 0.2rem;">
-                Rozbicie zapytania &mdash; liczba trafień w gałęziach
+                {% translate "Rozbicie zapytania &mdash; liczba trafień w gałęziach" %}
             </h3>
             <p class="zapytanie-explain-legend">
-                Ile rekordów pasuje do każdej gałęzi z osobna.
-                <span style="color:var(--bpp-tekst-blad, #dc2626);font-weight:600;">Czerwone</span> &mdash;
-                tu przecięcie schodzi do zera (kończą się dane);
-                <span style="color:var(--bpp-tekst-ostrzezenie, #b45309);font-weight:600;">bursztynowe</span> &mdash;
-                martwa gałąź <code>or</code>, która nic nie wnosi.
+                {% translate "Ile rekordów pasuje do każdej gałęzi z osobna." %}
+                <span style="color:var(--bpp-tekst-blad, #dc2626);font-weight:600;">Czerwone</span> {% translate "&mdash; tu przecięcie schodzi do zera (kończą się dane);" %}
+                <span style="color:var(--bpp-tekst-ostrzezenie, #b45309);font-weight:600;">bursztynowe</span> {% translate "&mdash; martwa gałąź <code>or</code>, która nic nie wnosi." %}
             </p>
             <div id="zapytanie-explain-tree"></div>
         </section>
 
         {% if error %}
             <div class="callout alert" role="alert">
-                <strong>Błąd zapytania:</strong>
+                {% translate "<strong>Błąd zapytania:</strong>" %}
                 <pre style="white-space: pre-wrap; word-break: break-word; margin: 0;">{{ error }}</pre>
             </div>
         {% endif %}
@@ -521,7 +504,7 @@
                             Eksport:
                         </strong>
                         {% for fmt, label in eksport_formaty %}
-                            <a class="button tiny secondary"
+                            <a data-pobieranie class="button tiny secondary" rel="nofollow"
                                href="{% url 'bpp:zapytanie_eksport' export_format=fmt %}?model={{ model_key|urlencode }}&amp;query={{ query|urlencode }}&amp;postac={{ postac|urlencode }}">
                                 <span class="fi-download" aria-hidden="true"></span>
                                 {{ label }}
@@ -550,13 +533,14 @@
                                 {% for obj in results %}
                                     {% if model_key == "rekord" %}
                                         <tr data-href="{{ obj.get_absolute_url }}">
+                                            {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
                                             <td>{{ obj.opis_bibliograficzny_cache|safe }}</td>
                                             <td class="rekord-id-cell">{{ obj.pk.0 }}-{{ obj.pk.1 }}</td>
                                             <td>
-                                                <a href="{{ obj.get_absolute_url }}" target="_blank">Zobacz</a>
+                                                <a href="{{ obj.get_absolute_url }}" target="_blank">{% translate "Zobacz" %}</a>
                                                 {% if request.user.is_staff and obj.admin_url %}
                                                     <br>
-                                                    <a href="{{ obj.admin_url }}" target="_blank">Edytuj</a>
+                                                    <a href="{{ obj.admin_url }}" target="_blank">{% translate "Edytuj" %}</a>
                                                 {% endif %}
                                             </td>
                                         </tr>
@@ -565,10 +549,10 @@
                                             <td>{{ obj }}</td>
                                             <td class="rekord-id-cell">{{ obj.pk }}</td>
                                             <td>
-                                                <a href="{% url 'bpp:browse_autor' obj.slug %}" target="_blank">Zobacz</a>
+                                                <a href="{% url 'bpp:browse_autor' obj.slug %}" target="_blank">{% translate "Zobacz" %}</a>
                                                 {% if request.user.is_staff %}
                                                     <br>
-                                                    <a href="{% url 'admin:bpp_autor_change' obj.pk %}" target="_blank">Edytuj</a>
+                                                    <a href="{% url 'admin:bpp_autor_change' obj.pk %}" target="_blank">{% translate "Edytuj" %}</a>
                                                 {% endif %}
                                             </td>
                                         </tr>
@@ -594,7 +578,7 @@
                     {% include "bpp/_zapytanie_pager.html" %}
                 {% endif %}
             {% else %}
-                <p><em>Brak rekordów pasujących do zapytania.</em></p>
+                <p>{% translate "<em>Brak rekordów pasujących do zapytania.</em>" %}</p>
                 {# „Dlaczego 0?" pokazuje auto-otwierany panel „Wyjaśnij liczby" #}
                 {# (z podswietlaniem skladni) — patrz autoExplain + zapytanie.js. #}
             {% endif %}
@@ -771,6 +755,8 @@
 {# Prymitywy djangoql 0.25: completion (autocomplete + value-in-list), #}
 {# multiline (Shift+Enter), highlight (nakladka + czerwona falka bledu). #}
 <script src="{% static 'djangoql/js/completion.js' %}"></script>
+{# Zaraz po completion.js: tekst podpowiedzi to dane, nie HTML. #}
+<script src="{% static 'bpp/js/djangoql-completion-escape.js' %}"></script>
 <script src="{% static 'djangoql/js/multiline.js' %}"></script>
 <script src="{% static 'djangoql/js/highlight.js' %}"></script>
 <script src="{% static 'bpp/js/zapytanie.js' %}"></script>

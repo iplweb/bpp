@@ -1,3 +1,4 @@
+{% load i18n %}
 {# Render BibTeX na ekranie (<pre> + przycisk kopiowania). Eksport BibTeX #}
 {# NIE używa tego partiala — idzie surowym plikiem .bib przez #}
 {# bibtex_export_response (bpp.export.bibtex.export_to_bibtex). #}
@@ -8,10 +9,10 @@
     {% if object_list and not hide_chrome %}
         <div class="bibtex-actions bibtex-actions-top">
             <button data-action="copy-bibtex" type="button">
-                📋 Skopiuj wszystko do schowka
+                📋 {% translate "Skopiuj wszystko do schowka" %}
             </button>
             <span id="bibtex-copy-feedback" class="copy-feedback" style="display: none;">
-                ✓ Skopiowane!
+                ✓ {% translate "Skopiowane!" %}
             </span>
         </div>
     {% endif %}

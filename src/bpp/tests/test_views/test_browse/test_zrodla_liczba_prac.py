@@ -12,9 +12,12 @@ from model_bakery import baker
 from bpp.models import Wydawnictwo_Ciagle, Zrodlo
 
 
-def _dodaj_zrodla(od, do):
+def _dodaj_zrodla(od, do, z_pbn=False):
     for n in range(od, do):
-        zrodlo = baker.make(Zrodlo, nazwa=f"Źródło testowe {n:02d}")
+        kwargs = {}
+        if z_pbn:
+            kwargs["pbn_uid"] = baker.make("pbn_api.Journal", status="ACTIVE")
+        zrodlo = baker.make(Zrodlo, nazwa=f"Źródło testowe {n:02d}", **kwargs)
         baker.make(Wydawnictwo_Ciagle, zrodlo=zrodlo, _quantity=2)
 
 
@@ -28,15 +31,20 @@ def _liczba_zapytan(client):
 
 
 @pytest.mark.django_db
-def test_lista_zrodel_liczba_zapytan_nie_rosnie_z_liczba_kart(client, uczelnia):
-    _dodaj_zrodla(0, 2)
+@pytest.mark.parametrize("z_pbn", [False, True], ids=["bez-pbn", "z-pbn"])
+def test_lista_zrodel_liczba_zapytan_nie_rosnie_z_liczba_kart(
+    client, uczelnia, z_pbn
+):
+    """Wariant ``z-pbn``: szablon czyta ``item.pbn_uid.status`` (oznaczenie
+    źródła usuniętego w PBN) — bez złączenia to jedno zapytanie na kartę."""
+    _dodaj_zrodla(0, 2, z_pbn)
     # Rozgrzewka: pierwsze żądanie w procesie płaci jednorazowe zapytania
     # (np. leniwie ładowana konfiguracja), niezależne od liczby kart.
     _liczba_zapytan(client)
     przed, res = _liczba_zapytan(client)
     assert len(res.context["object_list"]) == 2
 
-    _dodaj_zrodla(2, 8)
+    _dodaj_zrodla(2, 8, z_pbn)
     po, res = _liczba_zapytan(client)
     assert len(res.context["object_list"]) == 8
 

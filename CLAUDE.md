@@ -171,6 +171,31 @@ dla **rzadszych przypadków**: testy z `PYTEST_TESTCONTAINERS_DISABLE=1`
 albo gdy potrzebujesz długożyjącej bazy niezależnie od `run-site`.
 Do oglądania samej strony — używaj `run-site`.
 
+## Testowanie PBN lokalnie (kopia bazy klienta)
+
+Token PBN na lokalnej instancji: `uv run bin/run-site-z-backupu.py <backup>
+--get-pbn-token-from LOGIN@HOST`, potem `uv run bin/pbn-zaloguj-lokalnie.py
+--user LOGIN [--uczelnia SKROT]`. Szczegóły:
+[docs/deweloper/testowanie-pbn-lokalnie.md](docs/deweloper/testowanie-pbn-lokalnie.md).
+
+- **Lokalna instancja nie wysyła do PBN sama z siebie**: `settings/local.py`
+  ustawia `DJANGO_BPP_PBN_WSTRZYMAJ_AUTOMATY=1` (testy: `False` w
+  `settings/test.py`). Nowy automat wysyłający do PBN bez jawnego „wyślij
+  ten rekord” musi sprawdzać `pbn_export_queue.bezpiecznik.automaty_wstrzymane()`.
+  Odblokowanie: strona kolejki eksportu albo `run-site run --pbn-automaty
+  wlacz` (stan w constance; klucz tylko w `local.py` — na produkcji
+  przełącznik nie istnieje).
+- **Nie uruchamiaj tej ścieżki z `--no-celery`** — pobieranie/import z PBN
+  idą przez workera; bezpiecznik wystarcza przy działającym workerze.
+- `manage.py` na bazie działającego run-site: `uv run bin/run-site-manage.py
+  <komenda>` (`.run-site-env.sh` nie ustawia `DJANGO_BPP_DB_*`).
+- Backup `db-backup-*.tar.gz` (katalog `pg_dump -Fd`) podawaj przez
+  `bin/run-site-z-backupu.py`, nie wprost do `--from-dump` (run-site
+  potrzebowałby klienta PostgreSQL na hoście).
+- Powrót z PBN przechwytuje CDP `Fetch`, **nie** `context.route()`
+  Playwrighta — `route()` nie widzi skoków przekierowania i żądanie dotarłoby
+  do serwera klienta (pilnuje tego test e2e na atrapie PBN).
+
 ## Testowanie pull requestów z GitHuba
 
 Gdy user prosi „przetestuj / odpal / pokaż PR #N", **nie przełączaj gałęzi
@@ -185,18 +210,21 @@ make pr-clean PR=856                 # sprzątanie po teście
 ```
 
 Worktree ląduje w `~/Programowanie/bpp-pr-<N>` (gałąź `pr-<N>`), z własnym
-`.venv`; ponowne `make pr` dociąga nowe commity autora. Port i token
-autologinu czytasz z `.dev_helpers_*` **w worktree PR-a**, nie w głównym
-checkoucie. Przed klikaniem przeczytaj opis PR-a (`gh pr view N`) i odpal
+`.venv`; ponowne `make pr` dociąga nowe commity autora. Serwer PR-a
+słucha na porcie **równym numerowi PR-a** (PR 1388 → http://localhost:1388/;
+zajęty → „1” z przodu, np. 11388) — stack PR-a stawiany inaczej (np. przez
+`bin/run-site-z-backupu.py` w worktree PR-a) też uruchamiaj z `--port <N>`.
+Port i token autologinu czytasz z `.dev_helpers_*` **w worktree PR-a**, nie
+w głównym checkoucie. Przed klikaniem przeczytaj opis PR-a (`gh pr view N`) i odpal
 testy dotknięte zmianą w worktree PR-a. Szczegóły:
 [docs/deweloper/polecenia.md](docs/deweloper/polecenia.md#testowanie-pull-requestów).
 
 ## Zrzuty ekranu do dokumentacji i bazy wiedzy
 
 Zrzuty z oznaczeniami (strzałki, ramki, podpisy) do `docs/` i do artykułów
-Freshdeska robi **wyłącznie** `bin/docs-screenshots.py` (scenariusz na
+Freshdeska robi **wyłącznie** `bin/zrzuty/docs-screenshots.py` (scenariusz na
 artykuł) — nie ręcznie i nie ad hoc innym skryptem. Dane demo motyw
-`wiedzmin` z `--bez-prefiksu`, zwykłe konto `yennefer` (nie admin), PNG do
+`trylogia` z `--bez-prefiksu`, zwykłe konto `olenka` (nie admin), PNG do
 `docs/images/<sekcja>/<scenariusz>/`. Freshdesk linkuje te pliki z GitHub
 Pages, więc **nie przenoś/nie zmieniaj nazw** istniejących obrazków.
 Każdy wygenerowany zrzut obejrzyj (nakładające się podpisy, niedokończone
@@ -216,14 +244,28 @@ uv run pytest
 make tests-without-playwright    # fast, no browser tests
 ```
 
-**Full-suite runs: never hard-code `-n 16` (or any large `-n`).** Use
-`make tests-without-playwright` — it sizes xdist workers from free RAM via
-`--xdist-memory`. If you must call pytest directly, use at most `-n 6`.
-Each worker takes ~600–800 MB plus its own Postgres container, and all
-Claude sessions on the dev box share one tmux cgroup capped at 20 GB:
-a 16-worker run throttles every other session to a standstill.
-(These numbers assume the current 29 GB RAM dev box — revisit them, and the
-tmux slice limit, after a RAM upgrade.)
+**Duże przebiegi testów — najpierw sprawdź maszynę, nie zgaduj.**
+
+- Pełna suita: `make tests-without-playwright` — liczbę workerów dobiera
+  `--xdist-memory` z wolnego RAM-u. Nie wpisuj na sztywno dużego `-n`; gdy
+  wołasz pytest bezpośrednio, dobierz `-n` do tego, co widzisz na maszynie.
+- Przed czymś ciężkim sprawdź stan: `pytest-busy` (jeśli jest: kto już
+  testuje, wolny RAM, obciążenie, sugerowane `-n`; `--per-worker 650` bez
+  Playwrighta), `free -g`, `nproc`, `uptime`, `docker ps`. Liczby w tym pliku
+  się starzeją, maszyna mówi prawdę.
+- Skala: worker ~600–800 MB (z Playwrightem ~1,1 GB) + 2–3 GB na kontener PG.
+  Zmierzone na 64 GB / 32 wątkach przy `-n 16`: bez Playwrighta ~10 GB
+  i 90 s, Playwright ~17 GB i 45 s.
+- Na maszynach z pluginami pytest-systemd-slice i pytest-busy każdy pytest
+  ląduje w `pytest.slice` (limit w % RAM, niższy priorytet CPU/IO), a
+  równoległe przebiegi z `-n` czekają na siebie („pytest-busy: waiting…”).
+  Nie obchodź tego (`--busy=off`) — czekający przebieg puść w tle i rób
+  w tym czasie co innego. `make tests*` wkłada pytest do tego samego
+  slice'a przez `bin/ci/memory_guard.sh`.
+- Inne ciężkie polecenia (`make assets`, skrypty na dużych dumpach) też
+  zamykaj w limicie: `systemd-run --user --scope -q --slice=pytest.slice
+  -p MemoryMax=8G -- <polecenie>`. Podgląd: `systemd-cgtop`,
+  `systemctl --user status pytest.slice`.
 
 ```bash
 
@@ -284,7 +326,7 @@ Nazwa pliku: `<slug>.<typ>.rst` (albo `.md`), gdzie `<typ>`:
 Treść po polsku, zwięźle (jedno zdanie/akapit). Numer zgłoszenia w slugu
 dla ticketów (np. `fd407.bugfix.rst`); `#443` linkuje się do GitHub Issues.
 
-CI (workflow `Newsfragments`, `bin/check-fd-newsfragments.py`) wymaga
+CI (workflow `Newsfragments`, `bin/ci/check-fd-newsfragments.py`) wymaga
 fragmentu `fd<N>.<typ>.rst` dla każdego `FD#<N>` w tytule PR-a. Świadomy
 wyjątek: etykieta `bez-newsfragmentu`. Dla ticketów opis ma być dokładny
 (co było źle, co jest teraz, gdzie to widać w UI) — trafia do klientów.
@@ -454,6 +496,13 @@ CVE dopiero po pushu, obraz juz jest publicznie dostepny pod tagiem
 wersji (`:2025.12.1`, `:latest`) i deployment moze go pullnac, zanim
 ktokolwiek zobaczy raport. Gate po pushu jest dekoracyjny.
 
+**Gdzie się buduje:** input `builder` (w `release-candidate.yml` i tutaj).
+Domyślnie `github` — zwykły runner GitHuba (repo publiczne, minuty darmowe)
+z cache'em warstw w Docker Hub pod `iplweb/bpp_<obraz>:buildcache` (jeden
+tag na obraz, nadpisywany co build; świeżość pilnują GIT_SHA, tygodniowy
+BUILD_CACHE_EPOCH i digesty obrazów FROM). `cloud` = Docker Build Cloud
+(płatne minuty, opcja zapasowa). Obrazy w obu przypadkach lądują w Docker Hub.
+
 **Faza 1 — Build → staging tag**
 Bake pushuje do tagu `sha-<short_sha>` (np. `sha-abc1234`). Tag jest
 publiczny technicznie, ale niekanoniczny — zadna dokumentacja, zadne
@@ -523,6 +572,18 @@ usuwajacy tagi starsze niz N dni.
 - Use `model_bakery.baker.make` for creating database objects
 - Fixtures in `src/conftest.py` and subdirectories
 - Full suite timeout: at least 600000ms (10 minutes)
+- **Fałszywe hasła, tokeny i dane osobowe w testach — tak, żeby GitGuardian
+  nie podnosił alarmu.** Skaner na PR-ach łapie literał przypisany do pola
+  typu `password`/`token`/`secret` (np. `{"password": "tajne1"}`), a alarm
+  zostaje w historii commitów i nie da się go zamknąć poprawką kodu.
+  - ✅ Sklejaj wartość z kawałków: `"password": "taj" + "ne1"`,
+    `PESEL = "4405140" + "1359"`. Przy testach czyszczenia danych
+    (Sentry/GlitchTip) to i tak konieczne: pełna wartość nie może wystąpić
+    w kodzie źródłowym ramki, którego czyszczenie celowo nie rusza.
+  - ✅ Pojedyncza linia, której nie da się skleić: komentarz `# ggignore`
+    na jej końcu (np. `src/django_bpp/tests/test_password_validation.py`).
+  - `.gitguardian.yaml` służy tylko do wyciszania alarmu, który już padł
+    (`ggshield secret ignore --last-found`) — nie do pisania nowych testów.
 
 ### Uruchamiaj testy LOKALNIE — nie spychaj wszystkiego na CI
 

@@ -194,7 +194,7 @@ class OswiadczenieInstytucji(LinkDoPBNMixin, models.Model):
             if uczelnia is None:
                 raise Uczelnia.DoesNotExist
 
-            pbn_client = uczelnia.pbn_client(request.user.pbn_token)
+            pbn_client = uczelnia.pbn_client(request.user.pbn_token_dla(uczelnia))
 
         try:
             pbn_client.delete_publication_statement(

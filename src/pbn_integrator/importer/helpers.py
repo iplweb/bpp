@@ -4,8 +4,8 @@ import contextvars
 import copy
 import logging
 from contextlib import contextmanager
-from datetime import date
 
+from bpp.const import NAZWA_ZRODLA_ZASTEPCZEGO_PBN
 from bpp.models import (
     Czas_Udostepnienia_OpenAccess,
     Dyscyplina_Naukowa,
@@ -18,6 +18,7 @@ from bpp.models import (
     Zrodlo,
 )
 from pbn_api.adapters.wydawnictwo import PBN_MIESIACE
+from pbn_api.daty import data_z_pbn
 from pbn_api.models import Journal
 from pbn_integrator.utils import zapisz_mongodb
 
@@ -286,7 +287,7 @@ def pobierz_lub_utworz_zrodlo(
 
     if pbn_zrodlo_id is None:
         return Zrodlo.objects.get_or_create(
-            nazwa="Brak źródła po stronie PBN",
+            nazwa=NAZWA_ZRODLA_ZASTEPCZEGO_PBN,
             skrot="BPBN",
             rodzaj=Rodzaj_Zrodla.objects.get(nazwa="źródło nieindeksowane"),
         )[0]
@@ -510,8 +511,8 @@ def _importuj_openaccess_daty(ret, oa_json):
 
     reldate = oa_json.pop("releaseDate", None)
     if reldate:
-        reldate = reldate.split("T")[0]
-        ret.openaccess_data_opublikowania = date.fromisoformat(reldate)
+        # FD#741: ``2025-12-19T23:00:00Z`` to 20 grudnia czasu polskiego.
+        ret.openaccess_data_opublikowania = data_z_pbn(reldate)
         oa_json.pop("releaseDateYear", None)
         oa_json.pop("releaseDateMonth", None)
         return

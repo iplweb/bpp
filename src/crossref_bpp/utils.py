@@ -1,23 +1,7 @@
 from __future__ import annotations
 
-import json
-import textwrap
-
 from django.contrib.postgres.search import TrigramSimilarity
 from django.db import models
-
-
-def json_format_with_wrap(item: [] | {} | str | None, width: int = 70) -> str:
-    """Formatuje 'ładnie' dane JSON, w sytuacji, gdyby jakas linia
-    przekraczała szerokośc ``width``, zawija.
-    """
-    s = json.dumps(item, indent=2).split("\n")
-    news = []
-    for elem in s:
-        if len(elem) > width:
-            elem = textwrap.fill(elem, width=width)
-        news.append(elem)
-    return "\n".join(news)
 
 
 def perform_trigram_search(

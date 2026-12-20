@@ -21,8 +21,9 @@ def wykonaj_uzgodnienie(uzgodnienie, nadzorca=None):
 
     uzgodnienie.wpisy_czesciowe = []
     try:
-        _user, pbn_user = validate_pbn_user(uzgodnienie.user_id)
-        client = uzgodnienie.uczelnia.pbn_client(pbn_user.pbn_token)
+        uczelnia = uzgodnienie.uczelnia
+        _user, pbn_user = validate_pbn_user(uzgodnienie.user_id, uczelnia)
+        client = uczelnia.pbn_client(pbn_user.pbn_token_dla(uczelnia))
         return uzgodnij(uzgodnienie, client, nadzorca)
     except Exception as e:
         # Granica zadania: przebieg MUSI skończyć jako „błąd” (inaczej wisi

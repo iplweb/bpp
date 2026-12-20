@@ -14,5 +14,5 @@ from django.db import connection, transaction
 def statement_timeout(ms):
     with transaction.atomic():
         with connection.cursor() as c:
-            c.execute("SET LOCAL statement_timeout = %s", [ms])
+            c.execute("SELECT set_config('statement_timeout', %s, true)", [str(ms)])
         yield

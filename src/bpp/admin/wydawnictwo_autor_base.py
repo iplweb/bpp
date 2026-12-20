@@ -1,4 +1,3 @@
-from adminsortable2.admin import SortableAdminMixin
 from django.contrib import admin
 from django.contrib.admin.templatetags.admin_urls import add_preserved_filters
 from django.http import HttpResponseRedirect
@@ -8,11 +7,12 @@ from django.utils.text import Truncator
 
 from bpp.admin.core import DynamicAdminFilterMixin, generuj_formularz_dla_autorow
 from bpp.admin.helpers import get_rekord_id_from_GET_qs
+from bpp.admin.helpers.sortable import BppSortableAdminMixin
 from bpp.util import safe_tytul_html
 
 
 class Wydawnictwo_Autor_Base(
-    DynamicAdminFilterMixin, SortableAdminMixin, admin.ModelAdmin
+    DynamicAdminFilterMixin, BppSortableAdminMixin, admin.ModelAdmin
 ):
     # Wartosci do ustawienia dla developera:
 
@@ -71,6 +71,7 @@ class Wydawnictwo_Autor_Base(
     # @admin.display(description="Rekord", ordering="rekord__tytul_oryginalny")
     def rekord_short(self, obj):
         tytul = safe_tytul_html(obj.rekord.tytul_oryginalny or "")
+        # xss-ok: tytuł po safe_tytul_html, Truncator(html=True) domyka tagi
         return mark_safe(Truncator(tytul).chars(100, html=True))
 
     rekord_short.short_description = "Rekord"

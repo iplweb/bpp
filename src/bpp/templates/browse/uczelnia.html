@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% load user_in_group polish_inflection cache media_utils static prace porady %}
+{% load i18n user_in_group odmiana cache media_utils static prace porady %}
 
 {% block extratitle %}
-    Uczelnia
+    {% translate "Uczelnia" %}
 {% endblock %}
 
 {% block breadcrumbs-html %}
@@ -13,55 +13,7 @@
 
 {% include 'search_banner.html' %}
 
-<script>
-
-    // Check if banner was already dismissed
-    document.addEventListener('DOMContentLoaded', function() {
-        const banner = document.getElementById('search-shortcut-banner');
-        const bannerDismissed = localStorage.getItem('searchBannerDismissed');
-        const dismissedDate = localStorage.getItem('searchBannerDismissedDate');
-
-        // Show banner if not dismissed or if dismissed more than 30 days ago
-        if (!bannerDismissed || (dismissedDate && daysSince(dismissedDate) > 30)) {
-            setTimeout(function() {
-                banner.style.display = 'block';
-            }, 500); // Small delay for better UX
-        }
-    });
-
-    function daysSince(dateString) {
-        const date = new Date(dateString);
-        const now = new Date();
-        const diffTime = Math.abs(now - date);
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-        return diffDays;
-    }
-
-    function closeSearchBanner() {
-        const banner = document.getElementById('search-shortcut-banner');
-        banner.classList.add('closing');
-
-        // Save dismissal state
-        localStorage.setItem('searchBannerDismissed', 'true');
-        localStorage.setItem('searchBannerDismissedDate', new Date().toISOString());
-
-        // Remove from DOM after animation
-        setTimeout(function() {
-            banner.style.display = 'none';
-            banner.remove();
-        }, 300);
-    }
-
-    // Also close banner when user uses the shortcut
-    document.addEventListener('keydown', function(e) {
-        if (e.key === '/' && !$(e.target).is('input, textarea, select')) {
-            const banner = document.getElementById('search-shortcut-banner');
-            if (banner && banner.style.display !== 'none') {
-                closeSearchBanner();
-            }
-        }
-    });
-</script>
+<script src="{% static 'bpp/js/search-banner.js' %}"></script>
 
 
 
@@ -69,49 +21,69 @@
         {% if uczelnia.logo_www and uczelnia.logo_www|media_exists %}
             <div class="large-4 medium-2 cell">
                 <img src="/media/{{ uczelnia.logo_www }}"
-                     alt="Logo {{ uczelnia.nazwa_dopelniacz }}"
+                     alt="{% blocktranslate with uczelnia=uczelnia.nazwa_dopelniacz %}Logo {{ uczelnia }}{% endblocktranslate %}"
                 />
             </div>
         {% else %}
             <div class="large-4 medium-2 cell">
                 <img src="{% static 'images/bpp-icon.png' %}"
-                     alt="Logo {{ uczelnia.nazwa_dopelniacz }}"
+                     alt="{% blocktranslate with uczelnia=uczelnia.nazwa_dopelniacz %}Logo {{ uczelnia }}{% endblocktranslate %}"
                      class="uczelnia__logo-placeholder"
                 />
             </div>
         {% endif %}
         <div class="large-6 medium-10 cell">
+            {# FD 669: po angielsku najpierw forma dzierżawcza nazwy („X's”), potem tytuł. #}
+            {% get_current_language as jezyk_strony %}
             <h2>
-                {{ uczelnia.tytul_strony_glownej|safe_opis }}<br/>
-                {{ uczelnia.nazwa_dopelniacz }}
+                {% if jezyk_strony == "en" %}
+                    {{ uczelnia.nazwa_dopelniacz }}<br/>
+                    {{ uczelnia.tytul_strony_glownej_wyswietlany|safe_opis }}
+                {% else %}
+                    {{ uczelnia.tytul_strony_glownej_wyswietlany|safe_opis }}<br/>
+                    {{ uczelnia.nazwa_dopelniacz }}
+                {% endif %}
             </h2>
         </div>
         <div class="large-12 cell">
             <div class="shaded-hr-div"></div>
         </div>
+        {# FD#698: komunikat uczelni (Uczelnia → „Komunikat na stronie głównej”). #}
+        {% if uczelnia.komunikat_strony_glownej_wyswietlany %}
+            <div class="large-12 cell">
+                <div class="callout warning uczelnia__komunikat" role="status">
+                    {{ uczelnia.komunikat_strony_glownej_wyswietlany|safe_opis }}
+                </div>
+            </div>
+        {% endif %}
         <div class="large-12 cell uczelnia-main-content">
             {% if show_zglos_button %}
                 <a href="/zglos_publikacje/nowe_zgloszenie/" class=" main-page-button-primary">
-                    <i class="fi-page-add"></i> Masz nową publikację? Zgłoś ją do bazy!
+                    <i class="fi-page-add"></i> {% translate "Masz nową publikację? Zgłoś ją do bazy!" %}
                 </a>
             {% endif %}
-            <form method="post" action="{% url 'bpp:browse_build_search' %}" class="uczelnia__form--inline">
-                {# Brak {% csrf_token %} celowo — BuildSearch jest @csrf_exempt #}
-                {# (zapis tylko do własnej sesji), by strona weszła do cache. #}
+            {% if show_zglos_osiagniecie_button %}
+                <a href="{% url "osiagniecia_artystyczne:zglos" %}" class=" main-page-button-primary">
+                    <i class="fi-paint-bucket"></i> Zgłoś osiągnięcie artystyczne
+                </a>
+            {% endif %}
+            <form method="post" data-bez-blokady action="{% url 'bpp:browse_build_search' %}" class="uczelnia__form--inline">
+                {# Brak {% csrf_token %} celowo — token dosyła token-wyszukiwania.js #}
+                {# (pobiera go przy wysyłce), by strona weszła do cache. #}
                 {# najnowsze=1: raport „lista", sortowanie po „utworzono" malejąco. #}
                 <input type="hidden" name="najnowsze" value="1">
                 {% if total_rekord_count > 25000 %}
                     <input type="hidden" name="zakres_lat" value="[2022,{{ current_year }}]">
-                    <input type="hidden" name="suggested-title" value="Cała baza to {{ total_rekord_count }} rekordów. Oglądasz wycinek - rekordy od 2022r"/>
+                    <input type="hidden" name="suggested-title" value="{% blocktranslate with liczba=total_rekord_count %}Cała baza to {{ liczba }} rekordów. Oglądasz wycinek - rekordy od 2022r{% endblocktranslate %}"/>
                 {% endif %}
                 <button type="submit" class="main-page-button-secondary uczelnia__button--invisible">
                     <span class="main-page-button-secondary uczelnia__span--inline-block">
-                        <i class="fi-page-search"></i> Przeglądaj najnowsze prace
+                        <i class="fi-page-search"></i> {% translate "Przeglądaj najnowsze prace" %}
                     </span>
                 </button>
             </form>
             <a href="#" data-action="open-global-search" class="main-page-button-search-field">
-                <i class="fi-text-color"></i> Wyszukaj tekstem
+                <i class="fi-text-color"></i> {% translate "Wyszukaj tekstem" %}
             </a>
         </div>
         <div class="large-12 cell">
@@ -119,12 +91,23 @@
         </div>
     </div>
 
+    {# FD#635: liczniki (Uczelnia → „Liczniki na stronie głównej”); None = nic nie wybrano. #}
+    {% if liczniki %}
+        <section class="uczelnia__liczniki" aria-label="{{ liczniki.naglowek }}">
+            {% include "browse/liczniki_strony_glownej.html" %}
+        </section>
+    {% endif %}
+
     <!-- Browse panels -->
     <div class="grid-x grid-margin-x uczelnia__browse-section">
         <div class="small-12 cell">
             <h2 class="uczelnia__section-heading">
-                <i class="fi-compass"></i> Przeglądaj bazę publikacji
+                <i class="fi-compass"></i> {% translate "Przeglądaj bazę publikacji" %}
             </h2>
+            {# FD#635: wersja liczników „W kafelkach” — zdanie nad kaflami i liczby w kaflach. #}
+            {% if liczniki.zdanie_nad_kaflami %}
+                <p class="liczniki liczniki-kafle">{{ liczniki.zdanie_nad_kaflami }}</p>
+            {% endif %}
             {# Kolejność kafli: autorzy, jednostki, źródła, wydawcy, lata. #}
             {# Siatka CSS (grid-auto-rows: 1fr) — wszystkie kafle mają wysokość #}
             {# najwyższego, także gdy zawijają się do kolejnych wierszy. #}
@@ -133,8 +116,9 @@
                     <a href="/bpp/autorzy/" class="browse-tile">
                         <div class="uczelnia__tile">
                             <i class="fi-torsos-all uczelnia__tile-icon uczelnia__tile-icon--blue"></i>
-                            <h4 class="uczelnia__tile-title">Autorzy</h4>
-                            <p class="uczelnia__tile-description">Przeglądaj według nazwiska autora</p>
+                            {% if liczniki.po_kluczu.autorzy %}<span class="liczniki-kafle__liczba">{{ liczniki.po_kluczu.autorzy.html_wartosc }}</span>{% endif %}
+                            <h4 class="uczelnia__tile-title">{% translate "Autorzy" %}</h4>
+                            <p class="uczelnia__tile-description">{% translate "Przeglądaj według nazwiska autora" %}</p>
                         </div>
                     </a>
                 </div>
@@ -147,15 +131,16 @@
                             <div class="uczelnia__tile">
                                 <i class="fi-foundation uczelnia__tile-icon uczelnia__tile-icon--red"></i>
                                 <h4 class="uczelnia__tile-title">{{ kafel_wydzialy_tytul|capfirst }}</h4>
-                                <p class="uczelnia__tile-description">Przeglądaj wg {% odmien nazwa_wydzialu "dopelniacz" %}</p>
+                                <p class="uczelnia__tile-description">{% odmien nazwa_wydzialu "dopelniacz" as kafel_wydzialy_wg %}{% blocktranslate with nazwa=kafel_wydzialy_wg %}Przeglądaj wg {{ nazwa }}{% endblocktranslate %}</p>
                             </div>
                         </a>
                     {% else %}
                         <a href="/bpp/jednostki/" class="browse-tile">
                             <div class="uczelnia__tile">
                                 <i class="fi-home uczelnia__tile-icon uczelnia__tile-icon--red"></i>
-                                <h4 class="uczelnia__tile-title">Jednostki</h4>
-                                <p class="uczelnia__tile-description">Przeglądaj wg jednostki</p>
+                                {% if liczniki.po_kluczu.jednostki %}<span class="liczniki-kafle__liczba">{{ liczniki.po_kluczu.jednostki.html_wartosc }}</span>{% endif %}
+                                <h4 class="uczelnia__tile-title">{% translate "Jednostki" %}</h4>
+                                <p class="uczelnia__tile-description">{% translate "Przeglądaj wg jednostki" %}</p>
                             </div>
                         </a>
                     {% endif %}
@@ -164,8 +149,9 @@
                     <a href="/bpp/zrodla/" class="browse-tile">
                         <div class="uczelnia__tile">
                             <i class="fi-book uczelnia__tile-icon uczelnia__tile-icon--green"></i>
-                            <h4 class="uczelnia__tile-title">Źródła</h4>
-                            <p class="uczelnia__tile-description">Przeglądaj czasopisma</p>
+                            {% if liczniki.po_kluczu.zrodla %}<span class="liczniki-kafle__liczba">{{ liczniki.po_kluczu.zrodla.html_wartosc }}</span>{% endif %}
+                            <h4 class="uczelnia__tile-title">{% translate "Źródła" %}</h4>
+                            <p class="uczelnia__tile-description">{% translate "Przeglądaj czasopisma" %}</p>
                         </div>
                     </a>
                 </div>
@@ -173,8 +159,9 @@
                     <a href="{% url 'bpp:browse_wydawcy' %}" class="browse-tile">
                         <div class="uczelnia__tile">
                             <i class="fi-print uczelnia__tile-icon uczelnia__tile-icon--purple"></i>
-                            <h4 class="uczelnia__tile-title">Wydawcy</h4>
-                            <p class="uczelnia__tile-description">Przeglądaj książki według wydawcy</p>
+                            {% if liczniki.po_kluczu.wydawcy %}<span class="liczniki-kafle__liczba">{{ liczniki.po_kluczu.wydawcy.html_wartosc }}</span>{% endif %}
+                            <h4 class="uczelnia__tile-title">{% translate "Wydawcy" %}</h4>
+                            <p class="uczelnia__tile-description">{% translate "Przeglądaj książki według wydawcy" %}</p>
                         </div>
                     </a>
                 </div>
@@ -182,8 +169,9 @@
                     <a href="{% url 'bpp:browse_lata' %}" class="browse-tile">
                         <div class="uczelnia__tile">
                             <i class="fi-calendar uczelnia__tile-icon uczelnia__tile-icon--yellow"></i>
-                            <h4 class="uczelnia__tile-title">Lata</h4>
-                            <p class="uczelnia__tile-description">Przeglądaj według roku wydania</p>
+                            {% if liczniki.po_kluczu.lata %}<span class="liczniki-kafle__liczba liczniki-kafle__liczba--lata">{{ liczniki.po_kluczu.lata.wartosc }}</span>{% endif %}
+                            <h4 class="uczelnia__tile-title">{% translate "Lata" %}</h4>
+                            <p class="uczelnia__tile-description">{% translate "Przeglądaj według roku wydania" %}</p>
                         </div>
                     </a>
                 </div>
@@ -198,10 +186,17 @@
                     <div class="article-header">
                         <nav class="article-breadcrumb">
                             <a href=".." class="back-link">
-                                <i class="fi-arrow-left"></i> Powrót do strony głównej
+                                <i class="fi-arrow-left"></i> {% translate "Powrót do strony głównej" %}
                             </a>
                         </nav>
-                        <h1 class="article-main-title">{{ article.title }}</h1>
+                        {% if article_podglad %}
+                            <div class="callout warning">
+                                <i class="fi-eye"></i>
+                                Podgląd: szkic lub artykuł z przyszłą datą publikacji
+                                — niewidoczny dla odwiedzających.
+                            </div>
+                        {% endif %}
+                        <h1 class="article-main-title">{{ article.local_title }}</h1>
                         <div class="article-metadata">
                             <div class="metadata-item">
                                 <i class="fi-calendar"></i>
@@ -224,7 +219,8 @@
                     </div>
 
                     <div class="article-body">
-                        {{ article.article_body.content|safe }}
+                        {# xss-ok: artykuły redaguje grupa „web”, która i tak edytuje szablony (dbtemplates) #}
+                        {{ article.local_body.content|safe }}
                     </div>
                 </article>
             </div>
@@ -232,7 +228,7 @@
             {% if request.user.is_superuser or request.user|has_group:"web" %}
                 <div class="small-12 large-6 cell">
                     <h3 class="section-title">
-                        <i class="fi-megaphone section-icon"></i>Aktualności
+                        <i class="fi-megaphone section-icon"></i>{% translate "Aktualności" %}
                     </h3>
                     {% if request.user.is_superuser or request.user|has_group:"web" %}
                         <div class="admin-buttons-centered hide-for-print">
@@ -240,13 +236,13 @@
                                href="{% url "admin:siteblog_article_changelist" %}"
                                class="button btn-manage">
                                 <span class="fi-wrench"></span>
-                                Zarządzaj aktualnościami
+                                {% translate "Zarządzaj aktualnościami" %}
                             </a>
                             <a target="_blank"
                                href="{% url "admin:siteblog_article_add" %}"
                                class="button btn-add">
                                 <span class="fi-page-add"></span>
-                                Dodaj artykuł
+                                {% translate "Dodaj artykuł" %}
                             </a>
                         </div>
                     {% endif %}
@@ -260,20 +256,21 @@
                                 </div>
                                 <div class="article-content">
                                     <h4 class="article-title">
-                                        <a href="{% url "bpp:browse_artykul" uczelnia.slug article.slug %}">
-                                            {{ article.title }}
+                                        <a href="{% url "bpp:browse_artykul" uczelnia.slug article.local_slug %}">
+                                            {{ article.local_title }}
                                         </a>
                                     </h4>
                                     <div class="article-meta">
                                         <i class="fi-calendar"></i> {{ article.published_on|date:"j E Y" }}
                                     </div>
                                     <div class="article-excerpt">
-                                        {{ article.article_body.excerpt|safe }}
+                                        {# xss-ok: artykuły redaguje grupa „web”, która i tak edytuje szablony (dbtemplates) #}
+                                        {{ article.local_body.excerpt|safe }}
                                     </div>
-                                    {% if article.article_body.has_more %}
+                                    {% if article.local_body.has_more %}
                                         <div class="article-read-more">
-                                            <a href="{% url "bpp:browse_artykul" uczelnia.slug article.slug %}" class="read-more-link">
-                                                Czytaj więcej <i class="fi-arrow-right"></i>
+                                            <a href="{% url "bpp:browse_artykul" uczelnia.slug article.local_slug %}" class="read-more-link">
+                                                {% translate "Czytaj więcej" %} <i class="fi-arrow-right"></i>
                                             </a>
                                         </div>
                                     {% endif %}
@@ -281,7 +278,7 @@
                             </article>
                         {% empty %}
                             <div class="news-empty-state">
-                                <p><i class="fi-page"></i> Brak opublikowanych aktualności.</p>
+                                <p><i class="fi-page"></i> {% translate "Brak opublikowanych aktualności." %}</p>
                             </div>
                         {% endfor %}
                     </div>
@@ -289,7 +286,7 @@
             {% elif news.exists %}
                 <div class="small-12 large-6 cell">
                     <h3 class="section-title">
-                        <i class="fi-megaphone section-icon"></i>Aktualności
+                        <i class="fi-megaphone section-icon"></i>{% translate "Aktualności" %}
                     </h3>
                     <div class="news-articles">
                         {% for article in news %}
@@ -301,20 +298,21 @@
                                 </div>
                                 <div class="article-content">
                                     <h4 class="article-title">
-                                        <a href="{% url "bpp:browse_artykul" uczelnia.slug article.slug %}">
-                                            {{ article.title }}
+                                        <a href="{% url "bpp:browse_artykul" uczelnia.slug article.local_slug %}">
+                                            {{ article.local_title }}
                                         </a>
                                     </h4>
                                     <div class="article-meta">
                                         <i class="fi-calendar"></i> {{ article.published_on|date:"j E Y" }}
                                     </div>
                                     <div class="article-excerpt">
-                                        {{ article.article_body.excerpt|safe }}
+                                        {# xss-ok: artykuły redaguje grupa „web”, która i tak edytuje szablony (dbtemplates) #}
+                                        {{ article.local_body.excerpt|safe }}
                                     </div>
-                                    {% if article.article_body.has_more %}
+                                    {% if article.local_body.has_more %}
                                         <div class="article-read-more">
-                                            <a href="{% url "bpp:browse_artykul" uczelnia.slug article.slug %}" class="read-more-link">
-                                                Czytaj więcej <i class="fi-arrow-right"></i>
+                                            <a href="{% url "bpp:browse_artykul" uczelnia.slug article.local_slug %}" class="read-more-link">
+                                                {% translate "Czytaj więcej" %} <i class="fi-arrow-right"></i>
                                             </a>
                                         </div>
                                     {% endif %}
@@ -329,7 +327,7 @@
             {% if not article and not news.exists and not request.user.is_superuser and not request.user|has_group:"web" %}
                 <div class="small-12 large-12 cell">
                     <h3 class="section-title">
-                        <i class="fi-foundation section-icon"></i>Wybierz {% if uczelnia.uzywaj_wydzialow %}{% odmien nazwa_wydzialu "biernik" %}{% else %}{% odmien nazwa_jednostki "biernik" %}{% endif %}
+                        <i class="fi-foundation section-icon"></i>{% if uczelnia.uzywaj_wydzialow %}{% odmien nazwa_wydzialu "biernik" as wybierz_co %}{% else %}{% odmien nazwa_jednostki "biernik" as wybierz_co %}{% endif %}{% blocktranslate with co=wybierz_co %}Wybierz {{ co }}{% endblocktranslate %}
                     </h3>
                     {% if request.user.is_superuser or request.user|has_group:"struktura" %}
                         <div class="admin-buttons-centered hide-for-print">
@@ -340,13 +338,13 @@
                                href="{% url "admin:bpp_jednostka_changelist" %}"
                                class="button btn-manage">
                                 <span class="fi-wrench"></span>
-                                Zarządzaj jednostkami
+                                {% translate "Zarządzaj jednostkami" %}
                             </a>
                             <a target="_blank"
                                href="{% url "admin:bpp_uczelnia_change" uczelnia.pk %}"
                                class="button btn-settings">
                                 <span class="fi-widget"></span>
-                                Ustawienia dla uczelni
+                                {% translate "Ustawienia dla uczelni" %}
                             </a>
                         </div>
                     {% endif %}
@@ -368,7 +366,7 @@
             {% else %}
                 <div class="small-12 {% if article or news.exists %}large-6{% else %}large-12{% endif %} cell">
                     <h3 class="section-title">
-                        <i class="fi-foundation section-icon"></i>Wybierz {% if uczelnia.uzywaj_wydzialow %}{% odmien nazwa_wydzialu "biernik" %}{% else %}{% odmien nazwa_jednostki "biernik" %}{% endif %}
+                        <i class="fi-foundation section-icon"></i>{% if uczelnia.uzywaj_wydzialow %}{% odmien nazwa_wydzialu "biernik" as wybierz_co %}{% else %}{% odmien nazwa_jednostki "biernik" as wybierz_co %}{% endif %}{% blocktranslate with co=wybierz_co %}Wybierz {{ co }}{% endblocktranslate %}
                     </h3>
                     {% if request.user.is_superuser or request.user|has_group:"struktura" %}
                         <div class="admin-buttons-centered hide-for-print">
@@ -377,13 +375,13 @@
                                href="{% url "admin:bpp_jednostka_changelist" %}"
                                class="button btn-manage">
                                 <span class="fi-wrench"></span>
-                                Zarządzaj jednostkami
+                                {% translate "Zarządzaj jednostkami" %}
                             </a>
                             <a target="_blank"
                                href="{% url "admin:bpp_uczelnia_change" uczelnia.pk %}"
                                class="button btn-settings">
                                 <span class="fi-widget"></span>
-                                Ustawienia dla uczelni
+                                {% translate "Ustawienia dla uczelni" %}
                             </a>
                         </div>
                     {% endif %}
@@ -421,9 +419,9 @@
         {% endif %}
     {% if uczelnia.pokazuj_jednostki_na_pierwszej_stronie %}
         {% if not article and not news.exists and not request.user.is_superuser and not request.user|has_group:"web" %}
-            <div class="small-12 large-12 cell">{% load polish_inflection %}
+            <div class="small-12 large-12 cell">{% load odmiana %}
                 <h3 class="section-title">
-                    <i class="fi-home section-icon"></i>Wybierz {% odmien nazwa_jednostki "biernik" %}
+                    <i class="fi-home section-icon"></i>{% odmien nazwa_jednostki "biernik" as wybierz_co %}{% blocktranslate with co=wybierz_co %}Wybierz {{ co }}{% endblocktranslate %}
                 </h3>
                 {% if request.user.is_superuser or request.user|has_group:"struktura" %}
                     <div class="admin-buttons-centered hide-for-print">
@@ -431,13 +429,13 @@
                            href="{% url "admin:bpp_jednostka_changelist" %}"
                            class="button btn-manage">
                             <span class="fi-wrench"></span>
-                            Zarządzaj jednostkami
+                            {% translate "Zarządzaj jednostkami" %}
                         </a>
                         <a target="_blank"
                            href="{% url "admin:bpp_uczelnia_change" uczelnia.pk %}"
                            class="button btn-settings">
                             <span class="fi-widget"></span>
-                            Ustawienia dla uczelni
+                            {% translate "Ustawienia dla uczelni" %}
                         </a>
                     </div>
                 {% endif %}
@@ -457,9 +455,9 @@
                 </div>
             </div>
         {% else %}
-            <div class="small-12 {% if article or news.exists %}large-6{% else %}large-12{% endif %} cell">{% load polish_inflection %}
+            <div class="small-12 {% if article or news.exists %}large-6{% else %}large-12{% endif %} cell">{% load odmiana %}
                 <h3 class="section-title">
-                    <i class="fi-home section-icon"></i>Wybierz {% odmien nazwa_jednostki "biernik" %}
+                    <i class="fi-home section-icon"></i>{% odmien nazwa_jednostki "biernik" as wybierz_co %}{% blocktranslate with co=wybierz_co %}Wybierz {{ co }}{% endblocktranslate %}
                 </h3>
                 {% if request.user.is_superuser or request.user|has_group:"struktura" %}
                     <div class="admin-buttons-centered hide-for-print">
@@ -467,13 +465,13 @@
                            href="{% url "admin:bpp_jednostka_changelist" %}"
                            class="button btn-manage">
                             <span class="fi-wrench"></span>
-                            Zarządzaj jednostkami
+                            {% translate "Zarządzaj jednostkami" %}
                         </a>
                         <a target="_blank"
                            href="{% url "admin:bpp_uczelnia_change" uczelnia.pk %}"
                            class="button btn-settings">
                             <span class="fi-widget"></span>
-                            Ustawienia dla uczelni
+                            {% translate "Ustawienia dla uczelni" %}
                         </a>
                     </div>
                 {% endif %}
@@ -518,13 +516,14 @@
                 <div class="grid-x align-middle">
                     <div class="small-12 medium-auto cell">
                         <h3>
-                            <i class="fi-star"></i>Poznaj Bibliografię Publikacji Pracowników
+                            <i class="fi-star"></i>{% translate "Poznaj Bibliografię Publikacji Pracowników" %}
                         </h3>
                     </div>
                 </div>
                 <div class="grid-x">
                     <div class="small-12 cell">
-                        <div id="daily-feature-content">
+                        <div id="daily-feature-content"
+                             data-zalogowany="{% if request.user.is_authenticated %}tak{% endif %}">
                             <!-- Content will be inserted by JavaScript -->
                         </div>
                     </div>
@@ -533,203 +532,21 @@
         </div>
     </div>
 
-    <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        // Functions for anonymous users
-        const anonymousFeatures = [
-            {
-                name: "Wyszukiwarka zaawansowana",
-                description: "Potężne narzędzie do przeszukiwania bazy publikacji według wielu kryteriów: autor, tytuł, rok wydania, jednostka, typ publikacji i wiele innych. Pozwala na tworzenie złożonych zapytań z operatorami logicznymi.",
-                link: "/multiseek/",
-                icon: "fi-magnifying-glass"
-            },
-            {
-                name: "Formularz wyszukiwania (Multiseek)",
-                description: "Zaawansowany kreator zapytań umożliwiający budowanie skomplikowanych wyszukiwań krok po kroku. Idealne narzędzie do precyzyjnego filtrowania wyników według dowolnych kombinacji parametrów.",
-                link: "/multiseek/",
-                icon: "fi-page-search"
-            },
-            {
-                name: "Przeglądanie jednostek",
-                description: "Hierarchiczny widok struktury organizacyjnej uczelni. Pozwala na nawigację po wydziałach, instytutach i katedrach wraz z przypisanymi do nich publikacjami.",
-                link: "/bpp/jednostki/",
-                icon: "fi-home"
-            },
-            {
-                name: "Przeglądanie autorów",
-                description: "Alfabetyczna lista wszystkich autorów w systemie. Umożliwia szybkie znalezienie profilu autora i przeglądanie jego dorobku naukowego.",
-                link: "/bpp/autorzy/",
-                icon: "fi-torsos-all"
-            },
-            {
-                name: "Przeglądanie źródeł",
-                description: "Kompletna lista czasopism naukowych i źródeł publikacji. Zawiera informacje o punktacji, współczynnikach wpływu oraz przynależności do list ministerialnych.",
-                link: "/bpp/zrodla/",
-                icon: "fi-book"
-            },
-            {
-                name: "Ranking autorów",
-                description: "Zestawienie najbardziej produktywnych naukowców według różnych kryteriów: liczby publikacji, punktacji, cytowań. Pozwala na analizę dorobku w wybranych okresach.",
-                link: "/bpp/raporty/ranking-autorow/wybierz/",
-                icon: "fi-trophy"
-            }
-        ];
-
-        // Additional functions for logged-in users
-        const loggedInFeatures = [
-            {
-                name: "Komparator PBN",
-                description: "Narzędzie do porównywania danych lokalnych z Polską Bibliografią Naukową. Pomaga wykryć różnice i synchronizować informacje o publikacjach między systemami.",
-                link: "/pbn_api/komparator/",
-                icon: "fi-arrows-compress"
-            },
-            {
-                name: "Eksport do PBN",
-                description: "Funkcja eksportująca wybrane publikacje do formatu zgodnego z Polską Bibliografią Naukową. Automatyzuje proces raportowania publikacji do systemu ministerialnego.",
-                link: "/pbn_api/eksport/",
-                icon: "fi-upload"
-            },
-            {
-                name: "Import z systemu POLON",
-                description: "Moduł importujący dane o publikacjach bezpośrednio z systemu POL-on. Oszczędza czas przy wprowadzaniu danych już istniejących w systemie ministerialnym.",
-                link: "/import_polon/",
-                icon: "fi-download"
-            },
-            {
-                name: "Raport slotów - Ewaluacja",
-                description: "Kompleksowy raport slotów publikacyjnych dla potrzeb ewaluacji jednostek naukowych. Automatycznie wylicza punkty i sloty zgodnie z obowiązującymi przepisami.",
-                link: "/raport-slotow/",
-                icon: "fi-graph-bar"
-            },
-            {
-                name: "Raport slotów autora",
-                description: "Indywidualny raport pokazujący wkład punktowy i sloty konkretnego autora. Pomocny przy ocenach pracowniczych i awansach naukowych.",
-                link: "/raport-slotow/autor/",
-                icon: "fi-torso"
-            },
-            {
-                name: "Raport slotów zerowy",
-                description: "Specjalny raport identyfikujący publikacje bez przypisanych slotów lub z zerowymi punktami. Pomaga w wykrywaniu błędów i uzupełnianiu brakujących danych.",
-                link: "/raport-slotow/zerowy/",
-                icon: "fi-alert"
-            },
-            {
-                name: "Komparator udziałów PBN",
-                description: "Narzędzie porównujące udziały procentowe autorów w publikacjach między systemem lokalnym a PBN. Wykrywa i pomaga korygować niezgodności w deklaracjach autorskich.",
-                link: "/komparator-pbn-udzialy/",
-                icon: "fi-percent"
-            },
-            {
-                name: "Zgłoś publikację",
-                description: "Formularz do zgłaszania nowych publikacji do bazy. Umożliwia autorom samodzielne wprowadzanie swoich prac do systemu bibliograficznego.",
-                link: "/zglos_publikacje/nowe_zgloszenie/",
-                icon: "fi-page-add"
-            },
-            {
-                name: "Oświadczenia autorów",
-                description: "System zarządzania oświadczeniami dotyczącymi przypisania publikacji do dyscyplin naukowych. Kluczowe dla prawidłowej ewaluacji jednostek.",
-                link: "{% url 'oswiadczenia:wydruk' %}",
-                icon: "fi-clipboard-notes"
-            },
-            {
-                name: "Import list ministerialnych",
-                description: "Narzędzie do aktualizacji list czasopism punktowanych MEiN. Automatycznie pobiera i integruje najnowsze wykazy ministerialne.",
-                link: "/import_list_ministerialnych/",
-                icon: "fi-list-thumbnails"
-            },
-            {
-                name: "Import list IF",
-                description: "Moduł importujący współczynniki Impact Factor z baz Clarivate Analytics. Aktualizuje wartości IF dla czasopism w systemie.",
-                link: "/import_list_if/",
-                icon: "fi-graph-trend"
-            },
-            {
-                name: "Import dyscyplin",
-                description: "Funkcja importująca i aktualizująca słownik dyscyplin naukowych zgodnie z klasyfikacją ministerialną.",
-                link: "/import_dyscyplin/",
-                icon: "fi-folder"
-            },
-            {
-                name: "Rozbieżności dyscyplin",
-                description: "Raport wykrywający niezgodności w przypisaniu publikacji do dyscyplin naukowych. Pomaga w weryfikacji poprawności deklaracji.",
-                link: "/admin/rozbieznosci_dyscyplin/rozbieznosciview/?q-l=on&q=rok%3E%3D2022&pracuje_na_uczelni=tak",
-                icon: "fi-x-circle"
-            },
-            {
-                name: "Rozbieżności punktacji/kwartyli",
-                description: "Porównanie Impact Factor, punktów MNiSW i kwartyli (Scopus/WoS) między źródłami a pracami; umożliwia ustawienie wartości pracy wg źródła.",
-                link: "/rozbieznosci/if/",
-                icon: "fi-shuffle"
-            },
-            {
-                name: "Nowe raporty",
-                description: "Zaawansowany moduł raportowania z możliwością tworzenia własnych zestawień i eksportu danych do różnych formatów.",
-                link: "/nowe_raporty/",
-                icon: "fi-page-export"
-            },
-            {
-                name: "Zmiana hasła",
-                description: "Panel zmiany hasła do konta w systemie BPP. Regularna zmiana hasła zwiększa bezpieczeństwo Twoich danych.",
-                link: "/password_change/",
-                icon: "fi-key"
-            },
-            {
-                name: "Import pracowników",
-                description: "Masowy import danych o pracownikach z plików Excel lub CSV. Przyspiesza proces wprowadzania nowych autorów do systemu.",
-                link: "/import_pracownikow/",
-                icon: "fi-torsos"
-            }
-        ];
-
-        // Check if user is authenticated
-        const isAuthenticated = {% if request.user.is_authenticated %}true{% else %}false{% endif %};
-
-        // Combine anonymous features with logged-in features if authenticated
-        let features = anonymousFeatures;
-        if (isAuthenticated) {
-            // For logged-in users, show all features
-            features = [...anonymousFeatures, ...loggedInFeatures];
-        }
-
-        // Get today's date and use it as seed for deterministic selection
-        const today = new Date();
-        const dayOfYear = Math.floor((today - new Date(today.getFullYear(), 0, 0)) / 1000 / 60 / 60 / 24);
-        const featureIndex = dayOfYear % features.length;
-        const todayFeature = features[featureIndex];
-
-        // Display the feature
-        const contentDiv = document.getElementById('daily-feature-content');
-        if (contentDiv && todayFeature) {
-            contentDiv.innerHTML = `
-                <div class="grid-x align-middle">
-                    <div class="small-12 medium-2 large-1 cell text-center">
-                        <i class="${todayFeature.icon} feature-icon"></i>
-                    </div>
-                    <div class="small-12 medium-10 large-11 cell feature-content">
-                        <h4>${todayFeature.name}</h4>
-                        <p>${todayFeature.description}</p>
-                        <a href="${todayFeature.link}" class="feature-button">
-                            <i class="fi-arrow-right"></i>Odkryj tę funkcję
-                        </a>
-                    </div>
-                </div>
-            `;
-        }
-    });
-    </script>
+    <script src="{% static 'bpp/js/funkcja-dnia.js' %}"></script>
 
     {% if recently_updated or recent_abstracts %}
         <div class="grid-x grid-margin-x">
             {% if recently_updated %}
-                {% cache 3600 recent_publications uczelnia.pk %}
+                {% cache 3600 recent_publications uczelnia.pk jezyk_cache %}
                 <div class="small-12 large-6 cell">
                     <h3 class="section-title uczelnia__section-title--margin-top">
-                        <i class="fi-book section-icon"></i>Niedawno zaktualizowane rekordy
+                        <i class="fi-book section-icon"></i>{% translate "Niedawno zaktualizowane rekordy" %}
                     </h3>
                     <ul class="no-bullet">
                         {% for rekord in recently_updated %}
                             <li class="recent-publication-item">
                                 <a href="{{ rekord.get_absolute_url }}">
+                                    {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
                                     {{ rekord.opis_bibliograficzny_cache|safe }}
                                 </a>
                                 <div class="publication-meta">
@@ -740,9 +557,9 @@
                         {% endfor %}
                     </ul>
                     <div class="uczelnia__actions--centered">
-                        <a href="/multiseek/" class="button secondary expanded">Zobacz wszystkie publikacje</a>
+                        <a href="/multiseek/" class="button secondary expanded">{% translate "Zobacz wszystkie publikacje" %}</a>
                         <a href="{% url 'bpp:browse_lata' %}" class="button primary expanded uczelnia__button--margin-top">
-                            <i class="fi-calendar"></i> Przeglądaj publikacje według roku
+                            <i class="fi-calendar"></i> {% translate "Przeglądaj publikacje według roku" %}
                         </a>
                     </div>
                 </div>
@@ -750,19 +567,20 @@
             {% endif %}
 
             {% if recent_abstracts %}
-                {% cache 3600 recent_abstracts uczelnia.pk %}
+                {% cache 3600 recent_abstracts uczelnia.pk jezyk_cache %}
                 <div class="small-12 large-6 cell">
                     <h3 class="section-title uczelnia__section-title--margin-top">
-                        <i class="fi-page-multiple section-icon"></i>Najnowsze rekordy ze streszczeniem
+                        <i class="fi-page-multiple section-icon"></i>{% translate "Najnowsze rekordy ze streszczeniem" %}
                     </h3>
                     <ul class="no-bullet">
                         {% for rekord in recent_abstracts %}
                             <li class="recent-abstract-item">
                                 <a href="{{ rekord.rekord.get_absolute_url }}">
+                                    {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
                                     {{ rekord.rekord.opis_bibliograficzny_cache|safe }}
                                 </a>
                                 <div class="abstract-content">
-                                    {{ rekord.streszczenie|safe_streszczenie|truncatewords_html:130|safe }}
+                                    {{ rekord.streszczenie|safe_streszczenie|truncatewords_html:130 }}
                                 </div>
                                 <div class="abstract-meta">
                                     {{ rekord.ostatnio_zmieniony|date:"d.m.Y H:i" }}
@@ -777,4 +595,6 @@
         </div>
     {% endif %}
 
+    <script src="{% static 'bpp/js/kafle-uczelni.js' %}"></script>
+    {% if liczniki %}<script src="{% static 'bpp/js/liczniki-strony-glownej.js' %}"></script>{% endif %}
 {% endblock %}
