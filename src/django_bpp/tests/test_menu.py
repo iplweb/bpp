@@ -71,12 +71,12 @@ def test_superuser_widzi_pelne_menu():
         "Panel",
         "WWW",
         "PBN API",
+        "POL-on API",
         "Dane systemowe",
         "Struktura",
         "Wprowadzanie danych",
         "Raporty",
         "Administracja",
-        "POL-on API",
         "Mój profil",
     ]
 
@@ -312,3 +312,12 @@ def test_osiagniecia_artystyczne_w_menu_fd697():
     system = [u for _, u in SYSTEM_MENU_2]
     assert "/admin/osiagniecia_artystyczne/zasieg_osiagniecia/" in system
     assert "/admin/osiagniecia_artystyczne/kraj/" in system
+
+
+@pytest.mark.django_db
+def test_wprowadzanie_danych_w_dwoch_kolumnach():
+    u = baker.make("bpp.BppUser", is_superuser=True, is_staff=True)
+    redaktor = _child(_menu_for(u), "Wprowadzanie danych")
+    assert "has-columns" in redaktor.css_classes
+    kolumny = {c.css_classes[0] for c in redaktor.children}
+    assert kolumny == {"column-1", "column-2"}

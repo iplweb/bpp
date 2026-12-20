@@ -16,6 +16,7 @@ def pobierz_dane_polon(uzytkownik_id, rodzaje=None):
     """
     from polon_api.models import NiegotowePolaczenie, PolonToken
     from polon_api.pobieranie import PobieranieJuzTrwa, pobierz_wszystko
+    from polon_api.straz import PobieranieAnulowane
 
     token = (
         PolonToken.objects.select_related("uczelnia", "uzytkownik")
@@ -28,9 +29,10 @@ def pobierz_dane_polon(uzytkownik_id, rodzaje=None):
         return komunikat
     try:
         wyniki = pobierz_wszystko(token, rodzaje=rodzaje)
-    except (PobieranieJuzTrwa, NiegotowePolaczenie) as e:
-        # Nie błąd programu: drugie zlecenie w trakcie pierwszego albo token
-        # wygasł / instytucja niezgodna między zleceniem a startem zadania.
+    except (PobieranieJuzTrwa, NiegotowePolaczenie, PobieranieAnulowane) as e:
+        # Nie błąd programu: drugie zlecenie w trakcie pierwszego, token
+        # wygasł / instytucja niezgodna między zleceniem a startem zadania
+        # albo pobieranie przerwane (strażnik, przycisk „Anuluj”).
         logger.info("%s", e)
         return str(e)
     except Exception:
@@ -40,3 +42,12 @@ def pobierz_dane_polon(uzytkownik_id, rodzaje=None):
         (str(rodzaj), getattr(wynik, "liczba_rekordow", None) or str(wynik))
         for rodzaj, wynik in wyniki
     ]
+
+
+@app.task
+def straz_pobierania_polon():
+    """Co minutę (beat): przerywa pobierania z POL-on bez postępu od
+    :data:`polon_api.straz.BEZ_POSTEPU_MINUT` minut."""
+    from polon_api.straz import straz_pobierania
+
+    return [str(u) for u in straz_pobierania()]

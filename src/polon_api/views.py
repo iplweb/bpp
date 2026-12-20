@@ -41,6 +41,12 @@ from .models import (
     WierszImportuAutorowPolon,
     niezgodnosc_z_uczelnia,
 )
+from .straz import (
+    BEZ_POSTEPU_MINUT,
+    ostatni_postep,
+    przerwij_pobieranie,
+    straz_pobierania,
+)
 
 UPRAWNIENIE = "polon_api.add_polontoken"
 
@@ -129,6 +135,15 @@ def _czas_zlecenia(request):
         return None
 
 
+def _bez_postepu_minut(powiazanie):
+    """Ile pełnych minut trwające pobieranie stoi bez postępu (0, gdy idzie
+    albo nie trwa)."""
+    if not (powiazanie and powiazanie.pobieranie_trwa):
+        return 0
+    ostatni = ostatni_postep(powiazanie)
+    return int((timezone.now() - ostatni).total_seconds() // 60) if ostatni else 0
+
+
 def stan_pobierania(uczelnia, powiazanie, zlecono=None):
     """Postęp bieżącego pobierania (albo wynik ostatniego) dla uczelni:
     wiersz na każdy rodzaj danych w kolejności pobierania.
@@ -178,6 +193,8 @@ def stan_pobierania(uczelnia, powiazanie, zlecono=None):
         ) // sum(wagi)
     return {
         "trwa": trwa,
+        "bez_postepu": _bez_postepu_minut(powiazanie) if trwa else 0,
+        "przerwanie_po": BEZ_POSTEPU_MINUT,
         "uruchamianie": uruchamianie,
         "zlecono": zlecono.timestamp() if uruchamianie else None,
         "wiersze": wiersze,
@@ -239,6 +256,7 @@ def glowna(request):
     importy_autorow = importy_dyscyplin = ()
     postep = None
     if uczelnia is not None:
+        powiazanie = _po_strazniku(powiazanie)
         postep = stan_pobierania(uczelnia, powiazanie, _czas_zlecenia(request))
 
         from import_polon.models import ImportPlikuPolon
@@ -278,6 +296,7 @@ def postep(request):
     uczelnia = uczelnia_do_importu(token)
     if uczelnia is None:
         return HttpResponse("")
+    powiazanie = _po_strazniku(powiazanie)
     stan = stan_pobierania(uczelnia, powiazanie, _czas_zlecenia(request))
     if not stan["trwa"] and not stan["uruchamianie"] and request.GET.get("trwalo"):
         odpowiedz = HttpResponse("")
@@ -426,6 +445,33 @@ def instytucja(request):
     return TemplateResponse(
         request, "polon_api/instytucja.html", {"form": form, "token": token}
     )
+
+
+def _po_strazniku(powiazanie):
+    """Strażnik pobierania także przy oglądaniu strony (gdy beat Celery nie
+    działa, np. lokalnie) — zawieszone pobieranie od razu widać jako
+    przerwane."""
+    if powiazanie is not None and powiazanie.pobieranie_trwa:
+        straz_pobierania()
+        powiazanie.refresh_from_db(fields=["pobieranie_od"])
+    return powiazanie
+
+
+@wymaga_dostepu
+@require_POST
+def anuluj(request):
+    """Przycisk „Anuluj pobieranie”: przerywa trwające pobieranie uczelni."""
+    token = token_uzytkownika(request.user)
+    uczelnia = uczelnia_do_importu(token)
+    if uczelnia is not None and przerwij_pobieranie(
+        uczelnia,
+        f"Pobieranie anulowane przez użytkownika {request.user} "
+        f"({timezone.localtime():%H:%M}).",
+    ):
+        messages.info(request, "Pobieranie anulowane. Możesz pobrać dane ponownie.")
+    else:
+        messages.warning(request, "Żadne pobieranie nie trwa.")
+    return HttpResponseRedirect(_url("glowna"))
 
 
 @require_POST

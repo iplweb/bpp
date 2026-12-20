@@ -7,6 +7,12 @@
     {% elif postep.trwa %}
         <p><span class="polon-kolko" aria-hidden="true"></span><strong>Pobieranie trwa</strong> (od {{ postep.powiazanie.pobieranie_od|time:"H:i" }}){% if postep.ogolem is not None %} — {{ postep.ogolem }}%{% endif %}.
             Możesz zamknąć tę stronę; pobieranie biegnie w tle.</p>
+        {% if postep.bez_postepu %}
+            <div class="callout warning">
+                Od {{ postep.bez_postepu }} min brak postępu — POL-on nie odpowiada.
+                Po {{ postep.przerwanie_po }} min bez postępu pobieranie zostanie przerwane automatycznie.
+            </div>
+        {% endif %}
         {% if postep.ogolem is not None %}
             <progress max="100" value="{{ postep.ogolem }}">{{ postep.ogolem }}%</progress>
         {% endif %}
@@ -34,4 +40,11 @@
         {% endfor %}
         </tbody>
     </table>
+    {% if postep.trwa %}
+        <form method="post" action="{% url 'polon_api:anuluj' %}">
+            {% csrf_token %}
+            <button type="submit" class="button alert hollow">
+                <span class="fi-x"></span> Anuluj pobieranie</button>
+        </form>
+    {% endif %}
 </div>

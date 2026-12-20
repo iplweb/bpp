@@ -174,11 +174,11 @@
                                 {# Połączenie z API POL-on: uprawnienie „add” na tokenie (superużytkownik ma zawsze). #}
                                 {% if perms.polon_api.add_polontoken %}
                                     <li><a href="{% url "polon_api:glowna" %}"><i class="fi-link"></i> {% translate "połączenie i pobieranie danych" %}</a></li>
-                                    <li><a href="{% url "polon_api:import_dyscyplin" %}"><i class="fi-results-demographics"></i> {% translate "import dyscyplin autorów" %}</a></li>
+                                    <li><a href="{% url "polon_api:import_dyscyplin" %}"><i class="fi-results-demographics"></i> {% translate "import dyscyplin z POL-on" %}</a></li>
                                     <li><a href="{% url "polon_api:import_autorow" %}"><i class="fi-torsos"></i> {% translate "import autorów" %}</a></li>
                                 {% endif %}
                                 {% if request.user.is_superuser or request.user|has_group:"wprowadzanie danych" %}
-                                    <li><a href="{% url "import_polon:index" %}"><i class="fi-database"></i> {% translate "importy dyscyplin (także z pliku XLSX)" %}</a></li>
+                                    <li><a href="{% url "import_polon:index" %}"><i class="fi-database"></i> {% translate "import dyscyplin z XLS" %}</a></li>
                                     <li><a href="{% url "import_polon:index-absencji" %}"><i class="fi-calendar"></i> {% translate "import absencji" %}</a></li>
                                 {% endif %}
                                 {% if perms.polon_api.view_polonrekord %}

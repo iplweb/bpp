@@ -368,6 +368,8 @@ $podmenu-cien: 0 4px 12px rgba(0, 0, 0, 0.15);
                 padding-left: 0;
                 border-top-right-radius: 12px;
                 border-bottom-right-radius: 12px;
+                border-top-left-radius: 0;  // Wewnętrzna krawędź — bez zaokrągleń
+                border-bottom-left-radius: 0;
 
                 @media screen and (max-width: 639px) {
                     border-radius: 0;

@@ -127,7 +127,12 @@ class PolonInstytucja(models.Model):
         return bool(zajeto)
 
     def zwolnij_pobieranie(self):
-        PolonInstytucja.objects.filter(pk=self.pk).update(pobieranie_od=None)
+        # Tylko własny znacznik: po przerwaniu przez strażnika uczelnię mogło
+        # już zająć nowe pobieranie, którego zawieszone zadanie nie zwolni.
+        qs = PolonInstytucja.objects.filter(pk=self.pk)
+        if self.pobieranie_od is not None:
+            qs = qs.filter(pobieranie_od=self.pobieranie_od)
+        qs.update(pobieranie_od=None)
         self.pobieranie_od = None
 
     @property
@@ -641,6 +646,13 @@ class PolonPobranie(models.Model):
     #: ``{"etap": "szczegoly", "osoba": 3, "z": 220, "zapytanie": 5,
     #: "zapytan": 11, "co": "warunki_zatrudnienia"}``.
     postep = models.JSONField("Bieżący etap", default=dict, blank=True, null=True)
+    #: Ostatni realny postęp (nowe zapytanie, strona, pracownik) — po nim
+    #: strażnik (:func:`polon_api.straz.straz_pobierania`) poznaje, że
+    #: pobieranie wisi.
+    sygnal = models.DateTimeField("Ostatni postęp", null=True, blank=True)
+    #: Ustawiane przez strażnika albo przycisk „Anuluj pobieranie”; zadanie
+    #: sprawdza je przy każdym zgłoszeniu postępu i kończy się.
+    przerwij = models.BooleanField("Przerwać", default=False)
 
     class Meta:
         ordering = ["-rozpoczeto"]

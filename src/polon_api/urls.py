@@ -11,6 +11,7 @@ urlpatterns = [
     path("zaloguj/", views.zaloguj, name="zaloguj"),
     path("instytucja/", views.instytucja, name="instytucja"),
     path("pobierz/", views.pobierz, name="pobierz"),
+    path("anuluj/", views.anuluj, name="anuluj"),
     path("wyloguj/", views.wyloguj, name="wyloguj"),
     path("import-dyscyplin/", views.import_dyscyplin, name="import_dyscyplin"),
     path("import-autorow/", views.import_autorow, name="import_autorow"),

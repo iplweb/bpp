@@ -51,6 +51,7 @@ from .models import (
     PolonToken,
     RodzajDanych,
 )
+from .straz import PobieranieAnulowane
 
 logger = logging.getLogger(__name__)
 
@@ -105,11 +106,33 @@ SZCZEGOLY_PRACOWNIKA = {
 }
 
 
-def zglos_postep(pobranie, **etap):
+def zglos_postep(pobranie, postep_byl=True, sprawdz=True, **etap):
     """Zapisuje bieżący etap pobierania (:attr:`PolonPobranie.postep`)
-    jednym UPDATE-em — bez nadpisywania liczników zapisywanych osobno."""
+    jednym UPDATE-em — bez nadpisywania liczników zapisywanych osobno.
+
+    ``postep_byl`` — coś się naprawdę ruszyło (nowe zapytanie, strona):
+    wtedy odnawia też :attr:`PolonPobranie.sygnal`, po którym strażnik
+    poznaje zawieszone pobieranie. ``sprawdz`` — kończy pobieranie
+    (:class:`PobieranieAnulowane`), gdy strażnik albo użytkownik je
+    przerwał.
+    """
     pobranie.postep = etap
-    PolonPobranie.objects.filter(pk=pobranie.pk).update(postep=etap)
+    pola = {"postep": etap}
+    if postep_byl:
+        pola["sygnal"] = pobranie.sygnal = timezone.now()
+    PolonPobranie.objects.filter(pk=pobranie.pk).update(**pola)
+    if sprawdz:
+        sprawdz_przerwanie(pobranie)
+
+
+def sprawdz_przerwanie(pobranie):
+    przerwane = (
+        PolonPobranie.objects.filter(pk=pobranie.pk)
+        .values_list("przerwij", "blad")
+        .first()
+    )
+    if przerwane and przerwane[0]:
+        raise PobieranieAnulowane(przerwane[1] or "Pobieranie przerwane.")
 
 
 class _Zmiany:
@@ -148,7 +171,7 @@ def rownolegle_zapytania():
     )
 
 
-def _szczegoly_osoby(klient, ident, bez_uprawnien, blokada, licznik):
+def _szczegoly_osoby(klient, ident, bez_uprawnien, blokada, licznik, stop=None):
     """Wszystkie zapytania o szczegóły jednego pracownika.
 
     W puli wątków wysyła tylko zapytania HTTP — zapis w bazie robi wątek
@@ -156,6 +179,8 @@ def _szczegoly_osoby(klient, ident, bez_uprawnien, blokada, licznik):
     """
     szczegoly, bledy = {}, {}
     for klucz, zapytanie in SZCZEGOLY_PRACOWNIKA.items():
+        if stop is not None and stop.is_set():
+            raise PobieranieAnulowane("Pobieranie przerwane.")
         if klucz in bez_uprawnien:
             continue
         try:
@@ -207,6 +232,43 @@ def _zapisz_szczegoly(token, ident, szczegoly, zmiany):
         zmiany.dodaj([pk])
 
 
+def _pobierz_rownolegle(
+    klient, identyfikatory, watki, zapisz, postep, pobranie, wspolne
+):
+    """Szczegóły pracowników w puli ``watki`` wątków; zapis (``zapisz``)
+    i postęp (``postep``) w wątku wywołującym. ``wspolne`` to
+    ``(bez_uprawnien, blokada, licznik)`` dzielone z wątkami."""
+    # Token odświeżony przed startem puli, żeby wątki nie zaczynały
+    # od odświeżania naraz.
+    klient._access_token()
+    pula = ThreadPoolExecutor(watki, thread_name_prefix="polon-szczegoly")
+    stop = threading.Event()
+    try:
+        zadania = [
+            pula.submit(_szczegoly_osoby_w_watku, klient, ident, *wspolne, stop)
+            for ident in identyfikatory
+        ]
+        czekajace = set(zadania)
+        while czekajace:
+            # Co kilka sekund odświeżamy postęp (licznik zapytań), także
+            # gdy żaden pracownik jeszcze się nie skończył.
+            gotowe, czekajace = wait(
+                czekajace, timeout=CO_ILE_POSTEP, return_when=FIRST_COMPLETED
+            )
+            for zadanie in gotowe:
+                zapisz(*zadanie.result())
+            if not gotowe:
+                postep(pobranie.liczba_szczegolow)
+    except BaseException:
+        # Błąd (wygasły token) albo przerwanie: reszta nie startuje,
+        # wątki w toku kończą się przy najbliższym zapytaniu; nie czekamy
+        # na nie (mogą wisieć na odpowiedzi serwera).
+        stop.set()
+        pula.shutdown(wait=False, cancel_futures=True)
+        raise
+    pula.shutdown(wait=True)
+
+
 def pobierz_szczegoly_pracownikow(token, pobranie, identyfikatory, klient, zmiany):
     """Dla każdego pracownika pobiera szczegóły (:data:`SZCZEGOLY_PRACOWNIKA`)
     i zapisuje je w :attr:`PolonRekord.szczegoly`.
@@ -225,11 +287,18 @@ def pobierz_szczegoly_pracownikow(token, pobranie, identyfikatory, klient, zmian
     if watki > 1 and getattr(klient, "dlawik", False) is None:
         klient.dlawik = Dlawik(watki)
     bez_uprawnien, blokada, licznik = {}, threading.Lock(), [0]
+    wspolne = (bez_uprawnien, blokada, licznik)
     od = timezone.now().isoformat()
+    ostatnio = [-1]
 
     def postep(gotowe):
+        # Znak życia tylko, gdy od ostatniego razu poszło jakieś zapytanie —
+        # wątki zawieszone na odpowiedzi nie mogą udawać postępu.
+        postep_byl = licznik[0] != ostatnio[0]
+        ostatnio[0] = licznik[0]
         zglos_postep(
             pobranie,
+            postep_byl=postep_byl,
             etap="szczegoly",
             gotowe=gotowe,
             z=liczba_osob,
@@ -248,38 +317,11 @@ def pobierz_szczegoly_pracownikow(token, pobranie, identyfikatory, klient, zmian
     postep(0)
     if watki == 1:
         for ident in identyfikatory:
-            zapisz(*_szczegoly_osoby(klient, ident, bez_uprawnien, blokada, licznik))
+            zapisz(*_szczegoly_osoby(klient, ident, *wspolne))
     else:
-        # Token odświeżony przed startem puli, żeby wątki nie zaczynały
-        # od odświeżania naraz.
-        klient._access_token()
-        pula = ThreadPoolExecutor(watki, thread_name_prefix="polon-szczegoly")
-        try:
-            zadania = [
-                pula.submit(
-                    _szczegoly_osoby_w_watku,
-                    klient,
-                    ident,
-                    bez_uprawnien,
-                    blokada,
-                    licznik,
-                )
-                for ident in identyfikatory
-            ]
-            czekajace = set(zadania)
-            while czekajace:
-                # Co kilka sekund odświeżamy postęp (licznik zapytań), także
-                # gdy żaden pracownik jeszcze się nie skończył.
-                gotowe, czekajace = wait(
-                    czekajace, timeout=CO_ILE_POSTEP, return_when=FIRST_COMPLETED
-                )
-                for zadanie in gotowe:
-                    zapisz(*zadanie.result())
-                if not gotowe:
-                    postep(pobranie.liczba_szczegolow)
-        finally:
-            # Przy błędzie (np. wygasły token) reszta nie startuje.
-            pula.shutdown(wait=True, cancel_futures=True)
+        _pobierz_rownolegle(
+            klient, identyfikatory, watki, zapisz, postep, pobranie, wspolne
+        )
 
     if bez_uprawnien:
         pobranie.ostrzezenia = "\n".join(
@@ -449,6 +491,9 @@ def pobierz(
             pobierz_szczegoly_pracownikow(
                 token, pobranie, dict.fromkeys(identyfikatory), klient, zmiany
             )
+    except PobieranieAnulowane:
+        # Status i powód zapisał już ten, kto przerwał (strażnik/użytkownik).
+        raise
     except PolonError as e:
         if isinstance(e, PolonReloginRequired):
             token.oznacz_wymaga_logowania(e)
@@ -458,8 +503,10 @@ def pobierz(
         pobranie.save(update_fields=["status", "blad", "zakonczono"])
         raise
     finally:
-        zglos_postep(pobranie, etap="wersje")
+        zglos_postep(pobranie, etap="wersje", sprawdz=False)
         _zapisz_wersje(pobranie, zmiany)
+    # Przerwane w trakcie zapisu wersji — nie nadpisujemy statusu „błąd”.
+    sprawdz_przerwanie(pobranie)
 
     if pobranie.pominieto:
         logger.warning(
@@ -519,6 +566,7 @@ def pobierz_wszystko(token: PolonToken, rodzaje=None, **kw):
 __all__ = [
     "DOMYSLNY_ROZMIAR_STRONY",
     "NiegotowePolaczenie",
+    "PobieranieAnulowane",
     "PobieranieJuzTrwa",
     "SZCZEGOLY_PRACOWNIKA",
     "ZASOBY",
