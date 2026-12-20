@@ -10,8 +10,8 @@ kontenery naraz, bez kolejności z ``depends_on`` — ta działa tylko przy
 ``docker compose up``. Usługa, która wstała przed bazą albo Redisem, kończyła
 się tracebackiem i była restartowana w kółko, a każdy obrót zostawiał śmieci w
 logach i w GlitchTipie. Teraz kolejność startu nie ma znaczenia: usługa czeka
-po cichu i rusza, gdy może. Sprawdza co sekundę; do logu pisze jedną linię
-co ``BPP_CZEKAJ_LOG_CO`` sekund.
+po cichu i rusza, gdy może. Redisa i bazę sprawdza co sekundę, migracje co
+5 sekund; do logu pisze jedną linię co ``BPP_CZEKAJ_LOG_CO`` sekund.
 
 Założenia — skrypt ma działać, gdy „nic jeszcze nie ma”:
 
@@ -46,12 +46,14 @@ import sys
 import time
 
 PROBA_TIMEOUT = 3  # sekundy na jedną próbę połączenia
-# Sprawdzamy co sekundę — usługa ma ruszyć najwyżej sekundę po tym, jak
-# zależność zacznie odpowiadać. Rzadziej (BPP_CZEKAJ_LOG_CO) jest tylko linia
-# w logu, nie samo sprawdzanie.
+# Redisa i bazę sprawdzamy co sekundę — usługa ma ruszyć najwyżej sekundę po
+# tym, jak zależność zacznie odpowiadać. Rzadziej (BPP_CZEKAJ_LOG_CO) jest tylko
+# linia w logu, nie samo sprawdzanie.
 PRZERWA = 1.0  # sekundy między próbami
 MIGRACJE_TIMEOUT = 300  # sekundy na jedno ``migrate --check``
-MIGRACJE_PRZERWA = 1.0
+# Migracje rzadziej: każde ``migrate --check`` to osobny proces z zimnym importem
+# Django, a w tym czasie appserver właśnie migruje i potrzebuje CPU.
+MIGRACJE_PRZERWA = 5.0
 
 
 class NieGotowe(Exception):
