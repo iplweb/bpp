@@ -258,3 +258,61 @@ def test_wyniki_importu_autorow_xlsx_z_filtrem(admin_client, admin_user):
     osoby = [ws.cell(row=r, column=1).value for r in range(2, ws.max_row + 1)]
     assert osoby == ["Osoba 001", "Osoba 003", "Osoba 005"]
     assert ws["F2"].value == "zmiana 1"
+
+
+def _autor_z_zatrudnieniem(polaczenie, jednostka):
+    jednostka.skupia_pracownikow = True
+    jednostka.uczelnia = polaczenie.uczelnia
+    jednostka.save()
+    autor = baker.make(Autor, imiona="Jan", nazwisko="Nowak", tytul=None)
+    aj = Autor_Jednostka.objects.create(autor=autor, jednostka=jednostka)
+    return autor, aj
+
+
+@pytest.mark.django_db
+def test_grupa_ze_slownika_kodow_bd(polaczenie, admin_user, jednostka):
+    """W bazie z importu z pliku grupy bywają kodami („b”, „bd”, „d”) —
+    „Pracownik badawczo-dydaktyczny” z POL-on to „bd”, nie brak w słowniku."""
+    bd = Grupa_Pracownicza.objects.create(nazwa="bd")
+    Grupa_Pracownicza.objects.create(nazwa="d")
+    _autor, aj = _autor_z_zatrudnieniem(polaczenie, jednostka)
+    _rekord(polaczenie, grupa="Pracownik badawczo-dydaktyczny")
+
+    _uruchom(polaczenie, admin_user, zapisz=True)
+    aj.refresh_from_db()
+    assert aj.grupa_pracownicza == bd
+    assert Grupa_Pracownicza.objects.count() == 2
+
+
+@pytest.mark.django_db
+def test_brakujace_pozycje_slownikow_dopisane_dopiero_przy_zapisie(
+    polaczenie, admin_user, jednostka
+):
+    from bpp.models import StanowiskoDydaktyczne
+
+    _autor, aj = _autor_z_zatrudnieniem(polaczenie, jednostka)
+    _rekord(polaczenie, licznik=1, mianownik=2, stanowisko="Adiunkt")
+
+    podglad = _uruchom(polaczenie, admin_user)
+    zmiany = podglad.wiersze.get().zmiany
+    assert any("wymiar etatu: ustawiam „0,5” (nowa pozycja" in z for z in zmiany)
+    assert any("stanowisko: ustawiam „Adiunkt” (nowa pozycja" in z for z in zmiany)
+    assert not Wymiar_Etatu.objects.exists()
+    assert not StanowiskoDydaktyczne.objects.exists()
+
+    _uruchom(polaczenie, admin_user, zapisz=True)
+    aj.refresh_from_db()
+    assert aj.wymiar_etatu.nazwa == "0,5"
+    assert aj.stanowisko.nazwa == "Adiunkt"
+    assert aj.grupa_pracownicza.nazwa.lower() == "pracownik badawczo-dydaktyczny"
+
+
+@pytest.mark.django_db
+def test_stanowisko_inne_pomijane(polaczenie, admin_user, jednostka):
+    from bpp.models import StanowiskoDydaktyczne
+
+    _autor, aj = _autor_z_zatrudnieniem(polaczenie, jednostka)
+    _rekord(polaczenie, stanowisko="Inne")
+    imp = _uruchom(polaczenie, admin_user, zapisz=True)
+    assert any("„Inne” w POL-on — pomijam" in u for u in imp.wiersze.get().uwagi)
+    assert not StanowiskoDydaktyczne.objects.exists()

@@ -17,7 +17,9 @@
  * ikonę, chowa pasek i otwiera go po stuknięciu — z animacją
  * z top-bar-menu-animacja.js.
  *
- * Po zwinięciu skrypt sprawdza ponownie przy zmianie szerokości okna,
+ * Pierwszy pomiar robi top-bar-zwijanie-teraz.js zaraz po znacznikach
+ * paska, przed jego narysowaniem. Potem skrypt sprawdza przy zmianie
+ * szerokości okna,
  * ustawień dostępności i po wczytaniu czcionek: na chwilę (bez rysowania
  * klatki) pokazuje pasek, mierzy i decyduje. Rozwinięcie wymaga zapasu
  * LUZ_PX, żeby menu nie przeskakiwało tam i z powrotem na granicy.
@@ -144,7 +146,7 @@
 
   function sprawdz() {
     var m = menu();
-    if (!m || !przelacznik) {
+    if (!m) {
       return;
     }
     if (TELEFON.matches) {
@@ -157,7 +159,9 @@
       return;
     }
     var bylo = zwiniete();
-    if (bylo && m.style.display !== "none") {
+    // Otwarte zwinięte menu = Foundation zdjęło mu `display: none`. Przed
+    // inicjalizacją Foundation (wczesny pomiar) menu ukrywa CSS z bare.html.
+    if (bylo && przelacznik && m.style.display !== "none") {
       // Akordeon otwarty — nie zamykaj go pod palcem, sprawdź po zamknięciu.
       zalegle = true;
       return;
@@ -186,15 +190,19 @@
     }
   }
 
+  // Na następną klatkę (ResizeObserver — zmiana układu w jego wywołaniu
+  // dałaby błąd „ResizeObserver loop”).
   function zaplanuj() {
-    clearTimeout(zegar);
-    zegar = setTimeout(sprawdz, 100);
+    cancelAnimationFrame(zegar);
+    zegar = requestAnimationFrame(sprawdz);
   }
 
   function nasluchuj() {
+    // Od razu, nie z opóźnieniem: zdarzenie resize przychodzi przed
+    // narysowaniem klatki, więc zawinięty pasek nie zdąży się pokazać.
     window.addEventListener("resize", function () {
       if (window.innerWidth !== ostatniaSzerokosc) {
-        zaplanuj();
+        sprawdz();
       }
     });
 
@@ -205,14 +213,14 @@
           return z.attributeName.indexOf("data-dostepnosc-") === 0;
         })
       ) {
-        zaplanuj();
+        sprawdz();
       }
     }).observe(html, { attributes: true });
 
     // Czcionki z motywu wczytane później niż pierwszy pomiar.
     if (document.fonts) {
       document.fonts.ready.then(sprawdz);
-      document.fonts.addEventListener("loadingdone", zaplanuj);
+      document.fonts.addEventListener("loadingdone", sprawdz);
     }
 
     // Pasek rozwinięty: zmiana jego wysokości (np. pozycja spadła do
@@ -236,6 +244,11 @@
         }
       });
   }
+
+  // Wczesny pomiar: top-bar-zwijanie-teraz.js tuż po znacznikach paska
+  // (top_bar.html), zanim przeglądarka go narysuje — także przy pierwszej
+  // wizycie i nowej szerokości okna, gdy przewidywanie nic nie wie.
+  window.bppMenuZwijanie = { sprawdz: sprawdz };
 
   if (!window.jQuery) {
     return;

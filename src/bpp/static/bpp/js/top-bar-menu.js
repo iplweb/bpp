@@ -113,10 +113,10 @@
   var MARGINES_BOCZNY_PX = 8;
 
   /**
-   * Blok wielokolumnowy otwiera się w prawo od swojej pozycji, a gdy się
-   * tam nie mieści — w lewo; gdy nie mieści się w żadną stronę, jest
-   * przesuwany tak, żeby cały leżał w oknie. Na telefonie zajmuje całą szerokość (top_bar.scss), więc
-   * tam te ustawienia nie mają znaczenia.
+   * Blok wielokolumnowy otwiera się wyśrodkowany pod swoją pozycją, a gdy
+   * wystawałby poza okno — dosunięty do jego krawędzi. Na telefonie (i gdy
+   * menu jest zwinięte, top-bar-zwijanie.js) zajmuje całą szerokość
+   * (top_bar.scss), więc tam te ustawienia nie mają znaczenia.
    */
   function ustawStrone(li, sub) {
     li.classList.remove("opens-left");
@@ -141,33 +141,23 @@
 
     var szerokosc = sub.getBoundingClientRect().width;
     var liRect = li.getBoundingClientRect();
-    var wystajeWPrawo = Math.max(
-      0,
-      liRect.left + szerokosc - szerokoscOkna,
-    );
-    var wystajeWLewo = Math.max(0, -(liRect.right - szerokosc));
 
     sub.style.visibility = widocznosc;
     sub.style.display = wyswietlanie;
 
-    if (wystajeWPrawo === 0) {
-      sub.style.left = "0";
-      sub.style.right = "";
-    } else if (wystajeWLewo === 0) {
-      li.classList.add("opens-left");
-      sub.style.left = "auto";
-      sub.style.right = "0";
-    } else {
-      // Nie mieści się ani w prawo, ani w lewo od swojej pozycji (telefon
-      // poziomo, tablet pionowo: pozycja w środku paska, blok szeroki) —
-      // przesuń go tak, żeby cały leżał w oknie.
-      var lewaKrawedz = Math.max(
-        MARGINES_BOCZNY_PX,
-        szerokoscOkna - szerokosc - MARGINES_BOCZNY_PX,
-      );
-      sub.style.left = lewaKrawedz - liRect.left + "px";
-      sub.style.right = "auto";
-    }
+    // Blok wyśrodkowany pod swoją pozycją — do każdej kolumny kursor ma
+    // blisko — i dosunięty do krawędzi okna, gdy by poza nie wystawał.
+    // Wcześniej blok przylegał lewą albo prawą krawędzią do pozycji, więc
+    // szerokie menu („integracje”) otwierało się daleko w bok, a po drugiej
+    // stronie zostawało wolne miejsce.
+    var lewaKrawedz = liRect.left + liRect.width / 2 - szerokosc / 2;
+    lewaKrawedz = Math.min(
+      lewaKrawedz,
+      szerokoscOkna - szerokosc - MARGINES_BOCZNY_PX,
+    );
+    lewaKrawedz = Math.max(lewaKrawedz, MARGINES_BOCZNY_PX);
+    sub.style.left = Math.round(lewaKrawedz - liRect.left) + "px";
+    sub.style.right = "auto";
   }
 
   /**

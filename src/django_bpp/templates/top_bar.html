@@ -1,4 +1,4 @@
-{% load i18n user_in_group %}{% load przejscie_miedzy_uczelniami %}
+{% load i18n user_in_group static %}{% load przejscie_miedzy_uczelniami %}
 <nav role="navigation" aria-label="{% translate "Główna nawigacja" %}" class="sticky-header">
 <div class="title-bar" data-responsive-toggle="example-menu" data-hide-for="medium">
     {# Ikona z trzech pasków (nie ::after + box-shadow Foundation) — kolor i kształt ustawia motyw. #}
@@ -343,6 +343,8 @@
     </div>
 </div>
 </nav>
+{# Pierwszy pomiar, czy pasek mieści się w wierszu — zanim zostanie narysowany (top-bar-zwijanie.js). #}
+<script src="{% static 'bpp/js/top-bar-zwijanie-teraz.js' %}"></script>
 
 <!-- Include Global Search Modal -->
 {% include 'global_search_modal.html' %}

@@ -127,13 +127,23 @@ def test_po_poszerzeniu_okna_menu_wraca_na_pasek(
 def test_przewidywanie_na_kolejnej_stronie(
     channels_live_server, admin_page: Page, uczelnia
 ):
-    """Zapamiętany pomiar: klasa jest od pierwszej klatki, zanim
-    zmierzy top-bar-zwijanie.js (bez mignięcia szerokiego paska)."""
+    """Zapamiętany pomiar ustawia klasę już w <head> (bez mignięcia
+    szerokiego paska); błędne przewidywanie poprawia pomiar tuż za paskiem,
+    jeszcze przed DOMContentLoaded."""
     _otworz(admin_page, channels_live_server.url, 1600)
     # Przed skryptami strony — inaczej pomiar zdążyłby nadpisać wpis.
     admin_page.add_init_script(
         """localStorage.setItem('bpp-menu-zwiniete',
             JSON.stringify({pl: {zawija: 5000}}));
+        window.__klasy = [];
+        // Zmiany klasy w jednym zadaniu łączą się w jedno wywołanie
+        // obserwatora — stąd poprzednie wartości (oldValue) z każdego zapisu.
+        new MutationObserver((zapisy) => zapisy.forEach((z) => z.target
+            === document.documentElement && window.__klasy.push(
+            (z.oldValue || "").includes("bpp-menu-zwiniete")
+        // Skrypt startuje, zanim powstanie <html> — obserwuj cały dokument.
+        ))).observe(document, {attributeFilter: ["class"],
+            attributeOldValue: true, subtree: true});
         document.addEventListener("DOMContentLoaded", () => {
             window.__zwinieteNaStarcie =
                 document.documentElement.classList.contains("bpp-menu-zwiniete");
@@ -141,14 +151,10 @@ def test_przewidywanie_na_kolejnej_stronie(
     )
     admin_page.reload()
     wait_for_page_load(admin_page)
-    assert admin_page.evaluate("window.__zwinieteNaStarcie") is True
-
-    # Pomiar poprawia przewidywanie: pasek się mieści, więc wraca.
-    admin_page.evaluate("localStorage.removeItem('bpp-menu-zwiniete')")
-    admin_page.wait_for_function(
-        "!document.documentElement.classList.contains('bpp-menu-zwiniete')"
-    )
+    assert True in admin_page.evaluate("window.__klasy")
+    assert admin_page.evaluate("window.__zwinieteNaStarcie") is False
     expect(admin_page.locator(MENU)).to_be_visible()
+    expect(admin_page.locator(IKONA)).to_be_hidden()
 
 
 def test_telefon_bez_klasy_zwiniecia(channels_live_server, admin_page: Page, uczelnia):
@@ -167,3 +173,52 @@ def test_tablet_1080_menu_admina_zwiniete(
         "document.documentElement.classList.contains('bpp-menu-zwiniete')"
     )
     expect(admin_page.locator(IKONA)).to_be_visible()
+
+
+def test_zwiniete_menu_nie_rozwija_sekcji_najechaniem(
+    channels_live_server, admin_page: Page, uczelnia
+):
+    """Akordeon rozwija sekcję kliknięciem, nie najechaniem myszą."""
+    _otworz(admin_page, channels_live_server.url, 1080)
+    admin_page.wait_for_function(
+        "document.documentElement.classList.contains('bpp-menu-zwiniete')"
+    )
+    admin_page.locator(IKONA).click()
+    expect(admin_page.locator(MENU)).to_be_visible()
+    for nazwa in ("raporty", "ewaluacja", "integracje", "konto"):
+        li = admin_page.locator(POZYCJE).filter(
+            has=admin_page.locator(f"xpath=./a[contains(., '{nazwa}')]")
+        )
+        li.locator("> a").hover()
+        admin_page.wait_for_timeout(300)
+        otwarte = admin_page.evaluate(
+            """sel => [...document.querySelectorAll(sel)].filter(li => {
+                const s = li.querySelector(':scope > ul, :scope > .menu-columns-wrapper');
+                return s && s.getBoundingClientRect().height > 0;
+            }).length""",
+            POZYCJE,
+        )
+        assert otwarte == 0, nazwa
+
+
+def test_szerokie_podmenu_pod_swoja_pozycja(
+    channels_live_server, admin_page: Page, uczelnia
+):
+    """Blok wielokolumnowy wyśrodkowany pod pozycją, dosunięty do okna."""
+    _otworz(admin_page, channels_live_server.url, 1600)
+    szerokosc_okna = 1600
+    for nazwa in ("ewaluacja", "integracje", "redagowanie"):
+        li = admin_page.locator(POZYCJE).filter(
+            has=admin_page.locator(f"xpath=./a[contains(., '{nazwa}')]")
+        )
+        li.locator("> a").hover()
+        blok = li.locator("> .menu-columns-wrapper")
+        expect(blok).to_be_visible()
+        admin_page.wait_for_timeout(300)
+        b = blok.bounding_box()
+        p = li.bounding_box()
+        assert b["x"] >= 0 and b["x"] + b["width"] <= szerokosc_okna, nazwa
+        srodek_bloku = b["x"] + b["width"] / 2
+        srodek_pozycji = p["x"] + p["width"] / 2
+        dosuniety = b["x"] + b["width"] >= szerokosc_okna - 10 or b["x"] <= 10
+        assert abs(srodek_bloku - srodek_pozycji) <= 2 or dosuniety, nazwa
