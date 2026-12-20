@@ -6,6 +6,8 @@ app_name = "polon_api"
 
 urlpatterns = [
     path("", views.glowna, name="glowna"),
+    path("polaczenie/", views.polaczenie, name="polaczenie"),
+    path("postep/", views.postep, name="postep"),
     path("zaloguj/", views.zaloguj, name="zaloguj"),
     path("instytucja/", views.instytucja, name="instytucja"),
     path("pobierz/", views.pobierz, name="pobierz"),

@@ -62,17 +62,21 @@ Do POL-on loguje się **każdy użytkownik BPP osobno, własnym kontem MCL**
 które zleca użytkownik, idzie jego tokenem, a w historii widać, czyim.
 
 1. W górnym menu wybierz **POL-on → połączenie i pobieranie danych**.
-   Strona ma trzy kroki: połączenie, pobieranie danych i importy.
-   Pierwszy pokazuje stan: „Niepołączone”, „Połączono z POL-on (prod):
-   *instytucja* → uczelnia *…*”, „Token wygasł albo został unieważniony —
-   zaloguj się ponownie” itd.
+   Dopóki nie ma połączenia, strona zaczyna się od kroku **Połącz się
+   z POL-on** ze stanem („Niepołączone”, „Token wygasł albo został
+   unieważniony — zaloguj się ponownie” itd.). Po połączeniu zostaje tylko
+   jedna linijka „Połączono z POL-on (prod): *instytucja* → uczelnia *…*”
+   z przyciskiem **Szczegóły połączenia** (login, ważność tokena, ponowne
+   logowanie, wylogowanie), a niżej pobieranie danych i importy.
 2. Kliknij **Zaloguj do POL-on** (albo **Zaloguj ponownie**). Wybierz
    środowisko — **prod** (dane rzeczywiste) albo **demo** (środowisko
    testowe OPI) — uczelnię (gdy w BPP jest ich kilka) i podaj login,
    hasło oraz bieżący kod OTP.
 3. Po zalogowaniu BPP pobiera listę instytucji, w których konto ma
-   aktywne role. Jeśli jest jedna — zostaje wybrana automatycznie;
-   jeśli kilka — wybierz właściwą.
+   aktywne role, i zostawia tylko te, które odpowiadają uczelni (niżej).
+   Jeśli uczelnia jest już sparowana z instytucją albo pasuje tylko jedna,
+   zostaje wybrana automatycznie — bez pytania. Wybór pojawia się tylko
+   wtedy, gdy uczelnia nie ma jeszcze pary i pasuje kilka instytucji.
 4. **Wyloguj z POL-on** usuwa Twój token z BPP (pobrane dane zostają).
 
 BPP **nie zapisuje hasła ani kodu OTP** — służą tylko do jednorazowego
@@ -110,10 +114,11 @@ jest zablokowane także wtedy, gdy wcześniej zapisano niepasującą
 instytucję. Jeśli to jednak ta sama uczelnia, popraw nazwę uczelni w BPP
 albo powiąż uczelnię z jej instytucją w PBN.
 
-Powiązania widać w panelu redagowania: **POL-on API → Uczelnie w POL-on**. Żeby je zmienić
+Parę widać w panelu redagowania na stronie uczelni, w zakładce
+**POL-on** (oraz w **POL-on API → Uczelnie w POL-on**). Żeby ją zmienić
 (np. pierwsze połączenie poszło do środowiska demo), superużytkownik
-usuwa powiązanie, a następnie użytkownik ponownie wybiera instytucję
-(**Wybierz instytucję**).
+zaznacza tam **Usuń** i zapisuje uczelnię, a następnie użytkownik loguje
+się do POL-on ponownie — BPP sparuje uczelnię na nowo.
 
 ## Odnowienie co 30 dni
 
@@ -131,9 +136,12 @@ status zmienia się na ostrzeżenie.
 ## Pobieranie danych
 
 - Na stronie: **POL-on → połączenie i pobieranie danych → Pobierz dane
-  z POL-on** (krok 2). Pobieranie biegnie w tle Twoim tokenem; ostatnie
-  przebiegi widać na tej samej stronie (odśwież ją, żeby zobaczyć
-  postęp), a wszystkie — z kolumną „Użytkownik (czyim tokenem)”
+  z POL-on**. Pobieranie biegnie w tle Twoim tokenem; postęp widać na tej
+  samej stronie — pasek ogólny i wiersz na każdy rodzaj danych (przy
+  pracownikach „szczegóły pracowników: 38 z 220, koniec ok. 13:32”),
+  odświeżane samo co kilka sekund. Stronę można zamknąć — pobieranie
+  biegnie dalej. Po zakończeniu strona przeładuje się sama. Wszystkie
+  przebiegi — z kolumną „Użytkownik (czyim tokenem)”
   i ewentualnymi błędami — w panelu redagowania: **POL-on API → Pobrania**.
 - Z wiersza poleceń — tokenem wskazanego użytkownika (musi się wcześniej
   zalogować na stronie POL-on):

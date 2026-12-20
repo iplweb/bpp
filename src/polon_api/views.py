@@ -7,6 +7,7 @@ z POL-on (``polon_api.add_polontoken``) — tak samo jak dotąd w adminie.
 Surowe pobrane rekordy i ich historia zostają w adminie (tylko odczyt).
 """
 
+from datetime import UTC, datetime, timedelta
 from functools import wraps
 
 from django.contrib import messages
@@ -14,7 +15,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.http import HttpResponseRedirect
+from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.template.response import TemplateResponse
 from django.urls import reverse
@@ -114,20 +115,110 @@ def _ma_szczegoly(uczelnia):
     ).exists()
 
 
+#: Jak długo po kliknięciu „Pobierz” czekamy, aż zadanie w tle zacznie
+#: pobieranie (strona pokazuje wtedy „uruchamianie…” zamiast przycisku).
+CZEKAJ_NA_START = timedelta(minutes=2)
+
+
+def _czas_zlecenia(request):
+    """Chwila kliknięcia „Pobierz” z parametru ``zlecono`` (znacznik
+    czasu w sekundach) albo ``None``."""
+    try:
+        return datetime.fromtimestamp(float(request.GET["zlecono"]), tz=UTC)
+    except (KeyError, ValueError, OverflowError):
+        return None
+
+
+def stan_pobierania(uczelnia, powiazanie, zlecono=None):
+    """Postęp bieżącego pobierania (albo wynik ostatniego) dla uczelni:
+    wiersz na każdy rodzaj danych w kolejności pobierania.
+
+    Pobieranie jednego zlecenia to kolejne :class:`PolonPobranie` (po
+    jednym na rodzaj) od chwili zajęcia znacznika
+    :attr:`PolonInstytucja.pobieranie_od`. U pracowników najdłużej trwa
+    pobieranie szczegółów (kilkanaście zapytań na osobę) — to ono wyznacza
+    pasek postępu.
+    """
+    trwa = bool(powiazanie and powiazanie.pobieranie_trwa)
+    pobrania = PolonPobranie.objects.filter(uczelnia=uczelnia)
+    uruchamianie = (
+        not trwa
+        and zlecono is not None
+        and timezone.now() - zlecono < CZEKAJ_NA_START
+        and not pobrania.filter(rozpoczeto__gte=zlecono).exists()
+    )
+    if trwa:
+        pobrania = pobrania.filter(rozpoczeto__gte=powiazanie.pobieranie_od)
+    najnowsze = {}
+    for p in pobrania.order_by("-rozpoczeto")[:50]:
+        najnowsze.setdefault(p.rodzaj, p)
+    wiersze = []
+    for rodzaj in RodzajDanych:
+        p = najnowsze.get(rodzaj.value)
+        wiersz = {"rodzaj": rodzaj.label, "pobranie": p, "procent": None}
+        if p is None:
+            wiersz["opis"] = "czeka" if trwa else "jeszcze nie pobierano"
+            wiersz["procent"] = 0 if trwa else None
+        elif p.status == PolonPobranie.Status.W_TOKU:
+            if rodzaj == RodzajDanych.PRACOWNIK and p.liczba_szczegolow:
+                wiersz["opis"] = (
+                    f"szczegóły pracowników: {p.liczba_szczegolow} "
+                    f"z {p.liczba_rekordow}"
+                )
+                wiersz["procent"] = min(
+                    99, 100 * p.liczba_szczegolow // max(p.liczba_rekordow, 1)
+                )
+                wiersz["koniec"] = _szacowany_koniec(p)
+            else:
+                wiersz["opis"] = (
+                    f"lista: strona {p.liczba_stron + 1}, {p.liczba_rekordow} rekordów"
+                )
+                wiersz["procent"] = 1
+        else:
+            wiersz["opis"] = (
+                f"{p.get_status_display()}: {p.liczba_rekordow} rekordów"
+                + (f", szczegóły: {p.liczba_szczegolow}" if p.liczba_szczegolow else "")
+            )
+            wiersz["procent"] = 100
+        wiersze.append(wiersz)
+    procenty = [w["procent"] for w in wiersze if w["procent"] is not None]
+    # Pracownicy (ze szczegółami) to niemal cała praca — liczą się podwójnie.
+    wagi = [2 if i == 0 else 1 for i, _ in enumerate(wiersze)]
+    ogolem = None
+    if trwa and procenty:
+        ogolem = sum(
+            (w["procent"] or 0) * waga for w, waga in zip(wiersze, wagi, strict=True)
+        ) // sum(wagi)
+    return {
+        "trwa": trwa,
+        "uruchamianie": uruchamianie,
+        "zlecono": zlecono.timestamp() if uruchamianie else None,
+        "wiersze": wiersze,
+        "ogolem": ogolem,
+        "powiazanie": powiazanie,
+    }
+
+
+def _szacowany_koniec(pobranie):
+    """Przewidywany koniec pobierania szczegółów pracowników (tempo od
+    początku pobrania) albo ``None``."""
+    zrobione = pobranie.liczba_szczegolow
+    zostalo = pobranie.liczba_rekordow - zrobione
+    if zrobione < 3 or zostalo <= 0:
+        return None
+    uplynelo = timezone.now() - pobranie.rozpoczeto
+    return timezone.now() + uplynelo / zrobione * zostalo
+
+
 @wymaga_dostepu
 def glowna(request):
     token = token_uzytkownika(request.user)
     powiazanie = token.powiazanie() if token is not None else None
     uczelnia = uczelnia_do_importu(token)
-    ostatnie = pobrania = None
     importy_autorow = importy_dyscyplin = ()
+    postep = None
     if uczelnia is not None:
-        pobrania = list(
-            PolonPobranie.objects.filter(uczelnia=uczelnia)
-            .select_related("uzytkownik")
-            .order_by("-rozpoczeto")[:10]
-        )
-        ostatnie = pobrania[0] if pobrania else None
+        postep = stan_pobierania(uczelnia, powiazanie, _czas_zlecenia(request))
 
         from import_polon.models import ImportPlikuPolon
 
@@ -148,11 +239,43 @@ def glowna(request):
             "token": token,
             "powiazanie": powiazanie,
             "uczelnia_importu": uczelnia,
-            "ostatnie_pobranie": ostatnie,
-            "pobrania": pobrania,
+            "postep": postep,
             "ma_szczegoly": uczelnia is not None and _ma_szczegoly(uczelnia),
             "importy_autorow": importy_autorow,
             "importy_dyscyplin": importy_dyscyplin,
+        },
+    )
+
+
+@wymaga_dostepu
+def postep(request):
+    """Fragment z postępem pobierania (odświeżany przez htmx). Gdy
+    pobieranie właśnie się skończyło, przeładowuje całą stronę, żeby
+    pokazać aktualny krok importów."""
+    token = token_uzytkownika(request.user)
+    powiazanie = token.powiazanie() if token is not None else None
+    uczelnia = uczelnia_do_importu(token)
+    if uczelnia is None:
+        return HttpResponse("")
+    stan = stan_pobierania(uczelnia, powiazanie, _czas_zlecenia(request))
+    if not stan["trwa"] and not stan["uruchamianie"] and request.GET.get("trwalo"):
+        odpowiedz = HttpResponse("")
+        odpowiedz["HX-Refresh"] = "true"
+        return odpowiedz
+    return TemplateResponse(request, "polon_api/_postep.html", {"postep": stan})
+
+
+@wymaga_dostepu
+def polaczenie(request):
+    """Szczegóły połączenia z POL-on: stan tokena, instytucja, ponowne
+    logowanie i wylogowanie."""
+    token = token_uzytkownika(request.user)
+    return TemplateResponse(
+        request,
+        "polon_api/polaczenie.html",
+        {
+            "token": token,
+            "powiazanie": token.powiazanie() if token is not None else None,
         },
     )
 
@@ -194,6 +317,40 @@ def zaloguj(request):
     )
 
 
+def _instytucje_do_wyboru(token, instytucje, metoda):
+    """Instytucje, które użytkownik może wybrać dla uczelni tokena, albo
+    komunikat, dlaczego żadnej: ``(lista, blad)``.
+
+    Konto MCL może mieć role w kilku instytucjach — do wyboru są tylko te,
+    które odpowiadają uczelni w BPP (UUID z PBN albo nazwa). Gdy uczelnia
+    ma już parę w POL-on, wybór jest przesądzony (zmianę pary robi
+    superużytkownik w adminie, na stronie uczelni).
+    """
+    pasujace = [i for i in instytucje if token.pasuje_do_uczelni(i.id, i.name)]
+    if not pasujace:
+        return [], (
+            f"Żadna z instytucji, w których Twoje konto ma role w POL-on "
+            f"({', '.join(i.name for i in instytucje)}), nie odpowiada "
+            f"uczelni {token.uczelnia} w BPP — nie można pobierać danych. "
+            + niezgodnosc_z_uczelnia(
+                token.uczelnia, instytucje[0].id, instytucje[0].name
+            )
+        )
+    para = PolonInstytucja.objects.filter(uczelnia_id=token.uczelnia_id).first()
+    if para is None or metoda == "POST":
+        return pasujace, ""
+    zgodne = [i for i in pasujace if i.id == str(para.instytucja_uuid)]
+    if zgodne:
+        return zgodne, ""
+    return [], (
+        f"Uczelnia {token.uczelnia} jest sparowana z instytucją POL-on "
+        f"„{para.instytucja_nazwa}” ({para.instytucja_uuid}), a Twoje "
+        "konto nie ma w niej ról — nie możesz pobierać danych tej "
+        "uczelni. Parę zmienia superużytkownik w panelu redagowania "
+        "(strona uczelni, zakładka „POL-on”)."
+    )
+
+
 @wymaga_dostepu
 def instytucja(request):
     token = token_uzytkownika(request.user)
@@ -219,21 +376,10 @@ def instytucja(request):
         )
         return HttpResponseRedirect(glowna_url)
 
-    # Konto MCL może mieć role w kilku instytucjach — do wyboru tylko te,
-    # które odpowiadają uczelni w BPP (UUID z PBN albo nazwa).
-    pasujace = [i for i in instytucje if token.pasuje_do_uczelni(i.id, i.name)]
-    if not pasujace:
-        messages.error(
-            request,
-            f"Żadna z instytucji, w których Twoje konto ma role w POL-on "
-            f"({', '.join(i.name for i in instytucje)}), nie odpowiada "
-            f"uczelni {token.uczelnia} w BPP — nie można pobierać danych. "
-            + niezgodnosc_z_uczelnia(
-                token.uczelnia, instytucje[0].id, instytucje[0].name
-            ),
-        )
+    instytucje, blad = _instytucje_do_wyboru(token, instytucje, request.method)
+    if blad:
+        messages.error(request, blad)
         return HttpResponseRedirect(glowna_url)
-    instytucje = pasujace
 
     form = WybierzInstytucjeForm(
         request.POST or None,
@@ -281,8 +427,11 @@ def pobierz(request):
         messages.info(
             request,
             f"Zlecono pobieranie danych uczelni {token.uczelnia} z POL-on "
-            "Twoim tokenem w tle. Odśwież tę stronę, żeby zobaczyć postęp; "
-            "po zakończeniu uruchom import dyscyplin lub autorów.",
+            "Twoim tokenem w tle. Po zakończeniu uruchom import dyscyplin "
+            "lub autorów.",
+        )
+        return HttpResponseRedirect(
+            f"{_url('glowna')}?zlecono={timezone.now().timestamp():.0f}"
         )
     return HttpResponseRedirect(_url("glowna"))
 

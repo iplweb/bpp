@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block extratitle %}
     POL-on
@@ -12,100 +13,46 @@
 {% block content %}
     <h1>POL-on</h1>
 
-    {# Krok 1: połączenie z POL-on (własny token użytkownika). #}
-    <div class="callout {% if token and token.gotowe %}success{% elif token and token.zalogowany %}warning{% else %}secondary{% endif %}">
-        <h3>1. Połączenie z POL-on</h3>
-        <p id="polon-status"><strong>{% if token %}{{ token.status }}{% else %}Niepołączone — zaloguj się do POL-on.{% endif %}</strong></p>
-        {% if token %}
-            <ul class="no-bullet">
-                <li>Środowisko: {{ token.get_srodowisko_display }}</li>
-                <li>Login w MCL OPI: {{ token.login|default:"—" }}</li>
-                <li>Instytucja w POL-on: {{ token.instytucja_nazwa|default:"—" }}{% if token.instytucja_uuid %} ({{ token.instytucja_uuid }}){% endif %}</li>
-                <li>Uczelnia w BPP: {{ token.uczelnia|default:"—" }}</li>
-                <li>Token ważny do: {{ token.refresh_wygasa|default:"—" }} (przedłuża się przy każdym pobraniu)</li>
-                {% if token.ostatni_blad %}<li><strong>Ostatni błąd:</strong> {{ token.ostatni_blad }}</li>{% endif %}
-            </ul>
-        {% endif %}
-        <div class="button-group">
-            <a class="button {% if token and token.gotowe %}secondary{% endif %}" href="{% url 'polon_api:zaloguj' %}">
-                <span class="fi-key"></span> {% if token %}Zaloguj ponownie{% else %}Zaloguj do POL-on{% endif %}</a>
-            {% if token and token.zalogowany %}
-                <a class="button secondary" href="{% url 'polon_api:instytucja' %}">
-                    <span class="fi-home"></span> Wybierz instytucję</a>
+    {% if token and token.gotowe %}
+        {# Połączono — tylko krótka informacja; szczegóły na osobnej stronie. #}
+        <div class="callout success">
+            <span class="fi-check"></span>
+            <span id="polon-status">{{ token.status }}</span>
+            <a href="{% url 'polon_api:polaczenie' %}" class="button small hollow">Szczegóły połączenia</a>
+        </div>
+    {% else %}
+        <h3>1. Połącz się z POL-on</h3>
+        {% include "polon_api/_polaczenie_szczegoly.html" %}
+    {% endif %}
+
+    {% if token and token.gotowe %}
+        <div class="callout">
+            <h3>Pobieranie danych z POL-on</h3>
+            <p>BPP pobiera z POL-on pracowników (ze szczegółami: zatrudnienie,
+                oświadczenia o dyscyplinach), projekty, patenty i osiągnięcia
+                artystyczne. Pobieranie trwa w tle — przy pracownikach nawet godzinę;
+                importy niżej korzystają z tego, co już pobrano.</p>
+            {% include "polon_api/_postep.html" %}
+            {% if not postep.trwa and not postep.uruchamianie %}
+                <form method="post" action="{% url 'polon_api:pobierz' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="button">
+                        <span class="fi-download"></span> Pobierz dane z POL-on</button>
+                </form>
+            {% endif %}
+            {% if perms.polon_api.view_polonrekord %}
+                <p><small><a href="{% url 'admin:polon_api_polonrekord_changelist' %}">pobrane rekordy (z historią zmian)</a>
+                    · <a href="{% url 'admin:polon_api_polonpobranie_changelist' %}">wszystkie pobrania</a></small></p>
             {% endif %}
         </div>
-        {% if token %}
-            <form method="post" action="{% url 'polon_api:wyloguj' %}">
-                {% csrf_token %}
-                <button type="submit" class="button hollow secondary">
-                    <span class="fi-power"></span> Wyloguj z POL-on</button>
-            </form>
-        {% endif %}
-    </div>
+    {% endif %}
 
-    {# Krok 2: pobranie danych z API do BPP (w tle, tokenem użytkownika). #}
-    <div class="callout">
-        <h3>2. Pobieranie danych z POL-on</h3>
-        <p>BPP pobiera z POL-on pracowników (ze szczegółami: zatrudnienie,
-            oświadczenia o dyscyplinach), publikacje, projekty i inne dane
-            uczelni. Pobieranie trwa w tle; importy w kroku 3 korzystają
-            z tego, co już pobrano.</p>
-        {% if ostatnie_pobranie %}
-            <p>Ostatnie pobranie: {{ ostatnie_pobranie.rozpoczeto }} —
-                <strong>{{ ostatnie_pobranie.get_status_display }}</strong>{% if ostatnie_pobranie.uzytkownik %}
-                (tokenem użytkownika {{ ostatnie_pobranie.uzytkownik }}){% endif %}.</p>
-        {% elif uczelnia_importu %}
-            <p>Dla uczelni {{ uczelnia_importu }} niczego jeszcze nie pobrano.</p>
-        {% endif %}
-        {% if powiazanie and powiazanie.pobieranie_trwa %}
-            <div class="callout warning"><strong>Pobieranie trwa od {{ powiazanie.pobieranie_od }}.</strong>
-                Przy pracownikach BPP pobiera też szczegóły każdej osoby, więc może to potrwać nawet godzinę; odśwież tę stronę, żeby zobaczyć postęp.</div>
-        {% endif %}
-        {% if token and token.gotowe %}
-            <form method="post" action="{% url 'polon_api:pobierz' %}">
-                {% csrf_token %}
-                <button type="submit" class="button"{% if powiazanie.pobieranie_trwa %} disabled{% endif %}>
-                    <span class="fi-download"></span> Pobierz dane z POL-on</button>
-            </form>
-        {% else %}
-            <p><em>Najpierw zaloguj się do POL-on i wybierz instytucję.</em></p>
-        {% endif %}
-        {% if pobrania %}
-            <table>
-                <thead><tr><th>Rozpoczęto</th><th>Rodzaj</th><th>Stan</th><th>Strony</th><th>Rekordy</th><th>Nowe</th><th>Zmienione</th><th>Zakończono</th></tr></thead>
-                <tbody>
-                {% for p in pobrania %}
-                    <tr>
-                        <td>{{ p.rozpoczeto }}</td>
-                        <td>{{ p.get_rodzaj_display }}</td>
-                        <td>{{ p.get_status_display }}</td>
-                        <td>{{ p.liczba_stron }}</td>
-                        <td>{{ p.liczba_rekordow }}</td>
-                        <td>{{ p.liczba_nowych }}</td>
-                        <td>{{ p.liczba_zmienionych }}</td>
-                        <td>{{ p.zakonczono|default:"—" }}</td>
-                    </tr>
-                    {% if p.blad %}
-                        <tr><td colspan="8" class="alert"><strong>Błąd pobierania „{{ p.get_rodzaj_display }}”:</strong> {{ p.blad }}
-                            — spróbuj pobrać dane ponownie.</td></tr>
-                    {% endif %}
-                {% endfor %}
-                </tbody>
-            </table>
-        {% endif %}
-        {% if perms.polon_api.view_polonrekord %}
-            <p><a href="{% url 'admin:polon_api_polonrekord_changelist' %}">Pobrane rekordy (z historią zmian)</a>
-                · <a href="{% url 'admin:polon_api_polonpobranie_changelist' %}">wszystkie pobrania</a></p>
-        {% endif %}
-    </div>
-
-    {# Krok 3: importy z pobranych danych — zawsze najpierw podgląd zmian. #}
-    <div class="callout">
-        <h3>3. Importuj do BPP</h3>
-        {% if uczelnia_importu %}
+    {% if uczelnia_importu %}
+        <div class="callout">
+            <h3>Import do BPP</h3>
             {% if not ma_szczegoly %}
                 <p class="callout warning">Dla uczelni {{ uczelnia_importu }} nie pobrano
-                    jeszcze szczegółów pracowników — najpierw pobierz dane (krok 2).</p>
+                    jeszcze szczegółów pracowników — najpierw pobierz dane z POL-on.</p>
             {% endif %}
             <p>Każdy import najpierw pokazuje <strong>podgląd zmian</strong>;
                 dane w BPP zmienia dopiero przycisk „Zapisz … do bazy danych”.</p>
@@ -151,12 +98,8 @@
                     </tbody>
                 </table>
             {% endif %}
-        {% else %}
-            <p><em>Importy będą dostępne po zalogowaniu do POL-on i wybraniu instytucji.</em></p>
-        {% endif %}
-    </div>
+        </div>
+    {% endif %}
 
-    <p><small>Każdy użytkownik BPP loguje się do POL-on własnym kontem MCL;
-        pobieranie, które zlecasz, idzie Twoim tokenem. Pobrane dane należą do
-        uczelni, więc widzą je wszyscy uprawnieni użytkownicy.</small></p>
+    <script src="{% static 'liveops/vendor/htmx.min.js' %}"></script>
 {% endblock %}

@@ -106,23 +106,37 @@ def test_kazdy_uzytkownik_ma_wlasny_token(
 
 
 @pytest.mark.django_db
-def test_niezgodna_instytucja_ostrzega_i_blokuje(client, uczelnia, polon_instytucja):
+def test_sparowana_uczelnia_wybiera_swoja_instytucje(
+    client, uczelnia, polon_instytucja
+):
+    # Uczelnia ma parę — kolejny użytkownik z rolami w obu instytucjach
+    # (o tej samej nazwie) dostaje od razu tę sparowaną, bez wyboru.
+    inny = baker.make("bpp.BppUser", is_staff=True, is_superuser=True)
+    client.force_login(inny)
+    _zaloguj(client, uczelnia, mock.Mock(return_value=_token("inny")))
+    res = _wybierz(client, INNA_INSTYTUCJA, str(INSTYTUCJA))
+    assert res.status_code == 302
+    token = PolonToken.objects.get(uzytkownik=inny)
+    assert token.instytucja_uuid == INSTYTUCJA
+    assert token.gotowe
+
+
+@pytest.mark.django_db
+def test_sparowana_uczelnia_bez_roli_w_jej_instytucji(
+    client, uczelnia, polon_instytucja
+):
     inny = baker.make("bpp.BppUser", is_staff=True, is_superuser=True)
     client.force_login(inny)
     _zaloguj(client, uczelnia, mock.Mock(return_value=_token("inny")))
     res = _wybierz(client, INNA_INSTYTUCJA)
     assert res.status_code == 302
     token = PolonToken.objects.get(uzytkownik=inny)
-    assert str(token.instytucja_uuid) == INNA_INSTYTUCJA
-    assert not token.gotowe
-    assert "pobieranie zablokowane" in token.status()
-    # Powiązanie uczelni bez zmian.
+    assert token.instytucja_uuid is None
+    tresc = client.get(res["Location"]).content.decode()
+    assert "jest sparowana" in tresc
+    # Para uczelni bez zmian.
     polon_instytucja.refresh_from_db()
     assert polon_instytucja.instytucja_uuid == INSTYTUCJA
-
-    tresc = client.get(res["Location"]).content.decode()
-    assert "pobieranie zablokowane" in tresc
-    assert "Pobierz dane z POL-on" not in tresc
 
 
 @pytest.mark.django_db
@@ -380,3 +394,61 @@ def test_zapisana_niepasujaca_instytucja_blokuje_pobieranie(polon_token):
     polon_token.save()
     assert not polon_token.gotowe
     assert "Pobieranie zablokowane" in polon_token.status()
+
+
+@pytest.mark.django_db
+def test_po_polaczeniu_krotka_informacja_i_szczegoly_osobno(admin_client, polon_token):
+    tresc = admin_client.get(reverse("polon_api:glowna")).content.decode()
+    assert "Szczegóły połączenia" in tresc
+    assert "Login w MCL OPI" not in tresc
+    assert "Wybierz instytucję" not in tresc
+    szczegoly = admin_client.get(reverse("polon_api:polaczenie")).content.decode()
+    assert "Login w MCL OPI" in szczegoly
+    assert "Wyloguj z POL-on" in szczegoly
+    assert "Wybierz instytucję" not in szczegoly  # uczelnia ma parę
+
+
+@pytest.mark.django_db
+def test_postep_pobierania(admin_client, polon_token, polon_instytucja):
+    from polon_api.models import PolonPobranie
+
+    polon_instytucja.zajmij_pobieranie()
+    PolonPobranie.objects.create(
+        uczelnia=polon_token.uczelnia,
+        instytucja_uuid=INSTYTUCJA,
+        rodzaj=RodzajDanych.PRACOWNIK,
+        liczba_rekordow=200,
+        liczba_szczegolow=50,
+    )
+    res = admin_client.get(reverse("polon_api:postep") + "?trwalo=1")
+    tresc = res.content.decode()
+    assert "szczegóły pracowników: 50 z 200" in tresc
+    assert 'value="25"' in tresc
+    assert "every 3s" in tresc
+    assert (
+        "Pobierz dane z POL-on"
+        not in admin_client.get(reverse("polon_api:glowna")).content.decode()
+    )
+
+    # Koniec pobierania — strona przeładowuje się sama.
+    polon_instytucja.zwolnij_pobieranie()
+    res = admin_client.get(reverse("polon_api:postep") + "?trwalo=1")
+    assert res["HX-Refresh"] == "true"
+
+
+@pytest.mark.django_db
+def test_po_zleceniu_czeka_na_start_zadania(admin_client, polon_token):
+    from django.utils import timezone as tz
+
+    url = reverse("polon_api:glowna") + f"?zlecono={tz.now().timestamp():.0f}"
+    tresc = admin_client.get(url).content.decode()
+    assert "Uruchamianie pobierania" in tresc
+    assert "every 3s" in tresc
+
+
+@pytest.mark.django_db
+def test_para_na_stronie_uczelni_w_adminie(admin_client, uczelnia, polon_instytucja):
+    url = reverse("admin:bpp_uczelnia_change", args=[uczelnia.pk])
+    tresc = admin_client.get(url).content.decode()
+    assert "Para z instytucją w POL-on" in tresc
+    assert str(INSTYTUCJA) in tresc
