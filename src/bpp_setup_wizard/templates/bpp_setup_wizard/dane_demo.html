@@ -212,10 +212,8 @@
                 <p class="bpp-setup-wizard__info-text">
                     Nie udało się automatycznie usunąć częściowo utworzonych
                     danych demo, więc zostały w bazie. Możesz przejść dalej
-                    i korzystać z BPP z niepełnymi danymi demo albo usunąć je
-                    poleceniem:
+                    i korzystać z BPP z niepełnymi danymi demo.
                 </p>
-                <pre class="bpp-setup-wizard__polecenie">python src/manage.py cleanup_demo_data --manifest {{ operacja.manifest|default:"<plik manifestu>" }} --yes-i-am-sure --confirm-db &lt;nazwa bazy&gt;</pre>
                 <p class="bpp-setup-wizard__info-text">
                     Szczegóły błędu są w logu workera Celery oraz w panelu
                     administracyjnym (operacja „generowanie danych demo”).

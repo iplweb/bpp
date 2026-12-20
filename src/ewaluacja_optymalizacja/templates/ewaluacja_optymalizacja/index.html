@@ -27,7 +27,6 @@
                 <a href="{% url 'ewaluacja_liczba_n:index' %}" class="button warning">
                     <span class="fi-graph-bar"></span> Przejdź do modułu Liczba N
                 </a>
-                lub uruchom polecenie: <code>python src/manage.py przelicz_n</code>
             </p>
         </div>
         {% elif liczba_n_raportowane == 0 %}
@@ -308,8 +307,8 @@
         </table>
         {% else %}
         <div class="callout warning">
-            <p>Brak wykonanych optymalizacji. Uruchom polecenie <code>python src/manage.py solve_evaluation &lt;dyscyplina&gt;</code>
-            aby utworzyć pierwszą optymalizację.</p>
+            <p>Brak wykonanych optymalizacji. Pierwszą utworzysz przyciskiem
+            „Policz cala ewaluacje” powyżej.</p>
         </div>
         {% endif %}
     </div>
