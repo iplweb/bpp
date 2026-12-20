@@ -3,7 +3,8 @@
 BPP wysyła nagłówek Content-Security-Policy (`src/django_bpp/csp.py`).
 Docelowa, **ostra** polityka (`zaostrz_polityke`) nie ma `'unsafe-inline'`
 ani `'unsafe-eval'` w `script-src`. Dziś jest wysyłana jako `Report-Only`
-dla części odpowiedzi (`BPP_CSP_RAPORT_PROCENT`), a naruszenia trafiają do
+dla części odpowiedzi (`BPP_CSP_RAPORT_PROCENT`, w panelu
+`/admin/` osobno: `BPP_CSP_RAPORT_PROCENT_ADMIN`), a naruszenia trafiają do
 GlitchTipa (projekt `bpp-frontend`). Strony publiczne i strony dla
 zalogowanych poza `/admin/` są już z nią zgodne; panel `/admin/` jeszcze nie.
 

@@ -30,7 +30,9 @@ def ustawienia(settings):
     settings.BPP_CSP_REPORT_URI = ""
     settings.BPP_CSP_OSTRA_RAPORTUJ = True
     settings.BPP_CSP_RAPORT_PROCENT = 5
+    settings.BPP_CSP_RAPORT_PROCENT_ADMIN = 1
     settings.BPP_CSP_OSTRA_POMIJAJ_PREFIKSY = list(csp.DOMYSLNE_PREFIKSY_BEZ_OSTREJ)
+    settings.BPP_CSP_PREFIKSY_ADMINA = list(csp.DOMYSLNE_PREFIKSY_ADMINA)
     settings.SENTRY_CLIENT_DSN = DSN
     return settings
 
@@ -93,13 +95,26 @@ def test_procent_zero_nigdy(ustawienia):
     assert "," not in res[NAGLOWEK_REPORT_ONLY]
 
 
+def test_api_bez_ostrej(ustawienia):
+    res = _odpowiedz(sciezka="/api/v1/")
+    assert res[NAGLOWEK_REPORT_ONLY] == _lagodna()
+
+
 @pytest.mark.parametrize(
     "sciezka",
-    ["/admin/", "/admin/bpp/autor/1/change/", "/grappelli/lookup/", "/api/v1/"],
+    ["/admin/", "/admin/bpp/autor/1/change/", "/grappelli/lookup/"],
 )
-def test_panel_administracyjny_bez_ostrej(ustawienia, sciezka):
-    res = _odpowiedz(sciezka=sciezka)
-    assert res[NAGLOWEK_REPORT_ONLY] == _lagodna()
+@pytest.mark.parametrize(("los", "ostra"), [(0.009, True), (0.011, False)])
+def test_panel_administracyjny_z_wlasnym_odsetkiem(ustawienia, sciezka, los, ostra):
+    """Panel: 1% odpowiedzi (los 0,9% tak, 1,1% nie), a nie 5% jak reszta."""
+    res = _odpowiedz(sciezka=sciezka, los=los)
+    assert ("," in res[NAGLOWEK_REPORT_ONLY]) is ostra
+
+
+def test_panel_administracyjny_odsetek_zero_wylacza(ustawienia):
+    ustawienia.BPP_CSP_RAPORT_PROCENT_ADMIN = 0
+    assert _odpowiedz(sciezka="/admin/")[NAGLOWEK_REPORT_ONLY] == _lagodna()
+    assert "," in _odpowiedz(sciezka="/bpp/autorzy/")[NAGLOWEK_REPORT_ONLY]
 
 
 def test_prefiksy_konfigurowalne(ustawienia):
