@@ -12,6 +12,18 @@ from pbn_uzgadnianie.swiezosc import linie_opisu, stan_danych
 from pbn_uzgadnianie.tasks import wykonaj_uzgodnienie
 
 
+def _wykonaj(przebieg):
+    """Jak zadanie w tle: postęp i znak życia zapisywane w przebiegu — strona
+    przebiegu pokazuje etap, a przebieg nie wygląda na porzucony."""
+    from pbn_uzgadnianie.silnik import NadzorcaBazy
+
+    nadzorca = NadzorcaBazy(przebieg.pk)
+    try:
+        wykonaj_uzgodnienie(przebieg, nadzorca)
+    finally:
+        nadzorca.zamknij()
+
+
 class Command(BaseCommand):
     help = (
         "Uzgadnia BPP z profilem instytucji w PBN dla podanych lat: tworzy/wiąże "
@@ -82,7 +94,7 @@ class Command(BaseCommand):
         """Przebieg-pobranie, na którego danych ma pracować uzgadnianie."""
         if opcje["pobierz"]:
             pobranie = nowy_przebieg(UzgodnienieZPBN.Tryb.POBRANIE)
-            wykonaj_uzgodnienie(pobranie)
+            _wykonaj(pobranie)
             if pobranie.status != UzgodnienieZPBN.Status.ZAKONCZONE:
                 raise CommandError("Pobieranie danych z PBN nie zakończyło się.")
             return pobranie
@@ -123,7 +135,7 @@ class Command(BaseCommand):
             else UzgodnienieZPBN.Tryb.WYKONANIE,
             na_podstawie=pobranie,
         )
-        wykonaj_uzgodnienie(przebieg)
+        _wykonaj(przebieg)
 
         self.stdout.write(
             f"{przebieg.get_tryb_display()}: {przebieg.get_status_display()} "

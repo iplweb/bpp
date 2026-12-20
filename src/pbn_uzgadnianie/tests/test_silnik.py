@@ -975,12 +975,8 @@ def test_pobieranie_profilu_pokazuje_licznik(klient, ksiazka_pbn, przebieg):
 
     uzgodnij(przebieg(tryb="pobranie"), klient, nadzorca)
 
-    assert "Pobieranie profilu instytucji z PBN — lista prac i osób: 1 z 30" in (
-        nadzorca.etapy
-    )
-    assert "Pobieranie profilu instytucji z PBN — lista prac i osób: 25 z 30" in (
-        nadzorca.etapy
-    )
+    assert "Pobieranie prac i osób z profilu instytucji: 1 z 30" in nadzorca.etapy
+    assert "Pobieranie prac i osób z profilu instytucji: 25 z 30" in nadzorca.etapy
     assert "Pobieranie publikacji z PBN: 30 z 30" in nadzorca.etapy
 
 
