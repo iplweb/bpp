@@ -26,6 +26,12 @@
     // Inline form for buttons
     &__form--inline {
         display: inline;
+
+        // display: inline nadpisałby [hidden] — lista.js chowa formularz
+        // przycisku „Wyślij ponownie…”, gdy licznik spadnie do zera.
+        &[hidden] {
+            display: none;
+        }
     }
 
     // Link without decoration (for record links)

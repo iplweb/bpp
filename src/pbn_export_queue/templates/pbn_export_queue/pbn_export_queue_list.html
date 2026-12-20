@@ -46,6 +46,7 @@
                         Czy na pewno chcesz ponownie wysłać wszystkie rekordy z błędami technicznymi ({{ liczba }})?
                     {% endblocktranslate %}
                     <button type="submit" class="button alert"
+                            data-ponow="techniczne"
                             data-confirm="{{ potwierdz_bledy }}">
                         <span class="fi-refresh"></span> {% blocktranslate trimmed with liczba=error_techniczny_count %}Wyślij ponownie błędy techniczne ({{ liczba }}){% endblocktranslate %}
                     </button>
@@ -60,6 +61,7 @@
                         Czy na pewno chcesz ponownie wysłać wszystkie rekordy oczekujące na autoryzację ({{ liczba }})?
                     {% endblocktranslate %}
                     <button type="submit" class="button warning"
+                            data-ponow="autoryzacja"
                             data-confirm="{{ potwierdz_oczekujace }}">
                         <span class="fi-clock"></span> {% blocktranslate trimmed with liczba=waiting_count %}Wyślij oczekujące ({{ liczba }}){% endblocktranslate %}
                     </button>
