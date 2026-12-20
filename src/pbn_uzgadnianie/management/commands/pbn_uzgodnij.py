@@ -100,6 +100,14 @@ class Command(BaseCommand):
         if opcje["rok_od"] > opcje["rok_do"]:
             raise CommandError("--rok-od nie może być większy niż --rok-do.")
         uczelnia = self._uczelnia(opcje["uczelnia"])
+        # Ten sam warunek co na stronie: bez identyfikatora instytucji w PBN
+        # pobieranie odrzuciłoby po cichu każdą pozycję profilu (porównuje
+        # institutionId z uczelnia.pbn_uid_id) i zostawiło pusty zakres.
+        if not uczelnia.pbn_integracja or not uczelnia.pbn_uid_id:
+            raise CommandError(
+                f"Uczelnia {uczelnia.skrot} nie ma włączonej integracji z PBN "
+                "albo nie ma ustawionego identyfikatora instytucji w PBN."
+            )
         try:
             user = BppUser.objects.get(username=opcje["uzytkownik"])
         except BppUser.DoesNotExist:
