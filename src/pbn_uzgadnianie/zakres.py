@@ -14,6 +14,8 @@ from datetime import datetime, timedelta
 from django.conf import settings
 from django.db import IntegrityError
 from django.utils import timezone
+from requests.exceptions import ConnectionError as BladPolaczenia
+from requests.exceptions import Timeout
 
 from bpp.zglaszanie_bledow import capture_exception
 from pbn_api.exceptions import HttpException, PublicationNotFound
@@ -69,12 +71,13 @@ def _ponawiaj_strony(zasob):
         for proba in range(1, PROBY_STRONY + 1):
             try:
                 return metoda(url, **kw)
-            except HttpException as e:
-                if e.status_code < 500 or proba == PROBY_STRONY:
+            except (HttpException, Timeout, BladPolaczenia) as e:
+                chwilowy = not isinstance(e, HttpException) or e.status_code >= 500
+                if not chwilowy or proba == PROBY_STRONY:
                     raise
                 logger.warning(
-                    "PBN zwrócił %s dla %s (próba %s z %s) — ponawiam",
-                    e.status_code,
+                    "PBN: %s dla %s (próba %s z %s) — ponawiam",
+                    getattr(e, "status_code", type(e).__name__),
                     url,
                     proba,
                     PROBY_STRONY,
@@ -136,6 +139,9 @@ def pobierz_profil_instytucji(client, uczelnia, nadzorca, bledy):
             zapisz_publikacje_instytucji(dict(elem), None, client=client)
         except HttpException as e:
             _blad(bledy, "profil instytucji", f"PBN zwrócił błąd: {e}", pbn_uid)
+        except (Timeout, BladPolaczenia) as e:
+            # Jedna praca bez odpowiedzi PBN nie przerywa pobierania profilu.
+            _blad(bledy, "profil instytucji", f"PBN nie odpowiedział: {e}", pbn_uid)
 
     for nr, ile, elem in _z_licznikiem(
         _ponawiaj_strony(client.get_institution_publications_v2())
@@ -148,9 +154,11 @@ def pobierz_profil_instytucji(client, uczelnia, nadzorca, bledy):
         _dopisz(profil, pbn_uid)
         try:
             zapisz_publikacje_instytucji_v2(client, dict(elem))
-        except (HttpException, IntegrityError) as e:
+        except (HttpException, IntegrityError, Timeout, BladPolaczenia) as e:
             # IntegrityError: PBN nie oddał samej publikacji (błąd 500 po ich
             # stronie), więc wiersza profilu nie ma do czego podpiąć.
+            # Timeout / błąd połączenia: jedna praca bez odpowiedzi PBN nie
+            # przerywa pobierania profilu.
             _blad(bledy, "profil instytucji (v2)", f"Nie zapisano: {e}", pbn_uid)
 
     return profil

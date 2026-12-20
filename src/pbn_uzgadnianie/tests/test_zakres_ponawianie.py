@@ -1,7 +1,8 @@
-"""Pobieranie profilu instytucji: chwilowy błąd 5xx PBN nie przerywa całości."""
+"""Pobieranie profilu instytucji: chwilowe błędy PBN nie przerywają całości."""
 
 import pytest
 from pbn_client.pagination import PageableResource
+from requests.exceptions import Timeout
 
 from pbn_api.exceptions import HttpException
 from pbn_uzgadnianie import zakres
@@ -66,3 +67,51 @@ def test_blad_403_nie_jest_ponawiany():
 
 def test_zwykla_lista_przechodzi_bez_zmian():
     assert zakres._ponawiaj_strony([1, 2]) == [1, 2]
+
+
+class AtrapaTransportuZTimeoutem(AtrapaTransportu):
+    def get(self, url, headers=None):
+        strona = int(url.rsplit("page=", 1)[1])
+        if strona == 1 and strona not in self.zapytania:
+            self.zapytania.append(strona)
+            raise Timeout("Read timed out.")
+        return super().get(url, headers)
+
+
+def test_timeout_strony_jest_ponawiany():
+    transport = AtrapaTransportuZTimeoutem({})
+
+    wpisy = list(zakres._ponawiaj_strony(_zasob(transport)))
+
+    assert len(wpisy) == 6
+    assert transport.zapytania == [1, 1, 2]
+
+
+class CichyNadzorca:
+    def sprawdz_anulowanie(self):
+        pass
+
+    def etap(self, opis, procent):
+        pass
+
+
+@pytest.mark.django_db
+def test_timeout_jednej_pracy_nie_przerywa_profilu(klient, uczelnia_pbn, monkeypatch):
+    klient.profil_v2 = [{"objectId": "praca-a"}, {"objectId": "praca-b"}]
+    zapisane = []
+
+    def zapisz(client, elem):
+        if elem["objectId"] == "praca-a":
+            raise Timeout("Read timed out.")
+        zapisane.append(elem["objectId"])
+
+    monkeypatch.setattr(zakres, "zapisz_publikacje_instytucji_v2", zapisz)
+    bledy = []
+
+    profil = zakres.pobierz_profil_instytucji(
+        klient, uczelnia_pbn, CichyNadzorca(), bledy
+    )
+
+    assert set(profil) == {"praca-a", "praca-b"}
+    assert zapisane == ["praca-b"]
+    assert [b["pbn_uid"] for b in bledy] == ["praca-a"]

@@ -97,6 +97,30 @@ def test_komenda_bez_danych_mowi_co_zrobic(klient_uczelni, z_tokenem):
     assert klient_uczelni.wywolania == []
 
 
+def test_komenda_bez_identyfikatora_instytucji_odmawia(
+    klient_uczelni, z_tokenem, uczelnia_pbn
+):
+    """Bez ``pbn_uid`` uczelni pobieranie po cichu odrzuciłoby cały profil
+    (porównuje institutionId z identyfikatorem uczelni) — komenda odmawia."""
+    from django.core.management.base import CommandError
+
+    user = z_tokenem().user
+    uczelnia_pbn.pbn_uid = None
+    uczelnia_pbn.save()
+
+    with pytest.raises(CommandError, match="identyfikatora instytucji"):
+        call_command(
+            "pbn_uzgodnij",
+            "--rok-od=2026",
+            "--rok-do=2026",
+            f"--uzytkownik={user.username}",
+            "--pobierz",
+        )
+
+    assert klient_uczelni.wywolania == []
+    assert not UzgodnienieZPBN.objects.filter(tryb="pobranie").exists()
+
+
 def test_komenda_pobierz_dry_run_i_wykonanie_na_pobranych(
     klient_uczelni, ksiazka_pbn, z_tokenem, tmp_path, capsys
 ):
