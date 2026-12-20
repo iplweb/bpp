@@ -17,7 +17,13 @@
             <progress max="100" value="{{ postep.ogolem }}">{{ postep.ogolem }}%</progress>
         {% endif %}
     {% endif %}
-    <table class="unstriped">
+    {# Stałe szerokości kolumn: w trakcie pobierania tekst w komórkach się zmienia, a paski postępu nie mogą skakać. #}
+    <table class="unstriped polon-tabela-postepu">
+        <colgroup>
+            <col class="polon-kol-rodzaj">
+            <col>
+            <col class="polon-kol-data">
+        </colgroup>
         <tbody>
         {% for w in postep.wiersze %}
             <tr>

@@ -16,7 +16,8 @@
  * ignorowane. Ścieżka myszy (pokazanie od razu, chowanie z opóźnieniem)
  * działa jak dotąd.
  *
- * Telefon (do 639 px, top_bar.scss): menu jest akordeonem — podmenu
+ * Telefon (do 639 px, top_bar.scss) i pasek, który nie mieści się
+ * w jednym wierszu (top-bar-zwijanie.js): menu jest akordeonem — podmenu
  * rozwija się pod swoją pozycją, a nie nad treścią strony. Pozycje
  * przełącza wtedy dopiero kliknięcie (stuknięcie bez przesunięcia palca),
  * nie `touchstart`: menu przewija się w środku, a przewijanie zaczęte na
@@ -49,11 +50,16 @@
   var ostatniDotyk = 0;
   var zegary = new WeakMap();
 
-  // Ta sama granica co w top_bar.scss (akordeon na telefonie).
+  // Ta sama granica co w top_bar.scss (akordeon na telefonie). Akordeon
+  // jest też na szerszym ekranie, gdy pasek nie mieści się w jednym
+  // wierszu (klasa z top-bar-zwijanie.js).
   var AKORDEON = window.matchMedia("screen and (max-width: 639px)");
 
   function trybAkordeonu() {
-    return AKORDEON.matches;
+    return (
+      AKORDEON.matches ||
+      document.documentElement.classList.contains("bpp-menu-zwiniete")
+    );
   }
 
   function dotykPrzedChwila() {

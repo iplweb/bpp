@@ -24,6 +24,8 @@
 // motywu by wygrała). Wydruk zostaje bez zmian (`@media screen`).
 // =============================================================================
 
+@import "tryb-telefonu";
+
 @import "settings";
 
 // --- Przycisk i panel --------------------------------------------------------
@@ -157,8 +159,9 @@ $dostepnosc-przycisk: 30px;
     left: 0;
   }
 
-  // Telefon: panel na całą szerokość, pod paskiem tytułowym.
-  @include breakpoint(small only) {
+  // Telefon (i menu zwinięte, top-bar-zwijanie.js): panel na całą
+  // szerokość, pod paskiem tytułowym.
+  @include bpp-tryb-telefonu {
     position: fixed;
     top: calc(var(--bpp-topbar-height, 3rem) + 0.25rem);
     right: 0.75rem;

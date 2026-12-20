@@ -35,3 +35,36 @@
 .polon-postep .polon-szczegol {
     color: #555;
 }
+
+/* Kolumny o stałej szerokości — paski nie zmieniają długości ani
+   położenia, gdy w trakcie pobierania zmienia się tekst w komórkach. */
+.polon-tabela-postepu {
+    table-layout: fixed;
+    width: 100%;
+}
+
+.polon-tabela-postepu .polon-kol-rodzaj {
+    width: 16rem;
+}
+
+.polon-tabela-postepu .polon-kol-data {
+    width: 11rem;
+}
+
+.polon-tabela-postepu td {
+    overflow-wrap: anywhere;
+}
+
+.polon-tabela-postepu td progress {
+    display: block;
+}
+
+@media screen and (max-width: 639px) {
+    .polon-tabela-postepu .polon-kol-rodzaj {
+        width: 40%;
+    }
+
+    .polon-tabela-postepu .polon-kol-data {
+        width: 7rem;
+    }
+}

@@ -495,3 +495,15 @@ def test_filtr_roznic_ukrywa_wiersz_bez_zmian(tmp_path, uczelnia, klient_wprowad
     response = client.get(url, {"pokaz_tylko_roznice": "1"})
 
     assert len(response.context["object_list"]) == 0
+
+
+def test_dawny_komunikat_bez_zmian_nadal_bez_zmian():
+    """Wiersze starszych importów mają komunikat „jak w XLSX” — filtr
+    „tylko zmiany” ma je dalej pomijać."""
+    from import_polon.core.import_polon import (
+        KOMUNIKAT_BEZ_ZMIAN,
+        KOMUNIKATY_BEZ_ZMIAN,
+    )
+
+    assert KOMUNIKAT_BEZ_ZMIAN == "W BPP jest identycznie jak w POL-on"
+    assert "W BPP jest identycznie jak w XLSX" in KOMUNIKATY_BEZ_ZMIAN

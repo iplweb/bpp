@@ -21,6 +21,11 @@ urlpatterns = [
         name="import_autorow_wyniki",
     ),
     path(
+        "import-autorow/<uuid:pk>/wyniki.xlsx",
+        views.wyniki_importu_autorow_xlsx,
+        name="import_autorow_wyniki_xlsx",
+    ),
+    path(
         "import-autorow/<uuid:pk>/zapisz/",
         views.zastosuj_import_autorow,
         name="import_autorow_zastosuj",

@@ -1,0 +1,1 @@
+Menu górne zwija się do ikony „Menu” (jak na telefonie), gdy jego pozycje nie mieszczą się w jednym wierszu — np. przy dużej czcionce, powiększeniu strony, szerokim kroju z motywu albo wielu pozycjach redaktora. Wcześniej pasek zawijał się do dwóch, a nawet trzech wierszy, dopóki okno nie zwęziło się do szerokości telefonu. Po poszerzeniu okna menu samo wraca na pasek.

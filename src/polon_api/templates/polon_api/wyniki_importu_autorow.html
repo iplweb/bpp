@@ -11,6 +11,9 @@
     <li class="current">lista zmian</li>
 {% endblock %}
 
+{# Szeroka strona: tabela do 1600 px, szersza sięga krawędzi okna (_szeroka-tabela.scss). #}
+{% block klasa_kontenera_tresci %} bpp-kontener-szeroki{% endblock %}
+
 {% block content %}
     <h1>Import autorów z POL-on — lista zmian</h1>
     <p>
@@ -22,24 +25,42 @@
             <span class="fi-save"></span> Zapisz zmiany do bazy danych</a>
     {% endif %}
     <form method="get">
-        <div class="grid-x grid-margin-x">
-            <div class="cell medium-4">
-                <select name="status">
-                    <option value="">— wszystkie —</option>
-                    {% for wartosc, etykieta in statusy %}
-                        <option value="{{ wartosc }}"{% if wartosc == status %} selected{% endif %}>{{ etykieta }}</option>
-                    {% endfor %}
-                </select>
+        <div class="grid-x grid-margin-x align-bottom">
+            <div class="cell medium-3">
+                <label>Stan
+                    <select name="status">
+                        <option value="">— wszystkie —</option>
+                        {% for wartosc, etykieta in statusy %}
+                            <option value="{{ wartosc }}"{% if wartosc == status %} selected{% endif %}>{{ etykieta }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
             </div>
-            <div class="cell medium-4">
-                <input type="text" name="q" value="{{ q }}" placeholder="nazwisko">
+            <div class="cell medium-3">
+                <label>Nazwisko
+                    <input type="text" name="q" value="{{ q }}" placeholder="nazwisko">
+                </label>
+            </div>
+            <div class="cell medium-2">
+                <label>Na stronie
+                    <select name="na_stronie">
+                        {% for n in wierszy_na_stronie %}
+                            <option value="{{ n }}"{% if n == na_stronie %} selected{% endif %}>{{ n }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
             </div>
             <div class="cell medium-4">
                 <button type="submit" class="button secondary"><span class="fi-filter"></span> Filtruj</button>
+                <a class="button" data-pobieranie
+                   href="{% url 'polon_api:import_autorow_wyniki_xlsx' imp.pk %}?status={{ status }}&amp;q={{ q|urlencode }}">
+                    <span class="fi-download"></span> Pobierz XLSX</a>
             </div>
         </div>
     </form>
-    <table>
+    <p>Wierszy: {{ paginator.count }}{% if status or q %} (po filtrach; eksport XLSX też){% endif %}.</p>
+    {% include "pagination/pagination_with_anchor.html" %}
+    <div class="bpp-tabela-szeroka"><table>
         <thead>
             <tr><th>Pracownik w POL-on</th><th>Autor w BPP</th><th>Stan</th><th>Zmiany</th><th>Uwagi</th></tr>
         </thead>
@@ -56,12 +77,6 @@
             <tr><td colspan="5">Brak wierszy.</td></tr>
         {% endfor %}
         </tbody>
-    </table>
-    {% if strona.has_other_pages %}
-        <p>
-            {% if strona.has_previous %}<a href="?status={{ status }}&amp;q={{ q|urlencode }}&amp;strona={{ strona.previous_page_number }}">« poprzednia</a>{% endif %}
-            strona {{ strona.number }} z {{ strona.paginator.num_pages }}
-            {% if strona.has_next %}<a href="?status={{ status }}&amp;q={{ q|urlencode }}&amp;strona={{ strona.next_page_number }}">następna »</a>{% endif %}
-        </p>
-    {% endif %}
+    </table></div>
+    {% include "pagination/pagination_with_anchor.html" %}
 {% endblock %}

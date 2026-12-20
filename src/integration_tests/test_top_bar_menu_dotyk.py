@@ -277,12 +277,23 @@ def test_tablet_stukniecie_pozycji_nie_przewija_strony_na_gore(
         assert not admin_page.url.endswith("#"), nazwa
 
 
-@pytest.mark.browser_context_args(**TABLET)
+# Szeroki tablet poziomo (iPad Pro 12,9"): pasek admina mieści się w jednym
+# wierszu. Przy 1080 px już nie — menu zwija się do ikony (top-bar-zwijanie.js,
+# test_top_bar_menu_zwijanie.py).
+TABLET_SZEROKI = dict(
+    viewport={"width": 1366, "height": 1024},
+    device_scale_factor=2,
+    is_mobile=True,
+    has_touch=True,
+)
+
+
+@pytest.mark.browser_context_args(**TABLET_SZEROKI)
 def test_tablet_menu_wielokolumnowe_na_dotyku(
     channels_live_server, admin_page: Page, uczelnia
 ):
     """Szeroki ekran dotykowy: pasek jak na komputerze (bez ikony menu),
-    podmenu dwukolumnowe obok siebie — ale otwierane stuknięciem."""
+    podmenu wielokolumnowe obok siebie — ale otwierane stuknięciem."""
     _otworz_strone(admin_page, channels_live_server.url)
     expect(admin_page.locator(".title-bar .menu-icon")).to_be_hidden()
 

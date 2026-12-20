@@ -12,6 +12,9 @@
 {% endblock %}
 
 
+{# Szeroka strona: treść do 1600 px, tabela szersza sięga krawędzi okna (_szeroka-tabela.scss). #}
+{% block klasa_kontenera_tresci %} bpp-kontener-szeroki{% endblock %}
+
 {% block content %}
     <style>
         .compact-table {
@@ -188,15 +191,20 @@
 
     {% if object.finished_successfully and unmatched_count > 0 %}
         <div class="panel callout secondary">
-            <h5><strong>Autorzy z przypisaniami dyscyplin w BPP, którzy nie byli w pliku Excel ({{ unmatched_count }})</strong></h5>
-            <p>Poniższa tabela pokazuje autorów, którzy mają przypisania dyscyplin dla roku {{ object.rok }} w systemie BPP, ale nie znaleźli się w importowanym pliku Excel.</p>
+            {% if object.zrodlo == "polon_api" %}
+                <h5><strong>Autorzy z przypisaniami dyscyplin w BPP, których nie ma wśród pracowników pobranych z POL-on ({{ unmatched_count }})</strong></h5>
+                <p>Poniższa tabela pokazuje autorów, którzy mają przypisania dyscyplin dla roku {{ object.rok }} w systemie BPP, ale nie ma ich wśród pracowników zatrudnionych w tym roku według danych pobranych z POL-on.</p>
+            {% else %}
+                <h5><strong>Autorzy z przypisaniami dyscyplin w BPP, którzy nie byli w pliku z POL-on ({{ unmatched_count }})</strong></h5>
+                <p>Poniższa tabela pokazuje autorów, którzy mają przypisania dyscyplin dla roku {{ object.rok }} w systemie BPP, ale nie znaleźli się w importowanym pliku z POL-on.</p>
+            {% endif %}
 
             <button id="toggle-unmatched" class="button small">
                 <span id="toggle-text">Pokaż</span> niezmatchowane autorów ({{ unmatched_count }})
             </button>
 
             <div id="unmatched-table-container" style="display: none; margin-top: 1rem;">
-                <table class="compact-table">
+                <div class="bpp-tabela-szeroka"><table class="compact-table">
                     <thead>
                         <tr>
                             <th>Autor</th>
@@ -225,7 +233,7 @@
                             </tr>
                         {% endfor %}
                     </tbody>
-                </table>
+                </table></div>
             </div>
         </div>
     {% endif %}
@@ -272,7 +280,7 @@
 
         <a name="pager"></a>
         {% include "pagination/pagination_with_anchor.html" %}
-        <table class="compact-table">
+        <div class="bpp-tabela-szeroka"><table class="compact-table">
             <thead>
             <tr>
                 <th>Wiersz</th>
@@ -324,7 +332,7 @@
                 </tr>
             {% endfor %}
             </tbody>
-        </table>
+        </table></div>
 
         {% include "pagination/pagination_with_anchor.html" %}
 

@@ -203,3 +203,58 @@ def test_panel_import_dyscyplin_tworzy_import_z_api(admin_client, polaczenie, mo
     assert imp.zrodlo == ImportPlikuPolon.Zrodlo.API
     assert imp.uczelnia == polaczenie.uczelnia
     assert not imp.zapisz_zmiany_do_bazy
+
+
+def _import_z_wierszami(admin_user, ile):
+    imp = baker.make(ImportAutorowPolon, owner=admin_user)
+    for nr in range(ile):
+        baker.make(
+            WierszImportuAutorowPolon,
+            parent=imp,
+            polon_id=f"p{nr}",
+            osoba=f"Osoba {nr:03d}",
+            status=(
+                WierszImportuAutorowPolon.Status.ZMIANY
+                if nr % 2
+                else WierszImportuAutorowPolon.Status.BEZ_ZMIAN
+            ),
+            zmiany=[f"zmiana {nr}"],
+            uwagi=[],
+        )
+    return imp
+
+
+@pytest.mark.django_db
+def test_wyniki_importu_autorow_stronicowanie(admin_client, admin_user):
+    imp = _import_z_wierszami(admin_user, 60)
+    url = reverse("polon_api:import_autorow_wyniki", args=[imp.pk])
+
+    tresc = admin_client.get(url).content.decode()
+    assert "Wierszy: 60" in tresc
+    assert "Osoba 024" in tresc and "Osoba 025" not in tresc  # 25 na stronie
+    assert "bpp-tabela-szeroka" in tresc
+
+    tresc = admin_client.get(url + "?na_stronie=50&page=2").content.decode()
+    assert "Osoba 050" in tresc and "Osoba 049" not in tresc
+
+    # Nieznana liczba na stronie → domyślna.
+    res = admin_client.get(url + "?na_stronie=100000")
+    assert res.context["na_stronie"] == 25
+
+
+@pytest.mark.django_db
+def test_wyniki_importu_autorow_xlsx_z_filtrem(admin_client, admin_user):
+    from io import BytesIO
+
+    from openpyxl import load_workbook
+
+    imp = _import_z_wierszami(admin_user, 6)
+    url = reverse("polon_api:import_autorow_wyniki_xlsx", args=[imp.pk])
+    res = admin_client.get(url + "?status=zmiany")
+    assert res.status_code == 200
+    assert "attachment" in res["Content-Disposition"]
+    ws = load_workbook(BytesIO(res.content)).active
+    assert ws["A1"].value == "Pracownik w POL-on"
+    osoby = [ws.cell(row=r, column=1).value for r in range(2, ws.max_row + 1)]
+    assert osoby == ["Osoba 001", "Osoba 003", "Osoba 005"]
+    assert ws["F2"].value == "zmiana 1"

@@ -18,6 +18,8 @@ from django.http import HttpResponseRedirect
 from django.urls import path, reverse
 from django.utils.html import format_html
 
+from bpp.admin.helpers.djangoql import BppDjangoQLSearchMixin
+
 from .models import (
     ImportAutorowPolon,
     PolonInstytucja,
@@ -166,7 +168,11 @@ class PolonPobranieAdmin(TylkoOdczytMixin, admin.ModelAdmin):
 
 
 @admin.register(PolonRekord)
-class PolonRekordAdmin(TylkoOdczytMixin, admin.ModelAdmin):
+class PolonRekordAdmin(BppDjangoQLSearchMixin, TylkoOdczytMixin, admin.ModelAdmin):
+    # Zapytania DjangoQL (przełącznik obok pola wyszukiwania), jak w danych
+    # z PBN; domyślnie zwykłe wyszukiwanie.
+    djangoql_completion_enabled_by_default = False
+    djangoql_completion = True
     list_display = ["identyfikator", "rodzaj", "opis", "ostatnie_pobranie"]
     list_filter = ["rodzaj", "instytucja_uuid", "ostatnie_pobranie"]
     search_fields = ["identyfikator"]

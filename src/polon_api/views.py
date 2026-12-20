@@ -607,28 +607,108 @@ def import_autorow(request):
     )
 
 
-@wymaga_dostepu
-def wyniki_importu_autorow(request, pk):
-    imp = get_object_or_404(ImportAutorowPolon, pk=pk)
-    wiersze = imp.wiersze.select_related("autor")
+WIERSZY_NA_STRONIE = (25, 50, 100, 250)
+
+
+def _wiersze_importu_autorow(request, imp):
+    """Wiersze importu autorów po filtrach z adresu (stan, nazwisko) —
+    wspólne dla listy i eksportu XLSX."""
+    wiersze = imp.wiersze.select_related("autor").order_by("osoba", "pk")
     status = request.GET.get("status", "")
     if status in WierszImportuAutorowPolon.Status.values:
         wiersze = wiersze.filter(status=status)
+    else:
+        status = ""
     szukaj = request.GET.get("q", "").strip()
     if szukaj:
         wiersze = wiersze.filter(osoba__icontains=szukaj)
-    strona = Paginator(wiersze, 100).get_page(request.GET.get("strona"))
+    return wiersze, status, szukaj
+
+
+@wymaga_dostepu
+def wyniki_importu_autorow(request, pk):
+    imp = get_object_or_404(ImportAutorowPolon, pk=pk)
+    wiersze, status, szukaj = _wiersze_importu_autorow(request, imp)
+    try:
+        na_stronie = int(request.GET.get("na_stronie", ""))
+    except ValueError:
+        na_stronie = WIERSZY_NA_STRONIE[0]
+    if na_stronie not in WIERSZY_NA_STRONIE:
+        na_stronie = WIERSZY_NA_STRONIE[0]
+    paginator = Paginator(wiersze, na_stronie)
+    strona = paginator.get_page(request.GET.get("page"))
     return TemplateResponse(
         request,
         "polon_api/wyniki_importu_autorow.html",
         {
             "imp": imp,
             "strona": strona,
+            # Nazwy jak w ListView — dla pagination/pagination_with_anchor.html.
+            "page_obj": strona,
+            "paginator": paginator,
+            "is_paginated": strona.has_other_pages(),
             "statusy": WierszImportuAutorowPolon.Status.choices,
             "status": status,
             "q": szukaj,
+            "na_stronie": na_stronie,
+            "wierszy_na_stronie": WIERSZY_NA_STRONIE,
         },
     )
+
+
+@wymaga_dostepu
+def wyniki_importu_autorow_xlsx(request, pk):
+    """Lista zmian importu autorów (z bieżącymi filtrami) jako arkusz XLSX."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font
+
+    imp = get_object_or_404(ImportAutorowPolon, pk=pk)
+    wiersze, _status, _szukaj = _wiersze_importu_autorow(request, imp)
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Import autorów z POL-on"
+    naglowki = [
+        "Pracownik w POL-on",
+        "Identyfikator POL-on",
+        "Autor w BPP",
+        "ID autora w BPP",
+        "Stan",
+        "Zmiany",
+        "Uwagi",
+    ]
+    ws.append(naglowki)
+    for komorka in ws[1]:
+        komorka.font = Font(bold=True)
+    for w in wiersze.iterator():
+        ws.append(
+            [
+                w.osoba,
+                w.polon_id,
+                str(w.autor) if w.autor else "",
+                w.autor_id or "",
+                w.get_status_display(),
+                "\n".join(str(z) for z in w.zmiany),
+                "\n".join(str(u) for u in w.uwagi),
+            ]
+        )
+    for kolumna, szerokosc in zip("ABCDEFG", (30, 38, 30, 12, 16, 70, 50), strict=True):
+        ws.column_dimensions[kolumna].width = szerokosc
+    for wiersz in ws.iter_rows(min_row=2, min_col=6, max_col=7):
+        for komorka in wiersz:
+            komorka.alignment = Alignment(wrap_text=True, vertical="top")
+    ws.auto_filter.ref = ws.dimensions
+    ws.freeze_panes = "A2"
+
+    odpowiedz = HttpResponse(
+        content_type=(
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
+    )
+    nazwa = f"import-autorow-polon-{imp.created_on:%Y-%m-%d}.xlsx"
+    odpowiedz["Content-Disposition"] = f'attachment; filename="{nazwa}"'
+    wb.save(odpowiedz)
+    return odpowiedz
 
 
 @wymaga_dostepu

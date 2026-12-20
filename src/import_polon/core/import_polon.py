@@ -30,12 +30,22 @@ from import_polon.utils import read_excel_or_csv_dataframe_guess_encoding
 #
 # ``views.plik_polon`` filtruje wiersze po PREFIKSIE ``KOMUNIKAT_BEZ_ZMIAN``
 # i pozostaje poprawny, bo oba warianty się od niego zaczynają.
-KOMUNIKAT_BEZ_ZMIAN = "W BPP jest identycznie jak w XLSX"
+# „jak w POL-on”, nie „jak w XLSX”: dane przychodzą z pliku z POL-on albo
+# wprost z API POL-on (polon_api.import_dyscyplin) — ten sam komunikat.
+KOMUNIKAT_BEZ_ZMIAN = "W BPP jest identycznie jak w POL-on"
 KOMUNIKAT_BEZ_ZMIAN_BRAK_DYSCYPLIN = (
     f"{KOMUNIKAT_BEZ_ZMIAN} (brak danych o dyscyplinach)."
 )
+# Dawne brzmienie — zapisane w wierszach wcześniejszych importów; filtr
+# „tylko zmiany” ma je dalej pomijać.
+_DAWNY_KOMUNIKAT_BEZ_ZMIAN = "W BPP jest identycznie jak w XLSX"
 KOMUNIKATY_BEZ_ZMIAN = frozenset(
-    {KOMUNIKAT_BEZ_ZMIAN, KOMUNIKAT_BEZ_ZMIAN_BRAK_DYSCYPLIN}
+    {
+        KOMUNIKAT_BEZ_ZMIAN,
+        KOMUNIKAT_BEZ_ZMIAN_BRAK_DYSCYPLIN,
+        _DAWNY_KOMUNIKAT_BEZ_ZMIAN,
+        f"{_DAWNY_KOMUNIKAT_BEZ_ZMIAN} (brak danych o dyscyplinach).",
+    }
 )
 
 # Liczniki tworzące PODZIAŁ ZUPEŁNY I ROZŁĄCZNY wierszy pliku: każdy wiersz
@@ -181,7 +191,7 @@ def _match_disciplines(dyscyplina_naukowa_name, subdyscyplina_naukowa_name, bled
         dyscyplina_xlsx = matchuj_dyscypline(kod=None, nazwa=dyscyplina_naukowa_name)
         if dyscyplina_naukowa_name is not None and dyscyplina_xlsx is None:
             bledy.append(
-                "Nie udało się dopasować dyscypliny po stronie BPP do dyscypliny z XLSX"
+                "Nie udało się dopasować dyscypliny po stronie BPP do dyscypliny z POL-on"
             )
 
     subdyscyplina_xlsx = None
@@ -191,7 +201,7 @@ def _match_disciplines(dyscyplina_naukowa_name, subdyscyplina_naukowa_name, bled
         )
         if subdyscyplina_naukowa_name is not None and subdyscyplina_xlsx is None:
             bledy.append(
-                "Nie udało się dopasować subdyscypliny po stronie BPP do dyscypliny z XLSX"
+                "Nie udało się dopasować subdyscypliny po stronie BPP do dyscypliny z POL-on"
             )
 
     return dyscyplina_xlsx, subdyscyplina_xlsx
@@ -286,7 +296,7 @@ def _create_new_autor_dyscyplina(
                 zatrudnienie_od=zatrudnienie_od,
                 zatrudnienie_do=zatrudnienie_do,
             )
-        ops.append("Brak wpisu dla tego roku, utworzono zgodnie z XLSX")
+        ops.append("Brak wpisu dla tego roku, utworzono zgodnie z POL-on")
     else:
         ops.append(KOMUNIKAT_BEZ_ZMIAN_BRAK_DYSCYPLIN)
     return ops
@@ -307,7 +317,7 @@ def _update_autor_dyscyplina_fields(
         if dyscyplina_xlsx is None:
             ops.append(
                 f"POTENCJALNY PROBLEM. Autor ma w systemie przypisaną dyscyplinę {ad.dyscyplina_naukowa}, "
-                "wg pliku XLS miałbym ją usunąć. Proszę zweryfikować manualnie. "
+                "wg danych z POL-on miałbym ją usunąć. Proszę zweryfikować manualnie. "
             )
         else:
             ops.append(
@@ -430,7 +440,7 @@ def _sync_autor_dyscyplina(
 
     # Record exists - check for deletion
     if dyscyplina_xlsx is None and subdyscyplina_xlsx is None:
-        ops = ["Usuwam wpis dyscypliny dla autora (brak dyscyplin w XLS)"]
+        ops = ["Usuwam wpis dyscypliny dla autora (brak dyscyplin w POL-on)"]
         if parent_model.zapisz_zmiany_do_bazy:
             ad.delete()
             przebuduj_prace_autora_po_udanej_transakcji(
