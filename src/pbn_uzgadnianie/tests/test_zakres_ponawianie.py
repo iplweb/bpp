@@ -1,0 +1,68 @@
+"""Pobieranie profilu instytucji: chwilowy błąd 5xx PBN nie przerywa całości."""
+
+import pytest
+from pbn_client.pagination import PageableResource
+
+from pbn_api.exceptions import HttpException
+from pbn_uzgadnianie import zakres
+
+
+class AtrapaTransportu:
+    """Strony ``1..ile_stron-1`` po dwa wpisy; wybrane odpowiedzi to błędy."""
+
+    def __init__(self, bledy):
+        #: ``{numer strony: [status, …]}`` — kolejne odpowiedzi błędne.
+        self.bledy = {k: list(v) for k, v in bledy.items()}
+        self.zapytania = []
+
+    def get(self, url, headers=None):
+        strona = int(url.rsplit("page=", 1)[1])
+        self.zapytania.append(strona)
+        if self.bledy.get(strona):
+            raise HttpException(self.bledy[strona].pop(0), url, "")
+        return {"content": [f"s{strona}a", f"s{strona}b"]}
+
+
+def _zasob(transport, ile_stron=3):
+    pierwsza = {
+        "content": ["s0a", "s0b"],
+        "number": 0,
+        "totalElements": ile_stron * 2,
+        "totalPages": ile_stron,
+    }
+    return PageableResource(transport, pierwsza, "/profil?size=2", headers={})
+
+
+@pytest.fixture(autouse=True)
+def bez_czekania(monkeypatch):
+    monkeypatch.setattr(zakres, "PRZERWA_PO_BLEDZIE_S", 0)
+
+
+def test_chwilowy_blad_500_jest_ponawiany():
+    transport = AtrapaTransportu({1: [500]})
+
+    wpisy = list(zakres._ponawiaj_strony(_zasob(transport)))
+
+    assert wpisy == ["s0a", "s0b", "s1a", "s1b", "s2a", "s2b"]
+    assert transport.zapytania == [1, 1, 2]
+
+
+def test_trwaly_blad_500_po_wyczerpaniu_prob_przerywa():
+    transport = AtrapaTransportu({1: [500] * zakres.PROBY_STRONY})
+
+    with pytest.raises(HttpException):
+        list(zakres._ponawiaj_strony(_zasob(transport)))
+    assert transport.zapytania == [1] * zakres.PROBY_STRONY
+
+
+def test_blad_403_nie_jest_ponawiany():
+    """Np. unieważniony token — ponawianie nic nie da, przerywamy od razu."""
+    transport = AtrapaTransportu({1: [403]})
+
+    with pytest.raises(HttpException):
+        list(zakres._ponawiaj_strony(_zasob(transport)))
+    assert transport.zapytania == [1]
+
+
+def test_zwykla_lista_przechodzi_bez_zmian():
+    assert zakres._ponawiaj_strony([1, 2]) == [1, 2]

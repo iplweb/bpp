@@ -8,6 +8,7 @@ zdjętych z profilu — FD#552).
 
 import logging
 import sys
+import time
 from datetime import datetime, timedelta
 
 from django.conf import settings
@@ -46,6 +47,44 @@ def _blad(bledy, etap, opis, pbn_uid=None):
     bledy.append({"etap": etap, "pbn_uid": pbn_uid, "opis": opis})
 
 
+#: Ile razy próbujemy pobrać stronę profilu, gdy PBN odpowie błędem 5xx,
+#: i ile sekund czekamy przed kolejną próbą (rośnie z numerem próby).
+PROBY_STRONY = 3
+PRZERWA_PO_BLEDZIE_S = 5
+
+
+def _ponawiaj_strony(zasob):
+    """Kolejne strony ``zasob`` (``PageableResource``) pobierane z ponowieniem.
+
+    Profil dużej uczelni to ponad sto stron po kilka sekund; pojedynczy
+    chwilowy błąd 5xx PBN (widziany na PBN Alpha: 500 z pustą treścią,
+    a ta sama strona chwilę później w porządku) przerywał całe pobranie.
+    Błędy 4xx (np. unieważniony token) przerywają od razu, jak dotąd.
+    """
+    metoda = getattr(zasob, "method", None)
+    if metoda is None:
+        return zasob  # nie stronicowany (np. lista w testach)
+
+    def z_ponowieniem(url, **kw):
+        for proba in range(1, PROBY_STRONY + 1):
+            try:
+                return metoda(url, **kw)
+            except HttpException as e:
+                if e.status_code < 500 or proba == PROBY_STRONY:
+                    raise
+                logger.warning(
+                    "PBN zwrócił %s dla %s (próba %s z %s) — ponawiam",
+                    e.status_code,
+                    url,
+                    proba,
+                    PROBY_STRONY,
+                )
+                time.sleep(PRZERWA_PO_BLEDZIE_S * proba)
+
+    zasob.method = z_ponowieniem
+    return zasob
+
+
 def _z_licznikiem(zasob):
     """``(numer, łączna liczba albo None, element)`` dla stronicowanej
     odpowiedzi PBN. Łączną liczbę PBN podaje w pierwszej stronie."""
@@ -78,7 +117,7 @@ def pobierz_profil_instytucji(client, uczelnia, nadzorca, bledy):
     profil = {}
 
     for nr, ile, elem in _z_licznikiem(
-        client.get_institution_publications(page_size=100)
+        _ponawiaj_strony(client.get_institution_publications(page_size=100))
     ):
         nadzorca.sprawdz_anulowanie()
         _postep_profilu(nadzorca, "lista prac i osób", nr, ile, 2, 5)
@@ -98,7 +137,9 @@ def pobierz_profil_instytucji(client, uczelnia, nadzorca, bledy):
         except HttpException as e:
             _blad(bledy, "profil instytucji", f"PBN zwrócił błąd: {e}", pbn_uid)
 
-    for nr, ile, elem in _z_licznikiem(client.get_institution_publications_v2()):
+    for nr, ile, elem in _z_licznikiem(
+        _ponawiaj_strony(client.get_institution_publications_v2())
+    ):
         nadzorca.sprawdz_anulowanie()
         _postep_profilu(nadzorca, "lista prac (API v2)", nr, ile, 6, 9)
         pbn_uid = elem.get("objectId")
