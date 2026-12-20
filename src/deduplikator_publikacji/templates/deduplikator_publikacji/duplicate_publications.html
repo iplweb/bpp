@@ -53,44 +53,10 @@
                     <span class="fi-x"></span> {% translate "Anuluj skanowanie" %}
                 </button>
             </form>
-            <script>
-                (function() {
-                    var scanId = {{ running_scan.pk }};
-                    var refreshInterval = setInterval(function() {
-                        fetch('{% url "deduplikator_publikacji:scan_status" running_scan.pk %}')
-                            .then(function(response) { return response.json(); })
-                            .then(function(data) {
-                                if (data.finished) {
-                                    clearInterval(refreshInterval);
-                                    location.reload();
-                                } else {
-                                    document.getElementById('scan-progress-bar').style.width = data.progress_percent + '%';
-                                    document.getElementById('scan-progress-text').textContent =
-                                        data.progress_percent + '% (' + data.publications_scanned + '/' + data.total_publications_to_scan + ' publikacji)';
-                                    document.getElementById('scan-duplicates-text').textContent =
-                                        'Znaleziono duplikatów: ' + data.duplicates_found;
-                                    var etaContent = document.getElementById('scan-eta-content');
-                                    if (etaContent && data.eta_seconds !== null) {
-                                        var etaMinutes = Math.floor(data.eta_seconds / 60);
-                                        var etaSecondsRest = data.eta_seconds % 60;
-                                        var etaStr = '';
-                                        if (etaMinutes > 0) {
-                                            etaStr = etaMinutes + ' min ' + etaSecondsRest + ' s';
-                                        } else {
-                                            etaStr = etaSecondsRest + ' s';
-                                        }
-                                        etaContent.textContent = 'Pozostało: ~' + etaStr + ' (zakończenie ok. ' + data.eta_time + ')';
-                                    } else if (etaContent) {
-                                        etaContent.textContent = 'ETA: obliczanie...';
-                                    }
-                                }
-                            })
-                            .catch(function(err) {
-                                console.error('Error fetching scan status:', err);
-                            });
-                    }, 3000);
-                })();
-            </script>
+            {# Postęp odświeża deduplikator_publikacji/js/skan-postep.js. #}
+            <div id="skan-postep" hidden
+                 data-url-statusu="{% url "deduplikator_publikacji:scan_status" running_scan.pk %}"></div>
+            <script src="{% static 'deduplikator_publikacji/js/skan-postep.js' %}" defer></script>
         </div>
         {% elif completed_scan %}
         <div class="panel">

@@ -248,6 +248,8 @@ def test_token_redirect_page_not_same_origin_shows_interstitial(
     assert 'method="post"' in content
     assert "csrfmiddlewaretoken" in content
     assert 'value="/admin/"' in content
+    # Formularz kończy się przekierowaniem do PBN — wyjątek CSP form-action.
+    assert response["X-BPP-CSP-Form-Action"] == uczelnia.pbn_api_root.rstrip("/")
 
 
 @pytest.mark.django_db

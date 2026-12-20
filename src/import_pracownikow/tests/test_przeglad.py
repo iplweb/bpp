@@ -501,7 +501,9 @@ def test_hub_ostrzega_o_wierszach_do_pominiecia(admin_client, admin_user):
     tresc = admin_client.get(_url(imp)).content.decode("utf-8")
     assert "Zapisz osoby do bazy" in tresc  # jesteśmy w fazie osób
     assert "Wiersze bez dopasowania zostaną pominięte przy zapisie: 2." in tresc
-    assert "return confirm(" in tresc
+    # Pytanie przed zapisem: data-confirm na przycisku (bez onsubmit — CSP).
+    assert 'data-confirm="Wiersze bez dopasowania zostaną pominięte: 2.' in tresc
+    assert "onsubmit=" not in tresc
 
 
 @pytest.mark.django_db
@@ -512,4 +514,4 @@ def test_hub_bez_ostrzezenia_gdy_wszystko_rozwiazane(admin_client, admin_user):
     tresc = admin_client.get(_url(imp)).content.decode("utf-8")
     assert "Zapisz osoby do bazy" in tresc
     assert "zostaną pominięte przy zapisie" not in tresc
-    assert "return confirm(" not in tresc
+    assert "Kontynuować zapis?" not in tresc
