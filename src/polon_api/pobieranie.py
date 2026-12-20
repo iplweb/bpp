@@ -18,6 +18,7 @@ komentarzem: które pobranie i czyim tokenem.
 import logging
 import threading
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from dataclasses import dataclass
 from urllib.parse import quote
 
 from django.conf import settings
@@ -63,12 +64,96 @@ PACZKA_WERSJI = 500
 #: Endpointy listujące (ścieżka, klucze identyfikatora) są opisane
 #: w pakiecie ``polon2-client`` (:mod:`polon2_client.resources`); na
 #: produkcji sprawdzony jest na razie tylko ``EMPLOYEES``.
+#: Jednostki organizacyjne uczelni (institutions-api). Nie stronicowane:
+#: jedno zapytanie zwraca drzewo (``childUnits``), które spłaszczamy.
+#: Ścieżka zależy od rodzaju instytucji (:data:`PREFIKSY_INSTYTUCJI`).
+JEDNOSTKI = Resource(
+    "units",
+    "institutions-api/{prefiks}/{uuid}/units",
+    ("uuid",),
+    description="Jednostki organizacyjne (institutions-api)",
+)
+
+#: Rodzaj instytucji (``institution/{uuid}/kind``) → część ścieżki API.
+PREFIKSY_INSTYTUCJI = {
+    "PUBLIC_UNIVERSITY": "public-university",
+    "NONPUBLIC_UNIVERSITY": "nonpublic-university",
+    "ECCLESIASTICAL_UNIVERSITY": "ecclesiastical-university",
+    "SCIENTIFIC_INSTITUTION": "scientific-institution",
+}
+
+KOMUNIKAT_BRAK_ROLI_INSTYTUCJE = (
+    "Konto w POL-on nie ma roli w module „Instytucje” (podgląd danych "
+    "instytucji) — poproś administratora POL-on uczelni o jej nadanie, "
+    "a potem pobierz dane ponownie."
+)
+
 ZASOBY: dict[str, Resource] = {
     RodzajDanych.PRACOWNIK: EMPLOYEES,
     RodzajDanych.PROJEKT: PROJECTS,
     RodzajDanych.PATENT: PATENTS,
     RodzajDanych.OSIAGNIECIE_ARTYSTYCZNE: ARTISTIC_ACHIEVEMENTS,
+    RodzajDanych.JEDNOSTKA: JEDNOSTKI,
 }
+
+
+@dataclass
+class _Strona:
+    items: list
+    total_pages: int = 1
+
+
+def _rodzaj_instytucji(klient, uuid):
+    """Rodzaj instytucji z POL-on (np. ``PUBLIC_UNIVERSITY``) — API zwraca
+    go jako zwykły tekst, nie JSON."""
+    url = klient.url(f"institutions-api/institution/{uuid}/kind")
+    resp = klient._send(url, None, True)
+    if resp.status_code in (401, 403):
+        raise PolonPermissionError(
+            resp.status_code, url, KOMUNIKAT_BRAK_ROLI_INSTYTUCJE
+        )
+    if resp.status_code >= 400:
+        raise PolonHTTPError(resp.status_code, url, resp.text)
+    return resp.text.strip().strip('"')
+
+
+def _splaszcz_jednostki(jednostki, rodzic=None):
+    for jednostka in jednostki or []:
+        if not isinstance(jednostka, dict):
+            continue
+        dzieci = jednostka.get("childUnits") or []
+        rekord = {k: v for k, v in jednostka.items() if k != "childUnits"}
+        if rodzic and not rekord.get("parentUuid"):
+            rekord["parentUuid"] = rodzic
+        yield rekord
+        yield from _splaszcz_jednostki(dzieci, rekord.get("uuid"))
+
+
+def pobierz_jednostki(klient, uuid):
+    """Wszystkie jednostki organizacyjne instytucji, płasko (z
+    ``parentUuid``)."""
+    rodzaj = _rodzaj_instytucji(klient, uuid)
+    prefiks = PREFIKSY_INSTYTUCJI.get(rodzaj)
+    if prefiks is None:
+        raise PolonHTTPError(
+            400, f"institution/{uuid}/kind", f"nieobsługiwany rodzaj: {rodzaj}"
+        )
+    try:
+        drzewo = klient.get(
+            JEDNOSTKI.path.format(prefiks=prefiks, uuid=uuid), institution=True
+        )
+    except PolonPermissionError as e:
+        raise PolonPermissionError(
+            e.status_code, e.url, KOMUNIKAT_BRAK_ROLI_INSTYTUCJE
+        ) from e
+    return list(_splaszcz_jednostki(drzewo if isinstance(drzewo, list) else []))
+
+
+def _strony(klient, token, rodzaj, zasob, rozmiar_strony):
+    if rodzaj == RodzajDanych.JEDNOSTKA:
+        yield _Strona(pobierz_jednostki(klient, token.instytucja_uuid))
+        return
+    yield from klient.paginate(zasob, page_size=rozmiar_strony)
 
 
 class PobieranieJuzTrwa(Exception):
@@ -103,6 +188,9 @@ SZCZEGOLY_PRACOWNIKA = {
     "oswiadczenia_n_archiwalne": _sciezka_pracownika("v1.1", "archiveNStatements"),
     "stopnie_tytuly": lambda k, i: k.degrees_and_titles(i),
     "funkcje": lambda k, i: k.managerial_functions(i),
+    # Nieobecności (długotrwałe) — wpływają na liczbę N; ze wszystkich
+    # instytucji pracownika, z podziałem na lata.
+    "nieobecnosci": _sciezka_pracownika("v1.0", "absence"),
 }
 
 
@@ -460,7 +548,7 @@ def pobierz(
     zmiany = _Zmiany()
     zglos_postep(pobranie, etap="lista", strona=1)
     try:
-        for strona in klient.paginate(zasob, page_size=rozmiar_strony):
+        for strona in _strony(klient, token, rodzaj, zasob, rozmiar_strony):
             # Bez transakcji wokół zapytań do API: odświeżenie tokena musi
             # zatwierdzić się od razu (patrz KlientPolonBPP.refresh).
             zapisane, nowe, pominiete = zapisz_strone(

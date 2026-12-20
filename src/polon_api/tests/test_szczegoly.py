@@ -52,6 +52,10 @@ def _trasy(lista, warunki=None):
         "/archiveNStatements": FakeResponse(200, {"myInstNStatement": None}),
         "/allDegreesAndTitles": FakeResponse(200, {}),
         "/managerialFunction/actual": FakeResponse(200, {"managerialFunctions": []}),
+        "/absence": FakeResponse(
+            200,
+            {"myInstAbsence": {"absenceResponses": [{"year": 2023, "absence": 90}]}},
+        ),
     }
 
 
@@ -152,3 +156,17 @@ def test_szczegoly_rownolegle(polaczenie, settings):
     for ident in ids:
         rekord = PolonRekord.objects.get(identyfikator=ident)
         assert set(rekord.szczegoly) == set(SZCZEGOLY_PRACOWNIKA)
+
+
+@pytest.mark.django_db
+def test_nieobecnosci_pobierane_i_widoczne_w_adminie(polaczenie, admin_client):
+    from django.urls import reverse
+
+    s = TrasySession(_trasy(_lista("e1")), odpowiedz_tokena())
+    pobierz(polaczenie, RodzajDanych.PRACOWNIK, klient=polaczenie.klient(session=s))
+    rekord = PolonRekord.objects.get(identyfikator="e1")
+    assert "nieobecnosci" in rekord.szczegoly
+    tresc = admin_client.get(
+        reverse("admin:polon_api_polonpracownik_changelist")
+    ).content.decode()
+    assert "2023: 90 dni" in tresc

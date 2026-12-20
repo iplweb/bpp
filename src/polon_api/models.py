@@ -45,6 +45,7 @@ class RodzajDanych(models.TextChoices):
     PROJEKT = "projekt", "Projekty naukowe"
     PATENT = "patent", "Patenty (ochrona własności)"
     OSIAGNIECIE_ARTYSTYCZNE = "osiagniecie_artystyczne", "Osiągnięcia artystyczne"
+    JEDNOSTKA = "jednostka", "Struktura uczelni (jednostki)"
 
 
 SRODOWISKA = [(k, f"{k} ({e.api_url})") for k, e in ENVIRONMENTS.items()]
@@ -816,3 +817,78 @@ class WierszImportuAutorowPolon(models.Model):
 
     class Meta:
         ordering = ["osoba", "pk"]
+
+
+class _RekordyRodzaju(models.Manager):
+    """Rekordy z POL-on jednego rodzaju (menedżer modeli pośredniczących)."""
+
+    def __init__(self, rodzaj):
+        super().__init__()
+        self.rodzaj = rodzaj
+
+    def get_queryset(self):
+        return super().get_queryset().filter(rodzaj=self.rodzaj)
+
+
+# Modele pośredniczące — osobne listy w panelu redagowania (jak dane z PBN),
+# każda z kolumnami właściwymi dla swojego rodzaju danych.
+
+
+class _RekordRodzaju:
+    """Rekord zapisany przez model pośredniczący ma zawsze jego rodzaj."""
+
+    RODZAJ = None
+
+    def save(self, *args, **kwargs):
+        self.rodzaj = self.RODZAJ
+        super().save(*args, **kwargs)
+
+
+class PolonPracownik(_RekordRodzaju, PolonRekord):
+    RODZAJ = RodzajDanych.PRACOWNIK
+    objects = _RekordyRodzaju(RODZAJ)
+
+    class Meta:
+        proxy = True
+        verbose_name = "pracownik z POL-on"
+        verbose_name_plural = "pracownicy z POL-on"
+
+
+class PolonProjekt(_RekordRodzaju, PolonRekord):
+    RODZAJ = RodzajDanych.PROJEKT
+    objects = _RekordyRodzaju(RODZAJ)
+
+    class Meta:
+        proxy = True
+        verbose_name = "projekt naukowy z POL-on"
+        verbose_name_plural = "projekty naukowe z POL-on"
+
+
+class PolonPatent(_RekordRodzaju, PolonRekord):
+    RODZAJ = RodzajDanych.PATENT
+    objects = _RekordyRodzaju(RODZAJ)
+
+    class Meta:
+        proxy = True
+        verbose_name = "patent z POL-on"
+        verbose_name_plural = "patenty z POL-on"
+
+
+class PolonOsiagniecie(_RekordRodzaju, PolonRekord):
+    RODZAJ = RodzajDanych.OSIAGNIECIE_ARTYSTYCZNE
+    objects = _RekordyRodzaju(RODZAJ)
+
+    class Meta:
+        proxy = True
+        verbose_name = "osiągnięcie artystyczne z POL-on"
+        verbose_name_plural = "osiągnięcia artystyczne z POL-on"
+
+
+class PolonJednostka(_RekordRodzaju, PolonRekord):
+    RODZAJ = RodzajDanych.JEDNOSTKA
+    objects = _RekordyRodzaju(RODZAJ)
+
+    class Meta:
+        proxy = True
+        verbose_name = "jednostka uczelni z POL-on"
+        verbose_name_plural = "struktura uczelni z POL-on (jednostki)"

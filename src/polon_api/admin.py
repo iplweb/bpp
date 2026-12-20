@@ -291,3 +291,8 @@ class ImportAutorowPolonAdmin(TylkoOdczytMixin, admin.ModelAdmin):
                 name="polon_api_importautorowpolon_zastosuj",
             ),
         ] + super().get_urls()
+
+
+# Listy rekordów osobno dla każdego rodzaju (na końcu: korzystają
+# z PolonRekordAdmin).
+from . import admin_rodzaje  # noqa: E402,F401

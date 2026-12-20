@@ -29,9 +29,10 @@
         <div class="callout">
             <h3>Pobieranie danych z POL-on</h3>
             <p>BPP pobiera z POL-on pracowników (ze szczegółami: zatrudnienie,
-                oświadczenia o dyscyplinach), projekty, patenty i osiągnięcia
-                artystyczne. Pobieranie trwa w tle — przy pracownikach nawet godzinę;
-                importy niżej korzystają z tego, co już pobrano.</p>
+                oświadczenia o dyscyplinach, nieobecności), projekty, patenty,
+                osiągnięcia artystyczne i strukturę uczelni. Pobieranie trwa w tle;
+                importy niżej korzystają z tego, co już pobrano. Pobrane dane
+                obejrzysz w panelu redagowania: <strong>POL-on API</strong>.</p>
             {% include "polon_api/_postep.html" %}
             {% if not postep.trwa and not postep.uruchamianie %}
                 <form method="post" action="{% url 'polon_api:pobierz' %}">

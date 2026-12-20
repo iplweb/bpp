@@ -250,13 +250,11 @@ ADMIN_MENU = [
 POLON_API_MENU = [
     ("Moje połączenie z POL-on", "/polon/"),
     ("Pobrane rekordy — wszystkie", "/admin/polon_api/polonrekord/"),
-    ("Pracownicy", "/admin/polon_api/polonrekord/?rodzaj__exact=pracownik"),
-    ("Projekty naukowe", "/admin/polon_api/polonrekord/?rodzaj__exact=projekt"),
-    ("Patenty", "/admin/polon_api/polonrekord/?rodzaj__exact=patent"),
-    (
-        "Osiągnięcia artystyczne",
-        "/admin/polon_api/polonrekord/?rodzaj__exact=osiagniecie_artystyczne",
-    ),
+    ("Pracownicy", "/admin/polon_api/polonpracownik/"),
+    ("Projekty naukowe", "/admin/polon_api/polonprojekt/"),
+    ("Patenty", "/admin/polon_api/polonpatent/"),
+    ("Osiągnięcia artystyczne", "/admin/polon_api/polonosiagniecie/"),
+    ("Struktura uczelni", "/admin/polon_api/polonjednostka/"),
     ("Pobrania", "/admin/polon_api/polonpobranie/"),
     ("Importy autorów", "/admin/polon_api/importautorowpolon/"),
     ("Importy dyscyplin z XLS", "/import_polon/dane/"),
