@@ -8,10 +8,17 @@ from django.utils import timezone
 from model_bakery import baker
 from polon2_client import Institution, Token
 
-from polon_api.models import PolonInstytucja, PolonRekord, PolonToken, RodzajDanych
+from polon_api.models import (
+    InstytucjaNiepasujaca,
+    PolonInstytucja,
+    PolonRekord,
+    PolonToken,
+    RodzajDanych,
+    niezgodnosc_z_uczelnia,
+)
 
 from .atrapy import tok
-from .conftest import INSTYTUCJA
+from .conftest import INSTYTUCJA, NAZWA_UCZELNI
 
 INNA_INSTYTUCJA = "00000000-0000-4000-0000-000000000003"
 
@@ -43,10 +50,10 @@ def _zaloguj(client, uczelnia, login_mock, srodowisko="prod"):
     return res, haslo
 
 
-def _wybierz(client, *instytucje):
+def _wybierz(client, *instytucje, nazwa=NAZWA_UCZELNI):
     with mock.patch(
         "polon2_client.PolonClient.institutions",
-        return_value=[Institution(i, f"Instytucja {i[-1]}") for i in instytucje],
+        return_value=[Institution(i, nazwa) for i in instytucje],
     ):
         return client.get(reverse("polon_api:instytucja"))
 
@@ -77,7 +84,7 @@ def test_logowanie_zapisuje_token_uzytkownika_i_wiaze_uczelnie(
 
     res = admin_client.get(reverse("polon_api:glowna"))
     tresc = res.content.decode()
-    assert "Połączono z POL-on (prod): Instytucja 2" in tresc
+    assert "Połączono z POL-on (prod): Testowa uczelnia" in tresc
     assert "Pobierz dane z POL-on" in tresc
     assert tok("refresh-adm") not in tresc
 
@@ -119,13 +126,17 @@ def test_niezgodna_instytucja_ostrzega_i_blokuje(client, uczelnia, polon_instytu
 
 
 @pytest.mark.django_db
-def test_ostrzezenie_gdy_pbn_zna_inny_identyfikator_polon(admin_client, uczelnia):
+def test_pbn_zna_inny_uuid_polon_blokuje_wybor(admin_client, uczelnia):
+    # UUID w polonUid (gdy PBN go tam poda) też liczy się jako UUID z POL-on 2.
     uczelnia.pbn_uid = baker.make("pbn_api.Institution", polonUid=INNA_INSTYTUCJA)
     uczelnia.save()
     _zaloguj(admin_client, uczelnia, mock.Mock(return_value=_token()))
     res = _wybierz(admin_client, str(INSTYTUCJA))
     tresc = admin_client.get(res["Location"]).content.decode()
-    assert "według danych z PBN" in tresc
+    assert "nie odpowiada" in tresc
+    assert INNA_INSTYTUCJA in tresc
+    assert not PolonInstytucja.objects.exists()
+    assert PolonToken.objects.get().instytucja_uuid is None
 
 
 @pytest.mark.django_db
@@ -296,3 +307,76 @@ def test_niezalogowany_trafia_na_logowanie(client):
     res = client.get(reverse("polon_api:glowna"))
     assert res.status_code == 302
     assert "login" in res["Location"]
+
+
+def _instytucja_pbn(polon_uuid, nazwa="Inna nazwa w PBN"):
+    return baker.make(
+        "pbn_api.Institution",
+        name=nazwa,
+        versions=[{"current": True, "object": {"polonUuid": polon_uuid}}],
+    )
+
+
+@pytest.mark.django_db
+def test_uuid_polon_z_pbn_rozstrzyga_mimo_innej_nazwy(uczelnia):
+    uczelnia.pbn_uid = _instytucja_pbn(str(INSTYTUCJA))
+    uczelnia.save()
+    assert niezgodnosc_z_uczelnia(uczelnia, INSTYTUCJA, "Zupełnie inna") == ""
+    blad = niezgodnosc_z_uczelnia(uczelnia, INNA_INSTYTUCJA, NAZWA_UCZELNI)
+    assert "według PBN" in blad
+    assert str(INSTYTUCJA) in blad
+
+
+@pytest.mark.django_db
+def test_bez_uuid_z_pbn_decyduje_nazwa(uczelnia):
+    assert niezgodnosc_z_uczelnia(uczelnia, INSTYTUCJA, "  TESTOWA  Uczelnia ") == ""
+    assert niezgodnosc_z_uczelnia(uczelnia, INSTYTUCJA, "Uniwersytet Medyczny")
+    # Nazwa instytucji uczelni w PBN też się liczy (stary polonUid — nie UUID).
+    uczelnia.pbn_uid = baker.make(
+        "pbn_api.Institution", name="Akademia Pożarnicza", polonUid="bkIJHJpQ"
+    )
+    uczelnia.save()
+    assert niezgodnosc_z_uczelnia(uczelnia, INSTYTUCJA, "akademia pozarnicza") == ""
+
+
+@pytest.mark.django_db
+def test_wybor_pokazuje_tylko_instytucje_uczelni(admin_client, uczelnia):
+    _zaloguj(admin_client, uczelnia, mock.Mock(return_value=_token()))
+    with mock.patch(
+        "polon2_client.PolonClient.institutions",
+        return_value=[
+            Institution(str(INSTYTUCJA), NAZWA_UCZELNI),
+            Institution(INNA_INSTYTUCJA, "Uniwersytet Medyczny"),
+        ],
+    ):
+        res = admin_client.get(reverse("polon_api:instytucja"))
+    # Pasuje tylko jedna — wybrana automatycznie.
+    assert res.status_code == 302
+    assert PolonToken.objects.get().instytucja_uuid == INSTYTUCJA
+
+
+@pytest.mark.django_db
+def test_zadna_instytucja_nie_pasuje(admin_client, uczelnia):
+    _zaloguj(admin_client, uczelnia, mock.Mock(return_value=_token()))
+    res = _wybierz(admin_client, INNA_INSTYTUCJA, nazwa="Uniwersytet Medyczny")
+    tresc = admin_client.get(res["Location"]).content.decode()
+    assert "nie odpowiada uczelni" in tresc
+    assert "Uniwersytet Medyczny" in tresc
+    assert not PolonInstytucja.objects.exists()
+
+
+@pytest.mark.django_db
+def test_wybierz_instytucje_odrzuca_niepasujaca(polon_token):
+    with pytest.raises(InstytucjaNiepasujaca):
+        polon_token.wybierz_instytucje(INNA_INSTYTUCJA, "Uniwersytet Medyczny")
+    polon_token.refresh_from_db()
+    assert polon_token.instytucja_uuid == INSTYTUCJA
+
+
+@pytest.mark.django_db
+def test_zapisana_niepasujaca_instytucja_blokuje_pobieranie(polon_token):
+    # Np. powiązanie sprzed zabezpieczenia.
+    polon_token.instytucja_nazwa = "Uniwersytet Medyczny"
+    polon_token.save()
+    assert not polon_token.gotowe
+    assert "Pobieranie zablokowane" in polon_token.status()

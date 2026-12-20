@@ -92,12 +92,23 @@ wybrać tę samą instytucję w tym samym środowisku. Jeśli wybiorą inną,
 BPP zapisze ich token, ale pokaże ostrzeżenie „… pobieranie zablokowane”
 i nie pozwoli pobierać, dopóki nie wybiorą właściwej instytucji.
 
-Jeśli PBN podaje identyfikator POL-on uczelni w postaci UUID (jak API
-POL-on 2) i różni się on od wybranej instytucji, przy pierwszym
-powiązaniu pojawia się dodatkowe ostrzeżenie — sprawdź wtedy, czy
-wybrano właściwą instytucję. Zwykle PBN podaje identyfikator ze starego
-POL-on (krótki napis, np. `bkIJHJpQNKsrvtM8Wh9DD9w`), którego nie da się
-porównać z UUID-em — wtedy BPP niczego nie sprawdza i nie ostrzega.
+**Zabezpieczenie przed cudzą instytucją.** Konto MCL może mieć role
+w kilku instytucjach (np. w kilku uczelniach). BPP pozwala wybrać dla
+uczelni tylko instytucję, która jej odpowiada:
+
+- jeśli PBN zna identyfikator uczelni w POL-on 2 (pole `polonUuid`
+  w danych instytucji uczelni w PBN), identyfikator wybranej instytucji
+  musi się z nim zgadzać;
+- w przeciwnym razie nazwa instytucji w POL-on musi się zgadzać z nazwą
+  uczelni w BPP albo z nazwą jej instytucji w PBN (bez znaczenia są
+  wielkość liter, polskie znaki i odstępy).
+
+Na liście do wyboru są tylko pasujące instytucje; gdy pasuje jedna,
+zostaje wybrana automatycznie. Gdy nie pasuje żadna, BPP pokazuje
+komunikat „… nie odpowiada uczelni …” i niczego nie zapisuje. Pobieranie
+jest zablokowane także wtedy, gdy wcześniej zapisano niepasującą
+instytucję. Jeśli to jednak ta sama uczelnia, popraw nazwę uczelni w BPP
+albo powiąż uczelnię z jej instytucją w PBN.
 
 Powiązania widać w panelu redagowania: **POL-on API → Uczelnie w POL-on**. Żeby je zmienić
 (np. pierwsze połączenie poszło do środowiska demo), superużytkownik
@@ -169,6 +180,11 @@ POL-on, a następne pobranie i tak nadpisze rekord.
 
 Liczbę zmienionych rekordów w danym pobraniu pokazuje kolumna
 **Zmienione rekordy** w **POL-on API → Pobrania**.
+
+Gdy serwer POL-on chwilowo nie odpowiada (np. „Read timed out”), BPP
+ponawia zapytanie jeszcze dwa razy. Dopiero potem pobieranie danego
+rodzaju kończy się błędem, który widać w tabeli pobrań na stronie POL-on;
+wtedy kliknij **Pobierz dane z POL-on** jeszcze raz.
 
 ## Token odświeżania a kilka procesów
 

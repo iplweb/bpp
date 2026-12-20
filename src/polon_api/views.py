@@ -31,12 +31,14 @@ from .forms import (
 from .models import (
     KOMUNIKAT_PONOWNE_LOGOWANIE,
     ImportAutorowPolon,
+    InstytucjaNiepasujaca,
     PolonInstytucja,
     PolonPobranie,
     PolonRekord,
     PolonToken,
     RodzajDanych,
     WierszImportuAutorowPolon,
+    niezgodnosc_z_uczelnia,
 )
 
 UPRAWNIENIE = "polon_api.add_polontoken"
@@ -123,7 +125,7 @@ def glowna(request):
         pobrania = list(
             PolonPobranie.objects.filter(uczelnia=uczelnia)
             .select_related("uzytkownik")
-            .order_by("-rozpoczeto")[:5]
+            .order_by("-rozpoczeto")[:10]
         )
         ostatnie = pobrania[0] if pobrania else None
 
@@ -217,6 +219,22 @@ def instytucja(request):
         )
         return HttpResponseRedirect(glowna_url)
 
+    # Konto MCL może mieć role w kilku instytucjach — do wyboru tylko te,
+    # które odpowiadają uczelni w BPP (UUID z PBN albo nazwa).
+    pasujace = [i for i in instytucje if token.pasuje_do_uczelni(i.id, i.name)]
+    if not pasujace:
+        messages.error(
+            request,
+            f"Żadna z instytucji, w których Twoje konto ma role w POL-on "
+            f"({', '.join(i.name for i in instytucje)}), nie odpowiada "
+            f"uczelni {token.uczelnia} w BPP — nie można pobierać danych. "
+            + niezgodnosc_z_uczelnia(
+                token.uczelnia, instytucje[0].id, instytucje[0].name
+            ),
+        )
+        return HttpResponseRedirect(glowna_url)
+    instytucje = pasujace
+
     form = WybierzInstytucjeForm(
         request.POST or None,
         instytucje=instytucje,
@@ -228,7 +246,11 @@ def instytucja(request):
         )
     if form.is_valid():
         uuid = form.cleaned_data["instytucja"]
-        komunikaty = token.wybierz_instytucje(uuid, form.instytucje[uuid])
+        try:
+            komunikaty = token.wybierz_instytucje(uuid, form.instytucje[uuid])
+        except InstytucjaNiepasujaca as e:
+            messages.error(request, str(e))
+            return HttpResponseRedirect(glowna_url)
         messages.success(request, f"Wybrano instytucję: {token.instytucja_nazwa}.")
         for poziom, tekst in komunikaty:
             getattr(messages, poziom)(request, tekst)

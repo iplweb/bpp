@@ -26,9 +26,6 @@
                 {% if token.ostatni_blad %}<li><strong>Ostatni błąd:</strong> {{ token.ostatni_blad }}</li>{% endif %}
             </ul>
         {% endif %}
-        {% if powiazanie and powiazanie.pobieranie_trwa %}
-            <p><strong>Pobieranie danych trwa od {{ powiazanie.pobieranie_od }}.</strong></p>
-        {% endif %}
         <div class="button-group">
             <a class="button {% if token and token.gotowe %}secondary{% endif %}" href="{% url 'polon_api:zaloguj' %}">
                 <span class="fi-key"></span> {% if token %}Zaloguj ponownie{% else %}Zaloguj do POL-on{% endif %}</a>
@@ -60,6 +57,10 @@
         {% elif uczelnia_importu %}
             <p>Dla uczelni {{ uczelnia_importu }} niczego jeszcze nie pobrano.</p>
         {% endif %}
+        {% if powiazanie and powiazanie.pobieranie_trwa %}
+            <div class="callout warning"><strong>Pobieranie trwa od {{ powiazanie.pobieranie_od }}.</strong>
+                Przy pracownikach BPP pobiera też szczegóły każdej osoby, więc może to potrwać nawet godzinę; odśwież tę stronę, żeby zobaczyć postęp.</div>
+        {% endif %}
         {% if token and token.gotowe %}
             <form method="post" action="{% url 'polon_api:pobierz' %}">
                 {% csrf_token %}
@@ -71,18 +72,23 @@
         {% endif %}
         {% if pobrania %}
             <table>
-                <thead><tr><th>Rozpoczęto</th><th>Rodzaj</th><th>Stan</th><th>Rekordy</th><th>Nowe</th><th>Zmienione</th><th>Zakończono</th></tr></thead>
+                <thead><tr><th>Rozpoczęto</th><th>Rodzaj</th><th>Stan</th><th>Strony</th><th>Rekordy</th><th>Nowe</th><th>Zmienione</th><th>Zakończono</th></tr></thead>
                 <tbody>
                 {% for p in pobrania %}
                     <tr>
                         <td>{{ p.rozpoczeto }}</td>
                         <td>{{ p.get_rodzaj_display }}</td>
                         <td>{{ p.get_status_display }}</td>
+                        <td>{{ p.liczba_stron }}</td>
                         <td>{{ p.liczba_rekordow }}</td>
                         <td>{{ p.liczba_nowych }}</td>
                         <td>{{ p.liczba_zmienionych }}</td>
                         <td>{{ p.zakonczono|default:"—" }}</td>
                     </tr>
+                    {% if p.blad %}
+                        <tr><td colspan="8" class="alert"><strong>Błąd pobierania „{{ p.get_rodzaj_display }}”:</strong> {{ p.blad }}
+                            — spróbuj pobrać dane ponownie.</td></tr>
+                    {% endif %}
                 {% endfor %}
                 </tbody>
             </table>
