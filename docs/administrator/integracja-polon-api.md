@@ -7,21 +7,31 @@ BPP potrafi pobierać dane instytucji bezpośrednio z API systemu
   stopień/tytuł, zatrudnienia i warunki zatrudnienia (stanowisko, grupa
   stanowisk, wymiar etatu), oświadczenia o dyscyplinach (z udziałami
   procentowymi) i o zaliczeniu do liczby N, stopnie i tytuły, funkcje
-  kierownicze,
+  kierownicze, nieobecności (dni w kolejnych latach),
 - projekty naukowe,
 - patenty i inne formy ochrony własności,
-- osiągnięcia artystyczne.
+- osiągnięcia artystyczne,
+- strukturę uczelni — jednostki organizacyjne z jednostką nadrzędną.
+  Wymaga w POL-on roli w module „Instytucje” (podgląd danych instytucji);
+  bez niej pobieranie struktury kończy się komunikatem, a reszta danych
+  pobiera się normalnie.
+
+Pobrane dane ogląda się w panelu redagowania, w menu **POL-on API**:
+osobne listy pracowników (z ORCID, zatrudnieniem i nieobecnościami),
+projektów, patentów, osiągnięć artystycznych i jednostek — podobnie jak
+dane z PBN.
 
 Pobrane dane BPP wykorzystuje w dwóch importach, oba **z podglądem zmian
 przed zapisem**:
 
 - [**import dyscyplin**](#import-dyscyplin-autorów) — to samo, co import
-  z pliku XLSX z POL-on (Redagowanie → Import POLON), tylko bez pliku,
+  z pliku XLSX z POL-on (menu **integracje → import dyscyplin z XLS**), tylko bez pliku,
 - [**import autorów**](#import-autorów) — identyfikator POL-on, ORCID,
   tytuł i dane bieżącego zatrudnienia autorów.
 
-Projekty, patenty i osiągnięcia artystyczne na razie są tylko pobierane
-(podgląd w panelu) — nie zmieniają danych BPP.
+Projekty, patenty, osiągnięcia artystyczne, nieobecności i struktura
+uczelni na razie są tylko pobierane (podgląd w panelu) — nie zmieniają
+danych BPP.
 
 Import z pliku XLSX i raport kompletności POL-on działają jak dotąd.
 

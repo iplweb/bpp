@@ -1,7 +1,7 @@
 """FD#626: menu górne strony publicznej na ekranie dotykowym.
 
 Na telefonie nie ma najechania kursorem. Podmenu wielokolumnowe („operacje”,
-„ewaluacja”, „PBN”) otwierał wyłącznie ``:hover`` i skrypt na ``mouseenter``,
+„ewaluacja”, „PBN”; dziś „redagowanie”, „integracje”) otwierał wyłącznie ``:hover`` i skrypt na ``mouseenter``,
 czyli to, co przeglądarka „dorobi” po stuknięciu. Skutki:
 
 * stuknięcie tej samej pozycji drugi raz nie zamykało podmenu,
@@ -168,22 +168,22 @@ def test_telefon_stukniecie_obok_i_ponowne_stukniecie_zamyka_menu(
 ):
     _otworz_strone(admin_page, channels_live_server.url)
 
-    operacje = _pozycja(admin_page, "operacje")
-    podmenu = _podmenu(operacje)
+    wielokolumnowe = _pozycja(admin_page, "redagowanie")
+    podmenu = _podmenu(wielokolumnowe)
 
-    _stuknij(operacje)
+    _stuknij(wielokolumnowe)
     _oczekuj_otwarte(podmenu)
-    expect(operacje.locator("> a")).to_have_attribute("aria-expanded", "true")
+    expect(wielokolumnowe.locator("> a")).to_have_attribute("aria-expanded", "true")
 
     # Stuknięcie poza menu (puste miejsce paska tytułowego) zamyka.
     _stuknij_pasek_tytulowy_obok(admin_page)
     _oczekuj_zamkniete(podmenu)
-    expect(operacje.locator("> a")).to_have_attribute("aria-expanded", "false")
+    expect(wielokolumnowe.locator("> a")).to_have_attribute("aria-expanded", "false")
 
     # Ponowne stuknięcie tej samej pozycji: otwiera, potem zamyka.
-    _stuknij(operacje)
+    _stuknij(wielokolumnowe)
     _oczekuj_otwarte(podmenu)
-    _stuknij(operacje)
+    _stuknij(wielokolumnowe)
     _oczekuj_zamkniete(podmenu)
 
 
@@ -193,24 +193,24 @@ def test_telefon_po_menu_wielokolumnowym_dziala_zwykle_podmenu(
 ):
     _otworz_strone(admin_page, channels_live_server.url)
 
-    operacje = _pozycja(admin_page, "operacje")
-    redagowanie = _pozycja(admin_page, "redagowanie")
+    wielokolumnowe = _pozycja(admin_page, "redagowanie")
+    konto = _pozycja(admin_page, "konto")
 
-    _stuknij(operacje)
-    _oczekuj_otwarte(_podmenu(operacje))
+    _stuknij(wielokolumnowe)
+    _oczekuj_otwarte(_podmenu(wielokolumnowe))
 
     # Zwykłe podmenu (Foundation) otwiera się widoczne, a poprzednie znika.
-    _stuknij(redagowanie)
-    _oczekuj_otwarte(_podmenu(redagowanie))
-    _oczekuj_zamkniete(_podmenu(operacje))
+    _stuknij(konto)
+    _oczekuj_otwarte(_podmenu(konto))
+    _oczekuj_zamkniete(_podmenu(wielokolumnowe))
 
     # ...i w drugą stronę.
-    _stuknij(operacje)
-    _oczekuj_otwarte(_podmenu(operacje))
-    _oczekuj_zamkniete(_podmenu(redagowanie))
+    _stuknij(wielokolumnowe)
+    _oczekuj_otwarte(_podmenu(wielokolumnowe))
+    _oczekuj_zamkniete(_podmenu(konto))
 
-    _stuknij(redagowanie)
-    link = _podmenu(redagowanie).locator("a", has_text="Import publikacji")
+    _stuknij(konto)
+    link = _podmenu(konto).locator("a", has_text="mój profil")
     cel = link.get_attribute("href")
     link.tap()
     admin_page.wait_for_url(f"**{cel}")
@@ -265,7 +265,7 @@ def test_tablet_stukniecie_pozycji_nie_przewija_strony_na_gore(
     assert przed > 0
 
     # Blok wielokolumnowy i zwykłe podmenu; każde otwarte i zamknięte.
-    for nazwa in ("operacje", "redagowanie"):
+    for nazwa in ("redagowanie", "konto"):
         pozycja = _pozycja(admin_page, nazwa)
         _stuknij(pozycja)
         _oczekuj_otwarte(_podmenu(pozycja))
@@ -286,10 +286,10 @@ def test_tablet_menu_wielokolumnowe_na_dotyku(
     _otworz_strone(admin_page, channels_live_server.url)
     expect(admin_page.locator(".title-bar .menu-icon")).to_be_hidden()
 
-    operacje = _pozycja(admin_page, "operacje")
-    podmenu = _podmenu(operacje)
+    wielokolumnowe = _pozycja(admin_page, "redagowanie")
+    podmenu = _podmenu(wielokolumnowe)
 
-    _stuknij(operacje)
+    _stuknij(wielokolumnowe)
     _oczekuj_otwarte(podmenu)
     admin_page.wait_for_timeout(PO_CZASIE_CHOWANIA_MS)
     _oczekuj_otwarte(podmenu)
@@ -300,10 +300,10 @@ def test_tablet_menu_wielokolumnowe_na_dotyku(
     k2 = podmenu.locator("ul.column-2").bounding_box()
     assert k2["x"] >= k1["x"] + k1["width"] - 1
 
-    _stuknij(operacje)
+    _stuknij(wielokolumnowe)
     _oczekuj_zamkniete(podmenu)
 
-    _stuknij(operacje)
+    _stuknij(wielokolumnowe)
     link = podmenu.locator("a", has_text="import dyscyplin")
     cel = link.get_attribute("href")
     link.tap()
@@ -319,39 +319,39 @@ def test_komputer_mysz_otwiera_i_chowa_menu_jak_dotad(
     admin_page.set_viewport_size({"width": 1400, "height": 900})
     _otworz_strone(admin_page, channels_live_server.url)
 
-    operacje = _pozycja(admin_page, "operacje")
-    redagowanie = _pozycja(admin_page, "redagowanie")
+    wielokolumnowe = _pozycja(admin_page, "redagowanie")
+    konto = _pozycja(admin_page, "konto")
 
-    operacje.locator("> a").hover()
-    _oczekuj_otwarte(_podmenu(operacje))
+    wielokolumnowe.locator("> a").hover()
+    _oczekuj_otwarte(_podmenu(wielokolumnowe))
 
-    redagowanie.locator("> a").hover()
-    _oczekuj_otwarte(_podmenu(redagowanie))
-    _oczekuj_zamkniete(_podmenu(operacje))
+    konto.locator("> a").hover()
+    _oczekuj_otwarte(_podmenu(konto))
+    _oczekuj_zamkniete(_podmenu(wielokolumnowe))
 
-    operacje.locator("> a").hover()
-    _oczekuj_otwarte(_podmenu(operacje))
-    _oczekuj_zamkniete(_podmenu(redagowanie))
+    wielokolumnowe.locator("> a").hover()
+    _oczekuj_otwarte(_podmenu(wielokolumnowe))
+    _oczekuj_zamkniete(_podmenu(konto))
 
     # Kursor nad podmenu: zostaje otwarte dłużej niż czas chowania.
-    _podmenu(operacje).locator("a", has_text="import dyscyplin").hover()
+    _podmenu(wielokolumnowe).locator("a", has_text="import dyscyplin").hover()
     admin_page.wait_for_timeout(PO_CZASIE_CHOWANIA_MS)
-    _oczekuj_otwarte(_podmenu(operacje))
+    _oczekuj_otwarte(_podmenu(wielokolumnowe))
 
     # Zjechanie kursorem z menu chowa podmenu — ale dopiero po chwili
     # (500 ms), żeby nie znikało przy przypadkowym zjechaniu z krawędzi.
     admin_page.mouse.move(700, 850)
     admin_page.wait_for_timeout(250)
-    _oczekuj_otwarte(_podmenu(operacje))
-    _oczekuj_zamkniete(_podmenu(operacje))
+    _oczekuj_otwarte(_podmenu(wielokolumnowe))
+    _oczekuj_zamkniete(_podmenu(wielokolumnowe))
 
     # Kliknięcie samej pozycji nie przewija strony i nie zmienia adresu.
-    operacje.locator("> a").click()
-    redagowanie.locator("> a").click()
+    wielokolumnowe.locator("> a").click()
+    konto.locator("> a").click()
     assert not admin_page.url.endswith("#")
 
-    operacje.locator("> a").hover()
-    link = _podmenu(operacje).locator("a", has_text="import dyscyplin")
+    wielokolumnowe.locator("> a").hover()
+    link = _podmenu(wielokolumnowe).locator("a", has_text="import dyscyplin")
     cel = link.get_attribute("href")
     link.click()
     admin_page.wait_for_url(f"**{cel}")
@@ -367,9 +367,9 @@ def test_komputer_enter_otwiera_menu_wielokolumnowe(
     # Kursor z dala od menu, żeby nie mieszał się :hover.
     admin_page.mouse.move(700, 850)
 
-    operacje = _pozycja(admin_page, "operacje")
-    podmenu = _podmenu(operacje)
-    link = operacje.locator("> a")
+    wielokolumnowe = _pozycja(admin_page, "redagowanie")
+    podmenu = _podmenu(wielokolumnowe)
+    link = wielokolumnowe.locator("> a")
 
     link.focus()
     admin_page.keyboard.press("Enter")
@@ -462,7 +462,7 @@ def test_telefon_kazde_podmenu_ma_cala_szerokosc(
     _otworz_strone(admin_page, channels_live_server.url)
 
     szerokosci = {}
-    for nazwa in ("szukaj", "ewaluacja", "redagowanie"):
+    for nazwa in ("szukaj", "ewaluacja", "konto"):
         pozycja = _pozycja(admin_page, nazwa)
         _stuknij(pozycja)
         podmenu = _podmenu(pozycja)

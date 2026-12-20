@@ -16338,3 +16338,19 @@ msgstr "import disciplines from XLS"
 #: django_bpp/templates/top_bar.html
 msgid "import dyscyplin z POL-on"
 msgstr "import disciplines from POL-on"
+
+#: django_bpp/templates/top_bar.html
+msgid "Rekordy"
+msgstr "Records"
+
+#: django_bpp/templates/top_bar.html
+msgid "Importy"
+msgstr "Imports"
+
+#: django_bpp/templates/top_bar.html
+msgid "Porządki w danych"
+msgstr "Data cleanup"
+
+#: django_bpp/templates/top_bar.html
+msgid "panel redagowania"
+msgstr "editing panel"
