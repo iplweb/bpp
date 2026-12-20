@@ -115,6 +115,13 @@ class FalszywyKlientPBN:
 
 
 @pytest.fixture(autouse=True)
+def bez_watkow(settings):
+    """Pobieranie na wątkach nie widziałoby danych z transakcji testu —
+    testy pracują w jednym wątku (wątki sprawdza osobny test)."""
+    settings.PBN_UZGADNIANIE_WATKI = 1
+
+
+@pytest.fixture(autouse=True)
 def swiezy_cache_importera():
     """Importer trzyma słowniki (charakter formalny, status korekty…) w
     ``lru_cache`` na cały proces. Między testami wiersze słowników bywają

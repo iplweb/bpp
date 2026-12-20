@@ -63,9 +63,10 @@ osobno dla każdego źródła — np. „profil instytucji — pobrane wczoraj,
 - **oświadczenia** — dyscypliny autorów,
 - **wyszukiwanie w PBN po DOI/ISBN** — dla rekordów BPP bez powiązania.
 
-**Lista prac z profilu nie musi być pobierana za każdym razem.** Jej
-pobranie trwa najdłużej (system przechodzi cały profil, nie tylko wybrane
-lata). Jeśli lista była pobrana w ciągu ostatnich 24 godzin, „Pobierz dane
+**Lista prac z profilu nie musi być pobierana za każdym razem.** System
+czyta wtedy całą listę profilu (strony po 100 prac — żeby wiedzieć, co na nim
+jest), ale szczegóły prac i osób pobiera tylko dla wybranych lat, od
+najnowszych. Jeśli lista była pobrana w ciągu ostatnich 24 godzin, „Pobierz dane
 z PBN” odświeża tylko dane prac, oświadczenia i wyszukiwanie dla wybranych
 lat — a pod polami lat pojawia się pole wyboru „pobierz ponownie także listę
 prac z profilu instytucji”. **Zaznacz je, jeśli od ostatniego pobrania
@@ -216,10 +217,11 @@ każda powinna mieć ją na własnym profilu.
   to celowy bezpiecznik: przy części prac zbiorowych dane o rolach osób
   w PBN są niejednoznaczne i automat nie zgaduje. Takie prace importuj
   pojedynczo.
-- **Pierwsze pobranie danych trwa długo** — system czyta cały profil
-  instytucji z PBN (strona pokazuje licznik, np. „lista prac i osób:
-  1250 z 4100”). Kolejne są szybsze, zwłaszcza gdy lista profilu jest
-  świeża i nie jest pobierana ponownie.
+- **Pobieranie danych trwa kilka–kilkanaście minut** — system czyta całą
+  listę profilu instytucji z PBN (strona pokazuje licznik, np. „lista prac
+  i osób: 1250 z 4100”), a potem szczegóły prac z wybranych lat. Im węższy
+  zakres lat, tym szybciej; kolejne pobrania są szybsze, zwłaszcza gdy lista
+  profilu jest świeża i nie jest pobierana ponownie.
 - **Praca dodana w PBN przed chwilą nie pojawia się w raporcie** — sprawdź
   datę w ramce „Dane z PBN…” i pobierz dane ponownie.
 

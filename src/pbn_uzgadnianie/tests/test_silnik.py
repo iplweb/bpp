@@ -6,6 +6,7 @@ przy każdym wywołaniu innym niż trzy odczyty, więc te testy pilnują też,
 """
 
 import pytest
+from django.utils import timezone
 from model_bakery import baker
 
 from bpp.models import (
@@ -17,6 +18,7 @@ from bpp.models import (
 from pbn_api.models import Publication, PublikacjaInstytucji
 from pbn_export_queue.models import PBN_Export_Queue
 from pbn_uzgadnianie import silnik
+from pbn_uzgadnianie.models import UzgodnienieZPBN
 from pbn_uzgadnianie.silnik import uzgodnij
 from pbn_uzgadnianie.wersje import BIEZACA_BRAK_PRZYPIETEJ, PRZYPIETA
 from pbn_uzgadnianie.zakres import Anulowano
@@ -880,6 +882,45 @@ def test_praca_z_profilu_innej_uczelni_instalacji_jest_odrozniona(
         po_tytule["Artykuł, którego nie ma na żadnym profilu"]["kategoria"]
         == silnik.POZA_PROFILEM
     )
+
+
+def test_praca_z_listy_profilu_innej_uczelni_bez_wiersza_w_kopii(
+    klient, przebieg, jednostka_uczelni, autor_pbn
+):
+    """Kopia profilu ma wiersze tylko dla lat, których szczegóły pobierano —
+    pełną listę profilu drugiej uczelni bierzemy z jej ostatniego pobrania."""
+    from bpp.models import Uczelnia
+    from pbn_api.models import Institution
+
+    druga = baker.make(Uczelnia, skrot="DRUGA", pbn_uid=baker.make(Institution))
+    UzgodnienieZPBN.objects.create(
+        uczelnia=druga,
+        user=baker.make("bpp.BppUser"),
+        tryb="pobranie",
+        status="zakonczone",
+        rok_od=2019,
+        rok_do=2019,
+        zakonczono=timezone.now(),
+        zakres={"profil": {"pbn-u-drugiej": {"wersje": [], "rok": 2026}}},
+    )
+    _rekord_bpp(
+        Wydawnictwo_Ciagle,
+        jednostka_uczelni,
+        autor_pbn,
+        tytul_oryginalny="Artykuł z listy profilu drugiej uczelni",
+        rok=2026,
+        pbn_uid=baker.make(Publication, mongoId="pbn-u-drugiej", status="ACTIVE"),
+    )
+
+    wynik = uzgodnij(przebieg(), klient)
+
+    (wpis,) = [
+        w
+        for w in wynik.wynik
+        if w["bpp_tytul"] == "Artykuł z listy profilu drugiej uczelni"
+    ]
+    assert wpis["kategoria"] == silnik.NA_PROFILU_INNEJ_UCZELNI
+    assert wpis["inna_uczelnia"] == "DRUGA"
 
 
 def test_rekord_wspolautorski_dwoch_uczelni_jest_w_zakresie_kazdej(

@@ -796,19 +796,20 @@ class _Przebieg:
 
     def _profile_innych_uczelni(self, pbn_uids):
         """``{pbn_uid: {skróty uczelni}}`` — prace z profili INNYCH uczelni
-        tej instalacji, według lokalnej kopii danych PBN (dwa zapytania)."""
+        tej instalacji: według lokalnej kopii danych PBN oraz pełnej listy
+        profilu z ostatniego pobrania każdej z nich (kopia ma wiersze tylko
+        dla lat, których szczegóły pobierano)."""
         if not pbn_uids:
             return {}
         from bpp.models import Uczelnia
         from pbn_api.models import PublikacjaInstytucji
 
-        skroty = dict(
-            Uczelnia.objects.exclude(pk=self.uczelnia.pk)
-            .exclude(pbn_uid_id=None)
-            .values_list("pbn_uid_id", "skrot")
+        inne = list(
+            Uczelnia.objects.exclude(pk=self.uczelnia.pk).exclude(pbn_uid_id=None)
         )
-        if not skroty:
+        if not inne:
             return {}
+        skroty = {u.pbn_uid_id: u.skrot for u in inne}
         wynik = {}
         for pbn_uid, instytucja in (
             PublikacjaInstytucji.objects.filter(
@@ -818,6 +819,12 @@ class _Przebieg:
             .distinct()
         ):
             wynik.setdefault(pbn_uid, set()).add(skroty[instytucja])
+        szukane = set(pbn_uids)
+        for uczelnia in inne:
+            pobranie = UzgodnienieZPBN.ostatnie_pobranie(uczelnia)
+            profil = (pobranie.zakres or {}).get("profil", {}) if pobranie else {}
+            for pbn_uid in szukane.intersection(profil):
+                wynik.setdefault(pbn_uid, set()).add(uczelnia.skrot)
         return wynik
 
     # -- pętla --------------------------------------------------------------
