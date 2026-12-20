@@ -348,11 +348,17 @@ def test_przeglad_callout_nadpisywania_widoczny_przy_on(admin_client, admin_user
     resp = admin_client.get(_przeglad_url(parent))
     html = resp.content.decode("utf-8")
     assert "Włączono nadpisywanie dat zatrudnienia" in html
-    # NADPISANE musi być w confirm-owym onsubmit formularza zapisu osób —
-    # nie wystarczy, że jest gdzieś na stronie (np. sam callout).
-    match = re.search(r'onsubmit="([^"]*)"', html)
+    # NADPISANE musi być w pytaniu (data-confirm) przycisku zapisu osób —
+    # nie wystarczy, że jest gdzieś na stronie (np. sam callout). Bez
+    # onsubmit: atrybuty on* blokuje CSP.
+    match = re.search(r'data-confirm="([^"]*Kontynuować zapis\?)"', html)
     assert match is not None
     assert "NADPISANE" in match.group(1)
+    assert "onsubmit=" not in html
+    # Cała strona przeglądu bez JS blokowanego przez ostrą CSP.
+    from integration_tests.xss.test_csp_bez_inline import skrypty_inline
+
+    assert skrypty_inline(html) == []
 
 
 @pytest.mark.django_db
