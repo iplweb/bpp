@@ -16,6 +16,7 @@ from datetime import datetime, timedelta
 from django.conf import settings
 from django.db import IntegrityError, connections
 from django.utils import timezone
+from pbn_client.const import PBN_GET_INSTITUTION_PUBLICATIONS_V2
 from requests.exceptions import ConnectionError as BladPolaczenia
 from requests.exceptions import Timeout
 
@@ -90,27 +91,23 @@ def _ponawiaj_strony(zasob):
     return zasob
 
 
-def _z_licznikiem(zasob):
-    """``(numer, łączna liczba albo None, element)`` dla stronicowanej
-    odpowiedzi PBN. Łączną liczbę PBN podaje w pierwszej stronie."""
-    ile = getattr(zasob, "total_elements", None)
-    if ile is None and hasattr(zasob, "__len__"):
-        ile = len(zasob)
-    for nr, elem in enumerate(zasob, 1):
-        yield nr, ile, elem
+def _wszystkie_strony(zasob, nadzorca, opis, procent_od, procent_do):
+    """Wszystkie wpisy stronicowanej odpowiedzi PBN, strony pobierane
+    równolegle (po pierwszej stronie wiadomo, ile ich jest; profil dużej
+    uczelni to ponad sto stron po kilka sekund). Kolejność wpisów jak w PBN.
+    Lista (np. w testach) przechodzi bez zmian."""
+    if not hasattr(zasob, "fetch_page"):
+        return list(zasob)
+    zasob = _ponawiaj_strony(zasob)
+    strony = {0: zasob.fetch_page(0) or []}
+    numery = list(range(1, zasob.total_pages))
 
+    def pobierz(nr):
+        strony[nr] = zasob.fetch_page(nr) or []
 
-def _postep_profilu(nadzorca, co, nr, ile, procent_od, procent_do):
-    """Licznik pobierania profilu — co 25 wpisów (profil bywa duży i bez
-    licznika wyglądało to na zawieszenie)."""
-    if nr != 1 and nr % 25:
-        return
-    if ile:
-        opis = f"{nr} z {ile}"
-        procent = procent_od + (procent_do - procent_od) * nr // ile
-    else:
-        opis, procent = f"{nr}", procent_od
-    nadzorca.etap(f"Pobieranie profilu instytucji z PBN — {co}: {opis}", procent)
+    if numery:
+        _rownolegle(pobierz, numery, nadzorca, opis, procent_od, procent_do)
+    return [elem for nr in sorted(strony) for elem in strony[nr]]
 
 
 def _rownolegle(zadanie, elementy, nadzorca, opis, procent_od, procent_do):
@@ -183,11 +180,13 @@ def _czytaj_liste_profilu(client, uczelnia, nadzorca):
     kilka razy — każdy autor osobno)."""
     profil, v1, v2 = {}, {}, {}
 
-    for nr, ile, elem in _z_licznikiem(
-        _ponawiaj_strony(client.get_institution_publications(page_size=100))
+    for elem in _wszystkie_strony(
+        client.get_institution_publications(page_size=100),
+        nadzorca,
+        "Pobieranie listy prac i osób z profilu instytucji (strony)",
+        2,
+        4,
     ):
-        nadzorca.sprawdz_anulowanie()
-        _postep_profilu(nadzorca, "lista prac i osób", nr, ile, 2, 4)
         pbn_uid = elem.get("publicationId")
         if elem.get("institutionId") != uczelnia.pbn_uid_id or not pbn_uid:
             continue
@@ -199,11 +198,15 @@ def _czytaj_liste_profilu(client, uczelnia, nadzorca):
         )
         v1.setdefault(pbn_uid, []).append(dict(elem))
 
-    for nr, ile, elem in _z_licznikiem(
-        _ponawiaj_strony(client.get_institution_publications_v2())
+    for elem in _wszystkie_strony(
+        # pbn_client daje v2 po 10 pozycji (dla 5 tys. prac ~500 stron);
+        # API przyjmuje 100.
+        client.transport.get_pages(PBN_GET_INSTITUTION_PUBLICATIONS_V2, page_size=100),
+        nadzorca,
+        "Pobieranie listy prac z profilu instytucji (API v2, strony)",
+        4,
+        6,
     ):
-        nadzorca.sprawdz_anulowanie()
-        _postep_profilu(nadzorca, "lista prac (API v2)", nr, ile, 4, 6)
         pbn_uid = elem.get("objectId")
         if not pbn_uid:
             continue

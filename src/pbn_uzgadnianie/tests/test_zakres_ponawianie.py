@@ -196,3 +196,15 @@ def test_rownolegle_anulowanie_przerywa(settings):
         zakres._rownolegle(
             lambda e: None, list(range(100)), Anulujacy(), "test", 0, 100
         )
+
+
+def test_wszystkie_strony_rownolegle_w_kolejnosci_z_ponowieniem(settings):
+    settings.PBN_UZGADNIANIE_WATKI = 4
+    transport = AtrapaTransportu({3: [500]})
+
+    wpisy = zakres._wszystkie_strony(
+        _zasob(transport, ile_stron=8), CichyNadzorca(), "test", 0, 100
+    )
+
+    assert wpisy == [f"s{n}{x}" for n in range(8) for x in "ab"]
+    assert sorted(transport.zapytania) == [1, 2, 3, 3, 4, 5, 6, 7]

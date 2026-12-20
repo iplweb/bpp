@@ -34,6 +34,17 @@ class FalszywyKlientPBN:
         self.wywolania.append("get_institution_publications_v2")
         return list(self.profil_v2)
 
+    @property
+    def transport(self):
+        # Profil v2 kod czyta przez transport (większe strony niż w kliencie).
+        return self
+
+    def get_pages(self, url, page_size=10):
+        from pbn_client.const import PBN_GET_INSTITUTION_PUBLICATIONS_V2
+
+        assert url == PBN_GET_INSTITUTION_PUBLICATIONS_V2, url
+        return self.get_institution_publications_v2()
+
     def get_publication_by_id(self, pbn_uid):
         self.wywolania.append(f"get_publication_by_id:{pbn_uid}")
         if pbn_uid not in self.publikacje:
