@@ -241,7 +241,7 @@ ADMIN_MENU = [
 
 # Integracja z API POL-on 2 — tylko superużytkownik (dane osobowe pracowników).
 POLON_API_MENU = [
-    ("Moje połączenie z POL-on", "/admin/polon_api/polontoken/moje/"),
+    ("Moje połączenie z POL-on", "/polon/"),
     ("Pobrane rekordy", "/admin/polon_api/polonrekord/"),
     ("Pobrania", "/admin/polon_api/polonpobranie/"),
     ("Importy autorów", "/admin/polon_api/importautorowpolon/"),

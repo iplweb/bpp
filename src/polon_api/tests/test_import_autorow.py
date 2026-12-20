@@ -159,7 +159,7 @@ def test_panel_podglad_i_zastosuj(
 ):
     enqueue = mocker.patch.object(ImportAutorowPolon, "enqueue")
     res = admin_client.post(
-        reverse("admin:polon_api_polontoken_import_autorow"),
+        reverse("polon_api:import_autorow"),
         {},
     )
     imp = ImportAutorowPolon.objects.get()
@@ -174,7 +174,7 @@ def test_panel_podglad_i_zastosuj(
     strona = admin_client.get(imp.get_absolute_url())
     assert strona.status_code == 200
     assert "Zapisz zmiany do bazy" in strona.content.decode()
-    url = reverse("admin:polon_api_importautorowpolon_zastosuj", args=[imp.pk])
+    url = reverse("polon_api:import_autorow_zastosuj", args=[imp.pk])
     assert admin_client.get(url).status_code == 200
     with django_capture_on_commit_callbacks(execute=True):
         assert admin_client.post(url).status_code == 302
@@ -186,7 +186,7 @@ def test_panel_podglad_i_zastosuj(
     assert admin_client.get(lista).status_code == 200
     zmiana = reverse("admin:polon_api_importautorowpolon_change", args=[imp.pk])
     assert admin_client.get(zmiana).status_code == 200
-    wyniki = reverse("admin:polon_api_importautorowpolon_wyniki", args=[imp.pk])
+    wyniki = reverse("polon_api:import_autorow_wyniki", args=[imp.pk])
     assert admin_client.get(wyniki + "?status=zmiany").status_code == 200
 
 
@@ -195,7 +195,7 @@ def test_panel_import_dyscyplin_tworzy_import_z_api(admin_client, polaczenie, mo
     from import_polon.models import ImportPlikuPolon
 
     mocker.patch.object(ImportPlikuPolon, "enqueue")
-    url = reverse("admin:polon_api_polontoken_import_dyscyplin")
+    url = reverse("polon_api:import_dyscyplin")
     assert admin_client.get(url).status_code == 200
     res = admin_client.post(url, {"rok": 2025, "ukryj_niezmatchowanych_autorow": "on"})
     assert res.status_code == 302

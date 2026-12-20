@@ -228,6 +228,10 @@ urlpatterns = (
             "pbn_import/",
             include("pbn_import.urls"),
         ),
+        path(
+            "polon/",
+            include("polon_api.urls"),
+        ),
         url(
             r"^import_pracownikow/",
             include(

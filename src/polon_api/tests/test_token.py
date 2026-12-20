@@ -10,6 +10,7 @@ from urllib.parse import parse_qs
 import pytest
 from django.core.management import CommandError, call_command
 from django.db import connection, transaction
+from django.urls import reverse
 from django.utils import timezone
 from model_bakery import baker
 from polon2_client import PolonReloginRequired
@@ -222,6 +223,6 @@ def test_panel_nie_zleca_drugiego_pobierania(
 ):
     zadanie = mocker.patch("polon_api.tasks.pobierz_dane_polon.delay")
     polon_instytucja.zajmij_pobieranie()
-    res = admin_client.post("/admin/polon_api/polontoken/pobierz/", follow=True)
+    res = admin_client.post(reverse("polon_api:pobierz"), follow=True)
     assert "już trwa" in res.content.decode()
     zadanie.assert_not_called()

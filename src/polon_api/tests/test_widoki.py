@@ -31,7 +31,7 @@ def _zaloguj(client, uczelnia, login_mock, srodowisko="prod"):
     haslo = "has" + "lo-testowe"
     with mock.patch("polon_api.forms.login", login_mock):
         res = client.post(
-            reverse("admin:polon_api_polontoken_zaloguj"),
+            reverse("polon_api:zaloguj"),
             {
                 "uczelnia": uczelnia.pk,
                 "srodowisko": srodowisko,
@@ -48,7 +48,7 @@ def _wybierz(client, *instytucje):
         "polon2_client.PolonClient.institutions",
         return_value=[Institution(i, f"Instytucja {i[-1]}") for i in instytucje],
     ):
-        return client.get(reverse("admin:polon_api_polontoken_instytucja"))
+        return client.get(reverse("polon_api:instytucja"))
 
 
 @pytest.mark.django_db
@@ -75,10 +75,10 @@ def test_logowanie_zapisuje_token_uzytkownika_i_wiaze_uczelnie(
     assert (powiazanie.uczelnia, powiazanie.instytucja_uuid) == (uczelnia, INSTYTUCJA)
     assert token.gotowe
 
-    res = admin_client.get(reverse("admin:polon_api_polontoken_moje"))
+    res = admin_client.get(reverse("polon_api:glowna"))
     tresc = res.content.decode()
     assert "Połączono z POL-on (prod): Instytucja 2" in tresc
-    assert "Pobierz teraz" in tresc
+    assert "Pobierz dane z POL-on" in tresc
     assert tok("refresh-adm") not in tresc
 
 
@@ -88,7 +88,7 @@ def test_kazdy_uzytkownik_ma_wlasny_token(
 ):
     inny = baker.make("bpp.BppUser", is_staff=True, is_superuser=True)
     client.force_login(inny)
-    res = client.get(reverse("admin:polon_api_polontoken_moje"))
+    res = client.get(reverse("polon_api:glowna"))
     assert "Niepołączone" in res.content.decode()
 
     _zaloguj(client, uczelnia, mock.Mock(return_value=_token("inny")))
@@ -115,7 +115,7 @@ def test_niezgodna_instytucja_ostrzega_i_blokuje(client, uczelnia, polon_instytu
 
     tresc = client.get(res["Location"]).content.decode()
     assert "pobieranie zablokowane" in tresc
-    assert "Pobierz teraz" not in tresc
+    assert "Pobierz dane z POL-on" not in tresc
 
 
 @pytest.mark.django_db
@@ -131,7 +131,7 @@ def test_ostrzezenie_gdy_pbn_zna_inny_identyfikator_polon(admin_client, uczelnia
 @pytest.mark.django_db
 def test_zly_kod_otp(admin_client, uczelnia):
     res = admin_client.post(
-        reverse("admin:polon_api_polontoken_zaloguj"),
+        reverse("polon_api:zaloguj"),
         {
             "uczelnia": uczelnia.pk,
             "srodowisko": "prod",
@@ -151,7 +151,7 @@ def test_pobierz_teraz_zleca_zadanie_z_id_uzytkownika(
 ):
     with mock.patch("polon_api.tasks.pobierz_dane_polon.delay") as delay:
         with django_capture_on_commit_callbacks(execute=True):
-            res = admin_client.post(reverse("admin:polon_api_polontoken_pobierz"))
+            res = admin_client.post(reverse("polon_api:pobierz"))
     assert res.status_code == 302
     delay.assert_called_once_with(admin_user.pk)
 
@@ -161,9 +161,7 @@ def test_pobierz_teraz_po_wygasnieciu_prosi_o_logowanie(admin_client, polon_toke
     polon_token.wymaga_ponownego_logowania = True
     polon_token.save()
     with mock.patch("polon_api.tasks.pobierz_dane_polon.delay") as delay:
-        res = admin_client.post(
-            reverse("admin:polon_api_polontoken_pobierz"), follow=True
-        )
+        res = admin_client.post(reverse("polon_api:pobierz"), follow=True)
     delay.assert_not_called()
     tresc = res.content.decode()
     assert "zaloguj się ponownie" in tresc
@@ -174,7 +172,7 @@ def test_pobierz_teraz_po_wygasnieciu_prosi_o_logowanie(admin_client, polon_toke
 def test_wyloguj_usuwa_tylko_wlasny_token(admin_client, polon_token, uczelnia):
     inny = baker.make("bpp.BppUser")
     PolonToken.objects.create(uzytkownik=inny, refresh_token=tok("x"))
-    res = admin_client.post(reverse("admin:polon_api_polontoken_wyloguj"))
+    res = admin_client.post(reverse("polon_api:wyloguj"))
     assert res.status_code == 302
     assert list(PolonToken.objects.values_list("uzytkownik", flat=True)) == [inny.pk]
     assert PolonInstytucja.objects.exists()
@@ -222,8 +220,8 @@ def test_rekordy_tylko_do_odczytu_z_podgladem_json(admin_client, uczelnia):
     [
         "admin:polon_api_polonrekord_changelist",
         "admin:polon_api_polontoken_changelist",
-        "admin:polon_api_polontoken_moje",
-        "admin:polon_api_polontoken_zaloguj",
+        "polon_api:glowna",
+        "polon_api:zaloguj",
         "admin:polon_api_poloninstytucja_changelist",
     ],
 )
@@ -242,3 +240,59 @@ def test_odrzucone_logowanie_po_polsku(admin_client, uczelnia):
     assert "MCL OPI odrzucił logowanie" in tresc
     assert "Invalid user credentials" in tresc
     assert not PolonToken.objects.exists()
+
+
+@pytest.mark.django_db
+def test_stary_identyfikator_polon_z_pbn_nie_ostrzega(admin_client, uczelnia):
+    # PBN podaje identyfikator starego POL-on (nie UUID) — nieporównywalny
+    # z UUID instytucji w API POL-on 2, więc bez ostrzeżenia.
+    uczelnia.pbn_uid = baker.make(
+        "pbn_api.Institution", polonUid="bkIJHJpQNKsrvtM8Wh9DD9w"
+    )
+    uczelnia.save()
+    _zaloguj(admin_client, uczelnia, mock.Mock(return_value=_token()))
+    res = _wybierz(admin_client, str(INSTYTUCJA))
+    tresc = admin_client.get(res["Location"]).content.decode()
+    assert "według danych z PBN" not in tresc
+
+
+@pytest.mark.django_db
+def test_zgodny_uuid_z_pbn_nie_ostrzega(admin_client, uczelnia):
+    uczelnia.pbn_uid = baker.make(
+        "pbn_api.Institution", polonUid=str(INSTYTUCJA).upper()
+    )
+    uczelnia.save()
+    _zaloguj(admin_client, uczelnia, mock.Mock(return_value=_token()))
+    res = _wybierz(admin_client, str(INSTYTUCJA))
+    tresc = admin_client.get(res["Location"]).content.decode()
+    assert "według danych z PBN" not in tresc
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "stary,nowy",
+    [
+        ("admin:polon_api_polontoken_moje", "polon_api:glowna"),
+        ("admin:polon_api_polontoken_zaloguj", "polon_api:zaloguj"),
+        ("admin:polon_api_polontoken_import_autorow", "polon_api:import_autorow"),
+        ("admin:polon_api_polontoken_add", "polon_api:zaloguj"),
+    ],
+)
+def test_dawne_adresy_w_adminie_przekierowuja_na_strone(admin_client, stary, nowy):
+    res = admin_client.get(reverse(stary))
+    assert res.status_code == 302
+    assert res["Location"] == reverse(nowy)
+
+
+@pytest.mark.django_db
+def test_zakladka_polon_w_menu_tylko_dla_uprawnionych(admin_client, staff_client):
+    adres = reverse("polon_api:glowna")
+    assert adres in admin_client.get("/").content.decode()
+    assert adres not in staff_client.get("/").content.decode()
+
+
+@pytest.mark.django_db
+def test_niezalogowany_trafia_na_logowanie(client):
+    res = client.get(reverse("polon_api:glowna"))
+    assert res.status_code == 302
+    assert "login" in res["Location"]

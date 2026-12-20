@@ -205,6 +205,26 @@
                     </li>
                 {% endif %}
 
+                {# Zakładka POL-on: uprawnienie „add” na połączeniu z POL-on (superużytkownik ma zawsze). #}
+                {% if perms.polon_api.add_polontoken %}
+                    <li class="has-submenu">
+                        <a href="#" data-toggle aria-haspopup="menu"><i class="fi-database" aria-hidden="true"></i> POL-on</a>
+                        <div class="menu-columns-wrapper" data-submenu>
+                        <ul class="menu vertical column-1">
+                            <li><a href="{% url "polon_api:glowna" %}"><i class="fi-link"></i> {% translate "połączenie i pobieranie danych" %}</a></li>
+                            <li><a href="{% url "polon_api:import_dyscyplin" %}"><i class="fi-results-demographics"></i> {% translate "import dyscyplin autorów" %}</a></li>
+                            <li><a href="{% url "polon_api:import_autorow" %}"><i class="fi-torsos"></i> {% translate "import autorów" %}</a></li>
+                            {% if request.user.is_superuser or request.user|has_group:"wprowadzanie danych" %}
+                                <li><a href="{% url "import_polon:index" %}"><i class="fi-list"></i> {% translate "importy dyscyplin (także z pliku XLSX)" %}</a></li>
+                            {% endif %}
+                            {% if perms.polon_api.view_polonrekord %}
+                                <li><a href="{% url "admin:polon_api_polonrekord_changelist" %}"><i class="fi-page-search"></i> {% translate "pobrane rekordy" %}</a></li>
+                            {% endif %}
+                        </ul>
+                        </div>
+                    </li>
+                {% endif %}
+
                 {% if request.user.is_staff %}
                     <li>
                         <a href="#" aria-haspopup="menu"><i class="fi-pencil" aria-hidden="true"></i> {% translate "redagowanie" %}</a>

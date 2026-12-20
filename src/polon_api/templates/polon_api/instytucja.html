@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+
+{% block extratitle %}
+    Wybierz instytucję w POL-on
+{% endblock %}
+
+{% block breadcrumbs %}
+    {{ block.super }}
+    {% include "polon_api/_okruszki.html" %}
+    <li class="current">wybór instytucji</li>
+{% endblock %}
+
+{% block content %}
+    <h1>Wybierz instytucję w POL-on</h1>
+    <p>
+        Konto ma aktywne role w kilku instytucjach. Wybierz tę, z której BPP
+        ma pobierać dane dla uczelni <strong>{{ token.uczelnia }}</strong>.
+        Uczelnię wiąże się z instytucją przy pierwszym wyborze — kolejni
+        użytkownicy muszą wybrać tę samą instytucję.
+    </p>
+    <form method="post">
+        {% csrf_token %}
+        {{ form|crispy }}
+        <button type="submit" class="button">Zapisz</button>
+        <a href="{% url 'polon_api:glowna' %}" class="button secondary">Anuluj</a>
+    </form>
+{% endblock %}

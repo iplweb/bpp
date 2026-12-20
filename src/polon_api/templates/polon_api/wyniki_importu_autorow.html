@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block extratitle %}
+    Import autorów z POL-on — lista zmian
+{% endblock %}
+
+{% block breadcrumbs %}
+    {{ block.super }}
+    {% include "polon_api/_okruszki.html" %}
+    <li><a href="{{ imp.get_absolute_url }}">import autorów</a></li>
+    <li class="current">lista zmian</li>
+{% endblock %}
+
+{% block content %}
+    <h1>Import autorów z POL-on — lista zmian</h1>
+    <p>
+        {% if imp.zapisz_zmiany_do_bazy %}Zmiany zapisane do bazy.{% else %}<strong>Podgląd</strong> — nic nie zapisano.{% endif %}
+        <a href="{{ imp.get_absolute_url }}">Przebieg importu</a>
+    </p>
+    {% if not imp.zapisz_zmiany_do_bazy and imp.finished_successfully and imp.owner_id == request.user.pk %}
+        <a href="{% url 'polon_api:import_autorow_zastosuj' imp.pk %}" class="button alert">
+            <span class="fi-save"></span> Zapisz zmiany do bazy danych</a>
+    {% endif %}
+    <form method="get">
+        <div class="grid-x grid-margin-x">
+            <div class="cell medium-4">
+                <select name="status">
+                    <option value="">— wszystkie —</option>
+                    {% for wartosc, etykieta in statusy %}
+                        <option value="{{ wartosc }}"{% if wartosc == status %} selected{% endif %}>{{ etykieta }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="cell medium-4">
+                <input type="text" name="q" value="{{ q }}" placeholder="nazwisko">
+            </div>
+            <div class="cell medium-4">
+                <button type="submit" class="button secondary"><span class="fi-filter"></span> Filtruj</button>
+            </div>
+        </div>
+    </form>
+    <table>
+        <thead>
+            <tr><th>Pracownik w POL-on</th><th>Autor w BPP</th><th>Stan</th><th>Zmiany</th><th>Uwagi</th></tr>
+        </thead>
+        <tbody>
+        {% for w in strona %}
+            <tr>
+                <td>{{ w.osoba }}<br><small>{{ w.polon_id }}</small></td>
+                <td>{% if w.autor %}<a href="{{ w.autor.get_absolute_url }}">{{ w.autor }}</a>{% else %}—{% endif %}</td>
+                <td>{{ w.get_status_display }}</td>
+                <td>{% for z in w.zmiany %}{{ z }}<br>{% endfor %}</td>
+                <td>{% for u in w.uwagi %}{{ u }}<br>{% endfor %}</td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="5">Brak wierszy.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% if strona.has_other_pages %}
+        <p>
+            {% if strona.has_previous %}<a href="?status={{ status }}&amp;q={{ q|urlencode }}&amp;strona={{ strona.previous_page_number }}">« poprzednia</a>{% endif %}
+            strona {{ strona.number }} z {{ strona.paginator.num_pages }}
+            {% if strona.has_next %}<a href="?status={{ status }}&amp;q={{ q|urlencode }}&amp;strona={{ strona.next_page_number }}">następna »</a>{% endif %}
+        </p>
+    {% endif %}
+{% endblock %}

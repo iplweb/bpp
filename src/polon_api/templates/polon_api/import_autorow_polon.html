@@ -7,7 +7,7 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url 'admin:polon_api_importautorowpolon_changelist' %}">importy autorów z POL-on</a></li>
+    {% include "polon_api/_okruszki.html" %}
     <li class="current">{% if object.zapisz_zmiany_do_bazy %}zapis{% else %}podgląd{% endif %}</li>
 {% endblock %}
 

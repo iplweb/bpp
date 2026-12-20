@@ -44,7 +44,11 @@ Import z pliku XLSX i raport kompletności POL-on działają jak dotąd.
 
 ## Uprawnienia
 
-Menu **POL-on API** i wszystkie jego ekrany widzi **superużytkownik**.
+Logowanie do POL-on, pobieranie danych i importy są na stronie, w zakładce
+**POL-on** w górnym menu (obok **PBN**) — nie trzeba wchodzić do panelu
+redagowania. Zakładkę widzi **superużytkownik**; w panelu redagowania
+zostaje menu **POL-on API** z podglądem pobranych rekordów, pobrań,
+połączeń użytkowników i powiązań uczelni (tylko do odczytu).
 Pobrane rekordy zawierają dane osobowe pracowników, dlatego modułu nie
 ma w żadnej grupie uprawnień; innej osobie można nadać dostęp tylko
 ręcznie — przez uprawnienia do modeli `polon_api` na jej koncie
@@ -57,25 +61,26 @@ Do POL-on loguje się **każdy użytkownik BPP osobno, własnym kontem MCL**
 — podobnie jak do PBN. Token jest przypisany do konta w BPP; pobieranie,
 które zleca użytkownik, idzie jego tokenem, a w historii widać, czyim.
 
-1. W górnym menu wybierz **POL-on API → Moje połączenie z POL-on**.
-   Strona pokazuje stan: „Niepołączone”, „Połączono z POL-on (prod):
+1. W górnym menu wybierz **POL-on → połączenie i pobieranie danych**.
+   Strona ma trzy kroki: połączenie, pobieranie danych i importy.
+   Pierwszy pokazuje stan: „Niepołączone”, „Połączono z POL-on (prod):
    *instytucja* → uczelnia *…*”, „Token wygasł albo został unieważniony —
    zaloguj się ponownie” itd.
-2. Kliknij **🔑 Zaloguj do POL-on** (albo **Zaloguj ponownie**). Wybierz
+2. Kliknij **Zaloguj do POL-on** (albo **Zaloguj ponownie**). Wybierz
    środowisko — **prod** (dane rzeczywiste) albo **demo** (środowisko
    testowe OPI) — uczelnię (gdy w BPP jest ich kilka) i podaj login,
    hasło oraz bieżący kod OTP.
 3. Po zalogowaniu BPP pobiera listę instytucji, w których konto ma
    aktywne role. Jeśli jest jedna — zostaje wybrana automatycznie;
    jeśli kilka — wybierz właściwą.
-4. **🚪 Wyloguj z POL-on** usuwa Twój token z BPP (pobrane dane zostają).
+4. **Wyloguj z POL-on** usuwa Twój token z BPP (pobrane dane zostają).
 
 BPP **nie zapisuje hasła ani kodu OTP** — służą tylko do jednorazowego
 uzyskania tokena. W bazie zostaje wyłącznie zaszyfrowany *token
 odświeżania* (offline) i data jego wygaśnięcia.
 
-Superużytkownik widzi listę wszystkich połączeń w **POL-on API →
-Połączenia użytkowników** (bez tokenów) i może je usuwać.
+Superużytkownik widzi listę wszystkich połączeń w panelu redagowania:
+**POL-on API → Połączenia użytkowników** (bez tokenów) i może je usuwać.
 
 ### Uczelnia a instytucja POL-on
 
@@ -87,21 +92,24 @@ wybrać tę samą instytucję w tym samym środowisku. Jeśli wybiorą inną,
 BPP zapisze ich token, ale pokaże ostrzeżenie „… pobieranie zablokowane”
 i nie pozwoli pobierać, dopóki nie wybiorą właściwej instytucji.
 
-Jeśli BPP zna z PBN identyfikator POL-on uczelni i różni się on od
-wybranej instytucji, przy pierwszym powiązaniu pojawia się dodatkowe
-ostrzeżenie — sprawdź wtedy, czy wybrano właściwą instytucję.
+Jeśli PBN podaje identyfikator POL-on uczelni w postaci UUID (jak API
+POL-on 2) i różni się on od wybranej instytucji, przy pierwszym
+powiązaniu pojawia się dodatkowe ostrzeżenie — sprawdź wtedy, czy
+wybrano właściwą instytucję. Zwykle PBN podaje identyfikator ze starego
+POL-on (krótki napis, np. `bkIJHJpQNKsrvtM8Wh9DD9w`), którego nie da się
+porównać z UUID-em — wtedy BPP niczego nie sprawdza i nie ostrzega.
 
-Powiązania widać w **POL-on API → Uczelnie w POL-on**. Żeby je zmienić
+Powiązania widać w panelu redagowania: **POL-on API → Uczelnie w POL-on**. Żeby je zmienić
 (np. pierwsze połączenie poszło do środowiska demo), superużytkownik
 usuwa powiązanie, a następnie użytkownik ponownie wybiera instytucję
-(**🏛️ Wybierz instytucję**).
+(**Wybierz instytucję**).
 
 ## Odnowienie co 30 dni
 
 Token odświeżania jest ważny **30 dni od ostatniego użycia** — każde
 pobranie danych jego tokenem przedłuża jego ważność. Jeśli przez 30 dni
 nic nie zostanie pobrane (albo konto zostanie zablokowane, zmieni się
-hasło lub OPI unieważni sesję), na stronie „Moje połączenie z POL-on”
+hasło lub OPI unieważni sesję), na stronie **POL-on**
 (i przy próbie pobrania) pojawi się komunikat „Token wygasł albo został
 unieważniony — zaloguj się ponownie”. Wtedy kliknij **Zaloguj ponownie**
 (login, hasło, OTP). Tokeny innych użytkowników działają dalej.
@@ -111,12 +119,13 @@ status zmienia się na ostrzeżenie.
 
 ## Pobieranie danych
 
-- W panelu: **POL-on API → Moje połączenie z POL-on → ⬇️ Pobierz
-  teraz**. Pobieranie biegnie w tle Twoim tokenem; przebiegi (z kolumną
-  „Użytkownik (czyim tokenem)”) i ewentualne błędy widać
-  w **POL-on API → Pobrania**.
+- Na stronie: **POL-on → połączenie i pobieranie danych → Pobierz dane
+  z POL-on** (krok 2). Pobieranie biegnie w tle Twoim tokenem; ostatnie
+  przebiegi widać na tej samej stronie (odśwież ją, żeby zobaczyć
+  postęp), a wszystkie — z kolumną „Użytkownik (czyim tokenem)”
+  i ewentualnymi błędami — w panelu redagowania: **POL-on API → Pobrania**.
 - Z wiersza poleceń — tokenem wskazanego użytkownika (musi się wcześniej
-  zalogować w panelu):
+  zalogować na stronie POL-on):
 
   ```bash
   python src/manage.py polon_pobierz --uzytkownik LOGIN
@@ -180,12 +189,13 @@ loguje się osobno i ma własną sesję — nie przeszkadza BPP.
 
 ## Import dyscyplin autorów
 
-**POL-on API → Moje połączenie z POL-on → 🎓 Import dyscyplin**: podaj
+**POL-on → import dyscyplin autorów** (albo przycisk w kroku 3 strony
+POL-on): podaj
 rok i kliknij **Przygotuj podgląd zmian**. Import dotyczy uczelni
 z Twojego połączenia z POL-on i korzysta z danych już pobranych (najpierw
-**Pobierz teraz**) — sam nie łączy się z API — i otwiera
-się na tych samych ekranach, co import z pliku XLSX (Redagowanie →
-Import POLON, nazwa pliku „API POL-on”): lista wierszy z wynikiem, filtr
+**Pobierz dane z POL-on**) — sam nie łączy się z API — i otwiera
+się na tych samych ekranach, co import z pliku XLSX (operacje →
+import z POLON, nazwa pliku „API POL-on”): lista wierszy z wynikiem, filtr
 „tylko różnice”, lista autorów z dyscypliną w tym roku, których nie było
 w danych, a na końcu przycisk **Zapisz ten import do bazy danych**.
 Dopiero ten przycisk zmienia dane.
@@ -209,13 +219,13 @@ autorów), potem tak jak przy pliku XLSX (ORCID, imię i nazwisko, tytuł).
 
 ## Import autorów
 
-**POL-on API → Moje połączenie z POL-on → 👤 Import autorów** →
+**POL-on → import autorów** (albo przycisk w kroku 3 strony POL-on) →
 **Przygotuj podgląd zmian**. Po przebiegu **Zobacz zmiany**
 pokazuje dla każdego pracownika, którego autora w BPP dopasowano, co się
 zmieni i uwagi (różnice, których BPP sam nie zmienia). **Zapisz zmiany
 do bazy danych** uruchamia import ponownie, tym razem z zapisem; każda
-zmiana trafia do historii autora. Listę przebiegów widać w **POL-on API
-→ Importy autorów**.
+zmiana trafia do historii autora. Ostatnie przebiegi widać w kroku 3 strony POL-on,
+a wszystkie — w panelu redagowania: **POL-on API → Importy autorów**.
 
 Dopasowanie: identyfikator POL-on → ORCID → imię, nazwisko i tytuł.
 Autora zatrudnionego w innej uczelni (instalacje z kilkoma uczelniami)

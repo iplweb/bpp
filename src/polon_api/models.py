@@ -324,10 +324,20 @@ class PolonToken(models.Model):
 
     def _sprawdz_z_pbn(self, uuid):
         """Ostrzeżenie, gdy PBN zna inny identyfikator POL-on uczelni
-        (``Uczelnia.pbn_uid.polonUid``) niż wybrana instytucja."""
+        (``Uczelnia.pbn_uid.polonUid``) niż wybrana instytucja.
+
+        PBN trzyma w ``polonUid`` identyfikator ze STAREGO POL-on (krótki
+        napis, np. ``bkIJHJpQNKsrvtM8Wh9DD9w``, wielkość liter ma
+        znaczenie), a API POL-on 2 posługuje się UUID-ami — to dwa różne
+        systemy identyfikatorów, których nie da się ze sobą porównać.
+        Porównujemy więc tylko wtedy, gdy PBN poda UUID."""
         instytucja_pbn = getattr(self.uczelnia, "pbn_uid", None)
-        polon_uid = (getattr(instytucja_pbn, "polonUid", "") or "").strip().lower()
-        if not polon_uid or polon_uid == str(uuid).lower():
+        polon_uid = (getattr(instytucja_pbn, "polonUid", "") or "").strip()
+        try:
+            polon_uuid = UUID(polon_uid)
+        except ValueError:
+            return []  # pusty albo identyfikator starego POL-on
+        if polon_uuid == UUID(str(uuid)):
             return []
         return [
             (

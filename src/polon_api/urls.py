@@ -1,0 +1,25 @@
+from django.urls import path
+
+from . import views
+
+app_name = "polon_api"
+
+urlpatterns = [
+    path("", views.glowna, name="glowna"),
+    path("zaloguj/", views.zaloguj, name="zaloguj"),
+    path("instytucja/", views.instytucja, name="instytucja"),
+    path("pobierz/", views.pobierz, name="pobierz"),
+    path("wyloguj/", views.wyloguj, name="wyloguj"),
+    path("import-dyscyplin/", views.import_dyscyplin, name="import_dyscyplin"),
+    path("import-autorow/", views.import_autorow, name="import_autorow"),
+    path(
+        "import-autorow/<uuid:pk>/wyniki/",
+        views.wyniki_importu_autorow,
+        name="import_autorow_wyniki",
+    ),
+    path(
+        "import-autorow/<uuid:pk>/zapisz/",
+        views.zastosuj_import_autorow,
+        name="import_autorow_zastosuj",
+    ),
+]
