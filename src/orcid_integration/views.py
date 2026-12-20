@@ -11,7 +11,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 
 from bpp.models import Uczelnia
-from django_bpp.csp import NAGLOWEK_DODATKOW
+from django_bpp.csp import dopusc_wysylke_formularza
 
 from .client import OrcidClient
 from .models import ORCIDIdentity
@@ -47,7 +47,9 @@ class ORCIDLinkInitView(LoginRequiredMixin, View):
     def _strona(self, request, kontekst):
         odpowiedz = render(request, self.template_name, kontekst)
         # Formularz kończy się przekierowaniem do ORCID (CSP form-action).
-        odpowiedz[NAGLOWEK_DODATKOW] = "orcid-logowanie"
+        uczelnia = Uczelnia.objects.get_for_request(request)
+        if uczelnia is not None:
+            dopusc_wysylke_formularza(odpowiedz, uczelnia.orcid_base_url)
         return odpowiedz
 
     def get(self, request):

@@ -59,8 +59,9 @@ def test_link_init_form_action_orcid_w_ostrej_csp(
     client.force_login(user_with_password)
     naglowek = client.get("/orcid/polacz/")["Content-Security-Policy-Report-Only"]
     ostra = naglowek.split(",")[1]
-    assert "form-action 'self' https://orcid.org https://sandbox.orcid.org" in ostra
-    assert "X-BPP-CSP-Dodatki" not in client.get("/orcid/polacz/")
+    origin = uczelnia_with_orcid.orcid_base_url
+    assert f"form-action 'self' {origin};" in ostra + ";"
+    assert "X-BPP-CSP-Form-Action" not in client.get("/orcid/polacz/")
 
 
 @pytest.mark.django_db

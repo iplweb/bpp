@@ -135,20 +135,6 @@ DODATKI = {
     "radon": {
         "connect-src": ("https://radon.nauka.gov.pl",),
     },
-    # ``form-action`` obejmuje też przekierowania po wysłaniu formularza.
-    # Strona pośrednia autoryzacji PBN (``pbn_api:authorize``, wejście spoza
-    # BPP) wysyła POST, na który BPP odpowiada przekierowaniem do PBN.
-    "pbn-logowanie": {
-        "form-action": (
-            "https://pbn.nauka.gov.pl",
-            "https://pbn-micro-alpha.opi.org.pl",
-        ),
-    },
-    # Łączenie konta z ORCID: POST z hasłem → ``orcid_integration:login`` →
-    # ``orcid.org/oauth/authorize``.
-    "orcid-logowanie": {
-        "form-action": ("https://orcid.org", "https://sandbox.orcid.org"),
-    },
 }
 
 #: Wewnętrzny nagłówek odpowiedzi: lista nazw z :data:`DODATKI` (po
@@ -156,6 +142,12 @@ DODATKI = {
 #: a nie atrybut odpowiedzi, bo ``cache_publiczny`` zapamiętuje nagłówki
 #: i odtwarza je przy trafieniu (atrybut by przepadł).
 NAGLOWEK_DODATKOW = "X-BPP-CSP-Dodatki"
+
+#: Wewnętrzny nagłówek odpowiedzi: origin, do którego formularz tej strony
+#: może wysłać dane (``form-action`` ostrej polityki), np. PBN albo ORCID
+#: z ustawień uczelni. Ustawia go :func:`dopusc_wysylke_formularza`;
+#: middleware go zdejmuje.
+NAGLOWEK_FORM_ACTION = "X-BPP-CSP-Form-Action"
 
 NAGLOWEK_WYMUSZAJACY = "Content-Security-Policy"
 NAGLOWEK_REPORT_ONLY = "Content-Security-Policy-Report-Only"
@@ -276,25 +268,49 @@ def dopisz_websocket(polityka, request):
     return "; ".join(wynik)
 
 
-def _polityka_bez_raportow(dodatki=(), request=None, ostra=False):
+def _polityka_bez_raportow(dodatki=(), request=None, ostra=False, form_action=()):
     polityka = getattr(settings, "BPP_CSP_POLICY", "") or domyslna_polityka()
     if ostra:
-        polityka = dopisz_form_action(polityka)
+        polityka = dopisz_form_action(polityka, form_action)
     return dopisz_websocket(dopisz_dodatki(polityka, dodatki), request)
 
 
-def dopisz_form_action(polityka):
-    """``form-action 'self'``, gdy polityka nie ma tej dyrektywy.
+def origin_adresu(adres):
+    """``https://host[:port]`` z adresu albo "" — gdy adres nie jest
+    poprawnym http(s) albo zawiera znaki, które rozbiłyby nagłówek CSP."""
+    try:
+        czesci = urlsplit(adres or "")
+    except ValueError:
+        return ""  # niepoprawny adres = brak wyjątku
+    if czesci.scheme not in ("https", "http") or not czesci.netloc:
+        return ""
+    if "@" in czesci.netloc or any(z in czesci.netloc for z in "; ,'\"\t\r\n"):
+        return ""
+    return f"{czesci.scheme}://{czesci.netloc}"
+
+
+def dopusc_wysylke_formularza(odpowiedz, adres):
+    """Strona z formularzem, który (przez przekierowanie) kończy na
+    ``adres`` — np. logowanie do PBN albo ORCID z ustawień uczelni."""
+    origin = origin_adresu(adres)
+    if origin:
+        odpowiedz[NAGLOWEK_FORM_ACTION] = origin
+    return odpowiedz
+
+
+def dopisz_form_action(polityka, zrodla=()):
+    """``form-action 'self'`` (plus ``zrodla``), gdy polityka nie ma tej
+    dyrektywy.
 
     ``default-src`` jej nie obejmuje, więc bez niej formularz (także po
-    przekierowaniu) może wysłać dane dokądkolwiek. Wyjątki dla konkretnych
-    stron: ``pbn-logowanie``/``orcid-logowanie`` w :data:`DODATKI`.
+    przekierowaniu) może wysłać dane dokądkolwiek. Wyjątki dokłada strona
+    przez :func:`dopusc_wysylke_formularza`.
     """
     for czesc in polityka.split(";"):
         tokeny = czesc.split()
         if tokeny and tokeny[0].lower() == "form-action":
             return polityka
-    return f"{polityka}; form-action 'self'"
+    return "; ".join([polityka, " ".join(["form-action", "'self'", *zrodla])])
 
 
 def zbuduj_polityke(dodatki=(), request=None):
@@ -347,8 +363,10 @@ def zaostrz_polityke(polityka):
     return "; ".join(wynik)
 
 
-def zbuduj_ostra_polityke(dodatki, adres, request=None):
-    polityka = zaostrz_polityke(_polityka_bez_raportow(dodatki, request, ostra=True))
+def zbuduj_ostra_polityke(dodatki, adres, request=None, form_action=()):
+    polityka = zaostrz_polityke(
+        _polityka_bez_raportow(dodatki, request, ostra=True, form_action=form_action)
+    )
     return f"{polityka}; report-uri {adres}"
 
 
@@ -393,21 +411,33 @@ def czy_ostra_polityka(request, response):
     return _wylosowano()
 
 
+def _zdejmij_naglowki_wewnetrzne(response):
+    """Nazwy dodatków i originy ``form-action`` ustawione przez widok.
+    Nagłówki są wewnętrzne — nie wysyłamy ich przeglądarce."""
+    dodatki = []
+    if response.has_header(NAGLOWEK_DODATKOW):
+        dodatki = [
+            nazwa.strip()
+            for nazwa in response[NAGLOWEK_DODATKOW].split(",")
+            if nazwa.strip()
+        ]
+        del response[NAGLOWEK_DODATKOW]
+    form_action = []
+    if response.has_header(NAGLOWEK_FORM_ACTION):
+        origin = origin_adresu(response[NAGLOWEK_FORM_ACTION])
+        if origin:
+            form_action.append(origin)
+        del response[NAGLOWEK_FORM_ACTION]
+    return dodatki, form_action
+
+
 class ContentSecurityPolicyMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
         response = self.get_response(request)
-        dodatki = []
-        if response.has_header(NAGLOWEK_DODATKOW):
-            dodatki = [
-                nazwa.strip()
-                for nazwa in response[NAGLOWEK_DODATKOW].split(",")
-                if nazwa.strip()
-            ]
-            # Nagłówek wewnętrzny — nie wysyłamy go przeglądarce.
-            del response[NAGLOWEK_DODATKOW]
+        dodatki, form_action = _zdejmij_naglowki_wewnetrzne(response)
         if not getattr(settings, "BPP_CSP_ENABLED", False):
             return response
         if getattr(settings, "BPP_CSP_REPORT_ONLY", True):
@@ -423,7 +453,7 @@ class ContentSecurityPolicyMiddleware:
         if czy_ostra_polityka(request, response):
             adres = adres_raportow()
             if adres:
-                ostra = zbuduj_ostra_polityke(dodatki, adres, request)
+                ostra = zbuduj_ostra_polityke(dodatki, adres, request, form_action)
 
         if ostra is None:
             response[naglowek] = polityka

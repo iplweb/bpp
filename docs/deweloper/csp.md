@@ -21,9 +21,9 @@ zalogowanych poza `/admin/` są już z nią zgodne; panel `/admin/` jeszcze nie.
 
 Ostra polityka ma też `form-action 'self'`: formularz może wysłać dane
 (także przez przekierowanie po wysłaniu) tylko do BPP. Wyjątki są dwa
-i tylko na swoich stronach (`DODATKI` w `csp.py`): `pbn-logowanie`
-(strona pośrednia autoryzacji PBN) i `orcid-logowanie` (łączenie konta
-z ORCID). Nowy formularz kierujący na zewnątrz = najpierw rozmowa, nie
+i tylko na swoich stronach (`dopusc_wysylke_formularza` w `csp.py`, adres
+z ustawień uczelni): strona pośrednia autoryzacji PBN (`pbn_api_root`)
+i łączenie konta z ORCID (`orcid_base_url`). Nowy formularz kierujący na zewnątrz = najpierw rozmowa, nie
 kolejny wyjątek.
 
 Nie dotyczy: `<script type="application/json">` / `json_script` (dane,
