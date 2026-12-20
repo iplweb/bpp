@@ -45,6 +45,7 @@ from bpp.models import (
 from bpp.motyw_kompilator import (
     BRAK_KOMPILATORA,
     KOLEJKA,
+    bez_wycofanego_logo,
     kompilator_dostepny,
     skompiluj,
     wstepna_walidacja,
@@ -307,6 +308,13 @@ def konfigurator_wygladu(request):
                 "favicon_url": uczelnia.favicon_ico.url
                 if uczelnia.favicon_ico
                 else None,
+                # FD#746: logo na pasek wgrywa się, przycina i ustawia jego
+                # wygląd w module redagowania (Uczelnia); konfigurator ma tylko
+                # przełącznik i odnośnik.
+                "logo_uczelni_url": uczelnia.logo_na_pasku_url,
+                "adres_edycji_uczelni": _adres(
+                    "admin:bpp_uczelnia_change", uczelnia.pk
+                ),
             },
         },
     )
@@ -362,7 +370,7 @@ def konfigurator_wygladu_zastosuj(request):
     except json.JSONDecodeError:
         return JsonResponse({"blad": "Niepoprawne dane (JSON)."}, status=400)
 
-    konfig = dane.get("konfig") if isinstance(dane, dict) else None
+    konfig = bez_wycofanego_logo(dane.get("konfig") if isinstance(dane, dict) else None)
     favicon = None
     if isinstance(dane, dict) and dane.get("favicon"):
         favicon, blad = _favicon_z_data_url(dane["favicon"])
@@ -452,7 +460,7 @@ def konfigurator_wygladu_zapisz(request):
         dane = json.loads(request.body)
     except json.JSONDecodeError:
         return JsonResponse({"blad": "Niepoprawne dane (JSON)."}, status=400)
-    konfig = dane.get("konfig") if isinstance(dane, dict) else None
+    konfig = bez_wycofanego_logo(dane.get("konfig") if isinstance(dane, dict) else None)
     blad = wstepna_walidacja(konfig)
     if blad:
         return JsonResponse({"blad": blad}, status=400)
@@ -486,7 +494,7 @@ def konfigurator_wygladu_motyw_zapisz(request):
     nazwa = nazwa.strip() if isinstance(nazwa, str) else ""
     if not nazwa or len(nazwa) > MAKS_DLUGOSC_NAZWY_MOTYWU:
         return JsonResponse({"blad": "Podaj nazwę motywu (do 100 znaków)."}, status=400)
-    konfig = dane.get("konfig")
+    konfig = bez_wycofanego_logo(dane.get("konfig"))
     blad = wstepna_walidacja(konfig)
     if blad:
         return JsonResponse({"blad": blad}, status=400)
@@ -552,7 +560,7 @@ def konfigurator_wygladu_przymierz(request):
         dane = json.loads(request.body)
     except json.JSONDecodeError:
         return JsonResponse({"blad": "Niepoprawne dane (JSON)."}, status=400)
-    konfig = dane.get("konfig") if isinstance(dane, dict) else None
+    konfig = bez_wycofanego_logo(dane.get("konfig") if isinstance(dane, dict) else None)
     wynik = skompiluj(konfig)
     if not wynik.ok:
         return _odpowiedz_bledem_kompilacji(wynik)

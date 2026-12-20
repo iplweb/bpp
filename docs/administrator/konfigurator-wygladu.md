@@ -242,7 +242,7 @@ gotowe (niebieski, zielony…) mają w importerze neutralny obrys.
 | Ustawienie | Opis |
 |------------|------|
 | Logo BPP na pasku menu | szare (kolorowe po najechaniu; na ciemnym pasku zawsze kolorowe), zawsze pomarańczowe, w kolorze napisów paska, ukryte |
-| Logo uczelni na pasku menu | małe logo przed napisem, zmniejszane do wysokości paska; żeby pokazać je **zamiast** logo BPP, ustaw „Logo BPP na pasku menu: Ukryte” |
+| Logo uczelni na pasku menu | włącza małe logo uczelni przed napisem (zmniejszane do wysokości paska); samo logo ustawia się w danych uczelni, patrz niżej; żeby pokazać je **zamiast** logo BPP, ustaw „Logo BPP na pasku menu: Ukryte” |
 | Napis obok logo | „BPP”, własny skrót (do 20 znaków) albo bez napisu |
 | Ikona menu na telefonie | trzy paski, dwa paski, trzy paski różnej długości, trzy kropki |
 | Po otwarciu menu na telefonie | ikona zmienia się w „X” albo zostaje bez zmian |
@@ -278,6 +278,39 @@ do drugiej wersji językowej. Do wyboru (sekcja „Przełącznik języka” w kr
 Motywy wbudowane i motywy sprzed tej opcji mają wygląd domyślny i flagę
 brytyjską. Kolor napisów i ramek przełącznika to kolor napisów paska menu,
 także w trybie ciemnym.
+
+#### Logo uczelni na pasku menu
+
+W konfiguratorze jest tylko przełącznik, miniatura obecnego logo
+i odnośnik **„Kliknij tutaj, żeby zmienić logo, jego kadr i wygląd w danych
+uczelni”** (otwiera się w nowej karcie). Logo nie jest częścią motywu, więc
+**Zastosuj**, **Zapisz** i przymiarka nie wysyłają pliku z logo.
+
+Logo wgrywa się i ustawia w funkcji Redagowanie ➡ Struktura ➡ Uczelnia,
+zakładka „Wygląd”, sekcja „Logo i nawigacja”:
+
+- na pasku jest **„Logo wektorowe (SVG)”**, a gdy go nie ma — **„Logo na
+  stronę WWW”** (PNG, JPG),
+- **Kadr** — zaznacz myszą fragment logo albo przesuń suwaki „Obetnij
+  z lewej / prawej / góry / dołu”; **Obetnij puste marginesy** zaznacza
+  samą treść logo. Logo SVG nie jest wycinane: BPP zawęża jego obszar widoku
+  (viewBox), więc zostaje ostre w każdym rozmiarze. Logo bitmapowe jest
+  wycinane i zapisywane jako PNG. Pliku SVG bez atrybutu viewBox i bez
+  wymiarów w pikselach nie da się przyciąć,
+- **Usuń białe tło** — białe tło przy krawędziach staje się przezroczyste
+  (w SVG: biały prostokąt pod całym rysunkiem),
+- **Kształt** — prostokąt, lekko albo mocno zaokrąglone rogi, koło
+  (kwadratowy środek logo),
+- **Logo na ciemny pasek** — osobny plik (np. biała wersja logo) albo, bez
+  niego, biała sylwetka lub odwrócone kolory. Działa na ciemnym kolorze
+  paska i w trybie ciemnym.
+
+Pod ustawieniami jest podgląd logo na jasnym i na ciemnym pasku. Zmiany
+widać na stronie od razu po zapisaniu uczelni — bez ponownego **Zastosuj**.
+
+Motywy zapisane przed tą zmianą miały logo w ustawieniach motywu.
+Aktualizacja BPP przeniosła je do danych uczelni (o ile uczelnia nie miała
+tam już swojego logo) i włączyła przełącznik.
 
 #### Grafika w tle
 

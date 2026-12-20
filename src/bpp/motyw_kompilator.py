@@ -88,10 +88,31 @@ class KompilatorZajety(BladKompilacjiMotywu):
 
 
 # (pole, opis, limit długości data URL) — jak w SCHEMAT motyw-konfig.js.
-OBRAZY = (
-    ("tlo_obraz", "Grafika w tle", MAKS_DLUGOSC_OBRAZU),
-    ("logo_uczelni", "Logo uczelni", 200 * 1024),
-)
+OBRAZY = (("tlo_obraz", "Grafika w tle", MAKS_DLUGOSC_OBRAZU),)
+
+# FD#746: logo uczelni na pasku bierze się z ``Uczelnia`` (logo_svg/logo_www,
+# kadr i wygląd w module redagowania), a motyw ma tylko przełącznik. Te pola
+# (obrazek jako data URL i jego szerokość) zostały w konfigach starszych
+# wersji BPP i w plikach pobranych z konfiguratora — WYCOFANE w
+# motyw-konfig.js.
+POLA_LOGO_WYCOFANE = ("logo_uczelni", "logo_uczelni_szerokosc")
+
+
+def bez_wycofanego_logo(konfig):
+    """Usuwa z konfigu obrazek logo (stary zapis) — w miejscu; zwraca konfig.
+
+    Logo ustawione w starym konfigu = włączony ``logo_uczelni_na_pasku``.
+    Dzięki temu nawet stara karta konfiguratora nie zapisze w bazie
+    kilkuset KB obrazka.
+    """
+    if not isinstance(konfig, dict):
+        return konfig
+    logo = konfig.get("logo_uczelni")
+    for pole in POLA_LOGO_WYCOFANE:
+        konfig.pop(pole, None)
+    if logo and "logo_uczelni_na_pasku" not in konfig:
+        konfig["logo_uczelni_na_pasku"] = True
+    return konfig
 
 
 def wstepna_walidacja(konfig):
@@ -199,6 +220,7 @@ def skompiluj(konfig, czekaj_s=0, czcionka_stala_dozwolona=None):
     blad = wstepna_walidacja(konfig)
     if blad:
         return WynikKompilacji(rodzaj=NIEPOPRAWNE, blad=blad)
+    konfig = bez_wycofanego_logo(dict(konfig))
     dane = {"konfig": konfig, "czcionkiUrl": static("bpp/fonts").rstrip("/")}
     if czcionka_stala_dozwolona is not None:
         dane["czcionkaStala"] = {"dozwolona": czcionka_stala_dozwolona}

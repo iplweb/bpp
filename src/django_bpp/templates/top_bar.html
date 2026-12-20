@@ -28,6 +28,15 @@
             <li>
                 {# Logo i napis może ukryć/podmienić motyw z konfiguratora wyglądu — stąd stała nazwa linku dla czytników ekranu. #}
                 <a href="/" class="bpp-strona-glowna" aria-label="{% translate "Strona główna" %}">
+                    {# Logo uczelni (wgrane i ustawione w module redagowania, Uczelnia) — ukryte; pokazuje je motyw z konfiguratora wyglądu (_logo-uczelni.scss). #}
+                    {% with logo_uczelni=uczelnia.logo_na_pasku_url %}
+                        {% if logo_uczelni %}
+                            <img src="{{ logo_uczelni }}" alt="" hidden class="bpp-logo-uczelni{{ uczelnia.logo_klasy_css }}">
+                            {% if uczelnia.logo_ciemne %}
+                                <img src="{{ uczelnia.logo_ciemne.url }}" alt="" hidden class="bpp-logo-uczelni bpp-logo-uczelni--tylko-ciemny{% if uczelnia.logo_ramka %} bpp-logo-uczelni--ramka-{{ uczelnia.logo_ramka }}{% endif %}">
+                            {% endif %}
+                        {% endif %}
+                    {% endwith %}
                     <img src="{% load static %}{% static 'images/bpp-icon.png' %}" alt="" class="bpp-logo">
                     <span class="bpp-napis">BPP</span>
                 </a>

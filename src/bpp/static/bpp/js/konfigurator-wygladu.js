@@ -401,6 +401,30 @@
         });
     }
 
+    // FD#746: logo uczelni nie jest częścią motywu (nie jedzie w żądaniach
+    // konfiguratora) — miniatura z adresu pliku i odnośnik do danych uczelni.
+    function logoZDanychUczelni() {
+        var dzieci = [];
+        if (serwer.logo_uczelni_url) {
+            dzieci.push(el("img", { class: "miniatura", alt: "Obecne logo uczelni", src: bezpiecznyObraz(serwer.logo_uczelni_url) }));
+        } else {
+            dzieci.push(el("span", { tekst: "Uczelnia nie ma jeszcze logo. " }));
+        }
+        if (serwer.adres_edycji_uczelni) {
+            dzieci.push(
+                el("a", {
+                    href: serwer.adres_edycji_uczelni + "#ustawienie-logo_kadr",
+                    target: "_blank",
+                    rel: "noopener",
+                    tekst: serwer.logo_uczelni_url
+                        ? "Kliknij tutaj, żeby zmienić logo, jego kadr i wygląd w danych uczelni (nowa karta)"
+                        : "Kliknij tutaj, żeby wgrać logo w danych uczelni (nowa karta)",
+                }),
+            );
+        }
+        return el("div", { class: "logo-uczelni-dane" }, dzieci);
+    }
+
     function zbudujPole(p) {
         var pole = el("div", { class: "pole", "data-klucz": p.klucz });
         var nazwa = ETYKIETY_KREATORA[p.klucz] || p.etykieta;
@@ -413,6 +437,7 @@
         pole.appendChild(przyciskResetu(p));
         if (p.opis) pole.appendChild(el("div", { class: "opis", tekst: p.opis }));
         pole.appendChild(BUDOWNICZOWIE[p.typ](p));
+        if (p.klucz === "logo_uczelni_na_pasku") pole.appendChild(logoZDanychUczelni());
         pole.appendChild(el("div", { class: "blad", id: "blad-" + p.klucz, hidden: "" }));
         return pole;
     }
@@ -549,7 +574,7 @@
             {
                 tytul: "Logo i napis na pasku menu",
                 otwarta: true,
-                pola: ["logo_bpp", "logo_uczelni", "napis_w_pasku", "napis_wlasny"],
+                pola: ["logo_bpp", "logo_uczelni_na_pasku", "napis_w_pasku", "napis_wlasny"],
             },
             {
                 tytul: "Menu na telefonie",
@@ -567,7 +592,7 @@
     // Krótsze nazwy pól, gdy grupa już mówi, czego dotyczą.
     var ETYKIETY_KREATORA = {
         logo_bpp: "Logo BPP",
-        logo_uczelni: "Logo uczelni",
+        logo_uczelni_na_pasku: "Logo uczelni",
         napis_w_pasku: "Napis obok logo",
         ikona_menu: "Ikona menu",
         ikona_menu_animacja: "Po otwarciu menu",
@@ -1346,7 +1371,7 @@
     var REGULY_INSPEKTORA = [
         ["#breadcrumbs-wrapper", ["okruszki_tlo", "okruszki_kolor", "okruszki_linia", "okruszki_linia_kolor", "cien_menu"]],
         [".footer-container", ["stopka_tlo", "stopka_kolor"]],
-        [".bpp-strona-glowna, .bpp-logo, .bpp-napis", ["logo_bpp", "napis_w_pasku", "napis_wlasny", "logo_uczelni"]],
+        [".bpp-strona-glowna, .bpp-logo, .bpp-logo-uczelni, .bpp-napis", ["logo_bpp", "napis_w_pasku", "napis_wlasny", "logo_uczelni_na_pasku"]],
         [".top-bar .menu.vertical, .top-bar .menu-columns-wrapper", ["menu_zaokraglone", "cien_menu", "ikony_w_menu"]],
         [".bpp-jezyk", ["przelacznik_jezyka", "flaga_angielska"]],
         [".menu-icon, .title-bar-title", ["ikona_menu", "ikona_menu_animacja", "napis_menu", "napis_menu_wlasny"]],

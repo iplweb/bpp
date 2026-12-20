@@ -484,25 +484,18 @@
             domyslnie: "",
         },
         {
-            klucz: "logo_uczelni",
-            typ: "obraz",
+            // FD#746: samo logo (plik, kadr, kształt, wersja na ciemny pasek)
+            // ustawia się w module redagowania (Uczelnia) — tu tylko
+            // przełącznik, więc konfig nie wozi obrazka.
+            klucz: "logo_uczelni_na_pasku",
+            typ: "tak_nie",
             grupa: "Menu",
             etykieta: "Logo uczelni na pasku menu",
             opis:
-                "Małe logo przed napisem (zmniejszane do wysokości paska). Żeby " +
-                "pokazać je ZAMIAST logo BPP, ustaw wyżej „Logo BPP: ukryte”.",
-            wysokoscPx: 56,
-            szerokoscKlucz: "logo_uczelni_szerokosc",
-            maksDlugosc: 200 * 1024,
-            domyslnie: "",
-        },
-        {
-            klucz: "logo_uczelni_szerokosc",
-            typ: "liczba",
-            ukryte: true,
-            grupa: "Menu",
-            etykieta: "Szerokość logo uczelni (px przy wysokości 28 px)",
-            domyslnie: 0,
+                "Małe logo przed napisem (zmniejszane do wysokości paska). Logo, " +
+                "jego kadr i wygląd na ciemnym pasku ustawisz w danych uczelni. " +
+                "Żeby pokazać je ZAMIAST logo BPP, ustaw wyżej „Logo BPP: ukryte”.",
+            domyslnie: false,
         },
         {
             // Wariant pokazuje CSS (_przelacznik-jezyka.scss) — szablon ma
@@ -1425,6 +1418,11 @@
         Object.keys(DOMYSLNE).forEach(function (k) {
             wynik[k] = konfig && konfig[k] !== undefined ? konfig[k] : DOMYSLNE[k];
         });
+        // Stary konfig z obrazkiem logo (sprzed FD#746) = logo włączone; sam
+        // obrazek przepada (logo bierze się z danych uczelni).
+        if (konfig && konfig.logo_uczelni_na_pasku === undefined && konfig.logo_uczelni) {
+            wynik.logo_uczelni_na_pasku = true;
+        }
         SCHEMAT.forEach(function (p) {
             if (
                 (p.typ === "kolor" || p.typ === "kolor_auto") &&
@@ -1471,7 +1469,16 @@
     // wersje BPP — pomijamy je (normalizuj ich nie przepisuje), żeby te
     // motywy dało się przebudować po aktualizacji (odswiez_motywy).
     // UserWay: zastąpiony panelem ułatwień dostępu (panel_dostepnosci.html).
-    var WYCOFANE = ["userway", "kolor_userway", "cien_userway"];
+    // Logo uczelni jako obrazek w konfigu (data URL) i jego szerokość:
+    // zastąpione przełącznikiem logo_uczelni_na_pasku (FD#746) — patrz
+    // normalizuj.
+    var WYCOFANE = [
+        "userway",
+        "kolor_userway",
+        "cien_userway",
+        "logo_uczelni",
+        "logo_uczelni_szerokosc",
+    ];
 
     function waliduj(konfig, opcje) {
         opcje = opcje || {};
@@ -1925,8 +1932,7 @@
             '$cfg-napis-menu: "' + k.napis_menu + '";',
             "$cfg-napis-menu-wlasny: " + str(k.napis_menu === "wlasny" ? k.napis_menu_wlasny : "") + ";",
             "$cfg-napis-wlasny: " + str(k.napis_w_pasku === "wlasny" ? k.napis_wlasny : "") + ";",
-            "$cfg-logo-uczelni: " + (k.logo_uczelni ? str(k.logo_uczelni) : "null") + ";",
-            "$cfg-logo-uczelni-szerokosc: " + Math.round(k.logo_uczelni_szerokosc || 28) + "px;",
+            "$cfg-logo-uczelni-na-pasku: " + !!k.logo_uczelni_na_pasku + ";",
             '$cfg-przelacznik-jezyka: "' + k.przelacznik_jezyka + '";',
             '$cfg-flaga-angielska: "' + k.flaga_angielska + '";',
             '$cfg-kafle-styl: "' + k.kafle_styl + '";',
@@ -2430,7 +2436,23 @@
         // Akcent (linki w stylach modułów) z koloru głównego motywu.
         var glowny = czytajKolor(k.kolor_glowny);
         if (glowny) pary.push("--bpp-akcent:" + piszKolor(naCiemny(glowny, "tekst") || glowny));
-        return (korzen || ":root") + "{" + pary.join(";") + "}";
+        return (korzen || ":root") + "{" + pary.join(";") + "}" + regulyLogoNaCiemnym(k, korzen);
+    }
+
+    // Logo uczelni w trybie ciemnym (pasek jest wtedy ciemny): te same reguły
+    // co mixin logo-uczelni-na-ciemnym w _logo-uczelni.scss.
+    var LOGO_NA_CIEMNYM = [
+        [".bpp-logo-uczelni--tylko-jasny", "display:none"],
+        [".bpp-logo-uczelni--tylko-ciemny", "display:inline-block"],
+        [".bpp-logo-uczelni--sylwetka", "filter:brightness(0) invert(1)"],
+        [".bpp-logo-uczelni--odwrocone", "filter:invert(1) hue-rotate(180deg)"],
+    ];
+
+    function regulyLogoNaCiemnym(k, korzen) {
+        if (!k.logo_uczelni_na_pasku) return "";
+        return LOGO_NA_CIEMNYM.map(function (r) {
+            return (korzen || ":root") + " .top-bar .bpp-strona-glowna " + r[0] + "{" + r[1] + "}";
+        }).join("");
     }
 
     // Skompilowany CSS motywu → CSS z trybem kolorów i tłem treści z konfiga.

@@ -414,6 +414,66 @@ class Uczelnia(
     logo_svg = models.FileField(
         "Logo wektorowe (SVG)", upload_to="logo_svg", blank=True, null=True
     )
+    # Logo na pasku menu (konfigurator wyglądu): logo_svg, a bez niego
+    # logo_www — opcjonalnie przycięte (bpp/util/logo_pasek.py).
+    logo_kadr = models.CharField(
+        "Kadr logo na pasku menu",
+        max_length=100,
+        blank=True,
+        default="",
+        help_text="Fragment logo pokazywany na pasku menu, gdy w konfiguratorze "
+        "wyglądu włączono „Logo uczelni na pasku menu”. Puste = całe logo.",
+    )
+    logo_usun_biale_tlo = models.BooleanField(
+        "Usuń białe tło logo na pasku menu",
+        default=False,
+        help_text="Białe tło przy krawędziach logo staje się przezroczyste — "
+        "przydatne na ciemnym pasku i w trybie ciemnym. Bitmapa (PNG, JPG): "
+        "białe piksele połączone z krawędzią obrazka. SVG: biały prostokąt "
+        "tła pod całym rysunkiem (inne białe elementy zostają).",
+    )
+    logo_ramka = models.CharField(
+        "Kształt logo na pasku menu",
+        max_length=10,
+        blank=True,
+        default="",
+        choices=[
+            ("", "bez zmian (prostokąt)"),
+            ("male", "lekko zaokrąglone rogi"),
+            ("duze", "mocno zaokrąglone rogi"),
+            ("kolo", "koło (środek logo, kwadratowy wycinek)"),
+        ],
+    )
+    logo_ciemne = models.FileField(
+        "Logo na ciemny pasek menu (opcjonalnie)",
+        upload_to="logo_ciemne",
+        blank=True,
+        default="",
+        help_text="Osobna wersja logo (np. jasna albo biała) pokazywana na "
+        "ciemnym pasku menu i w trybie ciemnym. SVG, PNG, JPG, WebP albo GIF; "
+        "nie jest przycinane — wgraj gotowy plik. Bez niej działa ustawienie "
+        "poniżej.",
+    )
+    logo_na_ciemnym_pasku = models.CharField(
+        "Logo na ciemnym pasku menu",
+        max_length=10,
+        blank=True,
+        default="",
+        choices=[
+            ("", "bez zmian"),
+            ("sylwetka", "biała sylwetka (logo jednokolorowe, białe)"),
+            ("odwrocone", "odwrócone kolory (ciemne elementy jasne)"),
+        ],
+        help_text="Na ciemnym pasku i w trybie ciemnym, gdy nie wgrano osobnej "
+        "wersji logo na ciemny pasek.",
+    )
+    logo_pasek = models.FileField(
+        "Logo na pasku menu (przycięte)",
+        upload_to="logo_pasek",
+        blank=True,
+        default="",
+        editable=False,
+    )
     favicon_ico = models.FileField(
         "Ikona ulubionych (favicon)", upload_to="favicon", blank=True, null=True
     )
@@ -1514,7 +1574,11 @@ class Uczelnia(
 
     def _waliduj_adresy_i_pliki(self):
         from bpp.util.bezpieczny_url import czy_bezpieczny_link
-        from bpp.util.pliki_uczelni import waliduj_favicon, waliduj_svg
+        from bpp.util.pliki_uczelni import (
+            waliduj_favicon,
+            waliduj_logo,
+            waliduj_svg,
+        )
 
         if self.deklaracja_dostepnosci_url and not czy_bezpieczny_link(
             self.deklaracja_dostepnosci_url
@@ -1526,9 +1590,18 @@ class Uczelnia(
                 }
             )
 
+        if self.logo_kadr:
+            from bpp.util.logo_pasek import parsuj_kadr
+
+            try:
+                parsuj_kadr(self.logo_kadr)
+            except ValidationError as e:
+                raise ValidationError({"logo_kadr": e.messages}) from e
+
         # Sprawdzamy tylko świeżo wgrane pliki (jeszcze niezapisane).
         for pole, walidator in (
             ("logo_svg", waliduj_svg),
+            ("logo_ciemne", waliduj_logo),
             ("favicon_ico", waliduj_favicon),
         ):
             plik = getattr(self, pole)
@@ -1687,13 +1760,54 @@ class Uczelnia(
         self.clean()
         zmieniono_aplikacje = self._zmieniono_aplikacje_pbn(kw.get("update_fields"))
         if not zmieniono_aplikacje:
-            return super().save(*args, **kw)
-        with transaction.atomic():
             wynik = super().save(*args, **kw)
-            # Tokeny wydane przez poprzednią aplikację PBN — do kosza, w tej
-            # samej transakcji co zmiana konfiguracji.
-            self.tokeny_pbn_uzytkownikow.all().delete()
+        else:
+            with transaction.atomic():
+                wynik = super().save(*args, **kw)
+                # Tokeny wydane przez poprzednią aplikację PBN — do kosza, w tej
+                # samej transakcji co zmiana konfiguracji.
+                self.tokeny_pbn_uzytkownikow.all().delete()
+        self._odswiez_logo_paska(kw.get("update_fields"))
         return wynik
+
+    POLA_LOGO_PASKA = ("logo_svg", "logo_www", "logo_kadr", "logo_usun_biale_tlo")
+
+    def _odswiez_logo_paska(self, update_fields):
+        if update_fields is not None and not set(update_fields) & set(
+            self.POLA_LOGO_PASKA
+        ):
+            return
+        from bpp.util.logo_pasek import odswiez_logo_paska
+
+        odswiez_logo_paska(self)
+
+    @property
+    def logo_na_pasku_url(self):
+        """Adres logo na pasek menu (konfigurator wyglądu) albo ``None``.
+
+        Przycięte (``logo_pasek``), gdy jest kadr; inaczej ``logo_svg``,
+        a bez niego ``logo_www``."""
+        for plik in (
+            self.logo_pasek if self.logo_kadr or self.logo_usun_biale_tlo else None,
+            self.logo_svg,
+            self.logo_www,
+        ):
+            if plik:
+                return plik.url
+        return None
+
+    @property
+    def logo_klasy_css(self):
+        """Klasy ``<img>`` logo na pasku (_logo-uczelni.scss) — z wiodącą
+        spacją, do dopisania po ``bpp-logo-uczelni``."""
+        klasy = []
+        if self.logo_ramka:
+            klasy.append(f"bpp-logo-uczelni--ramka-{self.logo_ramka}")
+        if self.logo_ciemne:
+            klasy.append("bpp-logo-uczelni--tylko-jasny")
+        elif self.logo_na_ciemnym_pasku:
+            klasy.append(f"bpp-logo-uczelni--{self.logo_na_ciemnym_pasku}")
+        return "".join(" " + k for k in klasy)
 
     def wosclient(self):
         """

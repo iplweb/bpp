@@ -395,22 +395,32 @@ describe("pasek menu: napis i logo uczelni", () => {
         },
     );
 
-    test("logo uczelni o wyliczonej szerokości", () => {
-        const css = kompiluj({
-            ...PEŁNY,
-            logo_uczelni: PIKSEL,
-            logo_uczelni_szerokosc: 70,
-            logo_bpp: "ukryte",
-        });
-        expect(css).toMatch(/\.top-bar \.bpp-strona-glowna::before\{[^}]*width:70px/);
+    test("logo uczelni na pasku: włączone pokazuje <img> z danych uczelni", () => {
+        const css = kompiluj({ ...PEŁNY, logo_uczelni_na_pasku: true, logo_bpp: "ukryte" });
+        expect(css).toContain(".top-bar .bpp-strona-glowna .bpp-logo-uczelni{display:inline-block}");
         expect(css).toContain(".top-bar .bpp-logo{display:none !important}");
+        // Ciemny pasek (#12203d): wersja logo na ciemny pasek.
+        expect(css).toContain(".top-bar .bpp-strona-glowna .bpp-logo-uczelni--tylko-jasny{display:none}");
     }, 30000);
 
-    test("za duże logo uczelni", () => {
-        const duze = "data:image/png;base64," + "A".repeat(200 * 1024);
-        expect(M.waliduj({ ...PEŁNY, logo_uczelni: duze }).map((b) => b.pole)).toContain(
-            "logo_uczelni",
-        );
+    test("logo uczelni na pasku: wyłączone — bez reguł pokazujących", () => {
+        const css = kompiluj({ ...PEŁNY, logo_uczelni_na_pasku: false });
+        expect(css).not.toContain("bpp-logo-uczelni{display:inline-block}");
+    }, 30000);
+
+    test("stary konfig z obrazkiem logo (FD#746): logo włączone, obrazek pomijany", () => {
+        const stary = { ...PEŁNY, logo_uczelni: PIKSEL, logo_uczelni_szerokosc: 70 };
+        expect(M.normalizuj(stary).logo_uczelni_na_pasku).toBe(true);
+        expect(M.normalizuj(stary).logo_uczelni).toBeUndefined();
+        expect(M.waliduj(stary)).toEqual([]);
+        expect(M.doScss(stary)).not.toContain("data:image");
+    });
+
+    test("tryb ciemny dokłada reguły logo na ciemnym pasku", () => {
+        const css = M.przetworzCss("a{color:#000}", { tryb_kolorow: "ciemny", logo_uczelni_na_pasku: true });
+        expect(css).toContain(" .top-bar .bpp-strona-glowna .bpp-logo-uczelni--sylwetka{filter:brightness(0) invert(1)}");
+        const bez = M.przetworzCss("a{color:#000}", { tryb_kolorow: "ciemny" });
+        expect(bez).not.toContain("bpp-logo-uczelni");
     });
 });
 
