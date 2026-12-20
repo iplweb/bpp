@@ -97,7 +97,7 @@ _TYPY_JS = {
 }
 
 _KOMENTARZ = re.compile(
-    r"\{#.*?#\}|<!--.*?-->|\{%\s*comment\s*%\}.*?\{%\s*endcomment\s*%\}", re.S
+    r"\{#.*?#\}|<!--.*?--!?>|\{%\s*comment\s*%\}.*?\{%\s*endcomment\s*%\}", re.S
 )
 _SCRIPT_OTWARCIE = re.compile(r"<script\b(?P<atr>[^>]*)>", re.I)
 _TYP = re.compile(r"""\btype\s*=\s*["']?(?P<typ>[\w/+.-]*)""", re.I)
@@ -280,7 +280,7 @@ def _ma_wyjatek(linie: list[str], nr: int) -> tuple[bool, bool]:
             continue
         m = ZNACZNIK_WYJATKU.search(linie[indeks])
         if m:
-            powod = re.sub(r"(#\}|\*/|-->|%\})\s*$", "", m.group("powod")).strip()
+            powod = re.sub(r"(#\}|\*/|--!?>|%\})\s*$", "", m.group("powod")).strip()
             if len(powod) >= MIN_DLUGOSC_POWODU:
                 return True, False
             return False, True

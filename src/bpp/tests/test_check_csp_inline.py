@@ -38,6 +38,8 @@ def reguly(plik, tekst):
         ('<script type="speculationrules">{}</script>', []),
         ("{# <script>x()</script> #}", []),
         ("<!-- <script>x()</script> -->", []),
+        # Przeglądarka kończy komentarz także na „--!>”.
+        ("<!-- x --!><script>x()</script>", ["C1"]),
         # C2: atrybuty zdarzeń
         ('<button onclick="go()">', ["C2"]),
         ("<form onsubmit='return confirm(\"?\")'>", ["C2"]),
