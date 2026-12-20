@@ -109,9 +109,90 @@ def test_timeout_jednej_pracy_nie_przerywa_profilu(klient, uczelnia_pbn, monkeyp
     bledy = []
 
     profil = zakres.pobierz_profil_instytucji(
-        klient, uczelnia_pbn, CichyNadzorca(), bledy
+        klient, uczelnia_pbn, CichyNadzorca(), bledy, 2026, 2026
     )
 
     assert set(profil) == {"praca-a", "praca-b"}
     assert zapisane == ["praca-b"]
     assert [b["pbn_uid"] for b in bledy] == ["praca-a"]
+
+
+# --- szczegóły tylko dla wybranych lat, od najnowszych, na wątkach -----------
+
+
+def _profil_z_latami(klient, uczelnia, lata):
+    for pbn_uid, rok in lata.items():
+        klient.profil_v1.append(
+            {
+                "institutionId": uczelnia.pbn_uid_id,
+                "publicationId": pbn_uid,
+                "publicationYear": rok,
+            }
+        )
+        klient.profil_v2.append({"objectId": pbn_uid})
+
+
+@pytest.mark.django_db
+def test_szczegoly_tylko_dla_wybranych_lat_od_najnowszych(
+    klient, uczelnia_pbn, monkeypatch
+):
+    """Lista profilu jest cała (wiadomo, co jest na profilu), ale publikację
+    i osobę — osobne zapytania do PBN — pobieramy tylko dla prac z zakresu
+    lat; dla 12 tys. prac profilu to różnica godzin."""
+    _profil_z_latami(
+        klient,
+        uczelnia_pbn,
+        {"stara": 2019, "z-2025": 2025, "z-2026": 2026, "bez-roku": None},
+    )
+    v1, v2 = [], []
+    monkeypatch.setattr(
+        zakres,
+        "zapisz_publikacje_instytucji",
+        lambda elem, klass, client: v1.append(elem["publicationId"]),
+    )
+    monkeypatch.setattr(
+        zakres,
+        "zapisz_publikacje_instytucji_v2",
+        lambda client, elem: v2.append(elem["objectId"]),
+    )
+
+    profil = zakres.pobierz_profil_instytucji(
+        klient, uczelnia_pbn, CichyNadzorca(), [], 2025, 2026
+    )
+
+    assert set(profil) == {"stara", "z-2025", "z-2026", "bez-roku"}
+    # Bez roku: rok ustali dopiero publikacja, więc szczegóły są potrzebne.
+    assert v1 == ["z-2026", "z-2025", "bez-roku"]
+    assert v2 == ["z-2026", "z-2025", "bez-roku"]
+
+
+def test_rownolegle_wykonuje_wszystko_na_watkach(settings):
+    import threading
+
+    settings.PBN_UZGADNIANIE_WATKI = 4
+    watki, zrobione = set(), []
+    bariera = threading.Barrier(4, timeout=10)
+
+    def zadanie(element):
+        if element < 4:
+            bariera.wait()  # pierwsze cztery naraz — inaczej to nie wątki
+        watki.add(threading.get_ident())
+        zrobione.append(element)
+
+    zakres._rownolegle(zadanie, list(range(20)), CichyNadzorca(), "test", 0, 100)
+
+    assert sorted(zrobione) == list(range(20))
+    assert len(watki) == 4
+
+
+def test_rownolegle_anulowanie_przerywa(settings):
+    settings.PBN_UZGADNIANIE_WATKI = 2
+
+    class Anulujacy(CichyNadzorca):
+        def sprawdz_anulowanie(self):
+            raise zakres.Anulowano
+
+    with pytest.raises(zakres.Anulowano):
+        zakres._rownolegle(
+            lambda e: None, list(range(100)), Anulujacy(), "test", 0, 100
+        )
