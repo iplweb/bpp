@@ -1,26 +1,27 @@
-{# Postęp pobierania z POL-on; w trakcie odświeżany przez htmx co 3 s (views.postep). #}
-<div id="polon-postep"
-     {% if postep.trwa or postep.uruchamianie %}hx-get="{% url 'polon_api:postep' %}?trwalo=1{% if postep.zlecono %}&amp;zlecono={{ postep.zlecono|floatformat:0 }}{% endif %}" hx-trigger="every 3s" hx-swap="outerHTML"{% endif %}>
+{# Postęp pobierania z POL-on; w trakcie odświeżany przez htmx co 2 s (views.postep). #}
+<div id="polon-postep" class="polon-postep"
+     {% if postep.trwa or postep.uruchamianie %}hx-get="{% url 'polon_api:postep' %}?trwalo=1{% if postep.zlecono %}&amp;zlecono={{ postep.zlecono|floatformat:0 }}{% endif %}" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
     {% if postep.uruchamianie %}
-        <p><strong>Uruchamianie pobierania…</strong></p>
-        <progress style="width: 100%; height: 1.25rem" max="100"></progress>
+        <p><span class="polon-kolko" aria-hidden="true"></span><strong>Uruchamianie pobierania…</strong></p>
+        <progress max="100"></progress>
     {% elif postep.trwa %}
-        <p><strong>Pobieranie trwa</strong> (od {{ postep.powiazanie.pobieranie_od|time:"H:i" }}){% if postep.ogolem is not None %} — {{ postep.ogolem }}%{% endif %}.
+        <p><span class="polon-kolko" aria-hidden="true"></span><strong>Pobieranie trwa</strong> (od {{ postep.powiazanie.pobieranie_od|time:"H:i" }}){% if postep.ogolem is not None %} — {{ postep.ogolem }}%{% endif %}.
             Możesz zamknąć tę stronę; pobieranie biegnie w tle.</p>
         {% if postep.ogolem is not None %}
-            <progress class="polon-postep-ogolem" style="width: 100%; height: 1.25rem" max="100" value="{{ postep.ogolem }}">{{ postep.ogolem }}%</progress>
+            <progress max="100" value="{{ postep.ogolem }}">{{ postep.ogolem }}%</progress>
         {% endif %}
     {% endif %}
     <table class="unstriped">
         <tbody>
         {% for w in postep.wiersze %}
             <tr>
-                <td>{{ w.rodzaj }}</td>
+                <td>{% if w.aktywny %}<span class="polon-kolko" aria-hidden="true"></span><strong>{{ w.rodzaj }}</strong>{% else %}{{ w.rodzaj }}{% endif %}</td>
                 <td>
                     {% if w.procent is not None and postep.trwa %}
                         <progress max="100" value="{{ w.procent }}">{{ w.procent }}%</progress>
                     {% endif %}
                     {{ w.opis }}{% if w.koniec %}, koniec ok. {{ w.koniec|time:"H:i" }}{% endif %}
+                    {% if w.szczegol %}<br><small class="polon-szczegol">{{ w.szczegol }}</small>{% endif %}
                     {% if w.pobranie.blad %}
                         <br><strong>Błąd:</strong> {{ w.pobranie.blad }} — pobierz dane ponownie.
                     {% endif %}

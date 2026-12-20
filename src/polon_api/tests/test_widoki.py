@@ -410,6 +410,8 @@ def test_po_polaczeniu_krotka_informacja_i_szczegoly_osobno(admin_client, polon_
 
 @pytest.mark.django_db
 def test_postep_pobierania(admin_client, polon_token, polon_instytucja):
+    from django.utils import timezone as tz
+
     from polon_api.models import PolonPobranie
 
     polon_instytucja.zajmij_pobieranie()
@@ -419,12 +421,24 @@ def test_postep_pobierania(admin_client, polon_token, polon_instytucja):
         rodzaj=RodzajDanych.PRACOWNIK,
         liczba_rekordow=200,
         liczba_szczegolow=50,
+        postep={
+            "etap": "szczegoly",
+            "osoba": 51,
+            "z": 200,
+            "zapytanie": 5,
+            "zapytan": 11,
+            "co": "warunki_zatrudnienia",
+            "od": (tz.now() - tz.timedelta(minutes=10)).isoformat(),
+        },
     )
     res = admin_client.get(reverse("polon_api:postep") + "?trwalo=1")
     tresc = res.content.decode()
-    assert "szczegóły pracowników: 50 z 200" in tresc
+    assert "szczegóły pracownika 51 z 200" in tresc
+    assert "zapytanie 5 z 11: warunki zatrudnienia" in tresc
     assert 'value="25"' in tresc
-    assert "every 3s" in tresc
+    assert "koniec ok." in tresc
+    assert "polon-kolko" in tresc
+    assert "every 2s" in tresc
     assert (
         "Pobierz dane z POL-on"
         not in admin_client.get(reverse("polon_api:glowna")).content.decode()
@@ -443,7 +457,7 @@ def test_po_zleceniu_czeka_na_start_zadania(admin_client, polon_token):
     url = reverse("polon_api:glowna") + f"?zlecono={tz.now().timestamp():.0f}"
     tresc = admin_client.get(url).content.decode()
     assert "Uruchamianie pobierania" in tresc
-    assert "every 3s" in tresc
+    assert "every 2s" in tresc
 
 
 @pytest.mark.django_db
@@ -452,3 +466,20 @@ def test_para_na_stronie_uczelni_w_adminie(admin_client, uczelnia, polon_instytu
     tresc = admin_client.get(url).content.decode()
     assert "Para z instytucją w POL-on" in tresc
     assert str(INSTYTUCJA) in tresc
+
+
+@pytest.mark.django_db
+def test_postep_listy(admin_client, polon_token, polon_instytucja):
+    from polon_api.models import PolonPobranie
+
+    polon_instytucja.zajmij_pobieranie()
+    PolonPobranie.objects.create(
+        uczelnia=polon_token.uczelnia,
+        instytucja_uuid=INSTYTUCJA,
+        rodzaj=RodzajDanych.PRACOWNIK,
+        liczba_stron=2,
+        liczba_rekordow=200,
+        postep={"etap": "lista", "strona": 3, "stron": 5},
+    )
+    tresc = admin_client.get(reverse("polon_api:postep")).content.decode()
+    assert "lista: strona 3 z 5, pobrano 200 rekordów" in tresc

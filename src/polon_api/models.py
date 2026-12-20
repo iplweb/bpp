@@ -584,6 +584,11 @@ class PolonPobranie(models.Model):
     )
     blad = models.TextField(blank=True, default="")
     ostrzezenia = models.TextField("Ostrzeżenia", blank=True, default="")
+    #: Bieżący etap trwającego pobierania (do paska postępu na stronie
+    #: POL-on), aktualizowany przy każdym zapytaniu do API, np.
+    #: ``{"etap": "szczegoly", "osoba": 3, "z": 220, "zapytanie": 5,
+    #: "zapytan": 11, "co": "warunki_zatrudnienia"}``.
+    postep = models.JSONField("Bieżący etap", default=dict, blank=True, null=True)
 
     class Meta:
         ordering = ["-rozpoczeto"]

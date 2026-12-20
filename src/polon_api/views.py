@@ -160,20 +160,7 @@ def stan_pobierania(uczelnia, powiazanie, zlecono=None):
             wiersz["opis"] = "czeka" if trwa else "jeszcze nie pobierano"
             wiersz["procent"] = 0 if trwa else None
         elif p.status == PolonPobranie.Status.W_TOKU:
-            if rodzaj == RodzajDanych.PRACOWNIK and p.liczba_szczegolow:
-                wiersz["opis"] = (
-                    f"szczegóły pracowników: {p.liczba_szczegolow} "
-                    f"z {p.liczba_rekordow}"
-                )
-                wiersz["procent"] = min(
-                    99, 100 * p.liczba_szczegolow // max(p.liczba_rekordow, 1)
-                )
-                wiersz["koniec"] = _szacowany_koniec(p)
-            else:
-                wiersz["opis"] = (
-                    f"lista: strona {p.liczba_stron + 1}, {p.liczba_rekordow} rekordów"
-                )
-                wiersz["procent"] = 1
+            wiersz.update(_opis_w_toku(p), aktywny=True)
         else:
             wiersz["opis"] = (
                 f"{p.get_status_display()}: {p.liczba_rekordow} rekordów"
@@ -182,8 +169,8 @@ def stan_pobierania(uczelnia, powiazanie, zlecono=None):
             wiersz["procent"] = 100
         wiersze.append(wiersz)
     procenty = [w["procent"] for w in wiersze if w["procent"] is not None]
-    # Pracownicy (ze szczegółami) to niemal cała praca — liczą się podwójnie.
-    wagi = [2 if i == 0 else 1 for i, _ in enumerate(wiersze)]
+    # Pracownicy (ze szczegółami) to niemal cała praca.
+    wagi = [8 if i == 0 else 1 for i, _ in enumerate(wiersze)]
     ogolem = None
     if trwa and procenty:
         ogolem = sum(
@@ -199,15 +186,46 @@ def stan_pobierania(uczelnia, powiazanie, zlecono=None):
     }
 
 
-def _szacowany_koniec(pobranie):
-    """Przewidywany koniec pobierania szczegółów pracowników (tempo od
-    początku pobrania) albo ``None``."""
-    zrobione = pobranie.liczba_szczegolow
-    zostalo = pobranie.liczba_rekordow - zrobione
-    if zrobione < 3 or zostalo <= 0:
+def _opis_w_toku(pobranie):
+    """Opis, procent i szacowany koniec trwającego pobierania jednego
+    rodzaju — z bieżącego etapu (:attr:`PolonPobranie.postep`)."""
+    from .pobieranie import ETYKIETY_SZCZEGOLOW
+
+    etap = pobranie.postep or {}
+    if etap.get("etap") == "szczegoly":
+        z = max(etap.get("z") or 1, 1)
+        zapytan = max(etap.get("zapytan") or 1, 1)
+        # Postęp w zapytaniach: osoby skończone + bieżąca częściowo.
+        zrobione = (etap["osoba"] - 1) + (etap["zapytanie"] - 1) / zapytan
+        co = ETYKIETY_SZCZEGOLOW.get(etap.get("co"), etap.get("co") or "")
+        return {
+            "opis": f"szczegóły pracownika {etap['osoba']} z {z}",
+            "szczegol": f"zapytanie {etap['zapytanie']} z {zapytan}: {co}",
+            "procent": min(99, int(100 * zrobione / z)),
+            "koniec": _szacowany_koniec(etap.get("od"), zrobione, z),
+        }
+    if etap.get("etap") == "wersje":
+        return {"opis": "zapisywanie historii zmian rekordów", "procent": 99}
+    strona = etap.get("strona") or pobranie.liczba_stron + 1
+    stron = etap.get("stron")
+    opis = f"lista: strona {strona}" + (f" z {stron}" if stron else "")
+    return {
+        "opis": f"{opis}, pobrano {pobranie.liczba_rekordow} rekordów",
+        "procent": 1,
+    }
+
+
+def _szacowany_koniec(od, zrobione, razem):
+    """Przewidywany koniec pobierania szczegółów (tempo od ich początku,
+    ``od`` w ISO 8601) albo ``None``, gdy za wcześnie na szacunek."""
+    if not od or zrobione < 1:
         return None
-    uplynelo = timezone.now() - pobranie.rozpoczeto
-    return timezone.now() + uplynelo / zrobione * zostalo
+    try:
+        poczatek = datetime.fromisoformat(od)
+    except ValueError:
+        return None
+    uplynelo = timezone.now() - poczatek
+    return timezone.now() + uplynelo / zrobione * (razem - zrobione)
 
 
 @wymaga_dostepu

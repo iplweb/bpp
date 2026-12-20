@@ -100,6 +100,29 @@ SZCZEGOLY_PRACOWNIKA = {
 }
 
 
+#: Opisy zapytań o szczegóły pracownika do paska postępu.
+ETYKIETY_SZCZEGOLOW = {
+    "dane": "dane osobowe",
+    "zatrudnienia": "zatrudnienia",
+    "zatrudnienia_archiwalne": "zatrudnienia archiwalne",
+    "warunki_zatrudnienia": "warunki zatrudnienia",
+    "warunki_zatrudnienia_archiwalne": "warunki zatrudnienia archiwalne",
+    "oswiadczenia_dyscypliny": "oświadczenia o dyscyplinach",
+    "oswiadczenia_dyscypliny_archiwalne": "oświadczenia o dyscyplinach archiwalne",
+    "oswiadczenia_n": "oświadczenia o liczbie N",
+    "oswiadczenia_n_archiwalne": "oświadczenia o liczbie N archiwalne",
+    "stopnie_tytuly": "stopnie i tytuły",
+    "funkcje": "funkcje kierownicze",
+}
+
+
+def zglos_postep(pobranie, **etap):
+    """Zapisuje bieżący etap pobierania (:attr:`PolonPobranie.postep`)
+    jednym UPDATE-em — bez nadpisywania liczników zapisywanych osobno."""
+    pobranie.postep = etap
+    PolonPobranie.objects.filter(pk=pobranie.pk).update(postep=etap)
+
+
 class _Zmiany:
     """Rekordy zmienione (albo nowe) w jednym pobraniu — do wersji na końcu."""
 
@@ -131,11 +154,23 @@ def pobierz_szczegoly_pracownikow(token, pobranie, identyfikatory, klient, zmian
     przerywają całość (wyjątek idzie dalej).
     """
     bez_uprawnien = {}
-    for ident in identyfikatory:
+    liczba_osob = len(identyfikatory)
+    od = timezone.now().isoformat()
+    for nr_osoby, ident in enumerate(identyfikatory, 1):
         szczegoly, bledy = {}, {}
-        for klucz, zapytanie in SZCZEGOLY_PRACOWNIKA.items():
+        for nr, (klucz, zapytanie) in enumerate(SZCZEGOLY_PRACOWNIKA.items(), 1):
             if klucz in bez_uprawnien:
                 continue
+            zglos_postep(
+                pobranie,
+                etap="szczegoly",
+                osoba=nr_osoby,
+                z=liczba_osob,
+                zapytanie=nr,
+                zapytan=len(SZCZEGOLY_PRACOWNIKA),
+                co=klucz,
+                od=od,
+            )
             try:
                 szczegoly[klucz] = strip_identity_data(zapytanie(klient, ident))
             except PolonPermissionError as e:
@@ -303,6 +338,7 @@ def pobierz(
     klient = klient or token.klient()
     identyfikatory = []
     zmiany = _Zmiany()
+    zglos_postep(pobranie, etap="lista", strona=1)
     try:
         for strona in klient.paginate(zasob, page_size=rozmiar_strony):
             # Bez transakcji wokół zapytań do API: odświeżenie tokena musi
@@ -314,6 +350,12 @@ def pobierz(
                 i for i in map(zasob.record_id, strona.items) if i is not None
             )
             pobranie.liczba_stron += 1
+            zglos_postep(
+                pobranie,
+                etap="lista",
+                strona=pobranie.liczba_stron + 1,
+                stron=strona.total_pages,
+            )
             pobranie.liczba_rekordow += zapisane
             pobranie.liczba_nowych += nowe
             pobranie.pominieto += pominiete
@@ -338,6 +380,7 @@ def pobierz(
         pobranie.save(update_fields=["status", "blad", "zakonczono"])
         raise
     finally:
+        zglos_postep(pobranie, etap="wersje")
         _zapisz_wersje(pobranie, zmiany)
 
     if pobranie.pominieto:
