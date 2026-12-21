@@ -90,6 +90,12 @@ def test_formularz_wydawnictwa_ciaglego_pod_ostra_polityka(
     assert info.value.status == 200  # 403 = brak nagłówka X-CSRFToken
     expect(admin_page.locator("#id_rok_button")).not_to_have_value("Czekaj...")
 
+    # „Pobierz z PBN” czyta adres i pola z data-* swojego <script>.
+    with admin_page.expect_request(lambda r: "pobierz-z-pbn" in r.url) as info:
+        admin_page.locator("#id_pobierz_z_pbn").click()
+    assert info.value.method == "POST"
+    expect(admin_page.locator("#id_pobierz_z_pbn_komunikat")).not_to_be_empty()
+
     # Ostrzeżenie django-session-security (admin-session-security.js).
     assert admin_page.evaluate(
         "window.sessionSecurity.warnAfter > 0 && !!window.sessionSecurity.pingUrl"

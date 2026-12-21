@@ -5,14 +5,14 @@
  * Dawniej skrypt inline (ostra CSP, docs/deweloper/csp.md).
  */
 (function ($) {
-    var dane = document.currentScript.dataset;
+    var konfig = document.currentScript.dataset;
     $(document).ready(function () {
         var pole = $("#id_pbn_uid");
         if (!pole.length) {
             return;
         }
         var NAPIS = "🔎 Pobierz z PBN";
-        var pola = (dane.pola || "").split(" ");
+        var pola = (konfig.pola || "").split(" ");
         // xss-ok: stały znacznik z kodu, bez danych
         var przycisk = $("<input type='button' id='id_pobierz_z_pbn' " +
             "style='margin-left: 5px;'/>").val(NAPIS);
@@ -91,8 +91,8 @@
 
         przycisk.click(function () {
             var dane = {
-                pk: dane.pk || "",
-                model: dane.model || ""
+                pk: konfig.pk || "",
+                model: konfig.model || ""
             };
             $.each(pola, function (_, nazwa) {
                 var el = $("#id_" + nazwa);
@@ -106,7 +106,7 @@
 
             $.ajax({
                 type: "POST",
-                url: dane.url,
+                url: konfig.url,
                 data: dane,
                 // Serwer czeka na PBN najwyżej kilkadziesiąt sekund;
                 // przycisk nie może zostać „Szukam…” na zawsze.
