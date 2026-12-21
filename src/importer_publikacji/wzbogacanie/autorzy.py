@@ -8,7 +8,8 @@ więc przy zgodnym nazwisku i pełnym imieniu osoba jest „do sprawdzenia”
 przy samym inicjale inny identyfikator PBN dalej wyklucza dopasowanie.
 Gdy kilku autorów rekordu pasuje równie dobrze, osoba też jest „do
 sprawdzenia”, nie „zgodna”. Autorów nie przenosimy: dodanie autora wymaga
-wskazania jednostki i dyscypliny, a to robi się w formularzu rekordu.
+wskazania jednostki i dyscypliny, a to robi się w kroku „Autorzy” importera.
+Autorów „tylko w BPP” redaktor może usunąć z rekordu (``usun_nadmiarowych``).
 """
 
 from dataclasses import dataclass, field
@@ -44,6 +45,9 @@ class WierszAutora:
     #: PBN — gdy dopasowany autor rekordu ma inny (FD#727): zwykle to ten
     #: sam człowiek zdublowany w BPP, do scalenia w deduplikatorze autorów.
     autor_wg_pbn: object | None = field(default=None, repr=False)
+    #: Klucz powiązania rekordu z autorem — dla autorów „tylko w BPP”,
+    #: których redaktor może usunąć z rekordu.
+    powiazanie_pk: int | None = None
 
 
 @dataclass
@@ -267,6 +271,24 @@ def porownaj_autorow(rekord, osoby) -> PorownanieAutorow:
                 status=TYLKO_W_BPP,
                 bpp=str(autorzy.powiazania[nr].autor),
                 nr_bpp=nr + 1,
+                powiazanie_pk=autorzy.powiazania[nr].pk,
             )
         )
     return wynik
+
+
+def usun_nadmiarowych(rekord, osoby, wybrane):
+    """Usuń z ``rekord`` autorów ``wybrane`` (klucze powiązań), ale tylko tych,
+    którzy w porównaniu z ``osoby`` są „tylko w BPP”. Zwraca (usunięci —
+    opisy osób, pominięte klucze). Wołać pod blokadą rekordu."""
+    nadmiarowi = {
+        w.powiazanie_pk: w.bpp
+        for w in porownaj_autorow(rekord, osoby).wiersze
+        if w.status == TYLKO_W_BPP
+    }
+    do_usuniecia = [pk for pk in wybrane if pk in nadmiarowi]
+    usunieci = []
+    for wa in rekord.autorzy_set.filter(pk__in=do_usuniecia).order_by("kolejnosc"):
+        usunieci.append(nadmiarowi[wa.pk])
+        wa.delete()
+    return usunieci, [pk for pk in wybrane if pk not in nadmiarowi]
