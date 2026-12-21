@@ -1,0 +1,74 @@
+/* Postęp pobierania z POL-on (polon_api/_postep.html). */
+.polon-kolko {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    margin-right: 0.4em;
+    vertical-align: -0.15em;
+    border: 0.18em solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: polon-kolko-obrot 0.8s linear infinite;
+}
+
+@keyframes polon-kolko-obrot {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .polon-kolko {
+        animation-duration: 2.4s;
+    }
+}
+
+.polon-postep progress {
+    width: 100%;
+    height: 1.25rem;
+}
+
+.polon-postep td progress {
+    height: 0.75rem;
+}
+
+.polon-postep .polon-szczegol {
+    color: #555;
+}
+
+/* Kolumny o stałej szerokości — paski nie zmieniają długości ani
+   położenia, gdy w trakcie pobierania zmienia się tekst w komórkach. */
+.polon-tabela-postepu {
+    table-layout: fixed;
+    width: 100%;
+}
+
+.polon-tabela-postepu .polon-kol-rodzaj {
+    width: 16rem;
+}
+
+.polon-tabela-postepu .polon-kol-data {
+    width: 11rem;
+}
+
+.polon-tabela-postepu td {
+    overflow-wrap: anywhere;
+}
+
+.polon-tabela-postepu td progress {
+    display: block;
+}
+
+.polon-tabela-postepu .polon-wiersz-ogolem progress {
+    height: 1.25rem;
+}
+
+@media screen and (max-width: 639px) {
+    .polon-tabela-postepu .polon-kol-rodzaj {
+        width: 40%;
+    }
+
+    .polon-tabela-postepu .polon-kol-data {
+        width: 7rem;
+    }
+}

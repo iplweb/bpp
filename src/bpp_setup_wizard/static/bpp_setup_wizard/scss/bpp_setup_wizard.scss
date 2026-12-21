@@ -436,13 +436,4 @@
         color: var(--bpp-tekst-przygaszony, #666);
         min-height: 1.5em;
     }
-
-    &__polecenie {
-        white-space: pre-wrap;
-        word-break: break-all;
-        font-size: 12px;
-        padding: 10px;
-        background: var(--bpp-tlo-pow-2, #f8f9fa);
-        border-radius: 4px;
-    }
 }

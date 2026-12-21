@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block extratitle %}
+    Połączenie z POL-on
+{% endblock %}
+
+{% block breadcrumbs %}
+    {{ block.super }}
+    {% include "polon_api/_okruszki.html" %}
+    <li class="current">połączenie</li>
+{% endblock %}
+
+{% block content %}
+    <h1>Połączenie z POL-on</h1>
+    {% include "polon_api/_polaczenie_szczegoly.html" %}
+    <p><a href="{% url 'polon_api:glowna' %}" class="button secondary">Wróć do POL-on</a></p>
+{% endblock %}

@@ -129,21 +129,24 @@ def test_klawiatura_znakow_z_prawej_strony_pola(admin_page: Page, formularz_ciag
 
 
 def test_menu_na_szerokim_ekranie_pod_przyciskiem(admin_page: Page, formularz_ciaglego):
-    """Szeroki ekran: menu od lewej krawędzi przycisku, w granicach okna."""
+    """Szeroki ekran: menu pod przyciskiem (wyśrodkowane, przesunięte od
+    krawędzi okna), w granicach okna — nie na całą szerokość paska."""
     admin_page.set_viewport_size({"width": 1280, "height": 800})
     bledy = _wymus_ostra_polityke(admin_page)
     _otworz_admin(admin_page, formularz_ciaglego)
 
     admin_page.locator(".bpp-menu-narzedzi summary").first.click()
-    # Pozycję ustawia skrypt w zdarzeniu „toggle” (przychodzi po otwarciu).
+    # Przesunięcie ustawia skrypt w zdarzeniu „toggle” (przychodzi po otwarciu).
     admin_page.wait_for_function(
         "() => document.querySelector("
-        "'.bpp-menu-narzedzi details[open] > ul').style.left !== ''"
+        "'.bpp-menu-narzedzi details[open] > ul').style.marginLeft !== ''"
     )
     przycisk = _prostokat(admin_page, ".bpp-menu-narzedzi summary")
     r = _prostokat(admin_page, ".bpp-menu-narzedzi details[open] > ul")
-    assert 0 <= r["left"] <= przycisk["left"] + 1
+    assert r["left"] >= 0
     assert r["right"] <= 1280
+    assert r["left"] < przycisk["right"] and r["right"] > przycisk["left"]
+    assert r["width"] < 1280 / 2
 
     _sprawdz_brak_naruszen(admin_page, bledy)
 

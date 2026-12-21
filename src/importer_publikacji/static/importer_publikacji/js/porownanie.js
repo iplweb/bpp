@@ -1,5 +1,6 @@
 /**
- * Porównanie rekordu z CrossRef/PBN (FD#517/FD#518): „Zaznacz wszystkie różnice”\n * / „Odznacz wszystkie”.
+ * Porównanie rekordu z CrossRef/PBN (FD#517/FD#518): „Zaznacz wszystkie różnice”
+ * / „Odznacz wszystkie”.
  *
  * Dawniej skrypt inline w admin/wzbogacanie/porownanie.html (ostra CSP, docs/deweloper/csp.md).
  */

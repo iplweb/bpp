@@ -194,3 +194,73 @@ def test_zwraca_none(uczelnia, wydawnictwo_ciagle, mocker):
     result = _zaktualizuj_liczbe_cytowan([Wydawnictwo_Ciagle])
 
     assert result is None
+
+
+@pytest.mark.django_db
+def test_pomija_rekordy_spoza_wyslanego_korpusu(uczelnia, wydawnictwo_ciagle, mocker):
+    # Rekord bez PMID nie wchodzi do korpusu WoS — odpowiedź serwera z jego
+    # identyfikatorem nie może zmienić jego DOI (zepsuty serwer / MITM).
+    wydawnictwo_ciagle.doi = "10.1/wyslany"
+    wydawnictwo_ciagle.pubmed_id = 111
+    wydawnictwo_ciagle.save()
+    obcy = baker.make(Wydawnictwo_Ciagle, doi="10.1/obcy", pubmed_id=None)
+
+    _patch_wosclient(
+        mocker,
+        [
+            {
+                str(wydawnictwo_ciagle.pk): {"timesCited": "3"},
+                str(obcy.pk): {"doi": "10.6666/podmieniony", "pmid": "1"},
+            }
+        ],
+    )
+
+    _zaktualizuj_liczbe_cytowan([Wydawnictwo_Ciagle])
+
+    wydawnictwo_ciagle.refresh_from_db()
+    obcy.refresh_from_db()
+    # Klucz-napis (jak w prawdziwej odpowiedzi XML) też trafia w rekord.
+    assert wydawnictwo_ciagle.liczba_cytowan == 3
+    assert obcy.doi == "10.1/obcy"
+    assert obcy.pubmed_id is None
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "pola",
+    [
+        {"timesCited": "-1", "pmid": "abc", "doi": "nie-doi"},
+        {"timesCited": "²", "pmid": "12 34", "doi": "10.1/ze spacja"},
+        {"timesCited": True, "pmid": -5, "doi": "10.1/" + "x" * 3000},
+        {"timesCited": ["1"], "pmid": {"a": 1}, "doi": 10},
+    ],
+)
+def test_pomija_niepoprawne_wartosci(uczelnia, wydawnictwo_ciagle, mocker, pola):
+    wydawnictwo_ciagle.liczba_cytowan = 7
+    wydawnictwo_ciagle.pubmed_id = 999
+    wydawnictwo_ciagle.doi = "10.9999/keep"
+    wydawnictwo_ciagle.save()
+
+    _patch_wosclient(mocker, [{wydawnictwo_ciagle.pk: pola}])
+
+    _zaktualizuj_liczbe_cytowan([Wydawnictwo_Ciagle])
+
+    wydawnictwo_ciagle.refresh_from_db()
+    assert wydawnictwo_ciagle.liczba_cytowan == 7
+    assert wydawnictwo_ciagle.pubmed_id == 999
+    assert wydawnictwo_ciagle.doi == "10.9999/keep"
+
+
+@pytest.mark.django_db
+def test_nie_slownik_w_odpowiedzi_pominiety(uczelnia, wydawnictwo_ciagle, mocker):
+    wydawnictwo_ciagle.liczba_cytowan = 7
+    wydawnictwo_ciagle.pubmed_id = 999
+    wydawnictwo_ciagle.doi = "10.9999/keep"
+    wydawnictwo_ciagle.save()
+
+    _patch_wosclient(mocker, [{wydawnictwo_ciagle.pk: "nie-slownik"}])
+
+    _zaktualizuj_liczbe_cytowan([Wydawnictwo_Ciagle])
+
+    wydawnictwo_ciagle.refresh_from_db()
+    assert wydawnictwo_ciagle.liczba_cytowan == 7

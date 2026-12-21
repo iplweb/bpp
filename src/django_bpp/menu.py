@@ -171,7 +171,8 @@ ZGLOSZENIA_PUBLIKACJI_URL = "/admin/zglos_publikacje/zgloszenie_publikacji/"
 
 OSIAGNIECIA_ARTYSTYCZNE_URL = "/admin/osiagniecia_artystyczne/osiagniecie_artystyczne/"
 
-REDAKTOR_MENU = [
+# Pierwsza kolumna „Wprowadzania danych”: autorzy, źródła, rekordy.
+REDAKTOR_MENU_1 = [
     ("Autorzy", "/admin/bpp/autor/"),
     ("Profile autorów", "/admin/bpp/profilautora/"),
     (
@@ -204,6 +205,10 @@ REDAKTOR_MENU = [
         "Osiągnięcia artystyczne: typy",
         "/admin/osiagniecia_artystyczne/typ_osiagniecia/",
     ),
+]
+
+# Druga kolumna „Wprowadzania danych”: dyscypliny, odpowiedniki, zgłoszenia.
+REDAKTOR_MENU_2 = [
     ("Powiązania autorów z dyscyplinami", "/admin/bpp/autor_dyscyplina/"),
     (
         "Rozbieżności dyscyplin",
@@ -221,6 +226,8 @@ REDAKTOR_MENU = [
     ("Zgłoszenia publikacji", ZGLOSZENIA_PUBLIKACJI_URL),
     ("Importer publikacji", "/importer_publikacji/"),
 ]
+
+REDAKTOR_MENU = REDAKTOR_MENU_1 + REDAKTOR_MENU_2
 
 ADMIN_MENU = [
     ("Grupy", "/admin/auth/group/"),
@@ -241,11 +248,16 @@ ADMIN_MENU = [
 
 # Integracja z API POL-on 2 — tylko superużytkownik (dane osobowe pracowników).
 POLON_API_MENU = [
-    ("Moje połączenie z POL-on", "/admin/polon_api/polontoken/moje/"),
-    ("Pobrane rekordy", "/admin/polon_api/polonrekord/"),
+    ("Moje połączenie z POL-on", "/polon/"),
+    ("Pobrane rekordy — wszystkie", "/admin/polon_api/polonrekord/"),
+    ("Pracownicy", "/admin/polon_api/polonpracownik/"),
+    ("Projekty naukowe", "/admin/polon_api/polonprojekt/"),
+    ("Patenty", "/admin/polon_api/polonpatent/"),
+    ("Osiągnięcia artystyczne", "/admin/polon_api/polonosiagniecie/"),
+    ("Struktura uczelni", "/admin/polon_api/polonjednostka/"),
     ("Pobrania", "/admin/polon_api/polonpobranie/"),
     ("Importy autorów", "/admin/polon_api/importautorowpolon/"),
-    ("Importy dyscyplin (POLON)", "/import_polon/dane/"),
+    ("Importy dyscyplin z XLS", "/import_polon/dane/"),
     ("Połączenia użytkowników", "/admin/polon_api/polontoken/"),
     ("Uczelnie w POL-on", "/admin/polon_api/poloninstytucja/"),
 ]
@@ -349,10 +361,14 @@ def _should_hide_wydzial(request):
     return (not uzywaj_wydzialow) and "wydzia" in str(STRUKTURA_MENU[1][0]).lower()
 
 
-def _dodaj_wprowadzanie_danych(menu, user, groups):
-    """Poddrzewo „Wprowadzanie danych” (dwie kolumny) dla redaktorów."""
-    if not (user.is_superuser or GR_WPROWADZANIE_DANYCH in groups):
-        return
+def _menu_polon_api(user):
+    if not user.is_superuser:
+        return []
+    return [submenu("POL-on API", POLON_API_MENU, "menu-icon-api menu-icon-polon")]
+
+
+def _menu_redaktora(user, groups):
+    """„Wprowadzanie danych” w dwóch kolumnach."""
     # "Zgłoszenia publikacji" widzą tylko członkowie GR_ZGLOSZENIA_PUBLIKACJI
     # (i superuser). Pozycję filtrujemy PRZED zbudowaniem poddrzewa. Dawniej
     # kasował ją `del menu.children[-1].children[-1]` już po dodaniu, co było
@@ -372,20 +388,12 @@ def _dodaj_wprowadzanie_danych(menu, user, groups):
             for pozycja in REDAKTOR_MENU
             if pozycja[1] != ZGLOSZENIA_PUBLIKACJI_URL
         ]
-    # Dwie kolumny w dotychczasowej kolejności: rekordy i słowniki do
-    # „Patentów” włącznie, potem osiągnięcia, dyscypliny, PBN, DSpace,
-    # zgłoszenia i importer.
-    podzial = 1 + next(
-        i for i, (etykieta, _url) in enumerate(redaktor_menu) if etykieta == "Patenty"
+    return submenu_multicolumn(
+        "Wprowadzanie danych",
+        [p for p in redaktor_menu if p in REDAKTOR_MENU_1],
+        [p for p in redaktor_menu if p in REDAKTOR_MENU_2],
+        "menu-icon-edit",
     )
-    menu.children += [
-        submenu_multicolumn(
-            "Wprowadzanie danych",
-            redaktor_menu[:podzial],
-            redaktor_menu[podzial:],
-            "menu-icon-edit",
-        )
-    ]
 
 
 def _add_group_submenus(menu, user, groups, request):
@@ -404,11 +412,9 @@ def _add_group_submenus(menu, user, groups, request):
             submenu("WWW", [KONFIGURATOR_WYGLADU], "menu-icon-web"),
         ]
     flt("dane systemowe", "PBN API", PBN_MENU, "menu-icon-api menu-icon-pbn")
-    if user.is_superuser:
-        # Zaraz za „PBN API” — oba to integracje z systemami ministerstwa.
-        menu.children += [
-            submenu("POL-on API", POLON_API_MENU, "menu-icon-api menu-icon-polon")
-        ]
+    # Zaraz za PBN API: integracja z API POL-on 2 (dane osobowe pracowników)
+    # — tylko superużytkownik.
+    menu.children += _menu_polon_api(user)
 
     # Combine "Dane" and "systemowe" into single 2-column menu
     widzi_dane_systemowe = user.is_superuser or "dane systemowe" in groups
@@ -435,7 +441,8 @@ def _add_group_submenus(menu, user, groups, request):
 
     flt("struktura", "Struktura", struktura_menu, "menu-icon-structure")
 
-    _dodaj_wprowadzanie_danych(menu, user, groups)
+    if user.is_superuser or GR_WPROWADZANIE_DANYCH in groups:
+        menu.children += [_menu_redaktora(user, groups)]
 
     flt("raporty", "Raporty", RAPORTY_MENU, "menu-icon-reports")
     flt("administracja", "Administracja", ADMIN_MENU, "menu-icon-admin")

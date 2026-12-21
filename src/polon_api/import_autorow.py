@@ -35,6 +35,7 @@ from bpp.models import (
     Autor_Jednostka,
     Funkcja_Autora,
     Grupa_Pracownicza,
+    StanowiskoDydaktyczne,
     Tytul,
     Wymiar_Etatu,
 )
@@ -42,10 +43,14 @@ from bpp.wersjonowanie import zmiana_rekordu
 from import_common.core import matchuj_autora
 from import_common.core.stanowisko import (
     STATUS_STANOWISKO_TWARDY,
+    STATUS_STANOWISKO_ZGADYWANIE,
     sklasyfikuj_stanowisko,
+    zaproponuj_skrot_stanowiska,
 )
 from import_common.normalization import (
+    kanonizuj_wymiar_etatu,
     normalize_funkcja_autora,
+    normalize_grupa_pracownicza,
     normalize_tytul_naukowy,
     parsuj_wymiar_etatu,
 )
@@ -53,6 +58,7 @@ from import_polon.core.import_polon import autor_z_innej_uczelni
 
 from . import pracownik
 from .models import PolonRekord, RodzajDanych, WierszImportuAutorowPolon
+from .teksty import tekst_z_polon
 
 
 def _tytul(napis):
@@ -69,35 +75,119 @@ def _tytul(napis):
     return None
 
 
-def _wymiar_etatu(wartosc: Decimal | None):
+# Pozycje słowników, których w BPP brak, dopisujemy tak jak import
+# pracowników z pliku (import_pracownikow/pipeline/integrate.py) — w tej samej
+# znormalizowanej postaci. W podglądzie powstaje tylko niezapisany obiekt.
+NOWA_POZYCJA = " (nowa pozycja słownika)"
+
+# Stanowisko bez treści — nie dopisujemy go do słownika.
+STANOWISKA_POMIJANE = {"inne", "inny", "inna"}
+
+
+def _do_dlugosci_pola(model, pole, wartosc):
+    """Tekst z POL-on (bez znaków sterujących) przycięty do długości pola."""
+    limit = model._meta.get_field(pole).max_length or 512
+    return tekst_z_polon(wartosc, limit=limit)
+
+
+def _pozycja_slownika(model, zapisz, nazwa, **pola):
+    """``(obiekt, nowa)``: istniejący wpis o tej nazwie albo nowy — zapisany
+    tylko przy zapisie do bazy."""
+    nazwa = _do_dlugosci_pola(model, "nazwa", nazwa)
+    pola = {k: _do_dlugosci_pola(model, k, v) for k, v in pola.items()}
+    istniejacy = model.objects.filter(nazwa__iexact=nazwa).first()
+    if istniejacy is not None:
+        return istniejacy, False
+    if zapisz:
+        return model.objects.create(nazwa=nazwa, **pola), True
+    return model(nazwa=nazwa, **pola), True
+
+
+def _wymiar_etatu(wartosc: Decimal | None, zapisz=False):
+    """``(Wymiar_Etatu, nowa)`` albo ``(None, False)``."""
     if wartosc is None:
-        return None
+        return None, False
     for w in Wymiar_Etatu.objects.all():
         try:
             ulamek = parsuj_wymiar_etatu(w.nazwa)
         except ValueError:
             continue  # nazwa słownikowa spoza formatów „N/M etatu” itp.
         if ulamek is not None and Fraction(ulamek) == Fraction(wartosc):
-            return w
-    return None
+            return w, False
+    nazwa = kanonizuj_wymiar_etatu(Fraction(wartosc).limit_denominator(100))
+    return _pozycja_slownika(Wymiar_Etatu, zapisz, nazwa)
 
 
-def _grupa(warunki):
-    for nazwa in (warunki.grupa_etykieta, warunki.grupa_stanowisk):
-        if nazwa:
-            grupa = Grupa_Pracownicza.objects.filter(nazwa__iexact=nazwa).first()
-            if grupa is not None:
-                return grupa
-    return None
+def _klucze_grupy(napis):
+    """Nazwy, pod którymi grupa z POL-on może być w słowniku BPP:
+    „Pracownik badawczo-dydaktyczny” → pełna nazwa, „badawczo-dydaktyczny”,
+    „badawczo-dydaktyczna” i skrót „bd” (pierwsze litery członów)."""
+    pelna = normalize_grupa_pracownicza(napis).lower()
+    rdzen = pelna
+    for przedrostek in ("pracownicy ", "pracownik "):
+        if rdzen.startswith(przedrostek):
+            rdzen = rdzen[len(przedrostek) :]
+    klucze = {pelna, rdzen}
+    if rdzen.endswith("y"):
+        klucze.add(rdzen[:-1] + "a")
+    if rdzen and " " not in rdzen:
+        klucze.add("".join(czlon[0] for czlon in rdzen.split("-") if czlon))
+    return klucze
 
 
-def _funkcja(napis):
-    if not napis:
-        return None
+def _grupa(warunki, zapisz=False):
+    """``(Grupa_Pracownicza, nowa)`` albo ``(None, False)``."""
+    napisy = [n for n in (warunki.grupa_etykieta, warunki.grupa_stanowisk) if n]
+    if not napisy:
+        return None, False
+    slownik = {g.nazwa.strip().lower(): g for g in Grupa_Pracownicza.objects.all()}
+    for napis in napisy:
+        for klucz in _klucze_grupy(napis):
+            if klucz in slownik:
+                return slownik[klucz], False
+    nazwa = normalize_grupa_pracownicza(napisy[0])
+    return _pozycja_slownika(Grupa_Pracownicza, zapisz, nazwa)
+
+
+def _funkcja(napis, zapisz=False):
+    """``(Funkcja_Autora, nowa)`` albo ``(None, False)``."""
+    if not napis or not napis.strip():
+        return None, False
     norm = normalize_funkcja_autora(napis)
-    return Funkcja_Autora.objects.filter(
-        Q(nazwa__iexact=napis) | Q(nazwa__iexact=norm) | Q(skrot__iexact=norm)
+    funkcja = Funkcja_Autora.objects.filter(
+        Q(nazwa__iexact=napis.strip()) | Q(nazwa__iexact=norm) | Q(skrot__iexact=norm)
     ).first()
+    if funkcja is not None:
+        return funkcja, False
+    return _pozycja_slownika(Funkcja_Autora, zapisz, norm, skrot=norm)
+
+
+def _stanowisko(napis, zapisz, uwagi):
+    """``(StanowiskoDydaktyczne, nowa)`` albo ``(None, False)``."""
+    stanowisko, status, _ = sklasyfikuj_stanowisko(napis)
+    if status == STATUS_STANOWISKO_TWARDY:
+        return stanowisko, False
+    if napis.strip().lower() in STANOWISKA_POMIJANE:
+        uwagi.append(f"Stanowisko „{napis}” w POL-on — pomijam.")
+        return None, False
+    if status == STATUS_STANOWISKO_ZGADYWANIE:
+        uwagi.append(
+            f"Stanowisko „{napis}” — w słowniku BPP jest tylko podobne "
+            f"„{stanowisko}”; nie przypisuję (sprawdź słownik stanowisk)."
+        )
+        return None, False
+    nazwa = _do_dlugosci_pola(StanowiskoDydaktyczne, "nazwa", napis)
+    istniejace = StanowiskoDydaktyczne.objects.filter(nazwa__iexact=nazwa).first()
+    if istniejace is not None:
+        return istniejace, False
+    skrot = zaproponuj_skrot_stanowiska(nazwa)
+    if zapisz:
+        from import_pracownikow.pipeline.integrate import unikalny_skrot_stanowiska
+
+        return StanowiskoDydaktyczne.objects.create(
+            nazwa=nazwa, skrot=unikalny_skrot_stanowiska(skrot)
+        ), True
+    return StanowiskoDydaktyczne(nazwa=nazwa, skrot=skrot), True
 
 
 def dopasuj_autora(rekord, imie, drugie, nazwisko, orcid, tytul_str):
@@ -134,14 +224,15 @@ def _biezace_zatrudnienia(autor, uczelnia, dzien):
     )
 
 
-def _uzupelnij(obj, pole, nowa, opis, zmiany, uwagi):
+def _uzupelnij(obj, pole, nowa, opis, zmiany, uwagi, nowa_pozycja=False):
     """Ustawia ``obj.pole = nowa``, gdy w BPP puste; różnicę raportuje."""
     obecna = getattr(obj, pole)
     if nowa is None:
         return False
     if obecna is None or obecna == "":
         setattr(obj, pole, nowa)
-        zmiany.append(f"{opis}: ustawiam „{nowa}”")
+        dopisek = NOWA_POZYCJA if nowa_pozycja else ""
+        zmiany.append(f"{opis}: ustawiam „{nowa}”{dopisek}")
         return True
     if obecna != nowa:
         uwagi.append(f"{opis}: w BPP „{obecna}”, w POL-on „{nowa}” — bez zmian")
@@ -176,35 +267,26 @@ def _wybierz_zatrudnienie(autor, imp, w_polon, dzien, uwagi):
     return biezace[0]
 
 
-def _uzupelnij_warunki(aj, warunki, opis, zmiany, uwagi):
-    grupa = _grupa(warunki)
-    if grupa is None and warunki.grupa_etykieta:
-        uwagi.append(
-            f"Grupa pracownicza „{warunki.grupa_etykieta}” — brak w słowniku BPP."
-        )
-    _uzupelnij(aj, "grupa_pracownicza", grupa, f"{opis} — grupa", zmiany, uwagi)
+def _uzupelnij_warunki(aj, warunki, opis, zmiany, uwagi, zapisz=False):
+    grupa, nowa = _grupa(warunki, zapisz)
+    _uzupelnij(aj, "grupa_pracownicza", grupa, f"{opis} — grupa", zmiany, uwagi, nowa)
 
-    etat = _wymiar_etatu(warunki.wymiar_etatu)
-    if etat is None and warunki.wymiar_etatu is not None:
-        uwagi.append(f"Wymiar etatu {warunki.wymiar_etatu} — brak w słowniku BPP.")
-    _uzupelnij(aj, "wymiar_etatu", etat, f"{opis} — wymiar etatu", zmiany, uwagi)
+    etat, nowa = _wymiar_etatu(warunki.wymiar_etatu, zapisz)
+    _uzupelnij(aj, "wymiar_etatu", etat, f"{opis} — wymiar etatu", zmiany, uwagi, nowa)
 
     if warunki.stanowisko:
-        stanowisko, status, _ = sklasyfikuj_stanowisko(warunki.stanowisko)
-        if status != STATUS_STANOWISKO_TWARDY:
-            stanowisko = None
-            uwagi.append(f"Stanowisko „{warunki.stanowisko}” — brak w słowniku BPP.")
-        _uzupelnij(aj, "stanowisko", stanowisko, f"{opis} — stanowisko", zmiany, uwagi)
+        stanowisko, nowa = _stanowisko(warunki.stanowisko, zapisz, uwagi)
+        _uzupelnij(
+            aj, "stanowisko", stanowisko, f"{opis} — stanowisko", zmiany, uwagi, nowa
+        )
 
 
-def _uzupelnij_funkcje(aj, funkcje, opis, zmiany, uwagi):
+def _uzupelnij_funkcje(aj, funkcje, opis, zmiany, uwagi, zapisz=False):
     if not funkcje:
         return
     nazwa = funkcje[0]["function"]
-    funkcja = _funkcja(nazwa)
-    if funkcja is None:
-        uwagi.append(f"Funkcja „{nazwa}” — brak w słowniku funkcji BPP.")
-    _uzupelnij(aj, "funkcja", funkcja, f"{opis} — funkcja", zmiany, uwagi)
+    funkcja, nowa = _funkcja(nazwa, zapisz)
+    _uzupelnij(aj, "funkcja", funkcja, f"{opis} — funkcja", zmiany, uwagi, nowa)
     if len(funkcje) > 1:
         uwagi.append(
             "Inne funkcje w POL-on: " + ", ".join(f["function"] for f in funkcje[1:])
@@ -223,9 +305,10 @@ def _zatrudnienie(autor, imp, rekord, dzien, zmiany, uwagi):
     przed = len(zmiany)
     opis = f"Zatrudnienie w „{aj.jednostka}”"
     warunki = pracownik.warunki_na_dzien(szczegoly, dzien, inst)
-    _uzupelnij_warunki(aj, warunki, opis, zmiany, uwagi)
+    zapisz = imp.zapisz_zmiany_do_bazy
+    _uzupelnij_warunki(aj, warunki, opis, zmiany, uwagi, zapisz)
     funkcje = pracownik.funkcje_na_dzien(szczegoly, dzien, inst)
-    _uzupelnij_funkcje(aj, funkcje, opis, zmiany, uwagi)
+    _uzupelnij_funkcje(aj, funkcje, opis, zmiany, uwagi, zapisz)
     return aj if len(zmiany) > przed else None
 
 

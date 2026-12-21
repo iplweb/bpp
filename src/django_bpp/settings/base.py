@@ -150,7 +150,7 @@ env = environ.Env(
     DJANGO_BPP_CSP_REPORT_URI=(str, ""),
     DJANGO_BPP_CSP_OSTRA_RAPORTUJ=(bool, True),
     DJANGO_BPP_CSP_RAPORT_PROCENT=(float, 5.0),
-    DJANGO_BPP_CSP_RAPORT_PROCENT_ADMIN=(float, 1.0),
+    DJANGO_BPP_CSP_RAPORT_PROCENT_ADMIN=(float, 25.0),
     DJANGO_BPP_CSP_OSTRA_POMIJAJ_PREFIKSY=(list, list(DOMYSLNE_PREFIKSY_BEZ_OSTREJ)),
     DJANGO_BPP_CSP_PREFIKSY_ADMINA=(list, list(DOMYSLNE_PREFIKSY_ADMINA)),
     DJANGO_BPP_MEDIA_ROOT=(str, os.path.join(os.getenv("HOME", "C:/"), "bpp-media")),
@@ -688,6 +688,7 @@ INSTALLED_APPS = [
     "przemapuj_zrodla_pbn",
     "przemapuj_zrodlo",
     "pbn_downloader_app",
+    "pbn_uzgadnianie",
     "pbn_wysylka_oswiadczen",
     "pbn_integrator",
     "pbn_import",
@@ -1046,6 +1047,12 @@ CELERYBEAT_SCHEDULE = {
     "rebuild-pbn-author-match-cache": {
         "task": "importer_autorow_pbn.tasks.auto_rebuild_match_cache_task",
         "schedule": crontab(hour=4, minute=30),  # Daily at 4:30 AM
+    },
+    # Strażnik pobierania z API POL-on: przerywa pobieranie, w którym od
+    # 5 minut nie ma postępu (zawieszone zapytanie, zabity worker).
+    "polon-api-straz-pobierania": {
+        "task": "polon_api.tasks.straz_pobierania_polon",
+        "schedule": timedelta(minutes=1),
     },
     "pbn-export-queue-watchdog": {
         "task": "pbn_export_queue.tasks.queue_watchdog",
@@ -2102,6 +2109,13 @@ POLISH_INFLECTION_STRICT = False
 #
 
 PBN_TOKEN_HOURS_GRACE_TIME = 24
+
+# „Uzgodnij z PBN”: po tylu godzinach od pobrania dane z PBN uznajemy za
+# stare — ekran ostrzega i wskazuje, jak je odświeżyć (uruchomić wolno).
+PBN_UZGADNIANIE_DANE_AKTUALNE_GODZIN = 24
+# Ile zapytań do PBN naraz przy pobieraniu danych do uzgadniania (jak
+# „Pobieranie danych z PBN”: 8 wątków).
+PBN_UZGADNIANIE_WATKI = 8
 
 #
 # Ograniczanie eksportu z Admina

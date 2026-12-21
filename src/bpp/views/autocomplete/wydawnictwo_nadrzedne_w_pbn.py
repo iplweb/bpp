@@ -8,7 +8,11 @@ from django import http
 from django.core.cache import cache
 from django.db.models import Q
 
-from bpp.const import GR_WPROWADZANIE_DANYCH
+from bpp.const import (
+    GR_WPROWADZANIE_DANYCH,
+    PBN_LIMIT_CZASU_W_WIDOKU,
+    PBN_PROBY_W_WIDOKU,
+)
 from bpp.models import Uczelnia
 from bpp.util.isbn import warianty_isbn, wyglada_jak_isbn
 from import_common.util import check_if_doi, strip_doi_urls
@@ -263,7 +267,10 @@ class Wydawnictwo_Nadrzedne_W_PBNAutocomplete(
 
         uczelnia: Uczelnia = Uczelnia.objects.get_for_request(self.request)
         try:
-            client: PBNClient = uczelnia.pbn_client()
+            client: PBNClient = uczelnia.pbn_client(
+                deadline=PBN_LIMIT_CZASU_W_WIDOKU,
+                max_retries=PBN_PROBY_W_WIDOKU,
+            )
         except WillNotExportError:
             return http.JsonResponse(
                 {"id": "error", "text": "Wykonaj autoryzację w PBN!"}

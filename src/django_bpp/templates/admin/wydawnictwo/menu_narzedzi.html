@@ -21,27 +21,36 @@
     }
     .bpp-menu-narzedzi > details > summary::-webkit-details-marker { display: none; }
     .bpp-menu-narzedzi > details > summary::after { content: " ▾"; }
+    /* Menu pod przyciskiem, wyśrodkowane; admin-menu-narzedzi.js przesuwa je, gdy wystaje poza okno. */
     .bpp-menu-narzedzi > details > ul {
-        position: absolute; right: 0; top: calc(100% + 4px); z-index: 1000;
+        position: absolute; left: 50%; right: auto; transform: translateX(-50%);
+        top: calc(100% + 4px); z-index: 1000;
         margin: 0; padding: 4px 0; min-width: 14em; background: #fff;
         border: 1px solid #ccc; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,.2);
         max-width: calc(100vw - 16px); box-sizing: border-box;
     }
-    .grp-object-tools .bpp-menu-narzedzi > details > ul > li { float: none; padding: 0; }
-    /* Telefon: menu na całą szerokość paska, zaraz pod swoim przyciskiem — jak podmenu strony głównej (FD#626). Samym CSS, bez liczenia pozycji w skrypcie. */
+    /* Telefon: menu na całą szerokość paska, zaraz pod swoim przyciskiem — jak podmenu strony głównej (FD#626). Samym CSS, skrypt wtedy nic nie przesuwa. */
     @media (max-width: 767.98px) {
         .bpp-menu-narzedzi { position: static; }
         .bpp-menu-narzedzi > details > ul {
-            top: auto; left: 0 !important; right: 0 !important;
-            margin-top: 4px; min-width: 0; max-width: none;
+            top: auto; left: 0 !important; right: 0 !important; transform: none;
+            margin: 4px 0 0 !important; min-width: 0; max-width: none;
         }
     }
-    .grp-object-tools .bpp-menu-narzedzi > details > ul a,
-    .grp-object-tools .bpp-menu-narzedzi > details > ul a[target=_blank] {
-        display: block; padding: 6px 14px; border: 0; border-radius: 0; opacity: 1;
-        background: none; color: #222; font-weight: normal; white-space: nowrap;
+    .grp-object-tools .bpp-menu-narzedzi > details > ul > li { float: none; display: block; padding: 0; margin: 0; }
+    /* Motywy admina (themes/_base.scss) robią z każdego odnośnika w pasku przycisk: */
+    /* inline-block, ikona, tło — z !important. W menu pozycja ma być wierszem na całą szerokość. */
+    ul.grp-object-tools li.bpp-menu-narzedzi > details > ul > li > a,
+    ul.grp-object-tools li.bpp-menu-narzedzi > details > ul > li > a[target="_blank"] {
+        display: block !important; box-sizing: border-box; width: 100%;
+        padding: 6px 14px !important; border: 0 !important; border-radius: 0 !important;
+        background: none !important; color: #222 !important; opacity: 1 !important;
+        font-weight: normal !important; white-space: nowrap; text-align: left;
     }
-    .grp-object-tools .bpp-menu-narzedzi > details > ul a:hover,
-    .grp-object-tools .bpp-menu-narzedzi > details > ul a:focus-visible { background: #eef3f8; }
+    ul.grp-object-tools li.bpp-menu-narzedzi > details > ul > li > a::before { content: none !important; }
+    ul.grp-object-tools li.bpp-menu-narzedzi > details > ul > li > a:hover,
+    ul.grp-object-tools li.bpp-menu-narzedzi > details > ul > li > a:focus-visible {
+        background: #eef3f8 !important;
+    }
 </style>
 <script type="text/javascript" src="{% static 'bpp/js/admin-menu-narzedzi.js' %}"></script>

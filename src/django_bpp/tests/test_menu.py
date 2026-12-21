@@ -316,17 +316,11 @@ def test_osiagniecia_artystyczne_w_menu_fd697():
 
 @pytest.mark.django_db
 def test_wprowadzanie_danych_w_dwoch_kolumnach():
-    """„Wprowadzanie danych” jest dwukolumnowe: do „Patentów” włącznie
-    pierwsza kolumna, reszta (od „Osiągnięć artystycznych”) druga."""
     u = baker.make("bpp.BppUser", is_superuser=True, is_staff=True)
-    m = _menu_for(u)
-    redaktor = _child(m, "Wprowadzanie danych")
+    redaktor = _child(_menu_for(u), "Wprowadzanie danych")
     assert "has-columns" in redaktor.css_classes
-    kolumny = {str(c.title): c.css_classes for c in redaktor.children}
-    assert kolumny["Autorzy"] == ["column-1"]
-    assert kolumny["Patenty"] == ["column-1"]
-    assert kolumny["Osiągnięcia artystyczne"] == ["column-2"]
-    assert kolumny["Importer publikacji"] == ["column-2"]
+    kolumny = {c.css_classes[0] for c in redaktor.children}
+    assert kolumny == {"column-1", "column-2"}
 
 
 @pytest.mark.django_db

@@ -10,6 +10,7 @@ from urllib.parse import parse_qs
 import pytest
 from django.core.management import CommandError, call_command
 from django.db import connection, transaction
+from django.urls import reverse
 from django.utils import timezone
 from model_bakery import baker
 from polon2_client import PolonReloginRequired
@@ -18,7 +19,7 @@ from polon_api.models import PolonInstytucja, PolonToken, RodzajDanych
 from polon_api.pobieranie import PobieranieJuzTrwa, pobierz_wszystko
 
 from .atrapy import FakeResponse, FakeSession, odpowiedz_tokena, tok
-from .conftest import INSTYTUCJA
+from .conftest import INSTYTUCJA, NAZWA_UCZELNI
 
 
 @pytest.fixture
@@ -152,6 +153,7 @@ def test_drugi_uzytkownik_nie_pobiera_rownolegle_tej_samej_uczelni(
         uczelnia=uczelnia,
         refresh_token=tok("refresh-inny"),
         instytucja_uuid=INSTYTUCJA,
+        instytucja_nazwa=NAZWA_UCZELNI,
     )
     assert polon_instytucja.zajmij_pobieranie()  # pobiera pierwszy użytkownik
     s = FakeSession()
@@ -222,6 +224,33 @@ def test_panel_nie_zleca_drugiego_pobierania(
 ):
     zadanie = mocker.patch("polon_api.tasks.pobierz_dane_polon.delay")
     polon_instytucja.zajmij_pobieranie()
-    res = admin_client.post("/admin/polon_api/polontoken/pobierz/", follow=True)
+    res = admin_client.post(reverse("polon_api:pobierz"), follow=True)
     assert "już trwa" in res.content.decode()
     zadanie.assert_not_called()
+
+
+@pytest.mark.django_db
+def test_klient_ponawia_po_bledzie_polaczenia(polaczenie, mocker):
+    from polon2_client import PolonClient, PolonConnectionError
+
+    mocker.patch("polon_api.models.time.sleep")
+    get = mocker.patch.object(
+        PolonClient,
+        "get",
+        side_effect=[PolonConnectionError("Read timed out"), {"ok": 1}],
+    )
+    assert polaczenie.klient().get("employees-api/x") == {"ok": 1}
+    assert get.call_count == 2
+
+
+@pytest.mark.django_db
+def test_klient_poddaje_sie_po_ponowieniach(polaczenie, mocker):
+    from polon2_client import PolonClient, PolonConnectionError
+
+    mocker.patch("polon_api.models.time.sleep")
+    get = mocker.patch.object(
+        PolonClient, "get", side_effect=PolonConnectionError("Read timed out")
+    )
+    with pytest.raises(PolonConnectionError):
+        polaczenie.klient().get("employees-api/x")
+    assert get.call_count == 3
