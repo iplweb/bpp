@@ -71,12 +71,12 @@ def test_superuser_widzi_pelne_menu():
         "Panel",
         "WWW",
         "PBN API",
+        "POL-on API",
         "Dane systemowe",
         "Struktura",
         "Wprowadzanie danych",
         "Raporty",
         "Administracja",
-        "POL-on API",
         "Mój profil",
     ]
 
@@ -327,3 +327,25 @@ def test_wprowadzanie_danych_w_dwoch_kolumnach():
     assert kolumny["Patenty"] == ["column-1"]
     assert kolumny["Osiągnięcia artystyczne"] == ["column-2"]
     assert kolumny["Importer publikacji"] == ["column-2"]
+
+
+@pytest.mark.django_db
+def test_moj_profil_motywy_w_lewej_czcionki_w_prawej():
+    """Wszystkie motywy w lewej kolumnie, czcionki w prawej; nad czcionkami
+    tyle pustych pozycji, ile akcji użytkownika nad motywami, żeby obie
+    sekcje zaczynały się na tej samej wysokości."""
+    u = baker.make("bpp.BppUser", is_superuser=True, is_staff=True)
+    u.set_password("haslo" + "-testowe-1")
+    u.save()
+    profil = _child(_menu_for(u), "Mój profil")
+    lewa = [c for c in profil.children if "column-1" in c.css_classes]
+    prawa = [c for c in profil.children if "column-2" in c.css_classes]
+    assert all("font-selector-item" not in c.css_classes for c in lewa)
+    assert all("theme-selector-item" not in c.css_classes for c in prawa)
+    kreska_motywow = next(
+        i for i, c in enumerate(lewa) if "theme-separator" in c.css_classes
+    )
+    kreska_czcionek = next(
+        i for i, c in enumerate(prawa) if "font-separator" in c.css_classes
+    )
+    assert kreska_motywow == kreska_czcionek == 3  # nazwa, hasło, wyloguj

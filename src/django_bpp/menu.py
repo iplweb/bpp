@@ -404,6 +404,11 @@ def _add_group_submenus(menu, user, groups, request):
             submenu("WWW", [KONFIGURATOR_WYGLADU], "menu-icon-web"),
         ]
     flt("dane systemowe", "PBN API", PBN_MENU, "menu-icon-api menu-icon-pbn")
+    if user.is_superuser:
+        # Zaraz za „PBN API” — oba to integracje z systemami ministerstwa.
+        menu.children += [
+            submenu("POL-on API", POLON_API_MENU, "menu-icon-api menu-icon-polon")
+        ]
 
     # Combine "Dane" and "systemowe" into single 2-column menu
     widzi_dane_systemowe = user.is_superuser or "dane systemowe" in groups
@@ -439,9 +444,6 @@ def _add_group_submenus(menu, user, groups, request):
     if user.is_superuser:
         for label, url in DOCKER_SERVICES_MENU:
             menu.children[-1].children.append(items.MenuItem(label, url))
-        menu.children += [
-            submenu("POL-on API", POLON_API_MENU, "menu-icon-api menu-icon-polon")
-        ]
 
 
 def _build_user_menu(user):
@@ -450,7 +452,7 @@ def _build_user_menu(user):
         user.first_name or user.username or user.get_short_name() or user.get_username()
     )
 
-    # Column 1: user actions and first themes
+    # Kolumna 1: akcje użytkownika i wszystkie motywy
     column1_children = [_styled_item(username, "#", ["column-1"])]
 
     if user.has_usable_password():
@@ -466,6 +468,7 @@ def _build_user_menu(user):
         # Wylogowanie wymaga POST — link obsługuje bpp/js/admin-wylogowanie.js.
         _styled_item(str(_("Log out")), "#wyloguj", ["column-1"])
     )
+    liczba_akcji = len(column1_children)
     column1_children.append(_styled_item("---", "#", ["theme-separator", "column-1"]))
     for theme_name, theme_key, css_class in THEME_ITEMS_COL1:
         column1_children.append(
@@ -476,19 +479,20 @@ def _build_user_menu(user):
             )
         )
 
-    # Column 2: remaining themes, spacers, then fonts
-    column2_children = []
     for theme_name, theme_key, css_class in THEME_ITEMS_COL2:
-        column2_children.append(
+        column1_children.append(
             _styled_item(
                 theme_name,
                 f"#theme-{theme_key}",
-                ["theme-selector-item", css_class, "column-2"],
+                ["theme-selector-item", css_class, "column-1"],
             )
         )
 
-    # Add 4 empty spacer entries above fonts in column 2
-    for _i in range(4):
+    # Kolumna 2: czcionki. Puste pozycje nad nimi — tyle, ile akcji
+    # użytkownika nad motywami — żeby kreska nad czcionkami stała na
+    # wysokości kreski nad motywami.
+    column2_children = []
+    for _i in range(liczba_akcji):
         column2_children.append(_styled_item("", "#", ["menu-spacer", "column-2"]))
 
     column2_children.append(_styled_item("---", "#", ["font-separator", "column-2"]))
