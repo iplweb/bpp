@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block title %}Uzgodnij z PBN - {{ block.super }}{% endblock %}
+
+{% block breadcrumbs %}
+    {{ block.super }}
+    <li class="current">Uzgodnij z PBN</li>
+{% endblock %}
+
+{% block content %}
+    <div class="row">
+        <div class="large-12 columns">
+            <h1>Uzgodnij z PBN</h1>
+            <p class="lead">Porównuje prace z profilu instytucji w PBN z rekordami w BPP i pokazuje różnice.
+                Niczego nie zmienia ani w BPP, ani w PBN.</p>
+
+            {% if powod_blokady %}
+                <div class="callout alert">
+                    <p><span class="fi-alert"></span> {{ powod_blokady }}</p>
+                </div>
+            {% endif %}
+
+            {# Krok 1 #}
+            <div class="callout" id="krok-1">
+                <h3>1. Wybierz lata</h3>
+                <form method="get" action="{% url "pbn_uzgadnianie:main" %}">
+                    {% if form.non_field_errors %}
+                        <div class="callout alert">{{ form.non_field_errors }}</div>
+                    {% endif %}
+                    <div class="grid-x grid-margin-x align-bottom">
+                        <div class="cell medium-2">
+                            <label>{{ form.rok_od.label }} {{ form.rok_od }}</label>
+                            {{ form.rok_od.errors }}
+                        </div>
+                        <div class="cell medium-2">
+                            <label>{{ form.rok_do.label }} {{ form.rok_do }}</label>
+                            {{ form.rok_do.errors }}
+                        </div>
+                        <div class="cell medium-3">
+                            <button type="submit" class="button secondary">Wybierz te lata</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            {% if rok_od %}
+                {# Krok 2 #}
+                <div class="callout {% if dane and not dane.stare %}success{% else %}warning{% endif %}" id="krok-2">
+                    <h3>2. Dane z PBN dla lat {{ rok_od }}–{{ rok_do }}</h3>
+                    {% if postep_w_kroku == 2 %}
+                        <p>Trwa pobieranie danych z PBN (lata {{ aktywny.rok_od }}–{{ aktywny.rok_do }}):</p>
+                        {% include "pbn_uzgadnianie/_postep.html" with przebieg=aktywny %}
+                    {% else %}
+                        {% if dane %}
+                            <p>Pobrane z PBN{% if pobranie.rok_od != rok_od or pobranie.rok_do != rok_do %}
+                                (razem z latami {{ pobranie.rok_od }}–{{ pobranie.rok_do }}){% endif %}:</p>
+                            <ul>
+                                {% for zrodlo in dane.zrodla %}
+                                    <li>{{ zrodlo.nazwa }} — <strong>{{ zrodlo.opis }}</strong></li>
+                                {% endfor %}
+                            </ul>
+                            {% if dane.stare %}
+                                <p><span class="fi-alert"></span> <strong>Dane są starsze niż {{ dane.godzin }} godz.</strong>
+                                    Zmian wprowadzonych w PBN później uzgadnianie nie zobaczy — odśwież je.</p>
+                            {% endif %}
+                        {% else %}
+                            <p><strong>Nie ma jeszcze pobranych danych z PBN dla tych lat.</strong>
+                                Pobierz je — dopiero wtedy da się pokazać różnice.</p>
+                        {% endif %}
+                        {% if not powod_blokady and not aktywny %}
+                            <form method="post" action="{% url "pbn_uzgadnianie:start" %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="rok_od" value="{{ rok_od }}">
+                                <input type="hidden" name="rok_do" value="{{ rok_do }}">
+                                <input type="hidden" name="tryb" value="pobranie">
+                                <button type="submit" class="button {% if dane and not dane.stare %}secondary{% endif %}">
+                                    <span class="fi-download"></span>
+                                    {% if dane %}Odśwież dane z PBN{% else %}Pobierz dane z PBN{% endif %}
+                                </button>
+                            </form>
+                        {% endif %}
+                    {% endif %}
+                </div>
+
+                {# Krok 3 #}
+                <div class="callout {% if not dane %}secondary{% elif podglad %}success{% endif %}" id="krok-3">
+                    <h3>3. Pokaż różnice</h3>
+                    {% if postep_w_kroku == 3 %}
+                        <p>Trwa liczenie różnic (lata {{ aktywny.rok_od }}–{{ aktywny.rok_do }}):</p>
+                        {% include "pbn_uzgadnianie/_postep.html" with przebieg=aktywny %}
+                    {% elif not dane %}
+                        <p>Najpierw pobierz dane z PBN (krok 2).</p>
+                    {% else %}
+                        <p>Porównuje pobrane dane z BPP i pokazuje raport: których prac z PBN brakuje w BPP,
+                            których rekordów BPP brakuje w PBN i czym różnią się prace obecne po obu stronach.</p>
+                        {% if podglad %}
+                            <p>Różnice policzone na tych danych: {{ podglad.zakonczono|date:"Y-m-d H:i" }} —
+                                <a href="{% url "pbn_uzgadnianie:szczegoly" podglad.pk %}">zobacz raport</a>.</p>
+                        {% endif %}
+                        {% if not powod_blokady and not aktywny %}
+                            <form method="post" action="{% url "pbn_uzgadnianie:start" %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="rok_od" value="{{ rok_od }}">
+                                <input type="hidden" name="rok_do" value="{{ rok_do }}">
+                                <input type="hidden" name="tryb" value="podglad">
+                                <button type="submit" class="button {% if podglad %}secondary{% endif %}">
+                                    <span class="fi-magnifying-glass"></span>
+                                    {% if podglad %}Policz różnice jeszcze raz{% else %}Pokaż różnice{% endif %}
+                                </button>
+                            </form>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            {% endif %}
+
+            {% if aktywny and postep_w_kroku is None %}
+                <div class="callout warning">
+                    <p>Trwa inny przebieg (lata {{ aktywny.rok_od }}–{{ aktywny.rok_do }}):
+                        <a href="{% url "pbn_uzgadnianie:szczegoly" aktywny.pk %}">zobacz postęp</a>.</p>
+                </div>
+            {% endif %}
+
+            <h3>Ostatnie przebiegi</h3>
+            {% if przebiegi %}
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Uruchomiono</th>
+                        <th>Lata</th>
+                        <th>Co</th>
+                        <th>Stan</th>
+                        <th>Kto</th>
+                        <th></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for przebieg in przebiegi %}
+                        <tr>
+                            <td>{{ przebieg.utworzono|date:"Y-m-d H:i" }}</td>
+                            <td>{{ przebieg.rok_od }}–{{ przebieg.rok_do }}</td>
+                            <td>{{ przebieg.get_tryb_display }}</td>
+                            <td>{{ przebieg.get_status_display }}</td>
+                            <td>{{ przebieg.user|default:"" }}</td>
+                            <td><a href="{% url "pbn_uzgadnianie:szczegoly" przebieg.pk %}">otwórz</a></td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p>Nie było jeszcze żadnego uzgadniania.</p>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

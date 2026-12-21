@@ -1,5 +1,6 @@
 /**
- * Dopasowanie autorów spoza BPP w zgłoszeniu publikacji: „➕ Dodaj jako nowego\n * autora” w oknie popup i odebranie nowego autora (dismissAddRelatedObjectPopup).
+ * Dopasowanie autorów spoza BPP w zgłoszeniu publikacji: „➕ Dodaj jako nowego
+ * autora” w oknie popup i odebranie nowego autora (dismissAddRelatedObjectPopup).
  *
  * Dawniej skrypt inline w admin/zglos_publikacje/zgloszenie_publikacji/dopasuj_autorow.html (ostra CSP, docs/deweloper/csp.md).
  */

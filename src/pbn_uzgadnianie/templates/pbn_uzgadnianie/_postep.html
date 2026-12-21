@@ -1,0 +1,15 @@
+{% load static %}
+{# Postęp przebiegu w toku, odświeżany co 3 s; po końcu strona się przeładowuje. #}
+<div class="callout warning" id="uzgodnienie-postep"
+     data-url="{% url "pbn_uzgadnianie:stan" przebieg.pk %}">
+    <p><span id="uzgodnienie-etap">{{ przebieg.etap|default:"Oczekuje na uruchomienie…" }}</span></p>
+    <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+         aria-valuenow="{{ przebieg.postep }}">
+        <div class="progress-meter" id="uzgodnienie-pasek" style="width: {{ przebieg.postep }}%"></div>
+    </div>
+    <form method="post" action="{% url "pbn_uzgadnianie:anuluj" przebieg.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="button alert">Anuluj</button>
+    </form>
+</div>
+<script src="{% static "pbn_uzgadnianie/postep.js" %}" defer></script>

@@ -1,9 +1,14 @@
 import json
+import time
 
 from django import forms
 from django.conf import settings
 from django.contrib import admin, messages
-from django.core.exceptions import ImproperlyConfigured, PermissionDenied
+from django.core.exceptions import (
+    ImproperlyConfigured,
+    PermissionDenied,
+    ValidationError,
+)
 from django.http import Http404, HttpResponseNotAllowed, HttpResponseRedirect
 from django.urls import path, reverse
 from django.utils.html import format_html, format_html_join
@@ -12,11 +17,13 @@ from reversion_compare.admin import CompareVersionAdmin
 from dspace_api.admin_inlines import Mapowanie_Pola_DSpaceInline
 from ewaluacja_liczba_n.models import LiczbaNDlaUczelni
 from pbn_api.exceptions import PraceSerwisoweException
+from polon_api.admin_inlines import PolonInstytucjaInline
 
 from ..liczniki_strony_glownej import LICZNIKI_CHOICES
 from ..linki_zewnetrzne import waliduj_kolejnosc
 from ..models import MOTYW_WLASNY, MotywWlasny, Uczelnia, Ukryj_Status_Korekty
 from ..profil_autora import waliduj_uklad
+from ..util.logo_pasek import WARIANTY, waliduj_kadr_dla_pliku
 from ..util.ssrf import waliduj_url_integracji
 
 # Uczelnia
@@ -28,6 +35,8 @@ from .helpers.ror_field import czysc_ror
 from .helpers.site_filtered import SiteFilteredAdminMixin
 from .helpers.wersja_angielska import WersjaAngielskaAdminMixin
 from .helpers.wersje import HistoriaWersjiMixin
+from .widgets.grafika_w_tle import GrafikaWTleWidget
+from .widgets.kadr_logo import KadrLogoWidget
 from .widgets.kolejnosc_identyfikatorow import (
     KolejnoscIdentyfikatorowWidget,
     kolejnosc_do_zapisu,
@@ -167,10 +176,19 @@ class UczelniaAdminForm(forms.ModelForm):
             # wielokrotnego wyboru z Ctrl+klik.
             "indeks_autorow_uczelnie": forms.CheckboxSelectMultiple,
             "indeks_autorow_obce_uczelnie": forms.CheckboxSelectMultiple,
+            # FD#746: kadr logo na pasku menu z edytorem i podglądem.
+            "logo_kadr": KadrLogoWidget,
+            "logo_ciemne_kadr": KadrLogoWidget("ciemne"),
+            # FD#746: podgląd grafiki w tle na makiecie strony.
+            "tlo_obraz": GrafikaWTleWidget,
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        for pole in ("logo_kadr", "logo_ciemne_kadr", "tlo_obraz"):
+            if pole in self.fields:
+                # Osobna kopia widgetu na formularz — adresy plików tej uczelni.
+                self.fields[pole].widget.uczelnia = self.instance
         motywy = list(settings.BPP_THEMES)
         self.fields["theme_name"].help_text = format_html(
             'Własne kolory, czcionkę i styl przycisków ustawisz w <a href="{}">'
@@ -295,6 +313,29 @@ class UczelniaAdminForm(forms.ModelForm):
 
     def clean_ror_id(self):
         return czysc_ror(self.cleaned_data.get("ror_id"))
+
+    def _zrodlo_logo_paska(self, wariant):
+        """Plik logo na pasek po zapisie: nowy albo zapisany (``logo_svg``,
+        a bez niego ``logo_www``; ``logo_ciemne``). ``False`` = „Wyczyść”."""
+        for pole in WARIANTY[wariant].zrodla:
+            if pole not in self.cleaned_data:
+                plik = getattr(self.instance, pole)
+            else:
+                plik = self.cleaned_data[pole]
+            if plik:
+                return plik
+        return None
+
+    def clean(self):
+        cleaned_data = super().clean()
+        for wariant, w in WARIANTY.items():
+            kadr = cleaned_data.get(w.kadr)
+            if kadr and w.kadr not in self.errors:
+                try:
+                    waliduj_kadr_dla_pliku(self._zrodlo_logo_paska(wariant), kadr)
+                except ValidationError as e:
+                    self.add_error(w.kadr, e)
+        return cleaned_data
 
 
 class UczelniaAdmin(
@@ -449,9 +490,24 @@ class UczelniaAdmin(
             "Logo i nawigacja",
             {
                 "classes": ("grp-collapse grp-open",),
+                "description": "Logo na pasku menu (gdy włączone w konfiguratorze "
+                "wyglądu) to „Logo wektorowe (SVG)”, a bez niego „Logo na stronę "
+                "WWW”. Niżej wybierzesz jego kadr i wygląd — z podglądem. Osobne "
+                "logo na ciemny pasek ma takie same ustawienia. Grafika w tle "
+                "pokazuje się, gdy w konfiguratorze wyglądu włączono „Grafika "
+                "w tle stron”.",
                 "fields": (
                     "logo_www",
                     "logo_svg",
+                    "logo_usun_biale_tlo",
+                    "logo_ramka",
+                    "logo_na_ciemnym_pasku",
+                    "logo_kadr",
+                    "logo_ciemne",
+                    "logo_ciemne_usun_biale_tlo",
+                    "logo_ciemne_ramka",
+                    "logo_ciemne_kadr",
+                    "tlo_obraz",
                     "przyspieszaj_nawigacje",
                 ),
             },
@@ -738,6 +794,7 @@ class UczelniaAdmin(
         Ukryj_Status_KorektyInline,
         LiczbaNDlaUczelniInline,
         Mapowanie_Pola_DSpaceInline,
+        PolonInstytucjaInline,
     ]
 
     # Zakładki formularza (django-grappelli, ``grp_tabs``): tytuły fieldsetów
@@ -772,6 +829,8 @@ class UczelniaAdmin(
         # Liczby N: dla każdego okresu osobna podklasa inline'u.
         ("Ewaluacja", ("Ewaluacja", LiczbaNDlaUczelniInline)),
         ("PBN", ("PBN API",)),
+        # Para z instytucją w API POL-on 2 (zmiana = usunięcie pary).
+        ("POL-on", (PolonInstytucjaInline,)),
         # Konfiguracja DSpace z mapowaniem pól — osobna zakładka, bo
         # tabela mapowania jest duża i ginęła między innymi integracjami.
         (
@@ -810,7 +869,11 @@ class UczelniaAdmin(
         if not request.user.is_superuser:
             # Mapowanie pól DSpace to konfiguracja integracji — jak sekcja
             # „Repozytorium DSpace”, tylko dla superużytkownika.
-            inlines = [i for i in inlines if i is not Mapowanie_Pola_DSpaceInline]
+            inlines = [
+                i
+                for i in inlines
+                if i not in (Mapowanie_Pola_DSpaceInline, PolonInstytucjaInline)
+            ]
         if obj is None or LiczbaNDlaUczelniInline not in inlines:
             return inlines
         from ewaluacja_common.models import OkresEwaluacji
@@ -1026,6 +1089,30 @@ class UczelniaAdmin(
         if obj is None:
             return None
         return tuple(getattr(obj, pole) or "" for pole in POLA_POLACZENIA_DSPACE)
+
+    # FD#746: znak dla konfiguratora wyglądu w innej karcie, że dane uczelni
+    # (logo, grafika w tle, ikona) się zmieniły. Ciasteczko czyta i kasuje
+    # bpp/js/dane-uczelni-zapisane.js na następnej stronie admina i wysyła
+    # komunikat przez BroadcastChannel. Bez danych — sam znacznik czasu.
+    CIASTECZKO_ZAPISU = "bpp_dane_uczelni_zapisane"
+
+    def _oznacz_zapis(self, request, odpowiedz):
+        odpowiedz.set_cookie(
+            self.CIASTECZKO_ZAPISU,
+            str(int(time.time())),
+            max_age=120,
+            samesite="Lax",
+            secure=request.is_secure(),
+        )
+        return odpowiedz
+
+    def response_change(self, request, obj):
+        return self._oznacz_zapis(request, super().response_change(request, obj))
+
+    def response_add(self, request, obj, post_url_continue=None):
+        return self._oznacz_zapis(
+            request, super().response_add(request, obj, post_url_continue)
+        )
 
     def save_model(self, request, obj, form, change):
         if obj.site_id is None and not change:

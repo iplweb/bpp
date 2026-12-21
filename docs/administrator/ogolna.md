@@ -13,7 +13,9 @@ Co pokazuje strona startowa modułu redagowania („Panel Sterowania”) i jakie
   czyli zmniejszoną ikonę strony wyświetlaną w pasku adresu przeglądarki oraz
   na urządzeniach przenośnych), a na zakładce „Wygląd”, w sekcji
   „Logo i nawigacja” — logo uczelni
-  („Logo na stronę WWW”, „Logo wektorowe (SVG)”),
+  („Logo na stronę WWW”, „Logo wektorowe (SVG)”), kadr i wygląd logo
+  na pasku menu, osobne logo na ciemny pasek oraz grafikę w tle stron
+  (patrz [Konfigurator wyglądu](konfigurator-wygladu.md#logo-uczelni-na-pasku-menu)),
 - na zakładce „Redakcja”, w sekcji „Opcje edycji”, ustawisz domyślną wartość pola „Afiliuje” dla
   powiązań autorów z pracami (wydawnictwo ciągłe, zwarte, patent).
 

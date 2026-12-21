@@ -13,10 +13,10 @@
         <p>Zmiany zapisano do bazy (historia zmian autorów: „Import autorów z POL-on”).</p>
     {% endif %}
     <div class="button-group">
-        <a href="{% url 'admin:polon_api_importautorowpolon_wyniki' operation.pk %}?status=zmiany"
+        <a href="{% url 'polon_api:import_autorow_wyniki' operation.pk %}?status=zmiany"
            class="button secondary"><span class="fi-list"></span> Zobacz zmiany</a>
         {% if not operation.zapisz_zmiany_do_bazy %}
-            <a href="{% url 'admin:polon_api_importautorowpolon_zastosuj' operation.pk %}"
+            <a href="{% url 'polon_api:import_autorow_zastosuj' operation.pk %}"
                class="button alert"><span class="fi-save"></span> Zapisz zmiany do bazy danych</a>
         {% endif %}
     </div>

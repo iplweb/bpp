@@ -1,4 +1,5 @@
 import uuid
+from unittest import mock
 
 import pytest
 from django.db import connection
@@ -51,6 +52,10 @@ def _trasy(lista, warunki=None):
         "/archiveNStatements": FakeResponse(200, {"myInstNStatement": None}),
         "/allDegreesAndTitles": FakeResponse(200, {}),
         "/managerialFunction/actual": FakeResponse(200, {"managerialFunctions": []}),
+        "/absence": FakeResponse(
+            200,
+            {"myInstAbsence": {"absenceResponses": [{"year": 2023, "absence": 90}]}},
+        ),
     }
 
 
@@ -101,3 +106,67 @@ def test_blad_404_jednego_szczegolu_nie_przerywa(polaczenie):
     rekord = PolonRekord.objects.get(identyfikator="e1")
     assert "stopnie_tytuly" in rekord.szczegoly["_bledy"]
     assert "funkcje" in rekord.szczegoly
+
+
+@pytest.mark.django_db
+def test_postep_zapisywany_przy_kazdym_zapytaniu(polaczenie):
+    from polon_api.models import PolonPobranie
+
+    etapy = []
+    oryginal = PolonPobranie.objects.filter
+
+    def podgladaj(*a, **kw):
+        qs = oryginal(*a, **kw)
+        update = qs.update
+
+        def zapisz(**pola):
+            if "postep" in pola:
+                etapy.append(pola["postep"])
+            return update(**pola)
+
+        qs.update = zapisz
+        return qs
+
+    s = TrasySession(_trasy(_lista("e1", "e2")), odpowiedz_tokena())
+    with mock.patch.object(PolonPobranie.objects, "filter", podgladaj):
+        p = pobierz(
+            polaczenie, RodzajDanych.PRACOWNIK, klient=polaczenie.klient(session=s)
+        )
+
+    assert etapy[0] == {"etap": "lista", "strona": 1}
+    szczegoly = [e for e in etapy if e["etap"] == "szczegoly"]
+    assert [e["gotowe"] for e in szczegoly] == [0, 1, 2]
+    assert szczegoly[-1]["zapytania"] == 2 * len(SZCZEGOLY_PRACOWNIKA)
+    assert szczegoly[-1]["z"] == 2
+    assert etapy[-1] == {"etap": "wersje"}
+    p.refresh_from_db()
+    assert p.postep == {"etap": "wersje"}
+
+
+@pytest.mark.django_db
+def test_szczegoly_rownolegle(polaczenie, settings):
+    settings.POLON_API_ROWNOLEGLE_ZAPYTANIA = 4
+    ids = [f"e{i}" for i in range(10)]
+    s = TrasySession(_trasy(_lista(*ids)), odpowiedz_tokena())
+    klient = polaczenie.klient(session=s)
+    p = pobierz(polaczenie, RodzajDanych.PRACOWNIK, klient=klient)
+
+    assert p.liczba_szczegolow == 10
+    assert klient.dlawik is not None and klient.dlawik.maks == 4
+    for ident in ids:
+        rekord = PolonRekord.objects.get(identyfikator=ident)
+        assert set(rekord.szczegoly) == set(SZCZEGOLY_PRACOWNIKA)
+
+
+@pytest.mark.django_db
+def test_nieobecnosci_pobierane_i_widoczne_w_adminie(polaczenie, admin_client):
+    from django.urls import reverse
+
+    s = TrasySession(_trasy(_lista("e1")), odpowiedz_tokena())
+    pobierz(polaczenie, RodzajDanych.PRACOWNIK, klient=polaczenie.klient(session=s))
+    rekord = PolonRekord.objects.get(identyfikator="e1")
+    assert "nieobecnosci" in rekord.szczegoly
+    tresc = admin_client.get(
+        reverse("admin:polon_api_polonpracownik_changelist")
+    ).content.decode()
+    assert "2023: 90 dni" in tresc

@@ -35,8 +35,20 @@
         <h5><span class="fi-alert"></span> Brak obcej jednostki</h5>
         <p>{{ obca_jednostka_problem }}</p>
         <p class="text-muted">Obca jednostka skupia autorów spoza uczelni i jest
-           wymagana do importu. Administrator powinien uruchomić polecenie
-           <code>python src/manage.py create_obca_jednostka</code>.</p>
+           wymagana do importu.</p>
+        {% if obca_jednostka_do_poprawy %}
+        <p><a href="{% url 'admin:bpp_jednostka_change' obca_jednostka_do_poprawy.pk %}"
+              class="button warning">
+            <span class="fi-pencil"></span> Popraw jednostkę „{{ obca_jednostka_do_poprawy.nazwa }}”
+        </a></p>
+        {% else %}
+        <form method="post" action="{% url 'pbn_import:utworz_obca_jednostke' %}">
+            {% csrf_token %}
+            <button type="submit" class="button warning">
+                <span class="fi-plus"></span> Utwórz obcą jednostkę
+            </button>
+        </form>
+        {% endif %}
     </div>
     {% endif %}
 

@@ -10,6 +10,8 @@
     {# z nim działają style wąskiego ekranu z _admin-waskie-ekrany.scss. #}
     <meta name="viewport" content="width=device-width, initial-scale=1">
     {{ global_nav_form.media }}
+    {# FD#746: konfigurator wyglądu w innej karcie odświeża obrazki po zapisie uczelni. #}
+    <script src="{% static 'bpp/js/dane-uczelni-zapisane.js' %}"></script>
 
     <!-- HTMX for AJAX functionality -->
     {% load static %}

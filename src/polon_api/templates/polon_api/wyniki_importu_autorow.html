@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block extratitle %}
+    Import autorów z POL-on — lista zmian
+{% endblock %}
+
+{% block breadcrumbs %}
+    {{ block.super }}
+    {% include "polon_api/_okruszki.html" %}
+    <li><a href="{{ imp.get_absolute_url }}">import autorów</a></li>
+    <li class="current">lista zmian</li>
+{% endblock %}
+
+{# Szeroka strona: tabela do 1600 px, szersza sięga krawędzi okna (_szeroka-tabela.scss). #}
+{% block klasa_kontenera_tresci %} bpp-kontener-szeroki{% endblock %}
+
+{% block content %}
+    <h1>Import autorów z POL-on — lista zmian</h1>
+    <p>
+        {% if imp.zapisz_zmiany_do_bazy %}Zmiany zapisane do bazy.{% else %}<strong>Podgląd</strong> — nic nie zapisano.{% endif %}
+        <a href="{{ imp.get_absolute_url }}">Przebieg importu</a>
+    </p>
+    {% if not imp.zapisz_zmiany_do_bazy and imp.finished_successfully and imp.owner_id == request.user.pk %}
+        <a href="{% url 'polon_api:import_autorow_zastosuj' imp.pk %}" class="button alert">
+            <span class="fi-save"></span> Zapisz zmiany do bazy danych</a>
+    {% endif %}
+    <form method="get">
+        <div class="grid-x grid-margin-x align-bottom">
+            <div class="cell medium-3">
+                <label>Stan
+                    <select name="status">
+                        <option value="">— wszystkie —</option>
+                        {% for wartosc, etykieta in statusy %}
+                            <option value="{{ wartosc }}"{% if wartosc == status %} selected{% endif %}>{{ etykieta }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+            </div>
+            <div class="cell medium-3">
+                <label>Nazwisko
+                    <input type="text" name="q" value="{{ q }}" placeholder="nazwisko">
+                </label>
+            </div>
+            <div class="cell medium-2">
+                <label>Na stronie
+                    <select name="na_stronie">
+                        {% for n in wierszy_na_stronie %}
+                            <option value="{{ n }}"{% if n == na_stronie %} selected{% endif %}>{{ n }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+            </div>
+            <div class="cell medium-4">
+                <button type="submit" class="button secondary"><span class="fi-filter"></span> Filtruj</button>
+                <a class="button" data-pobieranie
+                   href="{% url 'polon_api:import_autorow_wyniki_xlsx' imp.pk %}?status={{ status }}&amp;q={{ q|urlencode }}">
+                    <span class="fi-download"></span> Pobierz XLSX</a>
+            </div>
+        </div>
+    </form>
+    <p>Wierszy: {{ paginator.count }}{% if status or q %} (po filtrach; eksport XLSX też){% endif %}.</p>
+    {% include "pagination/pagination_with_anchor.html" %}
+    <div class="bpp-tabela-szeroka"><table>
+        <thead>
+            {# Wspólny nagłówek nad kolumnami: dane z POL-on | to, co w BPP. #}
+            <tr class="bpp-naglowek-grupy"><th class="table-border-right">POL-on</th><th colspan="4">BPP</th></tr>
+            <tr><th class="table-border-right">Pracownik</th><th>Autor</th><th>Stan</th><th>Zmiany</th><th>Uwagi</th></tr>
+        </thead>
+        <tbody>
+        {% for w in strona %}
+            <tr>
+                <td class="table-border-right">{{ w.osoba }}<br><small>{{ w.polon_id }}</small></td>
+                <td>{% if w.autor %}<a href="{{ w.autor.get_absolute_url }}">{{ w.autor }}</a>{% else %}—{% endif %}</td>
+                <td>{{ w.get_status_display }}</td>
+                <td>{% for z in w.zmiany %}{{ z }}<br>{% endfor %}</td>
+                <td>{% for u in w.uwagi %}{{ u }}<br>{% endfor %}</td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="5">Brak wierszy.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+    {% include "pagination/pagination_with_anchor.html" %}
+{% endblock %}

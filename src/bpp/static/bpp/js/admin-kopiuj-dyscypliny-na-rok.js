@@ -1,5 +1,6 @@
 /**
- * Kopiowanie dyscyplin autorów na kolejny rok: odznaczeni → ukryte pole\n * „wykluczeni” i liczba na przycisku „Zastosuj”.
+ * Kopiowanie dyscyplin autorów na kolejny rok: odznaczeni → ukryte pole
+ * „wykluczeni” i liczba na przycisku „Zastosuj”.
  *
  * Dawniej skrypt inline w admin/bpp/autor_dyscyplina/kopiuj_na_kolejny_rok.html (ostra CSP, docs/deweloper/csp.md).
  */

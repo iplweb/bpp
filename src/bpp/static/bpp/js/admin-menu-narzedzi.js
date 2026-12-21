@@ -1,5 +1,6 @@
 /**
- * Rozwijane menu narzędzi w pasku formularza rekordu (PBN, Wzbogać): zamykanie\n * kliknięciem obok i klawiszem Esc.
+ * Rozwijane menu narzędzi w pasku formularza rekordu (PBN, Wzbogać): zamykanie
+ * kliknięciem obok i klawiszem Esc, przesuwanie menu wystającego poza okno.
  *
  * Dawniej skrypt inline w admin/wydawnictwo/menu_narzedzi.html (ostra CSP, docs/deweloper/csp.md).
  */
@@ -17,4 +18,15 @@
     document.addEventListener("keydown", function (e) {
         if (e.key === "Escape") { zamknij(null); }
     });
+    // Wyśrodkowane menu przy krawędzi okna przesuwamy tak, żeby było całe widoczne.
+    document.addEventListener("toggle", function (e) {
+        var d = e.target;
+        if (!d.matches || !d.matches(".bpp-menu-narzedzi > details") || !d.open) { return; }
+        var ul = d.querySelector(":scope > ul");
+        ul.style.marginLeft = "0px";
+        var r = ul.getBoundingClientRect(), margines = 8, przesun = 0;
+        if (r.right > window.innerWidth - margines) { przesun = window.innerWidth - margines - r.right; }
+        if (r.left + przesun < margines) { przesun = margines - r.left; }
+        ul.style.marginLeft = przesun + "px";
+    }, true);
 })();

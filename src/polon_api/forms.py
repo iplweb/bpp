@@ -1,11 +1,16 @@
 from django import forms
+from django.core.validators import MaxValueValidator
+from django.utils import timezone
 from polon2_client import ENVIRONMENTS, PROD, PolonError, PolonLoginError, login
 
 from bpp.models import Uczelnia
 
+from .teksty import tekst_z_polon
+
 
 class PolaczForm(forms.Form):
-    """Logowanie do MCL OPI: login, hasło i kod OTP → refresh token.
+    """Logowanie do MCL OPI: login, hasło i kod OTP (gdy konto ma włączone
+    logowanie dwuetapowe) → refresh token.
 
     Hasło i kod OTP są używane wyłącznie do jednego zapytania o token
     i nigdzie nie są zapisywane.
@@ -26,7 +31,10 @@ class PolaczForm(forms.Form):
         label="Kod OTP",
         regex=r"^\d{6}$",
         max_length=6,
-        help_text="6 cyfr z aplikacji uwierzytelniającej (ważny ok. 30 s).",
+        required=False,
+        help_text="6 cyfr z aplikacji uwierzytelniającej (ważny ok. 30 s). "
+        "Zostaw puste, jeśli nie masz w MCL włączonego logowania "
+        "dwuetapowego (w POL-on nie jest ono obowiązkowe).",
         error_messages={"invalid": "Kod OTP to 6 cyfr."},
         widget=forms.TextInput(attrs={"autocomplete": "one-time-code"}),
     )
@@ -50,13 +58,19 @@ class PolaczForm(forms.Form):
                 dane["srodowisko"],
             )
         except PolonLoginError as e:
+            if dane["kod_otp"]:
+                podpowiedz = "sprawdź login, hasło i aktualny kod OTP"
+            else:
+                podpowiedz = (
+                    "sprawdź login i hasło; jeśli masz w MCL włączone "
+                    "logowanie dwuetapowe, podaj też kod OTP"
+                )
             raise forms.ValidationError(
-                "MCL OPI odrzucił logowanie (sprawdź login, hasło i aktualny "
-                f"kod OTP): {e.description}"
+                f"MCL OPI odrzucił logowanie ({podpowiedz}): {tekst_z_polon(e.description)}"
             ) from e
         except PolonError as e:
             raise forms.ValidationError(
-                f"Nie udało się zalogować do POL-on: {e}"
+                f"Nie udało się zalogować do POL-on: {tekst_z_polon(e)}"
             ) from e
         return dane
 
@@ -78,19 +92,54 @@ class ImportDyscyplinForm(forms.Form):
     rok = forms.IntegerField(
         label="Rok",
         min_value=2017,
-        max_value=2100,
         help_text="Dla tego roku powstaną/zmienią się wpisy dyscyplin autorów. "
-        "Stan z POL-on na 31 grudnia, a dla roku bieżącego — na dziś.",
+        "Stan z POL-on na 31 grudnia, a dla roku bieżącego — na dziś. "
+        "Przyszłych lat POL-on nie zna, więc nie można ich wybrać.",
     )
     ukryj_niezmatchowanych_autorow = forms.BooleanField(
         label="Ukryj niedopasowanych autorów", required=False, initial=True
     )
+
+    def __init__(self, *args, pierwszy_rok=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Dla przyszłego roku dzień stanu i tak byłby dzisiejszy — import
+        # zapisałby dzisiejsze dane pod przyszły rok.
+        biezacy = timezone.localdate().year
+        pole = self.fields["rok"]
+        pole.max_value = biezacy
+        pole.widget.attrs["max"] = biezacy
+        pole.validators.append(MaxValueValidator(biezacy))
+        # Lata, za które POL-on nie ma oświadczeń — patrz pierwszy_rok_danych.
+        self.pierwszy_rok = pierwszy_rok
+        if pierwszy_rok is not None:
+            pole.min_value = pierwszy_rok
+            pole.widget.attrs["min"] = pierwszy_rok
+            pole.help_text += (
+                f" Pobrane dane POL-on mają oświadczenia od {pierwszy_rok} — "
+                f"można wybrać lata {pierwszy_rok}–{biezacy}."
+            )
+
+    def clean_rok(self):
+        rok = self.cleaned_data["rok"]
+        if self.pierwszy_rok is None:
+            raise forms.ValidationError(
+                "W pobranych danych POL-on nie ma żadnych oświadczeń "
+                "o dyscyplinach — najpierw pobierz dane z POL-on."
+            )
+        if rok < self.pierwszy_rok:
+            raise forms.ValidationError(
+                f"POL-on nie ma danych za {rok} — oświadczenia są od "
+                f"{self.pierwszy_rok}. Import za ten rok nie utworzyłby "
+                "wpisów, a usunąłby te, które są w BPP."
+            )
+        return rok
 
 
 class ImportAutorowForm(forms.Form):
     aktualizuj_tytuly = forms.BooleanField(
         label="Aktualizuj tytuły",
         required=False,
+        initial=True,
         help_text="Zastąp tytuł autora w BPP tytułem z POL-on, gdy się różnią "
         "(bez zaznaczenia uzupełniamy tylko brakujące tytuły).",
     )

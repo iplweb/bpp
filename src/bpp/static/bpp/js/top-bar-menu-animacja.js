@@ -1,5 +1,6 @@
 /**
- * Menu górne na telefonie (akordeon, top_bar.scss do 639 px): animacja
+ * Menu górne na telefonie (akordeon, top_bar.scss do 639 px; także pasek
+ * zwinięty przez top-bar-zwijanie.js): animacja
  * rozwijania i zwijania — całego menu (ikona „Menu”) i podmenu pozycji.
  *
  * Stanem dalej sterują Foundation i top-bar-menu.js (styl `display` menu,
@@ -39,9 +40,17 @@
     "marginBottom",
   ];
 
+  // Akordeon: telefon albo pasek zwinięty przez top-bar-zwijanie.js.
+  function akordeon() {
+    return (
+      AKORDEON.matches ||
+      document.documentElement.classList.contains("bpp-menu-zwiniete")
+    );
+  }
+
   function animowac() {
     return (
-      AKORDEON.matches &&
+      akordeon() &&
       !MNIEJ_RUCHU.matches &&
       // Zamykanie menu po powrocie „Wstecz” (top-bar-menu.js) — bez animacji.
       !document.documentElement.classList.contains("bpp-menu-bez-animacji")
@@ -241,7 +250,7 @@
         menu.classList.remove("bpp-animacja");
         // Okno w międzyczasie poszerzone: Foundation pokazało menu jako
         // pasek — nie chowaj go.
-        if (AKORDEON.matches) {
+        if (akordeon()) {
           menu.style.display = "none";
         }
       });
@@ -259,6 +268,9 @@
     );
 
     AKORDEON.addEventListener("change", function () {
+      zatrzymaj(menu);
+    });
+    document.addEventListener("bpp:menu-zwiniete", function () {
       zatrzymaj(menu);
     });
   }
