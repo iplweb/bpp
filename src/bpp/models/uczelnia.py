@@ -1906,7 +1906,7 @@ class Uczelnia(
 
     def wosclient(self):
         """
-        :rtype: wosclient.wosclient.WoSClient
+        :rtype: bpp.util.wos_amr.BezpiecznyWoSClient
         """
         if not self.clarivate_username:
             raise ImproperlyConfigured("Brak użytkownika API w konfiguracji serwera")
@@ -1914,9 +1914,9 @@ class Uczelnia(
         if not self.clarivate_password:
             raise ImproperlyConfigured("Brak hasła do API w konfiguracji serwera")
 
-        from wosclient.wosclient import WoSClient
+        from bpp.util.wos_amr import BezpiecznyWoSClient
 
-        return WoSClient(self.clarivate_username, self.clarivate_password)
+        return BezpiecznyWoSClient(self.clarivate_username, self.clarivate_password)
 
     def pbn_client(
         self, pbn_user_token=None, *, deadline=None, max_retries=None
