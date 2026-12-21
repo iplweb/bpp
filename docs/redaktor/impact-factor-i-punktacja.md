@@ -274,7 +274,7 @@ Gdy poprawiasz pojedynczy artykuł, otwórz go w module redagowania
 (**Wydawnictwo Ciągłe**) i przejdź na zakładkę **„Punktacja i ewaluacja”**
 (sekcja **„Punktacja”**). Pod polami są dwa przyciski:
 
-![Sekcja „Punktacja” w formularzu artykułu: „Uzupełnij punktację” i „Dodaj punktację do źródła”](../images/redaktor/impact-factor-i-punktacja/08-rekord-uzupelnij.png)
+![Zakładka „Punktacja i ewaluacja” w formularzu artykułu: „Uzupełnij punktację” i „Dodaj punktację do źródła”](../images/redaktor/impact-factor-i-punktacja/08-rekord-uzupelnij.png)
 
 - **„Uzupełnij punktację”** — wpisuje do formularza punktację **źródła za
   rok pracy** (pola „Źródło” i „Rok” muszą być wypełnione). Po udanym

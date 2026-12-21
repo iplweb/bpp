@@ -20,6 +20,8 @@ formularza:
 Patenty i prace doktorskie i habilitacyjne mają tylko te zakładki, które
 ich dotyczą.
 
+![Pasek zakładek u góry formularza wydawnictwa ciągłego, otwarta zakładka „Opis”](../images/redaktor/wydawnictwa/02-zakladki-formularza.png)
+
 - Zapisanie formularza zawsze zapisuje **wszystkie** zakładki, nie tylko
   oglądaną.
 - Gdy formularz ma błędy, otwiera się zakładka z pierwszym błędem,
@@ -32,6 +34,8 @@ Jeśli wolisz dawny formularz, w którym wszystkie sekcje są jedna pod drugą,
 przestaw go w swoim profilu: menu **konto → mój profil**, sekcja
 **„Ustawienia wyświetlania”**, pole **„Wygląd formularzy edycji publikacji”**
 → **„Wszystkie sekcje na jednej stronie”**, a potem **„Zapisz ustawienia”**.
+
+![Profil użytkownika, sekcja „Ustawienia wyświetlania”: pole „Wygląd formularzy edycji publikacji” i przycisk „Zapisz ustawienia”](../images/redaktor/wydawnictwa/03-profil-wyglad-formularzy.png)
 
 Administrator może zmienić domyślny wygląd dla całej uczelni: Redagowanie
 ➡ Struktura ➡ Uczelnia, zakładka **Redakcja**, sekcja **„Opcje edycji”**,
@@ -61,7 +65,7 @@ Kolejność autorów zmienia się techniką „przeciągnij i upuść”:
    stronie nagłówka powiązania) i przeciągnij powiązanie w górę lub w dół.
 3. Zapisz rekord.
 
-![Zwinięta lista autorów rekordu z zaznaczonym przyciskiem przeciągania i odnośnikiem dodawania autora](../images/redaktor/wydawnictwa/01-kolejnosc-autorow.png)
+![Zakładka „Autorzy”: zwinięta lista autorów rekordu z zaznaczonym przyciskiem przeciągania i odnośnikiem dodawania autora](../images/redaktor/wydawnictwa/01-kolejnosc-autorow.png)
 
 Działania te również prezentuje film [Zmiana kolejności autorów](https://www.youtube.com/embed/oruEX3CykH8) .
 
