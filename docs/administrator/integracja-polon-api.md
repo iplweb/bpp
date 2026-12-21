@@ -21,17 +21,19 @@ osobne listy pracowników (z ORCID, zatrudnieniem i nieobecnościami),
 projektów, patentów, osiągnięć artystycznych i jednostek — podobnie jak
 dane z PBN.
 
-Pobrane dane BPP wykorzystuje w dwóch importach, oba **z podglądem zmian
-przed zapisem**:
+Pobrane dane BPP wykorzystuje w dwóch importach i w porównaniu struktury,
+wszystkie **z podglądem zmian przed zapisem**:
 
 - [**import dyscyplin**](#import-dyscyplin-autorów) — to samo, co import
   z pliku XLSX z POL-on (menu **integracje → import dyscyplin z XLS**), tylko bez pliku,
 - [**import autorów**](#import-autorów) — identyfikator POL-on, ORCID,
-  tytuł i dane bieżącego zatrudnienia autorów.
+  tytuł i dane bieżącego zatrudnienia autorów,
+- [**struktura uczelni**](#struktura-uczelni-pol-on-i-bpp) — jednostki
+  z POL-on zestawione z jednostkami BPP; powiązanie jednostek
+  i dopisanie brakujących.
 
-Projekty, patenty, osiągnięcia artystyczne, nieobecności i struktura
-uczelni na razie są tylko pobierane (podgląd w panelu) — nie zmieniają
-danych BPP.
+Projekty, patenty, osiągnięcia artystyczne i nieobecności na razie są
+tylko pobierane (podgląd w panelu) — nie zmieniają danych BPP.
 
 Import z pliku XLSX i raport kompletności POL-on działają jak dotąd.
 
@@ -294,6 +296,56 @@ zgłaszany w uwagach. Inne wartości niż w BPP też są tylko zgłaszane;
 wyjątek: tytuł zmienia się po zaznaczeniu **Aktualizuj tytuły**.
 Wartości spoza słowników BPP są zgłaszane w uwagach (słowników import nie
 rozszerza).
+
+## Struktura uczelni: POL-on i BPP
+
+**POL-on → Struktura uczelni** (przycisk w części „Import do BPP”)
+zestawia jednostki organizacyjne pobrane z POL-on z jednostkami uczelni
+w BPP — obie strony w kolejności drzewa, w tabeli „POL-on | BPP”. Każdy
+wiersz ma jeden ze stanów (filtr **Pokaż**):
+
+| Stan | Znaczenie |
+|---|---|
+| powiązana (UUID) | jednostka BPP ma zapisany identyfikator tej jednostki POL-on (pole *UUID jednostki w POL-on* na stronie jednostki w redagowaniu) |
+| ta sama nazwa — do powiązania | jednostka BPP bez identyfikatora, o tej samej nazwie (bez różnic w wielkości liter, odstępach i polskich znakach); propozycja, nic jeszcze nie zapisano |
+| tylko w POL-on | w BPP nie ma odpowiednika |
+| tylko w BPP | jednostka BPP bez pary w POL-on (np. jednostki domyślne, „Obca jednostka”, jednostka powiązana z identyfikatorem, którego w POL-on już nie ma) |
+
+Przy jednostkach powiązanych i proponowanych kolumna **Różnice i uwagi**
+pokazuje różnice: nazwy, jednostki nadrzędnej (w POL-on i w BPP) oraz
+aktywności (jednostka zlikwidowana w POL-on — data likwidacji — a w BPP
+aktualna, i odwrotnie). **Różnic BPP sam nie poprawia** — to lista do
+przejrzenia; nazwę czy jednostkę nadrzędną zmienia się w redagowaniu
+jednostki.
+
+Kolumna **Zmiana w BPP** pozwala wybrać dla jednostki POL-on:
+
+- **powiąż z jednostką BPP** — zapisuje przy wybranej jednostce BPP jej
+  identyfikator z POL-on. Propozycje „ta sama nazwa” są wybrane od razu;
+  każdą można zmienić na inną jednostkę albo na „bez zmian”,
+- **dopisz do BPP jako nową jednostkę** — nowa jednostka uczelni z nazwą
+  z POL-on, pod odpowiednikiem jednostki nadrzędnej z POL-on (albo na
+  najwyższym poziomie), z identyfikatorem POL-on; jednostka zlikwidowana
+  w POL-on powstaje jako nieaktualna. Skrót tworzy się z pierwszych liter
+  nazwy — warto go potem poprawić w redagowaniu. Jednostki nadrzędnej
+  bez odpowiednika w BPP trzeba najpierw dopisać (można w tym samym
+  przebiegu) albo powiązać.
+
+**Podgląd zmian** pokazuje listę wszystkich powiązań i dopisań (oraz
+błędy, np. ta sama jednostka BPP wybrana dla dwóch jednostek POL-on,
+nazwa zajęta w BPP); nic jeszcze nie zapisuje. **Tak, zapisz zmiany do
+bazy danych** sprawdza wszystko ponownie i zapisuje całość albo nic —
+jeśli w międzyczasie ktoś zmienił jednostki, zapis jest odrzucany
+i trzeba wybrać ponownie. Każda zmiana trafia do historii jednostki.
+Zapis wymaga uprawnień do zmiany jednostek (powiązanie) i do dodawania
+jednostek (dopisanie).
+
+Pola jednostki z POL-on (`UnitDetailsDto` w specyfikacji
+`institutions-api`): `uuid`, `name`, `parentUuid` (jednostka nadrzędna;
+jednostki najwyższego poziomu mogą wskazywać samą instytucję),
+`status`, `creationDate`, `liquidationDate`. Specyfikacja nie podaje
+możliwych wartości `status` — o aktywności rozstrzyga przede wszystkim
+data likwidacji.
 
 ## Dane osobowe
 

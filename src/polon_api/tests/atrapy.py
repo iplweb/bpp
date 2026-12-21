@@ -227,3 +227,33 @@ def szczegoly_pracownika(
             }
         },
     }
+
+
+def jednostka_polon(uuid, nazwa, dzieci=(), **pola):
+    """Jednostka z odpowiedzi ``GET /{rodzaj-instytucji}/{uuid}/units``
+    (``institutions-api``, schemat ``UnitDetailsDto`` z OpenAPI): wszystkie
+    pola ze specyfikacji, dzieci w ``childUnits``. Wartości ``kind``
+    i ``status`` są przykładowe — specyfikacja podaje je jako zwykły tekst."""
+    dane = {
+        "name": nazwa,
+        "creationDate": "2019-10-01",
+        "www": None,
+        "phoneNumber": None,
+        "email": None,
+        "country": "Polska",
+        "voivodeship": "mazowieckie",
+        "city": "Warszawa",
+        "postalCode": "01-629",
+        "street": "ul. Testowa",
+        "buildingNumber": "1",
+        "apartmentNumber": None,
+        "status": "ACTIVE",
+        "uuid": uuid,
+        "kind": "INSTITUTION_UNIT",
+        "parentUuid": None,
+        "mainInstitutionUuid": None,
+        "liquidationDate": None,
+        "childUnits": list(dzieci),
+    }
+    dane.update(pola)
+    return dane
