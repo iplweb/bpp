@@ -12,7 +12,7 @@ from django.urls import reverse
 from playwright.sync_api import Page, expect
 
 from bpp.models import Autor_Dyscyplina
-from django_bpp.playwright_util import wait_for_page_load
+from django_bpp.playwright_util import przejdz_do_zakladki, wait_for_page_load
 
 MIN_ODSTEP_PX = 5
 MIN_ROZMIAR_X_PX = 20
@@ -24,6 +24,7 @@ def _otworz_rekord(page: Page, live_server, wydawnictwo_ciagle):
         + reverse("admin:bpp_wydawnictwo_ciagle_change", args=(wydawnictwo_ciagle.pk,))
     )
     wait_for_page_load(page)
+    przejdz_do_zakladki(page, "autorzy")
     kontener = page.locator(
         "select[name$='-dyscyplina_naukowa'] + span.select2-container"
     ).first

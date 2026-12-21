@@ -15,6 +15,7 @@ import pytest
 from django.urls import reverse
 from playwright.sync_api import Page, expect
 
+from django_bpp.playwright_util import przejdz_do_zakladki
 from integration_tests.test_csp_ostra_w_przegladarce import (
     _sprawdz_brak_naruszen,
     _wymus_ostra_polityke,
@@ -91,6 +92,7 @@ def test_formularz_wydawnictwa_ciaglego_pod_ostra_polityka(
     expect(admin_page.locator("#id_rok_button")).not_to_have_value("Czekaj...")
 
     # „Pobierz z PBN” czyta adres i pola z data-* swojego <script>.
+    przejdz_do_zakladki(admin_page, "punktacja-i-ewaluacja")
     with admin_page.expect_request(lambda r: "pobierz-z-pbn" in r.url) as info:
         admin_page.locator("#id_pobierz_z_pbn").click()
     assert info.value.method == "POST"

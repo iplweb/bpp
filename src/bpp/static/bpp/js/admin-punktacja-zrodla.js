@@ -27,18 +27,28 @@
             $("#id_" + n).change(resetButtonText);
         });
 
+        // Źródło i rok leżą w innej zakładce formularza niż przyciski
+        // punktacji — po komunikacie przełącz na pole (admin-pokaz-pole.js).
+        function pokazPole(selektor) {
+            if (window.bpp && window.bpp.pokazPole) {
+                window.bpp.pokazPole(selektor);
+            }
+        }
+
         function walidujParametry() {
             var zrodlo, rok;
 
             zrodlo = $("#id_zrodlo").val();
             if (zrodlo == "") {
                 alert("Najpierw wybierz jakieś źródło.");
+                pokazPole("#id_zrodlo");
                 return false;
             }
 
             rok = $("#id_rok").val();
             if (rok == '') {
                 alert("Uzupełnij pole 'Rok'");
+                pokazPole("#id_rok");
                 return false;
             }
             return {rok: rok, zrodlo: zrodlo}

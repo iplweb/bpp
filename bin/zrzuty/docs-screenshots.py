@@ -430,6 +430,9 @@ ZAKLADKA_JS = """([sel, text]) => {
     const el = text ? [...document.querySelectorAll(sel)].find(e => e.textContent.includes(text))
                     : document.querySelector(sel);
     if (el && window.grappelli && grappelli.showTabFor) grappelli.showTabFor(el);
+    // Zrzut przycisków z paska „Zapisz” (np. „Zapisz i wyślij do PBN”):
+    // pasek musi zostać.
+    if (el && el.closest('.grp-fixed-footer')) return;
     // Krótszy formularz: przyklejony pasek „Zapisz” wypadałby w środku kadru.
     if (document.querySelector('.grp-tabs') && !document.getElementById('kb-bez-stopki')) {
         const st = document.createElement('style');
@@ -442,6 +445,11 @@ ZAKLADKA_JS = """([sel, text]) => {
 def pokaz_zakladke(page: Page, sel: str, text: str | None = None) -> None:
     """Select the change-form tab holding the element (no-op without tabs)."""
     page.evaluate(ZAKLADKA_JS, [sel, text])
+
+
+def pokaz_stopke(page: Page) -> None:
+    """Bring back the bottom "Zapisz" bar hidden by pokaz_zakladke() (to click it)."""
+    page.evaluate("document.getElementById('kb-bez-stopki')?.remove()")
 
 
 def mark(page: Page, marks: list[dict]) -> None:
@@ -2235,9 +2243,17 @@ def impact_factor_i_punktacja(page: Page, base: str, out: Path) -> None:
         f"{demo('wykaz', 'acta_rekord_2024', 'pk')}/change/"
     )
     red.wait_for_load_state("networkidle")
+    # the buttons live in the tab "Punktacja i ewaluacja" (mark() shows it)
     mark(
         red,
         [
+            {
+                "sel": "#grp-tab-punktacja-i-ewaluacja",
+                "arrow": "right",
+                "label": "zakładka „Punktacja i ewaluacja”",
+                "dx": -43,
+                "dy": -83,
+            },
             {
                 "sel": "#id_wypelnij_pola_punktacji_button",
                 "arrow": "below",
@@ -2252,15 +2268,8 @@ def impact_factor_i_punktacja(page: Page, base: str, out: Path) -> None:
             },
         ],
     )
-    box = page_box(red, "fieldset", "Punktacja")
-    top = shot(red, None, 0, 260)
-    dol = shot(red, None, box["y"] - 140, box["height"] + 300)
-    stitch(
-        red,
-        [top, dol],
-        out / "08-rekord-uzupelnij.png",
-        "przewiń do sekcji „Punktacja”",
-    )
+    box = page_box(red, "#id_wypelnij_pola_punktacji_button")
+    shot(red, out / "08-rekord-uzupelnij.png", 0, box["y"] + box["height"] + 170)
 
     # 9. all records at once: rozbieżności IF for the year
     red.goto(f"{base}/rozbieznosci/if/?rok_od={rok}&rok_do={rok}")
@@ -2347,6 +2356,7 @@ def nowy_rok(page: Page, base: str, out: Path) -> None:
 
     # 2. the discipline list of an author in a 2027 record
     sel = "select[name=autorzy_set-0-dyscyplina_naukowa]"
+    pokaz_zakladke(red, sel)  # zakładka „Autorzy”
     red.locator(f"{sel} + .select2 .select2-selection").scroll_into_view_if_needed()
     red.locator(f"{sel} + .select2 .select2-selection").click()
     red.wait_for_selector(".select2-results__option", state="visible")
@@ -2536,6 +2546,7 @@ def nowy_rok(page: Page, base: str, out: Path) -> None:
     red.wait_for_load_state("networkidle")
     red.add_style_tag(content=".grp-fixed-footer{display:none!important}")
     btn = "#id_wypelnij_pola_punktacji_button"
+    pokaz_zakladke(red, btn)  # zakładka „Punktacja i ewaluacja”
     red.locator(btn).scroll_into_view_if_needed()
     mark(
         red,
@@ -2639,6 +2650,7 @@ def pbn_wysylka_i_synchronizacja(page: Page, base: str, out: Path) -> None:
     # may still sit in the queue ("jest już w kolejce") until the worker
     # gives up on the fake PBN host - retry for a while.
     for _ in range(20):
+        pokaz_stopke(red)  # mark() in step 4 hid the bottom bar
         red.click(w_tle)
         red.wait_for_load_state("networkidle")
         if red.locator(f"{li_msg} a", has_text="śledzić stan").count():
@@ -2728,7 +2740,7 @@ def pbn_wysylka_i_synchronizacja(page: Page, base: str, out: Path) -> None:
             },
             {
                 "sel": ".pbn-export-queue__header form",
-                "text": "Wyslij do PBN",
+                "text": "Wyślij do PBN",
                 "arrow": "below",
                 "label": "3. wyślij ponownie",
                 "dx": -110,
@@ -4755,7 +4767,7 @@ def oswiadczenia(page: Page, base: str, out: Path) -> None:
         [
             {
                 "sel": f"{li} .column-1 a",
-                "text": "wysylka oswiadczen",
+                "text": "wysyłka oświadczeń",
                 "arrow": "left",
                 "label": "wysyłka oświadczeń",
                 "dx": 0,
@@ -6635,26 +6647,60 @@ def panel_uczelnia_autorzy(page: Page, base: str, out: Path) -> None:
 
 
 def panel_uczelnia_wydawnictwa(page: Page, base: str, out: Path) -> None:
-    """docs/redaktor/wydawnictwa.md: adding authors and changing their order."""
+    """docs/redaktor/wydawnictwa.md: form tabs, the profile setting for the old look, author order."""
     red = new_session(page, base, DEMO_USER_REDAKTOR)
     red.goto(
         f"{base}/admin/bpp/wydawnictwo_ciagle/{demo('oswiadczenia', 'rekord', 'pk')}"
         "/change/"
     )
     red.wait_for_load_state("networkidle")
+    nav = ".grp-tabs-nav"
+
+    # 2. the tab bar at the top of the form (tab "Opis" open)
+    mark(
+        red,
+        [
+            {
+                "sel": nav,
+                "arrow": "above",
+                "label": "zakładki formularza",
+                "dx": -370,
+                "dy": 70,
+            },
+        ],
+    )
+    pasek = page_box(red, nav)
+    shot(
+        red,
+        out / "02-zakladki-formularza.png",
+        0,
+        pasek["y"] + pasek["height"] + 120,
+    )
+
+    # 1. tab "Autorzy": collapsed authors are easier to reorder
+    red.reload()
+    red.wait_for_load_state("networkidle")
     grupa = "#autorzy_set-group"
-    # collapsed authors are easier to reorder
+    red.click("#grp-tab-autorzy")
+    red.wait_for_timeout(300)
     red.click(f"{grupa} > .grp-tools .grp-close-handler")
     red.wait_for_timeout(600)
     mark(
         red,
         [
             {
+                "sel": "#grp-tab-autorzy",
+                "arrow": "right",
+                "label": "zakładka „Autorzy”",
+                "dx": 118,
+                "dy": -83,
+            },
+            {
                 "sel": "#autorzy_set1 .grp-drag-handler",
                 "arrow": "left",
                 "label": "chwyć i przeciągnij w górę lub w dół",
-                "dx": -420,
-                "dy": -210,
+                "dx": -100,
+                "dy": 40,
             },
             {
                 "sel": f"{grupa} a.grp-add-handler:not(.grp-icon)",
@@ -6665,8 +6711,43 @@ def panel_uczelnia_wydawnictwa(page: Page, base: str, out: Path) -> None:
             },
         ],
     )
+    top = page_box(red, "#grp-content-title h1, h1")["y"] - 20
     box = page_box(red, grupa)
-    shot(red, out / "01-kolejnosc-autorow.png", box["y"] - 110, box["height"] + 170)
+    shot(
+        red,
+        out / "01-kolejnosc-autorow.png",
+        top,
+        box["y"] + box["height"] + 60 - top,
+    )
+
+    # 3. profile: back to the old look (the setting is for staff only)
+    red.goto(f"{base}/bpp/profil/")
+    red.wait_for_load_state("networkidle")
+    pole = "#id_zakladki_w_formularzach"
+    red.select_option(pole, label="Wszystkie sekcje na jednej stronie")
+    # room for the box: the field label sits right above the select
+    red.add_style_tag(content=f"{pole}{{margin-top:8px}}")
+    mark(
+        red,
+        [
+            {
+                "sel": pole,
+                "arrow": "above",
+                "label": "dawny wygląd: jedna strona",
+                "dx": -120,
+                "dy": 96,
+            },
+            {"sel": "form.callout button[type=submit]"},
+        ],
+    )
+    sekcja = page_box(red, "h3", "Ustawienia wyświetlania")
+    shot(
+        red,
+        out / "03-profil-wyglad-formularzy.png",
+        sekcja["y"] - 8,
+        bottom_of(red, "form.callout button[type=submit]", 40) - sekcja["y"] + 8,
+    )
+    red.context.close()
 
 
 def plik_pracownikow_demo(path: Path) -> Path:

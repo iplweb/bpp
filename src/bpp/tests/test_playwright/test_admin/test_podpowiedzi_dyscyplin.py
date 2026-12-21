@@ -3,7 +3,7 @@ from django.urls import reverse
 from playwright.sync_api import Page
 
 from bpp.models import Autor_Dyscyplina
-from django_bpp.playwright_util import set_select2_value
+from django_bpp.playwright_util import przejdz_do_zakladki, set_select2_value
 
 
 @pytest.mark.parametrize("url", ["wydawnictwo_ciagle", "wydawnictwo_zwarte"])
@@ -26,6 +26,7 @@ def test_podpowiedzi_dyscyplin_autor_ma_dwie(
     admin_page.fill('input[name="rok"]', "2018")
 
     # Click the "add author" button (grp-add-handler)
+    przejdz_do_zakladki(admin_page, "autorzy")
     admin_page.locator(".grp-add-handler").first.click()
 
     # Wait for the autor field to appear
@@ -72,6 +73,7 @@ def test_podpowiedzi_dyscyplin_autor_ma_jedna_uczelnia_nie_podpowiada(
     admin_page.fill('input[name="rok"]', "2018")
 
     # Click the "add author" button (grp-add-handler)
+    przejdz_do_zakladki(admin_page, "autorzy")
     admin_page.locator(".grp-add-handler").first.click()
 
     # Wait for the autor field to appear
@@ -118,6 +120,7 @@ def test_podpowiedzi_dyscyplin_autor_ma_jedna_uczelnia_podpowiada(
     admin_page.fill('input[name="rok"]', "2018")
 
     # Click the "add author" button (grp-add-handler)
+    przejdz_do_zakladki(admin_page, "autorzy")
     admin_page.locator(".grp-add-handler").first.click()
 
     # Wait for the autor field to appear

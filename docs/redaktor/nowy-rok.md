@@ -264,7 +264,8 @@ czasopism można też uzgodnić z PBN w **PBN → komparator źródeł PBN**.
 
 ### Z poziomu rekordu pracy
 
-W formularzu wydawnictwa ciągłego, w sekcji **„Punktacja”**:
+W formularzu wydawnictwa ciągłego, w zakładce **„Punktacja i ewaluacja”**,
+w sekcji **„Punktacja”**:
 
 - **„Uzupełnij punktację”** wpisuje do rekordu punktację źródła za rok
   rekordu (najpierw musi być wypełnione **Źródło** i **Rok**),

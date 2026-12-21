@@ -511,7 +511,12 @@ class BppUserAdmin(UserAdmin):
         ),
         (
             "Ustawienia wyświetlania",
-            {"fields": ("zwijaj_dlugie_listy_autorow",)},
+            {
+                "fields": (
+                    "zwijaj_dlugie_listy_autorow",
+                    "zakladki_w_formularzach",
+                )
+            },
         ),
         (
             "PBN API",
