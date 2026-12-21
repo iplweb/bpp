@@ -46,7 +46,7 @@ from pbn_api.models import Publication, SentData
 from pbn_import.utils.institution_import import znajdz_lub_utworz_jednostke_domyslna
 from pbn_integrator.importer import importuj_publikacje_po_pbn_uid_id
 from pbn_integrator.importer.helpers import importuj_z_wersji
-from pbn_integrator.kosz import pomin_jesli_w_koszu
+from pbn_integrator.kosz import pomin_jesli_w_koszu, rekord_w_koszu_po_pbn_uid
 
 from . import zakres as zakres_mod
 from .dyscypliny import roznice_dyscyplin, zastosuj_do_nowego_rekordu
@@ -448,8 +448,12 @@ class _Przebieg:
                 POMINIETO,
                 pub,
                 obiekt,
+                # Rekord z kosza w raporcie: redaktor otwiera go i sam decyduje,
+                # czy przywrócić.
+                rekord_w_koszu_po_pbn_uid(pub.pk),
                 powod="Rekord tej pracy jest w koszu BPP — rekordów z kosza "
                 "nie przywracamy automatycznie.",
+                w_koszu=True,
                 **wspolne,
             )
 

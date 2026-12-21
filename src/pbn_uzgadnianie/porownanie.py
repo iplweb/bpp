@@ -31,6 +31,64 @@ def liczba_osob(obiekt, klucz):
     return len(obiekt.get(klucz) or ())
 
 
+def osoby_w_pbn(obiekt, klucz):
+    """„Nazwisko Imię” osób z ``authors`` / ``editors`` obiektu PBN."""
+    osoby = obiekt.get(klucz) or ()
+    if isinstance(osoby, dict):
+        osoby = osoby.values()
+    return [
+        " ".join(
+            x for x in ((o or {}).get("lastName"), (o or {}).get("name")) if x
+        ).strip()
+        for o in osoby
+    ]
+
+
+def osoby_w_bpp(rekord, typ_ogolny):
+    """„Nazwisko Imię” osób rekordu BPP w danej roli, w kolejności z rekordu."""
+    if not hasattr(rekord, "autorzy_set"):
+        autor = getattr(rekord, "autor", None)
+        if typ_ogolny != const.TO_AUTOR or autor is None:
+            return []
+        return [f"{autor.nazwisko} {autor.imiona}".strip()]
+    return [
+        f"{wa.autor.nazwisko} {wa.autor.imiona}".strip()
+        for wa in rekord.autorzy_set.filter(
+            typ_odpowiedzialnosci__typ_ogolny=typ_ogolny
+        )
+        .select_related("autor")
+        .order_by("kolejnosc")
+    ]
+
+
+def _brakujace(osoby, wzorzec):
+    """Osoby z ``osoby``, których nie ma w ``wzorzec`` (z powtórzeniami)."""
+    zostalo = [o.casefold() for o in wzorzec]
+    brak = []
+    for osoba in osoby:
+        if osoba.casefold() in zostalo:
+            zostalo.remove(osoba.casefold())
+        else:
+            brak.append(osoba)
+    return brak
+
+
+def _roznica_osob(etykieta, w_bpp, w_pbn):
+    """Różna liczba osób: w nazwie pola, kogo brakuje po której stronie;
+    w wartościach liczba i nazwiska (wyróżnione zostaną te, których brak)."""
+    opis = []
+    if brak := _brakujace(w_bpp, w_pbn):
+        opis.append(f"brakuje w PBN: {', '.join(brak)}")
+    if brak := _brakujace(w_pbn, w_bpp):
+        opis.append(f"brakuje w BPP: {', '.join(brak)}")
+    pole = f"{etykieta} — {'; '.join(opis)}" if opis else etykieta
+    return _roznica(
+        pole,
+        f"{len(w_bpp)}: {', '.join(w_bpp)}" if w_bpp else "0",
+        f"{len(w_pbn)}: {', '.join(w_pbn)}" if w_pbn else "0",
+    )
+
+
 def liczba_osob_w_bpp(rekord, typ_ogolny):
     """Liczba powiązań rekordu BPP z osobami w danej roli (autor/redaktor)."""
     if not hasattr(rekord, "autorzy_set"):
@@ -85,6 +143,12 @@ def porownaj(rekord, obiekt):
         ile_bpp = liczba_osob_w_bpp(rekord, typ_ogolny)
         ile_pbn = liczba_osob(obiekt, klucz)
         if ile_bpp != ile_pbn:
-            roznice.append(_roznica(etykieta, ile_bpp, ile_pbn))
+            roznice.append(
+                _roznica_osob(
+                    etykieta,
+                    osoby_w_bpp(rekord, typ_ogolny),
+                    osoby_w_pbn(obiekt, klucz),
+                )
+            )
 
     return roznice

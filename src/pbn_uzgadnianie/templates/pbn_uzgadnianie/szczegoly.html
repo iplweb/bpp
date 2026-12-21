@@ -44,6 +44,10 @@
                     <div class="callout primary">
                         <p>To jest <strong>raport różnic</strong> między PBN a BPP. Niczego nie zmieniono
                             ani w BPP, ani w PBN.</p>
+                        <p>Żeby przenieść dane z PBN do rekordu BPP, otwórz rekord (odnośnik „otwórz rekord”
+                            przy pracy) i w menu <strong>🧩 Wzbogać</strong> wybierz <strong>z PBN</strong>:
+                            zobaczysz pola BPP obok pól z PBN i wybierzesz, które przenieść.
+                            Menu jest w rekordach powiązanych z PBN, czyli w pracach obecnych po obu stronach.</p>
                     </div>
                 {% endif %}
 
@@ -158,6 +162,7 @@
                                         {% if wpis.wysylka %}Wysyłka z BPP: {{ wpis.wysylka }}.<br/>{% endif %}
                                         {% if wpis.dyscypliny_opis %}Dyscypliny z oświadczeń w PBN: {{ wpis.dyscypliny_opis }}.<br/>{% endif %}
                                         {% if wpis.powod %}{{ wpis.powod }}<br/>{% endif %}
+                                        {% if wpis.w_koszu and wpis.bpp_url %}<a href="{{ wpis.bpp_url }}" target="_blank" rel="noopener">Kliknij tutaj, aby otworzyć rekord</a> (przywrócisz go przyciskiem „♻️ Przywróć” na dole strony).<br/>{% endif %}
                                         {% if wpis.uwaga %}{{ wpis.uwaga }}<br/>{% endif %}
                                         {% if wpis.wersja %}<small>Dane z PBN wzięte z wersji: {{ wpis.wersja }}.</small>{% endif %}
                                     </td>
