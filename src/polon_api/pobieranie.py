@@ -108,14 +108,14 @@ def _rodzaj_instytucji(klient, uuid):
     """Rodzaj instytucji z POL-on (np. ``PUBLIC_UNIVERSITY``) — API zwraca
     go jako zwykły tekst, nie JSON."""
     url = klient.url(f"institutions-api/institution/{uuid}/kind")
-    resp = klient._send(url, None, True)
-    if resp.status_code in (401, 403):
-        raise PolonPermissionError(
-            resp.status_code, url, KOMUNIKAT_BRAK_ROLI_INSTYTUCJE
-        )
-    if resp.status_code >= 400:
-        raise PolonHTTPError(resp.status_code, url, resp.text)
-    return resp.text.strip().strip('"')
+    # polon2-client >= 0.3: (status, treść z limitem rozmiaru, odpowiedź).
+    status, tresc, _ = klient._send(url, None, True)
+    tekst = tresc.decode("utf-8", "replace")
+    if status in (401, 403):
+        raise PolonPermissionError(status, url, KOMUNIKAT_BRAK_ROLI_INSTYTUCJE)
+    if status >= 400:
+        raise PolonHTTPError(status, url, tekst)
+    return tekst_z_polon(tekst, limit=100).strip('"')
 
 
 def _splaszcz_jednostki(jednostki, rodzic=None):
