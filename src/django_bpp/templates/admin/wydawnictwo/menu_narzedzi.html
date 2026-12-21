@@ -18,19 +18,28 @@
     }
     .bpp-menu-narzedzi > details > summary::-webkit-details-marker { display: none; }
     .bpp-menu-narzedzi > details > summary::after { content: " ▾"; }
+    /* Menu pod przyciskiem, wyśrodkowane; skrypt niżej przesuwa je, gdy wystaje poza okno. */
     .bpp-menu-narzedzi > details > ul {
-        position: absolute; right: 0; top: calc(100% + 4px); z-index: 1000;
+        position: absolute; left: 50%; right: auto; transform: translateX(-50%);
+        top: calc(100% + 4px); z-index: 1000;
         margin: 0; padding: 4px 0; min-width: 14em; background: #fff;
         border: 1px solid #ccc; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,.2);
     }
-    .grp-object-tools .bpp-menu-narzedzi > details > ul > li { float: none; padding: 0; }
-    .grp-object-tools .bpp-menu-narzedzi > details > ul a,
-    .grp-object-tools .bpp-menu-narzedzi > details > ul a[target=_blank] {
-        display: block; padding: 6px 14px; border: 0; border-radius: 0; opacity: 1;
-        background: none; color: #222; font-weight: normal; white-space: nowrap;
+    .grp-object-tools .bpp-menu-narzedzi > details > ul > li { float: none; display: block; padding: 0; margin: 0; }
+    /* Motywy admina (themes/_base.scss) robią z każdego odnośnika w pasku przycisk: */
+    /* inline-block, ikona, tło — z !important. W menu pozycja ma być wierszem na całą szerokość. */
+    ul.grp-object-tools li.bpp-menu-narzedzi > details > ul > li > a,
+    ul.grp-object-tools li.bpp-menu-narzedzi > details > ul > li > a[target="_blank"] {
+        display: block !important; box-sizing: border-box; width: 100%;
+        padding: 6px 14px !important; border: 0 !important; border-radius: 0 !important;
+        background: none !important; color: #222 !important; opacity: 1 !important;
+        font-weight: normal !important; white-space: nowrap; text-align: left;
     }
-    .grp-object-tools .bpp-menu-narzedzi > details > ul a:hover,
-    .grp-object-tools .bpp-menu-narzedzi > details > ul a:focus-visible { background: #eef3f8; }
+    ul.grp-object-tools li.bpp-menu-narzedzi > details > ul > li > a::before { content: none !important; }
+    ul.grp-object-tools li.bpp-menu-narzedzi > details > ul > li > a:hover,
+    ul.grp-object-tools li.bpp-menu-narzedzi > details > ul > li > a:focus-visible {
+        background: #eef3f8 !important;
+    }
 </style>
 <script>
     (function () {
@@ -47,5 +56,16 @@
         document.addEventListener("keydown", function (e) {
             if (e.key === "Escape") { zamknij(null); }
         });
+        // Wyśrodkowane menu przy krawędzi okna przesuwamy tak, żeby było całe widoczne.
+        document.addEventListener("toggle", function (e) {
+            var d = e.target;
+            if (!d.matches || !d.matches(".bpp-menu-narzedzi > details") || !d.open) { return; }
+            var ul = d.querySelector(":scope > ul");
+            ul.style.marginLeft = "0px";
+            var r = ul.getBoundingClientRect(), margines = 8, przesun = 0;
+            if (r.right > window.innerWidth - margines) { przesun = window.innerWidth - margines - r.right; }
+            if (r.left + przesun < margines) { przesun = margines - r.left; }
+            ul.style.marginLeft = przesun + "px";
+        }, true);
     })();
 </script>

@@ -358,7 +358,9 @@ trybie wymuszającym obowiązująca polityka jest w
 |---|---|---|
 | `DJANGO_BPP_CSP_OSTRA_RAPORTUJ` | `true` | `false` wyłącza ostrą politykę i jej raporty |
 | `DJANGO_BPP_CSP_RAPORT_PROCENT` | `5` | procent odpowiedzi z ostrą polityką (`0`–`100`, może być ułamek, np. `0.5`) |
-| `DJANGO_BPP_CSP_OSTRA_POMIJAJ_PREFIKSY` | `/admin/,/admin-dashboard/,/admin_tools/,/grappelli/,/api/` | ścieżki bez ostrej polityki, rozdzielone przecinkami |
+| `DJANGO_BPP_CSP_RAPORT_PROCENT_ADMIN` | `1` | to samo dla panelu administracyjnego (każda strona panelu daje dziś kilka raportów, stąd niższy odsetek; `0` wyłącza) |
+| `DJANGO_BPP_CSP_PREFIKSY_ADMINA` | `/admin/,/admin-dashboard/,/admin_tools/,/grappelli/` | ścieżki panelu administracyjnego, rozdzielone przecinkami |
+| `DJANGO_BPP_CSP_OSTRA_POMIJAJ_PREFIKSY` | `/api/` | ścieżki bez ostrej polityki, rozdzielone przecinkami |
 
 Zmiany w `.env` działają po restarcie serwera aplikacji.
 
@@ -433,8 +435,10 @@ Wyczyszczone są już m.in. listy importów i raportów slotów (pusta lista
 przekierowuje na formularz po stronie serwera), potwierdzenia w
 deduplikatorze źródeł i przemapowaniu prac (`data-confirm`) i wydruki
 oświadczeń (`bpp/js/wydruk-automatyczny.js`). Ostra polityka obejmuje też
-pozostałe strony modułów, więc to one będą głównym źródłem raportów. Panel
-administracyjny jest z ostrej polityki wyłączony.
+pozostałe strony modułów. Panel administracyjny dostaje ostrą politykę
+rzadziej (`DJANGO_BPP_CSP_RAPORT_PROCENT_ADMIN`, domyślnie 1%): ma jeszcze
+sporo skryptów wpisanych w stronę, więc jego raporty (adres zaczyna się od
+`/admin/`) pokazują, co zostało do przeniesienia do plików.
 
 Żaden szablon, także w tych narzędziach i w panelu administracyjnym, nie
 używa już składni htmx, którą htmx wykonuje przez `Function()`, czyli dla

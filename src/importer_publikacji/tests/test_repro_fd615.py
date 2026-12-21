@@ -184,7 +184,13 @@ def test_powrot_bez_parametrow_przywraca_widok_z_komunikatem(importer_client, se
     assert response.context["sessions_url"] == (
         reverse(URL) + "?status=import_failed&sort=status"
     )
-    assert "history.replaceState" in content
+    # Adres podstawia lista_sesji.js (history.replaceState) z data-*.
+    assert (
+        'data-kanoniczny-url="'
+        + response.context["sessions_url"].replace("&", "&amp;")
+        + '"'
+        in content
+    )
 
 
 @pytest.mark.django_db

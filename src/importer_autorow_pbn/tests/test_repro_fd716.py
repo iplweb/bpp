@@ -9,11 +9,13 @@ zwracał angielski komunikat „Autor already linked to different PBN UID”.
 """
 
 import json
+from pathlib import Path
 
 import pytest
 from django.urls import reverse
 from model_bakery import baker
 
+import importer_autorow_pbn
 from bpp.models import Autor
 from importer_autorow_pbn.models import CachedScientistMatch
 from pbn_api.models import Scientist
@@ -151,7 +153,13 @@ def test_akcje_zbiorcze_respektuja_wyszukiwanie(
 
     lista = client.get(reverse("importer_autorow_pbn:main") + "?q=Kowalski")
     tresc = lista.content.decode()
-    assert "+ window.location.search" in tresc
+    # Skrypt w pliku (CSP bez 'unsafe-inline') dokleja bieżące wyszukiwanie.
+    assert "importer_autorow_pbn/js/importer" in tresc
+    skrypt = (
+        Path(importer_autorow_pbn.__file__).parent
+        / "static/importer_autorow_pbn/js/importer.js"
+    ).read_text(encoding="utf-8")
+    assert "+ window.location.search" in skrypt
     assert lista.context["total_with_matches"] == 1
 
     url = reverse("importer_autorow_pbn:link_all_scientists") + "?q=Kowalski"

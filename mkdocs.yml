@@ -153,6 +153,7 @@ nav:
       - Konfiguracja PBN: administrator/konfiguracja-pbn.md
       - Integracja z PBN: administrator/integracja-pbn.md
       - Integracja z DSpace: administrator/integracja-dspace.md
+      - Integracja z API POL-on: administrator/integracja-polon-api.md
       - REST API: administrator/rest-api.md
       - Eksport CERIF / OpenAIRE: administrator/eksport-cerif.md
       - Widget wsparcia Freshdesk: administrator/widget-wsparcia-freshdesk.md
@@ -174,6 +175,7 @@ nav:
       - Soft-delete (kosz): deweloper/soft-delete.md
       - Podwójne kliknięcie: deweloper/podwojne-klikniecie.md
       - Ochrona przed XSS: deweloper/ochrona-przed-xss.md
+      - "CSP: JavaScript bez inline": deweloper/csp.md
       - Przeliczenia po aktualizacji: deweloper/przeliczenia-po-aktualizacji.md
       - Historia zmian (reversion): deweloper/historia-zmian-reversion.md
       - Import z SQLite (harvestery): deweloper/import-sqlite.md

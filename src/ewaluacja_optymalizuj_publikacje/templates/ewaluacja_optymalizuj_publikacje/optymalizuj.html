@@ -459,7 +459,8 @@
                                 {% csrf_token %}
                                 <input type="hidden" name="cache_id" value="{{ autor_data.cache_id }}">
                                 <input type="hidden" name="unpin_discipline" value="1">
-                                <button type="submit" class="btn-unpin">
+                                <button type="submit" class="btn-unpin"
+                                        data-confirm="Czy na pewno chcesz odpiąć tę dyscyplinę? Ta operacja może wpłynąć na punktację.">
                                     <span class="fi-minus"></span> Odepnij dyscyplinę
                                 </button>
                                 <small style="display: block; color: var(--bpp-tekst-przygaszony, #666); margin-top: 5px;">
@@ -490,20 +491,4 @@
         {% endif %}
     </div>
 </div>
-{% endblock %}
-
-{% block extrajs %}
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    // Add confirmation to unpin forms
-    const unpinForms = document.querySelectorAll('.unpin-form');
-    unpinForms.forEach(form => {
-        form.addEventListener('submit', function(e) {
-            if (!confirm('Czy na pewno chcesz odpiąć tę dyscyplinę? Ta operacja może wpłynąć na punktację.')) {
-                e.preventDefault();
-            }
-        });
-    });
-});
-</script>
 {% endblock %}

@@ -32,8 +32,11 @@ polityki. Ustawienia:
 
 - ``BPP_CSP_OSTRA_RAPORTUJ`` — czy w ogóle dokładać ostrą politykę,
 - ``BPP_CSP_RAPORT_PROCENT`` — jaki procent odpowiedzi ją dostaje,
-- ``BPP_CSP_OSTRA_POMIJAJ_PREFIKSY`` — ścieżki (panel administracyjny), na
-  których jej nie wysyłamy.
+- ``BPP_CSP_RAPORT_PROCENT_ADMIN`` — to samo dla panelu administracyjnego
+  (``BPP_CSP_PREFIKSY_ADMINA``); panel ma jeszcze sporo skryptów inline,
+  każda strona daje kilka raportów, więc odsetek jest osobny i niższy,
+- ``BPP_CSP_OSTRA_POMIJAJ_PREFIKSY`` — ścieżki, na których jej nie
+  wysyłamy wcale.
 
 Raporty idą pod ``BPP_CSP_REPORT_URI``, a gdy jest pusty — pod endpoint
 bezpieczeństwa GlitchTip/Sentry wyliczony z ``SENTRY_CLIENT_DSN``
@@ -139,6 +142,12 @@ DODATKI = {
 #: a nie atrybut odpowiedzi, bo ``cache_publiczny`` zapamiętuje nagłówki
 #: i odtwarza je przy trafieniu (atrybut by przepadł).
 NAGLOWEK_DODATKOW = "X-BPP-CSP-Dodatki"
+
+#: Wewnętrzny nagłówek odpowiedzi: origin, do którego formularz tej strony
+#: może wysłać dane (``form-action`` ostrej polityki), np. PBN albo ORCID
+#: z ustawień uczelni. Ustawia go :func:`dopusc_wysylke_formularza`;
+#: middleware go zdejmuje.
+NAGLOWEK_FORM_ACTION = "X-BPP-CSP-Form-Action"
 
 NAGLOWEK_WYMUSZAJACY = "Content-Security-Policy"
 NAGLOWEK_REPORT_ONLY = "Content-Security-Policy-Report-Only"
@@ -259,9 +268,49 @@ def dopisz_websocket(polityka, request):
     return "; ".join(wynik)
 
 
-def _polityka_bez_raportow(dodatki=(), request=None):
+def _polityka_bez_raportow(dodatki=(), request=None, ostra=False, form_action=()):
     polityka = getattr(settings, "BPP_CSP_POLICY", "") or domyslna_polityka()
+    if ostra:
+        polityka = dopisz_form_action(polityka, form_action)
     return dopisz_websocket(dopisz_dodatki(polityka, dodatki), request)
+
+
+def origin_adresu(adres):
+    """``https://host[:port]`` z adresu albo "" — gdy adres nie jest
+    poprawnym http(s) albo zawiera znaki, które rozbiłyby nagłówek CSP."""
+    try:
+        czesci = urlsplit(adres or "")
+    except ValueError:
+        return ""  # niepoprawny adres = brak wyjątku
+    if czesci.scheme not in ("https", "http") or not czesci.netloc:
+        return ""
+    if "@" in czesci.netloc or any(z in czesci.netloc for z in "; ,'\"\t\r\n"):
+        return ""
+    return f"{czesci.scheme}://{czesci.netloc}"
+
+
+def dopusc_wysylke_formularza(odpowiedz, adres):
+    """Strona z formularzem, który (przez przekierowanie) kończy na
+    ``adres`` — np. logowanie do PBN albo ORCID z ustawień uczelni."""
+    origin = origin_adresu(adres)
+    if origin:
+        odpowiedz[NAGLOWEK_FORM_ACTION] = origin
+    return odpowiedz
+
+
+def dopisz_form_action(polityka, zrodla=()):
+    """``form-action 'self'`` (plus ``zrodla``), gdy polityka nie ma tej
+    dyrektywy.
+
+    ``default-src`` jej nie obejmuje, więc bez niej formularz (także po
+    przekierowaniu) może wysłać dane dokądkolwiek. Wyjątki dokłada strona
+    przez :func:`dopusc_wysylke_formularza`.
+    """
+    for czesc in polityka.split(";"):
+        tokeny = czesc.split()
+        if tokeny and tokeny[0].lower() == "form-action":
+            return polityka
+    return "; ".join([polityka, " ".join(["form-action", "'self'", *zrodla])])
 
 
 def zbuduj_polityke(dodatki=(), request=None):
@@ -314,26 +363,29 @@ def zaostrz_polityke(polityka):
     return "; ".join(wynik)
 
 
-def zbuduj_ostra_polityke(dodatki, adres, request=None):
-    polityka = zaostrz_polityke(_polityka_bez_raportow(dodatki, request))
+def zbuduj_ostra_polityke(dodatki, adres, request=None, form_action=()):
+    polityka = zaostrz_polityke(
+        _polityka_bez_raportow(dodatki, request, ostra=True, form_action=form_action)
+    )
     return f"{polityka}; report-uri {adres}"
 
 
-#: Domyślne prefiksy ścieżek bez ostrej polityki: panel administracyjny
-#: i jego zaplecze (grappelli, admin_tools, kokpit) oraz API (JSON, nie
-#: strony). Inne panele redaktora można dopisać ustawieniem.
-DOMYSLNE_PREFIKSY_BEZ_OSTREJ = (
+#: Domyślne prefiksy ścieżek bez ostrej polityki: API (JSON, nie strony).
+DOMYSLNE_PREFIKSY_BEZ_OSTREJ = ("/api/",)
+
+#: Panel administracyjny i jego zaplecze (grappelli, admin_tools, kokpit):
+#: ostra polityka z osobnym odsetkiem ``BPP_CSP_RAPORT_PROCENT_ADMIN``.
+DOMYSLNE_PREFIKSY_ADMINA = (
     "/admin/",
     "/admin-dashboard/",
     "/admin_tools/",
     "/grappelli/",
-    "/api/",
 )
 
 
-def _wylosowano():
+def _wylosowano(nazwa_ustawienia="BPP_CSP_RAPORT_PROCENT", domyslnie=5):
     try:
-        procent = float(getattr(settings, "BPP_CSP_RAPORT_PROCENT", 5))
+        procent = float(getattr(settings, nazwa_ustawienia, domyslnie))
     except (TypeError, ValueError):
         return False  # niepoprawna wartość = nie raportujemy
     if procent <= 0:
@@ -353,7 +405,30 @@ def czy_ostra_polityka(request, response):
     )
     if any(request.path.startswith(p) for p in prefiksy if p):
         return False
+    admin = getattr(settings, "BPP_CSP_PREFIKSY_ADMINA", DOMYSLNE_PREFIKSY_ADMINA)
+    if any(request.path.startswith(p) for p in admin if p):
+        return _wylosowano("BPP_CSP_RAPORT_PROCENT_ADMIN", 1)
     return _wylosowano()
+
+
+def _zdejmij_naglowki_wewnetrzne(response):
+    """Nazwy dodatków i originy ``form-action`` ustawione przez widok.
+    Nagłówki są wewnętrzne — nie wysyłamy ich przeglądarce."""
+    dodatki = []
+    if response.has_header(NAGLOWEK_DODATKOW):
+        dodatki = [
+            nazwa.strip()
+            for nazwa in response[NAGLOWEK_DODATKOW].split(",")
+            if nazwa.strip()
+        ]
+        del response[NAGLOWEK_DODATKOW]
+    form_action = []
+    if response.has_header(NAGLOWEK_FORM_ACTION):
+        origin = origin_adresu(response[NAGLOWEK_FORM_ACTION])
+        if origin:
+            form_action.append(origin)
+        del response[NAGLOWEK_FORM_ACTION]
+    return dodatki, form_action
 
 
 class ContentSecurityPolicyMiddleware:
@@ -362,15 +437,7 @@ class ContentSecurityPolicyMiddleware:
 
     def __call__(self, request):
         response = self.get_response(request)
-        dodatki = []
-        if response.has_header(NAGLOWEK_DODATKOW):
-            dodatki = [
-                nazwa.strip()
-                for nazwa in response[NAGLOWEK_DODATKOW].split(",")
-                if nazwa.strip()
-            ]
-            # Nagłówek wewnętrzny — nie wysyłamy go przeglądarce.
-            del response[NAGLOWEK_DODATKOW]
+        dodatki, form_action = _zdejmij_naglowki_wewnetrzne(response)
         if not getattr(settings, "BPP_CSP_ENABLED", False):
             return response
         if getattr(settings, "BPP_CSP_REPORT_ONLY", True):
@@ -386,7 +453,7 @@ class ContentSecurityPolicyMiddleware:
         if czy_ostra_polityka(request, response):
             adres = adres_raportow()
             if adres:
-                ostra = zbuduj_ostra_polityke(dodatki, adres, request)
+                ostra = zbuduj_ostra_polityke(dodatki, adres, request, form_action)
 
         if ostra is None:
             response[naglowek] = polityka

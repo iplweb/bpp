@@ -1,0 +1,24 @@
+{# Fragment wyniku (liveops result_template_name) importu autorów z POL-on. #}
+{% with s=operation.statystyki %}
+<div class="panel callout {% if operation.zapisz_zmiany_do_bazy %}success{% else %}secondary{% endif %}">
+    <h3><span class="fi-check"></span> Import autorów z POL-on zakończony</h3>
+    {% if s %}
+        <p>Pracowników: <strong>{{ s.razem }}</strong>, ze zmianami:
+            <strong>{{ s.zmiany }}</strong>, bez zmian: {{ s.bez_zmian }},
+            niedopasowanych: {{ s.niedopasowany }}, pominiętych: {{ s.pominiety }}.</p>
+    {% endif %}
+    {% if not operation.zapisz_zmiany_do_bazy %}
+        <p>To był <strong>podgląd</strong> — zmiany NIE zostały zapisane do bazy danych.</p>
+    {% else %}
+        <p>Zmiany zapisano do bazy (historia zmian autorów: „Import autorów z POL-on”).</p>
+    {% endif %}
+    <div class="button-group">
+        <a href="{% url 'admin:polon_api_importautorowpolon_wyniki' operation.pk %}?status=zmiany"
+           class="button secondary"><span class="fi-list"></span> Zobacz zmiany</a>
+        {% if not operation.zapisz_zmiany_do_bazy %}
+            <a href="{% url 'admin:polon_api_importautorowpolon_zastosuj' operation.pk %}"
+               class="button alert"><span class="fi-save"></span> Zapisz zmiany do bazy danych</a>
+        {% endif %}
+    </div>
+</div>
+{% endwith %}
