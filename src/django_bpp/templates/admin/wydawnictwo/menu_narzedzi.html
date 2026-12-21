@@ -1,3 +1,4 @@
+{% load static %}
 {# Rozwijane menu w pasku przycisków formularza rekordu (PBN, Wzbogać). #}
 {# <details> działa z klawiatury i bez JS; skrypt tylko zamyka menu kliknięciem obok i klawiszem Esc. #}
 <style>
@@ -18,7 +19,7 @@
     }
     .bpp-menu-narzedzi > details > summary::-webkit-details-marker { display: none; }
     .bpp-menu-narzedzi > details > summary::after { content: " ▾"; }
-    /* Menu pod przyciskiem, wyśrodkowane; skrypt niżej przesuwa je, gdy wystaje poza okno. */
+    /* Menu pod przyciskiem, wyśrodkowane; admin-menu-narzedzi.js przesuwa je, gdy wystaje poza okno. */
     .bpp-menu-narzedzi > details > ul {
         position: absolute; left: 50%; right: auto; transform: translateX(-50%);
         top: calc(100% + 4px); z-index: 1000;
@@ -41,31 +42,4 @@
         background: #eef3f8 !important;
     }
 </style>
-<script>
-    (function () {
-        if (window.bppMenuNarzedzi) { return; }
-        window.bppMenuNarzedzi = true;
-        function zamknij(oprocz) {
-            document.querySelectorAll(".bpp-menu-narzedzi > details[open]").forEach(function (d) {
-                if (d !== oprocz) { d.removeAttribute("open"); }
-            });
-        }
-        document.addEventListener("click", function (e) {
-            zamknij(e.target.closest(".bpp-menu-narzedzi > details"));
-        });
-        document.addEventListener("keydown", function (e) {
-            if (e.key === "Escape") { zamknij(null); }
-        });
-        // Wyśrodkowane menu przy krawędzi okna przesuwamy tak, żeby było całe widoczne.
-        document.addEventListener("toggle", function (e) {
-            var d = e.target;
-            if (!d.matches || !d.matches(".bpp-menu-narzedzi > details") || !d.open) { return; }
-            var ul = d.querySelector(":scope > ul");
-            ul.style.marginLeft = "0px";
-            var r = ul.getBoundingClientRect(), margines = 8, przesun = 0;
-            if (r.right > window.innerWidth - margines) { przesun = window.innerWidth - margines - r.right; }
-            if (r.left + przesun < margines) { przesun = margines - r.left; }
-            ul.style.marginLeft = przesun + "px";
-        }, true);
-    })();
-</script>
+<script type="text/javascript" src="{% static 'bpp/js/admin-menu-narzedzi.js' %}"></script>

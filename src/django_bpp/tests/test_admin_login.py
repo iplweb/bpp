@@ -1,7 +1,13 @@
 """Szablon logowania do panelu: ``admin/login.html`` nadpisany w BPP."""
 
 import pytest
+from django.contrib.staticfiles import finders
 from django.template.loader import render_to_string
+
+
+def _plik_js(sciezka):
+    with open(finders.find(sciezka), encoding="utf-8") as plik:
+        return plik.read()
 
 
 @pytest.fixture
@@ -14,7 +20,11 @@ def strona_logowania(client, db):
 def test_logowanie_bez_zdarzenia_load_z_jquery(strona_logowania):
     # .load(fn) jako zdarzenie usunięto w jQuery 3 — kończy się wyjątkiem.
     assert "$(window).load(" not in strona_logowania
-    assert "getElementById('id_username')" in strona_logowania
+    # Fokus ustawia plik (ostra CSP: bez skryptów inline).
+    assert "bpp/js/admin-logowanie-fokus." in strona_logowania
+    assert 'getElementById("id_username")' in _plik_js(
+        "bpp/js/admin-logowanie-fokus.js"
+    )
 
 
 @pytest.mark.parametrize(
@@ -28,7 +38,7 @@ def test_logowanie_bez_zdarzenia_load_z_jquery(strona_logowania):
         'type="submit"',
         # extrahead z admin/base_site.html
         "htmx",
-        "function showPage()",
+        "bpp/js/admin-pokaz-strone.",
     ],
 )
 def test_logowanie_zachowuje_elementy_strony(strona_logowania, fragment):
@@ -36,7 +46,7 @@ def test_logowanie_zachowuje_elementy_strony(strona_logowania, fragment):
 
 
 def test_logowanie_extrahead_base_site_tylko_raz(strona_logowania):
-    assert strona_logowania.count("function showPage()") == 1
+    assert strona_logowania.count("bpp/js/admin-pokaz-strone.") == 1
 
 
 def test_logowanie_microsoft_dziedziczy_poprawke(db):

@@ -77,10 +77,44 @@ def test_strona_publiczna_dostaje_obie_polityki(ustawienia):
     script_src = _zrodla(ostra, "script-src")
     assert "'unsafe-inline'" not in script_src
     assert "'unsafe-eval'" not in script_src
-    assert "'inline-speculation-rules'" in script_src
+    # Strona bez reguł pobierania z wyprzedzeniem — słowo zbędne.
+    assert "'inline-speculation-rules'" not in script_src
     # Style celowo zostają luźne.
     assert "'unsafe-inline'" in _zrodla(ostra, "style-src")
     assert _zrodla(ostra, "report-uri") == [ADRES_GT]
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        '<script type="speculationrules">{}</script>',
+        # Po minifikacji (produkcja: MinifyHtmlMiddleware działa wcześniej).
+        "<script type=speculationrules>{}</script>",
+    ],
+)
+def test_strona_z_regulami_spekulacji_dostaje_slowo(ustawienia, html):
+    res = _odpowiedz(response=HttpResponse(f"<html><head>{html}</head></html>"))
+    _lagodna_polityka, ostra = _polityki(res[NAGLOWEK_REPORT_ONLY])
+    assert "'inline-speculation-rules'" in _zrodla(ostra, "script-src")
+
+
+def test_admin_bez_slowa_regul_spekulacji(ustawienia):
+    """Firefox i Safari nie znają ``'inline-speculation-rules'`` i ostrzegają
+    w konsoli — panel /admin/ reguł nie ma, więc nie dostaje słowa."""
+    res = _odpowiedz(
+        sciezka="/admin/",
+        response=HttpResponse('<script src="/static/admin.js"></script>'),
+    )
+    _lagodna_polityka, ostra = _polityki(res[NAGLOWEK_REPORT_ONLY])
+    assert "'inline-speculation-rules'" not in ostra
+
+
+def test_zaostrz_bez_regul_spekulacji():
+    wynik = zaostrz_polityke(
+        "default-src 'self'; script-src 'self' 'unsafe-inline'",
+        reguly_spekulacji=False,
+    )
+    assert wynik == "default-src 'self'; script-src 'self'"
 
 
 def test_niewylosowana_odpowiedz_bez_ostrej(ustawienia):
