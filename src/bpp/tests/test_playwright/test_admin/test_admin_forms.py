@@ -69,6 +69,12 @@ def test_automatycznie_uzupelnij_punkty(admin_page: Page, channels_live_server):
     assert len(dialog_messages) > 0
     assert "Najpierw wybierz jakie" in dialog_messages[0]
 
+    # Po komunikacie formularz sam przechodzi na zakładkę „Opis” z polem
+    # „Źródło” (``window.bpp.pokazPole``).
+    admin_page.wait_for_selector(
+        '[data-grp-tab-panel="opis"].grp-tab-active', state="visible"
+    )
+
     set_select2_value(
         admin_page,
         "id_zrodlo",
@@ -78,6 +84,7 @@ def test_automatycznie_uzupelnij_punkty(admin_page: Page, channels_live_server):
     )
 
     # Click button again
+    przejdz_do_zakladki(admin_page, "punktacja-i-ewaluacja")
     admin_page.click("#id_wypelnij_pola_punktacji_button")
 
     # Wait for second dialog
