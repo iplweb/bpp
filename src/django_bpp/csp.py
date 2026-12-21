@@ -33,8 +33,9 @@ polityki. Ustawienia:
 - ``BPP_CSP_OSTRA_RAPORTUJ`` — czy w ogóle dokładać ostrą politykę,
 - ``BPP_CSP_RAPORT_PROCENT`` — jaki procent odpowiedzi ją dostaje,
 - ``BPP_CSP_RAPORT_PROCENT_ADMIN`` — to samo dla panelu administracyjnego
-  (``BPP_CSP_PREFIKSY_ADMINA``); panel ma jeszcze sporo skryptów inline,
-  każda strona daje kilka raportów, więc odsetek jest osobny i niższy,
+  (``BPP_CSP_PREFIKSY_ADMINA``); panel jest zgodny z ostrą polityką, więc
+  raportów jest mało — odsetek jest osobny i wyższy (domyślnie 25 %),
+  żeby rzadko otwierane formularze też ją dostawały,
 - ``BPP_CSP_OSTRA_POMIJAJ_PREFIKSY`` — ścieżki, na których jej nie
   wysyłamy wcale.
 
@@ -433,7 +434,7 @@ def czy_ostra_polityka(request, response):
         return False
     admin = getattr(settings, "BPP_CSP_PREFIKSY_ADMINA", DOMYSLNE_PREFIKSY_ADMINA)
     if any(request.path.startswith(p) for p in admin if p):
-        return _wylosowano("BPP_CSP_RAPORT_PROCENT_ADMIN", 1)
+        return _wylosowano("BPP_CSP_RAPORT_PROCENT_ADMIN", 25)
     return _wylosowano()
 
 
