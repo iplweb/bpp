@@ -26,6 +26,7 @@ from bpp.admin.helpers.fieldsets import (
     PRZED_PO_LISCIE_AUTOROW_FIELDSET,
     SERIA_WYDAWNICZA_FIELDSET,
 )
+from dspace_api.admin_mixins import SEKCJA as SEKCJA_DSPACE
 
 # Tytuły fieldsetów wspólnych dla formularzy publikacji. Wszystkie warianty
 # (np. ``ADNOTACJE_Z_DATAMI_ORAZ_PBN_FIELDSET``) mają ten sam tytuł, co
@@ -42,6 +43,9 @@ PRACA_WYBITNA = PRACA_WYBITNA_FIELDSET[0]
 PRZED_PO_AUTORACH = PRZED_PO_LISCIE_AUTOROW_FIELDSET[0]
 OPLATA = MODEL_Z_OPLATA_ZA_PUBLIKACJE_FIELDSET[0]
 SERIA = SERIA_WYDAWNICZA_FIELDSET[0]
+# Sekcję z linkiem do pracy w repozytorium DSpace dokłada przy edycji
+# ``DSpaceLinkAdminMixin`` (``get_fieldsets``) — nie ma jej w ``fieldsets``.
+REPOZYTORIUM_DSPACE = SEKCJA_DSPACE
 
 ZAKLADKA_OPIS = "Opis"
 ZAKLADKA_AUTORZY = "Autorzy"

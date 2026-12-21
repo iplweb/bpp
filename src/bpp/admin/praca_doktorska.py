@@ -267,7 +267,11 @@ class Praca_DoktorskaAdmin(
         (z.ZAKLADKA_GRANTY_BEZ_NAGROD, (Grant_RekorduInline,)),
         (
             z.ZAKLADKA_REPOZYTORIUM,
-            (Element_RepozytoriumInline, Element_RepozytoriumKoszInline),
+            (
+                z.REPOZYTORIUM_DSPACE,
+                Element_RepozytoriumInline,
+                Element_RepozytoriumKoszInline,
+            ),
         ),
         (z.ZAKLADKA_ADNOTACJE, (z.ADNOTACJE, z.EKSPORT_DO_API)),
     )

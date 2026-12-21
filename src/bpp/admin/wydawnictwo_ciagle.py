@@ -488,7 +488,11 @@ class Wydawnictwo_CiagleAdmin(
         (z.ZAKLADKA_GRANTY, (Grant_RekorduInline, NagrodaInline)),
         (
             z.ZAKLADKA_REPOZYTORIUM,
-            (Element_RepozytoriumInline, Element_RepozytoriumKoszInline),
+            (
+                z.REPOZYTORIUM_DSPACE,
+                Element_RepozytoriumInline,
+                Element_RepozytoriumKoszInline,
+            ),
         ),
         (z.ZAKLADKA_ADNOTACJE, (z.ADNOTACJE, z.EKSPORT_DO_API)),
     )

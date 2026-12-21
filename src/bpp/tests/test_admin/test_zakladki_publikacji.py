@@ -9,7 +9,11 @@ from django.contrib import admin
 from django.test import RequestFactory
 from django.urls import reverse
 
-from bpp.admin.helpers.zakladki import ZakladkiFormularzaMixin, zakladki_wlaczone
+from bpp.admin.helpers.zakladki import (
+    REPOZYTORIUM_DSPACE,
+    ZakladkiFormularzaMixin,
+    zakladki_wlaczone,
+)
 from bpp.models import (
     Patent,
     Praca_Doktorska,
@@ -52,7 +56,9 @@ def test_kazda_sekcja_jest_w_zakladce(model):
 @pytest.mark.parametrize("model", MODELE, ids=lambda m: m.__name__)
 def test_zakladki_wymieniaja_istniejace_sekcje(model):
     model_admin = _admin(model)
-    tytuly = {nazwa for nazwa, _ in model_admin.fieldsets}
+    # Sekcję „Repozytorium DSpace” dokłada przy edycji DSpaceLinkAdminMixin
+    # (``get_fieldsets``), więc nie ma jej w ``fieldsets``.
+    tytuly = {nazwa for nazwa, _ in model_admin.fieldsets} | {REPOZYTORIUM_DSPACE}
     for _, pozycje in model_admin.grp_tabs:
         for pozycja in pozycje:
             if isinstance(pozycja, str):
