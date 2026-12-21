@@ -271,6 +271,40 @@ def test_rekord_w_koszu_nie_jest_wskrzeszany(klient, ksiazka_pbn, przebieg):
     assert kategorie(wynik) == {"pbn-kosz": silnik.POMINIETO}
     assert not Wydawnictwo_Zwarte.objects.exists()
     assert Wydawnictwo_Zwarte.global_objects.count() == 1
+    # Raport wskazuje rekord z kosza, żeby redaktor mógł go otworzyć.
+    wpis = wynik.wynik[0]
+    assert wpis["w_koszu"] is True
+    assert wpis["bpp_pk"] == Wydawnictwo_Zwarte.global_objects.get().pk
+    assert wpis["bpp_model"] == "wydawnictwo_zwarte"
+
+
+def test_rozna_liczba_autorow_podaje_kogo_brakuje(klient, ksiazka_pbn, przebieg):
+    klient.dodaj(
+        "pbn-trzech",
+        ksiazka_pbn("Monografia z trzema autorami w PBN", isbn="9788300000001"),
+    )
+    uzgodnij(przebieg(), klient)
+    # W PBN ktoś dopisał dwóch autorów; w BPP został jeden.
+    w_pbn = klient.publikacje["pbn-trzech"]["versions"][0]["object"]["authors"]
+    w_pbn["osoba-2"] = {"lastName": "Nowak", "name": "Anna"}
+    w_pbn["osoba-3"] = {"lastName": "Wiśniewski", "name": "Piotr"}
+
+    wynik = uzgodnij(przebieg(), klient)
+
+    (roznica,) = [
+        r for r in wynik.wynik[0]["roznice"] if r["pole"].startswith("Liczba autorów")
+    ]
+    assert roznica["pole"] == (
+        "Liczba autorów — brakuje w BPP: Nowak Anna, Wiśniewski Piotr"
+    )
+    assert roznica["bpp"] == "1: Kowalski Jan"
+    liczba, osoby = roznica["pbn"].split(": ")
+    assert liczba == "3"
+    assert sorted(osoby.split(", ")) == [
+        "Kowalski Jan",
+        "Nowak Anna",
+        "Wiśniewski Piotr",
+    ]
 
 
 # -- wersja przypięta na profilu instytucji (FD#511) --------------------------
