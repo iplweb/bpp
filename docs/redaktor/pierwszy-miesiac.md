@@ -6,16 +6,18 @@ strona to lista kolejnych kroków dla biblioteki — w kolejności, w jakiej
 warto je wykonać. Przy każdym kroku jest miejsce w menu BPP i link do
 szczegółowej instrukcji.
 
-Nazwy menu z małej litery (**operacje**, **ewaluacja**, **raporty**,
-**redagowanie**, **PBN**) to górne menu strony BPP po zalogowaniu. Menu
-**PBN** widać tylko wtedy, gdy uczelnia ma włączoną integrację z PBN.
+Nazwy menu z małej litery (**redagowanie**, **integracje**, **ewaluacja**,
+**raporty**) to górne menu strony BPP po zalogowaniu. Menu **redagowanie**
+ma trzy kolumny: rekordy, importy i porządki w danych. W menu
+**integracje** są PBN i POL-on; kolumny PBN widać tylko wtedy, gdy
+uczelnia ma włączoną integrację z PBN.
 
 ## 1. Konta dla zespołu {#konta}
 
 Załóż konta osobom z biblioteki i dopisz je do grup:
 
 - **„wprowadzanie danych”** — redagowanie prac, autorów, źródeł; menu
-  **operacje** i **PBN**,
+  **redagowanie** i **integracje**,
 - **„generowanie raportów”** — raporty niedostępne dla wszystkich
   (np. raporty slotów),
 - **„zgłoszenia publikacji”** — osoby, które dostają e-mailem
@@ -38,29 +40,40 @@ Wczytaj listę pracowników z arkusza XLSX, np. z eksportu z systemu
 kadrowego. BPP dopasuje osoby do istniejących autorów, dopisze jednostki
 i daty zatrudnienia. Na stronie importu jest plik wzorcowy do pobrania.
 
-**Gdzie:** **operacje → import pracowników i jednostek**.
+**Gdzie:** **redagowanie → import pracowników i jednostek**.
 
 Szczegóły: [Import pracowników](../administrator/import-pracownikow.md).
 
 ## 3. Dyscypliny i liczba N z POL-on {#import-polon}
 
-Wczytaj zestawienie z POL-on: dyscypliny, rodzaj autora i wymiar etatu na
-dany rok. Za pierwszym razem uruchom import bez opcji **„Zapisz zmiany do
-bazy”** — wtedy jest tylko podglądem i niczego nie zmienia.
+Wczytaj z POL-on dyscypliny, rodzaj autora i wymiar etatu na dany rok.
+Najwygodniej bez pliku — przez połączenie z API POL-on: po zalogowaniu do
+POL-on (**integracje → połączenie i pobieranie danych**) pobierz dane,
+a potem uruchom **integracje → import dyscyplin z POL-on**. Import
+najpierw pokazuje podgląd zmian; dane zmienia dopiero przycisk **„Zapisz
+ten import do bazy danych”**. Pozycje z API POL-on widzi
+superużytkownik; innym osobom dostęp nadaje administrator (uprawnienia
+modułu `polon_api`, nie ma ich w żadnej grupie).
 
-**Gdzie:** **operacje → import z POLON**.
+Bez połączenia z API wczytasz to samo z pliku XLSX wyeksportowanego
+z POL-on: **integracje → import dyscyplin z XLS**. Za pierwszym razem
+uruchom go bez opcji **„Zapisz zmiany do bazy”** — wtedy jest tylko
+podglądem i niczego nie zmienia.
 
-Szczegóły: [Import danych z POL-on i liczba N](import-polon-liczba-n.md#import-krok-po-kroku).
+**Gdzie:** **integracje** → kolumna **POL-on**.
+
+Szczegóły: [Integracja z API POL-on](../administrator/integracja-polon-api.md#import-dyscyplin-autorów),
+[Import danych z POL-on i liczba N](import-polon-liczba-n.md#import-krok-po-kroku).
 
 ## 4. Dorobek z PBN {#import-z-pbn}
 
-Zaloguj się do PBN z poziomu BPP (**PBN → autoryzuj PBN API**) i pobierz
+Zaloguj się do PBN z poziomu BPP (**integracje → autoryzuj PBN API**) i pobierz
 dorobek uczelni: prace, autorów, źródła i oświadczenia. Import dodaje tylko
 prace, których w BPP jeszcze nie ma — istniejących rekordów nie nadpisuje.
 Praca wprowadzona wcześniej ręcznie, której BPP nie powiązał z PBN, może
 jednak wrócić jako duplikat (patrz krok 5).
 
-**Gdzie:** **PBN → Import z PBN**.
+**Gdzie:** **integracje → Import z PBN**.
 
 Szczegóły: [PBN: import, pobieranie danych i komparatory](pbn-wysylka-i-synchronizacja.md#import-pobieranie-komparatory).
 
@@ -69,7 +82,7 @@ Szczegóły: [PBN: import, pobieranie danych i komparatory](pbn-wysylka-i-synchr
 Po imporcie ta sama osoba albo to samo czasopismo bywa w bazie dwa razy.
 Deduplikatory wyszukują podejrzane pary, a redaktor decyduje, co scalić.
 
-**Gdzie:** **operacje → deduplikator autorów**, **deduplikator źródeł**,
+**Gdzie:** **redagowanie → deduplikator autorów**, **deduplikator źródeł**,
 **deduplikator publikacji**.
 
 Szczegóły: [Duplikaty autorów i źródeł](duplikaty.md),
@@ -81,7 +94,7 @@ Sprawdź prace, w których dyscyplina przy autorze nie zgadza się
 z dyscypliną przypisaną mu na rok pracy. Takie prace nie są liczone
 w ewaluacji tak, jak powinny.
 
-**Gdzie:** **operacje → rozbieżności dyscyplin autorów**.
+**Gdzie:** **redagowanie → rozbieżności dyscyplin autorów**.
 
 Szczegóły: [Rozbieżności dyscyplin](rozbieznosci-dyscyplin.md#rozbieznosci-autorow).
 
@@ -116,7 +129,7 @@ poprawić w rekordzie.
 
 **Gdzie:** w formularzu pracy przyciski **„Zapisz i wyślij do PBN”**
 i **„Zapisz i wyślij do PBN w tle”**; na liście wydawnictw akcja
-**„Wyślij do PBN w tle”**; wynik w **PBN → kolejka eksportu do PBN**.
+**„Wyślij do PBN w tle”**; wynik w **integracje → kolejka eksportu do PBN**.
 
 Szczegóły: [PBN: wysyłanie prac, kolejka i porównanie](pbn-wysylka-i-synchronizacja.md#jedna-praca).
 

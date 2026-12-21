@@ -37,8 +37,8 @@ Pola sekcji **PBN API** (w kolejności, w jakiej występują w formularzu):
 **Czy używać integracji z PBN?**
 - Główny przełącznik. Wymaga wypełnionych pól „Adres API w PBN”, „Nazwa
   aplikacji w PBN”, „Token aplikacji w PBN” oraz łączności między serwerem
-  BPP a serwerem PBN. Dopiero po jego włączeniu na stronie głównej pojawia
-  się menu **PBN**.
+  BPP a serwerem PBN. Dopiero po jego włączeniu w menu **integracje** na
+  stronie głównej pojawiają się kolumny PBN.
 
 **Włącz opcjonalną aktualizację przy edycji**
 - Na stronach edycji wydawnictw w module redagowania pojawiają się przyciski
@@ -130,16 +130,17 @@ wysyłać dane do PBN (w tym **Użytkownik BPP dla PBN API**), wykonuje
 autoryzację:
 
 1.  Przejdź do głównej strony systemu BPP.
-2.  Z górnego menu wybierz **PBN** → **autoryzuj PBN API**.
+2.  Z górnego menu wybierz **integracje** → **autoryzuj PBN API**.
 3.  System przekieruje Cię do strony logowania PBN.
 4.  Zaloguj się swoimi danymi dostępowymi PBN.
 5.  Potwierdź udzielenie uprawnień aplikacji BPP.
 6.  Zostaniesz automatycznie przekierowany z powrotem do BPP.
 
-![Menu „PBN” → „autoryzuj PBN API” na stronie głównej](../images/administrator/konfiguracja-pbn/02-menu-autoryzuj.png)
+![Menu „integracje” → „autoryzuj PBN API” na stronie głównej](../images/administrator/konfiguracja-pbn/02-menu-autoryzuj.png)
 
-Menu **PBN** widzą superużytkownicy i członkowie grupy „wprowadzanie
-danych”, i tylko wtedy, gdy integracja z PBN jest włączona.
+Kolumny PBN w menu **integracje** widzą superużytkownicy i członkowie
+grupy „wprowadzanie danych”, i tylko wtedy, gdy integracja z PBN jest
+włączona.
 
 Po pomyślnej autoryzacji system będzie mógł komunikować się z PBN w Twoim imieniu.
 
@@ -156,7 +157,7 @@ Aby sprawdzić czy konfiguracja działa prawidłowo:
 
 Po skonfigurowaniu integracji zaleca się pobranie danych z PBN:
 
-1.  Z górnego menu wybierz **PBN** → **Import z PBN**.
+1.  Z górnego menu wybierz **integracje** → **Import z PBN**.
 2.  Wybierz zakres danych do importu i uruchom go — import działa w tle
     i może potrwać od kilku minut do kilku godzin.
 
@@ -172,7 +173,7 @@ Po skonfigurowaniu integracji zaleca się pobranie danych z PBN:
 - **Rozwiązanie:** Sprawdź poprawność skopiowanego tokena w PBN, upewnij się że nie ma dodatkowych spacji
 
 **Problem:** Komunikat "Najpierw wykonaj autoryzację w PBN API"
-- **Rozwiązanie:** Wykonaj proces autoryzacji opisany w sekcji "Autoryzacja w systemie PBN" (menu **PBN** → **autoryzuj PBN API**)
+- **Rozwiązanie:** Wykonaj proces autoryzacji opisany w sekcji "Autoryzacja w systemie PBN" (menu **integracje** → **autoryzuj PBN API**)
 
 **Problem:** Brak możliwości wysyłania publikacji do PBN
 - **Rozwiązanie:** Upewnij się, że pole "Odpowiednik w PBN" jest wypełnione i że wykonano autoryzację użytkownika

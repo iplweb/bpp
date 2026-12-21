@@ -565,7 +565,7 @@ raportów, strony błędów, panel i strona ułatwień dostępu, strona licencji
 logowaniu asystenta.
 
 Po zalogowaniu (poza panelem redagowania) po angielsku są też: menu górne
-z narzędziami (ewaluacja, PBN, operacje, redagowanie, konto), profil
+z narzędziami (ewaluacja, integracje, redagowanie, konto), profil
 użytkownika, zmiana hasła, raporty slotów, zgłaszanie publikacji, liczba N,
 kolejka eksportu do PBN, wydruk oświadczeń, rozbieżności, importy list
 i dyscyplin, deduplikator źródeł i publikacji. Duże narzędzia redakcyjne
