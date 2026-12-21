@@ -171,18 +171,24 @@
                             {% endif %}
                             <ul class="menu vertical column-3">
                                 <li class="menu-naglowek" role="presentation">POL-on</li>
-                                {# Połączenie z API POL-on: uprawnienie „add” na tokenie (superużytkownik ma zawsze). #}
+                                {# Operacje pobierające dane z API POL-on: uprawnienie „add” na tokenie (superużytkownik ma zawsze). #}
                                 {% if perms.polon_api.add_polontoken %}
                                     <li><a href="{% url "polon_api:glowna" %}"><i class="fi-link"></i> {% translate "połączenie i pobieranie danych" %}</a></li>
                                     <li><a href="{% url "polon_api:import_dyscyplin" %}"><i class="fi-results-demographics"></i> {% translate "import dyscyplin z POL-on" %}</a></li>
                                     <li><a href="{% url "polon_api:import_autorow" %}"><i class="fi-torsos"></i> {% translate "import autorów" %}</a></li>
+                                    <li><a href="{% url "polon_api:import_nieobecnosci" %}"><i class="fi-calendar"></i> {% translate "import nieobecności" %}</a></li>
+                                {% endif %}
+                                {# Pobrane dane — po separatorze, o ile nad nim coś jest. #}
+                                {% if perms.polon_api.view_polonrekord %}
+                                    {% if perms.polon_api.add_polontoken %}
+                                        <li class="menu-separator" role="separator"></li>
+                                    {% endif %}
+                                    <li><a href="{% url "admin:polon_api_polonrekord_changelist" %}"><i class="fi-page-search"></i> {% translate "pobrane rekordy" %}</a></li>
                                 {% endif %}
                                 {% if request.user.is_superuser or request.user|has_group:"wprowadzanie danych" %}
+                                    <li class="menu-naglowek" role="presentation">{% translate "Import POL-on XLSX (przestarzałe)" %}</li>
                                     <li><a href="{% url "import_polon:index" %}"><i class="fi-database"></i> {% translate "import dyscyplin z XLS" %}</a></li>
-                                    <li><a href="{% url "import_polon:index-absencji" %}"><i class="fi-calendar"></i> {% translate "import absencji" %}</a></li>
-                                {% endif %}
-                                {% if perms.polon_api.view_polonrekord %}
-                                    <li><a href="{% url "admin:polon_api_polonrekord_changelist" %}"><i class="fi-page-search"></i> {% translate "pobrane rekordy" %}</a></li>
+                                    <li><a href="{% url "import_polon:index-absencji" %}"><i class="fi-calendar"></i> {% translate "import nieobecności z pliku XLS" %}</a></li>
                                 {% endif %}
                             </ul>
                         </div>

@@ -16354,3 +16354,16 @@ msgstr "Data cleanup"
 #: django_bpp/templates/top_bar.html
 msgid "panel redagowania"
 msgstr "editing panel"
+
+#: django_bpp/templates/top_bar.html
+msgid "import nieobecności"
+msgstr "import absences"
+
+#: django_bpp/templates/top_bar.html
+msgid "Import POL-on XLSX (przestarzałe)"
+msgstr "POL-on XLSX import (deprecated)"
+
+#: django_bpp/templates/top_bar.html
+#: import_polon/templates/import_polon/importplikuabsencji_form.html
+msgid "import nieobecności z pliku XLS"
+msgstr "import absences from XLS file"

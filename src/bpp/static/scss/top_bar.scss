@@ -394,6 +394,18 @@ $podmenu-cien: 0 4px 12px rgba(0, 0, 0, 0.15);
                 user-select: none;
             }
 
+            // Kolejny nagłówek w tej samej kolumnie — odstęp od pozycji wyżej.
+            li + li.menu-naglowek {
+                margin-top: 10px;
+            }
+
+            // Separator grup w kolumnie (bez nagłówka).
+            li.menu-separator {
+                height: 0;
+                margin: 6px 24px;
+                border-top: 1px solid rgba(0, 0, 0, 0.08);
+            }
+
             li {
                 margin: 0;
 

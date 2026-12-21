@@ -2,12 +2,12 @@
 {% load render_table from django_tables2 %}
 
 {% block extratitle %}
-    Import absencji - szczegóły {{ object.nazwa_pliku }}
+    Import nieobecności - szczegóły {{ object.nazwa_pliku }}
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "import_polon:index-absencji" %}">{% translate "import absencji" %}</a></li>
+    {% if object.zrodlo == "polon_api" %}<li><a href="{% url "polon_api:glowna" %}">POL-on</a></li>{% else %}<li><a href="{% url "import_polon:index-absencji" %}">{% translate "import nieobecności z pliku XLS" %}</a></li>{% endif %}
     <li class="current">{% translate "import" %} {{ object.nazwa_pliku }}</li>
 {% endblock %}
 
@@ -16,7 +16,7 @@
 {% block klasa_kontenera_tresci %} bpp-kontener-szeroki{% endblock %}
 
 {% block content %}
-    <h1>Import absencji {{ object.nazwa_pliku }}</h1>
+    <h1>Import nieobecności {{ object.nazwa_pliku }}</h1>
     {% if object.zapisz_zmiany_do_bazy %}
         <div class="panel callout success">
             <h2>Zmiany wprowadzono do bazy danych</h2>

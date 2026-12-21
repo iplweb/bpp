@@ -61,6 +61,11 @@ Logowanie do POL-on, pobieranie danych i importy są na stronie, w zakładce
 redagowania. Zakładkę widzi **superużytkownik**; w panelu redagowania
 zostaje menu **POL-on API** z podglądem pobranych rekordów, pobrań,
 połączeń użytkowników i powiązań uczelni (tylko do odczytu).
+Kolumna **POL-on** w menu **integracje** ma trzy części: operacje
+pobierające dane z API (połączenie i pobieranie danych, import dyscyplin,
+autorów i nieobecności), po kresce **pobrane rekordy**, a pod nagłówkiem
+**Import POL-on XLSX (przestarzałe)** — import dyscyplin i nieobecności
+z pliku XLSX wyeksportowanego z POL-on.
 Pobrane rekordy zawierają dane osobowe pracowników, dlatego modułu nie
 ma w żadnej grupie uprawnień; innej osobie można nadać dostęp tylko
 ręcznie — przez uprawnienia do modeli `polon_api` na jej koncie
@@ -299,8 +304,9 @@ rozszerza).
 
 ## Import nieobecności
 
-**POL-on → Import nieobecności** (przycisk w kroku „Import do BPP” strony
-POL-on) → **Przygotuj podgląd zmian**. Import korzysta z pobranych
+**integracje → import nieobecności** w górnym menu (albo przycisk
+**Import nieobecności** w kroku „Import do BPP” strony POL-on) →
+**Przygotuj podgląd zmian**. Import korzysta z pobranych
 szczegółów pracowników (najpierw **Pobierz dane z POL-on**) i otwiera się
 na tych samych ekranach, co import absencji z pliku XLSX (nazwa pliku
 „API POL-on”). Lista wyników ma kolumny **POL-on** (pracownik, rok, dni,

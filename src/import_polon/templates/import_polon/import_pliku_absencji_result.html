@@ -2,7 +2,7 @@
 {# Liczniki z operation.get_details_set() — stare importy mają #}
 {# result_context=NULL. #}
 <div class="panel callout {% if operation.zapisz_zmiany_do_bazy %}success{% else %}secondary{% endif %}">
-    <h3><span class="fi-check"></span> Import absencji{% if operation.zrodlo == "polon_api" %} z API POL-on{% endif %} zakończony</h3>
+    <h3><span class="fi-check"></span> Import nieobecności{% if operation.zrodlo == "polon_api" %} z API POL-on{% endif %} zakończony</h3>
     <p>Przetworzono wierszy: <strong>{{ operation.get_details_set.count }}</strong>.
         {% with s=operation.result_context.statystyki %}{% if s %}
             Ze zmianami: <strong>{{ s.ze_zmianami }}</strong>, bez zmian: {{ s.bez_zmian }},
