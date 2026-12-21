@@ -523,3 +523,84 @@ def test_formularz_uczelni_sprawdza_kadr_svg(uczelnia, svg, kadr, blad):
     )
     form.is_valid()
     assert ("logo_kadr" in form.errors) is blad
+
+
+# --- podgląd grafiki w tle -----------------------------------------------------
+
+
+def test_ustawienia_tla_z_motywu_albo_domyslne():
+    from bpp.admin.widgets.grafika_w_tle import ustawienia_tla
+
+    assert ustawienia_tla(None) == {
+        "pozycja": "prawy-dolny",
+        "rozmiar": "sredni",
+        "widocznosc": "30",
+        "z_motywu": False,
+    }
+    konfig = {
+        "tlo_obraz_pokaz": True,
+        "tlo_pozycja": "kafelki",
+        "tlo_rozmiar": "zly",
+        "tlo_widocznosc": 60,
+    }
+    assert ustawienia_tla(konfig) == {
+        "pozycja": "kafelki",
+        "rozmiar": "sredni",
+        "widocznosc": "60",
+        "z_motywu": True,
+    }
+
+
+@pytest.mark.django_db
+def test_edycja_uczelni_ma_makiete_grafiki_w_tle(admin_client, uczelnia):
+    uczelnia.tlo_obraz.save("tlo.png", ContentFile(_png()), save=False)
+    uczelnia.save()
+    MotywWlasny.objects.create(
+        uczelnia=uczelnia,
+        konfig={"tlo_obraz_pokaz": True, "tlo_pozycja": "lewy-gorny"},
+    )
+    res = admin_client.get(reverse("admin:bpp_uczelnia_change", args=[uczelnia.pk]))
+    tresc = res.content.decode()
+    assert f'data-adres-pliku="{uczelnia.tlo_obraz.url}"' in tresc
+    assert "&quot;pozycja&quot;: &quot;lewy-gorny&quot;" in tresc
+    assert 'data-grafika-tla-makieta="jasna"' in tresc
+    assert 'data-grafika-tla-makieta="ciemna"' in tresc
+    assert "jak w zastosowanym motywie" in tresc
+    assert "bpp/js/admin-grafika-w-tle" in tresc
+
+
+@pytest.mark.django_db
+def test_konfigurator_podaje_aktualne_obrazki_uczelni(superuser_client, uczelnia):
+    url = reverse("bpp:konfigurator_wygladu_obrazy_uczelni")
+    dane = superuser_client.get(url).json()
+    assert dane["tlo_obraz_url"] is None
+    uczelnia.tlo_obraz.save("tlo.png", ContentFile(_png()), save=False)
+    uczelnia.save()
+    res = superuser_client.get(url)
+    assert res["Cache-Control"] == "no-store"
+    assert res.json()["tlo_obraz_url"] == uczelnia.tlo_obraz.url
+
+
+@pytest.mark.django_db
+def test_obrazki_uczelni_tylko_dla_konfiguratora(client, uczelnia):
+    res = client.get(reverse("bpp:konfigurator_wygladu_obrazy_uczelni"))
+    assert res.status_code in (302, 403)
+
+
+@pytest.mark.django_db
+def test_zapis_uczelni_w_adminie_zostawia_znak_dla_konfiguratora(
+    admin_client, uczelnia
+):
+    from bpp.admin.uczelnia import UczelniaAdmin
+
+    url = reverse("admin:bpp_uczelnia_change", args=[uczelnia.pk])
+    res = admin_client.get(url)
+    assert UczelniaAdmin.CIASTECZKO_ZAPISU not in res.cookies
+    assert "bpp/js/dane-uczelni-zapisane" in res.content.decode()
+
+    from django.contrib import admin as django_admin
+
+    model_admin = django_admin.site._registry[Uczelnia]
+    request = res.wsgi_request
+    odpowiedz = model_admin.response_change(request, uczelnia)
+    assert odpowiedz.cookies[UczelniaAdmin.CIASTECZKO_ZAPISU]["max-age"] == 120

@@ -1,6 +1,7 @@
 """FD#746: kadr i podgląd logo uczelni na pasku menu w module redagowania."""
 
 import io
+import re
 
 import pytest
 from django.core.files.base import ContentFile
@@ -116,3 +117,77 @@ def test_konfigurator_pokazuje_obrazki_z_danych_uczelni(
     # Jedyny plik do wybrania to import ustawień (JSON), nie obrazek.
     expect(admin_page.locator('input[type="file"]:not(#wczytaj)')).to_have_count(0)
     assert bledy == []
+
+
+def test_podglad_grafiki_w_tle_na_makiecie(
+    channels_live_server, admin_page: Page, uczelnia_z_logo
+):
+    """FD#746: grafika w tle na makiecie strony — od razu po wybraniu pliku."""
+    from bpp.models import MotywWlasny
+
+    MotywWlasny.objects.create(
+        uczelnia=uczelnia_z_logo,
+        konfig={"tlo_obraz_pokaz": True, "tlo_pozycja": "lewy-gorny"},
+    )
+    admin_page.goto(
+        channels_live_server.url
+        + reverse("admin:bpp_uczelnia_change", args=[uczelnia_z_logo.pk])
+        + "#ustawienie-tlo_obraz"
+    )
+    wait_for_page_load(admin_page)
+    tlo = admin_page.locator("[data-grafika-tla]")
+    expect(tlo.locator("[data-grafika-tla-brak]")).to_be_visible()
+    expect(tlo.locator("[data-grafika-tla-podglad]")).to_be_hidden()
+
+    with uczelnia_z_logo.logo_www.open("rb") as f:
+        dane = f.read()
+    admin_page.locator('input[type="file"][name="tlo_obraz"]').set_input_files(
+        files=[{"name": "tlo.png", "mimeType": "image/png", "buffer": dane}]
+    )
+    expect(tlo.locator("[data-grafika-tla-podglad]")).to_be_visible()
+    warstwy = tlo.locator("[data-grafika-tla-warstwa]")
+    expect(warstwy).to_have_count(2)
+    styl = warstwy.first.evaluate(
+        "w => [w.style.backgroundImage, w.style.backgroundPosition, w.style.opacity]"
+    )
+    assert styl[0].startswith('url("blob:')
+    assert styl[1] == "left top"
+    assert styl[2] == "0.3"
+    # Na makiecie jest logo uczelni z paska menu.
+    expect(tlo.locator(".bpp-grafika-tla__logo").first).to_be_visible()
+
+
+def test_konfigurator_odswieza_obrazki_po_zapisie_uczelni(
+    channels_live_server, admin_page: Page, uczelnia_z_logo
+):
+    """FD#746: zmiana grafiki w tle w drugiej karcie (dane uczelni) — karta
+    konfiguratora pokazuje nowy plik bez przeładowania strony."""
+    admin_page.goto(channels_live_server.url + reverse("bpp:konfigurator_wygladu"))
+    wait_for_page_load(admin_page)
+    admin_page.locator('button[data-krok="szczegoly"]').click()
+    for sekcja in admin_page.locator('details.sekcja[data-sekcja^="szczegoly:"]').all():
+        sekcja.evaluate("s => (s.open = true)")
+    pole = admin_page.locator('.pole[data-klucz="tlo_obraz_pokaz"]')
+    expect(pole.locator(".z-danych-uczelni img.miniatura")).to_have_count(0)
+    przyciski = admin_page.locator("[data-odswiez-obrazy-uczelni]")
+    assert przyciski.count() >= 3  # logo, tło, ikona
+
+    druga = admin_page.context.new_page()
+    druga.goto(
+        channels_live_server.url
+        + reverse("admin:bpp_uczelnia_change", args=[uczelnia_z_logo.pk])
+        + "#ustawienie-tlo_obraz"
+    )
+    wait_for_page_load(druga)
+    with uczelnia_z_logo.logo_www.open("rb") as f:
+        dane = f.read()
+    druga.locator('input[type="file"][name="tlo_obraz"]').set_input_files(
+        files=[{"name": "nowe-tlo.png", "mimeType": "image/png", "buffer": dane}]
+    )
+    druga.locator('input[name="_continue"]').click()
+    wait_for_page_load(druga)
+
+    # Komunikat przez BroadcastChannel po zapisie — bez przeładowania.
+    miniatura = pole.locator(".z-danych-uczelni img.miniatura")
+    expect(miniatura).to_have_attribute("src", re.compile(r"/media/tlo/nowe-tlo"))
+    druga.close()

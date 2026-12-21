@@ -1,4 +1,5 @@
 import json
+import time
 
 from django import forms
 from django.conf import settings
@@ -33,6 +34,7 @@ from .helpers.ror_field import czysc_ror
 from .helpers.site_filtered import SiteFilteredAdminMixin
 from .helpers.wersja_angielska import WersjaAngielskaAdminMixin
 from .helpers.wersje import HistoriaWersjiMixin
+from .widgets.grafika_w_tle import GrafikaWTleWidget
 from .widgets.kadr_logo import KadrLogoWidget
 from .widgets.kolejnosc_identyfikatorow import (
     KolejnoscIdentyfikatorowWidget,
@@ -176,11 +178,13 @@ class UczelniaAdminForm(forms.ModelForm):
             # FD#746: kadr logo na pasku menu z edytorem i podglądem.
             "logo_kadr": KadrLogoWidget,
             "logo_ciemne_kadr": KadrLogoWidget("ciemne"),
+            # FD#746: podgląd grafiki w tle na makiecie strony.
+            "tlo_obraz": GrafikaWTleWidget,
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for pole in ("logo_kadr", "logo_ciemne_kadr"):
+        for pole in ("logo_kadr", "logo_ciemne_kadr", "tlo_obraz"):
             if pole in self.fields:
                 # Osobna kopia widgetu na formularz — adresy plików tej uczelni.
                 self.fields[pole].widget.uczelnia = self.instance
@@ -1077,6 +1081,30 @@ class UczelniaAdmin(
         if obj is None:
             return None
         return tuple(getattr(obj, pole) or "" for pole in POLA_POLACZENIA_DSPACE)
+
+    # FD#746: znak dla konfiguratora wyglądu w innej karcie, że dane uczelni
+    # (logo, grafika w tle, ikona) się zmieniły. Ciasteczko czyta i kasuje
+    # bpp/js/dane-uczelni-zapisane.js na następnej stronie admina i wysyła
+    # komunikat przez BroadcastChannel. Bez danych — sam znacznik czasu.
+    CIASTECZKO_ZAPISU = "bpp_dane_uczelni_zapisane"
+
+    def _oznacz_zapis(self, request, odpowiedz):
+        odpowiedz.set_cookie(
+            self.CIASTECZKO_ZAPISU,
+            str(int(time.time())),
+            max_age=120,
+            samesite="Lax",
+            secure=request.is_secure(),
+        )
+        return odpowiedz
+
+    def response_change(self, request, obj):
+        return self._oznacz_zapis(request, super().response_change(request, obj))
+
+    def response_add(self, request, obj, post_url_continue=None):
+        return self._oznacz_zapis(
+            request, super().response_add(request, obj, post_url_continue)
+        )
 
     def save_model(self, request, obj, form, change):
         if obj.site_id is None and not change:

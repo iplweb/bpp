@@ -337,8 +337,27 @@ z widocznością „słaba” albo „ledwo widoczna”, żeby nie przeszkadzał
 w czytaniu. Grafika nie jest drukowana. Żeby była widoczna także pod
 treścią, ustaw w kroku „Kolory” **Tło treści: Półprzezroczyste**.
 
-Nowy obrazek widać od razu po zapisaniu uczelni. Grafikę w tle zapisaną
-dotąd w zastosowanym motywie aktualizacja BPP przeniosła do danych uczelni.
+Pod polem z plikiem jest podgląd na uproszczonej, pomniejszonej makiecie
+strony (pasek menu z logo uczelni, nagłówek, kafle, wiersze treści,
+stopka) — w wersji jasnej i w trybie ciemnym. Nowy plik widać na makiecie
+od razu po wybraniu, jeszcze przed zapisem. Makieta używa położenia,
+wielkości i widoczności z zastosowanego motywu; gdy w motywie grafika
+w tle jest wyłączona, pokazuje ustawienia domyślne i podpowiada, żeby
+włączyć ją w konfiguratorze.
+
+Nowy obrazek widać na stronie od razu po zapisaniu uczelni. Grafikę w tle
+zapisaną dotąd w zastosowanym motywie aktualizacja BPP przeniosła do danych
+uczelni.
+
+#### Zmiana obrazków w danych uczelni przy otwartym konfiguratorze
+
+Odnośniki do danych uczelni otwierają się w nowej karcie. Po zapisaniu
+uczelni konfigurator w pierwszej karcie sam pobiera nowe logo, grafikę
+w tle i ikonę i odświeża miniatury oraz podgląd stron — bez przeładowania
+i bez utraty niezapisanych zmian. Robi to zaraz po zapisie (jeśli obie
+karty są w tej samej przeglądarce) i przy każdym powrocie na kartę
+konfiguratora. Przycisk **Odśwież obrazki z danych uczelni** (przy logo,
+grafice w tle i ikonie strony) robi to samo na żądanie.
 
 #### Ikona strony (favicon)
 

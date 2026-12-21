@@ -203,6 +203,38 @@ def _uczelnia(request):
     return uczelnia
 
 
+def _plik_url(plik):
+    return plik.url if plik else None
+
+
+def _obrazy_uczelni(uczelnia):
+    """Adresy obrazków z danych uczelni pokazywanych w konfiguratorze.
+
+    Zmiana pliku, kadru albo kształtu daje inny adres albo inne klasy, więc
+    porównanie tego słownika mówi konfiguratorowi, czy odświeżyć podgląd.
+    """
+    return {
+        "favicon_url": _plik_url(uczelnia.favicon_ico),
+        "logo_uczelni_url": uczelnia.logo_na_pasku_url,
+        "logo_ciemne_url": uczelnia.logo_ciemne_url,
+        "logo_klasy_css": uczelnia.logo_klasy_css,
+        "logo_ciemne_klasy_css": uczelnia.logo_ciemne_klasy_css,
+        "tlo_obraz_url": _plik_url(uczelnia.tlo_obraz),
+    }
+
+
+@konfigurator_wymagany
+def konfigurator_wygladu_obrazy_uczelni(request):
+    """Aktualne obrazki z danych uczelni — konfigurator pyta po powrocie na
+    kartę i po zapisie uczelni w innej karcie (FD#746)."""
+    uczelnia = _uczelnia(request)
+    # Świeże dane z bazy (nie z kontekstu strony sprzed zapisu).
+    uczelnia.refresh_from_db()
+    odpowiedz = JsonResponse(_obrazy_uczelni(uczelnia))
+    odpowiedz["Cache-Control"] = "no-store"
+    return odpowiedz
+
+
 @konfigurator_wymagany
 def konfigurator_wygladu(request):
     uczelnia = _uczelnia(request)
@@ -253,14 +285,13 @@ def konfigurator_wygladu(request):
                 "adres_motyw_usun": reverse(
                     "bpp:konfigurator_wygladu_motyw_usun", args=(0,)
                 ).replace("/0/", "/{id}/"),
-                "favicon_url": uczelnia.favicon_ico.url
-                if uczelnia.favicon_ico
-                else None,
-                # FD#746: logo na pasek wgrywa się, przycina i ustawia jego
-                # wygląd w module redagowania (Uczelnia); konfigurator ma tylko
-                # przełącznik i odnośnik.
-                "logo_uczelni_url": uczelnia.logo_na_pasku_url,
-                "tlo_obraz_url": uczelnia.tlo_obraz.url if uczelnia.tlo_obraz else None,
+                # FD#746: logo, grafika w tle i ikona są w danych uczelni
+                # (moduł redagowania); konfigurator ma przełączniki, miniatury
+                # i odnośnik, a po zmianie w Uczelni pyta o nie ponownie.
+                **_obrazy_uczelni(uczelnia),
+                "adres_obrazow_uczelni": reverse(
+                    "bpp:konfigurator_wygladu_obrazy_uczelni"
+                ),
                 "adres_edycji_uczelni": _adres(
                     "admin:bpp_uczelnia_change", uczelnia.pk
                 ),

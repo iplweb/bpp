@@ -247,7 +247,16 @@
     // jadą w żądaniach konfiguratora) — miniatura z adresu pliku i odnośnik
     // do danych uczelni (kotwica #ustawienie-<pole> otwiera właściwą
     // zakładkę, admin-ustawienie-z-wyszukiwarki.js).
-    function zDanychUczelni(adres, pole, co) {
+    function przyciskOdswiezania() {
+        return el("button", {
+            type: "button",
+            class: "odswiez-obrazy-uczelni",
+            "data-odswiez-obrazy-uczelni": "",
+            tekst: "Odśwież obrazki z danych uczelni",
+        });
+    }
+
+    function zDanychUczelni(klucz, adres, pole, co) {
         var dzieci = [];
         if (adres) {
             dzieci.push(el("img", { class: "miniatura", alt: "Obecny plik: " + co, src: bezpiecznyObraz(adres) }));
@@ -267,17 +276,97 @@
                 }),
             );
         }
-        return el("div", { class: "z-danych-uczelni" }, dzieci);
+        dzieci.push(przyciskOdswiezania());
+        return el("div", { class: "z-danych-uczelni", "data-z-danych-uczelni": klucz }, dzieci);
     }
 
     var Z_DANYCH_UCZELNI = {
         logo_uczelni_na_pasku: function () {
-            return zDanychUczelni(serwer.logo_uczelni_url, "logo_kadr", "logo, jego kadr i wygląd");
+            return zDanychUczelni(
+                "logo_uczelni_na_pasku",
+                serwer.logo_uczelni_url,
+                "logo_kadr",
+                "logo, jego kadr i wygląd",
+            );
         },
         tlo_obraz_pokaz: function () {
-            return zDanychUczelni(serwer.tlo_obraz_url, "tlo_obraz", "grafikę w tle");
+            return zDanychUczelni("tlo_obraz_pokaz", serwer.tlo_obraz_url, "tlo_obraz", "grafikę w tle");
         },
     };
+
+    // Po zmianie plików w danych uczelni (zwykle w drugiej karcie, z odnośnika
+    // wyżej) konfigurator pyta serwer o aktualne adresy: po powrocie na
+    // kartę, po komunikacie z admina (bpp/js/dane-uczelni-zapisane.js,
+    // BroadcastChannel) albo po kliknięciu „Odśwież obrazki z danych uczelni”.
+    // Podgląd przebudowuje się tylko, gdy coś się zmieniło.
+    var KLUCZE_OBRAZOW = [
+        "favicon_url",
+        "logo_uczelni_url",
+        "logo_ciemne_url",
+        "logo_klasy_css",
+        "logo_ciemne_klasy_css",
+        "tlo_obraz_url",
+    ];
+    var odswiezanieObrazow = null;
+
+    function odswiezObrazyUczelni(reczne) {
+        if (!serwer.adres_obrazow_uczelni) return Promise.resolve(false);
+        if (odswiezanieObrazow) return odswiezanieObrazow;
+        odswiezanieObrazow = fetch(serwer.adres_obrazow_uczelni, {
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: { Accept: "application/json" },
+        })
+            .then(function (odp) {
+                if (!odp.ok) throw new Error("serwer odpowiedział " + odp.status);
+                return odp.json();
+            })
+            .then(function (dane) {
+                var zmiana = KLUCZE_OBRAZOW.some(function (k) {
+                    return (dane[k] || null) !== (serwer[k] || null);
+                });
+                if (zmiana) {
+                    KLUCZE_OBRAZOW.forEach(function (k) {
+                        serwer[k] = dane[k] || null;
+                    });
+                    document.querySelectorAll("[data-z-danych-uczelni]").forEach(function (pudelko) {
+                        pudelko.replaceWith(Z_DANYCH_UCZELNI[pudelko.dataset.zDanychUczelni]());
+                    });
+                    pokazFavicon();
+                    zbudujPodglady();
+                }
+                if (reczne) {
+                    ustawStatus(
+                        zmiana ? "Obrazki z danych uczelni odświeżone." : "Obrazki z danych uczelni są aktualne.",
+                    );
+                }
+                odswiezanieObrazow = null;
+                return zmiana;
+            })
+            .catch(function (blad) {
+                odswiezanieObrazow = null;
+                console.error("Odświeżanie obrazków z danych uczelni", blad);
+                if (reczne) ustawStatus("Nie udało się odświeżyć obrazków: " + blad.message, true);
+                return false;
+            });
+        return odswiezanieObrazow;
+    }
+
+    document.addEventListener("click", function (zdarzenie) {
+        var przycisk = zdarzenie.target.closest("[data-odswiez-obrazy-uczelni]");
+        if (przycisk) odswiezObrazyUczelni(true);
+    });
+    document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible") odswiezObrazyUczelni(false);
+    });
+    window.addEventListener("focus", function () {
+        odswiezObrazyUczelni(false);
+    });
+    if (typeof BroadcastChannel !== "undefined") {
+        new BroadcastChannel("bpp-dane-uczelni").addEventListener("message", function () {
+            odswiezObrazyUczelni(false);
+        });
+    }
 
     function zbudujPole(p) {
         var pole = el("div", { class: "pole", "data-klucz": p.klucz });
