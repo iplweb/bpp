@@ -1,34 +1,18 @@
-import re
-
 import pytest
 from django.urls import reverse
 from playwright.sync_api import Page, expect
 
+from django_bpp.playwright_util import przejdz_do_zakladki
 from fixtures.pbn_api import pbn_pageable_json, pbn_publication_json
 from pbn_api.client import PBN_GET_PUBLICATION_BY_ID_URL, PBN_SEARCH_PUBLICATIONS_URL
 from pbn_api.models import Publication
 from pbn_api.models.publication import STATUS_ACTIVE
 
 
-def rozwin_ekstra_informacje_playwright(admin_page: Page):
-    """
-    Expand "Ekstra informacje" section if it's collapsed.
-
-    Finds the <h2 class="grp-collapse-handler">Ekstra informacje</h2> header
-    and clicks it to expand, but only if the parent fieldset has the "grp-closed" class.
-    """
-    ekstra_header = admin_page.locator(
-        "h2.grp-collapse-handler:has-text('Ekstra informacje')"
-    )
-    if ekstra_header.count() > 0:
-        parent = ekstra_header.locator("xpath=ancestor::fieldset[1]").first
-        class_attr = parent.get_attribute("class") or ""
-        if "grp-closed" in class_attr:
-            ekstra_header.first.click()
-            # Wait for the grappelli collapse animation to remove
-            # ``grp-closed`` from the fieldset class list — that's the
-            # signal that inner fields are ready to interact with.
-            expect(parent).not_to_have_class(re.compile(r"\bgrp-closed\b"))
+def przejdz_do_identyfikatorow(admin_page: Page):
+    """DOI, PBN UID i przycisk „Pobierz z PBN” są w zakładce „Identyfikatory
+    i linki”; tytuł, rok i ISBN — w „Opisie”."""
+    przejdz_do_zakladki(admin_page, "identyfikatory-i-linki")
 
 
 def potwierdz_odpowiednik_po_doi(admin_page: Page, wydawnictwo):
@@ -86,10 +70,9 @@ def test_change_form_get_pbn_by_doi_via_api_nie_ma_w_api_jest_w_bazie(
             pbn_pageable_json([])
         )
 
-        rozwin_ekstra_informacje_playwright(admin_page)
-
         admin_page.fill("#id_tytul_oryginalny", "nie istotny")
         admin_page.fill("#id_rok", ROK)
+        przejdz_do_identyfikatorow(admin_page)
         admin_page.fill("#id_doi", DOI)
 
         # FD#515: jeden przycisk, bez wyboru „po czym”.
@@ -128,10 +111,9 @@ def test_change_form_get_pbn_by_doi_via_api_jest_w_api(
         PBN_GET_PUBLICATION_BY_ID_URL.format(id=UID_REKORDU)
     ).respond_with_json(pub1)
 
-    rozwin_ekstra_informacje_playwright(admin_page)
-
     admin_page.fill("#id_tytul_oryginalny", "nie istotny")
     admin_page.fill("#id_rok", ROK)
+    przejdz_do_identyfikatorow(admin_page)
     admin_page.fill("#id_doi", DOI)
 
     # FD#515: jeden przycisk, bez wyboru „po czym”.
@@ -158,8 +140,6 @@ def test_change_form_get_pbn_by_isbn_or_eisbn_via_api_pub_jest_w_api(
     ISBN = "123"
     UID_REKORDU = "aosidjfoasidjfasdfghjksl"
 
-    rozwin_ekstra_informacje_playwright(admin_page)
-
     # Setup mock PBN API responses
     pub1 = pbn_publication_json(ROK, mongoId=UID_REKORDU, isbn=ISBN)
     pbn_serwer.expect_request(PBN_SEARCH_PUBLICATIONS_URL).respond_with_json(
@@ -172,6 +152,7 @@ def test_change_form_get_pbn_by_isbn_or_eisbn_via_api_pub_jest_w_api(
     admin_page.fill("#id_tytul_oryginalny", "nie istotny")
     admin_page.fill("#id_rok", ROK)
     admin_page.fill(f"#id_{field_name}", ISBN)
+    przejdz_do_identyfikatorow(admin_page)
 
     # FD#515: jeden przycisk, bez wyboru „po czym”.
     admin_page.wait_for_selector("#id_pobierz_z_pbn", state="visible")
@@ -216,8 +197,6 @@ def test_change_form_get_pbn_by_isbn_or_eisbn_via_api_pub_jest_w_lokalnej_bazie(
             ],
         )
 
-        rozwin_ekstra_informacje_playwright(admin_page)
-
         pbn_serwer.expect_request(PBN_SEARCH_PUBLICATIONS_URL).respond_with_json(
             pbn_pageable_json([])
         )
@@ -225,6 +204,7 @@ def test_change_form_get_pbn_by_isbn_or_eisbn_via_api_pub_jest_w_lokalnej_bazie(
         admin_page.fill("#id_tytul_oryginalny", "nie istotny")
         admin_page.fill("#id_rok", ROK)
         admin_page.fill(f"#id_{field_name}", ISBN)
+        przejdz_do_identyfikatorow(admin_page)
 
         # FD#515: jeden przycisk, bez wyboru „po czym”.
         admin_page.wait_for_selector("#id_pobierz_z_pbn", state="visible")
