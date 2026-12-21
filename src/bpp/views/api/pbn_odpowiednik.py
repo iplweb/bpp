@@ -282,16 +282,22 @@ def _bez_ponowien(klient, timeout):
     if transport is None or not hasattr(transport, "_make_get_request_with_retry"):
         return  # atrapa transportu w testach
     transport.timeout = timeout
+    # GET transportu (pbn-client >= 0.2.7): bez przekierowań, z limitem
+    # rozmiaru i czasu — goły ``requests.get`` szedłby za przekierowaniem
+    # z tokenami w nagłówkach.
+    get_transportu = transport._make_get_request_with_retry
 
     def jedna_proba(url, headers, max_retries=1):
         termin = getattr(transport, "termin_bpp", None)
-        if termin is not None and time.monotonic() > termin:
-            # Łączny limit jednego wyszukiwania (wyszukanie + dociąganie
-            # szczegółów kilku rekordów) — nie zaczynamy kolejnego żądania.
-            raise requests.Timeout("Przekroczono łączny limit czasu zapytań do PBN")
-        return requests.get(
-            transport.base_url + url, headers=headers, timeout=transport.timeout
-        )
+        if termin is not None:
+            pozostalo = termin - time.monotonic()
+            if pozostalo <= 0:
+                # Łączny limit jednego wyszukiwania (wyszukanie + dociąganie
+                # szczegółów kilku rekordów) — nie zaczynamy kolejnego żądania.
+                raise requests.Timeout("Przekroczono łączny limit czasu zapytań do PBN")
+            # Pojedyncze żądanie też nie wyjdzie poza łączny limit.
+            transport.deadline = pozostalo
+        return get_transportu(url, headers, max_retries=1)
 
     transport._make_get_request_with_retry = jedna_proba
 

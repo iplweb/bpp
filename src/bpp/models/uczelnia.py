@@ -1918,12 +1918,18 @@ class Uczelnia(
 
         return WoSClient(self.clarivate_username, self.clarivate_password)
 
-    def pbn_client(self, pbn_user_token=None) -> "pbn_api.client.BppPBNClient":
+    def pbn_client(
+        self, pbn_user_token=None, *, deadline=None, max_retries=None
+    ) -> "pbn_api.client.BppPBNClient":
         """
         Zwraca klienta PBNu związanego z TĄ uczelnią (``BppPBNClient``).
 
         Klient zna ``self`` jako swoją ``uczelnia`` — orchestracja czyta z niej
         flagi zamiast zgadywać ``get_default()`` (kluczowe dla multi-hosted).
+
+        ``deadline`` (sekundy, łącznie z ponowieniami) i ``max_retries`` (próby
+        GET) — dla widoków WWW krótsze niż domyślne w pbn-client, zob.
+        ``bpp.const.PBN_LIMIT_CZASU_W_WIDOKU``.
         """
         from django.conf import settings
         from pbn_client.conf import settings as pbn_defaults
@@ -1958,6 +1964,8 @@ class Uczelnia(
                 pbn_defaults.PBN_CLIENT_HTTP_TIMEOUT,
             ),
             reporter=bpp_reporter,
+            deadline=deadline,
+            max_retries=max_retries,
         )
         return client.BppPBNClient(transport, uczelnia=self)
 
