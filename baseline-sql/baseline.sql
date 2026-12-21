@@ -18739,6 +18739,62 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+235	bpp	0153_django21	2000-01-01 00:00:00+00
+138	bpp	0058_auto_20161113_2332	2000-01-01 00:00:00+00
+258	bpp	0173_auto_20190812_1412	2000-01-01 00:00:00+00
+323	bpp	0231_ukryj_status_korekty	2000-01-01 00:00:00+00
+325	bpp	0233_wiecej_doktoratow_dla_jednego	2000-01-01 00:00:00+00
+327	bpp	0235_auto_20210201_1305	2000-01-01 00:00:00+00
+331	bpp	0238_drop_pesel_md5	2000-01-01 00:00:00+00
+332	bpp	0239_egeria_import_new_autor_flds	2000-01-01 00:00:00+00
+333	bpp	0240_auto_20210228_1739	2000-01-01 00:00:00+00
+334	bpp	0241_auto_20210228_1916	2000-01-01 00:00:00+00
+337	bpp	0244_auto_20210307_2329	2000-01-01 00:00:00+00
+338	bpp	0245_auto_20210308_1246	2000-01-01 00:00:00+00
+340	bpp	0247_funkcja_autora_pokazuj_za_nazwiskiem	2000-01-01 00:00:00+00
+341	bpp	0248_autorzy_mat_idx	2000-01-01 00:00:00+00
+343	bpp	0250_auto_20210315_2104	2000-01-01 00:00:00+00
+345	bpp	0253_rekord_mat_slug	2000-01-01 00:00:00+00
+347	bpp	0255_auto_20210407_1138	2000-01-01 00:00:00+00
+352	bpp	0260_jednostka_pbn_uid	2000-01-01 00:00:00+00
+353	bpp	0261_auto_20210426_0124	2000-01-01 00:00:00+00
+385	bpp	0292_przypinanie_dyscyplin	2000-01-01 00:00:00+00
+386	bpp	0293_pbn_api_kasowanie_przed_nie_eksp_zero	2000-01-01 00:00:00+00
+498	bpp	0391_migrate_rodzaj_autora_to_foreignkey	2000-01-01 00:00:00+00
+104	bpp	0027_auto_20150921_2304	2000-01-01 00:00:00+00
+190	bpp	0109_rekordview	2000-01-01 00:00:00+00
+237	bpp	0155_CASCADE	2000-01-01 00:00:00+00
+354	bpp	0262_bppuser_pbn_token	2000-01-01 00:00:00+00
+355	bpp	0263_auto_20210427_2137	2000-01-01 00:00:00+00
+356	bpp	0264_auto_20210428_0011	2000-01-01 00:00:00+00
+357	bpp	0266_auto_20210504_0040	2000-01-01 00:00:00+00
+358	bpp	0265_rekord_mat_doi	2000-01-01 00:00:00+00
+362	bpp	0269_wyzeruj_zrodlo_pbn_uid	2000-01-01 00:00:00+00
+363	bpp	0270_auto_20210530_0114	2000-01-01 00:00:00+00
+364	bpp	0271_auto_20210530_0225	2000-01-01 00:00:00+00
+365	bpp	0272_auto_20210605_2128	2000-01-01 00:00:00+00
+366	bpp	0273_jednostka_hier	2000-01-01 00:00:00+00
+368	bpp	0275_jednostka_hier	2000-01-01 00:00:00+00
+369	bpp	0276_auto_20210607_0109	2000-01-01 00:00:00+00
+370	bpp	0277_lepsze_global_search	2000-01-01 00:00:00+00
+374	bpp	0281_auto_20210725_2332	2000-01-01 00:00:00+00
+1222	historia_zmian	0001_zrodlo_zmiany	2000-01-01 00:00:00+00
+249	bpp	0166_auto_20190702_1200	2000-01-01 00:00:00+00
+379	bpp	0286_auto_20210814_0104	2000-01-01 00:00:00+00
+380	bpp	0287_trgrm_extnsn	2000-01-01 00:00:00+00
+381	bpp	0288_rekord_mat_isbn	2000-01-01 00:00:00+00
+382	bpp	0289_data_oswiadczenia	2000-01-01 00:00:00+00
+383	bpp	0290_bppmultiseekvis_detale	2000-01-01 00:00:00+00
+384	bpp	0291_kod_dyscypliny_field	2000-01-01 00:00:00+00
+312	bpp	0222_auto_20200812_1927	2000-01-01 00:00:00+00
+387	bpp	0294_szablony_opisu_stron	2000-01-01 00:00:00+00
+389	bpp	0296_nulltest_szablonopisu	2000-01-01 00:00:00+00
+391	bpp	0298_wydawnictwo_zwarte_denorm	2000-01-01 00:00:00+00
+392	bpp	0299_wydawnictwo_ciagle_denorm	2000-01-01 00:00:00+00
+394	bpp	0301_doktorska_habilitacyjna_denorm	2000-01-01 00:00:00+00
+395	bpp	0302_denorm_autor_dyscyplina_new_trigger	2000-01-01 00:00:00+00
+396	bpp	0303_denorm_cleanup_cachequeue_gone	2000-01-01 00:00:00+00
+398	bpp	0297_liczba_n_uczelni	2000-01-01 00:00:00+00
 1329	polon_api	0001_initial	2000-01-01 00:00:00+00
 552	bpp	0442_drop_plpython3u	2000-01-01 00:00:00+00
 403	bpp	0309_auto_20211110_0000	2000-01-01 00:00:00+00
@@ -19204,7 +19260,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 479	bpp	0372_autor_dyscyplina_dni_absencji_and_more	2000-01-01 00:00:00+00
 480	bpp	0373_alter_praca_doktorska_jezyk_and_more	2000-01-01 00:00:00+00
 481	bpp	0374_remove_autor_dyscyplina_dni_absencji_and_more	2000-01-01 00:00:00+00
-235	bpp	0153_django21	2000-01-01 00:00:00+00
 469	bpp	0362_rzeczownik	2000-01-01 00:00:00+00
 367	bpp	0274_jednostka_hier	2000-01-01 00:00:00+00
 1140	bpp	0490_usun_unique_autor_kolejnosc	2000-01-01 00:00:00+00
@@ -19489,7 +19544,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1052	importer_publikacji	0016_alter_importsession_status	2000-01-01 00:00:00+00
 155	bpp	0074_django110	2000-01-01 00:00:00+00
 1302	bpp	0576_identyfikatory_autora_poprawki_adresow	2000-01-01 00:00:00+00
-138	bpp	0058_auto_20161113_2332	2000-01-01 00:00:00+00
 326	bpp	0234_rekord_mat_nadrzedne	2000-01-01 00:00:00+00
 873	przemapuj_prace_autora	0001_initial	2000-01-01 00:00:00+00
 810	integrator2	0003_django110_py3k	2000-01-01 00:00:00+00
@@ -19899,7 +19953,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 208	bpp	0127_auto_20180416_1303	2000-01-01 00:00:00+00
 209	bpp	0128_zewnetrzne_bazy_view	2000-01-01 00:00:00+00
 210	bpp	0129_zewnetrznebazydanychview	2000-01-01 00:00:00+00
-258	bpp	0173_auto_20190812_1412	2000-01-01 00:00:00+00
 259	bpp	0174_uczelnia_podpowiadaj_dyscypliny_konfig	2000-01-01 00:00:00+00
 260	bpp	0174_rodzaj_pbn_dla_charakteru	2000-01-01 00:00:00+00
 261	bpp	0175_merge_20190824_0948	2000-01-01 00:00:00+00
@@ -20008,59 +20061,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 3	bpp	0001_initial	2000-01-01 00:00:00+00
 321	bpp	0229_nowe_sumy_status_korekty	2000-01-01 00:00:00+00
 322	bpp	0230_metoda_do_roku_uczelnia	2000-01-01 00:00:00+00
-323	bpp	0231_ukryj_status_korekty	2000-01-01 00:00:00+00
-325	bpp	0233_wiecej_doktoratow_dla_jednego	2000-01-01 00:00:00+00
-327	bpp	0235_auto_20210201_1305	2000-01-01 00:00:00+00
-331	bpp	0238_drop_pesel_md5	2000-01-01 00:00:00+00
-332	bpp	0239_egeria_import_new_autor_flds	2000-01-01 00:00:00+00
-333	bpp	0240_auto_20210228_1739	2000-01-01 00:00:00+00
-334	bpp	0241_auto_20210228_1916	2000-01-01 00:00:00+00
-337	bpp	0244_auto_20210307_2329	2000-01-01 00:00:00+00
-338	bpp	0245_auto_20210308_1246	2000-01-01 00:00:00+00
-340	bpp	0247_funkcja_autora_pokazuj_za_nazwiskiem	2000-01-01 00:00:00+00
-341	bpp	0248_autorzy_mat_idx	2000-01-01 00:00:00+00
-343	bpp	0250_auto_20210315_2104	2000-01-01 00:00:00+00
-345	bpp	0253_rekord_mat_slug	2000-01-01 00:00:00+00
-347	bpp	0255_auto_20210407_1138	2000-01-01 00:00:00+00
-352	bpp	0260_jednostka_pbn_uid	2000-01-01 00:00:00+00
-353	bpp	0261_auto_20210426_0124	2000-01-01 00:00:00+00
-385	bpp	0292_przypinanie_dyscyplin	2000-01-01 00:00:00+00
-386	bpp	0293_pbn_api_kasowanie_przed_nie_eksp_zero	2000-01-01 00:00:00+00
-498	bpp	0391_migrate_rodzaj_autora_to_foreignkey	2000-01-01 00:00:00+00
-104	bpp	0027_auto_20150921_2304	2000-01-01 00:00:00+00
-190	bpp	0109_rekordview	2000-01-01 00:00:00+00
-237	bpp	0155_CASCADE	2000-01-01 00:00:00+00
-354	bpp	0262_bppuser_pbn_token	2000-01-01 00:00:00+00
-355	bpp	0263_auto_20210427_2137	2000-01-01 00:00:00+00
-356	bpp	0264_auto_20210428_0011	2000-01-01 00:00:00+00
-357	bpp	0266_auto_20210504_0040	2000-01-01 00:00:00+00
-358	bpp	0265_rekord_mat_doi	2000-01-01 00:00:00+00
-362	bpp	0269_wyzeruj_zrodlo_pbn_uid	2000-01-01 00:00:00+00
-363	bpp	0270_auto_20210530_0114	2000-01-01 00:00:00+00
-364	bpp	0271_auto_20210530_0225	2000-01-01 00:00:00+00
-365	bpp	0272_auto_20210605_2128	2000-01-01 00:00:00+00
-366	bpp	0273_jednostka_hier	2000-01-01 00:00:00+00
-368	bpp	0275_jednostka_hier	2000-01-01 00:00:00+00
-369	bpp	0276_auto_20210607_0109	2000-01-01 00:00:00+00
-370	bpp	0277_lepsze_global_search	2000-01-01 00:00:00+00
-374	bpp	0281_auto_20210725_2332	2000-01-01 00:00:00+00
-1222	historia_zmian	0001_zrodlo_zmiany	2000-01-01 00:00:00+00
-249	bpp	0166_auto_20190702_1200	2000-01-01 00:00:00+00
-379	bpp	0286_auto_20210814_0104	2000-01-01 00:00:00+00
-380	bpp	0287_trgrm_extnsn	2000-01-01 00:00:00+00
-381	bpp	0288_rekord_mat_isbn	2000-01-01 00:00:00+00
-382	bpp	0289_data_oswiadczenia	2000-01-01 00:00:00+00
-383	bpp	0290_bppmultiseekvis_detale	2000-01-01 00:00:00+00
-384	bpp	0291_kod_dyscypliny_field	2000-01-01 00:00:00+00
-312	bpp	0222_auto_20200812_1927	2000-01-01 00:00:00+00
-387	bpp	0294_szablony_opisu_stron	2000-01-01 00:00:00+00
-389	bpp	0296_nulltest_szablonopisu	2000-01-01 00:00:00+00
-391	bpp	0298_wydawnictwo_zwarte_denorm	2000-01-01 00:00:00+00
-392	bpp	0299_wydawnictwo_ciagle_denorm	2000-01-01 00:00:00+00
-394	bpp	0301_doktorska_habilitacyjna_denorm	2000-01-01 00:00:00+00
-395	bpp	0302_denorm_autor_dyscyplina_new_trigger	2000-01-01 00:00:00+00
-396	bpp	0303_denorm_cleanup_cachequeue_gone	2000-01-01 00:00:00+00
-398	bpp	0297_liczba_n_uczelni	2000-01-01 00:00:00+00
 399	bpp	0305_merge_20211010_2323	2000-01-01 00:00:00+00
 400	bpp	0306_delete_ewaluacja2021liczbandlauczelni	2000-01-01 00:00:00+00
 401	bpp	0307_streszczenia	2000-01-01 00:00:00+00
@@ -36416,7 +36416,7 @@ CREATE INDEX pbn_komparator_zrodel_rozbieznosczrodlapbn_rok_8c9e459e ON public.p
 -- Name: pbn_uzgadnianie_jeden_aktywny_na_uczelnie; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX pbn_uzgadnianie_jeden_aktywny_na_uczelnie ON public.pbn_uzgadnianie_uzgodnieniezpbn USING btree (uczelnia_id) WHERE ((status)::text = ANY ((ARRAY['oczekuje'::character varying, 'w_toku'::character varying])::text[]));
+CREATE UNIQUE INDEX pbn_uzgadnianie_jeden_aktywny_na_uczelnie ON public.pbn_uzgadnianie_uzgodnieniezpbn USING btree (uczelnia_id) WHERE ((status)::text = ANY (ARRAY[('oczekuje'::character varying)::text, ('w_toku'::character varying)::text]));
 
 
 --
