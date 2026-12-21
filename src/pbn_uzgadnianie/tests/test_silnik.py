@@ -19,6 +19,7 @@ from pbn_api.models import Publication, PublikacjaInstytucji
 from pbn_export_queue.models import PBN_Export_Queue
 from pbn_uzgadnianie import silnik
 from pbn_uzgadnianie.models import UzgodnienieZPBN
+from pbn_uzgadnianie.raport import wiersze_roznic
 from pbn_uzgadnianie.silnik import uzgodnij
 from pbn_uzgadnianie.wersje import BIEZACA_BRAK_PRZYPIETEJ, PRZYPIETA
 from pbn_uzgadnianie.zakres import Anulowano
@@ -298,6 +299,12 @@ def test_rozna_liczba_autorow_podaje_kogo_brakuje(klient, ksiazka_pbn, przebieg)
         "Liczba autorów — brakuje w BPP: Nowak Anna, Wiśniewski Piotr"
     )
     assert roznica["bpp"] == "1: Kowalski Jan"
+    (wiersz,) = [
+        w for w in wiersze_roznic(wynik.wynik[0]) if w["pole"] == roznica["pole"]
+    ]
+    assert wiersz["bpp_html"] == "1: Kowalski Jan", "wyróżniono osobę obecną po obu"
+    assert "<mark>Nowak Anna</mark>" in wiersz["pbn_html"]
+    assert "<mark>Kowalski" not in wiersz["pbn_html"]
     liczba, osoby = roznica["pbn"].split(": ")
     assert liczba == "3"
     assert sorted(osoby.split(", ")) == [

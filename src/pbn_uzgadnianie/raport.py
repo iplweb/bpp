@@ -77,6 +77,31 @@ def _podswietl(tekst, inny):
     return mark_safe("".join(czesci))  # noqa: S308 — każdy fragment po escape()
 
 
+def _podswietl_osoby(osoby, inne):
+    """„N: osoba, osoba” z ``<mark>`` na osobach, których nie ma w ``inne``."""
+    if not osoby:
+        return escape("0")
+    zostalo = [o.casefold() for o in inne]
+    czesci = []
+    for osoba in osoby:
+        if osoba.casefold() in zostalo:
+            zostalo.remove(osoba.casefold())
+            czesci.append(escape(osoba))
+        else:
+            czesci.append(f"<mark>{escape(osoba)}</mark>")
+    # xss-ok: każda osoba przeszła escape(), dokładamy tylko stały <mark>
+    return mark_safe(f"{len(osoby)}: " + ", ".join(czesci))  # noqa: S308
+
+
+def _html_roznicy(roznica, strona, druga):
+    if f"osoby_{strona}" in roznica:
+        return _podswietl_osoby(roznica[f"osoby_{strona}"], roznica[f"osoby_{druga}"])
+    tekst, inny = roznica.get(strona) or "", roznica.get(druga) or ""
+    if tekst:
+        return _podswietl(tekst, inny)
+    return format_html("<em>{}</em>", wartosc_roznicy(roznica, strona))
+
+
 def wiersze_roznic(wpis):
     """Różnice wpisu — po jednej na wiersz: pole, wartość w BPP, w PBN.
 
@@ -85,18 +110,13 @@ def wiersze_roznic(wpis):
     """
     wiersze = []
     for roznica in wpis.get("roznice", []):
-        bpp, pbn = roznica.get("bpp") or "", roznica.get("pbn") or ""
         wiersze.append(
             {
                 "pole": roznica["pole"],
                 "bpp": wartosc_roznicy(roznica, "bpp"),
                 "pbn": wartosc_roznicy(roznica, "pbn"),
-                "bpp_html": _podswietl(bpp, pbn)
-                if bpp
-                else format_html("<em>{}</em>", wartosc_roznicy(roznica, "bpp")),
-                "pbn_html": _podswietl(pbn, bpp)
-                if pbn
-                else format_html("<em>{}</em>", wartosc_roznicy(roznica, "pbn")),
+                "bpp_html": _html_roznicy(roznica, "bpp", "pbn"),
+                "pbn_html": _html_roznicy(roznica, "pbn", "bpp"),
             }
         )
     return wiersze
