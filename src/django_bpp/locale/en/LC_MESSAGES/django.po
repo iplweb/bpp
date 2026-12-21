@@ -5672,6 +5672,10 @@ msgid "pobieranie danych z PBN"
 msgstr "download data from PBN"
 
 #: django_bpp/templates/top_bar.html:144
+msgid "uzgodnij z PBN"
+msgstr "reconcile with PBN"
+
+#: django_bpp/templates/top_bar.html:144
 msgid "wysyłka oświadczeń do PBN"
 msgstr "send statements to PBN"
 
