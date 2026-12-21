@@ -135,17 +135,9 @@
     }
   }
 
-  // Telefon: przyciski redakcji zawijają się w kilka wierszy i strzałka
-  // bywa w połowie ekranu — menu kotwiczy się wtedy do całego rzędu
-  // przycisków (.autor-page__actions, niżej) i ma jego szerokość, więc nie
-  // wychodzi poza ekran.
+  // Telefon: przycisk na całą szerokość (patrz układ rzędu przycisków niżej);
+  // menu pod nim, też na całą szerokość.
   @media screen and (max-width: 39.99875em) {
-    .autor-page__actions &,
-    .autor-page__actions &:hover {
-      position: static;
-      transform: none;
-    }
-
     .autor-page__actions & .edycja-autora__menu {
       right: 0;
 
@@ -165,9 +157,51 @@
   }
 }
 
-// Punkt zaczepienia menu na telefonie (patrz wyżej).
+// Telefon: przyciski nad treścią strony autora („Udostępnij”, „Przemapuj
+// prace”, „Edycja danych autora”) stoją jeden pod drugim, każdy na całą
+// szerokość i tej samej wysokości — w rzędzie zawijały się w nierówne
+// kafle z napisami łamanymi na kilka linii.
 @media screen and (max-width: 39.99875em) {
-  .autor-page__actions:has(.edycja-autora) {
-    position: relative;
+  .autor-page__actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+
+    > .udostepnij,
+    > .jednostka-remap-button,
+    > .jednostka-edit-button,
+    > .edycja-autora {
+      display: flex;
+      margin: 0;
+      width: 100%;
+    }
+
+    .udostepnij__przycisk.button,
+    > .jednostka-remap-button,
+    > .jednostka-edit-button,
+    .edycja-autora__glowny {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 44px;
+      margin: 0;
+      padding: 8px 14px;
+      font-size: 0.95rem;
+      line-height: 1.2;
+    }
+
+    // Część główna zajmuje całą szerokość obok strzałki; ramkę ma
+    // kontener, więc o jej grubość niżej — cały przycisk ma 44 px.
+    .edycja-autora__glowny {
+      flex: 1 1 auto;
+      width: auto;
+      min-height: 42px;
+    }
+
+    .udostepnij__menu {
+      right: 0;
+    }
   }
 }

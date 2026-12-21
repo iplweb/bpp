@@ -169,6 +169,24 @@ def test_menu_dotykiem(channels_live_server, browser, admin_user, autor):
     try:
         bledy = _wymus_ostra_polityke(page)
         _otworz(page, channels_live_server.url + autor.get_absolute_url())
+        # Telefon: trzy przyciski jeden pod drugim, na całą szerokość rzędu,
+        # tej samej wysokości.
+        rzad = page.locator(".autor-page__actions").bounding_box()
+        przyciski = [
+            page.locator(sel).bounding_box()
+            for sel in (
+                ".autor-page__actions .udostepnij__przycisk",
+                ".autor-page__actions .jednostka-remap-button",
+                ".autor-page__actions .edycja-autora",
+            )
+        ]
+        for gorny, dolny in zip(przyciski, przyciski[1:], strict=False):
+            assert dolny["y"] >= gorny["y"] + gorny["height"], przyciski
+        for p in przyciski:
+            assert abs(p["x"] - rzad["x"]) < 1, przyciski
+            assert abs(p["width"] - rzad["width"]) < 1, przyciski
+            assert abs(p["height"] - przyciski[0]["height"]) < 1, przyciski
+
         strzalka, menu = _menu(page)
         strzalka.tap()
         expect(menu).to_be_visible()
@@ -176,10 +194,8 @@ def test_menu_dotykiem(channels_live_server, browser, admin_user, autor):
         ramka = menu.bounding_box()
         assert ramka["x"] >= 0
         assert ramka["x"] + ramka["width"] <= 390
-        # … i ma szerokość całego rzędu przycisków, nie samego przycisku
-        # (po stuknięciu przycisk nie może zmieniać punktu zaczepienia menu).
-        rzad = page.locator(".autor-page__actions").bounding_box()
-        assert abs(ramka["width"] - rzad["width"]) < 1
+        # … i ma szerokość przycisku (całego rzędu; wewnątrz ramki 1 px).
+        assert abs(ramka["width"] - rzad["width"]) <= 2
         page.locator("h1").first.tap()
         expect(menu).to_be_hidden()
         _sprawdz_brak_naruszen(page, bledy)
