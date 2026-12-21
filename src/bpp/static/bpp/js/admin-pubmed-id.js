@@ -18,6 +18,10 @@
             var t = $("#id_tytul_oryginalny").val();
             if (!t) {
                 alert("Aby wykonać zapytanie, potrzebny jest tytuł w polu 'Tytuł oryginalny'.");
+                // Tytuł jest w zakładce „Opis”, przycisk — w „Identyfikatory i linki”.
+                if (window.bpp && window.bpp.pokazPole) {
+                    window.bpp.pokazPole("#id_tytul_oryginalny");
+                }
                 return;
             }
 
