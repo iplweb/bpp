@@ -69,6 +69,7 @@ from .helpers import (
     poszukaj_duplikatu_pola_www_i_ewentualnie_zmien,
     sprawdz_duplikaty_www_doi,
 )
+from .helpers import zakladki as z
 from .helpers.constance_field_mixin import ConstanceScoringFieldsMixin
 from .helpers.mixins import (
     BlokujRekordPrzedZapisemMixin,
@@ -515,7 +516,11 @@ class Wydawnictwo_Zwarte_Zewnetrzna_Baza_DanychInline(admin.StackedInline):
     form = Wydawnictwo_Zwarte_Zewnetrzna_Baza_DanychForm
 
 
+Wydawnictwo_Zwarte_AutorInline = generuj_inline_dla_autorow(Wydawnictwo_Zwarte_Autor)
+
+
 class Wydawnictwo_ZwarteAdmin(
+    z.ZakladkiFormularzaMixin,
     # Pierwszy: stare adresy „Pobierz z CrossRef” → importer publikacji.
     StaryCrossrefNaImporterMixin,
     WzbogacanieRekorduAdminMixin,
@@ -549,7 +554,7 @@ class Wydawnictwo_ZwarteAdmin(
     bibtex_resource_class = resources.Wydawnictwo_ZwarteBibTeXResource
 
     inlines = (
-        generuj_inline_dla_autorow(Wydawnictwo_Zwarte_Autor),
+        Wydawnictwo_Zwarte_AutorInline,
         NagrodaInline,
         Wydawnictwo_Zwarte_Zewnetrzna_Baza_DanychInline,
         Grant_RekorduInline,
@@ -557,6 +562,30 @@ class Wydawnictwo_ZwarteAdmin(
         Element_RepozytoriumKoszInline,
         Wydawnictwo_Zwarte_TytulInline,
         Wydawnictwo_Zwarte_StreszczenieInline,
+    )
+    # Zakładki formularza (``grp_tabs``, django-grappelli) — patrz
+    # ``helpers/zakladki.py``; użytkownik może je wyłączyć w profilu.
+    grp_tabs = (
+        (z.ZAKLADKA_OPIS, ("Wydawnictwo zwarte", z.SERIA, z.TYP, z.POZOSTALE)),
+        (z.ZAKLADKA_AUTORZY, (Wydawnictwo_Zwarte_AutorInline, z.PRZED_PO_AUTORACH)),
+        (
+            z.ZAKLADKA_PUNKTACJA,
+            (z.PUNKTACJA, z.POLA_PBN, z.PRACA_WYBITNA, z.OPLATA),
+        ),
+        (
+            z.ZAKLADKA_IDENTYFIKATORY,
+            (z.EKSTRA, z.OPENACCESS, Wydawnictwo_Zwarte_Zewnetrzna_Baza_DanychInline),
+        ),
+        (
+            z.ZAKLADKA_TYTULY,
+            (Wydawnictwo_Zwarte_TytulInline, Wydawnictwo_Zwarte_StreszczenieInline),
+        ),
+        (z.ZAKLADKA_GRANTY, (Grant_RekorduInline, NagrodaInline)),
+        (
+            z.ZAKLADKA_REPOZYTORIUM,
+            (Element_RepozytoriumInline, Element_RepozytoriumKoszInline),
+        ),
+        (z.ZAKLADKA_ADNOTACJE, (z.ADNOTACJE, z.EKSPORT_DO_API)),
     )
 
     list_filter = Wydawnictwo_ZwarteAdmin_Baza.list_filter + [

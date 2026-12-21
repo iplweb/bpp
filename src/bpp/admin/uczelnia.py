@@ -361,6 +361,7 @@ class UczelniaAdmin(
             {
                 "classes": ("grp-collapse grp-open",),
                 "fields": (
+                    "zakladki_w_formularzach_edycji",
                     "domyslnie_afiliuje",
                     "nowy_autor_z_formularza_pokazuj",
                     "pokazuj_ukryty_jezyk_po_uzyciu",

@@ -21,6 +21,7 @@ from .element_repozytorium import (
 )
 from .filters import OstatnioZmienionePrzezFilter, UtworzonePrzezFilter
 from .grant import Grant_RekorduInline
+from .helpers import zakladki as z
 from .helpers.constance_field_mixin import ConstanceScoringFieldsMixin
 from .helpers.fieldsets import (
     ADNOTACJE_Z_DATAMI_FIELDSET,
@@ -226,6 +227,7 @@ class Praca_DoktorskaResource(resources.Wydawnictwo_ResourceBase):
 
 
 class Praca_DoktorskaAdmin(
+    z.ZakladkiFormularzaMixin,
     DSpaceLinkAdminMixin,
     ConstanceScoringFieldsMixin,
     EksportDanychZFormatowanieMixin,
@@ -254,6 +256,20 @@ class Praca_DoktorskaAdmin(
         Grant_RekorduInline,
         Element_RepozytoriumInline,
         Element_RepozytoriumKoszInline,
+    )
+
+    # Zakładki formularza (``grp_tabs``, django-grappelli) — patrz
+    # ``helpers/zakladki.py``; użytkownik może je wyłączyć w profilu.
+    grp_tabs = (
+        (z.ZAKLADKA_OPIS, ("Praca doktorska", z.TYP, z.POZOSTALE)),
+        (z.ZAKLADKA_PUNKTACJA, (z.PUNKTACJA, z.OPLATA)),
+        (z.ZAKLADKA_IDENTYFIKATORY, (z.EKSTRA,)),
+        (z.ZAKLADKA_GRANTY_BEZ_NAGROD, (Grant_RekorduInline,)),
+        (
+            z.ZAKLADKA_REPOZYTORIUM,
+            (Element_RepozytoriumInline, Element_RepozytoriumKoszInline),
+        ),
+        (z.ZAKLADKA_ADNOTACJE, (z.ADNOTACJE, z.EKSPORT_DO_API)),
     )
 
 

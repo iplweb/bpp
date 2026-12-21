@@ -94,6 +94,7 @@ from .helpers import (
     poszukaj_duplikatu_pola_www_i_ewentualnie_zmien,
     sprawdz_duplikaty_www_doi,
 )
+from .helpers import zakladki as z
 from .helpers.constance_field_mixin import ConstanceScoringFieldsMixin
 from .helpers.fieldsets import (
     MODEL_OPCJONALNIE_NIE_EKSPORTOWANY_DO_API_FIELDSET,
@@ -300,7 +301,11 @@ class Wydawnictwo_Ciagle_Zewnetrzna_Baza_DanychInline(admin.StackedInline):
     form = Wydawnictwo_Ciagle_Zewnetrzna_Baza_DanychForm
 
 
+Wydawnictwo_Ciagle_AutorInline = generuj_inline_dla_autorow(Wydawnictwo_Ciagle_Autor)
+
+
 class Wydawnictwo_CiagleAdmin(
+    z.ZakladkiFormularzaMixin,
     # Pierwszy: stare adresy „Pobierz z CrossRef” → importer publikacji.
     StaryCrossrefNaImporterMixin,
     WysylkaDoPBNAdminMixin,
@@ -453,7 +458,7 @@ class Wydawnictwo_CiagleAdmin(
     )
 
     inlines = (
-        generuj_inline_dla_autorow(Wydawnictwo_Ciagle_Autor),
+        Wydawnictwo_Ciagle_AutorInline,
         NagrodaInline,
         Wydawnictwo_Ciagle_Zewnetrzna_Baza_DanychInline,
         Grant_RekorduInline,
@@ -461,6 +466,31 @@ class Wydawnictwo_CiagleAdmin(
         Element_RepozytoriumKoszInline,
         Wydawnictwo_Ciagle_TytulInline,
         Wydawnictwo_Ciagle_StreszczenieInline,
+    )
+
+    # Zakładki formularza (``grp_tabs``, django-grappelli) — patrz
+    # ``helpers/zakladki.py``; użytkownik może je wyłączyć w profilu.
+    grp_tabs = (
+        (z.ZAKLADKA_OPIS, ("Wydawnictwo ciągłe", z.TYP, z.POZOSTALE)),
+        (z.ZAKLADKA_AUTORZY, (Wydawnictwo_Ciagle_AutorInline, z.PRZED_PO_AUTORACH)),
+        (
+            z.ZAKLADKA_PUNKTACJA,
+            (z.PUNKTACJA, z.POLA_PBN, z.PRACA_WYBITNA, z.OPLATA),
+        ),
+        (
+            z.ZAKLADKA_IDENTYFIKATORY,
+            (z.EKSTRA, z.OPENACCESS, Wydawnictwo_Ciagle_Zewnetrzna_Baza_DanychInline),
+        ),
+        (
+            z.ZAKLADKA_TYTULY,
+            (Wydawnictwo_Ciagle_TytulInline, Wydawnictwo_Ciagle_StreszczenieInline),
+        ),
+        (z.ZAKLADKA_GRANTY, (Grant_RekorduInline, NagrodaInline)),
+        (
+            z.ZAKLADKA_REPOZYTORIUM,
+            (Element_RepozytoriumInline, Element_RepozytoriumKoszInline),
+        ),
+        (z.ZAKLADKA_ADNOTACJE, (z.ADNOTACJE, z.EKSPORT_DO_API)),
     )
 
     def zrodlo_col(self, obj):

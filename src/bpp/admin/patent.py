@@ -13,6 +13,7 @@ from .element_repozytorium import (
 )
 from .filters import OstatnioZmienionePrzezFilter, UtworzonePrzezFilter
 from .grant import Grant_RekorduInline
+from .helpers import zakladki as z
 from .helpers.constance_field_mixin import ConstanceScoringFieldsMixin
 from .helpers.fieldsets import (
     ADNOTACJE_Z_DATAMI_FIELDSET,
@@ -95,7 +96,11 @@ class PatentResource(resources.Wydawnictwo_ResourceBase):
         export_order = resources.WYDAWNICTWO_TYPOWY_EXPORT_ORDER
 
 
+Patent_AutorInline = generuj_inline_dla_autorow(Patent_Autor)
+
+
 class Patent_Admin(
+    z.ZakladkiFormularzaMixin,
     DSpaceLinkAdminMixin,
     BppDjangoQLSearchMixin,
     ConstanceScoringFieldsMixin,
@@ -119,7 +124,7 @@ class Patent_Admin(
     bibtex_resource_class = resources.PatentBibTeXResource
 
     inlines = (
-        generuj_inline_dla_autorow(Patent_Autor),
+        Patent_AutorInline,
         Grant_RekorduInline,
         Element_RepozytoriumInline,
         Element_RepozytoriumKoszInline,
@@ -186,6 +191,20 @@ class Patent_Admin(
         POZOSTALE_MODELE_FIELDSET,
         ADNOTACJE_Z_DATAMI_FIELDSET,
         MODEL_OPCJONALNIE_NIE_EKSPORTOWANY_DO_API_FIELDSET,
+    )
+
+    # Zakładki formularza (``grp_tabs``, django-grappelli) — patrz
+    # ``helpers/zakladki.py``; użytkownik może je wyłączyć w profilu.
+    grp_tabs = (
+        (z.ZAKLADKA_OPIS, ("Patent", z.POZOSTALE)),
+        (z.ZAKLADKA_AUTORZY, (Patent_AutorInline,)),
+        (z.ZAKLADKA_PUNKTACJA, (z.PUNKTACJA,)),
+        (z.ZAKLADKA_GRANTY_BEZ_NAGROD, (Grant_RekorduInline,)),
+        (
+            z.ZAKLADKA_REPOZYTORIUM,
+            (Element_RepozytoriumInline, Element_RepozytoriumKoszInline),
+        ),
+        (z.ZAKLADKA_ADNOTACJE, (z.ADNOTACJE, z.EKSPORT_DO_API)),
     )
 
 

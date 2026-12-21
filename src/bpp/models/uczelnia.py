@@ -592,6 +592,16 @@ class Uczelnia(
         "trafia do akceptacji redaktora.",
     )
 
+    zakladki_w_formularzach_edycji = models.BooleanField(
+        "Formularze edycji publikacji podzielone na zakładki",
+        default=True,
+        help_text="Formularze edycji publikacji w module redagowania "
+        "(wydawnictwa ciągłe i zwarte, patenty, prace doktorskie "
+        "i habilitacyjne) są podzielone na zakładki (Opis, Autorzy, "
+        "Punktacja…). Odznacz, by pokazywać wszystkie sekcje na jednej "
+        "stronie, jak dawniej. Ustawienie domyślne dla całej uczelni — "
+        "użytkownik może je nadpisać we własnym profilu.",
+    )
     domyslnie_afiliuje = models.BooleanField(
         "Domyślnie zaznaczaj, że autor afiliuje",
         help_text="""Przy powiązaniach autor + wydawnictwo, zaznaczaj domyślnie,
