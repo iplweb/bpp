@@ -271,8 +271,8 @@ prace.
 ## Krok 4a. Jeden rekord: przyciski w formularzu pracy {#krok-4a}
 
 Gdy poprawiasz pojedynczy artykuł, otwórz go w module redagowania
-(**Wydawnictwo Ciągłe**) przejdź na zakładkę **„Punktacja i ewaluacja”** (sekcja **„Punktacja”**). Pod polami
-są dwa przyciski:
+(**Wydawnictwo Ciągłe**) i przejdź na zakładkę **„Punktacja i ewaluacja”**
+(sekcja **„Punktacja”**). Pod polami są dwa przyciski:
 
 ![Sekcja „Punktacja” w formularzu artykułu: „Uzupełnij punktację” i „Dodaj punktację do źródła”](../images/redaktor/impact-factor-i-punktacja/08-rekord-uzupelnij.png)
 
