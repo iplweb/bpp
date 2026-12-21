@@ -28,6 +28,14 @@
         max-width: calc(100vw - 16px); box-sizing: border-box;
     }
     .grp-object-tools .bpp-menu-narzedzi > details > ul > li { float: none; padding: 0; }
+    /* Telefon: menu na całą szerokość paska, zaraz pod swoim przyciskiem — jak podmenu strony głównej (FD#626). Samym CSS, bez liczenia pozycji w skrypcie. */
+    @media (max-width: 767.98px) {
+        .bpp-menu-narzedzi { position: static; }
+        .bpp-menu-narzedzi > details > ul {
+            top: auto; left: 0 !important; right: 0 !important;
+            margin-top: 4px; min-width: 0; max-width: none;
+        }
+    }
     .grp-object-tools .bpp-menu-narzedzi > details > ul a,
     .grp-object-tools .bpp-menu-narzedzi > details > ul a[target=_blank] {
         display: block; padding: 6px 14px; border: 0; border-radius: 0; opacity: 1;

@@ -20,12 +20,18 @@
 
     // Menu otwiera się pod swoim przyciskiem, od jego lewej krawędzi; gdy nie
     // mieści się w oknie — od prawej krawędzi przycisku, a w ostateczności
-    // jest dosuwane do krawędzi okna. Bez tego na wąskim ekranie menu
-    // przyklejało się do prawej strony, daleko od klikniętego przycisku.
+    // jest dosuwane do krawędzi okna. Na telefonie menu ma całą szerokość
+    // paska (CSS w admin/wydawnictwo/menu_narzedzi.html: pozycja przycisku
+    // „static”) — wtedy skrypt nic nie przesuwa.
     var MARGINES = 8;
     function ustaw(details) {
         var menu = details.querySelector(":scope > ul");
         if (!menu) { return; }
+        if (getComputedStyle(details.parentElement).position === "static") {
+            menu.style.left = "";
+            menu.style.right = "";
+            return;
+        }
         menu.style.left = "0";
         menu.style.right = "auto";
         var szerokosc = document.documentElement.clientWidth;
