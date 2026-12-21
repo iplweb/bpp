@@ -137,6 +137,17 @@ repos:
           language: python
           files: \.(js|html|py)$
 
+        # Nowy JavaScript, który zablokuje ostra polityka CSP (bez
+        # 'unsafe-inline'/'unsafe-eval'): <script> bez src, on*=,
+        # javascript:, eval. Istniejące miejsca (głównie /admin/) są
+        # w bin/ci/csp-inline-baseline.json; świadomy wyjątek: komentarz
+        # `csp-ok: <powód>`. Opis: docs/deweloper/csp.md.
+        - id: csp-inline
+          name: "CSP: nowy JavaScript inline (script, on*=, javascript:, eval)"
+          entry: python bin/ci/check-csp-inline.py
+          language: python
+          files: \.(js|html|py)$
+
         # Ruff jest przypięty w DWÓCH miejscach, które muszą być równe:
         # `ruff==X` w extrze [dev] w pyproject.toml (to ruff z `uv run
         # ruff`) ORAZ `rev: vX` przy astral-sh/ruff-pre-commit wyżej (to

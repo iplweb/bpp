@@ -406,3 +406,24 @@ def test_baner_przerwy_bez_skryptow_inline(
     assert licznik in odpowiedz.content.decode()
     assert "odliczanie-przerwy" in odpowiedz.content.decode()
     _sprawdz(odpowiedz, "autor z banerem przerwy")
+
+
+def test_deduplikator_publikacji_trwajacy_skan_bez_skryptow_inline(
+    db, client, admin_user
+):
+    """Gałąź „skanowanie w toku” (dawniej skrypt inline odpytujący o postęp)
+    — strona z listy renderuje ją tylko przy trwającym skanie."""
+    from deduplikator_publikacji.models import PublicationDuplicateScanRun
+
+    skan = baker.make(
+        PublicationDuplicateScanRun,
+        status=PublicationDuplicateScanRun.Status.RUNNING,
+        created_by=admin_user,
+    )
+    client.force_login(admin_user)
+    odpowiedz = client.get(reverse("deduplikator_publikacji:duplicate_publications"))
+    _sprawdz(odpowiedz, "deduplikator publikacji (skan w toku)")
+    tresc = odpowiedz.content.decode("utf-8")
+    assert reverse("deduplikator_publikacji:scan_status", args=[skan.pk]) in tresc
+    # Plik skryptu (nazwa z hashem ManifestStaticFilesStorage).
+    assert "/static/deduplikator_publikacji/js/skan-postep." in tresc
