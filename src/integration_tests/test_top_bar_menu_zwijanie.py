@@ -167,8 +167,20 @@ def test_telefon_bez_klasy_zwiniecia(channels_live_server, admin_page: Page, ucz
 def test_tablet_1080_menu_admina_zwiniete(
     channels_live_server, admin_page: Page, uczelnia
 ):
-    """Przy 1080 px pasek redaktora (dużo pozycji) się nie mieści."""
+    """Przy 1080 px pasek redaktora (dużo pozycji) zwija się albo mieści
+    w jednym wierszu — zależnie od czcionek w systemie; nigdy dwa wiersze."""
     _otworz(admin_page, channels_live_server.url, 1080)
+    if _zwiniete(admin_page):
+        expect(admin_page.locator(IKONA)).to_be_visible()
+    else:
+        assert _w_jednym_wierszu(admin_page)
+
+
+def test_waski_tablet_menu_admina_zwiniete(
+    channels_live_server, admin_page: Page, uczelnia
+):
+    """Przy 800 px pasek redaktora nie mieści się przy żadnych czcionkach."""
+    _otworz(admin_page, channels_live_server.url, 800)
     admin_page.wait_for_function(
         "document.documentElement.classList.contains('bpp-menu-zwiniete')"
     )
@@ -179,7 +191,7 @@ def test_zwiniete_menu_nie_rozwija_sekcji_najechaniem(
     channels_live_server, admin_page: Page, uczelnia
 ):
     """Akordeon rozwija sekcję kliknięciem, nie najechaniem myszą."""
-    _otworz(admin_page, channels_live_server.url, 1080)
+    _otworz(admin_page, channels_live_server.url, 800)
     admin_page.wait_for_function(
         "document.documentElement.classList.contains('bpp-menu-zwiniete')"
     )
