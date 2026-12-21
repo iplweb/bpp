@@ -349,46 +349,10 @@ def _should_hide_wydzial(request):
     return (not uzywaj_wydzialow) and "wydzia" in str(STRUKTURA_MENU[1][0]).lower()
 
 
-def _add_group_submenus(menu, user, groups, request):
-    """Dodaj poddrzewa menu zależne od grup/uprawnień użytkownika."""
-
-    def flt(n1, n2, v, icon_class=None):
-        if user.is_superuser or n1 in groups:
-            menu.children += [
-                submenu(n2, v, icon_class),
-            ]
-
-    flt("web", "WWW", WEB_MENU, "menu-icon-web")
-    if not user.is_superuser and "web" not in groups and GR_ADMINISTRACJA in groups:
-        # Administracja bez grupy „web”: z zakładki WWW tylko konfigurator.
-        menu.children += [
-            submenu("WWW", [KONFIGURATOR_WYGLADU], "menu-icon-web"),
-        ]
-    flt("dane systemowe", "PBN API", PBN_MENU, "menu-icon-api")
-
-    # Combine "Dane" and "systemowe" into single 2-column menu
-    widzi_dane_systemowe = user.is_superuser or "dane systemowe" in groups
-    if widzi_dane_systemowe:
-        menu.children += [
-            submenu_multicolumn(
-                "Dane systemowe", SYSTEM_MENU, SYSTEM_MENU_2, "menu-icon-settings"
-            ),
-        ]
-    elif GR_EKSPORT_DSPACE in groups:
-        # Pozycje DSpace są w "Danych systemowych"; członek samej grupy
-        # eksportu do DSpace dostaje je w osobnym, małym poddrzewie.
-        menu.children += [submenu("DSpace", DSPACE_MENU, "menu-icon-api")]
-
-    # Multi-host: decyzja o ukryciu wydziału jest per-host (get_for_request),
-    # więc buduj LOKALNĄ kopię listy zamiast mutować globalne STRUKTURA_MENU —
-    # dawny pop(1) trwale kasował wydział dla całego workera, przez co pierwszy
-    # host ukrywający wydział decydował za wszystkie kolejne hosty.
-    struktura_menu = STRUKTURA_MENU
-    if _should_hide_wydzial(request):
-        struktura_menu = [item for i, item in enumerate(STRUKTURA_MENU) if i != 1]
-
-    flt("struktura", "Struktura", struktura_menu, "menu-icon-structure")
-
+def _dodaj_wprowadzanie_danych(menu, user, groups):
+    """Poddrzewo „Wprowadzanie danych” (dwie kolumny) dla redaktorów."""
+    if not (user.is_superuser or GR_WPROWADZANIE_DANYCH in groups):
+        return
     # "Zgłoszenia publikacji" widzą tylko członkowie GR_ZGLOSZENIA_PUBLIKACJI
     # (i superuser). Pozycję filtrujemy PRZED zbudowaniem poddrzewa. Dawniej
     # kasował ją `del menu.children[-1].children[-1]` już po dodaniu, co było
@@ -408,7 +372,65 @@ def _add_group_submenus(menu, user, groups, request):
             for pozycja in REDAKTOR_MENU
             if pozycja[1] != ZGLOSZENIA_PUBLIKACJI_URL
         ]
-    flt(GR_WPROWADZANIE_DANYCH, "Wprowadzanie danych", redaktor_menu, "menu-icon-edit")
+    # Dwie kolumny w dotychczasowej kolejności: rekordy i słowniki do
+    # „Patentów” włącznie, potem osiągnięcia, dyscypliny, PBN, DSpace,
+    # zgłoszenia i importer.
+    podzial = 1 + next(
+        i for i, (etykieta, _url) in enumerate(redaktor_menu) if etykieta == "Patenty"
+    )
+    menu.children += [
+        submenu_multicolumn(
+            "Wprowadzanie danych",
+            redaktor_menu[:podzial],
+            redaktor_menu[podzial:],
+            "menu-icon-edit",
+        )
+    ]
+
+
+def _add_group_submenus(menu, user, groups, request):
+    """Dodaj poddrzewa menu zależne od grup/uprawnień użytkownika."""
+
+    def flt(n1, n2, v, icon_class=None):
+        if user.is_superuser or n1 in groups:
+            menu.children += [
+                submenu(n2, v, icon_class),
+            ]
+
+    flt("web", "WWW", WEB_MENU, "menu-icon-web")
+    if not user.is_superuser and "web" not in groups and GR_ADMINISTRACJA in groups:
+        # Administracja bez grupy „web”: z zakładki WWW tylko konfigurator.
+        menu.children += [
+            submenu("WWW", [KONFIGURATOR_WYGLADU], "menu-icon-web"),
+        ]
+    flt("dane systemowe", "PBN API", PBN_MENU, "menu-icon-api menu-icon-pbn")
+
+    # Combine "Dane" and "systemowe" into single 2-column menu
+    widzi_dane_systemowe = user.is_superuser or "dane systemowe" in groups
+    if widzi_dane_systemowe:
+        menu.children += [
+            submenu_multicolumn(
+                "Dane systemowe", SYSTEM_MENU, SYSTEM_MENU_2, "menu-icon-settings"
+            ),
+        ]
+    elif GR_EKSPORT_DSPACE in groups:
+        # Pozycje DSpace są w "Danych systemowych"; członek samej grupy
+        # eksportu do DSpace dostaje je w osobnym, małym poddrzewie.
+        menu.children += [
+            submenu("DSpace", DSPACE_MENU, "menu-icon-api menu-icon-dspace")
+        ]
+
+    # Multi-host: decyzja o ukryciu wydziału jest per-host (get_for_request),
+    # więc buduj LOKALNĄ kopię listy zamiast mutować globalne STRUKTURA_MENU —
+    # dawny pop(1) trwale kasował wydział dla całego workera, przez co pierwszy
+    # host ukrywający wydział decydował za wszystkie kolejne hosty.
+    struktura_menu = STRUKTURA_MENU
+    if _should_hide_wydzial(request):
+        struktura_menu = [item for i, item in enumerate(STRUKTURA_MENU) if i != 1]
+
+    flt("struktura", "Struktura", struktura_menu, "menu-icon-structure")
+
+    _dodaj_wprowadzanie_danych(menu, user, groups)
 
     flt("raporty", "Raporty", RAPORTY_MENU, "menu-icon-reports")
     flt("administracja", "Administracja", ADMIN_MENU, "menu-icon-admin")
@@ -417,7 +439,9 @@ def _add_group_submenus(menu, user, groups, request):
     if user.is_superuser:
         for label, url in DOCKER_SERVICES_MENU:
             menu.children[-1].children.append(items.MenuItem(label, url))
-        menu.children += [submenu("POL-on API", POLON_API_MENU, "menu-icon-api")]
+        menu.children += [
+            submenu("POL-on API", POLON_API_MENU, "menu-icon-api menu-icon-polon")
+        ]
 
 
 def _build_user_menu(user):

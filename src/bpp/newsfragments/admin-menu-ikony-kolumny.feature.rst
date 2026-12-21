@@ -1,0 +1,1 @@
+Menu modułu redagowania: „Wprowadzanie danych” ma dwie kolumny (od „Autorów” do „Patentów” i od „Osiągnięć artystycznych” do „Importera publikacji”), a „PBN API”, „POL-on API” i „DSpace” mają własne ikony (📡, 🎓, 📦) zamiast wspólnej 🔗 — przy zwiniętym menu, gdy widać same ikony, nie dało się ich odróżnić.

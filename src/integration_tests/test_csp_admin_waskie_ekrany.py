@@ -10,6 +10,8 @@ w prawdziwym Chromium.
   (``charmap-keypad.js``).
 """
 
+import re
+
 import pytest
 from django.urls import reverse
 from playwright.sync_api import Page, expect
@@ -142,5 +144,33 @@ def test_menu_na_szerokim_ekranie_pod_przyciskiem(admin_page: Page, formularz_ci
     r = _prostokat(admin_page, ".bpp-menu-narzedzi details[open] > ul")
     assert 0 <= r["left"] <= przycisk["left"] + 1
     assert r["right"] <= 1280
+
+    _sprawdz_brak_naruszen(admin_page, bledy)
+
+
+def test_zakladki_w_jednym_rzedzie_przewijanym(admin_page: Page, formularz_ciaglego):
+    """Telefon: zakładki w jednym rzędzie przewijanym w bok; wybrana zakładka
+    (tu z adresu #tab-adnotacje, na końcu rzędu) jest na widoku."""
+    admin_page.set_viewport_size(TELEFON)
+    bledy = _wymus_ostra_polityke(admin_page)
+    _otworz_admin(admin_page, formularz_ciaglego + "#tab-adnotacje")
+
+    nav = admin_page.locator(".grp-tabs-nav")
+    gory = nav.evaluate(
+        "n => [...n.querySelectorAll(':scope > li')]"
+        ".map(li => Math.round(li.getBoundingClientRect().top))"
+    )
+    assert len(set(gory)) == 1, gory
+    assert nav.evaluate("n => n.scrollWidth > n.clientWidth")
+
+    wybrana = admin_page.locator("[data-grp-tab='adnotacje']")
+    expect(wybrana).to_have_attribute("aria-selected", "true")
+    admin_page.wait_for_function(
+        "() => document.querySelector('.grp-tabs-nav').scrollLeft > 0"
+    )
+    r = wybrana.bounding_box()
+    assert r["x"] >= 0
+    assert r["x"] + r["width"] <= TELEFON["width"]
+    expect(nav).to_have_class(re.compile("bpp-zakladki-dalej-lewo"))
 
     _sprawdz_brak_naruszen(admin_page, bledy)

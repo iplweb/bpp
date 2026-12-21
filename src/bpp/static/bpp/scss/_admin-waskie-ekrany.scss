@@ -304,6 +304,26 @@ $admin-pola-tekstowe: 'input[type="text"], input[type="url"], input[type="email"
     padding: 0 !important;
   }
 
+  // Menu „Dodaj … ▾” na liście rekordów (importer publikacji): na całą
+  // szerokość paska, zaraz pod przyciskiem — jak menu „PBN”/„Wzbogać”
+  // w formularzu i podmenu strony głównej (FD#626). Przy prawej krawędzi
+  // przycisku (380 px) wychodziło za lewą krawędź ekranu.
+  ul.grp-object-tools {
+    position: relative;
+  }
+
+  ul.grp-object-tools li.bpp-dodaj-split {
+    position: static !important;
+  }
+
+  ul.grp-object-tools li.bpp-dodaj-split .bpp-dodaj-menu {
+    top: auto !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+  }
+
   .grp-help {
     max-width: 100%;
   }
@@ -348,6 +368,47 @@ $admin-pola-tekstowe: 'input[type="text"], input[type="url"], input[type="email"
   // i dodawania po prawej.
   .grp-group > h2 {
     padding-right: 90px;
+  }
+
+  // Zakładki: jeden rząd przewijany palcem w bok zamiast kilku rzędów nad
+  // formularzem. Wybraną zakładkę na widok przesuwa
+  // admin-zakladki-przewijane.js; krawędź, za którą są jeszcze zakładki,
+  // jest wygaszona (klasy bpp-zakladki-dalej-*).
+  .grp-tabs.grp-tabs-enabled > .grp-tabs-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    > li {
+      flex: none;
+      scroll-snap-align: start;
+    }
+
+    &.bpp-zakladki-dalej-prawo {
+      mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+    }
+
+    &.bpp-zakladki-dalej-lewo {
+      mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent);
+    }
+
+    &.bpp-zakladki-dalej-lewo.bpp-zakladki-dalej-prawo {
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 32px,
+        #000 calc(100% - 32px),
+        transparent
+      );
+    }
   }
 
   // Zakładki: aktywna wyraźnie odróżniona także po zawinięciu (dolna

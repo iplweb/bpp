@@ -312,3 +312,18 @@ def test_osiagniecia_artystyczne_w_menu_fd697():
     system = [u for _, u in SYSTEM_MENU_2]
     assert "/admin/osiagniecia_artystyczne/zasieg_osiagniecia/" in system
     assert "/admin/osiagniecia_artystyczne/kraj/" in system
+
+
+@pytest.mark.django_db
+def test_wprowadzanie_danych_w_dwoch_kolumnach():
+    """„Wprowadzanie danych” jest dwukolumnowe: do „Patentów” włącznie
+    pierwsza kolumna, reszta (od „Osiągnięć artystycznych”) druga."""
+    u = baker.make("bpp.BppUser", is_superuser=True, is_staff=True)
+    m = _menu_for(u)
+    redaktor = _child(m, "Wprowadzanie danych")
+    assert "has-columns" in redaktor.css_classes
+    kolumny = {str(c.title): c.css_classes for c in redaktor.children}
+    assert kolumny["Autorzy"] == ["column-1"]
+    assert kolumny["Patenty"] == ["column-1"]
+    assert kolumny["Osiągnięcia artystyczne"] == ["column-2"]
+    assert kolumny["Importer publikacji"] == ["column-2"]
