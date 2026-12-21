@@ -62,12 +62,14 @@
     {% include "pagination/pagination_with_anchor.html" %}
     <div class="bpp-tabela-szeroka"><table>
         <thead>
-            <tr><th>Pracownik w POL-on</th><th>Autor w BPP</th><th>Stan</th><th>Zmiany</th><th>Uwagi</th></tr>
+            {# Wspólny nagłówek nad kolumnami: dane z POL-on | to, co w BPP. #}
+            <tr class="bpp-naglowek-grupy"><th class="table-border-right">POL-on</th><th colspan="4">BPP</th></tr>
+            <tr><th class="table-border-right">Pracownik</th><th>Autor</th><th>Stan</th><th>Zmiany</th><th>Uwagi</th></tr>
         </thead>
         <tbody>
         {% for w in strona %}
             <tr>
-                <td>{{ w.osoba }}<br><small>{{ w.polon_id }}</small></td>
+                <td class="table-border-right">{{ w.osoba }}<br><small>{{ w.polon_id }}</small></td>
                 <td>{% if w.autor %}<a href="{{ w.autor.get_absolute_url }}">{{ w.autor }}</a>{% else %}—{% endif %}</td>
                 <td>{{ w.get_status_display }}</td>
                 <td>{% for z in w.zmiany %}{{ z }}<br>{% endfor %}</td>

@@ -230,15 +230,23 @@ def _calculate_discipline_percentages(row, dyscyplina_xlsx, bledy):
     return procent_dyscypliny, procent_subdyscypliny
 
 
-def _process_wymiar_etatu(row, autor, bledy):
+def _process_wymiar_etatu(row, autor, bledy, ma_dyscypline=True):
     """
     Process and validate wymiar_etatu (employment fraction).
     Returns tuple: (wymiar_etatu, updated_bledy)
+
+    Wymiar jest potrzebny tylko do wpisu dyscypliny (``Autor_Dyscyplina``).
+    Osoba bez oświadczeń o dyscyplinach — w POL-on zwykle z uproszczonymi
+    warunkami zatrudnienia (np. inna osoba prowadząca zajęcia), które etatu
+    nie podają — nie ma czego importować, więc pusty wymiar nie jest błędem.
     """
     wymiar_etatu = row.get("WIELKOSC_ETATU_PREZENTACJA_DZIESIETNA")
-    if wymiar_etatu is None and autor is not None:
+    if wymiar_etatu is None and autor is not None and ma_dyscypline:
         bledy.append(
-            "Pole Wymiar etatu nie może być puste dla zidentyfikowanego autora."
+            "Pole Wymiar etatu nie może być puste dla zidentyfikowanego autora "
+            "z oświadczeniem o dyscyplinach — w POL-on brak wymiaru etatu na "
+            "ten dzień (uproszczone warunki zatrudnienia albo brak warunków); "
+            "uzupełnij warunki zatrudnienia w POL-on."
         )
 
     if wymiar_etatu is not None:
@@ -666,7 +674,14 @@ def analyze_rows_import_polon(records, parent_model: ImportPlikuPolon, p):
         )
 
         # Process employment details
-        wymiar_etatu = _process_wymiar_etatu(row, autor, bledy)
+        wymiar_etatu = _process_wymiar_etatu(
+            row,
+            autor,
+            bledy,
+            ma_dyscypline=bool(
+                dyscyplina_naukowa_name or subdyscyplina_naukowa_name or jest_w_n_xlsx
+            ),
+        )
         zatrudnienie_od = _normalize_zatrudnienie_date(row.get("ZATRUDNIENIE_OD"))
         zatrudnienie_do = _normalize_zatrudnienie_date(row.get("ZATRUDNIENIE_DO"))
 

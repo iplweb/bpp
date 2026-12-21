@@ -1,4 +1,6 @@
 from django import forms
+from django.core.validators import MaxValueValidator
+from django.utils import timezone
 from polon2_client import ENVIRONMENTS, PROD, PolonError, PolonLoginError, login
 
 from bpp.models import Uczelnia
@@ -78,19 +80,30 @@ class ImportDyscyplinForm(forms.Form):
     rok = forms.IntegerField(
         label="Rok",
         min_value=2017,
-        max_value=2100,
         help_text="Dla tego roku powstaną/zmienią się wpisy dyscyplin autorów. "
-        "Stan z POL-on na 31 grudnia, a dla roku bieżącego — na dziś.",
+        "Stan z POL-on na 31 grudnia, a dla roku bieżącego — na dziś. "
+        "Przyszłych lat POL-on nie zna, więc nie można ich wybrać.",
     )
     ukryj_niezmatchowanych_autorow = forms.BooleanField(
         label="Ukryj niedopasowanych autorów", required=False, initial=True
     )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Dla przyszłego roku dzień stanu i tak byłby dzisiejszy — import
+        # zapisałby dzisiejsze dane pod przyszły rok.
+        biezacy = timezone.localdate().year
+        pole = self.fields["rok"]
+        pole.max_value = biezacy
+        pole.widget.attrs["max"] = biezacy
+        pole.validators.append(MaxValueValidator(biezacy))
 
 
 class ImportAutorowForm(forms.Form):
     aktualizuj_tytuly = forms.BooleanField(
         label="Aktualizuj tytuły",
         required=False,
+        initial=True,
         help_text="Zastąp tytuł autora w BPP tytułem z POL-on, gdy się różnią "
         "(bez zaznaczenia uzupełniamy tylko brakujące tytuły).",
     )

@@ -316,3 +316,15 @@ def test_stanowisko_inne_pomijane(polaczenie, admin_user, jednostka):
     imp = _uruchom(polaczenie, admin_user, zapisz=True)
     assert any("„Inne” w POL-on — pomijam" in u for u in imp.wiersze.get().uwagi)
     assert not StanowiskoDydaktyczne.objects.exists()
+
+
+def test_formularze_domyslne_i_limit_roku():
+    from django.utils import timezone
+
+    from polon_api.forms import ImportAutorowForm, ImportDyscyplinForm
+
+    assert ImportAutorowForm().fields["aktualizuj_tytuly"].initial is True
+    biezacy = timezone.localdate().year
+    assert ImportDyscyplinForm({"rok": biezacy}).is_valid()
+    form = ImportDyscyplinForm({"rok": biezacy + 1})
+    assert not form.is_valid() and "rok" in form.errors

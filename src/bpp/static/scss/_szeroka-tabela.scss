@@ -24,3 +24,10 @@
         width: 100%;
     }
 }
+
+// Wspólny nagłówek nad grupą kolumn (np. „POL-on” | „BPP”).
+tr.bpp-naglowek-grupy > th {
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}

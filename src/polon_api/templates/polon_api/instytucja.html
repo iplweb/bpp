@@ -23,6 +23,5 @@
         {% csrf_token %}
         {{ form|crispy }}
         <button type="submit" class="button">Zapisz</button>
-        <a href="{% url 'polon_api:glowna' %}" class="button secondary">Anuluj</a>
     </form>
 {% endblock %}
