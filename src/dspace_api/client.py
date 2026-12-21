@@ -1,5 +1,5 @@
-import functools
 import types
+from urllib.parse import urljoin, urlsplit
 
 import requests
 from dspace_rest_client.client import DSpaceClient as RawDSpaceClient
@@ -26,6 +26,37 @@ class DSpaceBrakDostepu(DSpaceApiError):
 #: w adminie).
 BLEDY_DSPACE = (requests.RequestException, DSpaceAuthError, DSpaceApiError)
 
+#: Domyślny limit czasu żądań do DSpace: (połączenie, odczyt) w sekundach.
+#: ``requests`` bez timeoutu czeka w nieskończoność — zawieszony serwer
+#: blokowałby worker Celery. Odczyt z zapasem na wgrywanie dużych plików.
+DOMYSLNY_TIMEOUT = (10, 300)
+
+#: Najwięcej stron jednej listy HAL. Lista bundli, kolekcji czy pól
+#: rejestru to kilka stron; limit chroni przed serwerem, który w ``next``
+#: odsyła w kółko kolejne strony.
+MAKS_STRON = 1000
+
+_DOMYSLNE_PORTY = {"https": 443, "http": 80}
+
+
+class DSpaceObcyAdres(DSpaceApiError):
+    """Żądanie albo przekierowanie poza serwer DSpace uczelni."""
+
+
+def _serwer(url):
+    """``(schemat, host, port)`` adresu — do porównania serwerów."""
+    czesci = urlsplit(url)
+    schemat = (czesci.scheme or "").lower()
+    try:
+        port = czesci.port
+    except ValueError:
+        return None
+    return (
+        schemat,
+        (czesci.hostname or "").lower().rstrip("."),
+        port or _DOMYSLNE_PORTY.get(schemat),
+    )
+
 
 class DSpaceClient:
     """Otoczka na dspace-rest-client skonfigurowana z obiektu Uczelnia."""
@@ -37,10 +68,47 @@ class DSpaceClient:
             username=uczelnia.dspace_api_username,
             password=uczelnia.dspace_api_password,
         )
+        self._timeout = DOMYSLNY_TIMEOUT
         session = getattr(self._raw, "session", None)
         if session is not None:
             # Połączenie bezpośrednie po IP (``Uczelnia.dspace_adres_ip``).
             przypnij_adres_uczelni(session, uczelnia)
+        if isinstance(session, requests.Session):
+            self._pilnuj_sesji(session)
+
+    def _pilnuj_sesji(self, session):
+        """Każde żądanie sesji (także z paginacji biblioteki i linków HAL
+        z odpowiedzi) tylko do serwera z ``dspace_api_endpoint`` i z limitem
+        czasu.
+
+        Sesja niesie stały nagłówek ``Authorization: Bearer`` i token XSRF.
+        Adres kolejnej strony (``_links.next.href``) i przekierowania podaje
+        serwer — bez tej kontroli wrogi lub podstawiony serwer mógłby wysłać
+        token pod dowolny adres (także w sieci wewnętrznej)."""
+        serwer = _serwer(self.uczelnia.dspace_api_endpoint or "")
+        oryginalne_request = session.request
+
+        def request(method, url, *args, **kwargs):
+            self._sprawdz_serwer(serwer, url)
+            if kwargs.get("timeout") is None:
+                kwargs["timeout"] = self._timeout
+            return oryginalne_request(method, url, *args, **kwargs)
+
+        def sprawdz_przekierowanie(resp, *args, **kwargs):
+            if resp.is_redirect:
+                cel = urljoin(resp.url, resp.headers.get("location", ""))
+                self._sprawdz_serwer(serwer, cel)
+            return resp
+
+        session.request = request
+        session.hooks["response"].append(sprawdz_przekierowanie)
+
+    @staticmethod
+    def _sprawdz_serwer(serwer, url):
+        if serwer is None or _serwer(url) != serwer:
+            raise DSpaceObcyAdres(
+                f"Odmowa: adres {str(url)[:200]} jest poza serwerem DSpace uczelni."
+            )
 
     def authenticate(self):
         ok = self._raw.authenticate()
@@ -85,11 +153,11 @@ class DSpaceClient:
         return kolekcje
 
     def _ustaw_timeout(self, timeout):
-        session = getattr(self._raw, "session", None)
-        if session is not None:
-            # requests.Session nie ma timeoutu domyślnego — wstrzykujemy go
-            # jako wartość domyślną na owijce session.request.
-            session.request = functools.partial(session.request, timeout=timeout)
+        """Zmień limit czasu żądań sesji (domyślnie :data:`DOMYSLNY_TIMEOUT`).
+
+        ``requests.Session`` nie ma timeoutu domyślnego — wstawia go owijka
+        ``session.request`` z :meth:`_pilnuj_sesji`."""
+        self._timeout = timeout
 
     def _get_json(self, url, params=None):
         r = self._raw.api_get(url, params=params)
@@ -112,7 +180,14 @@ class DSpaceClient:
         gdy nazwa klucza zależy od wersji DSpace)."""
         params = dict(params or {})
         params.setdefault("size", 100)
+        odwiedzone = set()
         while url:
+            if url in odwiedzone or len(odwiedzone) >= MAKS_STRON:
+                raise DSpaceApiError(
+                    f"DSpace: stronicowanie listy {str(url)[:200]} nie kończy "
+                    f"się (powtórzona strona albo ponad {MAKS_STRON} stron)."
+                )
+            odwiedzone.add(url)
             dane = self._get_json(url, params)
             embedded = dane.get("_embedded", {})
             if klucz is None:
