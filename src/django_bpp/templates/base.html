@@ -2,6 +2,8 @@
 {% load i18n static cache just_single_quotes bpp_version crispy_forms_tags %}
 
 {% block extrahead %}
+    {# Komunikat dla zbyt starej przeglądarki (zwykły skrypt ES5, przed resztą). #}
+    <script src="{% static 'bpp/js/obslugiwana-przegladarka.js' %}"></script>
     {% if ROLLBAR_CLIENT %}
         {% include "rollbar.html" %}
     {% endif %}
