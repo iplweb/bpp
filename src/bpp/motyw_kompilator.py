@@ -20,7 +20,6 @@ rzuca wyjątki — dla komendy ``odswiez_motywy`` i kodu bez HTTP.
 
 import json
 import logging
-import re
 import shutil
 import subprocess
 import time
@@ -36,13 +35,6 @@ from django.templatetags.static import static
 logger = logging.getLogger(__name__)
 
 LIMIT_CZASU_S = 120
-
-# Jak MAKS_DLUGOSC_OBRAZU w motyw-konfig.js — tu tylko wstępne odsianie przed
-# wysłaniem do kompilatora (pełną walidację robi motyw-konfig.js).
-MAKS_DLUGOSC_OBRAZU = 700 * 1024
-RE_OBRAZ = re.compile(
-    r"^data:image/(png|jpeg|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$"
-)
 
 SKRYPT = "bpp/js/motyw-kompilator-serwer.js"
 
@@ -87,49 +79,40 @@ class KompilatorZajety(BladKompilacjiMotywu):
     zamienia 503 na stronę „przerwa techniczna”)."""
 
 
-# (pole, opis, limit długości data URL) — jak w SCHEMAT motyw-konfig.js.
-OBRAZY = (("tlo_obraz", "Grafika w tle", MAKS_DLUGOSC_OBRAZU),)
+# FD#746: logo uczelni na pasku i grafika w tle biorą się z ``Uczelnia``
+# (pliki, kadr i wygląd w module redagowania), a motyw ma tylko przełączniki.
+# Te pola (obrazki jako data URL) zostały w konfigach starszych wersji BPP
+# i w plikach pobranych z konfiguratora — WYCOFANE w motyw-konfig.js.
+# (stare pole, przełącznik, który zastępuje)
+POLA_OBRAZKOW_WYCOFANE = (
+    ("logo_uczelni", "logo_uczelni_na_pasku"),
+    ("tlo_obraz", "tlo_obraz_pokaz"),
+)
 
-# FD#746: logo uczelni na pasku bierze się z ``Uczelnia`` (logo_svg/logo_www,
-# kadr i wygląd w module redagowania), a motyw ma tylko przełącznik. Te pola
-# (obrazek jako data URL i jego szerokość) zostały w konfigach starszych
-# wersji BPP i w plikach pobranych z konfiguratora — WYCOFANE w
-# motyw-konfig.js.
-POLA_LOGO_WYCOFANE = ("logo_uczelni", "logo_uczelni_szerokosc")
 
+def bez_obrazkow(konfig):
+    """Usuwa z konfigu obrazki (stary zapis) — w miejscu; zwraca konfig.
 
-def bez_wycofanego_logo(konfig):
-    """Usuwa z konfigu obrazek logo (stary zapis) — w miejscu; zwraca konfig.
-
-    Logo ustawione w starym konfigu = włączony ``logo_uczelni_na_pasku``.
-    Dzięki temu nawet stara karta konfiguratora nie zapisze w bazie
-    kilkuset KB obrazka.
+    Obrazek ustawiony w starym konfigu = włączony przełącznik. Dzięki temu
+    nawet stara karta konfiguratora nie zapisze w bazie kilkuset KB obrazka.
     """
     if not isinstance(konfig, dict):
         return konfig
-    logo = konfig.get("logo_uczelni")
-    for pole in POLA_LOGO_WYCOFANE:
-        konfig.pop(pole, None)
-    if logo and "logo_uczelni_na_pasku" not in konfig:
-        konfig["logo_uczelni_na_pasku"] = True
+    for stare, przelacznik in POLA_OBRAZKOW_WYCOFANE:
+        obraz = konfig.pop(stare, None)
+        if obraz and przelacznik not in konfig:
+            konfig[przelacznik] = True
+    konfig.pop("logo_uczelni_szerokosc", None)
     return konfig
 
 
 def wstepna_walidacja(konfig):
-    """Sprawdzenia bez kompilatora (typ, obrazki). Pełna: motyw-konfig.js.
+    """Sprawdzenia bez kompilatora. Pełna: motyw-konfig.js.
 
     Zwraca komunikat błędu albo None.
     """
     if not isinstance(konfig, dict):
         return "Ustawienia muszą być obiektem JSON."
-    for pole, opis, limit in OBRAZY:
-        obraz = konfig.get(pole, "")
-        if not obraz:
-            continue
-        if not isinstance(obraz, str) or not RE_OBRAZ.match(obraz):
-            return f"{opis}: dozwolone są tylko obrazki PNG, JPG, WebP, GIF i SVG."
-        if len(obraz) > limit:
-            return f"{opis}: obrazek jest za duży."
     return None
 
 
@@ -220,7 +203,7 @@ def skompiluj(konfig, czekaj_s=0, czcionka_stala_dozwolona=None):
     blad = wstepna_walidacja(konfig)
     if blad:
         return WynikKompilacji(rodzaj=NIEPOPRAWNE, blad=blad)
-    konfig = bez_wycofanego_logo(dict(konfig))
+    konfig = bez_obrazkow(dict(konfig))
     dane = {"konfig": konfig, "czcionkiUrl": static("bpp/fonts").rstrip("/")}
     if czcionka_stala_dozwolona is not None:
         dane["czcionkaStala"] = {"dozwolona": czcionka_stala_dozwolona}

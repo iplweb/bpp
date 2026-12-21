@@ -301,22 +301,31 @@ zakładka „Wygląd”, sekcja „Logo i nawigacja”:
   (w SVG: biały prostokąt pod całym rysunkiem),
 - **Kształt** — prostokąt, lekko albo mocno zaokrąglone rogi, koło
   (kwadratowy środek logo),
-- **Logo na ciemny pasek** — osobny plik (np. biała wersja logo) albo, bez
-  niego, biała sylwetka lub odwrócone kolory. Działa na ciemnym kolorze
-  paska i w trybie ciemnym.
+- **Logo na ciemnym pasku menu** — bez osobnego pliku: bez zmian, biała
+  sylwetka albo odwrócone kolory. Działa na ciemnym kolorze paska
+  i w trybie ciemnym,
+- **Logo na ciemny pasek menu** — osobny plik (np. biała wersja logo),
+  pokazywany na ciemnym pasku i w trybie ciemnym zamiast głównego logo.
+  Ma takie same ustawienia jak główne logo: własny kadr (z tym samym
+  edytorem), usuwanie białego tła i kształt.
 
-Pod ustawieniami jest podgląd logo na jasnym i na ciemnym pasku. Zmiany
+Pod ustawieniami głównego logo jest podgląd na jasnym i na ciemnym pasku,
+pod ustawieniami logo na ciemny pasek — podgląd na ciemnym pasku. Zmiany
 widać na stronie od razu po zapisaniu uczelni — bez ponownego **Zastosuj**.
 
 Motywy zapisane przed tą zmianą miały logo w ustawieniach motywu.
-Aktualizacja BPP przeniosła je do danych uczelni (o ile uczelnia nie miała
-tam już swojego logo) i włączyła przełącznik.
+Aktualizacja BPP przeniosła logo z zastosowanego motywu do danych uczelni
+(o ile uczelnia nie miała tam już swojego logo) i włączyła przełącznik.
 
 #### Grafika w tle
 
-Obrazek PNG, JPG, WebP, GIF albo SVG, do 10 MB i do 10 000 px na bok. Duże
-zdjęcia konfigurator sam zmniejsza (do 1200 px). Po wgraniu obrazka
-pojawiają się opcje:
+Sam obrazek wgrywa się w danych uczelni (Redagowanie ➡ Struktura ➡
+Uczelnia, zakładka „Wygląd”, sekcja „Logo i nawigacja”, pole **„Grafika
+w tle stron”**): PNG, JPG, WebP, GIF albo SVG, do 5 MB. Strona pobiera go
+jako zwykły plik, więc nie obciąża CSS-a motywu. W konfiguratorze jest
+przełącznik **„Grafika w tle stron”**, miniatura obecnego obrazka
+i odnośnik do danych uczelni. Po włączeniu przełącznika pojawiają się
+opcje:
 
 - **Położenie** — jeden z rogów, góra lub dół (środek), środek ekranu,
   powtarzany (kafelki) albo cały ekran,
@@ -328,12 +337,16 @@ z widocznością „słaba” albo „ledwo widoczna”, żeby nie przeszkadzał
 w czytaniu. Grafika nie jest drukowana. Żeby była widoczna także pod
 treścią, ustaw w kroku „Kolory” **Tło treści: Półprzezroczyste**.
 
+Nowy obrazek widać od razu po zapisaniu uczelni. Grafikę w tle zapisaną
+dotąd w zastosowanym motywie aktualizacja BPP przeniosła do danych uczelni.
+
 #### Ikona strony (favicon)
 
 Ikonka na karcie przeglądarki i w zakładkach: PNG (najlepiej kwadrat, co
-najmniej 64×64 px) albo ICO, do 1 MB. Konfigurator pokazuje ją na makiecie
-karty przeglądarki; **Cofnij zmianę ikony** wraca do poprzedniej. Nowa ikona
-zapisuje się razem z **Zastosuj**.
+najmniej 64×64 px) albo ICO, do 1 MB. Wgrywa się ją w danych uczelni (pole
+**„Ikona ulubionych (favicon)”**, na pierwszej zakładce) i działa od razu
+po zapisaniu uczelni, bez **Zastosuj**. Konfigurator pokazuje obecną ikonę
+na makiecie karty przeglądarki i ma odnośnik do tego pola.
 
 ### Ułatwienia dostępu
 

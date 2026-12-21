@@ -297,12 +297,44 @@ def przetworz_bitmape(plik, kadr, usun_biale_tlo=False):
     return bufor.getvalue()
 
 
-def zrodlo_logo(uczelnia):
+class Wariant(NamedTuple):
+    """Pola uczelni dla jednej wersji logo na pasek."""
+
+    zrodla: tuple  # pola z plikiem, w kolejności pierwszeństwa
+    kadr: str
+    biale_tlo: str
+    wynik: str  # pole z przetworzonym plikiem
+    przedrostek: str  # początek nazwy przetworzonego pliku
+
+    @property
+    def pola(self):
+        return (*self.zrodla, self.kadr, self.biale_tlo)
+
+
+WARIANTY = {
+    "jasne": Wariant(
+        ("logo_svg", "logo_www"),
+        "logo_kadr",
+        "logo_usun_biale_tlo",
+        "logo_pasek",
+        "logo-pasek",
+    ),
+    "ciemne": Wariant(
+        ("logo_ciemne",),
+        "logo_ciemne_kadr",
+        "logo_ciemne_usun_biale_tlo",
+        "logo_ciemne_pasek",
+        "logo-ciemne",
+    ),
+}
+
+
+def zrodlo_logo(uczelnia, wariant="jasne"):
     """Pole pliku, z którego bierze się logo na pasku (albo ``None``)."""
-    if uczelnia.logo_svg:
-        return uczelnia.logo_svg
-    if uczelnia.logo_www:
-        return uczelnia.logo_www
+    for pole in WARIANTY[wariant].zrodla:
+        plik = getattr(uczelnia, pole)
+        if plik:
+            return plik
     return None
 
 
@@ -324,28 +356,31 @@ def _skrot(zrodlo, kadr, usun_biale_tlo):
     return hashlib.sha256(tekst.encode("utf-8")).hexdigest()[:12]
 
 
-def oczekiwana_nazwa(uczelnia):
-    """Początek nazwy pliku ``logo_pasek`` pasującego do źródła i ustawień
+def oczekiwana_nazwa(uczelnia, wariant="jasne"):
+    """Początek nazwy przetworzonego pliku pasującego do źródła i ustawień
     albo ``None``, gdy przetwarzać nie trzeba (brak logo albo ustawień)."""
-    zrodlo = zrodlo_logo(uczelnia)
+    w = WARIANTY[wariant]
+    zrodlo = zrodlo_logo(uczelnia, wariant)
+    biale_tlo = getattr(uczelnia, w.biale_tlo)
     try:
-        kadr = parsuj_kadr(uczelnia.logo_kadr)
+        kadr = parsuj_kadr(getattr(uczelnia, w.kadr))
     except ValidationError:
         return None
-    if zrodlo is None or (kadr is None and not uczelnia.logo_usun_biale_tlo):
+    if zrodlo is None or (kadr is None and not biale_tlo):
         return None
-    skrot = _skrot(zrodlo, kadr, uczelnia.logo_usun_biale_tlo)
-    return f"logo-pasek-{uczelnia.pk}-{skrot}"
+    return f"{w.przedrostek}-{uczelnia.pk}-{_skrot(zrodlo, kadr, biale_tlo)}"
 
 
-def odswiez_logo_paska(uczelnia):
+def odswiez_logo_paska(uczelnia, wariant="jasne"):
     """Po zapisie uczelni: przygotuj logo na pasek, jeśli źródło, kadr albo
-    usuwanie tła się zmieniły. Zwraca True, gdy zmieniło się ``logo_pasek``.
+    usuwanie tła się zmieniły. Zwraca True, gdy zmieniło się pole wyniku.
 
     Zapis przez ``update()`` — bez ponownego ``save()`` (i jego sygnałów).
     """
-    nazwa = oczekiwana_nazwa(uczelnia)
-    obecny = uczelnia.logo_pasek.name if uczelnia.logo_pasek else ""
+    w = WARIANTY[wariant]
+    wynik = getattr(uczelnia, w.wynik)
+    nazwa = oczekiwana_nazwa(uczelnia, wariant)
+    obecny = wynik.name if wynik else ""
     if nazwa is None:
         if not obecny:
             return False
@@ -356,26 +391,26 @@ def odswiez_logo_paska(uczelnia):
             return False
         try:
             dane, rozszerzenie = przetworz(
-                zrodlo_logo(uczelnia),
-                parsuj_kadr(uczelnia.logo_kadr),
-                uczelnia.logo_usun_biale_tlo,
+                zrodlo_logo(uczelnia, wariant),
+                parsuj_kadr(getattr(uczelnia, w.kadr)),
+                getattr(uczelnia, w.biale_tlo),
             )
         except (ValidationError, FileNotFoundError):
             # Formularz sprawdza kadr przed zapisem; tu trafia np. plik
             # usunięty z dysku. Pasek pokaże wtedy logo bez zmian.
             logger.exception(
-                "Nie udało się przygotować logo na pasek uczelni %s", uczelnia.pk
+                "Nie udało się przygotować logo (%s) uczelni %s", wariant, uczelnia.pk
             )
             nowa_wartosc = ""
         else:
-            uczelnia.logo_pasek.save(
-                nazwa + rozszerzenie, ContentFile(dane), save=False
-            )
-            nowa_wartosc = uczelnia.logo_pasek.name
+            wynik.save(nazwa + rozszerzenie, ContentFile(dane), save=False)
+            nowa_wartosc = wynik.name
     if nowa_wartosc == obecny:
         return False
-    uczelnia.logo_pasek.name = nowa_wartosc
-    type(uczelnia)._base_manager.filter(pk=uczelnia.pk).update(logo_pasek=nowa_wartosc)
+    wynik.name = nowa_wartosc
+    type(uczelnia)._base_manager.filter(pk=uczelnia.pk).update(
+        **{w.wynik: nowa_wartosc}
+    )
     return True
 
 

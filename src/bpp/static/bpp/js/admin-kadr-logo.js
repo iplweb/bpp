@@ -2,6 +2,7 @@
 // i podgląd na jasnym i ciemnym pasku (FD#746).
 //
 // Przeglądarka NIE przycina pliku — zapisuje kadr w polu ``logo_kadr``
+// (albo ``logo_ciemne_kadr`` — pola edytora podaje szablon w data-*)
 // („x,y,szerokość,wysokość”, ułamki 0–1 wymiarów logo), a logo na pasek
 // przygotowuje serwer (bpp/util/logo_pasek.py). Podgląd pokazuje też
 // ustawienia sąsiednich pól: usuwanie białego tła, kształt i wersję na
@@ -174,19 +175,20 @@ function inicjuj(kontener) {
     const scena = znajdz("scena");
     const komunikat = znajdz("komunikat");
     const uwagaSvg = znajdz("svg");
-    const ciemneImg = znajdz("ciemne");
+    const uwagaCiemne = znajdz("ciemne");
     const podglady = kontener.querySelectorAll("[data-kadr-logo-podglad]");
     const suwaki = kontener.querySelectorAll("[data-krawedz]");
     const formularz = kontener.closest("form");
     if (!pole || !edytor || !scena || !formularz) return;
-    const element = (nazwa) => formularz.querySelector(`[name="${nazwa}"]`);
-    const plikSvg = element("logo_svg");
-    const plikWww = element("logo_www");
-    const plikCiemne = element("logo_ciemne");
+    const element = (nazwa) => (nazwa ? formularz.querySelector(`[name="${nazwa}"]`) : null);
     const czyszczenie = (nazwa) => element(`${nazwa}-clear`);
-    const bialeTlo = element("logo_usun_biale_tlo");
-    const ramka = element("logo_ramka");
-    const naCiemnym = element("logo_na_ciemnym_pasku");
+    const d = kontener.dataset;
+    // [[pole z plikiem, adres zapisanego pliku], …] — w kolejności pierwszeństwa.
+    const zrodla = JSON.parse(d.zrodla || "[]");
+    const plikCiemne = element(d.poleCiemne);
+    const bialeTlo = element(d.poleBialeTlo);
+    const ramka = element(d.poleRamka);
+    const naCiemnym = element(d.poleNaCiemnym);
 
     // Bez JS widać pole tekstowe; z edytorem wystarczy ukryte.
     pole.type = "hidden";
@@ -201,14 +203,11 @@ function inicjuj(kontener) {
     let adresObiektu = null;
     let start = null; // początek przeciągania
 
-    // Logo na pasek: logo_svg, a bez niego logo_www — nowy plik ma
+    // Główne logo: logo_svg, a bez niego logo_www — nowy plik ma
     // pierwszeństwo przed zapisanym, „Wyczyść” wyłącza zapisany.
     function wybierzZrodlo() {
-        const kandydaci = [
-            [plikSvg, kontener.dataset.adresSvg, "logo_svg"],
-            [plikWww, kontener.dataset.adresWww, "logo_www"],
-        ];
-        for (const [input, zapisany, nazwa] of kandydaci) {
+        for (const [nazwa, zapisany] of zrodla) {
+            const input = element(nazwa);
             const nowy = input && input.files && input.files[0];
             if (nowy) return { plik: nowy, svg: /svg/i.test(nowy.type) || /\.svg$/i.test(nowy.name) };
             const wyczysc = czyszczenie(nazwa);
@@ -283,34 +282,25 @@ function inicjuj(kontener) {
         }
     }
 
-    function adresCiemnego() {
-        const nowy = plikCiemne && plikCiemne.files && plikCiemne.files[0];
-        if (nowy) return URL.createObjectURL(nowy);
-        const wyczysc = czyszczenie("logo_ciemne");
-        if (kontener.dataset.adresCiemne && !(wyczysc && wyczysc.checked)) {
-            return kontener.dataset.adresCiemne;
-        }
-        return "";
+    // Czy jest osobne logo na ciemny pasek (wtedy ciemny pasek pokazuje je,
+    // a nie główne logo z filtrem).
+    function jestCiemne() {
+        if (!plikCiemne) return false;
+        if (plikCiemne.files && plikCiemne.files[0]) return true;
+        const wyczysc = czyszczenie(d.poleCiemne);
+        return Boolean(d.adresCiemne) && !(wyczysc && wyczysc.checked);
     }
 
     function odswiezPodglady() {
         if (!obraz) return;
-        const ciemne = adresCiemnego();
+        const ciemne = jestCiemne();
         podglady.forEach((plotno) => {
             const ciemny = plotno.dataset.kadrLogoPodglad === "ciemny";
             rysujPodglad(plotno);
             ustawKlasy(plotno, ciemny);
-            plotno.hidden = ciemny && Boolean(ciemne);
+            plotno.closest(".bpp-kadr-logo__pasek").hidden = ciemny && ciemne;
         });
-        if (ciemneImg) {
-            if (ciemneImg.dataset.adres !== ciemne) {
-                if (ciemneImg.src.startsWith("blob:")) URL.revokeObjectURL(ciemneImg.src);
-                ciemneImg.dataset.adres = ciemne;
-                if (ciemne) ciemneImg.src = ciemne;
-            }
-            ustawKlasy(ciemneImg, false);
-            ciemneImg.hidden = !ciemne;
-        }
+        if (uwagaCiemne) uwagaCiemne.hidden = !ciemne;
     }
 
     function pokazSuwaki() {
@@ -431,10 +421,12 @@ function inicjuj(kontener) {
         ustawKomunikat("");
     });
 
-    [plikSvg, plikWww, czyszczenie("logo_svg"), czyszczenie("logo_www")].forEach((el) => {
-        if (el) el.addEventListener("change", () => wczytaj(true));
+    zrodla.forEach(([nazwa]) => {
+        [element(nazwa), czyszczenie(nazwa)].forEach((el) => {
+            if (el) el.addEventListener("change", () => wczytaj(true));
+        });
     });
-    [plikCiemne, czyszczenie("logo_ciemne"), bialeTlo, ramka, naCiemnym].forEach((el) => {
+    [plikCiemne, czyszczenie(d.poleCiemne), bialeTlo, ramka, naCiemnym].forEach((el) => {
         if (el) el.addEventListener("change", odswiezPodglady);
     });
 

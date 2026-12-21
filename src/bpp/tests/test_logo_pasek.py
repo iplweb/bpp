@@ -13,7 +13,7 @@ from lxml import etree
 from PIL import Image
 
 from bpp.models import MotywWersja, MotywWlasny, MotywZapisany, Uczelnia
-from bpp.motyw_kompilator import bez_wycofanego_logo, wstepna_walidacja
+from bpp.motyw_kompilator import bez_obrazkow, wstepna_walidacja
 from bpp.util.logo_pasek import (
     KOMUNIKAT_SVG_BEZ_WYMIAROW,
     KadrLogo,
@@ -220,6 +220,96 @@ def test_klasy_css_logo(uczelnia):
 
 
 @pytest.mark.django_db
+def test_logo_ciemne_z_kadrem_i_ksztaltem(uczelnia):
+    uczelnia.logo_ciemne.save("ciemne.png", ContentFile(_png()), save=False)
+    uczelnia.save()
+    assert not uczelnia.logo_ciemne_pasek
+    assert uczelnia.logo_ciemne_url == uczelnia.logo_ciemne.url
+
+    uczelnia.logo_ciemne_kadr = "0,0,0.5,1"
+    uczelnia.logo_ciemne_usun_biale_tlo = True
+    uczelnia.logo_ciemne_ramka = "duze"
+    uczelnia.save()
+    uczelnia.refresh_from_db()
+    assert uczelnia.logo_ciemne_pasek.name.startswith("logo_pasek/logo-ciemne-")
+    assert uczelnia.logo_ciemne_url == uczelnia.logo_ciemne_pasek.url
+    # Główne logo bez zmian (brak źródła).
+    assert not uczelnia.logo_pasek
+    with uczelnia.logo_ciemne_pasek.open("rb") as f:
+        obraz = Image.open(f)
+        obraz.load()
+    assert obraz.size == (100, 100)
+    assert obraz.getpixel((0, 0))[3] == 0
+    assert uczelnia.logo_ciemne_klasy_css == " bpp-logo-uczelni--ramka-duze"
+
+
+@pytest.mark.django_db
+def test_zly_kadr_ciemnego_logo_odrzuca_model(uczelnia):
+    uczelnia.logo_ciemne_kadr = "zle"
+    with pytest.raises(ValidationError) as e:
+        uczelnia.save()
+    assert "logo_ciemne_kadr" in e.value.message_dict
+
+
+@pytest.mark.django_db
+def test_pasek_menu_logo_ciemne_przyciete(client, uczelnia):
+    uczelnia.logo_svg.save("logo.svg", ContentFile(SVG), save=False)
+    uczelnia.logo_ciemne.save("ciemne.svg", ContentFile(SVG), save=False)
+    uczelnia.logo_ciemne_kadr = "0,0,0.5,1"
+    uczelnia.logo_ciemne_ramka = "kolo"
+    uczelnia.save()
+    uczelnia.refresh_from_db()
+    tresc = client.get("/").content.decode()
+    assert (
+        f'<img src="{uczelnia.logo_ciemne_pasek.url}" alt="" hidden '
+        'class="bpp-logo-uczelni bpp-logo-uczelni--tylko-ciemny '
+        'bpp-logo-uczelni--ramka-kolo">'
+    ) in tresc
+
+
+@pytest.mark.django_db
+def test_tlo_obraz_musi_byc_obrazkiem(uczelnia):
+    uczelnia.tlo_obraz = SimpleUploadedFile("tlo.png", b"to nie png")
+    with pytest.raises(ValidationError) as e:
+        uczelnia.save()
+    assert "tlo_obraz" in e.value.message_dict
+
+
+@pytest.mark.django_db
+def test_strona_podaje_adres_grafiki_w_tle(client, uczelnia):
+    assert "--bpp-grafika-w-tle" not in client.get("/").content.decode()
+    uczelnia.tlo_obraz.save("tlo.png", ContentFile(_png()), save=False)
+    uczelnia.save()
+    tresc = client.get("/").content.decode()
+    assert f':root {{ --bpp-grafika-w-tle: url("{uczelnia.tlo_obraz.url}"); }}' in tresc
+
+
+@pytest.mark.django_db
+def test_favicon_z_redagowania_trafia_do_modelu_favicon(uczelnia):
+    from django.contrib.sites.models import Site
+    from favicon.models import Favicon
+
+    uczelnia.site = Site.objects.get_current()
+    uczelnia.save()
+    assert not Favicon.objects.exists()
+
+    uczelnia.favicon_ico.save("ikona.png", ContentFile(_png(80, 80)), save=False)
+    uczelnia.save()
+    fav = Favicon.objects.get(isFavicon=True)
+    assert fav.faviconImage.name.endswith(".png")
+
+    # Zapis bez zmiany ikony nie rusza modelu Favicon.
+    nazwa = fav.faviconImage.name
+    uczelnia.nazwa = "Inna"
+    uczelnia.save()
+    assert Favicon.objects.get(isFavicon=True).faviconImage.name == nazwa
+
+    uczelnia.favicon_ico = None
+    uczelnia.save()
+    assert not Favicon.objects.filter(isFavicon=True).exists()
+
+
+@pytest.mark.django_db
 def test_odswiez_bez_logo_nic_nie_robi(uczelnia):
     assert odswiez_logo_paska(uczelnia) is False
 
@@ -249,15 +339,21 @@ PIKSEL = (
 )
 
 
-def test_bez_wycofanego_logo():
+def test_bez_obrazkow():
     konfig = {"wersja": 1, "logo_uczelni": PIKSEL, "logo_uczelni_szerokosc": 30}
-    assert bez_wycofanego_logo(konfig) == {"wersja": 1, "logo_uczelni_na_pasku": True}
-    assert bez_wycofanego_logo({"logo_uczelni": ""}) == {}
-    assert bez_wycofanego_logo(None) is None
+    assert bez_obrazkow(konfig) == {"wersja": 1, "logo_uczelni_na_pasku": True}
+    assert bez_obrazkow({"tlo_obraz": PIKSEL}) == {"tlo_obraz_pokaz": True}
+    assert bez_obrazkow({"tlo_obraz": PIKSEL, "tlo_obraz_pokaz": False}) == {
+        "tlo_obraz_pokaz": False
+    }
+    assert bez_obrazkow({"logo_uczelni": ""}) == {}
+    assert bez_obrazkow(None) is None
 
 
-def test_wstepna_walidacja_nie_sprawdza_juz_logo():
+def test_wstepna_walidacja_nie_sprawdza_juz_obrazkow():
     assert wstepna_walidacja({"logo_uczelni_na_pasku": True}) is None
+    assert wstepna_walidacja({"tlo_obraz": "javascript:alert(1)"}) is None
+    assert wstepna_walidacja([]) is not None
 
 
 @pytest.mark.django_db
@@ -279,6 +375,7 @@ def test_konfigurator_dostaje_adres_logo_i_edycji_uczelni(superuser_client, ucze
     res = superuser_client.get(reverse("bpp:konfigurator_wygladu"))
     stan = res.context["stan_serwera"]
     assert stan["logo_uczelni_url"] == uczelnia.logo_svg.url
+    assert stan["tlo_obraz_url"] is None
     assert stan["adres_edycji_uczelni"] == reverse(
         "admin:bpp_uczelnia_change", args=[uczelnia.pk]
     )
@@ -289,21 +386,25 @@ def test_konfigurator_dostaje_adres_logo_i_edycji_uczelni(superuser_client, ucze
 migracja = importlib.import_module("bpp.migrations.0592_logo_uczelni_z_konfiguratora")
 
 
-def test_migracja_bez_logo():
-    assert migracja.bez_logo({"a": 1}) is None
-    assert migracja.bez_logo({"logo_uczelni": PIKSEL, "logo_uczelni_szerokosc": 1}) == {
-        "logo_uczelni_na_pasku": True
+def test_migracja_bez_obrazkow():
+    assert migracja.bez_obrazkow({"a": 1}) is None
+    assert migracja.bez_obrazkow(
+        {"logo_uczelni": PIKSEL, "logo_uczelni_szerokosc": 1}
+    ) == {"logo_uczelni_na_pasku": True}
+    assert migracja.bez_obrazkow({"logo_uczelni": "", "tlo_obraz": PIKSEL}) == {
+        "logo_uczelni_na_pasku": False,
+        "tlo_obraz_pokaz": True,
     }
-    assert migracja.bez_logo({"logo_uczelni": ""}) == {"logo_uczelni_na_pasku": False}
 
 
 @pytest.mark.django_db
-def test_migracja_przenosi_logo_do_uczelni(uczelnia):
+def test_migracja_przenosi_obrazki_z_zastosowanego_motywu(uczelnia):
     import base64
 
     svg_url = "data:image/svg+xml;base64," + base64.b64encode(SVG).decode()
     MotywWlasny.objects.create(
-        uczelnia=uczelnia, konfig={"wersja": 1, "logo_uczelni": svg_url}
+        uczelnia=uczelnia,
+        konfig={"wersja": 1, "logo_uczelni": svg_url, "tlo_obraz": PIKSEL},
     )
     MotywWersja.objects.create(
         uczelnia=uczelnia, konfig={"logo_uczelni": svg_url, "x": 1}
@@ -320,9 +421,11 @@ def test_migracja_przenosi_logo_do_uczelni(uczelnia):
     assert uczelnia.logo_svg.name.startswith("logo_svg/logo-z-konfiguratora-")
     with uczelnia.logo_svg.open("rb") as f:
         assert f.read() == SVG
+    assert uczelnia.tlo_obraz.name.startswith("tlo/tlo-z-konfiguratora-")
     assert MotywWlasny.objects.get(uczelnia=uczelnia).konfig == {
         "wersja": 1,
         "logo_uczelni_na_pasku": True,
+        "tlo_obraz_pokaz": True,
     }
     assert MotywWersja.objects.get(uczelnia=uczelnia).konfig == {
         "x": 1,
@@ -335,24 +438,27 @@ def test_migracja_przenosi_logo_do_uczelni(uczelnia):
 
 @pytest.mark.django_db
 def test_migracja_nie_nadpisuje_logo_z_redagowania(uczelnia):
-    uczelnia.logo_svg.save("wlasne.svg", ContentFile(SVG), save=False)
+    uczelnia.logo_www.save("wlasne.png", ContentFile(b"x"), save=False)
     uczelnia.save()
     wypisane = []
-    przeniesione = migracja.przenies_logo(
-        Uczelnia.objects.get(pk=uczelnia.pk), PIKSEL, wypisz=wypisane.append
+    przeniesione = migracja.przenies_obrazek(
+        Uczelnia.objects.get(pk=uczelnia.pk),
+        "logo_uczelni",
+        PIKSEL,
+        wypisz=wypisane.append,
     )
     assert przeniesione is None
     uczelnia.refresh_from_db()
-    assert uczelnia.logo_svg.name.startswith("logo_svg/wlasne")
-    assert not uczelnia.logo_www
-    assert "ma już logo" in wypisane[0]
+    assert uczelnia.logo_www.name.startswith("logo/wlasne")
+    assert "ma już plik" in wypisane[0]
 
 
 @pytest.mark.django_db
 def test_migracja_bitmapa_do_logo_www(uczelnia):
-    assert migracja.przenies_logo(uczelnia, PIKSEL, wypisz=lambda _: None) == (
-        "logo_www"
+    wynik = migracja.przenies_obrazek(
+        uczelnia, "logo_uczelni", PIKSEL, wypisz=lambda _: None
     )
+    assert wynik == "logo_www"
     uczelnia.refresh_from_db()
     assert uczelnia.logo_www.name.endswith(".png")
 
@@ -363,9 +469,10 @@ def test_migracja_pomija_niebezpieczne_svg(uczelnia):
 
     zle = b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'
     url = "data:image/svg+xml;base64," + base64.b64encode(zle).decode()
-    assert migracja.przenies_logo(uczelnia, url, wypisz=lambda _: None) is None
+    wynik = migracja.przenies_obrazek(uczelnia, "tlo_obraz", url, wypisz=print)
+    assert wynik is None
     uczelnia.refresh_from_db()
-    assert not uczelnia.logo_svg
+    assert not uczelnia.tlo_obraz
 
 
 # --- moduł redagowania ---------------------------------------------------------
@@ -377,10 +484,18 @@ def test_edycja_uczelni_ma_edytor_kadru_logo(admin_client, uczelnia):
     uczelnia.save()
     res = admin_client.get(reverse("admin:bpp_uczelnia_change", args=[uczelnia.pk]))
     tresc = res.content.decode()
-    assert 'id="logo-na-pasku"' in tresc
-    assert f'data-adres-svg="{uczelnia.logo_svg.url}"' in tresc
+    assert 'id="id_logo_kadr-edytor"' in tresc
+    assert 'id="id_logo_ciemne_kadr-edytor"' in tresc
+    assert uczelnia.logo_svg.url in tresc
     assert "bpp/js/admin-kadr-logo" in tresc
-    for pole in ("logo_usun_biale_tlo", "logo_ramka", "logo_ciemne"):
+    for pole in (
+        "logo_usun_biale_tlo",
+        "logo_ramka",
+        "logo_ciemne",
+        "logo_ciemne_usun_biale_tlo",
+        "logo_ciemne_ramka",
+        "tlo_obraz",
+    ):
         assert f'name="{pole}"' in tresc
 
 

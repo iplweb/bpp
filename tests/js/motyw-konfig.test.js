@@ -175,21 +175,13 @@ describe("obrazek tła", () => {
         expect(M.normalizuj(stary)).not.toHaveProperty("kolor_userway");
     });
 
-    test.each([
-        "http://example.com/a.png",
-        "data:text/html;base64,PGI+",
-        "data:image/png;base64,\"); background: red",
-    ])("odrzuca niebezpieczny obrazek %s", (obraz) => {
-        expect(M.waliduj({ ...PEŁNY, tlo_obraz: obraz }).map((b) => b.pole)).toContain(
-            "tlo_obraz",
-        );
-    });
-
-    test("za duży obrazek", () => {
-        const duzy = "data:image/png;base64," + "A".repeat(M.MAKS_DLUGOSC_OBRAZU);
-        expect(M.waliduj({ ...PEŁNY, tlo_obraz: duzy }).map((b) => b.pole)).toContain(
-            "tlo_obraz",
-        );
+    test("stary obrazek w konfigu = włączony przełącznik (FD#746)", () => {
+        const stary = { ...PEŁNY, tlo_obraz: "data:image/png;base64,AAAA" };
+        expect(M.waliduj(stary)).toEqual([]);
+        const n = M.normalizuj(stary);
+        expect(n).not.toHaveProperty("tlo_obraz");
+        expect(n.tlo_obraz_pokaz).toBe(true);
+        expect(M.normalizuj({ ...PEŁNY }).tlo_obraz_pokaz).toBe(false);
     });
 });
 
@@ -576,9 +568,11 @@ describe("kompilacja SCSS", () => {
         const css = kompiluj({
             ...PEŁNY,
             zaokraglenia: "pigulka",
-            tlo_obraz: PIKSEL,
+            tlo_obraz_pokaz: true,
             tlo_pozycja: "lewy-gorny",
         });
+        // Adres pliku z danych uczelni podaje bare.html (FD#746).
+        expect(css).toMatch(/html::after\{[^}]*background-image:var\(--bpp-grafika-w-tle, ?none\)/);
         expect(css).toContain("border-radius:999px !important");
         expect(css).toMatch(/nav\.sticky-header\{[^}]*box-shadow:0 3px 10px rgba\(0, ?0, ?0, ?0?\.2\)/);
         expect(css).toMatch(/html::after\{[^}]*background-position:left top/);

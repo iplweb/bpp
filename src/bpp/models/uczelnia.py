@@ -11,6 +11,7 @@ from django.core.exceptions import (
     ObjectDoesNotExist,
     ValidationError,
 )
+from django.core.files import File
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
 from django.db.models import SET_NULL, Max, URLField
@@ -48,6 +49,14 @@ if TYPE_CHECKING:
 # i jednocześnie wartości parametru ``orientacja`` eksportu DOCX. Pusta
 # wartość = bez ``size`` w ``@page``: orientację wybiera się w oknie drukowania
 # przeglądarki (zachowanie sprzed FD#444).
+# Kształt logo na pasku menu (klasy w scss/_logo-uczelni.scss).
+KSZTALTY_LOGO = [
+    ("", "bez zmian (prostokąt)"),
+    ("male", "lekko zaokrąglone rogi"),
+    ("duze", "mocno zaokrąglone rogi"),
+    ("kolo", "koło (środek logo, kwadratowy wycinek)"),
+]
+
 ORIENTACJA_WYDRUKU_PRZEGLADARKA = ""
 ORIENTACJA_WYDRUKU_PIONOWA = "portrait"
 ORIENTACJA_WYDRUKU_POZIOMA = "landscape"
@@ -437,12 +446,7 @@ class Uczelnia(
         max_length=10,
         blank=True,
         default="",
-        choices=[
-            ("", "bez zmian (prostokąt)"),
-            ("male", "lekko zaokrąglone rogi"),
-            ("duze", "mocno zaokrąglone rogi"),
-            ("kolo", "koło (środek logo, kwadratowy wycinek)"),
-        ],
+        choices=KSZTALTY_LOGO,
     )
     logo_ciemne = models.FileField(
         "Logo na ciemny pasek menu (opcjonalnie)",
@@ -450,9 +454,27 @@ class Uczelnia(
         blank=True,
         default="",
         help_text="Osobna wersja logo (np. jasna albo biała) pokazywana na "
-        "ciemnym pasku menu i w trybie ciemnym. SVG, PNG, JPG, WebP albo GIF; "
-        "nie jest przycinane — wgraj gotowy plik. Bez niej działa ustawienie "
-        "poniżej.",
+        "ciemnym pasku menu i w trybie ciemnym. SVG, PNG, JPG, WebP albo GIF. "
+        "Bez niej działa ustawienie „Logo na ciemnym pasku menu”.",
+    )
+    logo_ciemne_kadr = models.CharField(
+        "Kadr logo na ciemny pasek",
+        max_length=100,
+        blank=True,
+        default="",
+        help_text="Fragment logo na ciemny pasek. Puste = całe logo.",
+    )
+    logo_ciemne_usun_biale_tlo = models.BooleanField(
+        "Usuń białe tło logo na ciemny pasek",
+        default=False,
+        help_text="Jak „Usuń białe tło logo na pasku menu”, dla logo na ciemny pasek.",
+    )
+    logo_ciemne_ramka = models.CharField(
+        "Kształt logo na ciemny pasek",
+        max_length=10,
+        blank=True,
+        default="",
+        choices=KSZTALTY_LOGO,
     )
     logo_na_ciemnym_pasku = models.CharField(
         "Logo na ciemnym pasku menu",
@@ -473,6 +495,25 @@ class Uczelnia(
         blank=True,
         default="",
         editable=False,
+    )
+    logo_ciemne_pasek = models.FileField(
+        "Logo na ciemny pasek (przycięte)",
+        upload_to="logo_pasek",
+        blank=True,
+        default="",
+        editable=False,
+    )
+    # FD#746: grafika w tle stron (konfigurator wyglądu ma tylko przełącznik
+    # i położenie/wielkość/widoczność); CSS motywu bierze adres ze zmiennej
+    # --bpp-grafika-w-tle, którą ustawia bare.html.
+    tlo_obraz = models.FileField(
+        "Grafika w tle stron",
+        upload_to="tlo",
+        blank=True,
+        default="",
+        help_text="Pokazywana, gdy w konfiguratorze wyglądu włączono „Grafika "
+        "w tle”. SVG, PNG, JPG, WebP albo GIF, do 5 MB. Najlepiej wyglądają ornamenty i logo "
+        "z przezroczystym tłem.",
     )
     favicon_ico = models.FileField(
         "Ikona ulubionych (favicon)", upload_to="favicon", blank=True, null=True
@@ -1590,18 +1631,20 @@ class Uczelnia(
                 }
             )
 
-        if self.logo_kadr:
-            from bpp.util.logo_pasek import parsuj_kadr
+        for pole in ("logo_kadr", "logo_ciemne_kadr"):
+            if getattr(self, pole):
+                from bpp.util.logo_pasek import parsuj_kadr
 
-            try:
-                parsuj_kadr(self.logo_kadr)
-            except ValidationError as e:
-                raise ValidationError({"logo_kadr": e.messages}) from e
+                try:
+                    parsuj_kadr(getattr(self, pole))
+                except ValidationError as e:
+                    raise ValidationError({pole: e.messages}) from e
 
         # Sprawdzamy tylko świeżo wgrane pliki (jeszcze niezapisane).
         for pole, walidator in (
             ("logo_svg", waliduj_svg),
             ("logo_ciemne", waliduj_logo),
+            ("tlo_obraz", waliduj_logo),
             ("favicon_ico", waliduj_favicon),
         ):
             plik = getattr(self, pole)
@@ -1756,8 +1799,43 @@ class Uczelnia(
             *poprzednie
         ) != self._aplikacja_pbn_do_porownania(*biezace)
 
+    def _poprzedni_favicon(self, update_fields):
+        if update_fields is not None and "favicon_ico" not in update_fields:
+            return None
+        if not self.pk:
+            return ""
+        return (
+            type(self)
+            ._base_manager.filter(pk=self.pk)
+            .values_list("favicon_ico", flat=True)
+            .first()
+        ) or ""
+
+    def _synchronizuj_favicon(self):
+        """Nowa ikona → także model ``Favicon`` biblioteki favicon (``<link>``-i
+        w ``bare.html``, per Site). Cache faviconu unieważniają sygnały
+        zapisu (bpp/favicon_wersja.py)."""
+        from favicon.models import Favicon
+
+        if not self.site_id:
+            return
+        fav = Favicon.objects.filter(site_id=self.site_id, isFavicon=True).first()
+        if not self.favicon_ico:
+            if fav is not None:
+                fav.isFavicon = False
+                fav.save()
+            return
+        if fav is None:
+            fav = Favicon(site_id=self.site_id, title=self.skrot or "BPP")
+        with self.favicon_ico.open("rb") as plik:
+            nazwa = self.favicon_ico.name.rsplit("/", 1)[-1]
+            fav.faviconImage.save(nazwa, File(plik), save=False)
+        fav.isFavicon = True
+        fav.save()
+
     def save(self, *args, **kw):
         self.clean()
+        poprzedni_favicon = self._poprzedni_favicon(kw.get("update_fields"))
         zmieniono_aplikacje = self._zmieniono_aplikacje_pbn(kw.get("update_fields"))
         if not zmieniono_aplikacje:
             wynik = super().save(*args, **kw)
@@ -1768,18 +1846,19 @@ class Uczelnia(
                 # samej transakcji co zmiana konfiguracji.
                 self.tokeny_pbn_uzytkownikow.all().delete()
         self._odswiez_logo_paska(kw.get("update_fields"))
+        # FD#746: ikonę wgrywa się w danych uczelni (dawniej konfigurator).
+        if poprzedni_favicon is not None and poprzedni_favicon != (
+            self.favicon_ico.name or ""
+        ):
+            self._synchronizuj_favicon()
         return wynik
 
-    POLA_LOGO_PASKA = ("logo_svg", "logo_www", "logo_kadr", "logo_usun_biale_tlo")
-
     def _odswiez_logo_paska(self, update_fields):
-        if update_fields is not None and not set(update_fields) & set(
-            self.POLA_LOGO_PASKA
-        ):
-            return
-        from bpp.util.logo_pasek import odswiez_logo_paska
+        from bpp.util.logo_pasek import WARIANTY, odswiez_logo_paska
 
-        odswiez_logo_paska(self)
+        for nazwa, wariant in WARIANTY.items():
+            if update_fields is None or set(update_fields) & set(wariant.pola):
+                odswiez_logo_paska(self, nazwa)
 
     @property
     def logo_na_pasku_url(self):
@@ -1795,6 +1874,22 @@ class Uczelnia(
             if plik:
                 return plik.url
         return None
+
+    @property
+    def logo_ciemne_url(self):
+        """Adres logo na ciemny pasek (przycięte albo plik) albo ``None``."""
+        if not self.logo_ciemne:
+            return None
+        przetworzone = self.logo_ciemne_kadr or self.logo_ciemne_usun_biale_tlo
+        if przetworzone and self.logo_ciemne_pasek:
+            return self.logo_ciemne_pasek.url
+        return self.logo_ciemne.url
+
+    @property
+    def logo_ciemne_klasy_css(self):
+        if self.logo_ciemne_ramka:
+            return f" bpp-logo-uczelni--ramka-{self.logo_ciemne_ramka}"
+        return ""
 
     @property
     def logo_klasy_css(self):

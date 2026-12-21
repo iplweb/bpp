@@ -33,7 +33,7 @@
                         {% if logo_uczelni %}
                             <img src="{{ logo_uczelni }}" alt="" hidden class="bpp-logo-uczelni{{ uczelnia.logo_klasy_css }}">
                             {% if uczelnia.logo_ciemne %}
-                                <img src="{{ uczelnia.logo_ciemne.url }}" alt="" hidden class="bpp-logo-uczelni bpp-logo-uczelni--tylko-ciemny{% if uczelnia.logo_ramka %} bpp-logo-uczelni--ramka-{{ uczelnia.logo_ramka }}{% endif %}">
+                                <img src="{{ uczelnia.logo_ciemne_url }}" alt="" hidden class="bpp-logo-uczelni bpp-logo-uczelni--tylko-ciemny{{ uczelnia.logo_ciemne_klasy_css }}">
                             {% endif %}
                         {% endif %}
                     {% endwith %}

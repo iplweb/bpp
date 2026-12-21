@@ -64,13 +64,8 @@
         #inspektor[aria-pressed="true"] { border-color: var(--akcent); box-shadow: inset 0 0 0 1px var(--akcent); background: #eff6ff; font-weight: 600; }
         select.lista { width: 100%; font: inherit; padding: 0.4rem 0.5rem; border: 1px solid var(--ramka); border-radius: 6px; background: #fff; }
         .tak-nie-maly { font-weight: 400; margin-bottom: 0.4rem; }
-        .obraz { display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; }
-        .obraz .miniatura { max-width: 160px; max-height: 120px; border: 1px solid var(--ramka); border-radius: 6px; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
-        .obraz .miniatura[hidden], .obraz button[hidden] { display: none; }
-        .logo-uczelni-dane { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.4rem; }
-        .logo-uczelni-dane .miniatura { max-height: 40px; max-width: 200px; border: 1px solid var(--ramka); border-radius: 4px; padding: 2px; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
-        .obraz-wybor { display: flex; align-items: center; gap: 0.75rem; align-self: stretch; }
-        .obraz-wybor .obraz-opis { flex: 1; color: #555; }
+        .z-danych-uczelni { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.4rem; }
+        .z-danych-uczelni .miniatura { max-height: 40px; max-width: 200px; border: 1px solid var(--ramka); border-radius: 4px; padding: 2px; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
         .kolor input:disabled { opacity: 0.4; }
         .uklad-podgladow[hidden] { display: none; }
         .zakladki { display: flex; gap: 0; }
@@ -444,7 +439,7 @@
                 <details class="sekcja favicon" data-sekcja="favicon">
                     <summary>Ikona strony (favicon)</summary>
                     <div class="opis">
-                        {% translate "Ikonka na karcie przeglądarki i w zakładkach. PNG (najlepiej kwadrat, co najmniej 64×64 px) albo ICO, do 1 MB. Zapisuje się razem z „Zastosuj”." %}
+                        {% translate "Ikonka na karcie przeglądarki i w zakładkach. PNG (najlepiej kwadrat, co najmniej 64×64 px) albo ICO, do 1 MB. Wgrywa się ją w danych uczelni (pole „Ikona ulubionych (favicon)”) i działa od razu, bez „Zastosuj”." %}
                     </div>
                     <div class="karta-przegladarki" aria-hidden="true">
                         <img id="favicon-podglad" alt="" width="16" height="16">
@@ -454,12 +449,11 @@
                         <img id="favicon-32" alt="" width="32" height="32">
                         <img id="favicon-64" alt="" width="64" height="64">
                     </div>
-                    <div class="przyciski">
-                        <label class="przycisk" for="favicon-plik">{% translate "Wybierz ikonę…" %}</label>
-                        <input type="file" id="favicon-plik" accept="image/png,image/x-icon,image/vnd.microsoft.icon,.ico" hidden>
-                        <button type="button" id="favicon-cofnij" hidden>{% translate "Cofnij zmianę ikony" %}</button>
-                    </div>
-                    <div class="blad" id="favicon-blad" hidden></div>
+                    {% if adres_edycji_uczelni %}
+                        <p>
+                            <a href="{{ adres_edycji_uczelni }}#ustawienie-favicon_ico" target="_blank" rel="noopener">{% translate "Kliknij tutaj, żeby zmienić ikonę w danych uczelni (nowa karta)" %}</a>
+                        </p>
+                    {% endif %}
                 </details>
             </section>
         </form>

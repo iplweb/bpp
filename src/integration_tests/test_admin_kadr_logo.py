@@ -32,23 +32,87 @@ def test_kadr_logo_obcina_marginesy_i_pokazuje_podglad(
         + "#ustawienie-logo_kadr"
     )
     wait_for_page_load(admin_page)
-    edytor = admin_page.locator("[data-kadr-logo-edytor]")
-    expect(edytor).to_be_visible()
+    glowny = admin_page.locator("#id_logo_kadr-edytor")
+    expect(glowny.locator("[data-kadr-logo-edytor]")).to_be_visible()
     # Grappelli zamienia pola HTML5 na tekstowe — suwaki mają zostać suwakami.
-    expect(admin_page.locator("[data-krawedz=lewo]")).to_have_attribute("type", "range")
+    expect(glowny.locator("[data-krawedz=lewo]")).to_have_attribute("type", "range")
     pole = admin_page.locator("#id_logo_kadr")
     expect(pole).to_have_attribute("type", "hidden")
 
-    admin_page.locator("[data-kadr-logo-auto]").click()
+    glowny.locator("[data-kadr-logo-auto]").click()
     expect(pole).to_have_value("0.15,0.3,0.2,0.4")
     # Podgląd: kwadratowy wycinek na wysokość 56 px.
-    podglad = admin_page.locator("[data-kadr-logo-podglad=jasny]")
+    podglad = glowny.locator("[data-kadr-logo-podglad=jasny]")
     assert podglad.evaluate("p => [p.width, p.height]") == [56, 56]
 
     admin_page.select_option("#id_logo_na_ciemnym_pasku", "sylwetka")
-    expect(admin_page.locator("[data-kadr-logo-podglad=ciemny]")).to_have_class(
+    expect(glowny.locator("[data-kadr-logo-podglad=ciemny]")).to_have_class(
         "bpp-kadr-logo__logo bpp-kadr-logo__logo--sylwetka"
     )
 
-    admin_page.locator("[data-kadr-logo-calosc]").click()
+    glowny.locator("[data-kadr-logo-calosc]").click()
     expect(pole).to_have_value("")
+
+    # Bez osobnego logo na ciemny pasek drugi edytor prosi o plik.
+    ciemny = admin_page.locator("#id_logo_ciemne_kadr-edytor")
+    expect(ciemny.locator("[data-kadr-logo-brak]")).to_be_visible()
+
+
+def test_kadr_logo_na_ciemny_pasek(
+    channels_live_server, admin_page: Page, uczelnia_z_logo
+):
+    uczelnia_z_logo.logo_ciemne.save("ciemne.png", uczelnia_z_logo.logo_www.open("rb"))
+    admin_page.goto(
+        channels_live_server.url
+        + reverse("admin:bpp_uczelnia_change", args=[uczelnia_z_logo.pk])
+        + "#ustawienie-logo_ciemne_kadr"
+    )
+    wait_for_page_load(admin_page)
+    ciemny = admin_page.locator("#id_logo_ciemne_kadr-edytor")
+    expect(ciemny.locator("[data-kadr-logo-edytor]")).to_be_visible()
+    # Tylko podgląd na ciemnym pasku, z kształtem z pól logo na ciemny pasek.
+    expect(ciemny.locator("[data-kadr-logo-podglad=jasny]")).to_have_count(0)
+    ciemny.locator("[data-kadr-logo-auto]").click()
+    expect(admin_page.locator("#id_logo_ciemne_kadr")).to_have_value("0.15,0.3,0.2,0.4")
+    admin_page.select_option("#id_logo_ciemne_ramka", "kolo")
+    expect(ciemny.locator("[data-kadr-logo-podglad=ciemny]")).to_have_class(
+        "bpp-kadr-logo__logo bpp-kadr-logo__logo--ramka-kolo"
+    )
+    # Główne logo: na ciemnym pasku jest osobny plik — zamiast podglądu uwaga.
+    glowny = admin_page.locator("#id_logo_kadr-edytor")
+    expect(glowny.locator("[data-kadr-logo-ciemne]")).to_be_visible()
+    expect(glowny.locator(".bpp-kadr-logo__pasek--ciemny")).to_be_hidden()
+
+
+def test_konfigurator_pokazuje_obrazki_z_danych_uczelni(
+    channels_live_server, admin_page: Page, uczelnia_z_logo
+):
+    """Konfigurator wyglądu nie wgrywa już logo, tła ani ikony — pokazuje
+    miniatury i odnośniki do danych uczelni (FD#746)."""
+    uczelnia_z_logo.tlo_obraz.save("tlo.png", uczelnia_z_logo.logo_www.open("rb"))
+    bledy = []
+    admin_page.on("pageerror", lambda e: bledy.append(str(e)))
+    admin_page.goto(channels_live_server.url + reverse("bpp:konfigurator_wygladu"))
+    wait_for_page_load(admin_page)
+    admin_page.locator('button[data-krok="szczegoly"]').click()
+    for sekcja in admin_page.locator('details.sekcja[data-sekcja^="szczegoly:"]').all():
+        sekcja.evaluate("s => (s.open = true)")
+    edycja = reverse("admin:bpp_uczelnia_change", args=[uczelnia_z_logo.pk])
+    for klucz, kotwica in (
+        ("logo_uczelni_na_pasku", "logo_kadr"),
+        ("tlo_obraz_pokaz", "tlo_obraz"),
+    ):
+        pole = admin_page.locator(f'.pole[data-klucz="{klucz}"]')
+        expect(pole.locator(".z-danych-uczelni img.miniatura")).to_be_visible()
+        expect(pole.locator(".z-danych-uczelni a")).to_have_attribute(
+            "href", f"{edycja}#ustawienie-{kotwica}"
+        )
+    sekcja_favicon = admin_page.locator('details[data-sekcja="favicon"]')
+    sekcja_favicon.evaluate("s => (s.open = true)")
+    expect(sekcja_favicon.locator("a")).to_have_attribute(
+        "href", f"{edycja}#ustawienie-favicon_ico"
+    )
+    expect(admin_page.locator("#favicon-plik")).to_have_count(0)
+    # Jedyny plik do wybrania to import ustawień (JSON), nie obrazek.
+    expect(admin_page.locator('input[type="file"]:not(#wczytaj)')).to_have_count(0)
+    assert bledy == []

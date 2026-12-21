@@ -36,10 +36,6 @@
     // Elementy graficzne (słupki wykresów, szare opisy na tle).
     var PROG_KONTRASTU_GRAFIKI = 3;
 
-    // Obrazek tła trafia do CSS-a jako data URL — limit trzyma wielkość
-    // zapisu (konfig + CSS w jednym żądaniu) daleko od limitów Django.
-    var MAKS_DLUGOSC_OBRAZU = 700 * 1024;
-
     // --- Czcionki --------------------------------------------------------------
 
     var ZAPAS = {
@@ -867,15 +863,16 @@
             domyslnie: "obrys",
         },
         {
-            klucz: "tlo_obraz",
-            typ: "obraz",
+            // FD#746: sam obrazek wgrywa się w danych uczelni (bare.html
+            // podaje jego adres w --bpp-grafika-w-tle) — konfig go nie wozi.
+            klucz: "tlo_obraz_pokaz",
+            typ: "tak_nie",
             grupa: "Grafika w tle",
-            etykieta: "Obrazek",
+            etykieta: "Grafika w tle stron",
             opis:
-                "PNG, JPG, WebP, GIF albo SVG, do 10 MB. Duże zdjęcia są " +
-                "automatycznie zmniejszane (do 1200 px). Najlepiej wyglądają " +
-                "ornamenty i logo z przezroczystym tłem.",
-            domyslnie: "",
+                "Obrazek z danych uczelni (PNG, JPG, WebP, GIF albo SVG). " +
+                "Najlepiej wyglądają ornamenty i logo z przezroczystym tłem.",
+            domyslnie: false,
         },
         {
             klucz: "tlo_pozycja",
@@ -933,7 +930,7 @@
     }
 
     function maObraz(k) {
-        return !!k.tlo_obraz;
+        return !!k.tlo_obraz_pokaz;
     }
 
     function czyCzcionkaWeb(klucz) {
@@ -1340,7 +1337,6 @@
     // --- Kolory i kontrast (WCAG 2.x) ------------------------------------
 
     var RE_KOLOR = /^#[0-9a-fA-F]{6}$/;
-    var RE_OBRAZ = /^data:image\/(png|jpeg|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/;
 
     function hexNaRgb(hex) {
         return [1, 3, 5].map(function (i) {
@@ -1423,6 +1419,9 @@
         if (konfig && konfig.logo_uczelni_na_pasku === undefined && konfig.logo_uczelni) {
             wynik.logo_uczelni_na_pasku = true;
         }
+        if (konfig && konfig.tlo_obraz_pokaz === undefined && konfig.tlo_obraz) {
+            wynik.tlo_obraz_pokaz = true;
+        }
         SCHEMAT.forEach(function (p) {
             if (
                 (p.typ === "kolor" || p.typ === "kolor_auto") &&
@@ -1469,15 +1468,16 @@
     // wersje BPP — pomijamy je (normalizuj ich nie przepisuje), żeby te
     // motywy dało się przebudować po aktualizacji (odswiez_motywy).
     // UserWay: zastąpiony panelem ułatwień dostępu (panel_dostepnosci.html).
-    // Logo uczelni jako obrazek w konfigu (data URL) i jego szerokość:
-    // zastąpione przełącznikiem logo_uczelni_na_pasku (FD#746) — patrz
-    // normalizuj.
+    // Logo uczelni i grafika w tle jako obrazki w konfigu (data URL):
+    // zastąpione przełącznikami logo_uczelni_na_pasku i tlo_obraz_pokaz
+    // (FD#746) — patrz normalizuj.
     var WYCOFANE = [
         "userway",
         "kolor_userway",
         "cien_userway",
         "logo_uczelni",
         "logo_uczelni_szerokosc",
+        "tlo_obraz",
     ];
 
     function waliduj(konfig, opcje) {
@@ -1534,13 +1534,6 @@
             } else if (p.typ === "liczba") {
                 zle = typeof v !== "number" || !(v >= 0 && v <= 400);
                 opis = "oczekiwana liczba 0–400.";
-            } else if (p.typ === "obraz") {
-                zle = !(v === "" || (typeof v === "string" && RE_OBRAZ.test(v)));
-                opis = "oczekiwany obrazek PNG, JPG, WebP, GIF albo SVG.";
-                if (!zle && v.length > (p.maksDlugosc || MAKS_DLUGOSC_OBRAZU)) {
-                    zle = true;
-                    opis = "obrazek jest za duży.";
-                }
             } else if (p.typ === "tekst") {
                 zle = typeof v !== "string";
                 opis = "oczekiwany tekst.";
@@ -1918,7 +1911,7 @@
             '$cfg-przyciski-styl: "' + k.przyciski_styl + '";',
             "$cfg-teksty-przyciskow: " + mapaScss(w.tekstyPrzyciskow) + ";",
             "$cfg-tlo-szare: " + (k.tlo_strony === "szare" || k.tlo_strony === "wlasne") + ";",
-            "$cfg-tlo-obraz: " + (k.tlo_obraz ? str(k.tlo_obraz) : "null") + ";",
+            "$cfg-tlo-obraz: " + !!k.tlo_obraz_pokaz + ";",
             "$cfg-tlo-pozycja: " + TLO_POZYCJE[k.tlo_pozycja] + ";",
             '$cfg-tlo-tryb: "' + k.tlo_pozycja + '";',
             "$cfg-tlo-rozmiar: " + TLO_ROZMIARY[k.tlo_rozmiar] + ";",
@@ -2509,7 +2502,6 @@
         czyCzcionkaStalejSzerokosci: czyCzcionkaStalejSzerokosci,
         WLASNA: WLASNA,
         PROG_KONTRASTU: PROG_KONTRASTU,
-        MAKS_DLUGOSC_OBRAZU: MAKS_DLUGOSC_OBRAZU,
         kontrast: kontrast,
         tekstNaTle: tekstNaTle,
         przyciemnijDoKontrastu: przyciemnijDoKontrastu,

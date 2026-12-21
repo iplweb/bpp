@@ -437,7 +437,8 @@ html.bpp-js-init .top-bar .dropdown.menu > li:has(> a[aria-haspopup]):not(.has-s
     z-index: -1;
     pointer-events: none;
     opacity: $cfg-tlo-widocznosc;
-    background-image: url("#{$cfg-tlo-obraz}");
+    // Adres pliku z danych uczelni ustawia bare.html (FD#746).
+    background-image: var(--bpp-grafika-w-tle, none);
     background-position: $cfg-tlo-pozycja;
     @if $cfg-tlo-tryb == "kafelki" {
       background-repeat: repeat;

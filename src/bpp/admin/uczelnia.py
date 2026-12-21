@@ -21,7 +21,7 @@ from ..liczniki_strony_glownej import LICZNIKI_CHOICES
 from ..linki_zewnetrzne import waliduj_kolejnosc
 from ..models import MOTYW_WLASNY, MotywWlasny, Uczelnia, Ukryj_Status_Korekty
 from ..profil_autora import waliduj_uklad
-from ..util.logo_pasek import waliduj_kadr_dla_pliku
+from ..util.logo_pasek import WARIANTY, waliduj_kadr_dla_pliku
 from ..util.ssrf import waliduj_url_integracji
 
 # Uczelnia
@@ -175,13 +175,15 @@ class UczelniaAdminForm(forms.ModelForm):
             "indeks_autorow_obce_uczelnie": forms.CheckboxSelectMultiple,
             # FD#746: kadr logo na pasku menu z edytorem i podglądem.
             "logo_kadr": KadrLogoWidget,
+            "logo_ciemne_kadr": KadrLogoWidget("ciemne"),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if "logo_kadr" in self.fields:
-            # Osobna kopia widgetu na formularz — adresy plików tej uczelni.
-            self.fields["logo_kadr"].widget.uczelnia = self.instance
+        for pole in ("logo_kadr", "logo_ciemne_kadr"):
+            if pole in self.fields:
+                # Osobna kopia widgetu na formularz — adresy plików tej uczelni.
+                self.fields[pole].widget.uczelnia = self.instance
         motywy = list(settings.BPP_THEMES)
         self.fields["theme_name"].help_text = format_html(
             'Własne kolory, czcionkę i styl przycisków ustawisz w <a href="{}">'
@@ -307,10 +309,10 @@ class UczelniaAdminForm(forms.ModelForm):
     def clean_ror_id(self):
         return czysc_ror(self.cleaned_data.get("ror_id"))
 
-    def _zrodlo_logo_paska(self):
-        """Plik logo na pasek po zapisie: nowy albo zapisany ``logo_svg``,
-        a bez niego ``logo_www`` (``False`` = „Wyczyść”)."""
-        for pole in ("logo_svg", "logo_www"):
+    def _zrodlo_logo_paska(self, wariant):
+        """Plik logo na pasek po zapisie: nowy albo zapisany (``logo_svg``,
+        a bez niego ``logo_www``; ``logo_ciemne``). ``False`` = „Wyczyść”."""
+        for pole in WARIANTY[wariant].zrodla:
             if pole not in self.cleaned_data:
                 plik = getattr(self.instance, pole)
             else:
@@ -321,12 +323,13 @@ class UczelniaAdminForm(forms.ModelForm):
 
     def clean(self):
         cleaned_data = super().clean()
-        kadr = cleaned_data.get("logo_kadr")
-        if kadr and "logo_kadr" not in self.errors:
-            try:
-                waliduj_kadr_dla_pliku(self._zrodlo_logo_paska(), kadr)
-            except ValidationError as e:
-                self.add_error("logo_kadr", e)
+        for wariant, w in WARIANTY.items():
+            kadr = cleaned_data.get(w.kadr)
+            if kadr and w.kadr not in self.errors:
+                try:
+                    waliduj_kadr_dla_pliku(self._zrodlo_logo_paska(wariant), kadr)
+                except ValidationError as e:
+                    self.add_error(w.kadr, e)
         return cleaned_data
 
 
@@ -484,15 +487,22 @@ class UczelniaAdmin(
                 "classes": ("grp-collapse grp-open",),
                 "description": "Logo na pasku menu (gdy włączone w konfiguratorze "
                 "wyglądu) to „Logo wektorowe (SVG)”, a bez niego „Logo na stronę "
-                "WWW”. Niżej wybierzesz jego kadr i wygląd — z podglądem.",
+                "WWW”. Niżej wybierzesz jego kadr i wygląd — z podglądem. Osobne "
+                "logo na ciemny pasek ma takie same ustawienia. Grafika w tle "
+                "pokazuje się, gdy w konfiguratorze wyglądu włączono „Grafika "
+                "w tle stron”.",
                 "fields": (
                     "logo_www",
                     "logo_svg",
                     "logo_usun_biale_tlo",
                     "logo_ramka",
-                    "logo_ciemne",
                     "logo_na_ciemnym_pasku",
                     "logo_kadr",
+                    "logo_ciemne",
+                    "logo_ciemne_usun_biale_tlo",
+                    "logo_ciemne_ramka",
+                    "logo_ciemne_kadr",
+                    "tlo_obraz",
                     "przyspieszaj_nawigacje",
                 ),
             },

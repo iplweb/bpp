@@ -1,14 +1,23 @@
 {# Kadr i podgląd logo na pasku menu (bpp/js/admin-kadr-logo.js, FD#746). #}
 {# Bez JS zostaje pole tekstowe z kadrem „x,y,szerokość,wysokość” (ułamki 0–1). #}
-<div class="bpp-kadr-logo" id="logo-na-pasku" data-kadr-logo
-     data-adres-svg="{{ widget.adres_svg }}"
-     data-adres-www="{{ widget.adres_www }}"
+{# wariant „jasne” = główne logo (logo_svg/logo_www), „ciemne” = logo na ciemny pasek (logo_ciemne). #}
+<div class="bpp-kadr-logo" id="{{ widget.attrs.id }}-edytor" data-kadr-logo
+     data-wariant="{{ widget.wariant }}"
+     data-zrodla="{{ widget.zrodla }}"
+     data-pole-biale-tlo="{{ widget.pole_biale_tlo }}"
+     data-pole-ramka="{{ widget.pole_ramka }}"
+     data-pole-na-ciemnym="{{ widget.pole_na_ciemnym }}"
+     data-pole-ciemne="{{ widget.pole_ciemne }}"
      data-adres-ciemne="{{ widget.adres_ciemne }}">
     <input type="text" name="{{ widget.name }}" id="{{ widget.attrs.id }}"
            value="{{ widget.value|default_if_none:'' }}" class="vTextField"
            data-kadr-logo-pole>
     <p class="bpp-kadr-logo__opis" data-kadr-logo-brak hidden>
-        Wgraj logo powyżej („Logo wektorowe (SVG)” albo „Logo na stronę WWW”), żeby wybrać jego fragment i zobaczyć podgląd.
+        {% if widget.wariant == "ciemne" %}
+            Wgraj powyżej „Logo na ciemny pasek menu”, żeby wybrać jego fragment i zobaczyć podgląd.
+        {% else %}
+            Wgraj logo powyżej („Logo wektorowe (SVG)” albo „Logo na stronę WWW”), żeby wybrać jego fragment i zobaczyć podgląd.
+        {% endif %}
     </p>
     <div data-kadr-logo-edytor hidden>
         <p class="bpp-kadr-logo__opis" id="{{ widget.attrs.id }}-opis">
@@ -42,18 +51,24 @@
         <p class="bpp-kadr-logo__opis" role="status" data-kadr-logo-komunikat></p>
         <p class="bpp-kadr-logo__naglowek">Podgląd na pasku menu</p>
         <div class="bpp-kadr-logo__paski">
-            <div class="bpp-kadr-logo__pasek bpp-kadr-logo__pasek--jasny">
-                <canvas data-kadr-logo-podglad="jasny" width="1" height="56"></canvas>
-                <span>BPP</span>
-                <span class="bpp-kadr-logo__podpis">jasny pasek</span>
-            </div>
+            {% if widget.wariant != "ciemne" %}
+                <div class="bpp-kadr-logo__pasek bpp-kadr-logo__pasek--jasny">
+                    <canvas data-kadr-logo-podglad="jasny" width="1" height="56"></canvas>
+                    <span>BPP</span>
+                    <span class="bpp-kadr-logo__podpis">jasny pasek</span>
+                </div>
+            {% endif %}
             <div class="bpp-kadr-logo__pasek bpp-kadr-logo__pasek--ciemny">
                 <canvas data-kadr-logo-podglad="ciemny" width="1" height="56"></canvas>
-                <img data-kadr-logo-ciemne alt="" hidden>
                 <span>BPP</span>
                 <span class="bpp-kadr-logo__podpis">ciemny pasek i tryb ciemny</span>
             </div>
         </div>
+        {% if widget.wariant != "ciemne" %}
+            <p class="bpp-kadr-logo__opis" data-kadr-logo-ciemne hidden>
+                Na ciemnym pasku i w trybie ciemnym pokazuje się osobne „Logo na ciemny pasek menu” — jego kadr i podgląd są niżej.
+            </p>
+        {% endif %}
         <p class="bpp-kadr-logo__opis">
             Podgląd jest orientacyjny (usuwanie białego tła liczy tu przeglądarka). Logo na pasku pokazuje się, gdy w konfiguratorze wyglądu jest włączone „Logo uczelni na pasku menu”.
         </p>

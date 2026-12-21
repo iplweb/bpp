@@ -1,23 +1,22 @@
-"""FD#746: logo uczelni na pasku menu nie siedzi już w ustawieniach motywu.
+"""FD#746: logo uczelni i grafika w tle nie siedzą już w ustawieniach motywu.
 
-Konfigurator wyglądu trzymał je w konfigu jako data URL (``logo_uczelni``)
-i wysyłał przy każdym „Zastosuj”, „Zapisz” i przymiarce — żądania po
-kilkaset KB odrzucał WAF. Teraz logo bierze się z ``Uczelnia`` (``logo_svg``,
-a bez niego ``logo_www``), a motyw ma tylko przełącznik
-``logo_uczelni_na_pasku``.
+Konfigurator wyglądu trzymał je w konfigu jako data URL (``logo_uczelni``,
+``tlo_obraz``) i wysyłał przy każdym „Zastosuj”, „Zapisz” i przymiarce —
+żądania po kilkaset KB odrzucał WAF. Teraz pliki są w ``Uczelnia``
+(``logo_svg``/``logo_www``, ``tlo_obraz``), a motyw ma tylko przełączniki
+``logo_uczelni_na_pasku`` i ``tlo_obraz_pokaz``.
 
-Migracja:
+Migracja (celowo prosta — z obrazków w konfiguratorze prawie nikt nie
+korzystał):
 
-- przenosi logo z zastosowanego motywu (a bez niego z zapisanego roboczo,
-  z historii albo z motywów zapisanych pod nazwą) do pola uczelni — SVG do
-  ``logo_svg``, bitmapę do ``logo_www``. Nie nadpisuje plików wgranych
-  wcześniej w module redagowania: wtedy na pasku będzie logo z redagowania,
-- we wszystkich konfigach (zastosowany, roboczy, historia, zapisane)
-  zamienia ``logo_uczelni`` / ``logo_uczelni_szerokosc`` na
-  ``logo_uczelni_na_pasku``.
+- obrazek z ZASTOSOWANEGO motywu trafia do pola uczelni, jeśli to pole jest
+  puste (logo SVG → ``logo_svg``, bitmapa → ``logo_www``; tło →
+  ``tlo_obraz``); obrazki z wersji roboczej, historii i motywów zapisanych
+  pod nazwą przepadają,
+- we wszystkich konfigach obrazki zamieniają się na przełączniki.
 
 Zastosowany CSS się nie zmienia: do ponownego „Zastosuj” (albo
-``odswiez_motywy``) pasek pokazuje logo wkompilowane w CSS.
+``odswiez_motywy``) strona pokazuje obrazki wkompilowane w CSS.
 """
 
 import base64
@@ -39,18 +38,26 @@ ROZSZERZENIA = {
     "svg+xml": ".svg",
 }
 
+# (stary klucz konfigu, przełącznik, który go zastępuje)
+OBRAZKI = (
+    ("logo_uczelni", "logo_uczelni_na_pasku"),
+    ("tlo_obraz", "tlo_obraz_pokaz"),
+)
 
-def bez_logo(konfig):
-    """Konfig bez obrazka logo (kopia) albo ``None``, gdy nie trzeba zmian."""
+
+def bez_obrazkow(konfig):
+    """Konfig bez obrazków (kopia) albo ``None``, gdy nie trzeba zmian."""
     if not isinstance(konfig, dict):
         return None
-    if "logo_uczelni" not in konfig and "logo_uczelni_szerokosc" not in konfig:
+    stare = [k for k, _ in OBRAZKI] + ["logo_uczelni_szerokosc"]
+    if not any(k in konfig for k in stare):
         return None
     nowy = dict(konfig)
-    logo = nowy.pop("logo_uczelni", "")
     nowy.pop("logo_uczelni_szerokosc", None)
-    if "logo_uczelni_na_pasku" not in nowy:
-        nowy["logo_uczelni_na_pasku"] = bool(logo)
+    for klucz, przelacznik in OBRAZKI:
+        obraz = nowy.pop(klucz, "")
+        if klucz in konfig and przelacznik not in nowy:
+            nowy[przelacznik] = bool(obraz)
     return nowy
 
 
@@ -66,68 +73,52 @@ def plik_z_data_url(data_url, nazwa):
     return ContentFile(dane, name=nazwa + ROZSZERZENIA[m.group(1)])
 
 
-def _logo_z_konfigow(konfigi):
-    for konfig in konfigi:
-        if isinstance(konfig, dict) and konfig.get("logo_uczelni"):
-            return konfig["logo_uczelni"]
-    return None
-
-
-def przenies_logo(uczelnia, data_url, wypisz=print):
-    """Zapisz logo z konfigu w polu uczelni. Zwraca nazwę pola albo ``None``."""
+def przenies_obrazek(uczelnia, klucz, data_url, wypisz=print):
+    """Zapisz obrazek z konfigu w pustym polu uczelni. Zwraca nazwę pola
+    albo ``None`` (uszkodzony, niebezpieczny SVG, pole zajęte)."""
     from bpp.util.pliki_uczelni import waliduj_svg
 
-    plik = plik_z_data_url(data_url, f"logo-z-konfiguratora-{uczelnia.pk}")
+    nazwa = "logo" if klucz == "logo_uczelni" else "tlo"
+    plik = plik_z_data_url(data_url, f"{nazwa}-z-konfiguratora-{uczelnia.pk}")
     if plik is None:
-        wypisz(f"  uczelnia {uczelnia.pk}: logo w motywie uszkodzone — pomijam")
+        wypisz(f"  uczelnia {uczelnia.pk}: {klucz} w motywie uszkodzone — pomijam")
         return None
-    pole = "logo_svg" if plik.name.endswith(".svg") else "logo_www"
-    if pole == "logo_svg":
+    svg = plik.name.endswith(".svg")
+    if klucz == "logo_uczelni":
+        pole = "logo_svg" if svg else "logo_www"
+        zajete = uczelnia.logo_svg or uczelnia.logo_www
+    else:
+        pole = "tlo_obraz"
+        zajete = uczelnia.tlo_obraz
+    if zajete:
+        wypisz(f"  uczelnia {uczelnia.pk}: ma już plik — {klucz} z motywu pomijam")
+        return None
+    if svg:
         try:
             waliduj_svg(plik)
         except ValidationError:
             wypisz(
-                f"  uczelnia {uczelnia.pk}: logo SVG z motywu nie przeszło "
+                f"  uczelnia {uczelnia.pk}: SVG z motywu ({klucz}) nie przeszło "
                 "kontroli bezpieczeństwa — pomijam"
             )
             return None
         plik.seek(0)
-    if uczelnia.logo_svg or (pole == "logo_www" and uczelnia.logo_www):
-        wypisz(
-            f"  uczelnia {uczelnia.pk}: ma już logo w module redagowania — "
-            "zostaje ono, logo z motywu pomijam"
-        )
-        return None
     getattr(uczelnia, pole).save(plik.name, plik, save=False)
     uczelnia.save(update_fields=[pole])
-    wypisz(f"  uczelnia {uczelnia.pk}: logo z motywu zapisane w polu {pole}")
+    wypisz(f"  uczelnia {uczelnia.pk}: {klucz} z motywu zapisane w polu {pole}")
     return pole
 
 
 def przenies(apps, schema_editor):
-    Uczelnia = apps.get_model("bpp", "Uczelnia")
     MotywWlasny = apps.get_model("bpp", "MotywWlasny")
     MotywWersja = apps.get_model("bpp", "MotywWersja")
     MotywZapisany = apps.get_model("bpp", "MotywZapisany")
 
-    for uczelnia in Uczelnia._base_manager.all():
-        wlasny = MotywWlasny.objects.filter(uczelnia=uczelnia).first()
-        konfigi = []
-        if wlasny is not None:
-            konfigi += [wlasny.konfig, wlasny.konfig_roboczy]
-        konfigi += list(
-            MotywWersja.objects.filter(uczelnia=uczelnia)
-            .order_by("-zastosowano", "-pk")
-            .values_list("konfig", flat=True)
-        )
-        konfigi += list(
-            MotywZapisany.objects.filter(uczelnia=uczelnia)
-            .order_by("-zapisano")
-            .values_list("konfig", flat=True)
-        )
-        logo = _logo_z_konfigow(konfigi)
-        if logo:
-            przenies_logo(uczelnia, logo)
+    for wlasny in MotywWlasny.objects.select_related("uczelnia"):
+        konfig = wlasny.konfig if isinstance(wlasny.konfig, dict) else {}
+        for klucz, _ in OBRAZKI:
+            if konfig.get(klucz):
+                przenies_obrazek(wlasny.uczelnia, klucz, konfig[klucz])
 
     for model, pola in (
         (MotywWlasny, ("konfig", "konfig_roboczy")),
@@ -137,7 +128,7 @@ def przenies(apps, schema_editor):
         for obiekt in model.objects.all():
             zmiany = {}
             for pole in pola:
-                nowy = bez_logo(getattr(obiekt, pole))
+                nowy = bez_obrazkow(getattr(obiekt, pole))
                 if nowy is not None:
                     zmiany[pole] = nowy
             if zmiany:
