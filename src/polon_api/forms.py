@@ -7,7 +7,8 @@ from bpp.models import Uczelnia
 
 
 class PolaczForm(forms.Form):
-    """Logowanie do MCL OPI: login, hasło i kod OTP → refresh token.
+    """Logowanie do MCL OPI: login, hasło i kod OTP (gdy konto ma włączone
+    logowanie dwuetapowe) → refresh token.
 
     Hasło i kod OTP są używane wyłącznie do jednego zapytania o token
     i nigdzie nie są zapisywane.
@@ -28,7 +29,10 @@ class PolaczForm(forms.Form):
         label="Kod OTP",
         regex=r"^\d{6}$",
         max_length=6,
-        help_text="6 cyfr z aplikacji uwierzytelniającej (ważny ok. 30 s).",
+        required=False,
+        help_text="6 cyfr z aplikacji uwierzytelniającej (ważny ok. 30 s). "
+        "Zostaw puste, jeśli nie masz w MCL włączonego logowania "
+        "dwuetapowego (w POL-on nie jest ono obowiązkowe).",
         error_messages={"invalid": "Kod OTP to 6 cyfr."},
         widget=forms.TextInput(attrs={"autocomplete": "one-time-code"}),
     )
@@ -52,9 +56,15 @@ class PolaczForm(forms.Form):
                 dane["srodowisko"],
             )
         except PolonLoginError as e:
+            if dane["kod_otp"]:
+                podpowiedz = "sprawdź login, hasło i aktualny kod OTP"
+            else:
+                podpowiedz = (
+                    "sprawdź login i hasło; jeśli masz w MCL włączone "
+                    "logowanie dwuetapowe, podaj też kod OTP"
+                )
             raise forms.ValidationError(
-                "MCL OPI odrzucił logowanie (sprawdź login, hasło i aktualny "
-                f"kod OTP): {e.description}"
+                f"MCL OPI odrzucił logowanie ({podpowiedz}): {e.description}"
             ) from e
         except PolonError as e:
             raise forms.ValidationError(

@@ -483,3 +483,25 @@ def test_postep_listy(admin_client, polon_token, polon_instytucja):
     )
     tresc = admin_client.get(reverse("polon_api:postep")).content.decode()
     assert "lista: strona 3 z 5, pobrano 200 rekordów" in tresc
+
+
+@pytest.mark.django_db
+def test_logowanie_bez_kodu_otp(admin_client, uczelnia):
+    """Logowanie dwuetapowe w MCL nie jest obowiązkowe — pusty kod OTP
+    przechodzi do MCL, a odmowa podpowiada, że kod może być potrzebny."""
+    from polon2_client import PolonLoginError
+
+    dane = {
+        "uczelnia": uczelnia.pk,
+        "srodowisko": "prod",
+        "login": "u",
+        "haslo": "h" + "aslo",
+        "kod_otp": "",
+    }
+    login_mock = mock.Mock(side_effect=PolonLoginError("Invalid user credentials"))
+    with mock.patch("polon_api.forms.login", login_mock):
+        res = admin_client.post(reverse("polon_api:zaloguj"), dane)
+    assert login_mock.call_args.args[2] == ""
+    tresc = res.content.decode()
+    assert "podaj też kod OTP" in tresc
+    assert "Kod OTP to 6 cyfr" not in tresc
