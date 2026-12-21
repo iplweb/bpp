@@ -105,6 +105,7 @@ from bpp.views.konfigurator_wygladu import (
     konfigurator_wygladu_motyw,
     konfigurator_wygladu_motyw_usun,
     konfigurator_wygladu_motyw_zapisz,
+    konfigurator_wygladu_obrazy_uczelni,
     konfigurator_wygladu_przymiarka_koniec,
     konfigurator_wygladu_przymierz,
     konfigurator_wygladu_przywroc,
@@ -338,6 +339,11 @@ urlpatterns = [
         "konfigurator-wygladu/",
         konfigurator_wygladu,
         name="konfigurator_wygladu",
+    ),
+    path(
+        "konfigurator-wygladu/obrazy-uczelni/",
+        konfigurator_wygladu_obrazy_uczelni,
+        name="konfigurator_wygladu_obrazy_uczelni",
     ),
     path(
         "konfigurator-wygladu/demo/",

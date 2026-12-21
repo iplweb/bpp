@@ -332,17 +332,19 @@ html.bpp-js-init .top-bar .dropdown.menu > li:has(> a[aria-haspopup]):not(.has-s
   }
 }
 
-// Logo uczelni przed napisem; szerokość wylicza konfigurator przy wgraniu
-// (proporcje obrazka przy wysokości 28 px).
-@if $cfg-logo-uczelni {
-  .top-bar .bpp-strona-glowna::before {
-    content: "";
+// Logo uczelni przed napisem (top_bar.html: <img hidden>, plik i wygląd
+// z ustawień Uczelni — _logo-uczelni.scss).
+@if $cfg-logo-uczelni-na-pasku {
+  .top-bar .bpp-strona-glowna .bpp-logo-uczelni {
     display: inline-block;
-    width: $cfg-logo-uczelni-szerokosc;
-    height: 28px;
-    margin-right: 0.4rem;
-    vertical-align: middle;
-    background: url("#{$cfg-logo-uczelni}") center / contain no-repeat;
+  }
+
+  .top-bar .bpp-strona-glowna .bpp-logo-uczelni--tylko-ciemny {
+    display: none;
+  }
+
+  @if $cfg-naglowek-ciemny {
+    @include logo-uczelni-na-ciemnym;
   }
 }
 
@@ -435,7 +437,8 @@ html.bpp-js-init .top-bar .dropdown.menu > li:has(> a[aria-haspopup]):not(.has-s
     z-index: -1;
     pointer-events: none;
     opacity: $cfg-tlo-widocznosc;
-    background-image: url("#{$cfg-tlo-obraz}");
+    // Adres pliku z danych uczelni ustawia bare.html (FD#746).
+    background-image: var(--bpp-grafika-w-tle, none);
     background-position: $cfg-tlo-pozycja;
     @if $cfg-tlo-tryb == "kafelki" {
       background-repeat: repeat;

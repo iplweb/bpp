@@ -1,0 +1,76 @@
+{# Kadr i podgląd logo na pasku menu (bpp/js/admin-kadr-logo.js, FD#746). #}
+{# Bez JS zostaje pole tekstowe z kadrem „x,y,szerokość,wysokość” (ułamki 0–1). #}
+{# wariant „jasne” = główne logo (logo_svg/logo_www), „ciemne” = logo na ciemny pasek (logo_ciemne). #}
+<div class="bpp-kadr-logo" id="{{ widget.attrs.id }}-edytor" data-kadr-logo
+     data-wariant="{{ widget.wariant }}"
+     data-zrodla="{{ widget.zrodla }}"
+     data-pole-biale-tlo="{{ widget.pole_biale_tlo }}"
+     data-pole-ramka="{{ widget.pole_ramka }}"
+     data-pole-na-ciemnym="{{ widget.pole_na_ciemnym }}"
+     data-pole-ciemne="{{ widget.pole_ciemne }}"
+     data-adres-ciemne="{{ widget.adres_ciemne }}">
+    <input type="text" name="{{ widget.name }}" id="{{ widget.attrs.id }}"
+           value="{{ widget.value|default_if_none:'' }}" class="vTextField"
+           data-kadr-logo-pole>
+    <p class="bpp-kadr-logo__opis" data-kadr-logo-brak hidden>
+        {% if widget.wariant == "ciemne" %}
+            Wgraj powyżej „Logo na ciemny pasek menu”, żeby wybrać jego fragment i zobaczyć podgląd.
+        {% else %}
+            Wgraj logo powyżej („Logo wektorowe (SVG)” albo „Logo na stronę WWW”), żeby wybrać jego fragment i zobaczyć podgląd.
+        {% endif %}
+    </p>
+    <div data-kadr-logo-edytor hidden>
+        <p class="bpp-kadr-logo__opis" id="{{ widget.attrs.id }}-opis">
+            Zaznacz myszą fragment logo, który ma być widać na pasku menu, albo przesuń suwaki. Ciemniejsze pole zostanie obcięte.
+        </p>
+        <p class="bpp-kadr-logo__opis" data-kadr-logo-svg hidden>
+            Logo SVG nie jest wycinane: BPP zawęża tylko jego obszar widoku (viewBox), więc rysunek zostaje wektorowy i ostry, a obcięte fragmenty są w pliku, tylko niewidoczne. Logo bitmapowe (PNG, JPG) jest wycinane i zapisywane jako PNG.
+        </p>
+        <canvas class="bpp-kadr-logo__scena" data-kadr-logo-scena
+                width="640" height="240" tabindex="0" role="img"
+                aria-label="Logo z zaznaczonym kadrem"
+                aria-describedby="{{ widget.attrs.id }}-opis"></canvas>
+        <div class="bpp-kadr-logo__suwaki">
+            <label>Obetnij z lewej (%)
+                <input type="range" min="0" max="95" step="0.5" value="0" data-krawedz="lewo">
+            </label>
+            <label>Obetnij z prawej (%)
+                <input type="range" min="0" max="95" step="0.5" value="0" data-krawedz="prawo">
+            </label>
+            <label>Obetnij z góry (%)
+                <input type="range" min="0" max="95" step="0.5" value="0" data-krawedz="gora">
+            </label>
+            <label>Obetnij z dołu (%)
+                <input type="range" min="0" max="95" step="0.5" value="0" data-krawedz="dol">
+            </label>
+        </div>
+        <div class="bpp-kadr-logo__przyciski">
+            <button type="button" class="bpp-kadr-logo__przycisk" data-kadr-logo-auto>Obetnij puste marginesy</button>
+            <button type="button" class="bpp-kadr-logo__przycisk" data-kadr-logo-calosc>↺ Całe logo (bez przycinania)</button>
+        </div>
+        <p class="bpp-kadr-logo__opis" role="status" data-kadr-logo-komunikat></p>
+        <p class="bpp-kadr-logo__naglowek">Podgląd na pasku menu</p>
+        <div class="bpp-kadr-logo__paski">
+            {% if widget.wariant != "ciemne" %}
+                <div class="bpp-kadr-logo__pasek bpp-kadr-logo__pasek--jasny">
+                    <canvas data-kadr-logo-podglad="jasny" width="1" height="56"></canvas>
+                    <span>BPP</span>
+                    <span class="bpp-kadr-logo__podpis">jasny pasek</span>
+                </div>
+            {% endif %}
+            <div class="bpp-kadr-logo__pasek bpp-kadr-logo__pasek--ciemny">
+                <canvas data-kadr-logo-podglad="ciemny" width="1" height="56"></canvas>
+                <span>BPP</span>
+                <span class="bpp-kadr-logo__podpis">ciemny pasek i tryb ciemny</span>
+            </div>
+        </div>
+        {% if widget.wariant != "ciemne" %}
+            <p class="bpp-kadr-logo__opis" data-kadr-logo-ciemne hidden>
+                Na ciemnym pasku i w trybie ciemnym pokazuje się osobne „Logo na ciemny pasek menu” — jego kadr i podgląd są niżej.
+            </p>
+        {% endif %}
+        <p class="bpp-kadr-logo__opis">
+            Podgląd jest orientacyjny (usuwanie białego tła liczy tu przeglądarka). Logo na pasku pokazuje się, gdy w konfiguratorze wyglądu jest włączone „Logo uczelni na pasku menu”.
+        </p>
+    </div>
+</div>
