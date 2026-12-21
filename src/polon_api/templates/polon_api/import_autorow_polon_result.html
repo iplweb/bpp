@@ -19,6 +19,7 @@
             <a href="{% url 'polon_api:import_autorow_zastosuj' operation.pk %}"
                class="button alert"><span class="fi-save"></span> Zapisz zmiany do bazy danych</a>
         {% endif %}
+        {% include "import_polon/_przycisk_cofnij.html" with imp=operation %}
     </div>
 </div>
 {% endwith %}

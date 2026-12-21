@@ -145,7 +145,11 @@ zatrudniającą pracowników, a nie np. „Obcą jednostką”).
 
     Kliknij **„Tak, zapisz do bazy danych”**. Import uruchomi się
     **ponownie**, tym razem zapisując zmiany. Nie trzeba wgrywać pliku
-    drugi raz. Zapisu nie da się cofnąć jednym kliknięciem — stąd podgląd.
+    drugi raz.
+
+    Zapisany import można cofnąć: na wyniku importu jest przycisk
+    **„Cofnij ten import”** (opis w sekcji
+    [Cofnięcie importu](#cofniecie-importu)).
 
 9. Powtórz kroki 2–8 dla pozostałych lat. Gdy podgląd już raz przejrzałeś,
    kolejne lata możesz importować od razu z zaznaczonym **„Zapisz zmiany do
@@ -159,6 +163,33 @@ zatrudniającą pracowników, a nie np. „Obcą jednostką”).
     definicję.
 
     ![Lista importów z liczbami wierszy, zmian, błędów i osób do odpięcia](../images/redaktor/import-polon-liczba-n/09-lista-importow.png)
+
+## Cofnięcie importu {#cofniecie-importu}
+
+Import zapisany do bazy (dyscyplin z pliku albo z API POL-on, absencji
+z pliku albo z API, autorów z API POL-on) zapamiętuje, co zmienił: dla każdego
+zmienionego rekordu stan pól **przed** i **po** imporcie. Dzięki temu da się go
+cofnąć:
+
+1. Na wyniku importu (panel po zakończeniu albo strona wyników) kliknij
+   **„Cofnij ten import”**.
+2. BPP pokaże tabelę: autor, czego dotyczy zmiana (np. „dyscypliny za 2025”,
+   „absencja za 2024”, „dane autora”), co jest w BPP **teraz** i co będzie
+   **po cofnięciu** (wpis utworzony przez import zostanie usunięty, usunięty —
+   odtworzony, zmienione pola wrócą do poprzednich wartości).
+3. Kliknij **„Tak, cofnij ten import”**. Każde cofnięcie trafia do historii
+   zmian autora („Cofnięcie importu …”).
+
+Cofnięcie **nie nadpisuje zmian zrobionych po imporcie**. Jeśli ktoś po
+imporcie zmienił ręcznie (albo innym importem) któreś z pól, które zmienił
+import, albo usunął wpis — ta zmiana jest oznaczona jako **konflikt**
+i pominięta, a reszta jest cofana. Po cofnięciu ta sama strona pokazuje
+wynik: co przywrócono, a co pominięto i dlaczego.
+
+Import cofa się raz. Cofnąć może tylko osoba, która import uruchomiła.
+Nowe pozycje słowników dopisane przez import autorów (np. stanowisko)
+zostają. Nie da się cofnąć importów zapisanych przed wprowadzeniem tej
+funkcji ani importów usuniętych z listy (lista trzyma 10 ostatnich).
 
 ## Liczba N {#liczba-n}
 

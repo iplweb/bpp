@@ -19,6 +19,11 @@ urlpatterns = [
     path("anuluj/", views.anuluj, name="anuluj"),
     path("wyloguj/", views.wyloguj, name="wyloguj"),
     path("import-dyscyplin/", views.import_dyscyplin, name="import_dyscyplin"),
+    path(
+        "import-nieobecnosci/",
+        views.import_nieobecnosci,
+        name="import_nieobecnosci",
+    ),
     path("import-autorow/", views.import_autorow, name="import_autorow"),
     path(
         "import-autorow/<uuid:pk>/wyniki/",
@@ -34,5 +39,10 @@ urlpatterns = [
         "import-autorow/<uuid:pk>/zapisz/",
         views.zastosuj_import_autorow,
         name="import_autorow_zastosuj",
+    ),
+    path(
+        "import-autorow/<uuid:pk>/cofnij/",
+        views.cofnij_import_autorow,
+        name="import_autorow_cofnij",
     ),
 ]

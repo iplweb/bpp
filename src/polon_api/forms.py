@@ -135,6 +135,10 @@ class ImportDyscyplinForm(forms.Form):
         return rok
 
 
+class ImportNieobecnosciForm(forms.Form):
+    """Bez opcji — import obejmuje wszystkie lata z pobranych danych."""
+
+
 class ImportAutorowForm(forms.Form):
     aktualizuj_tytuly = forms.BooleanField(
         label="Aktualizuj tytuły",

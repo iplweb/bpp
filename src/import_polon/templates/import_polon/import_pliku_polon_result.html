@@ -20,6 +20,7 @@
                 <span class="fi-save"></span> Zapisz ten import do bazy danych
             </a>
         {% endif %}
+        {% include "import_polon/_przycisk_cofnij.html" with imp=operation %}
     </div>
     {% if not operation.zapisz_zmiany_do_bazy and operation.plik_byl_zaszyfrowany %}
         {% url 'import_polon:utworz-import' as nowy_import_url %}

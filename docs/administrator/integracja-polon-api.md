@@ -21,17 +21,19 @@ osobne listy pracowników (z ORCID, zatrudnieniem i nieobecnościami),
 projektów, patentów, osiągnięć artystycznych i jednostek — podobnie jak
 dane z PBN.
 
-Pobrane dane BPP wykorzystuje w dwóch importach, oba **z podglądem zmian
-przed zapisem**:
+Pobrane dane BPP wykorzystuje w trzech importach, wszystkie **z podglądem
+zmian przed zapisem** i z możliwością
+[cofnięcia zapisanego importu](#cofnięcie-importu):
 
 - [**import dyscyplin**](#import-dyscyplin-autorów) — to samo, co import
   z pliku XLSX z POL-on (menu **integracje → import dyscyplin z XLS**), tylko bez pliku,
 - [**import autorów**](#import-autorów) — identyfikator POL-on, ORCID,
-  tytuł i dane bieżącego zatrudnienia autorów.
+  tytuł i dane bieżącego zatrudnienia autorów,
+- [**import nieobecności**](#import-nieobecności) — to samo, co import
+  absencji z pliku XLSX z POL-on, tylko bez pliku.
 
-Projekty, patenty, osiągnięcia artystyczne, nieobecności i struktura
-uczelni na razie są tylko pobierane (podgląd w panelu) — nie zmieniają
-danych BPP.
+Projekty, patenty, osiągnięcia artystyczne i struktura uczelni na razie są
+tylko pobierane (podgląd w panelu) — nie zmieniają danych BPP.
 
 Import z pliku XLSX i raport kompletności POL-on działają jak dotąd.
 
@@ -294,6 +296,62 @@ zgłaszany w uwagach. Inne wartości niż w BPP też są tylko zgłaszane;
 wyjątek: tytuł zmienia się po zaznaczeniu **Aktualizuj tytuły**.
 Wartości spoza słowników BPP są zgłaszane w uwagach (słowników import nie
 rozszerza).
+
+## Import nieobecności
+
+**POL-on → Import nieobecności** (przycisk w kroku „Import do BPP” strony
+POL-on) → **Przygotuj podgląd zmian**. Import korzysta z pobranych
+szczegółów pracowników (najpierw **Pobierz dane z POL-on**) i otwiera się
+na tych samych ekranach, co import absencji z pliku XLSX (nazwa pliku
+„API POL-on”). Lista wyników ma kolumny **POL-on** (pracownik, rok, dni,
+nieobecności w innych instytucjach) i **BPP** (autor, liczba dni w BPP
+przed importem) oraz rezultat; **Pokaż tylko zmiany** zostawia wiersze, które
+import zmieni. **Zapisz ten import do bazy danych** zapisuje.
+
+| POL-on | BPP |
+|---|---|
+| nieobecności w instytucji uczelni: rok i liczba dni (`myInstAbsence`) | absencja autora za ten rok (liczba dni) |
+
+- Każdy rok z POL-on to osobny wiersz: brak wpisu w BPP — import go
+  tworzy, inna liczba dni — zmienia, ta sama — „W BPP jest identycznie jak
+  w POL-on”. Wpisów absencji, których nie ma w POL-on, import **nie usuwa**
+  (tak jak import z pliku).
+- **Nieobecności w innych instytucjach** (`otherInstAbsences`) są tylko
+  pokazywane w kolumnie POL-on, **nie są importowane**. BPP trzyma jedną
+  liczbę dni na autora i rok, dotyczącą zatrudnienia w uczelni (tak jak plik
+  XLSX z POL-on dla instytucji); nieobecności w innej instytucji dotyczą
+  tamtego zatrudnienia.
+- Autora szukamy jak w imporcie dyscyplin: identyfikator POL-on, potem
+  ORCID, imię i nazwisko, tytuł. Autora zatrudnionego w innej uczelni
+  pomijamy; niedopasowani pracownicy są na liście z komunikatem „Nie udało
+  się dopasować autora”.
+
+Import absencji z pliku XLSX dopasowuje autorów tak samo (także po
+drugim imieniu, identyfikatorze PBN i tytule, jeśli plik je ma).
+
+## Cofnięcie importu
+
+Każdy z importów zapisanych do bazy — dyscyplin, autorów i nieobecności
+(z API, a także dyscyplin i absencji z plików XLSX) — można cofnąć
+przyciskiem **Cofnij ten import** na wyniku importu. Przy zapisie BPP
+zapamiętuje dla każdej zmiany stan pól **przed** i **po** (tylko pól, które
+zmienił import). Ekran potwierdzenia pokazuje, co jest w BPP teraz i co
+będzie po cofnięciu; po **Tak, cofnij ten import** wpisy utworzone przez
+import są usuwane, usunięte — odtwarzane, a zmienione pola wracają do
+poprzednich wartości. Cofnięcie trafia do historii zmian autora.
+
+Zmiany zrobione **po** imporcie nie są nadpisywane: jeśli pole zmienione
+przez import ma dziś inną wartość niż po imporcie (ktoś je poprawił ręcznie
+albo innym importem) albo wpis usunięto, ta zmiana jest pokazana jako
+**konflikt** i pominięta. Wynik cofnięcia (przywrócone i pominięte, z
+powodem) zostaje na tej samej stronie.
+
+Historia wersji (django-reversion) do tego nie wystarcza: dyscypliny,
+absencje i zatrudnienia autorów nie są wersjonowane, a przywrócenie wersji
+autora cofnęłoby także pola zmienione ręcznie po imporcie. Zapis „przed/po”
+siedzi w tabeli `import_polon_zmianazimportu` (moduł
+`import_polon.cofanie`). Cofnąć może właściciel importu, raz; nowe pozycje
+słowników dopisane przez import autorów zostają.
 
 ## Dane osobowe
 

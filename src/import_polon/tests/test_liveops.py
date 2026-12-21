@@ -54,10 +54,11 @@ def test_run_finalizuje_absencji(admin_user, fn_test_import_absencji):
     assert imp.finished_successfully is True
     n = imp.get_details_set().count()
     assert n > 0
-    # Ścisła równość CELOWO: import absencji nie ma dostać statystyk przypadkiem
-    # (rdzeń absencji nadal nie zwraca nic, więc ``or {}`` w _uruchom_import
-    # musi zadziałać).
-    assert imp.result_context == {"total": n}
+    # Rdzeń absencji zwraca liczniki (wynik importu pokazuje liczbę zmian);
+    # partycja wierszy musi się domykać.
+    assert imp.result_context["total"] == n
+    s = imp.result_context["statystyki"]
+    assert s["wierszy"] == s["ze_zmianami"] + s["bez_zmian"] + s["z_bledem"]
 
 
 # --- strona live (host template + wrapper CSRF) -----------------------------

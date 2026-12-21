@@ -65,9 +65,21 @@ class ImportAbsencjiResultsView(BaseImportPlikuAbsencjiMixin, ListView):
             ImportPlikuAbsencji, pk=self.kwargs["pk"], owner=self.request.user
         )
 
+    @property
+    def tylko_zmiany(self):
+        return bool(self.request.GET.get("tylko_zmiany"))
+
     def get_queryset(self):
-        return self.parent_object.get_details_set()
+        wiersze = self.parent_object.get_details_set().select_related("autor")
+        if self.tylko_zmiany:
+            wiersze = wiersze.filter(wymaga_zmiany=True)
+        return wiersze
 
     def get_context_data(self, **kwargs):
         # object=self.parent_object OBOWIĄZKOWE (szablon woła {% url ... object.pk %}).
-        return super().get_context_data(object=self.parent_object, **kwargs)
+        return super().get_context_data(
+            object=self.parent_object,
+            tylko_zmiany=self.tylko_zmiany,
+            z_api=self.parent_object.zrodlo == ImportPlikuAbsencji.Zrodlo.API,
+            **kwargs,
+        )

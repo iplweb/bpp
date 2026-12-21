@@ -168,7 +168,8 @@
     <h1>Import danych {{ object.nazwa_pliku }}</h1>
     {% if object.zapisz_zmiany_do_bazy %}
         <div class="panel callout success">
-            <h2>Zmiany wprowadzono do bazy dancyh</h2>
+            <h2>Zmiany wprowadzono do bazy danych</h2>
+            {% include "import_polon/_przycisk_cofnij.html" with imp=object %}
         </div>
     {% else %}
         <div class="panel callout warning">

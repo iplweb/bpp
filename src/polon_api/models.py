@@ -8,6 +8,7 @@ from datetime import timedelta
 from uuid import UUID
 
 from django.conf import settings
+from django.contrib.contenttypes.fields import GenericRelation
 from django.db import models, transaction
 from django.utils import timezone
 from liveops.models import LiveOperation
@@ -22,6 +23,7 @@ from polon2_client import (
 )
 
 from bpp.fields import EncryptedTextField
+from import_polon.models import CofanieImportuMixin, ZmianaZImportu
 
 from .teksty import tekst_z_polon
 
@@ -769,7 +771,7 @@ class PolonRekord(models.Model):
         return f"{self.get_rodzaj_display()} {self.identyfikator}"
 
 
-class ImportAutorowPolon(LiveOperation):
+class ImportAutorowPolon(CofanieImportuMixin, LiveOperation):
     """Wzbogacenie autorów BPP danymi pracowników z POL-on.
 
     Najpierw podgląd (``zapisz_zmiany_do_bazy=False``): lista zmian dla
@@ -782,6 +784,7 @@ class ImportAutorowPolon(LiveOperation):
 
     host_template_name = "polon_api/import_autorow_polon.html"
     result_template_name = "polon_api/import_autorow_polon_result.html"
+    nazwa_url_cofniecia = "polon_api:import_autorow_cofnij"
 
     uczelnia = models.ForeignKey(
         "bpp.Uczelnia", on_delete=models.CASCADE, related_name="+"
@@ -792,6 +795,9 @@ class ImportAutorowPolon(LiveOperation):
         default=False,
         help_text="Zastąp tytuł autora w BPP tytułem z POL-on, gdy się "
         "różnią (domyślnie tylko uzupełniamy brakujący tytuł).",
+    )
+    zmiany_z_importu = GenericRelation(
+        ZmianaZImportu, content_type_field="import_typ", object_id_field="import_id"
     )
 
     class Meta:
