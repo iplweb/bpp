@@ -24,6 +24,8 @@ Funkcja zmienia obiekt w miejscu i jest idempotentna.
 
 import re
 
+from django.utils.translation import gettext as _
+
 #: Limit autorów jednej pracy. Prace z kolaboracji fizyki cząstek mają ich
 #: kilka tysięcy; więcej to spreparowana strona, która zajęłaby workera
 #: dopasowywaniem setek tysięcy osób.
@@ -191,9 +193,12 @@ def uporzadkuj_wynik(result, sprawdz_limity=True):
     if len(autorzy) > MAX_AUTOROW:
         if sprawdz_limity:
             raise ZbytDuzoDanych(
-                f"Źródło podaje {len(autorzy)} autorów tej pracy — importer "
-                f"przyjmuje najwyżej {MAX_AUTOROW}. Sprawdź, czy adres "
-                "wskazuje stronę jednej publikacji."
+                _(
+                    "Źródło podaje %(liczba)s autorów tej pracy — importer "
+                    "przyjmuje najwyżej %(limit)s. Sprawdź, czy adres "
+                    "wskazuje stronę jednej publikacji."
+                )
+                % {"liczba": len(autorzy), "limit": MAX_AUTOROW}
             )
         autorzy = autorzy[:MAX_AUTOROW]
     result.authors = [a for a in (_autor(a) for a in autorzy) if a is not None]

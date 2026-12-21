@@ -1,0 +1,8 @@
+{# FD 697: osiągnięcia artystyczne pod raportem autora (nie wchodzą do ewaluacji). #}
+<h2 id="osiagniecia-artystyczne">Osiągnięcia artystyczne</h2>
+<p class="help-text">Osiągnięcia artystyczne nie są wysyłane do POL-on ani do PBN i nie wchodzą do ewaluacji naukowej.</p>
+<ol>
+    {% for o in osiagniecia_artystyczne %}
+        <li>{% include "osiagniecia_artystyczne/_osiagniecie.html" %}</li>
+    {% endfor %}
+</ol>

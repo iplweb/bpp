@@ -1,4 +1,4 @@
-{% load oswiadczenia_tags %}<body onload="window.print()" onfocus="window.close()">
+{% load oswiadczenia_tags static %}<body>
 <style>
     @media print {
         footer {
@@ -16,4 +16,5 @@
     {% endif %}
     {# djlint:off H020 #}<footer></footer>{# djlint:on #}
 {% endfor %}
+<script src="{% static 'bpp/js/wydruk-automatyczny.js' %}"></script>
 </body>

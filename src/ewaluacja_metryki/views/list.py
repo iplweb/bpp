@@ -378,4 +378,39 @@ class MetrykiListView(EwaluacjaRequiredMixin, ListView):
         # Calculate 3D metrics if needed
         self._calculate_3d_metrics(context.get("metryki", []), context["widok"])
 
+        context["metryki_dane_wykresow"] = self._dane_wykresow(
+            context.get("metryki", [])
+        )
+
         return context
+
+    @staticmethod
+    def _dane_wykresow(metryki):
+        """Dane metryk z bieżącej strony dla lista.js (json_script): kółka
+        wykorzystania slotów i wykresy Plotly. Dawniej wpisywane w skrypt
+        inline pętlą w szablonie."""
+
+        def liczba(wartosc):
+            return None if wartosc is None else float(wartosc)
+
+        dane = []
+        for metryka in metryki:
+            jednostka = metryka.jednostka
+            dane.append(
+                {
+                    "pk": metryka.pk,
+                    "slot_nazbierany": liczba(metryka.slot_nazbierany),
+                    "punkty_nazbierane": liczba(metryka.punkty_nazbierane),
+                    "autor": str(metryka.autor),
+                    "autor_slug": metryka.autor.slug or "",
+                    "dyscyplina_kod": metryka.dyscyplina_naukowa.kod or "",
+                    "jednostka": (
+                        (jednostka.skrot or jednostka.nazwa) if jednostka else "-"
+                    ),
+                    "pkdaut_slot": liczba(metryka.srednia_za_slot_nazbierana),
+                    "wykorzystanie": liczba(metryka.procent_wykorzystania_slotow),
+                    "slot_max": liczba(metryka.slot_maksymalny),
+                    "liczba_prac": len(metryka.prace_nazbierane or []),
+                }
+            )
+        return dane

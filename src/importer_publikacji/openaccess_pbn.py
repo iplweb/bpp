@@ -13,6 +13,8 @@ który wysyła ``skrot`` z powrotem.
 import datetime
 import logging
 
+from django.utils.translation import gettext_lazy
+
 logger = logging.getLogger(__name__)
 
 #: Klucz w ``FetchedPublication.extra`` i w danych sesji importu.
@@ -77,13 +79,17 @@ def data_udostepnienia(oa: dict | None):
         OPENACCESS_ROK_MIN,
     )
     from pbn_api.adapters.wydawnictwo import PBN_MIESIACE
+    from pbn_api.daty import data_z_pbn
 
     if not oa:
         return None, None, None
     pelna = oa.get("releaseDate")
     if pelna:
         try:
-            data = datetime.date.fromisoformat(str(pelna)[:10])
+            # FD#741: PBN podaje północ czasu polskiego w UTC
+            # (``2025-12-19T23:00:00Z`` = 20 grudnia) — bez przeliczenia
+            # strefy wychodził dzień wcześniej.
+            data = data_z_pbn(pelna)
         except ValueError:
             logger.warning("Nieprawidłowa data udostępnienia OA z PBN: %r", pelna)
             return None, None, None
@@ -162,11 +168,11 @@ def pola_rekordu(model, oa: dict | None) -> dict:
 
 #: Etykiety pól w podglądzie kreatora importu.
 ETYKIETY = {
-    "openaccess_tryb_dostepu": "Tryb dostępu",
-    "openaccess_wersja_tekstu": "Wersja tekstu",
-    "openaccess_czas_publikacji": "Czas udostępnienia",
-    "openaccess_ilosc_miesiecy": "Ilość miesięcy",
-    "data": "Data udostępnienia",
+    "openaccess_tryb_dostepu": gettext_lazy("Tryb dostępu"),
+    "openaccess_wersja_tekstu": gettext_lazy("Wersja tekstu"),
+    "openaccess_czas_publikacji": gettext_lazy("Czas udostępnienia"),
+    "openaccess_ilosc_miesiecy": gettext_lazy("Ilość miesięcy"),
+    "data": gettext_lazy("Data udostępnienia"),
 }
 
 

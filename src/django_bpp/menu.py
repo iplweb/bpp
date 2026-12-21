@@ -107,6 +107,12 @@ SYSTEM_MENU_2 = [
     ("Rodzaje jednostek", "/admin/bpp/rodzajjednostki/"),
     ("Rodzaje źródeł", "/admin/bpp/rodzaj_zrodla/"),
     ("Rodzaje praw patentowych", "/admin/bpp/rodzaj_prawa_patentowego/"),
+    # FD 697: słowniki POL-on osiągnięć artystycznych.
+    (
+        "Osiągnięcia artystyczne: zasięgi",
+        "/admin/osiagniecia_artystyczne/zasieg_osiagniecia/",
+    ),
+    ("Kraje (słownik POL-on)", "/admin/osiagniecia_artystyczne/kraj/"),
     ("Stanowiska dydaktyczne", "/admin/bpp/stanowiskodydaktyczne/"),
     ("Statusy korekt", "/admin/bpp/status_korekty/"),
     ("Stopnie służbowe", "/admin/bpp/stopiensluzbowy/"),
@@ -163,6 +169,8 @@ STRUKTURA_MENU = [
 # _add_group_submenus — dzięki temu filtr nie może rozjechać się z listą.
 ZGLOSZENIA_PUBLIKACJI_URL = "/admin/zglos_publikacje/zgloszenie_publikacji/"
 
+OSIAGNIECIA_ARTYSTYCZNE_URL = "/admin/osiagniecia_artystyczne/osiagniecie_artystyczne/"
+
 REDAKTOR_MENU = [
     ("Autorzy", "/admin/bpp/autor/"),
     ("Profile autorów", "/admin/bpp/profilautora/"),
@@ -185,6 +193,17 @@ REDAKTOR_MENU = [
     ("Prace doktorskie", "/admin/bpp/praca_doktorska/"),
     ("Prace habilitacyjne", "/admin/bpp/praca_habilitacyjna/"),
     ("Patenty", "/admin/bpp/patent/"),
+    # FD 697: także zgłoszenia osiągnięć od pracowników (status „zgłoszone”).
+    ("Osiągnięcia artystyczne", OSIAGNIECIA_ARTYSTYCZNE_URL),
+    # Redaktor dopisuje rodzaje i typy spoza słownika POL-on.
+    (
+        "Osiągnięcia artystyczne: rodzaje",
+        "/admin/osiagniecia_artystyczne/rodzaj_osiagniecia/",
+    ),
+    (
+        "Osiągnięcia artystyczne: typy",
+        "/admin/osiagniecia_artystyczne/typ_osiagniecia/",
+    ),
     ("Powiązania autorów z dyscyplinami", "/admin/bpp/autor_dyscyplina/"),
     (
         "Rozbieżności dyscyplin",
@@ -218,6 +237,17 @@ ADMIN_MENU = [
     ),
     ("Wersje przeliczeń", "/admin/bpp/wersja_przeliczenia/"),
     ("Dawne adresy stron", "/admin/bpp/staryslug/"),
+]
+
+# Integracja z API POL-on 2 — tylko superużytkownik (dane osobowe pracowników).
+POLON_API_MENU = [
+    ("Moje połączenie z POL-on", "/admin/polon_api/polontoken/moje/"),
+    ("Pobrane rekordy", "/admin/polon_api/polonrekord/"),
+    ("Pobrania", "/admin/polon_api/polonpobranie/"),
+    ("Importy autorów", "/admin/polon_api/importautorowpolon/"),
+    ("Importy dyscyplin (POLON)", "/import_polon/dane/"),
+    ("Połączenia użytkowników", "/admin/polon_api/polontoken/"),
+    ("Uczelnie w POL-on", "/admin/polon_api/poloninstytucja/"),
 ]
 
 DOCKER_SERVICES_MENU = [
@@ -387,6 +417,7 @@ def _add_group_submenus(menu, user, groups, request):
     if user.is_superuser:
         for label, url in DOCKER_SERVICES_MENU:
             menu.children[-1].children.append(items.MenuItem(label, url))
+        menu.children += [submenu("POL-on API", POLON_API_MENU, "menu-icon-api")]
 
 
 def _build_user_menu(user):

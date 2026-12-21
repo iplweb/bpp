@@ -466,3 +466,95 @@ msgstr[0] "Wynik dla \"<strong>%(q_search)s</strong>\": %(liczba)s autor"
 msgstr[1] "Wynik dla \"<strong>%(q_search)s</strong>\": %(liczba)s autorów"
 msgstr[2] "Wynik dla \"<strong>%(q_search)s</strong>\": %(liczba)s autorów"
 msgstr[3] "Wynik dla \"<strong>%(q_search)s</strong>\": %(liczba)s autora"
+
+#. FD 745: importer_publikacji (kreator).
+msgid "dyscypliny z oświadczeń ustawiono %(liczba)s autorowi (oświadczenia %(oswiadczenia)s)."
+msgid_plural "dyscypliny z oświadczeń ustawiono %(liczba)s autorom (oświadczenia %(oswiadczenia)s)."
+msgstr[0] "dyscypliny z oświadczeń ustawiono %(liczba)s autorowi (oświadczenia %(oswiadczenia)s)."
+msgstr[1] "dyscypliny z oświadczeń ustawiono %(liczba)s autorom (oświadczenia %(oswiadczenia)s)."
+msgstr[2] "dyscypliny z oświadczeń ustawiono %(liczba)s autorom (oświadczenia %(oswiadczenia)s)."
+msgstr[3] "dyscypliny z oświadczeń ustawiono %(liczba)s autorowi (oświadczenia %(oswiadczenia)s)."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Identyfikatory osób w PBN uzupełniono %(liczba)s autorowi."
+msgid_plural "Identyfikatory osób w PBN uzupełniono %(liczba)s autorom."
+msgstr[0] "Identyfikatory osób w PBN uzupełniono %(liczba)s autorowi."
+msgstr[1] "Identyfikatory osób w PBN uzupełniono %(liczba)s autorom."
+msgstr[2] "Identyfikatory osób w PBN uzupełniono %(liczba)s autorom."
+msgstr[3] "Identyfikatory osób w PBN uzupełniono %(liczba)s autorowi."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Numery ORCID uzupełniono %(liczba)s autorowi."
+msgid_plural "Numery ORCID uzupełniono %(liczba)s autorom."
+msgstr[0] "Numery ORCID uzupełniono %(liczba)s autorowi."
+msgstr[1] "Numery ORCID uzupełniono %(liczba)s autorom."
+msgstr[2] "Numery ORCID uzupełniono %(liczba)s autorom."
+msgstr[3] "Numery ORCID uzupełniono %(liczba)s autorowi."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Nie przyjęto oświadczenia %(liczba)s autora: dyscyplina z PBN nie zgadza się z przypisaniem dyscyplin autora w BPP na rok pracy (ostrzeżenie przy autorze w kroku „Dopasowanie autorów”)."
+msgid_plural "Nie przyjęto oświadczeń %(liczba)s autorów: dyscyplina z PBN nie zgadza się z przypisaniem dyscyplin autora w BPP na rok pracy (ostrzeżenie przy autorze w kroku „Dopasowanie autorów”)."
+msgstr[0] "Nie przyjęto oświadczenia %(liczba)s autora: dyscyplina z PBN nie zgadza się z przypisaniem dyscyplin autora w BPP na rok pracy (ostrzeżenie przy autorze w kroku „Dopasowanie autorów”)."
+msgstr[1] "Nie przyjęto oświadczeń %(liczba)s autorów: dyscyplina z PBN nie zgadza się z przypisaniem dyscyplin autora w BPP na rok pracy (ostrzeżenie przy autorze w kroku „Dopasowanie autorów”)."
+msgstr[2] "Nie przyjęto oświadczeń %(liczba)s autorów: dyscyplina z PBN nie zgadza się z przypisaniem dyscyplin autora w BPP na rok pracy (ostrzeżenie przy autorze w kroku „Dopasowanie autorów”)."
+msgstr[3] "Nie przyjęto oświadczenia %(liczba)s autora: dyscyplina z PBN nie zgadza się z przypisaniem dyscyplin autora w BPP na rok pracy (ostrzeżenie przy autorze w kroku „Dopasowanie autorów”)."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Nie przyjęto oświadczenia %(liczba)s autora: autor nie ma w BPP przypisania dyscypliny na rok pracy i nie jest autorem uczelni (uwaga przy autorze w kroku „Dopasowanie autorów”)."
+msgid_plural "Nie przyjęto oświadczeń %(liczba)s autorów: autor nie ma w BPP przypisania dyscypliny na rok pracy i nie jest autorem uczelni (uwaga przy autorze w kroku „Dopasowanie autorów”)."
+msgstr[0] "Nie przyjęto oświadczenia %(liczba)s autora: autor nie ma w BPP przypisania dyscypliny na rok pracy i nie jest autorem uczelni (uwaga przy autorze w kroku „Dopasowanie autorów”)."
+msgstr[1] "Nie przyjęto oświadczeń %(liczba)s autorów: autor nie ma w BPP przypisania dyscypliny na rok pracy i nie jest autorem uczelni (uwaga przy autorze w kroku „Dopasowanie autorów”)."
+msgstr[2] "Nie przyjęto oświadczeń %(liczba)s autorów: autor nie ma w BPP przypisania dyscypliny na rok pracy i nie jest autorem uczelni (uwaga przy autorze w kroku „Dopasowanie autorów”)."
+msgstr[3] "Nie przyjęto oświadczenia %(liczba)s autora: autor nie ma w BPP przypisania dyscypliny na rok pracy i nie jest autorem uczelni (uwaga przy autorze w kroku „Dopasowanie autorów”)."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Nie przyjęto oświadczenia %(liczba)s autora: autor nie ma w BPP przypisania dyscypliny na rok pracy, a uczelnia wyłączyła dopisywanie dyscyplin autorom (uwaga przy autorze w kroku „Dopasowanie autorów”)."
+msgid_plural "Nie przyjęto oświadczeń %(liczba)s autorów: autor nie ma w BPP przypisania dyscypliny na rok pracy, a uczelnia wyłączyła dopisywanie dyscyplin autorom (uwaga przy autorze w kroku „Dopasowanie autorów”)."
+msgstr[0] "Nie przyjęto oświadczenia %(liczba)s autora: autor nie ma w BPP przypisania dyscypliny na rok pracy, a uczelnia wyłączyła dopisywanie dyscyplin autorom (uwaga przy autorze w kroku „Dopasowanie autorów”)."
+msgstr[1] "Nie przyjęto oświadczeń %(liczba)s autorów: autor nie ma w BPP przypisania dyscypliny na rok pracy, a uczelnia wyłączyła dopisywanie dyscyplin autorom (uwaga przy autorze w kroku „Dopasowanie autorów”)."
+msgstr[2] "Nie przyjęto oświadczeń %(liczba)s autorów: autor nie ma w BPP przypisania dyscypliny na rok pracy, a uczelnia wyłączyła dopisywanie dyscyplin autorom (uwaga przy autorze w kroku „Dopasowanie autorów”)."
+msgstr[3] "Nie przyjęto oświadczenia %(liczba)s autora: autor nie ma w BPP przypisania dyscypliny na rok pracy, a uczelnia wyłączyła dopisywanie dyscyplin autorom (uwaga przy autorze w kroku „Dopasowanie autorów”)."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "Nie można przejść dalej — pozostał %(liczba)s niedopasowany autor. Dopasuj go ręcznie lub utwórz jako nowego autora w systemie."
+msgid_plural "Nie można przejść dalej — pozostało %(liczba)s niedopasowanych autorów. Dopasuj ich ręcznie lub utwórz jako nowych autorów w systemie."
+msgstr[0] "Nie można przejść dalej — pozostał %(liczba)s niedopasowany autor. Dopasuj go ręcznie lub utwórz jako nowego autora w systemie."
+msgstr[1] "Nie można przejść dalej — pozostało %(liczba)s niedopasowanych autorów. Dopasuj ich ręcznie lub utwórz jako nowych autorów w systemie."
+msgstr[2] "Nie można przejść dalej — pozostało %(liczba)s niedopasowanych autorów. Dopasuj ich ręcznie lub utwórz jako nowych autorów w systemie."
+msgstr[3] "Nie można przejść dalej — pozostał %(liczba)s niedopasowany autor. Dopasuj go ręcznie lub utwórz jako nowego autora w systemie."
+
+#. FD 745: importer_publikacji (kreator).
+msgid "import"
+msgid_plural "importy"
+msgstr[0] "import"
+msgstr[1] "importy"
+msgstr[2] "importów"
+msgstr[3] "importu"
+
+msgid "<strong>%(liczba)s</strong> autor ogółem"
+msgid_plural "<strong>%(liczba)s</strong> autorów ogółem"
+msgstr[0] "<strong>%(liczba)s</strong> autor ogółem"
+msgstr[1] "<strong>%(liczba)s</strong> autorów ogółem"
+msgstr[2] "<strong>%(liczba)s</strong> autorów ogółem"
+msgstr[3] "<strong>%(liczba)s</strong> autorów ogółem"
+
+msgid "Nie można przejść dalej — pozostał <strong>%(liczba)s</strong> niedopasowany autor. Dopasuj go ręcznie lub utwórz jako nowego autora w systemie."
+msgid_plural "Nie można przejść dalej — pozostało <strong>%(liczba)s</strong> niedopasowanych autorów. Dopasuj ich ręcznie lub utwórz jako nowych autorów w systemie."
+msgstr[0] "Nie można przejść dalej — pozostał <strong>%(liczba)s</strong> niedopasowany autor. Dopasuj go ręcznie lub utwórz jako nowego autora w systemie."
+msgstr[1] "Nie można przejść dalej — pozostało <strong>%(liczba)s</strong> niedopasowanych autorów. Dopasuj ich ręcznie lub utwórz jako nowych autorów w systemie."
+msgstr[2] "Nie można przejść dalej — pozostało <strong>%(liczba)s</strong> niedopasowanych autorów. Dopasuj ich ręcznie lub utwórz jako nowych autorów w systemie."
+msgstr[3] "Nie można przejść dalej — pozostało <strong>%(liczba)s</strong> niedopasowanych autorów. Dopasuj ich ręcznie lub utwórz jako nowych autorów w systemie."
+
+msgid "Pobieranie w tle zostało przerwane — %(liczba)s pozycja z listy nie ma jeszcze pobranych danych."
+msgid_plural "Pobieranie w tle zostało przerwane — %(liczba)s pozycji z listy nie ma jeszcze pobranych danych."
+msgstr[0] "Pobieranie w tle zostało przerwane — %(liczba)s pozycja z listy nie ma jeszcze pobranych danych."
+msgstr[1] "Pobieranie w tle zostało przerwane — %(liczba)s pozycje z listy nie mają jeszcze pobranych danych."
+msgstr[2] "Pobieranie w tle zostało przerwane — %(liczba)s pozycji z listy nie ma jeszcze pobranych danych."
+msgstr[3] "Pobieranie w tle zostało przerwane — %(liczba)s pozycji z listy nie ma jeszcze pobranych danych."
+
+msgid "Masz <strong>%(liczba)s</strong> import w toku."
+msgid_plural "Masz <strong>%(liczba)s</strong> importów w toku."
+msgstr[0] "Masz <strong>%(liczba)s</strong> import w toku."
+msgstr[1] "Masz <strong>%(liczba)s</strong> importy w toku."
+msgstr[2] "Masz <strong>%(liczba)s</strong> importów w toku."
+msgstr[3] "Masz <strong>%(liczba)s</strong> importu w toku."

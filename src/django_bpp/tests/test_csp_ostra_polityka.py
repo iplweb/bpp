@@ -30,7 +30,9 @@ def ustawienia(settings):
     settings.BPP_CSP_REPORT_URI = ""
     settings.BPP_CSP_OSTRA_RAPORTUJ = True
     settings.BPP_CSP_RAPORT_PROCENT = 5
+    settings.BPP_CSP_RAPORT_PROCENT_ADMIN = 1
     settings.BPP_CSP_OSTRA_POMIJAJ_PREFIKSY = list(csp.DOMYSLNE_PREFIKSY_BEZ_OSTREJ)
+    settings.BPP_CSP_PREFIKSY_ADMINA = list(csp.DOMYSLNE_PREFIKSY_ADMINA)
     settings.SENTRY_CLIENT_DSN = DSN
     return settings
 
@@ -41,6 +43,12 @@ def _odpowiedz(sciezka="/bpp/autorzy/", response=None, los=0.0):
     )
     with mock.patch.object(csp.random, "random", return_value=los):
         return mw(RequestFactory().get(sciezka))
+
+
+def _lagodna():
+    """Łagodna polityka dla żądania z ``RequestFactory`` (host ``testserver``,
+    HTTP — stąd ``ws://testserver`` w ``connect-src``)."""
+    return csp.zbuduj_polityke(request=RequestFactory().get("/"))
 
 
 def _polityki(naglowek):
@@ -62,7 +70,7 @@ def test_strona_publiczna_dostaje_obie_polityki(ustawienia):
     lagodna, ostra = _polityki(res[NAGLOWEK_REPORT_ONLY])
 
     # Łagodna bez zmian względem dotychczasowego zachowania.
-    assert lagodna == csp.zbuduj_polityke()
+    assert lagodna == _lagodna()
     assert "'unsafe-inline'" in _zrodla(lagodna, "script-src")
     assert "report-uri" not in lagodna
 
@@ -78,7 +86,7 @@ def test_strona_publiczna_dostaje_obie_polityki(ustawienia):
 def test_niewylosowana_odpowiedz_bez_ostrej(ustawienia):
     # random() * 100 = 50 >= 5 %
     res = _odpowiedz(los=0.5)
-    assert res[NAGLOWEK_REPORT_ONLY] == csp.zbuduj_polityke()
+    assert res[NAGLOWEK_REPORT_ONLY] == _lagodna()
 
 
 def test_procent_zero_nigdy(ustawienia):
@@ -87,13 +95,26 @@ def test_procent_zero_nigdy(ustawienia):
     assert "," not in res[NAGLOWEK_REPORT_ONLY]
 
 
+def test_api_bez_ostrej(ustawienia):
+    res = _odpowiedz(sciezka="/api/v1/")
+    assert res[NAGLOWEK_REPORT_ONLY] == _lagodna()
+
+
 @pytest.mark.parametrize(
     "sciezka",
-    ["/admin/", "/admin/bpp/autor/1/change/", "/grappelli/lookup/", "/api/v1/"],
+    ["/admin/", "/admin/bpp/autor/1/change/", "/grappelli/lookup/"],
 )
-def test_panel_administracyjny_bez_ostrej(ustawienia, sciezka):
-    res = _odpowiedz(sciezka=sciezka)
-    assert res[NAGLOWEK_REPORT_ONLY] == csp.zbuduj_polityke()
+@pytest.mark.parametrize(("los", "ostra"), [(0.009, True), (0.011, False)])
+def test_panel_administracyjny_z_wlasnym_odsetkiem(ustawienia, sciezka, los, ostra):
+    """Panel: 1% odpowiedzi (los 0,9% tak, 1,1% nie), a nie 5% jak reszta."""
+    res = _odpowiedz(sciezka=sciezka, los=los)
+    assert ("," in res[NAGLOWEK_REPORT_ONLY]) is ostra
+
+
+def test_panel_administracyjny_odsetek_zero_wylacza(ustawienia):
+    ustawienia.BPP_CSP_RAPORT_PROCENT_ADMIN = 0
+    assert _odpowiedz(sciezka="/admin/")[NAGLOWEK_REPORT_ONLY] == _lagodna()
+    assert "," in _odpowiedz(sciezka="/bpp/autorzy/")[NAGLOWEK_REPORT_ONLY]
 
 
 def test_prefiksy_konfigurowalne(ustawienia):
@@ -104,7 +125,7 @@ def test_prefiksy_konfigurowalne(ustawienia):
 
 def test_odpowiedz_nie_html_bez_ostrej(ustawienia):
     res = _odpowiedz(response=JsonResponse({"a": 1}))
-    assert res[NAGLOWEK_REPORT_ONLY] == csp.zbuduj_polityke()
+    assert res[NAGLOWEK_REPORT_ONLY] == _lagodna()
 
 
 def test_jawny_report_uri_wygrywa(ustawienia):
@@ -118,13 +139,13 @@ def test_jawny_report_uri_wygrywa(ustawienia):
 def test_bez_adresu_raportow_bez_ostrej(ustawienia):
     ustawienia.SENTRY_CLIENT_DSN = ""
     res = _odpowiedz()
-    assert res[NAGLOWEK_REPORT_ONLY] == csp.zbuduj_polityke()
+    assert res[NAGLOWEK_REPORT_ONLY] == _lagodna()
 
 
 def test_wylaczenie(ustawienia):
     ustawienia.BPP_CSP_OSTRA_RAPORTUJ = False
     res = _odpowiedz()
-    assert res[NAGLOWEK_REPORT_ONLY] == csp.zbuduj_polityke()
+    assert res[NAGLOWEK_REPORT_ONLY] == _lagodna()
 
 
 def test_csp_wylaczony_wylacza_tez_ostra(ustawienia):
@@ -137,7 +158,7 @@ def test_csp_wylaczony_wylacza_tez_ostra(ustawienia):
 def test_lagodna_wymuszajaca_ostra_w_osobnym_naglowku(ustawienia):
     ustawienia.BPP_CSP_REPORT_ONLY = False
     res = _odpowiedz()
-    assert res[NAGLOWEK_WYMUSZAJACY] == csp.zbuduj_polityke()
+    assert res[NAGLOWEK_WYMUSZAJACY] == _lagodna()
     ostra = res[NAGLOWEK_REPORT_ONLY]
     assert "," not in ostra
     assert "'unsafe-inline'" not in _zrodla(ostra, "script-src")
@@ -188,3 +209,68 @@ def test_zaostrz_bez_script_src_bierze_default_src():
 def test_zaostrz_scisla_polityka_bez_zmian_poza_regulami():
     wynik = zaostrz_polityke("default-src 'self'; script-src 'self'")
     assert wynik == "default-src 'self'; script-src 'self' 'inline-speculation-rules'"
+
+
+def test_connect_src_z_websocketem_wlasnego_hosta(ustawienia):
+    """Starsze Safari nie zaliczają ``wss://`` własnego hosta do ``'self'``."""
+    lagodna, ostra = _polityki(_odpowiedz()[NAGLOWEK_REPORT_ONLY])
+    assert "ws://testserver" in _zrodla(lagodna, "connect-src")
+    assert "ws://testserver" in _zrodla(ostra, "connect-src")
+
+
+def test_websocket_https_to_wss(ustawienia):
+    request = RequestFactory().get("/", secure=True)
+    polityka = csp.zbuduj_polityke(request=request)
+    assert "wss://testserver" in _zrodla(polityka, "connect-src")
+
+
+def test_websocket_bez_connect_src_nie_tworzy_dyrektywy(ustawienia):
+    ustawienia.BPP_CSP_POLICY = "default-src 'self'"
+    polityka = csp.zbuduj_polityke(request=RequestFactory().get("/"))
+    assert polityka == "default-src 'self'"
+
+
+def test_websocket_niedozwolony_host_bez_zmian(ustawienia):
+    ustawienia.ALLOWED_HOSTS = ["bpp.example.com"]
+    request = RequestFactory().get("/", HTTP_HOST="zly.example.com")
+    assert csp.zbuduj_polityke(request=request) == csp.zbuduj_polityke()
+
+
+def test_ostra_ma_form_action_self(ustawienia):
+    lagodna, ostra = _polityki(_odpowiedz()[NAGLOWEK_REPORT_ONLY])
+    assert _zrodla(ostra, "form-action") == ["'self'"]
+    assert "form-action" not in lagodna
+
+
+def test_form_action_wyjatek_tylko_na_stronie_ktora_go_dodala(ustawienia):
+    odpowiedz = csp.dopusc_wysylke_formularza(
+        HttpResponse("ok"), "https://pbn-a.example.com/api/v1"
+    )
+    res = _odpowiedz(response=odpowiedz)
+    _, ostra = _polityki(res[NAGLOWEK_REPORT_ONLY])
+    assert _zrodla(ostra, "form-action") == ["'self'", "https://pbn-a.example.com"]
+    assert csp.NAGLOWEK_FORM_ACTION not in res
+    _, zwykla = _polityki(_odpowiedz()[NAGLOWEK_REPORT_ONLY])
+    assert _zrodla(zwykla, "form-action") == ["'self'"]
+
+
+@pytest.mark.parametrize(
+    "adres",
+    [
+        "",
+        "javascript:alert(1)",
+        "ftp://x.example",
+        "https://a.example;b",
+        "https://u@x.example",
+    ],
+)
+def test_form_action_odrzuca_zle_adresy(adres):
+    assert csp.origin_adresu(adres) == ""
+
+
+def test_jawna_form_action_w_polityce_zostaje(ustawienia):
+    ustawienia.BPP_CSP_POLICY = (
+        "default-src 'self'; form-action 'self' https://x.example"
+    )
+    _, ostra = _polityki(_odpowiedz()[NAGLOWEK_REPORT_ONLY])
+    assert _zrodla(ostra, "form-action") == ["'self'", "https://x.example"]

@@ -6,6 +6,7 @@ from django.db import transaction
 from django.http import HttpResponseBadRequest, HttpResponseNotAllowed
 from django.shortcuts import redirect
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views import View
 
 from ..models import ImportSession
@@ -21,7 +22,7 @@ class ImportTaskRetryView(ImporterPermissionMixin, View):
 
         if session.status != ImportSession.Status.IMPORT_FAILED:
             return HttpResponseBadRequest(
-                "Retry można wywołać tylko na sesji w stanie IMPORT_FAILED."
+                _("Retry można wywołać tylko na sesji w stanie IMPORT_FAILED.")
             )
 
         failed_stage = session.last_failed_stage
@@ -90,7 +91,9 @@ class ImportTaskRetryView(ImporterPermissionMixin, View):
             session.save(update_fields=["celery_task_id"])
 
         else:
-            return HttpResponseBadRequest(f"Nieznany last_failed_stage: {failed_stage}")
+            return HttpResponseBadRequest(
+                _("Nieznany last_failed_stage: %(etap)s") % {"etap": failed_stage}
+            )
 
         return redirect("importer_publikacji:task-status", session_id=session.pk)
 

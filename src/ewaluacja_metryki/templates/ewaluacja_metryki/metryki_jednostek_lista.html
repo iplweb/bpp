@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% load i18n %}
 {% load humanize %}
+{% load static %}
 
 {% block title %}Metryki jednostek{% endblock %}
 
@@ -46,6 +47,7 @@
                 <div class="input-group">
                     <input class="input-group-field" type="search" id="metryki-jednostek-q" name="q"
                            value="{{ q }}" autocomplete="off" autofocus
+                           data-wszystkich="{{ liczba_wszystkich }}"
                            placeholder="{% if pokaz_wydzial %}{% translate "nazwa, skrót albo wydział — np. „klinika pediatrii”" %}{% else %}{% translate "nazwa, skrót — np. „klinika pediatrii”" %}{% endif %}">
                     <div class="input-group-button">
                         <button type="submit" class="button">Szukaj</button>
@@ -90,38 +92,8 @@
                 Żadna jednostka nie pasuje do wyszukiwania. Spróbuj krótszego fragmentu nazwy.
             </div>
 
-            {# Filtrowanie na żywo bez przeładowania strony. Bez JS działa zwykły formularz ?q=. #}
-            {# Normalizacja jak w do_wyszukiwania() w widoku: małe litery, bez polskich znaków. #}
-            <script>
-            (function () {
-                var pole = document.getElementById("metryki-jednostek-q");
-                var wiersze = document.querySelectorAll("#metryki-jednostek-tabela tbody tr");
-                var brak = document.getElementById("metryki-jednostek-brak");
-                var licznik = document.getElementById("metryki-jednostek-licznik");
-                {# xss-ok: liczba policzona w widoku #}
-                var wszystkich = {{ liczba_wszystkich }};
-                if (!pole) { return; }
-                function normalizuj(t) {
-                    return t.replace(/ł/g, "l").replace(/Ł/g, "l").toLowerCase()
-                        .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-                }
-                function filtruj() {
-                    var slowa = normalizuj(pole.value).split(/\s+/).filter(Boolean);
-                    var widoczne = 0;
-                    wiersze.forEach(function (w) {
-                        var tekst = w.getAttribute("data-szukaj");
-                        var pasuje = slowa.every(function (s) { return tekst.indexOf(s) !== -1; });
-                        w.hidden = !pasuje;
-                        if (pasuje) { widoczne++; }
-                    });
-                    brak.hidden = widoczne > 0;
-                    licznik.textContent = slowa.length
-                        ? "Znaleziono " + widoczne + " z " + wszystkich + " jednostek."
-                        : wszystkich + " jednostek z metrykami.";
-                }
-                pole.addEventListener("input", filtruj);
-            })();
-            </script>
+            {# Filtrowanie na żywo bez przeładowania strony: ewaluacja_metryki/js/filtr-jednostek.js. #}
+            <script src="{% static 'ewaluacja_metryki/js/filtr-jednostek.js' %}"></script>
         {% else %}
             {% include "ewaluacja_metryki/_brak_metryk.html" with brak_dostepu="Brak jednostek z metrykami ewaluacyjnymi w tym okresie, do których masz dostęp." %}
         {% endif %}

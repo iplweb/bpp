@@ -113,10 +113,9 @@
                             </td>
                             <td>
                                 <form method="post"
-                                      action="{% url 'przemapuj_prace_autora:cofnij_przemapowanie' log.pk %}"
-                                      onsubmit="return confirm('Cofnąć to przemapowanie prac?');">
+                                      action="{% url 'przemapuj_prace_autora:cofnij_przemapowanie' log.pk %}">
                                     {% csrf_token %}
-                                    <button type="submit" class="button tiny alert"
+                                    <button type="submit" data-confirm="Cofnąć to przemapowanie prac?" class="button tiny alert"
                                             title="Cofnij to przemapowanie">
                                         <span class="fi-loop"></span> Cofnij
                                     </button>

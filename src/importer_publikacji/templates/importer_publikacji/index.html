@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% load static i18n %}
 
-{% block extratitle %}Importer publikacji{% endblock %}
+{% block extratitle %}{% translate "Importer publikacji" %}{% endblock %}
 
 {% block breadcrumbs-html %}
     <div id="breadcrumbs-wrapper"
@@ -73,85 +73,13 @@
     {# HTMX self-hostowany — bez zależności od zewnętrznego CDN-a. #}
     <script src="{% static 'liveops/vendor/htmx.min.js' %}"></script>
     <script src="{% static 'importer_publikacji/js/przejscia_krokow.js' %}"></script>
-    <script>
-    function showWizardError(msg) {
-        var wizard = document.getElementById(
-            'importer-wizard'
-        );
-        if (!wizard) return;
-        while (wizard.firstChild) {
-            wizard.removeChild(wizard.firstChild);
-        }
-        var box = document.createElement('div');
-        box.className = 'callout alert';
-        var strong = document.createElement('strong');
-        strong.textContent = msg;
-        box.appendChild(strong);
-        wizard.appendChild(box);
-    }
-    // Kółko, gdy krok ładuje się dłużej niż 200 ms (krótsze by migało).
-    (function() {
-        var trwa = new Set();
-        var zegar = null;
-        function pokaz(widoczne) {
-            var wizard = document.getElementById('importer-wizard');
-            var kolko = document.getElementById('wizard-kolko');
-            if (!wizard || !kolko) return;
-            wizard.classList.toggle('wizard-laduje', widoczne);
-            kolko.classList.toggle('widoczne', widoczne);
-        }
-        document.addEventListener('htmx:beforeSend', function(e) {
-            if (e.detail.target.id !== 'importer-wizard') return;
-            var xhr = e.detail.xhr;
-            trwa.add(xhr);
-            clearTimeout(zegar);
-            // Wysyłka PDF ma własny pasek postępu (pdf_drop_importer.js) —
-            // kółko na środku tylko by go zasłaniało.
-            if (e.detail.elt.closest('[data-pdf-postep]')) {
-                var wizard = document.getElementById('importer-wizard');
-                if (wizard) wizard.classList.add('wizard-laduje');
-            } else {
-                zegar = setTimeout(function() { pokaz(true); }, 200);
-            }
-            // loadend przychodzi też po błędzie, przerwaniu i timeoucie.
-            xhr.addEventListener('loadend', function() {
-                trwa.delete(xhr);
-                if (trwa.size) return;
-                clearTimeout(zegar);
-                pokaz(false);
-            });
-        });
-    })();
-    document.addEventListener('htmx:responseError',
-        function(e) {
-            showWizardError(
-                'Błąd serwera ('
-                + e.detail.xhr.status
-                + '). Sprawdź logi serwera.'
-            );
-        }
-    );
-    document.addEventListener('htmx:sendError',
-        function() {
-            showWizardError(
-                'Błąd połączenia z serwerem.'
-            );
-        }
-    );
-    document.addEventListener('htmx:afterSettle',
-        function(e) {
-            if (e.detail.target.id !== 'importer-wizard')
-                return;
-            // Zakładki kroków stoją nad nagłówkiem kroku — przewijamy do nich.
-            var heading = e.detail.target
-                .querySelector('.importer-kroki, h4')
-                || e.detail.target;
-            setTimeout(function() {
-                window.bpp.scrollToVisible(heading);
-            }, 50);
-        }
-    );
-    </script>
+    <script src="{% static 'importer_publikacji/js/kreator.js' %}"></script>
+    {# Skrypty kroków (fragmentów HTMX) — pod CSP bez 'unsafe-inline' nie mogą #}
+    {# siedzieć we fragmentach; uruchamia je importerNaFragmencie z kreator.js. #}
+    <script src="{% static 'importer_publikacji/js/tabela_autorow.js' %}"></script>
+    <script src="{% static 'importer_publikacji/js/kroki.js' %}"></script>
+    <script src="{% static 'importer_publikacji/js/krok_autorzy.js' %}"></script>
+    <script src="{% static 'importer_publikacji/js/lista_sesji.js' %}"></script>
 {% endblock %}
 
 {% block content %}
@@ -160,11 +88,13 @@
     {# Forward HTMX pyta serwer o pełną stronę (patrz _is_htmx_partial), #}
     {# zamiast przywracać nieświeży snapshot z zainicjowanym select2 #}
     {# (co dawało zduplikowany „drugi select"). #}
-    <div id="wizard-kolko" role="status" aria-label="Ładowanie"></div>
+    <div id="wizard-kolko" role="status" aria-label="{% translate 'Ładowanie' %}"></div>
     {# Postęp wysyłania pliku PDF i stan „analizuję” (pdf_drop_importer.js). #}
     {# Poza #importer-wizard, który na czas żądania jest przygaszony. #}
     <div id="importer-pdf-postep" role="status" aria-live="polite" hidden></div>
-    <div id="importer-wizard" hx-history="false">
+    <div id="importer-wizard" hx-history="false"
+         data-blad-serwera="{% translate 'Błąd serwera ({status}). Sprawdź logi serwera.' %}"
+         data-blad-polaczenia="{% translate 'Błąd połączenia z serwerem.' %}">
         {% include step_template %}
     </div>
 

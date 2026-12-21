@@ -254,8 +254,8 @@ class MetrykaDetailView(EwaluacjaRequiredMixin, DetailView):
                 year_aggregates[rok]["sloty"] += slot
                 year_aggregates[rok]["liczba"] += 1
 
-            # Serializacja do JSON-a w szablonie filtrem ``jsonify``
-            # (escapuje ``<``, ``>``, ``&`` wewnątrz ``<script>``).
+            # Serializacja do JSON-a w szablonie filtrem ``json_script``
+            # (dane dla ewaluacja_metryki/js/szczegoly-wykresy.js).
             context["chart_data"] = chart_data
             context["year_aggregates"] = dict(year_aggregates)
 

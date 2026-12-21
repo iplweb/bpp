@@ -1,5 +1,6 @@
 """Publication type and format query objects."""
 
+from django.contrib.contenttypes.models import ContentType
 from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 from mptt.forms import TreeNodeChoiceFieldMixin
@@ -17,6 +18,7 @@ from multiseek.logic import (
 
 from bpp import const
 from bpp.models import Autorzy, Charakter_Formalny, Typ_Odpowiedzialnosci
+from bpp.models.cache.rekord import NAZWY_TYPOW_REKORDU
 from bpp.models.konferencja import Konferencja
 from bpp.multiseek_registry.mixins import BppMultiseekVisibilityMixin
 
@@ -100,6 +102,39 @@ class TypRekorduObject(
         if neg:
             return None  # negacja zbioru -> brak czystego not(...) w DjangoQL
         return frag
+
+
+class RodzajWydawnictwaQueryObject(
+    TlumaczoneWartosciMixin, BppMultiseekVisibilityMixin, ValueListQueryObject
+):
+    """Rodzaj rekordu w bazie: wydawnictwo ciągłe, zwarte, patent, praca
+    doktorska, praca habilitacyjna — czyli tabela, z której rekord pochodzi.
+
+    Tym samym kryterium liczą liczniki strony głównej („Artykuły”, „Książki
+    i rozdziały”…), więc liczba na liczniku zgadza się z liczbą wyników po
+    kliknięciu w niego."""
+
+    label = _("Rodzaj wydawnictwa")
+    field_name = "rodzaj_wydawnictwa"
+    values = list(NAZWY_TYPOW_REKORDU.values())
+    ops = [EQUAL, DIFFERENT]
+
+    #: polskie brzmienie wartości → nazwa modelu (ContentType w ``id[0]``).
+    _MODELE = {str(nazwa): model for model, nazwa in NAZWY_TYPOW_REKORDU.items()}
+
+    def real_query(self, value, operation):
+        model = self._MODELE.get(value)
+        if model is None:
+            raise NotImplementedError()
+        ct = ContentType.objects.get_by_natural_key("bpp", model)
+        q = Q(id__0=ct.pk)
+        if operation == DIFFERENT:
+            return ~q
+        return q
+
+    def to_djangoql(self, value, operation):
+        # DjangoQL nie widzi typu rekordu (ContentType w kluczu złożonym).
+        return None
 
 
 class CharakterOgolnyQueryObject(

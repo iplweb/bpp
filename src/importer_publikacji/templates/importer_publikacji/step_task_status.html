@@ -1,6 +1,6 @@
-{% extends "base.html" %}{% load static %}
+{% extends "base.html" %}{% load i18n static %}
 
-{% block title %}Import publikacji — status zadania{% endblock %}
+{% block title %}{% translate "Import publikacji — status zadania" %}{% endblock %}
 
 {% block extrahead %}
     {{ block.super }}
@@ -13,11 +13,11 @@
 <div class="row" id="importer-publikacji-status">
     <div class="large-12 columns">
         {% include "importer_publikacji/partials/_zakladki_statusu.html" %}
-        <h1 id="naglowek-importu">{% if session.status == 'import_failed' %}Import publikacji nie powiódł się{% elif session.status == 'creating' %}Trwa tworzenie pracy{% else %}Trwa import publikacji{% endif %}</h1>
+        <h1 id="naglowek-importu">{% if session.status == 'import_failed' %}{% translate "Import publikacji nie powiódł się" %}{% elif session.status == 'creating' %}{% translate "Trwa tworzenie pracy" %}{% else %}{% translate "Trwa import publikacji" %}{% endif %}</h1>
 
         <div class="callout secondary">
-            <p><strong>Identyfikator:</strong> {{ session.identifier }}</p>
-            <p><strong>Dostawca:</strong> {{ session.provider_name }}</p>
+            <p><strong>{% translate "Identyfikator:" %}</strong> {{ session.identifier }}</p>
+            <p><strong>{% translate "Dostawca:" %}</strong> {{ session.provider_name }}</p>
         </div>
 
         {# Polling siedzi na ROOT-cie partiala postepu (hx-swap=outerHTML), #}

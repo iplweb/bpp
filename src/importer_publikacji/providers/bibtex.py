@@ -4,6 +4,7 @@ import re
 import bibtexparser
 from bibtexparser.middlewares import NormalizeFieldKeys
 from bibtexparser.model import Entry, ParsingFailedBlock
+from django.utils.translation import gettext as _
 from pylatexenc.latex2text import LatexNodes2Text
 
 from bpp.util import zaloguj_polkniety_wyjatek
@@ -78,7 +79,7 @@ class BibTeXProvider(DataProvider):
 
     @property
     def identifier_label(self) -> str:
-        return "Kod BibTeX"
+        return _("Kod BibTeX")
 
     @property
     def icon(self) -> str:
@@ -86,7 +87,7 @@ class BibTeXProvider(DataProvider):
 
     @property
     def landing_caption(self) -> str:
-        return "Wklej kod BibTeX — jedną pracę lub wiele naraz."
+        return _("Wklej kod BibTeX — jedną pracę lub wiele naraz.")
 
     @property
     def input_mode(self) -> str:
@@ -94,7 +95,7 @@ class BibTeXProvider(DataProvider):
 
     @property
     def input_placeholder(self) -> str:
-        return (
+        return _(
             "@article{key,\n"
             "  title = {Tytuł publikacji},\n"
             "  author = {Nazwisko, Imię},\n"
@@ -105,7 +106,7 @@ class BibTeXProvider(DataProvider):
 
     @property
     def input_help_text(self) -> str:
-        return (
+        return _(
             "Wklej kod BibTeX. Możesz wkleić wiele wpisów naraz — "
             "każdy trafi do osobnej pozycji na liście do zaimportowania."
         )

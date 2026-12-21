@@ -8,6 +8,8 @@ URL format determines which API is used:
 import re
 from urllib.parse import urlparse
 
+from django.utils.translation import gettext as _
+
 from bpp.util.bezpieczny_http import json_odpowiedzi
 
 from . import (
@@ -324,7 +326,7 @@ class DSpaceProvider(DataProvider):
 
     @property
     def identifier_label(self) -> str:
-        return "Adres strony WWW w repozytorium DSpace"
+        return _("Adres strony WWW w repozytorium DSpace")
 
     @property
     def icon(self) -> str:
@@ -332,7 +334,7 @@ class DSpaceProvider(DataProvider):
 
     @property
     def landing_caption(self) -> str:
-        return "Pobierz dane z repozytorium DSpace po adresie strony."
+        return _("Pobierz dane z repozytorium DSpace po adresie strony.")
 
     @property
     def input_mode(self) -> str:
@@ -340,7 +342,7 @@ class DSpaceProvider(DataProvider):
 
     @property
     def input_placeholder(self) -> str:
-        return (
+        return _(
             "https://repozytorium.example.edu.pl"
             "/items/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
             " lub /handle/123456789/123"
@@ -348,7 +350,7 @@ class DSpaceProvider(DataProvider):
 
     @property
     def input_help_text(self) -> str:
-        return (
+        return _(
             "Wklej URL publikacji z repozytorium DSpace (tylko https, "
             "port 443). "
             "Obsługiwane formaty: "

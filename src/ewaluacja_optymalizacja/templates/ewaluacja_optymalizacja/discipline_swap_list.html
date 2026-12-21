@@ -92,7 +92,7 @@
                 <div class="row">
                     <div class="medium-2 columns">
                         <label>Obecna dyscyplina:
-                            <select name="current_discipline" class="auto-submit-filter">
+                            <select name="current_discipline" class="auto-submit-filter" data-submit-on-change>
                                 <option value="">Wszystkie</option>
                                 {% for d in dyscypliny %}
                                 <option value="{{ d.pk }}"
@@ -106,7 +106,7 @@
 
                     <div class="medium-2 columns">
                         <label>Docelowa dyscyplina:
-                            <select name="target_discipline" class="auto-submit-filter">
+                            <select name="target_discipline" class="auto-submit-filter" data-submit-on-change>
                                 <option value="">Wszystkie</option>
                                 {% for d in dyscypliny %}
                                 <option value="{{ d.pk }}"
@@ -120,7 +120,7 @@
 
                     <div class="medium-2 columns">
                         <label>Typ publikacji:
-                            <select name="pub_type" class="auto-submit-filter">
+                            <select name="pub_type" class="auto-submit-filter" data-submit-on-change>
                                 <option value="">Wszystkie</option>
                                 <option value="Ciagle"
                                     {% if selected_pub_type == "Ciagle" %}selected{% endif %}>
@@ -136,7 +136,7 @@
 
                     <div class="medium-1 columns">
                         <label>Rok:
-                            <select name="rok" class="auto-submit-filter">
+                            <select name="rok" class="auto-submit-filter" data-submit-on-change>
                                 <option value="">Wszystkie</option>
                                 {% for y in years %}
                                 <option value="{{ y }}"
@@ -150,7 +150,7 @@
 
                     <div class="medium-2 columns">
                         <label>Zgodność ze źródłem:
-                            <select name="zrodlo_match" class="auto-submit-filter">
+                            <select name="zrodlo_match" class="auto-submit-filter" data-submit-on-change>
                                 <option value="">Wszystkie</option>
                                 <option value="1"
                                     {% if selected_zrodlo_match == "1" %}selected{% endif %}>
@@ -168,7 +168,7 @@
                         <label>
                             <input type="checkbox" name="only_sensible" value="1"
                                 {% if only_sensible %}checked{% endif %}
-                                class="auto-submit-filter">
+                                class="auto-submit-filter" data-submit-on-change>
                             Tylko sensowne
                         </label>
                     </div>
@@ -185,20 +185,6 @@
                 </div>
             </fieldset>
         </form>
-
-        <script type="text/javascript">
-            // Auto-submit filter form when filters change
-            document.addEventListener('DOMContentLoaded', function() {
-                var filterForm = document.getElementById('filterForm');
-                var autoSubmitElements = document.querySelectorAll('.auto-submit-filter');
-
-                autoSubmitElements.forEach(function(element) {
-                    element.addEventListener('change', function() {
-                        filterForm.submit();
-                    });
-                });
-            });
-        </script>
 
         {% include 'ewaluacja_optymalizacja/_discipline_swap_table.html' %}
     </div>

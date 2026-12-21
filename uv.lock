@@ -256,7 +256,7 @@ wheels = [
 
 [[package]]
 name = "bpp-iplweb"
-version = "202612.1431"
+version = "202612.1432"
 source = { editable = "." }
 dependencies = [
     { name = "arrow" },
@@ -362,6 +362,7 @@ dependencies = [
     { name = "pathspec" },
     { name = "pbn-client" },
     { name = "pillow" },
+    { name = "polon2-client" },
     { name = "psycopg", extra = ["binary", "pool"] },
     { name = "pygad" },
     { name = "pylatexenc" },
@@ -557,8 +558,9 @@ requires-dist = [
     { name = "ortools", specifier = ">=9.15.6755" },
     { name = "pandas", specifier = ">=3.1.2" },
     { name = "pathspec", specifier = ">=1.1.1" },
-    { name = "pbn-client", specifier = ">=0.2.5,<0.3" },
+    { name = "pbn-client", specifier = ">=0.2.6,<0.3" },
     { name = "pillow", specifier = ">=13.0,<14" },
+    { name = "polon2-client", specifier = ">=0.2.0,<0.3" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.10" },
     { name = "pygad", specifier = ">=3.9.2" },
     { name = "pylatexenc", specifier = ">=2.11" },
@@ -4048,15 +4050,15 @@ wheels = [
 
 [[package]]
 name = "pbn-client"
-version = "0.2.5"
+version = "0.2.6"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "requests" },
     { name = "simplejson" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/e4/84/67b437d369c584f715bef4428000144c21ddd2013f6a89130bbd898d3447/pbn_client-0.2.5.tar.gz", hash = "sha256:4dce626420890d5838cf7be4e40534f8f48cf83fa15efe12dcb17766564faf6c", size = 67182, upload-time = "2026-12-11T17:14:56.259Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/74/26/80b53125024092b4b41a53d4cdcaa9ec1aa69b2987f3c7abc040d3bc0545/pbn_client-0.2.6.tar.gz", hash = "sha256:a32ac11b9469143cfc2db4868866dc53d9502d616d91e8226c97a9e7d1c12534", size = 67649, upload-time = "2026-12-18T21:30:38.489Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/05/d0/ef71283795612a516273fcfd9ed7895ad9093bd87d05f51022ea6691babf/pbn_client-0.2.5-py3-none-any.whl", hash = "sha256:ba31461bcebc5710b1ff09b1b7e016029954d1fd0401a245e238ed74c7cc955e", size = 36955, upload-time = "2026-12-11T17:14:55.233Z" },
+    { url = "https://files.pythonhosted.org/packages/c0/e4/df17066bc06d62ee39b074dfa4a94c8f2939db31e39c510b429d89dd4350/pbn_client-0.2.6-py3-none-any.whl", hash = "sha256:1059683984d6edf352a06a2aa38ff0aeef7257ebba8440405694ce04595a11ac", size = 37110, upload-time = "2026-12-18T21:30:37.596Z" },
 ]
 
 [[package]]
@@ -4206,6 +4208,20 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/2c/8b/6a09dcb37ff14822e0db3dcdf3a45681bfaea7e72833b01cbe9b5f839f41/polish_inflection_data-2026.6.28.tar.gz", hash = "sha256:1b9e39764c5702d10bc8664c94a29d08b73626726850984b50c25a17b9630e71", size = 28830910, upload-time = "2026-07-03T19:07:59.458Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/0b/bd/7706df9cc9ab02769e3c51f4a92f663c7bbba34d0a9740750004b4edff63/polish_inflection_data-2026.6.28-py3-none-any.whl", hash = "sha256:78401189bd4bcbb5cfe61c801bedf76f697fe60ec6c2f0ce584f2bafe8153700", size = 28989561, upload-time = "2026-07-03T19:07:25.214Z" },
+]
+
+[[package]]
+name = "polon2-client"
+version = "0.2.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "click" },
+    { name = "requests" },
+    { name = "rich" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/9a/00/9536e820ccfc92354d8f809fa88ed5973ef3a6bafb6922bd19529b61b7eb/polon2_client-0.2.0.tar.gz", hash = "sha256:37ad3a13b38dfb4d1b197a8bc2bd7fe9a67a19379b9b3270520aebdd4e6d1770", size = 54722, upload-time = "2026-12-11T18:32:07.305Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/34/42/fc594fe2c0fc31f5c50ae2661ee1eb3482d899a5d84de77ea6c87daae0f0/polon2_client-0.2.0-py3-none-any.whl", hash = "sha256:00c063563e3a57eaf1ab43e96456cfae0501ba80551eb1b85b7a37400df137c0", size = 48429, upload-time = "2026-12-11T18:32:06.081Z" },
 ]
 
 [[package]]

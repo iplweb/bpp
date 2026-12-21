@@ -20,6 +20,7 @@ from ..permissions import ImporterPermissionMixin
 from ..tasks import pobierz_paczke_doi_task
 from ..wiele_doi import (
     DOSTAWCA_DOI,
+    KOMUNIKAT_NIEROZPOZNANE_DOI,
     kontekst_paczki_doi,
     limit_doi,
     pobieranie_przerwane,
@@ -58,7 +59,7 @@ def _utworz_paczke_doi(request, surowy_tekst, lista):
             parent=batch,
             order=len(lista.doi) + i,
             raw_bibtex=linia,
-            parse_error="Nie rozpoznano numeru DOI w tej linii.",
+            parse_error=KOMUNIKAT_NIEROZPOZNANE_DOI,
         )
         for i, linia in enumerate(lista.nierozpoznane)
     ]

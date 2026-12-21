@@ -110,6 +110,7 @@
       "Upu\u015b\u0107 plik PDF": "Drop a PDF file",
       "Upu\u015b\u0107 plik PDF \u2014 do\u0142\u0105czymy go i uzupe\u0142nimy dane": "Drop a PDF file \u2014 we will attach it and fill in the details",
       "Upu\u015b\u0107 plik PDF \u2014 odczytamy dane i do\u0142\u0105czymy plik do zg\u0142oszenia": "Drop a PDF file \u2014 we will read the details and attach the file to the submission",
+      "Upu\u015b\u0107 plik PDF, aby odczyta\u0107 z niego dane publikacji": "Drop a PDF file to read the publication data from it",
       "Ustawienia ciasteczek w Chrome": "Cookie settings in Chrome",
       "Ustawienia ciasteczek w Edge": "Cookie settings in Edge",
       "Ustawienia ciasteczek w Firefoksie": "Cookie settings in Firefox",

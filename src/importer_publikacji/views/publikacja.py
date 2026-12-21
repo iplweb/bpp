@@ -11,6 +11,7 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils.translation import gettext as _
 
 from bpp import const
 from bpp.models import (
@@ -314,16 +315,24 @@ def komunikat_zdublowanych_autorow(grupy):
     opisy = []
     for grupa in grupy:
         pozycje = [str(ia.order + 1) for ia in grupa]
-        lista = ", ".join(pozycje[:-1]) + " i " + pozycje[-1]
+        lista = _("%(poczatek)s i %(ostatnia)s") % {
+            "poczatek": ", ".join(pozycje[:-1]),
+            "ostatnia": pozycje[-1],
+        }
         opisy.append(
-            f"{grupa[0].matched_autor} ({_skrot_typu(grupa[0])}) — pozycje {lista}"
+            _("%(autor)s (%(typ)s) — pozycje %(lista)s")
+            % {
+                "autor": grupa[0].matched_autor,
+                "typ": _skrot_typu(grupa[0]),
+                "lista": lista,
+            }
         )
-    return (
+    return _(
         "Ta sama osoba jest przypisana do kilku pozycji listy autorów z tym "
-        f"samym typem odpowiedzialności: {'; '.join(opisy)}. Dopasuj zbędną "
+        "samym typem odpowiedzialności: %(opisy)s. Dopasuj zbędną "
         "pozycję do właściwej osoby, zmień jej typ na redaktora albo usuń ją "
         "z listy w kroku „Autorzy”."
-    )
+    ) % {"opisy": "; ".join(opisy)}
 
 
 def waliduj_zdublowanych_autorow_sesji(session):
@@ -482,16 +491,26 @@ def waliduj_afiliacje_sesji(session, uczelnia=None):
     ]
     if cudze_obce and len(cudze_obce) == len(problemy) and uczelnia.obca_jednostka:
         raise ValidationError(
-            "Nie można utworzyć pracy — część autorów ma jednostkę obcą innej "
-            f"uczelni, a praca powstaje w uczelni {uczelnia}: {linie}. "
-            "Zmień im jednostkę na jednostkę obcą tej uczelni "
-            f"(„{uczelnia.obca_jednostka}”) przyciskiem „Edytuj”."
+            _(
+                "Nie można utworzyć pracy — część autorów ma jednostkę obcą "
+                "innej uczelni, a praca powstaje w uczelni %(uczelnia)s: "
+                "%(linie)s. Zmień im jednostkę na jednostkę obcą tej uczelni "
+                "(„%(obca)s”) przyciskiem „Edytuj”."
+            )
+            % {
+                "uczelnia": uczelnia,
+                "linie": linie,
+                "obca": uczelnia.obca_jednostka,
+            }
         )
     raise ValidationError(
-        "Nie można utworzyć pracy — część autorów jest przypisana z afiliacją "
-        "do jednostki, która nie przyjmuje afiliacji (np. wydział). Zmień "
-        "jednostkę tych autorów na przyjmującą afiliację albo dopasuj ich do "
-        f"jednostki obcej: {linie}."
+        _(
+            "Nie można utworzyć pracy — część autorów jest przypisana "
+            "z afiliacją do jednostki, która nie przyjmuje afiliacji (np. "
+            "wydział). Zmień jednostkę tych autorów na przyjmującą afiliację "
+            "albo dopasuj ich do jednostki obcej: %(linie)s."
+        )
+        % {"linie": linie}
     )
 
 
@@ -703,9 +722,11 @@ def _create_publication(session, user=None):
 
     if not normalized_data.get("year"):
         raise ValidationError(
-            "Brak roku publikacji w danych źródłowych — nie można utworzyć "
-            "rekordu. Uzupełnij rok w źródle (BibTeX/CrossRef/PBN) i spróbuj "
-            "ponownie."
+            _(
+                "Brak roku publikacji w danych źródłowych — nie można utworzyć "
+                "rekordu. Uzupełnij rok w źródle (BibTeX/CrossRef/PBN) "
+                "i spróbuj ponownie."
+            )
         )
 
     common_fields = {

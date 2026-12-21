@@ -58,11 +58,11 @@ def test_szablon_nie_sklejza_adresu_pbn_w_javascripcie():
     """Strażnik: JS nie buduje adresu PBN z literału — bierze go z backendu."""
     from pathlib import Path
 
-    szablon = (
-        Path(__file__).resolve().parents[1]
-        / "templates/importer_publikacji/partials/step_authors.html"
-    )
-    tekst = szablon.read_text(encoding="utf-8")
+    katalog = Path(__file__).resolve().parents[1]
+    szablon = katalog / "templates/importer_publikacji/partials/step_authors.html"
+    # Skrypt modala w pliku (CSP bez 'unsafe-inline').
+    skrypt = katalog / "static/importer_publikacji/js/krok_autorzy.js"
+    tekst = szablon.read_text(encoding="utf-8") + skrypt.read_text(encoding="utf-8")
 
     assert "pbn.nauka.gov.pl" not in tekst
     assert "info.pbn_url" in tekst

@@ -16,7 +16,7 @@ from django.core.exceptions import ImproperlyConfigured
 from bpp.auth.microsoft_conf import normalize_microsoft_tenant_id
 from bpp.util import slugify_function
 from django_bpp.channels_prefix import get_channels_prefix
-from django_bpp.csp import DOMYSLNE_PREFIKSY_BEZ_OSTREJ
+from django_bpp.csp import DOMYSLNE_PREFIKSY_ADMINA, DOMYSLNE_PREFIKSY_BEZ_OSTREJ
 from django_bpp.motywy_z_konfiguracji import wczytaj_motywy
 from django_bpp.poczta_env import poczta_uczelni_z_env
 from django_bpp.rollbar_filters import zbuduj_exception_level_filters
@@ -150,7 +150,9 @@ env = environ.Env(
     DJANGO_BPP_CSP_REPORT_URI=(str, ""),
     DJANGO_BPP_CSP_OSTRA_RAPORTUJ=(bool, True),
     DJANGO_BPP_CSP_RAPORT_PROCENT=(float, 5.0),
+    DJANGO_BPP_CSP_RAPORT_PROCENT_ADMIN=(float, 1.0),
     DJANGO_BPP_CSP_OSTRA_POMIJAJ_PREFIKSY=(list, list(DOMYSLNE_PREFIKSY_BEZ_OSTREJ)),
+    DJANGO_BPP_CSP_PREFIKSY_ADMINA=(list, list(DOMYSLNE_PREFIKSY_ADMINA)),
     DJANGO_BPP_MEDIA_ROOT=(str, os.path.join(os.getenv("HOME", "C:/"), "bpp-media")),
     #
     # Konfiguracja wymuszania zmiany haseł
@@ -584,6 +586,8 @@ INSTALLED_APPS = [
     "taggit",
     "columns",
     "zglos_publikacje.apps.ZglosPublikacjeConfig",
+    # FD 697: osiągnięcia artystyczne (przed adminem — rejestracja reversion).
+    "osiagniecia_artystyczne.apps.OsiagnieciaArtystyczneConfig",
     "formdefaults.apps.FormdefaultsConfig",
     "raport_slotow",
     "ranking_autorow",
@@ -671,6 +675,7 @@ INSTALLED_APPS = [
     "oswiadczenia",
     "komparator_pbn",
     "import_polon",
+    "polon_api",
     "import_list_ministerialnych",
     "import_punktacji_zrodel",
     "snapshot_odpiec",
@@ -2061,11 +2066,14 @@ BPP_CSP_REPORT_ONLY = env("DJANGO_BPP_CSP_REPORT_ONLY")
 BPP_CSP_POLICY = env("DJANGO_BPP_CSP_POLICY")
 BPP_CSP_REPORT_URI = env("DJANGO_BPP_CSP_REPORT_URI")
 # Druga, ostra polityka (script-src bez 'unsafe-inline'/'unsafe-eval'), zawsze
-# Report-Only, dla części odpowiedzi stron publicznych — raporty do
+# Report-Only, dla części odpowiedzi (osobny, niższy odsetek dla panelu
+# administracyjnego) — raporty do
 # BPP_CSP_REPORT_URI albo do GlitchTip z SENTRY_CLIENT_DSN.
 BPP_CSP_OSTRA_RAPORTUJ = env("DJANGO_BPP_CSP_OSTRA_RAPORTUJ")
 BPP_CSP_RAPORT_PROCENT = env("DJANGO_BPP_CSP_RAPORT_PROCENT")
+BPP_CSP_RAPORT_PROCENT_ADMIN = env("DJANGO_BPP_CSP_RAPORT_PROCENT_ADMIN")
 BPP_CSP_OSTRA_POMIJAJ_PREFIKSY = env("DJANGO_BPP_CSP_OSTRA_POMIJAJ_PREFIKSY")
+BPP_CSP_PREFIKSY_ADMINA = env("DJANGO_BPP_CSP_PREFIKSY_ADMINA")
 
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 5000
 

@@ -1,1 +1,0 @@
-Tuż po uruchomieniu serwera (np. po aktualizacji systemu albo restarcie) pierwsze jednoczesne wejścia na stronę mogły kończyć się błędem 500, mimo że Redis już działał: wątki świeżo uruchomionego procesu zrywały sobie nawzajem połączenia z pamięcią podręczną. Połączenie z pamięcią podręczną jest teraz przygotowywane przy starcie procesu.

@@ -1,0 +1,1 @@
+Kreator importu publikacji (wszystkie kroki i lista sesji), import pracowników, import dyscyplin, import POLON, import list ministerialnych i importer autorów z PBN działają pod ścisłą polityką bezpieczeństwa treści (CSP) — skrypty tych stron przeniesiono z kodu HTML do plików, więc przeglądarka ich nie blokuje.

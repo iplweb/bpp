@@ -1,0 +1,1 @@
+„Szukaj zapytaniem” (historia zapytań i klikalne przykłady), edycja własnego profilu (podgląd biogramu na żywo), wyróżnione publikacje w profilu i krok „dane demo” kreatora konfiguracji działają z plików skryptów zamiast skryptów wpisanych w stronę, także przy ostrzejszej polityce bezpieczeństwa treści (CSP).

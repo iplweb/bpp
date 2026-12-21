@@ -1,0 +1,60 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls %}
+{# Lista zmian importu autorów z POL-on (podgląd albo zapis). #}
+
+{% block title %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block breadcrumbs %}
+<ul class="grp-horizontal-list">
+    <li><a href="{% url 'admin:index' %}">{% translate 'Home' %}</a></li>
+    <li><a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a></li>
+    <li>{{ title }}</li>
+</ul>
+{% endblock %}
+
+{% block content %}
+<div class="g-d-c">
+    <p>
+        {% if imp.zapisz_zmiany_do_bazy %}Zmiany zapisane do bazy.{% else %}<strong>Podgląd</strong> — nic nie zapisano.{% endif %}
+        <a href="{{ imp.get_absolute_url }}">Przebieg importu</a>
+        {% if not imp.zapisz_zmiany_do_bazy and imp.finished_successfully %}
+            · <a href="{% url 'admin:polon_api_importautorowpolon_zastosuj' imp.pk %}">💾 Zapisz zmiany do bazy</a>
+        {% endif %}
+    </p>
+    <form method="get">
+        <select name="status">
+            <option value="">— wszystkie —</option>
+            {% for wartosc, etykieta in statusy %}
+                <option value="{{ wartosc }}"{% if wartosc == status %} selected{% endif %}>{{ etykieta }}</option>
+            {% endfor %}
+        </select>
+        <input type="text" name="q" value="{{ q }}" placeholder="nazwisko">
+        <input type="submit" value="Filtruj" class="grp-button">
+    </form>
+    <table>
+        <thead>
+            <tr><th>Pracownik w POL-on</th><th>Autor w BPP</th><th>Stan</th><th>Zmiany</th><th>Uwagi</th></tr>
+        </thead>
+        <tbody>
+        {% for w in strona %}
+            <tr>
+                <td>{{ w.osoba }}<br><small>{{ w.polon_id }}</small></td>
+                <td>{% if w.autor %}<a href="{% url 'admin:bpp_autor_change' w.autor_id %}">{{ w.autor }}</a>{% else %}—{% endif %}</td>
+                <td>{{ w.get_status_display }}</td>
+                <td>{% for z in w.zmiany %}{{ z }}<br>{% endfor %}</td>
+                <td>{% for u in w.uwagi %}{{ u }}<br>{% endfor %}</td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="5">Brak wierszy.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% if strona.has_other_pages %}
+        <p>
+            {% if strona.has_previous %}<a href="?status={{ status }}&amp;q={{ q|urlencode }}&amp;strona={{ strona.previous_page_number }}">« poprzednia</a>{% endif %}
+            strona {{ strona.number }} z {{ strona.paginator.num_pages }}
+            {% if strona.has_next %}<a href="?status={{ status }}&amp;q={{ q|urlencode }}&amp;strona={{ strona.next_page_number }}">następna »</a>{% endif %}
+        </p>
+    {% endif %}
+</div>
+{% endblock %}

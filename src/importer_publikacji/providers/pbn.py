@@ -2,6 +2,7 @@ import logging
 import re
 import time
 
+from django.utils.translation import gettext as _
 from pbn_client.const import DELETED
 
 from import_common.normalization import normalize_numer_zeszytu
@@ -436,7 +437,7 @@ class PBNProvider(DataProvider):
 
     @property
     def identifier_label(self) -> str:
-        return "PBN UID lub adres URL w repozytorium PBN"
+        return _("PBN UID lub adres URL w repozytorium PBN")
 
     @property
     def icon(self) -> str:
@@ -444,18 +445,18 @@ class PBNProvider(DataProvider):
 
     @property
     def landing_caption(self) -> str:
-        return "Pobierz dane z Polskiej Bibliografii Naukowej (PBN UID lub URL)."
+        return _("Pobierz dane z Polskiej Bibliografii Naukowej (PBN UID lub URL).")
 
     @property
     def input_placeholder(self) -> str:
-        return (
+        return _(
             "np. 5e709189878c28a04737dc6f"
             " lub https://pbn.nauka.gov.pl/core/#/publication/view/..."
         )
 
     @property
     def input_help_text(self) -> str:
-        return (
+        return _(
             "Podaj PBN UID publikacji (24-znakowy hex) lub wklej URL z pbn.nauka.gov.pl"
         )
 

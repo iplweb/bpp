@@ -1,0 +1,1 @@
+Raporty ostrej polityki bezpieczeństwa treści (CSP) obejmują teraz także panel administracyjny — dla 1% jego stron (ustawienie `DJANGO_BPP_CSP_RAPORT_PROCENT_ADMIN`, `0` wyłącza). Pozostałe strony bez zmian (5%). Przeglądarka niczego nie blokuje, tylko zgłasza miejsca do poprawy.

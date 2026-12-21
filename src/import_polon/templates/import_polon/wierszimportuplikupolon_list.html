@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load i18n %}
+{% extends "base.html" %}{% load i18n static %}
 {% load render_table from django_tables2 %}
 
 {% block extratitle %}
@@ -228,24 +228,6 @@
                 </table>
             </div>
         </div>
-
-        <script>
-            document.addEventListener('DOMContentLoaded', function() {
-                const toggleBtn = document.getElementById('toggle-unmatched');
-                const toggleText = document.getElementById('toggle-text');
-                const container = document.getElementById('unmatched-table-container');
-
-                toggleBtn.addEventListener('click', function() {
-                    if (container.style.display === 'none') {
-                        container.style.display = 'block';
-                        toggleText.textContent = 'Ukryj';
-                    } else {
-                        container.style.display = 'none';
-                        toggleText.textContent = 'Pokaż';
-                    }
-                });
-            });
-        </script>
     {% endif %}
 
     {% if object.finished_successfully %}
@@ -286,31 +268,6 @@
                     </div>
                 </form>
             </div>
-
-            <script>
-                document.addEventListener('DOMContentLoaded', function() {
-                    const dyscyplinaSelect = document.querySelector('select[name="dyscyplina"]');
-                    if (dyscyplinaSelect) {
-                        dyscyplinaSelect.addEventListener('change', function() {
-                            this.form.submit();
-                        });
-                    }
-
-                    const grupaStanowiskSelect = document.querySelector('select[name="grupa_stanowisk"]');
-                    if (grupaStanowiskSelect) {
-                        grupaStanowiskSelect.addEventListener('change', function() {
-                            this.form.submit();
-                        });
-                    }
-
-                    const pokazTylkoRozniceCheckbox = document.querySelector('input[name="pokaz_tylko_roznice"]');
-                    if (pokazTylkoRozniceCheckbox) {
-                        pokazTylkoRozniceCheckbox.addEventListener('change', function() {
-                            this.form.submit();
-                        });
-                    }
-                });
-            </script>
         {% endif %}
 
         <a name="pager"></a>
@@ -374,4 +331,6 @@
     {% endif %}
 
 
+    {# Przycisk „Pokaż/Ukryj” niedopasowanych i filtry wysyłane na zmianę. #}
+    <script src="{% static 'import_polon/js/lista-wierszy.js' %}"></script>
 {% endblock %}

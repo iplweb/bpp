@@ -1,1 +1,0 @@
-Na telefonie (wąski ekran) przełącznik trybu jasnego/ciemnego i przycisk ułatwień dostępu są teraz po prawej stronie paska, a ikona menu z napisem „Menu” po lewej; dotąd wszystko było ściśnięte z lewej strony. Menu otwiera też stuknięcie w sam napis „Menu”, nie tylko w ikonę z trzema kreskami. Na szerokim ekranie bez zmian.

@@ -106,7 +106,7 @@ Proces może potrwać 20-30 minut w zależności od liczby dyscyplin.">
                 <div class="row">
                     <div class="medium-3 columns">
                         <label>Dyscyplina:
-                            <select name="dyscyplina" class="auto-submit-filter">
+                            <select name="dyscyplina" class="auto-submit-filter" data-submit-on-change>
                                 <option value="">Wszystkie</option>
                                 {% for d in dyscypliny %}
                                 <option value="{{ d.pk }}" {% if selected_dyscyplina == d.pk|stringformat:"s" %}selected{% endif %}>
@@ -119,7 +119,7 @@ Proces może potrwać 20-30 minut w zależności od liczby dyscyplin.">
 
                     <div class="medium-3 columns">
                         <label>Punktacja źródła:
-                            <select name="punktacja_zrodla" class="auto-submit-filter">
+                            <select name="punktacja_zrodla" class="auto-submit-filter" data-submit-on-change>
                                 <option value="">Wszystkie</option>
                                 <option value="0-100" {% if selected_punktacja_zrodla == "0-100" %}selected{% endif %}>0-100 punktów</option>
                                 <option value="100-140" {% if selected_punktacja_zrodla == "100-140" %}selected{% endif %}>100-140 punktów</option>
@@ -131,7 +131,7 @@ Proces może potrwać 20-30 minut w zależności od liczby dyscyplin.">
 
                     <div class="medium-3 columns">
                         <label>
-                            <input type="checkbox" name="only_sensible" value="1" {% if only_sensible %}checked{% endif %} class="auto-submit-filter">
+                            <input type="checkbox" name="only_sensible" value="1" {% if only_sensible %}checked{% endif %} class="auto-submit-filter" data-submit-on-change>
                             Tylko sensowne
                         </label>
                     </div>
@@ -147,20 +147,6 @@ Proces może potrwać 20-30 minut w zależności od liczby dyscyplin.">
                 </div>
             </fieldset>
         </form>
-
-        <script type="text/javascript">
-            // Auto-submit filter form when filters change
-            document.addEventListener('DOMContentLoaded', function() {
-                var filterForm = document.getElementById('filterForm');
-                var autoSubmitElements = document.querySelectorAll('.auto-submit-filter');
-
-                autoSubmitElements.forEach(function(element) {
-                    element.addEventListener('change', function() {
-                        filterForm.submit();
-                    });
-                });
-            });
-        </script>
 
         {# Celowo domyka i otwiera znaczniki z base.html. #}
         {# djlint:off H025 #}

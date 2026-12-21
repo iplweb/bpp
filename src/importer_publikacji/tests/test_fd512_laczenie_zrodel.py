@@ -880,8 +880,8 @@ def test_ostrzezenie_gdy_pbn_niezgodny_z_przypisaniem_na_rok(
 
     tresc = _autorzy(importer_client, s.sesja)
     assert "uwaga-dyscyplina-pbn" in tresc
-    assert f"oświadczenie w PBN:\n                        <strong>{s.d1}" in tresc
-    assert f"na rok 2024:\n                        <strong>{s.d2}" in tresc
+    assert f"oświadczenie w PBN: <strong>{s.d1}" in tresc
+    assert f"na rok 2024: <strong>{s.d2}" in tresc
     assert f"Przyjęto: <strong>{s.d2}" in tresc
 
 
@@ -931,7 +931,7 @@ def test_informacja_gdy_pbn_rozni_sie_od_zgloszenia(
     tresc = _autorzy(importer_client, s.sesja)
     assert "uwaga-dyscyplina-zgloszenie" in tresc
     assert "uwaga-dyscyplina-pbn" not in tresc
-    assert f"zgłoszenie publikacji:\n                        <strong>{s.d2}" in tresc
+    assert f"zgłoszenie publikacji: <strong>{s.d2}" in tresc
 
 
 @pytest.mark.django_db

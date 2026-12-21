@@ -1,5 +1,6 @@
 {% load i18n %}
 {% load static wzbogacanie_tags importer_tags %}
+{% get_current_language as jezyk %}
 {% wzbogacany_rekord session as wzbogacany %}
 {% kroki_importu session "authors" as kroki %}
 <style>
@@ -66,25 +67,28 @@
     {% include "importer_publikacji/partials/_zakladki_krokow.html" %}
     <h4>
         <span class="fi-torsos-all"></span>
-        Dopasowanie autorów
+        {% translate "Dopasowanie autorów" %}
     </h4>
     {% if wzbogacany %}
         {# FD#517: sesja dodaje brakujących autorów do istniejącego rekordu. #}
         <div class="callout primary">
             <span class="fi-info"></span>
-            Dodajesz brakujących autorów do <strong>istniejącego rekordu</strong>:
-            „{{ wzbogacany.rekord|default:"(rekord usunięty)" }}”. Nowy rekord nie powstanie.
-            Dopasuj każdą osobę (autor, jednostka, dyscyplina) i kliknij
-            „Dodaj autorów do rekordu”. Osobę, której nie chcesz dodawać, usuń z listy.
+            {% translate "(rekord usunięty)" as rekord_usuniety %}
+            {% blocktranslate trimmed with rekord=wzbogacany.rekord|default:rekord_usuniety %}
+                Dodajesz brakujących autorów do <strong>istniejącego rekordu</strong>:
+                „{{ rekord }}”. Nowy rekord nie powstanie.
+                Dopasuj każdą osobę (autor, jednostka, dyscyplina) i kliknij
+                „Dodaj autorów do rekordu”. Osobę, której nie chcesz dodawać, usuń z listy.
+            {% endblocktranslate %}
             {% if wzbogacany.porzuc %}
                 {# Powrót usuwa tę sesję — nie zostaje na liście sesji importera. #}
                 <form method="post" action="{{ wzbogacany.porzuc }}" style="display:inline">
                     {% csrf_token %}
                     <input type="hidden" name="porzuc" value="{{ session.pk }}">
-                    <button type="submit" class="button hollow secondary" style="margin: 0 0 0 0.5rem;">Wróć do porównania bez dodawania</button>
+                    <button type="submit" class="button hollow secondary" style="margin: 0 0 0 0.5rem;">{% translate "Wróć do porównania bez dodawania" %}</button>
                 </form>
             {% elif wzbogacany.powrot %}
-                <a href="{{ wzbogacany.powrot }}">Wróć do porównania bez dodawania</a>
+                <a href="{{ wzbogacany.powrot }}">{% translate "Wróć do porównania bez dodawania" %}</a>
             {% endif %}
         </div>
     {% endif %}
@@ -94,27 +98,31 @@
     <div class="callout secondary">
         <div class="grid-x grid-margin-x small-up-2 medium-up-4">
             <div class="cell">
-                <strong>{{ stats.total }}</strong> autorów ogółem
+                {% blocktranslate trimmed count liczba=stats.total %}
+                    <strong>{{ liczba }}</strong> autor ogółem
+                {% plural %}
+                    <strong>{{ liczba }}</strong> autorów ogółem
+                {% endblocktranslate %}
             </div>
             <div class="cell">
                 <span class="label success">
                     {{ stats.auto_exact }}
-                </span> dokładne
+                </span> {% translate "dokładne" context "dopasowanie autora" %}
             </div>
             <div class="cell">
                 <span class="label warning">
                     {{ stats.auto_loose }}
-                </span> luźne
+                </span> {% translate "luźne" context "dopasowanie autora" %}
             </div>
             <div class="cell">
                 <span class="label primary">
                     {{ stats.manual }}
-                </span> ręczne
+                </span> {% translate "ręczne" context "dopasowanie autora" %}
             </div>
             <div class="cell">
                 <span class="label alert">
                     {{ stats.unmatched }}
-                </span> niedopasowane
+                </span> {% translate "niedopasowane" context "dopasowanie autora" %}
             </div>
         </div>
     </div>
@@ -129,24 +137,30 @@
     {% if stats.imiennicy %}
         <div class="callout warning" id="imiennicy-inny-pbn-uid">
             <span class="fi-alert"></span>
-            Niedopasowani, bo autor w BPP ma inny PBN UID:
-            <strong>{{ stats.imiennicy }}</strong>. Zbiorcze tworzenie ich
-            pomija — rozstrzygnij każdego przyciskiem „Edytuj”.
+            {% blocktranslate trimmed with liczba=stats.imiennicy %}
+                Niedopasowani, bo autor w BPP ma inny PBN UID:
+                <strong>{{ liczba }}</strong>. Zbiorcze tworzenie ich
+                pomija — rozstrzygnij każdego przyciskiem „Edytuj”.
+            {% endblocktranslate %}
         </div>
     {% endif %}
-    <table class="hover" id="authors-table">
+    {# Tabelę i modal niżej uruchamia krok_autorzy.js; FD 745: po angielsku bez pliku języka DataTables. #}
+    <table class="hover" id="authors-table"
+           data-tekst-imie-nazwisko="{% translate "Imię/nazwisko..." %}"
+           data-tekst-wszystkie="{% translate "Wszystkie" %}"
+           {% if jezyk != "en" %}data-dt-jezyk-url="{% static 'bpp/js/Polish.json' %}"{% endif %}>
         <thead>
             <tr>
                 <th>#</th>
-                <th>Autor (dane dostawcy)</th>
+                <th>{% translate "Autor (dane dostawcy)" %}</th>
                 <th>ORCID / PBN UID</th>
-                <th>Dopasowanie</th>
-                <th>Autor w BPP</th>
-                <th>Jednostka</th>
-                <th>Dyscyplina</th>
-                <th>Źródło dyscypliny</th>
-                <th>Typ</th>
-                <th>Akcje</th>
+                <th>{% translate "Dopasowanie" %}</th>
+                <th>{% translate "Autor w BPP" %}</th>
+                <th>{% translate "Jednostka" %}</th>
+                <th>{% translate "Dyscyplina" %}</th>
+                <th>{% translate "Źródło dyscypliny" %}</th>
+                <th>{% translate "Typ" %}</th>
+                <th>{% translate "Akcje" %}</th>
             </tr>
         </thead>
         <tbody>
@@ -159,19 +173,19 @@
     {% if stats.unmatched > 0 %}
         <div class="callout warning" id="unmatched-warning">
             <span class="fi-alert"></span>
-            {% if stats.unmatched == 1 %}
+            {% blocktranslate trimmed count liczba=stats.unmatched %}
                 Nie można przejść dalej — pozostał
-                <strong>1</strong>
+                <strong>{{ liczba }}</strong>
                 niedopasowany autor. Dopasuj go
                 ręcznie lub utwórz jako nowego autora
                 w systemie.
-            {% else %}
+            {% plural %}
                 Nie można przejść dalej — pozostało
-                <strong>{{ stats.unmatched }}</strong>
+                <strong>{{ liczba }}</strong>
                 niedopasowanych autorów. Dopasuj ich
                 ręcznie lub utwórz jako nowych autorów
                 w systemie.
-            {% endif %}
+            {% endblocktranslate %}
         </div>
     {% endif %}
 
@@ -180,10 +194,12 @@
         <div class="callout warning" id="niezgodne-identyfikatory">
             <p>
                 <span class="fi-alert"></span>
-                <strong>Dane źródła zawierają błędne identyfikatory osób.</strong>
-                Takich pozycji nie dopasowaliśmy automatycznie po ORCID-zie
-                ani po identyfikatorze PBN — sprawdź je i w razie potrzeby
-                wybierz osobę ręcznie.
+                <strong>{% translate "Dane źródła zawierają błędne identyfikatory osób." %}</strong>
+                {% blocktranslate trimmed %}
+                    Takich pozycji nie dopasowaliśmy automatycznie po ORCID-zie
+                    ani po identyfikatorze PBN — sprawdź je i w razie potrzeby
+                    wybierz osobę ręcznie.
+                {% endblocktranslate %}
             </p>
             <ul style="margin-bottom:0">
                 {% for komunikat in niezgodne_identyfikatory %}
@@ -196,55 +212,85 @@
     {% if stats.inny_pbn_uid > 0 %}
         <div class="callout alert" id="inny-pbn-uid-warning">
             <span class="fi-alert"></span>
-            Nie można przejść dalej — autorzy z innym PBN UID niż w danych
-            pracy: <strong>{{ stats.inny_pbn_uid }}</strong>. Kliknij „Edytuj”
-            i wybierz właściwego autora albo potwierdź wybór osoby z innym
-            PBN UID.
+            {% blocktranslate trimmed with liczba=stats.inny_pbn_uid %}
+                Nie można przejść dalej — autorzy z innym PBN UID niż w danych
+                pracy: <strong>{{ liczba }}</strong>. Kliknij „Edytuj”
+                i wybierz właściwego autora albo potwierdź wybór osoby z innym
+                PBN UID.
+            {% endblocktranslate %}
         </div>
     {% endif %}
 
     {# Akcje pomocnicze kroku — pod tabelą, przy komunikatach o blokadzie. #}
     {% if not kroki.tylko_do_odczytu %}
         {% if stats.do_utworzenia > 0 or orcid_settable_count > 0 or stats.unmatched > 0 or stats.inny_pbn_uid > 0 %}
+            {% translate "Nowi autorzy zostaną przypisani do obcej jednostki." as opis_obcej_jednostki %}
             <div class="importer-akcje-kroku" id="authors-akcje">
                 {% if stats.do_utworzenia > 0 %}
                     {% if stats.do_utworzenia == 1 %}
+                        {% translate "Czy na pewno chcesz utworzyć nowego autora w systemie BPP? Nowy autor zostanie przypisany do obcej jednostki." as potwierdzenie %}
+                        {% if bez_odpowiednika_pbn %}
+                            {% translate "Nie będzie miał odpowiednika w PBN — jego oświadczenia nie trafią do PBN, dopóki nie zostanie powiązany z osobą w PBN." as potwierdzenie_pbn %}
+                        {% elif bez_odpowiednika_pbn is None %}
+                            {% translate "Nie sprawdzono, czy ma odpowiednik w PBN." as potwierdzenie_pbn %}
+                        {% endif %}
                         <form hx-post="{% url 'importer_publikacji:authors-create-unmatched' session.pk %}"
                               hx-target="#importer-wizard"
-                              hx-confirm="Czy na pewno chcesz utworzyć nowego autora w systemie BPP? Nowy autor zostanie przypisany do obcej jednostki.{% if bez_odpowiednika_pbn %} Nie będzie miał odpowiednika w PBN — jego oświadczenia nie trafią do PBN, dopóki nie zostanie powiązany z osobą w PBN.{% elif bez_odpowiednika_pbn is None %} Nie sprawdzono, czy ma odpowiednik w PBN.{% endif %}">
+                              hx-confirm="{{ potwierdzenie }}{% if potwierdzenie_pbn %} {{ potwierdzenie_pbn }}{% endif %}">
                             {% csrf_token %}
                             <button type="submit" class="button hollow"
-                                    title="Nowy autor zostanie przypisany do obcej jednostki.">
+                                    title="{% translate "Nowy autor zostanie przypisany do obcej jednostki." %}">
                                 <span class="fi-torsos-all"></span>
-                                Utwórz niedopasowanego autora
+                                {% translate "Utwórz niedopasowanego autora" %}
                             </button>
                         </form>
                     {% else %}
+                        {% blocktranslate trimmed asvar potwierdzenie with liczba=stats.do_utworzenia %}
+                            Czy na pewno chcesz utworzyć {{ liczba }} nowych autorów w systemie BPP?
+                            Nowi autorzy zostaną przypisani do obcej jednostki.
+                        {% endblocktranslate %}
+                        {% if bez_odpowiednika_pbn %}
+                            {% blocktranslate trimmed asvar potwierdzenie_pbn with bez=bez_odpowiednika_pbn liczba=stats.do_utworzenia %}
+                                Bez odpowiednika w PBN: {{ bez }} z {{ liczba }} — oświadczenia
+                                tych autorów nie trafią do PBN, dopóki nie zostaną powiązani
+                                z osobami w PBN.
+                            {% endblocktranslate %}
+                        {% elif bez_odpowiednika_pbn is None %}
+                            {% translate "Nie sprawdzono, ilu z nich ma odpowiednik w PBN (zbyt wielu autorów)." as potwierdzenie_pbn %}
+                        {% endif %}
                         <form hx-post="{% url 'importer_publikacji:authors-create-unmatched' session.pk %}"
                               hx-target="#importer-wizard"
-                              hx-confirm="Czy na pewno chcesz utworzyć {{ stats.do_utworzenia }} nowych autorów w systemie BPP? Nowi autorzy zostaną przypisani do obcej jednostki.{% if bez_odpowiednika_pbn %} Bez odpowiednika w PBN: {{ bez_odpowiednika_pbn }} z {{ stats.do_utworzenia }} — oświadczenia tych autorów nie trafią do PBN, dopóki nie zostaną powiązani z osobami w PBN.{% elif bez_odpowiednika_pbn is None %} Nie sprawdzono, ilu z nich ma odpowiednik w PBN (zbyt wielu autorów).{% endif %}">
+                              hx-confirm="{{ potwierdzenie }}{% if potwierdzenie_pbn %} {{ potwierdzenie_pbn }}{% endif %}">
                             {% csrf_token %}
                             <button type="submit" class="button hollow"
-                                    title="Nowi autorzy zostaną przypisani do obcej jednostki.">
+                                    title="{{ opis_obcej_jednostki }}">
                                 <span class="fi-torsos-all"></span>
-                                Utwórz {{ stats.do_utworzenia }}
-                                niedopasowanych autorów
+                                {% blocktranslate trimmed with liczba=stats.do_utworzenia %}
+                                    Utwórz {{ liczba }}
+                                    niedopasowanych autorów
+                                {% endblocktranslate %}
                             </button>
                         </form>
                     {% endif %}
                 {% endif %}
 
                 {% if orcid_settable_count > 0 %}
+                    {% blocktranslate trimmed asvar potwierdzenie_orcid with zrodla=orcid_zrodla liczba=orcid_settable_count %}
+                        Ustawić ORCIDy na podstawie danych {{ zrodla }} {{ liczba }}
+                        autorom, którzy nie mają ORCID w bazie BPP?
+                    {% endblocktranslate %}
                     <form hx-post="{% url 'importer_publikacji:authors-set-orcids' session.pk %}"
                           hx-target="#importer-wizard"
-                          hx-confirm="Ustawić ORCIDy na podstawie danych {{ orcid_zrodla }} {{ orcid_settable_count }} autorom, którzy nie mają ORCID w bazie BPP?">
+                          hx-confirm="{{ potwierdzenie_orcid }}">
                         {% csrf_token %}
                         <button type="submit" class="button hollow"
-                                title="Dotyczy tylko autorów jednoznacznie dopasowanych, posiadających ORCID od dostawcy.">
+                                title="{% translate "Dotyczy tylko autorów jednoznacznie dopasowanych, posiadających ORCID od dostawcy." %}">
                             <span class="fi-check"></span>
-                            Ustaw ORCIDy na podstawie danych {{ orcid_zrodla }}
-                            osobom bez ORCIDów w bazie BPP
-                            ({{ orcid_settable_count }})
+                            {% blocktranslate trimmed with zrodla=orcid_zrodla liczba=orcid_settable_count %}
+                                Ustaw ORCIDy na podstawie danych {{ zrodla }}
+                                osobom bez ORCIDów w bazie BPP
+                                ({{ liczba }})
+                            {% endblocktranslate %}
                         </button>
                     </form>
                 {% endif %}
@@ -256,14 +302,14 @@
                             hx-get="{% url 'importer_publikacji:authors' session.pk %}"
                             hx-target="#importer-wizard">
                         <span class="fi-refresh"></span>
-                        Sprawdź ponownie
+                        {% translate "Sprawdź ponownie" %}
                     </button>
                 {% endif %}
             </div>
             {% if stats.do_utworzenia > 0 or orcid_settable_count > 0 %}
                 <p class="help-text importer-akcje-kroku__opis">
-                    {% if stats.do_utworzenia > 0 %}Nowi autorzy zostaną przypisani do obcej jednostki.{% endif %}
-                    {% if orcid_settable_count > 0 %}ORCIDy ustawiamy tylko autorom jednoznacznie dopasowanym, posiadającym ORCID od dostawcy.{% endif %}
+                    {% if stats.do_utworzenia > 0 %}{{ opis_obcej_jednostki }}{% endif %}
+                    {% if orcid_settable_count > 0 %}{% translate "ORCIDy ustawiamy tylko autorom jednoznacznie dopasowanym, posiadającym ORCID od dostawcy." %}{% endif %}
                 </p>
             {% endif %}
         {% endif %}
@@ -274,19 +320,23 @@
         {% if bez_odpowiednika_pbn %}
             <div class="callout warning" id="bez-odpowiednika-pbn">
                 <span class="fi-alert"></span>
-                Bez odpowiednika w PBN:
-                <strong>{{ bez_odpowiednika_pbn }}</strong>
-                z {{ stats.unmatched }} niedopasowanych.
-                W danych pobranych z PBN nie ma jednoznacznie pasującej osoby,
-                więc po utworzeniu oświadczenia tych autorów nie trafią do PBN.
-                Jeśli to pracownicy uczelni, najpierw poszukaj ich wśród
-                autorów w BPP („Edytuj”) albo pobierz aktualne dane osób z PBN.
+                {% blocktranslate trimmed with bez=bez_odpowiednika_pbn liczba=stats.unmatched %}
+                    Bez odpowiednika w PBN:
+                    <strong>{{ bez }}</strong>
+                    z {{ liczba }} niedopasowanych.
+                    W danych pobranych z PBN nie ma jednoznacznie pasującej osoby,
+                    więc po utworzeniu oświadczenia tych autorów nie trafią do PBN.
+                    Jeśli to pracownicy uczelni, najpierw poszukaj ich wśród
+                    autorów w BPP („Edytuj”) albo pobierz aktualne dane osób z PBN.
+                {% endblocktranslate %}
             </div>
         {% elif bez_odpowiednika_pbn is None %}
             <p class="help-text" id="bez-odpowiednika-pbn">
-                Niedopasowanych autorów jest zbyt wielu, żeby z góry sprawdzić,
-                ilu z nich ma odpowiednik w PBN — po utworzeniu zobaczysz to
-                przy każdym autorze w tabeli.
+                {% blocktranslate trimmed %}
+                    Niedopasowanych autorów jest zbyt wielu, żeby z góry sprawdzić,
+                    ilu z nich ma odpowiednik w PBN — po utworzeniu zobaczysz to
+                    przy każdym autorze w tabeli.
+                {% endblocktranslate %}
             </p>
         {% endif %}
     {% endif %}
@@ -307,7 +357,7 @@
                             {% if stats.unmatched > 0 or stats.inny_pbn_uid > 0 %}
                                 disabled
                             {% endif %}>
-                        {% if wzbogacany %}Dodaj autorów do rekordu{% else %}Dalej{% endif %}
+                        {% if wzbogacany %}{% translate "Dodaj autorów do rekordu" %}{% else %}{% translate "Dalej" %}{% endif %}
                         <span class="fi-arrow-right"></span>
                     </button>
                 </form>
@@ -316,16 +366,31 @@
         {% include "importer_publikacji/partials/_pasek_akcji_linki.html" %}
     </div>
     <div id="authors-spinner" class="htmx-indicator">
-        <span class="fi-loop"></span> Przetwarzanie...
+        <span class="fi-loop"></span> {% translate "Przetwarzanie..." %}
     </div>
 </div>
 
 {# ===== Modal edycji autora (Foundation Reveal) ===== #}
+{# Teksty z miejscami {rok}, {zrodlo}, {komunikat}, {nazwa} — podstawia je krok_autorzy.js. #}
+{% blocktranslate trimmed with rok="{rok}" zrodlo="{zrodlo}" asvar tekst_brak_przypisania %}Autor nie ma przypisanej dyscypliny na rok {{ rok }}. Do wyboru: {{ zrodlo }}. Wybrana dyscyplina zostanie przypisana autorowi na rok {{ rok }} (wpis w historii autora) i użyta w tej pracy przy tworzeniu rekordu.{% endblocktranslate %}
+{% blocktranslate trimmed with komunikat="{komunikat}" asvar tekst_brak_dyscyplin %}{{ komunikat }}. Dyscyplinę przypisz autorowi w jego edycji.{% endblocktranslate %}
+{% blocktranslate trimmed with nazwa="{nazwa}" asvar tekst_tytul_edycji %}Edycja: {{ nazwa }}{% endblocktranslate %}
 <div class="reveal" id="author-edit-modal" data-reveal
      data-close-on-click="false"
      data-author-info-base="/importer_publikacji/{{ session.pk }}/authors/"
      data-candidates-modal-base="/importer_publikacji/{{ session.pk }}/authors/"
      data-create-new-base="/importer_publikacji/{{ session.pk }}/authors/"
+     data-jezyk="{% if jezyk == "en" %}en{% else %}pl{% endif %}"
+     data-szukaj-autora="{% translate "Szukaj autora..." %}"
+     data-szukaj-jednostki="{% translate "Szukaj jednostki..." %}"
+     data-wybierz-dyscypline="{% translate "Wybierz dyscyplinę..." %}"
+     data-link-redagowanie="{% translate "otwórz w module redagowania" %}"
+     data-link-strona-autora="{% translate "otwórz stronę autora" %}"
+     data-link-orcid="{% translate "strona ORCID" %}"
+     data-link-pbn="{% translate "strona w PBN" %}"
+     data-brak-przypisania="{{ tekst_brak_przypisania|force_escape }}"
+     data-brak-dyscyplin="{{ tekst_brak_dyscyplin|force_escape }}"
+     data-tytul-edycji="{{ tekst_tytul_edycji|force_escape }}"
      style="height:auto;max-height:90vh;overflow-y:auto;top:5vh;bottom:auto">
     <h5 id="modal-author-title"></h5>
 
@@ -337,7 +402,7 @@
         <input type="hidden" id="modal-author-id" value="">
 
         <div class="field-group">
-            <label class="field-label">Autor w BPP:</label>
+            <label class="field-label">{% translate "Autor w BPP:" %}</label>
             <div class="field-input">
                 <select name="autor"
                         id="modal-autor-select"
@@ -352,28 +417,30 @@
                      id="modal-inny-pbn-uid"
                      style="display:none;margin-top:0.4rem;padding:0.5rem">
                     <p style="margin-bottom:0.4rem">
-                        Według PBN to <strong>dwie różne osoby</strong>.<br>
-                        W danych pracy: PBN UID
+                        {% blocktranslate trimmed %}
+                            Według PBN to <strong>dwie różne osoby</strong>.
+                        {% endblocktranslate %}<br>
+                        {% translate "W danych pracy: PBN UID" %}
                         <a id="modal-pbn-uid-pracy" target="_blank"></a><br>
-                        Wybrany autor w BPP: PBN UID
+                        {% translate "Wybrany autor w BPP: PBN UID" %}
                         <a id="modal-pbn-uid-autora" target="_blank"></a>
                     </p>
                     <label style="margin:0">
                         <input type="checkbox"
                                id="modal-inny-pbn-uid-zgoda"
                                style="margin-bottom:0">
-                        Tak, wybieram osobę z innym PBN UID
+                        {% translate "Tak, wybieram osobę z innym PBN UID" %}
                     </label>
                     <p id="modal-inny-pbn-uid-blad"
                        style="display:none;margin:0.4rem 0 0;font-weight:bold">
-                        Zaznacz zgodę albo wybierz innego autora.
+                        {% translate "Zaznacz zgodę albo wybierz innego autora." %}
                     </p>
                 </div>
             </div>
         </div>
 
         <div class="field-group">
-            <label class="field-label">Jednostka:</label>
+            <label class="field-label">{% translate "Jednostka:" %}</label>
             <div class="field-input">
                 <select name="jednostka"
                         id="modal-jednostka-select"
@@ -384,7 +451,7 @@
         </div>
 
         <div class="field-group">
-            <label class="field-label">Dyscyplina:</label>
+            <label class="field-label">{% translate "Dyscyplina:" %}</label>
             <div class="field-input">
                 <select name="dyscyplina"
                         id="modal-dyscyplina-select"
@@ -401,7 +468,7 @@
 
         <div class="field-group">
             <label class="field-label" for="modal-zapisany-jako">
-                Zapisany jako (jak ma figurować w publikacji):
+                {% translate "Zapisany jako (jak ma figurować w publikacji):" %}
             </label>
             <div class="field-input">
                 <input type="text"
@@ -413,12 +480,12 @@
 
         <div class="field-group">
             <label class="field-label" for="modal-typ-select">
-                Typ autora:
+                {% translate "Typ autora:" %}
             </label>
             <div class="field-input">
                 <select id="modal-typ-select" name="typ" style="width:100%">
-                    <option value="0">autor</option>
-                    <option value="1">redaktor</option>
+                    <option value="0">{% translate "autor" %}</option>
+                    <option value="1">{% translate "redaktor" %}</option>
                 </select>
             </div>
         </div>
@@ -429,15 +496,17 @@
         <div class="callout secondary"
              style="margin-top:1rem;padding:0.75rem">
             <p class="help-text" style="margin-bottom:0.5rem">
-                Brak pasującego autora w BPP? Utwórz nowego z danych
-                dostawcy (nazwisko/imiona powyżej). Zostanie przypisany
-                do obcej jednostki.
+                {% blocktranslate trimmed %}
+                    Brak pasującego autora w BPP? Utwórz nowego z danych
+                    dostawcy (nazwisko/imiona powyżej). Zostanie przypisany
+                    do obcej jednostki.
+                {% endblocktranslate %}
             </p>
             <button type="button"
                     class="button warning"
                     id="modal-create-new-author">
                 <span class="fi-torsos-all"></span>
-                Utwórz nowego autora
+                {% translate "Utwórz nowego autora" %}
             </button>
         </div>
 
@@ -446,706 +515,16 @@
             <button type="button"
                     class="button secondary"
                     data-close>
-                Anuluj
+                {% translate "Anuluj" %}
             </button>
             <button type="submit" class="button">
                 <span class="fi-check"></span>
-                Zapisz
+                {% translate "Zapisz" %}
             </button>
         </div>
     </form>
     <button class="close-button" data-close
-            aria-label="Zamknij" type="button">
+            aria-label="{% translate "Zamknij" %}" type="button">
         <span aria-hidden="true">&times;</span>
     </button>
 </div>
-
-<script>
-$(document).ready(function() {
-    // ===== DataTables =====
-    var table = $('#authors-table');
-    if (table.length && $.fn.DataTable
-        && !$.fn.DataTable.isDataTable(table)) {
-        // Do 10 wierszy wszystko mieści się na jednej stronie: bez
-        // stronicowania, wyboru „Pokaż N pozycji” i licznika.
-        var wieleWierszy = table.find('tbody tr').length > 10;
-        table.DataTable({
-            paging: wieleWierszy,
-            lengthChange: wieleWierszy,
-            pageLength: 10,
-            ordering: false,
-            info: wieleWierszy,
-            searching: true,
-            language: {
-                url: "{% static 'bpp/js/Polish.json' %}"
-            },
-            initComplete: function() {
-                var api = this.api();
-                var textCols = [
-                    {idx: 1, ph: 'Imię/nazwisko...'}
-                ];
-                // 3=dopasowanie, 5=jednostka,
-                // 6=dyscyplina, 7=źródło
-                var selectCols = [3, 5, 6, 7];
-
-                var $header = table.find('thead');
-                var $row = $(
-                    '<tr class="dt-column-filters"></tr>'
-                );
-                var selects = {};
-
-                api.columns().every(function(idx) {
-                    var tc = textCols.find(function(c) {
-                        return c.idx === idx;
-                    });
-                    if (tc) {
-                        var $td = $('<th></th>');
-                        var $input = $('<input type="text">')
-                            .attr('placeholder', tc.ph)
-                            .attr('style', 'width:100%;'
-                                + 'font-size:0.8rem;'
-                                + 'padding:0.2rem 0.4rem');
-                        $input.on(
-                            'keyup change',
-                            function() {
-                                api.column(idx)
-                                    .search(this.value)
-                                    .draw();
-                            }
-                        );
-                        $td.append($input);
-                        $row.append($td);
-                    } else if (
-                        selectCols.indexOf(idx) !== -1
-                    ) {
-                        var $td2 = $('<th></th>');
-                        var $sel = $('<select>')
-                            .attr('data-col', idx)
-                            .attr('style', 'width:100%;'
-                                + 'font-size:0.8rem;'
-                                + 'padding:0.2rem 0.4rem;'
-                                + 'height:auto')
-                            .append($('<option value="">').text('Wszystkie'));
-                        $sel.on('change', function() {
-                            var ci = $(this).data('col');
-                            var val = $.fn.dataTable
-                                .util.escapeRegex(
-                                    $(this).val()
-                                );
-                            api.column(ci).search(
-                                val ? '^' + val + '$'
-                                    : '',
-                                true, false
-                            ).draw();
-                        });
-                        selects[idx] = $sel;
-                        $td2.append($sel);
-                        $row.append($td2);
-                    } else {
-                        $row.append('<th></th>');
-                    }
-                });
-                $header.append($row);
-
-                // Komórka przychodzi jako HTML wyrenderowany przez serwer (nazwy
-                // są w nim escapowane). DOMParser służy tu tylko do odczytania
-                // tekstu z tego HTML-u (odkodowania encji); nie jest
-                // zabezpieczeniem. Bezpieczeństwo zapewnia to, że wynik
-                // trafia na stronę wyłącznie jako tekst (new Option, .text()),
-                // nigdy przez .html() ani innerHTML.
-                function tekstKomorki(d) {
-                    return (new DOMParser().parseFromString(
-                        String(d == null ? '' : d), 'text/html'
-                    ).body.textContent || '').trim();
-                }
-
-                function rebuildSelects() {
-                    selectCols.forEach(function(idx) {
-                        var $sel = selects[idx];
-                        var cur = $sel.val();
-                        var prev = api.column(idx)
-                            .search();
-                        api.column(idx).search('');
-                        var vals = {};
-                        api.column(idx, {
-                            search: 'applied'
-                        }).data().each(function(d) {
-                            // Tylko tekst komórki, poza dokumentem strony (w przeciwieństwie
-                            // do $('<div/>').html(d) nic tu nie trafia do DOM strony).
-                            var txt = tekstKomorki(d);
-                            if (txt) vals[txt] = true;
-                        });
-                        api.column(idx).search(
-                            prev, true, false
-                        );
-                        $sel.find(
-                            'option:not(:first)'
-                        ).remove();
-                        Object.keys(vals).sort()
-                            .forEach(function(v) {
-                                $sel.append(new Option(v, v));
-                            });
-                        if (cur && $sel.find('option').filter(
-                            function() { return this.value === cur; }
-                        ).length) {
-                            $sel.val(cur);
-                        }
-                    });
-                }
-                rebuildSelects();
-                api.on('draw', rebuildSelects);
-            }
-        });
-    }
-
-    // ===== Modal edycji autora =====
-    // Foundation Reveal moves the modal into a
-    // .reveal-overlay appended to <body>. When HTMX
-    // replaces #importer-wizard, the old modal
-    // survives outside the swap — creating duplicate
-    // IDs on next load. Remove stale overlay+modal.
-    // Do NOT call _destroy() — it moves the modal
-    // back to <body> as an orphan before removing
-    // the overlay, leaving a stale element behind.
-    $('body > .reveal-overlay').each(function() {
-        if ($(this).find('#author-edit-modal').length) {
-            $(this).remove();
-        }
-    });
-    // Safety net: remove any orphaned modal at body
-    // level (e.g. if _destroy was called elsewhere)
-    $('body > #author-edit-modal').remove();
-    // Clean up global state left by old Reveal
-    $('body').removeClass('is-reveal-open');
-
-    var $modal = $('#author-edit-modal');
-
-    // Inicjalizuj Foundation Reveal na nowym elemencie
-    // (wymagane po wstawieniu przez HTMX — Foundation
-    // nie auto-odkrywa nowych data-reveal elementów)
-    if ($modal.length && !$modal.data('zfPlugin')) {
-        new Foundation.Reveal($modal);
-    }
-
-    var rok = $('#modal-dyscyplina-select').data('rok');
-
-    // Zaznaczona opcja selecta z nazwą wstawioną jako tekst. Nazwy
-    // autorów i jednostek pochodzą z danych (atrybuty data-*, JSON)
-    // i po odkodowaniu nie mogą trafić do HTML-a strony. Nazwy czytamy
-    // przez .attr(), bo .data() zamienia napisy typu „[…]” na obiekty.
-    function opcjaWybrana(tekst, wartosc) {
-        return new Option(
-            tekst == null ? '' : String(tekst),
-            wartosc == null ? '' : String(wartosc),
-            true, true
-        );
-    }
-    var modalInitialized = false;
-
-    function initModalSelect2() {
-        if (modalInitialized) return;
-        modalInitialized = true;
-
-        var $autor = $('#modal-autor-select');
-        $autor.select2({
-            dropdownParent: $('body'),
-            ajax: {
-                url: $autor.data('url'),
-                dataType: 'json',
-                delay: 300,
-                data: function(params) {
-                    // Numer strony: bez niego przewijanie dociągało w kółko stronę 1.
-                    return {q: params.term, page: params.page};
-                },
-                processResults: function(data) {
-                    return data;
-                }
-            },
-            minimumInputLength: 2,
-            placeholder: '{% filter escapejs %}{% translate "Szukaj autora..." %}{% endfilter %}',
-            allowClear: true,
-            language: 'pl'
-        });
-
-        var $jednostka = $('#modal-jednostka-select');
-        $jednostka.select2({
-            dropdownParent: $('body'),
-            ajax: {
-                url: $jednostka.data('url'),
-                dataType: 'json',
-                delay: 300,
-                data: function(params) {
-                    // Numer strony: bez niego przewijanie dociągało w kółko stronę 1.
-                    return {q: params.term, page: params.page};
-                },
-                processResults: function(data) {
-                    return data;
-                }
-            },
-            minimumInputLength: 2,
-            placeholder: '{% filter escapejs %}{% translate "Szukaj jednostki..." %}{% endfilter %}',
-            allowClear: true,
-            language: 'pl'
-        });
-
-        var $dyscyplina = $('#modal-dyscyplina-select');
-        $dyscyplina.select2({
-            dropdownParent: $('body'),
-            placeholder: '{% filter escapejs %}{% translate "Wybierz dyscyplinę..." %}{% endfilter %}',
-            allowClear: true,
-            language: 'pl'
-        });
-
-        // When autor changes: auto-fill jednostka + dyscyplina.
-        // Listę dyscyplin przeładowuje loadModalDyscypliny() (handler
-        // 'change.modalLinks' niżej) — drugie, równoległe ładowanie tutaj
-        // dublowało opcje (FD#620).
-        $autor.on('change', function() {
-            var autorId = $(this).val();
-            if (!autorId) {
-                $jednostka.val(null)
-                    .trigger('change.select2');
-                return;
-            }
-            $.ajax({
-                url: '/bpp/api/'
-                    + 'ostatnia-jednostka-i-dyscyplina/',
-                method: 'POST',
-                data: {
-                    autor_id: autorId,
-                    rok: rok,
-                    csrfmiddlewaretoken: $modal.find(
-                        '[name=csrfmiddlewaretoken]'
-                    ).val()
-                }
-            }).done(function(data) {
-                if (data.status !== 'ok') return;
-                if (data.jednostka_id) {
-                    var $j = $('#modal-jednostka-select');
-                    if (!$j.find('option').filter(function() {
-                        return this.value === String(data.jednostka_id);
-                    }).length) {
-                        $j.append(new Option(
-                            data.nazwa, data.jednostka_id
-                        ));
-                    }
-                    $j.val(data.jednostka_id)
-                        .trigger('change');
-                }
-                if (data.dyscyplina_id) {
-                    var $d = $('#modal-dyscyplina-select');
-                    if (!$d.find('option').filter(function() {
-                        return this.value === String(data.dyscyplina_id);
-                    }).length) {
-                        $d.append(new Option(
-                            data.dyscyplina_nazwa, data.dyscyplina_id
-                        ));
-                    }
-                    $d.val(data.dyscyplina_id)
-                        .trigger('change');
-                }
-            });
-        });
-    }
-
-    // Stop ORCID button clicks from opening modal
-    $(document).off(
-        'click.authorModal',
-        '.author-row-clickable form'
-    );
-    $(document).on(
-        'click.authorModal',
-        '.author-row-clickable form',
-        function(e) { e.stopPropagation(); }
-    );
-
-    // Render linków do wybranego autora BPP (admin/BPP/PBN/ORCID).
-    function renderAuthorLinks(info) {
-        var $links = $('#modal-author-links');
-        $links.empty();
-        if (!info || !info.pk) return;
-        function link(href, tekst) {
-            $links.append(
-                $('<a target="_blank"></a>').attr('href', href).text(tekst)
-            );
-        }
-        var pk = encodeURIComponent(info.pk);
-        link('/admin/bpp/autor/' + pk + '/change/', 'otwórz w module redagowania');
-        var slugPart = encodeURIComponent(info.slug || info.pk);
-        link('/bpp/autor/' + slugPart + '/', 'otwórz stronę autora');
-        if (info.orcid) {
-            link(
-                'https://orcid.org/' + encodeURIComponent(info.orcid),
-                'strona ORCID'
-            );
-        }
-        // Adres PBN składa backend (zna pbn_api_root uczelni z requestu) —
-        // sklejanie go tutaj z literału prowadziło w instalacji multi-hosted
-        // do cudzego, publicznego PBN.
-        if (/^https?:\/\//.test(info.pbn_url || '')) {
-            link(info.pbn_url, 'strona w PBN');
-        }
-    }
-
-    // FD#512: ostrzeżenie, gdy wybrany autor ma inny PBN UID niż osoba
-    // w danych pracy. Serwer sprawdza to samo przy zapisie.
-    function pokazInnyPbnUid(info) {
-        var $box = $('#modal-inny-pbn-uid');
-        var $row = $('#author-row-' + $('#modal-author-id').val());
-        var uidPracy = $row.attr('data-pbn-uid') || '';
-        var uidAutora = (info && info.pbn_uid_id) || '';
-        $('#modal-inny-pbn-uid-blad').hide();
-        $('#modal-inny-pbn-uid-zgoda').prop('checked', false);
-        if (!uidPracy || !uidAutora || uidPracy === uidAutora) {
-            $box.hide();
-            return;
-        }
-        function link(id, uid, url) {
-            var $a = $(id).text(uid);
-            // Tylko adres http(s) — wartość z atrybutu wiersza.
-            if (/^https?:\/\//.test(url || '')) {
-                $a[0].setAttribute('href', encodeURI(url));
-            } else {
-                $a.removeAttr('href');
-            }
-        }
-        link('#modal-pbn-uid-pracy', uidPracy, $row.attr('data-pbn-url'));
-        link('#modal-pbn-uid-autora', uidAutora, info.pbn_url);
-        $('#modal-inny-pbn-uid-zgoda').prop(
-            'checked', $row.attr('data-inny-pbn-uid-zgoda') === uidAutora
-        );
-        $box.show();
-    }
-
-    // Fetch info dla wybranego autora BPP i odśwież linki.
-    function updateAuthorLinks(autorPk) {
-        var $links = $('#modal-author-links');
-        pokazInnyPbnUid(null);
-        if (!autorPk) { $links.empty(); return; }
-        var base = $modal.data('author-info-base');
-        $.getJSON(base + autorPk + '/info/').done(function(info) {
-            // Odpowiedź dla autora, którego redaktor już zmienił — pomiń.
-            if (String($('#modal-autor-select').val()) !== String(info.pk)) {
-                return;
-            }
-            renderAuthorLinks(info);
-            pokazInnyPbnUid(info);
-        })
-            .fail(function() { $links.empty(); });
-    }
-
-    // Wstrzykuje sekcję kandydatów (partial z server-side rendering)
-    // dla danego ImportedAuthor.pk.
-    function loadCandidatesSection(importedAuthorPk) {
-        var $sec = $('#modal-candidates-section');
-        var base = $modal.data('candidates-modal-base');
-        $sec.empty();
-        $.get(base + importedAuthorPk + '/candidates-modal/').done(
-            function(html) {
-                {# xss-ok: partial renderowany przez serwer z autoescape #}
-                $sec.html(html);
-            }
-        );
-    }
-
-    // Klik na kandydata w modalu → ustaw select2 + odśwież linki +
-    // przeładuj dyscypliny (bez submitu — user musi kliknąć Zapisz).
-    $(document).off('click.modalCand', '.modal-candidate-button');
-    $(document).on(
-        'click.modalCand',
-        '.modal-candidate-button',
-        function() {
-            var $btn = $(this);
-            var pk = $btn.data('autor-pk');
-            var disp = $btn.attr('data-autor-display');
-            var jPk = $btn.data('jednostka-pk');
-            var jDisp = $btn.attr('data-jednostka-display');
-
-            var $autor = $('#modal-autor-select');
-            $autor.empty().append(opcjaWybrana(disp, pk));
-            $autor.trigger('change.select2');
-
-            if (jPk) {
-                var $j = $('#modal-jednostka-select');
-                $j.empty().append(opcjaWybrana(jDisp, jPk));
-                $j.trigger('change.select2');
-            }
-
-            // Podświetl wybrany wiersz na liście kandydatów
-            $('.modal-candidate-row').removeClass(
-                'modal-candidate-selected'
-            );
-            $btn.closest('.modal-candidate-row').addClass(
-                'modal-candidate-selected'
-            );
-
-            updateAuthorLinks(pk);
-            // Przeładuj listę dyscyplin dla wybranego autora + roku
-            loadModalDyscypliny(pk);
-        }
-    );
-
-    // Po zmianie autora w select2 — odśwież linki i dyscypliny.
-    $(document).off('change.modalLinks', '#modal-autor-select');
-    $(document).on(
-        'change.modalLinks',
-        '#modal-autor-select',
-        function() {
-            var v = $(this).val();
-            updateAuthorLinks(v);
-            loadModalDyscypliny(v);
-        }
-    );
-
-    function loadModalDyscypliny(autorId) {
-        var $d = $('#modal-dyscyplina-select');
-        var $info = $('#modal-dyscyplina-brak-przypisania');
-        var cur = $d.val();
-        $d.empty().append('<option value="">---</option>');
-        $info.hide().empty();
-        if (!(autorId && rok)) return;
-        // FD#620: ID autora i rok zawsze jako napisy — jQuery .data()
-        // zamienia data-autor-pk na Number, a autocomplete przyjmował tylko
-        // napis (pusta lista dyscyplin). ``typowe`` — gdy autor nie ma
-        // dyscypliny na rok pracy, serwer podpowie dyscypliny autora
-        // z wcześniejszego roku albo typowe dla uczelni.
-        var fwd = JSON.stringify({
-            autor: String(autorId), rok: String(rok), typowe: true,
-            miejsce: 'importer'
-        });
-        $.ajax({
-            url: $d.data('url'),
-            data: {forward: fwd},
-            dataType: 'json'
-        }).done(function(data) {
-            var withId = [];
-            var $target = $d;
-            // Handler „ostatnia jednostka i dyscyplina” mógł już dopisać
-            // opcję — usuń ją, żeby nie było duplikatu (lista z serwera ma
-            // pierwszeństwo, zaznaczenie odtwarza ``cur``).
-            if (!cur) { cur = $d.val(); }
-            $d.find('option').filter(function() {
-                return this.value !== '';
-            }).remove();
-            data.results.forEach(function(item) {
-                if (item.children) {
-                    $target = $('<optgroup>').attr('label', item.text);
-                    $d.append($target);
-                    item.children.forEach(function(ch) {
-                        withId.push(ch);
-                        $target.append(
-                            $('<option>').val(ch.id).text(ch.text)
-                                .prop('selected', String(ch.id) === String(cur))
-                        );
-                    });
-                } else if (item.id) {
-                    withId.push(item);
-                    $d.append(
-                        $('<option>').val(item.id).text(item.text)
-                            .prop('selected', String(item.id) === String(cur))
-                    );
-                }
-            });
-            var bp = data.brak_przypisania;
-            if (bp) {
-                $info.text(
-                    'Autor nie ma przypisanej dyscypliny na rok ' + bp.rok
-                    + '. Do wyboru: ' + bp.opis_zrodla + '. Wybrana '
-                    + 'dyscyplina zostanie przypisana autorowi na rok '
-                    + bp.rok + ' (wpis w historii autora) i użyta w tej '
-                    + 'pracy przy tworzeniu rekordu.'
-                ).show();
-                // Bez auto-wyboru — operator świadomie wybiera dyscyplinę,
-                // którą przypiszemy autorowi.
-                $d.trigger('change.select2');
-                return;
-            }
-            // Brak dyscyplin do wyboru (np. autor bez przypisania na rok
-            // pracy, a uczelnia wyłączyła dopisywanie dyscyplin) — serwer
-            // zwraca sam komunikat bez ID; pokaż go zamiast pustej listy.
-            if (!withId.length) {
-                var komunikaty = data.results.filter(function(item) {
-                    return !item.id && !item.children && item.text;
-                });
-                if (komunikaty.length) {
-                    $info.text(
-                        komunikaty[0].text + '. Dyscyplinę przypisz '
-                        + 'autorowi w jego edycji.'
-                    ).show();
-                }
-            }
-            // Auto-select gdy dla autora+roku istnieje DOKLADNIE jedna
-            // dyscyplina i user jeszcze nic nie wybrał — odzwierciedla
-            // server-side ostatnia_dyscyplina() z bpp.views.api.
-            if (withId.length === 1 && !cur) {
-                $d.val(String(withId[0].id));
-            }
-            $d.trigger('change.select2');
-        });
-    }
-
-    // Open modal: row click or Edytuj button
-    function openAuthorModal($row) {
-        initModalSelect2();
-
-        $('#modal-author-title').text(
-            'Edycja: ' + $row.data('author-name')
-        );
-        $('#modal-author-id').val(
-            $row.data('author-id')
-        );
-        // Bez atrybutów hx-*: formularz wysyła handler „submit” niżej.
-        // Z hx-post szły dwa żądania naraz, a to od htmx omijało pytanie
-        // o zgodę na osobę z innym PBN UID.
-        $('#modal-author-form')
-            .attr('data-post-url', $row.data('match-url'))
-            .attr(
-                'data-target',
-                '#author-row-' + $row.data('author-id')
-            );
-
-        // Set autor
-        var $autor = $('#modal-autor-select');
-        $autor.empty();
-        if ($row.data('autor-pk')) {
-            $autor.append(opcjaWybrana(
-                $row.attr('data-autor-name'), $row.data('autor-pk')
-            ));
-        }
-        $autor.trigger('change.select2');
-
-        // Set jednostka
-        var $j = $('#modal-jednostka-select');
-        $j.empty();
-        if ($row.data('jednostka-pk')) {
-            $j.append(opcjaWybrana(
-                $row.attr('data-jednostka-name'), $row.data('jednostka-pk')
-            ));
-        }
-        $j.trigger('change.select2');
-
-        // Pre-fill "Zapisany jako"
-        $('#modal-zapisany-jako').val(
-            $row.data('zapisany-jako') || ''
-        );
-
-        // Pre-fill typ autora (autor/redaktor)
-        $('#modal-typ-select').val(String($row.data('typ') || '0'));
-
-        // Pre-fill dyscyplina (jeśli była) — full lista załaduje się
-        // przez loadModalDyscypliny() niżej.
-        var $d = $('#modal-dyscyplina-select');
-        $d.empty().append('<option value="">---</option>');
-        if ($row.data('dyscyplina-pk')) {
-            $d.append(opcjaWybrana(
-                $row.attr('data-dyscyplina-name'), $row.data('dyscyplina-pk')
-            ));
-        }
-        $d.trigger('change.select2');
-
-        // Załaduj sekcję kandydatów (server-side partial)
-        loadCandidatesSection($row.data('author-id'));
-
-        // Linki dla obecnie wybranego autora
-        updateAuthorLinks($row.data('autor-pk'));
-
-        // Pełna lista dyscyplin dla wybranego autora + roku
-        loadModalDyscypliny($row.data('autor-pk'));
-
-        $modal.foundation('open');
-    }
-
-    // Klik gdziekolwiek na wierszu otwiera modal. Inline formy
-    // (hx-post na "Ustaw ORCID") oraz przycisk "Edytuj" wewnątrz
-    // wiersza zatrzymują propagację, żeby ich kliknięcie nie
-    // otwierało dodatkowo modala.
-    $(document).off(
-        'click.authorModal',
-        '.author-row-clickable'
-    );
-    $(document).on(
-        'click.authorModal',
-        '.author-row-clickable',
-        function() {
-            openAuthorModal($(this));
-        }
-    );
-
-    $(document).off(
-        'click.authorModal',
-        '.author-row-clickable .btn-edit-author'
-    );
-    $(document).on(
-        'click.authorModal',
-        '.author-row-clickable .btn-edit-author',
-        function(e) {
-            e.stopPropagation();
-            openAuthorModal(
-                $(this).closest(
-                    '.author-row-clickable'
-                )
-            );
-        }
-    );
-
-    // "Utwórz nowego autora" w modalu — POST do per-wierszowego
-    // endpointu create-new, swap wiersza, zamknij modal. Reużywa ten
-    // sam mechanizm co zbiorczy żółty przycisk (Freshdesk #383).
-    $('#modal-create-new-author').on('click', function() {
-        var importedId = $('#modal-author-id').val();
-        if (!importedId) return;
-        var base = $modal.data('create-new-base');
-        var url = base + importedId + '/create-new/';
-        htmx.ajax('POST', url, {
-            target: '#author-row-' + importedId,
-            swap: 'outerHTML',
-            values: {
-                csrfmiddlewaretoken: $modal.find(
-                    '[name=csrfmiddlewaretoken]'
-                ).val(),
-                zapisany_jako: $('#modal-zapisany-jako').val() || ''
-            }
-        });
-        $modal.foundation('close');
-    });
-
-    // Submit modal form via HTMX and close
-    $('#modal-author-form').on('submit', function(e) {
-        e.preventDefault();
-        var $form = $(this);
-        var innyPbnUid = $('#modal-inny-pbn-uid-zgoda').is(':checked');
-        if ($('#modal-inny-pbn-uid').is(':visible') && !innyPbnUid) {
-            $('#modal-inny-pbn-uid-blad').show();
-            return;
-        }
-        htmx.ajax(
-            'POST',
-            $form.attr('data-post-url'),
-            {
-                target: $form.attr('data-target'),
-                swap: 'outerHTML',
-                values: {
-                    csrfmiddlewaretoken: $form.find(
-                        '[name=csrfmiddlewaretoken]'
-                    ).val(),
-                    autor: $(
-                        '#modal-autor-select'
-                    ).val() || '',
-                    jednostka: $(
-                        '#modal-jednostka-select'
-                    ).val() || '',
-                    dyscyplina: $(
-                        '#modal-dyscyplina-select'
-                    ).val() || '',
-                    zapisany_jako: $(
-                        '#modal-zapisany-jako'
-                    ).val() || '',
-                    typ: $('#modal-typ-select').val() || '0',
-                    inny_pbn_uid: innyPbnUid ? '1' : ''
-                }
-            }
-        );
-        $modal.foundation('close');
-    });
-});
-</script>

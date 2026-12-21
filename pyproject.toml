@@ -1,6 +1,6 @@
 [project]
 name = "bpp_iplweb"
-version = "202612.1431"
+version = "202612.1432"
 description = ""
 authors = [
     { name = "Michał Pasternak", email = "michal.dtz@gmail.com" }
@@ -33,8 +33,10 @@ dependencies = [
     "Django>=5.2.20,<5.3",
     # Reużywalne pakiety PBN wydzielone na PyPI (github.com/iplweb/*).
     "django-pbn-client>=0.2,<0.3",
-    "pbn-client>=0.2.5,<0.3",
+    "pbn-client>=0.2.6,<0.3",
     "django-polish-inflection>=0.1.1,<0.2",
+    # Klient API POL-on 2 wydzielony z polon_api (github.com/iplweb/polon2-client).
+    "polon2-client>=0.2.0,<0.3",
     "django-axes>=9.1.0,<10",
     "arrow>=1.3,<2",
     "numpy>=2.4.6",
@@ -288,7 +290,7 @@ include = [
 ]
 
 [tool.bumpver]
-current_version = "v202612.1431"
+current_version = "v202612.1432"
 version_pattern = "vYYYY0M.BUILD[-TAGNUM]"
 commit_message = "bump version {old_version} -> {new_version}"
 commit = true
@@ -756,7 +758,7 @@ dev = [
 
 [tool.towncrier]
 package = "bpp"
-version = "202612.1431"
+version = "202612.1432"
 package_dir = "src"
 filename = "HISTORY.md"
 start_string = "<!-- towncrier release notes start -->\n"

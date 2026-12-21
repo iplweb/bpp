@@ -18,6 +18,8 @@ from django.http import (
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views import View
 
 from bpp.models import Uczelnia
@@ -366,11 +368,13 @@ def _invalid_identifier_message(provider, raw_input) -> str:
         return explain
     help_hint = getattr(provider, "input_help_text", "")
     placeholder = getattr(provider, "input_placeholder", "")
-    msg = f"Nie rozpoznano formatu dla dostawcy „{provider.name}”."
+    msg = _("Nie rozpoznano formatu dla dostawcy „%(dostawca)s”.") % {
+        "dostawca": _(provider.name)
+    }
     if help_hint:
-        msg += f" Oczekiwany format: {help_hint}"
+        msg += " " + _("Oczekiwany format: %(format)s") % {"format": help_hint}
     if placeholder:
-        msg += f" Przykład: {placeholder}"
+        msg += " " + _("Przykład: %(przyklad)s") % {"przyklad": placeholder}
     return msg
 
 
@@ -550,7 +554,7 @@ def _importuj_zablokowany_wpis(request, entry):
         # powtorzonym POST-em), tylko odesle do gotowej strony wpisu.
         return HttpResponseRedirect(entry.session.get_continue_url())
     if entry.parse_error:
-        return HttpResponseBadRequest("Wpis uszkodzony — nie można zaimportować.")
+        return HttpResponseBadRequest(_("Wpis uszkodzony — nie można zaimportować."))
     session = entry.session
     if (
         session is not None
@@ -658,7 +662,7 @@ class BatchEntrySkipView(ImporterPermissionMixin, View):
                 # Lista była nieaktualna (rekord utworzono np. w innej karcie):
                 # pokaż świeży stan zamiast błędu, który wyczyściłby kreator.
                 return self._fragment_paczki(request, entry.parent)
-            return HttpResponseBadRequest("Nie można pominąć zaimportowanego wpisu.")
+            return HttpResponseBadRequest(_("Nie można pominąć zaimportowanego wpisu."))
         if "pomin" in request.POST:
             entry.skipped = request.POST["pomin"] == "1"
         else:
@@ -828,7 +832,7 @@ class SourceView(ImporterPermissionMixin, View):
             if not wydawca and not wydawca_opis.strip():
                 form.add_error(
                     "wydawca",
-                    "Podaj wydawcę lub wpisz szczegóły wydawcy.",
+                    _("Podaj wydawcę lub wpisz szczegóły wydawcy."),
                 )
                 return _render_source_step(request, session, form=form)
 
@@ -839,22 +843,24 @@ class SourceView(ImporterPermissionMixin, View):
                 if not wn and not wn_pbn:
                     form.add_error(
                         "wydawnictwo_nadrzedne",
-                        "Dla rozdziału wymagane jest wydawnictwo nadrzędne.",
+                        _("Dla rozdziału wymagane jest wydawnictwo nadrzędne."),
                     )
                     return _render_source_step(request, session, form=form)
                 if wn and wn_pbn:
                     form.add_error(
                         "wydawnictwo_nadrzedne",
-                        "Podaj tylko jedno: wydawnictwo"
-                        " nadrzędne lub wydawnictwo"
-                        " nadrzędne w PBN.",
+                        _(
+                            "Podaj tylko jedno: wydawnictwo"
+                            " nadrzędne lub wydawnictwo"
+                            " nadrzędne w PBN."
+                        ),
                     )
                     return _render_source_step(request, session, form=form)
         else:
             if not form.cleaned_data.get("zrodlo"):
                 form.add_error(
                     "zrodlo",
-                    "Źródło jest wymagane dla wydawnictwa ciągłego.",
+                    _("Źródło jest wymagane dla wydawnictwa ciągłego."),
                 )
                 return _render_source_step(request, session, form=form)
 
@@ -969,12 +975,17 @@ class AuthorMatchView(ImporterPermissionMixin, View):
             {
                 "session": session,
                 "author": imported_author,
-                "row_error": (
-                    f"Nie zapisano: {wybrany} ma w BPP inny PBN UID "
-                    f"({wybrany.pbn_uid_id}) niż osoba w danych pracy "
-                    f"({imported_author.pbn_uid}). Zaznacz w „Edytuj” "
+                "row_error": _(
+                    "Nie zapisano: %(autor)s ma w BPP inny PBN UID "
+                    "(%(pbn_uid_bpp)s) niż osoba w danych pracy "
+                    "(%(pbn_uid_pracy)s). Zaznacz w „Edytuj” "
                     "„Tak, wybieram osobę z innym PBN UID”."
-                ),
+                )
+                % {
+                    "autor": wybrany,
+                    "pbn_uid_bpp": wybrany.pbn_uid_id,
+                    "pbn_uid_pracy": imported_author.pbn_uid,
+                },
             },
         )
 
@@ -1125,7 +1136,7 @@ class AuthorCreateNewView(ImporterPermissionMixin, View):
                 {
                     "session": session,
                     "author": imported_author,
-                    "row_error": (
+                    "row_error": _(
                         "Brak skonfigurowanej obcej jednostki w "
                         "ustawieniach uczelni. Skontaktuj się z "
                         "administratorem."
@@ -1174,18 +1185,15 @@ class AuthorsConfirmView(ImporterPermissionMixin, View):
             matched_autor=None,
         ).count()
         if unmatched:
-            if unmatched == 1:
-                error = (
-                    "Nie można przejść dalej — pozostał 1 "
-                    "niedopasowany autor. Dopasuj go ręcznie "
-                    "lub utwórz jako nowego autora w systemie."
-                )
-            else:
-                error = (
-                    f"Nie można przejść dalej — pozostało {unmatched} "
-                    f"niedopasowanych autorów. Dopasuj ich ręcznie "
-                    f"lub utwórz jako nowych autorów w systemie."
-                )
+            error = ngettext(
+                "Nie można przejść dalej — pozostał %(liczba)s "
+                "niedopasowany autor. Dopasuj go ręcznie "
+                "lub utwórz jako nowego autora w systemie.",
+                "Nie można przejść dalej — pozostało %(liczba)s "
+                "niedopasowanych autorów. Dopasuj ich ręcznie "
+                "lub utwórz jako nowych autorów w systemie.",
+                unmatched,
+            ) % {"liczba": unmatched}
             return _render_authors_step(request, session, error=error)
 
         problemy = wiersze_bez_zgody(session)
@@ -1310,7 +1318,7 @@ class WezDaneZPbnView(ImporterPermissionMixin, View):
             or not mongo_id
             or mongo_id != (session.matched_data or {}).get("pbn_mongo_id")
         ):
-            return HttpResponseBadRequest("Nie można przełączyć źródła na PBN.")
+            return HttpResponseBadRequest(_("Nie można przełączyć źródła na PBN."))
 
         with transaction.atomic():
             ImportSession.objects.select_for_update().get(pk=session.pk)
@@ -1371,12 +1379,14 @@ def _po_zmianie_odpowiednika(request, session, poprzedni):
     return _render_authors_step(
         request,
         session,
-        error=(
+        error=_(
             "Po zmianie odpowiednika w PBN wycofano dane wzięte z poprzedniej "
-            f"pracy. Autorów do ponownego dopasowania: {niedopasowani} — "
+            "pracy. Autorów do ponownego dopasowania: %(liczba)s — "
             "importer rozpoznał ich wcześniej po identyfikatorze osoby z tamtej "
-            "pracy albo mają w BPP inny PBN UID niż w nowej. Dopasuj ich i potwierdź autorów jeszcze raz."
-        ),
+            "pracy albo mają w BPP inny PBN UID niż w nowej. Dopasuj ich "
+            "i potwierdź autorów jeszcze raz."
+        )
+        % {"liczba": niedopasowani},
     )
 
 
@@ -1400,11 +1410,12 @@ class PbnSelectView(ImporterPermissionMixin, View):
                 return _render(
                     request,
                     session,
-                    blad_wyboru=(
-                        f"Nie rozpoznano PBN UID w „{wpisane}”. Wpisz PBN UID "
+                    blad_wyboru=_(
+                        "Nie rozpoznano PBN UID w „%(wpisane)s”. Wpisz PBN UID "
                         "(24 znaki, cyfry i litery a–f) albo wklej link "
                         "do pracy w PBN."
-                    ),
+                    )
+                    % {"wpisane": wpisane},
                 )
         else:
             # Ukryte pole formularza — nie ufamy mu bardziej niż polu
@@ -1416,7 +1427,7 @@ class PbnSelectView(ImporterPermissionMixin, View):
                 return _render(
                     request,
                     session,
-                    blad_wyboru="Niepoprawny PBN UID — wybierz rekord z listy.",
+                    blad_wyboru=_("Niepoprawny PBN UID — wybierz rekord z listy."),
                 )
 
         poprzedni = session.matched_data.get("pbn_mongo_id")
@@ -1424,10 +1435,11 @@ class PbnSelectView(ImporterPermissionMixin, View):
             return _render(
                 request,
                 session,
-                blad_wyboru=(
-                    f"Nie udało się wskazać rekordu PBN UID {mongo_id}: nie ma "
+                blad_wyboru=_(
+                    "Nie udało się wskazać rekordu PBN UID %(pbn_uid)s: nie ma "
                     "go w PBN albo został tam usunięty."
-                ),
+                )
+                % {"pbn_uid": mongo_id},
             )
         wymaga_autorow = _po_zmianie_odpowiednika(request, session, poprzedni)
         if wymaga_autorow is not None:
@@ -1470,11 +1482,10 @@ class CreateUnmatchedAuthorsView(ImporterPermissionMixin, View):
             return _render_authors_step(
                 request,
                 session,
-                error=(
-                    "Brak skonfigurowanej obcej"
-                    " jednostki w ustawieniach"
-                    " uczelni. Skontaktuj się"
-                    " z administratorem."
+                error=_(
+                    "Brak skonfigurowanej obcej jednostki w "
+                    "ustawieniach uczelni. Skontaktuj się z "
+                    "administratorem."
                 ),
             )
 
@@ -1501,7 +1512,9 @@ class AuthorSetOrcidView(ImporterPermissionMixin, View):
         )
 
         if not mozna_ustawic_orcid(imported):
-            return HttpResponseBadRequest("Warunki ustawienia ORCID nie są spełnione.")
+            return HttpResponseBadRequest(
+                _("Warunki ustawienia ORCID nie są spełnione.")
+            )
 
         _ustaw_orcid_autora(imported, request.user)
 
@@ -1528,7 +1541,7 @@ class AuthorSetPbnUidView(ImporterPermissionMixin, View):
             or imported.matched_autor.pbn_uid_id
         ):
             return HttpResponseBadRequest(
-                "Warunki ustawienia PBN UID nie są spełnione."
+                _("Warunki ustawienia PBN UID nie są spełnione.")
             )
 
         dociagnij_osoby_pbn(session, [imported])
@@ -1556,7 +1569,7 @@ class AuthorUsePbnPersonView(ImporterPermissionMixin, View):
             )
         kontekst = {"session": session, "author": imported}
         if not przyjeto:
-            kontekst["row_error"] = (
+            kontekst["row_error"] = _(
                 "Ta podpowiedź jest już nieaktualna — odśwież listę autorów."
             )
         return render(request, "importer_publikacji/partials/author_row.html", kontekst)

@@ -2,6 +2,7 @@
 {# pierwszą od góry pracę, która czeka na redaktora (bez pominiętych, #}
 {# zaimportowanych i z błędem). Parametry: batch, nastepny (wpis albo None). #}
 {# Bez kandydata przycisk się nie pokazuje. #}
+{% load i18n %}
 {% if nastepny %}
     <form method="post"
           action="{% url 'importer_publikacji:batch-next' batch_id=batch.pk %}"
@@ -11,7 +12,7 @@
         <button type="submit" class="button success" id="importuj-nastepna"
                 title="{{ nastepny.title|default:nastepny.raw_bibtex|truncatechars:200 }}">
             <span class="fi-fast-forward"></span>
-            Importuj następną pracę
+            {% translate "Importuj następną pracę" %}
         </button>
     </form>
 {% endif %}

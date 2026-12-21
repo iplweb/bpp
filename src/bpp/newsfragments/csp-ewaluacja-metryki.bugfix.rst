@@ -1,0 +1,1 @@
+Metryki ewaluacyjne, liczba N i optymalizacja publikacji działają pod ostrą polityką bezpieczeństwa treści (CSP): skrypty stron (wykresy, kółka wykorzystania slotów, filtry, odświeżanie statusu generowania) przeniesiono z szablonów do plików JavaScript.
