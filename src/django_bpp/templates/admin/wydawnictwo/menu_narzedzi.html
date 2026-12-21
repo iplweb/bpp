@@ -2,7 +2,9 @@
 {# Rozwijane menu w pasku przycisków formularza rekordu (PBN, Wzbogać). #}
 {# <details> działa z klawiatury i bez JS; skrypt tylko zamyka menu kliknięciem obok i klawiszem Esc. #}
 <style>
-    .grp-object-tools:has(.bpp-menu-narzedzi) { overflow: visible; display: flow-root; }
+    .grp-object-tools:has(.bpp-menu-narzedzi) { overflow: visible; }
+    /* Na wąskim ekranie pasek jest flexem (_admin-waskie-ekrany.scss) — flow-root zrobiłby z przycisków bloki na całą szerokość. */
+    @media (min-width: 768px) { .grp-object-tools:has(.bpp-menu-narzedzi) { display: flow-root; } }
     .bpp-menu-narzedzi { position: relative; }
     /* Wygląd jak sąsiednie przyciski paska („Autorzy”, „Historia”). */
     .bpp-menu-narzedzi > details > summary {
@@ -23,6 +25,7 @@
         position: absolute; right: 0; top: calc(100% + 4px); z-index: 1000;
         margin: 0; padding: 4px 0; min-width: 14em; background: #fff;
         border: 1px solid #ccc; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,.2);
+        max-width: calc(100vw - 16px); box-sizing: border-box;
     }
     .grp-object-tools .bpp-menu-narzedzi > details > ul > li { float: none; padding: 0; }
     .grp-object-tools .bpp-menu-narzedzi > details > ul a,

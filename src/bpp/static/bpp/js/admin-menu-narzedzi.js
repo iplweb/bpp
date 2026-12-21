@@ -17,4 +17,35 @@
     document.addEventListener("keydown", function (e) {
         if (e.key === "Escape") { zamknij(null); }
     });
+
+    // Menu otwiera się pod swoim przyciskiem, od jego lewej krawędzi; gdy nie
+    // mieści się w oknie — od prawej krawędzi przycisku, a w ostateczności
+    // jest dosuwane do krawędzi okna. Bez tego na wąskim ekranie menu
+    // przyklejało się do prawej strony, daleko od klikniętego przycisku.
+    var MARGINES = 8;
+    function ustaw(details) {
+        var menu = details.querySelector(":scope > ul");
+        if (!menu) { return; }
+        menu.style.left = "0";
+        menu.style.right = "auto";
+        var szerokosc = document.documentElement.clientWidth;
+        var r = menu.getBoundingClientRect();
+        if (r.right > szerokosc - MARGINES) {
+            menu.style.left = "auto";
+            menu.style.right = "0";
+            r = menu.getBoundingClientRect();
+        }
+        if (r.left < MARGINES) {
+            var li = details.parentElement.getBoundingClientRect();
+            menu.style.right = "auto";
+            menu.style.left = (MARGINES - li.left) + "px";
+        }
+    }
+    // „toggle” nie wypływa w górę drzewa — łapiemy je w fazie przechwytywania.
+    document.addEventListener("toggle", function (e) {
+        var d = e.target;
+        if (d.matches && d.matches(".bpp-menu-narzedzi > details") && d.open) {
+            ustaw(d);
+        }
+    }, true);
 })();
