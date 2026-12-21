@@ -192,9 +192,26 @@ jest na liście autorów rekordu, nie da się dodać drugi raz.
 
 Przycisk widzą osoby z dostępem do importera publikacji (grupa
 „wprowadzanie danych”). Gdy brakuje więcej niż 100 osób, dodaj autorów
-w formularzu rekordu albo zaimportuj pracę importerem. Autorów nadmiarowych
-i kolejność poprawia się w formularzu rekordu (przycisk „✏️ Wróć do
-rekordu”).
+w formularzu rekordu albo zaimportuj pracę importerem. Kolejność autorów
+poprawia się w formularzu rekordu (przycisk „✏️ Wróć do rekordu”).
+
+### Usuwanie autorów, których nie ma w źródle {#nadmiarowi-autorzy}
+
+Autor z wynikiem **„tylko w BPP”** jest w rekordzie, a w źródle go nie ma —
+np. dopisany przez pomyłkę albo zdublowany. Takiego autora można usunąć
+z rekordu wprost z porównania:
+
+1. W tabeli autorów, w kolumnie **„Usuń z rekordu”**, zaznacz **„usuń”**
+   przy autorach do usunięcia. Pole wyboru mają tylko autorzy „tylko
+   w BPP” — nie mają go autorzy zgodni ani „do sprawdzenia” (przy
+   niepewnym dopasowaniu łatwo usunąć kogoś, kto w źródle jest zapisany
+   inaczej; to rozstrzygnij w formularzu rekordu).
+2. Kliknij **„🗑️ Usuń zaznaczonych autorów z rekordu”** i potwierdź.
+
+Usunięcie razem z jego dyscypliną i afiliacją trafia do historii rekordu
+(„Usunięto autorów nieobecnych w PBN: …”). Stamtąd można je cofnąć.
+Jeśli od otwarcia porównania ktoś zmienił rekord i zaznaczony autor
+przestał być nadmiarowy, nie zostanie usunięty, a strona o tym powie.
 
 ## PBN: wersje publikacji i odtwarzanie ze starszej wersji {#wersje-pbn}
 

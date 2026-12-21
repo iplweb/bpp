@@ -845,3 +845,106 @@ def test_potwierdzenie_odmawia_dla_rekordu_w_koszu(
         .autorzy_set.filter(autor__nazwisko="Nowak")
         .exists()
     )
+
+
+# -- usuwanie autorów nieobecnych w źródle („tylko w BPP”) -------------------
+
+
+def _url_usun_autorow(rekord, zrodlo="crossref"):
+    return reverse(
+        "admin:bpp_wydawnictwo_ciagle_wzbogac_usun_autorow", args=(rekord.pk, zrodlo)
+    )
+
+
+@pytest.fixture
+def nadmiarowy(rekord, crossref, jednostka):
+    """Rekord ma Kowalskiego (jest w CrossRef) i Nadmiarowego (nie ma go)."""
+    _autor(rekord, jednostka, "Jan", "Kowalski")
+    return _autor(rekord, jednostka, "Zenon", "Nadmiarowy")
+
+
+def _powiazanie(rekord, autor):
+    return rekord.autorzy_set.get(autor=autor)
+
+
+def test_nadmiarowy_autor_ma_klucz_powiazania(rekord, nadmiarowy):
+    wynik = porownaj_autorow(rekord, CrossRefProvider().fetch(DOI).authors)
+
+    (wiersz,) = [w for w in wynik.wiersze if w.status == TYLKO_W_BPP]
+    assert wiersz.powiazanie_pk == _powiazanie(rekord, nadmiarowy).pk
+    assert all(w.powiazanie_pk is None for w in wynik.wiersze if w is not wiersz)
+
+
+def test_widok_pokazuje_usuwanie_nadmiarowych(admin_client, rekord, nadmiarowy):
+    tresc = admin_client.get(_url(rekord)).content.decode()
+
+    assert "Usuń zaznaczonych autorów z rekordu" in tresc
+    assert _url_usun_autorow(rekord) in tresc
+    assert f'name="usun_autora" value="{_powiazanie(rekord, nadmiarowy).pk}"' in tresc
+    assert tresc.count('name="usun_autora"') == 1, "pole wyboru przy zgodnym autorze"
+
+
+def test_bez_nadmiarowych_nie_ma_usuwania(admin_client, rekord, crossref, jednostka):
+    _autor(rekord, jednostka, "Jan", "Kowalski")
+
+    tresc = admin_client.get(_url(rekord)).content.decode()
+
+    assert "Usuń zaznaczonych autorów" not in tresc
+
+
+def test_usuniecie_nadmiarowego_autora_z_historia(admin_client, rekord, nadmiarowy):
+    pk = _powiazanie(rekord, nadmiarowy).pk
+
+    res = admin_client.post(
+        _url_usun_autorow(rekord), {"usun_autora": [pk], "zrodlo_id": ZID}
+    )
+
+    assert res.status_code == 302 and res.url == _url(rekord)
+    assert list(rekord.autorzy_set.values_list("autor__nazwisko", flat=True)) == [
+        "Kowalski"
+    ]
+    wpis = LogEntry.objects.filter(object_id=str(rekord.pk), action_flag=CHANGE).last()
+    assert "Nadmiarowy Zenon" in wpis.change_message
+    assert Version.objects.get_for_object(rekord).count() >= 2, "nie da się cofnąć"
+
+
+def test_zgodny_autor_nie_jest_usuwany(admin_client, rekord, nadmiarowy):
+    kowalski = rekord.autorzy_set.get(autor__nazwisko="Kowalski").pk
+
+    admin_client.post(
+        _url_usun_autorow(rekord), {"usun_autora": [kowalski], "zrodlo_id": ZID}
+    )
+
+    assert rekord.autorzy_set.count() == 2
+
+
+def test_usuwanie_dla_innej_publikacji_niczego_nie_zmienia(
+    admin_client, rekord, nadmiarowy
+):
+    pk = _powiazanie(rekord, nadmiarowy).pk
+
+    admin_client.post(
+        _url_usun_autorow(rekord),
+        {"usun_autora": [pk], "zrodlo_id": "doi:10.1234/inna"},
+    )
+
+    assert rekord.autorzy_set.count() == 2
+
+
+def test_usuwanie_tylko_postem_i_z_prawem_zmiany(
+    client, admin_client, rekord, nadmiarowy
+):
+    assert admin_client.get(_url_usun_autorow(rekord)).status_code == 405
+
+    uzytkownik = baker.make("bpp.BppUser", is_staff=True)
+    uzytkownik.user_permissions.add(
+        Permission.objects.get(codename="view_wydawnictwo_ciagle")
+    )
+    client.force_login(uzytkownik)
+    pk = _powiazanie(rekord, nadmiarowy).pk
+    res = client.post(
+        _url_usun_autorow(rekord), {"usun_autora": [pk], "zrodlo_id": ZID}
+    )
+
+    assert res.status_code == 403
+    assert rekord.autorzy_set.count() == 2

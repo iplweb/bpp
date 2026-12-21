@@ -15,7 +15,7 @@ from django.utils.translation import gettext
 from bpp.wersjonowanie import zmiana_rekordu
 
 from . import zrodla
-from .autorzy import porownaj_autorow
+from .autorzy import porownaj_autorow, usun_nadmiarowych
 from .blokada import zablokuj_rekord
 from .pola import porownaj, zastosuj
 
@@ -68,6 +68,11 @@ class WzbogacanieRekorduAdminMixin:
     def get_urls(self):
         opts = self.model._meta
         return [
+            path(
+                "<path:object_id>/wzbogac/<str:zrodlo>/usun-autorow/",
+                self.admin_site.admin_view(self.wzbogac_usun_autorow_view),
+                name=f"{opts.app_label}_{opts.model_name}_wzbogac_usun_autorow",
+            ),
             path(
                 "<path:object_id>/wzbogac/<str:zrodlo>/autorzy/",
                 self.admin_site.admin_view(self.wzbogac_autorzy_view),
@@ -207,6 +212,69 @@ class WzbogacanieRekorduAdminMixin:
             reverse("importer_publikacji:authors", kwargs={"session_id": session.pk})
         )
 
+    def wzbogac_usun_autorow_view(self, request, object_id, zrodlo):
+        """Usuń z rekordu zaznaczonych autorów, których nie ma w źródle
+        („tylko w BPP”). Ponowne porównanie pod blokadą: usuwamy tylko tych,
+        którzy nadal są nadmiarowi; zmiana trafia do historii rekordu (z niej
+        można ją cofnąć)."""
+        obj = self._wzbogacany_rekord(request, object_id, zrodlo)
+        if request.method != "POST":
+            return HttpResponseNotAllowed(["POST"])
+        wersja = request.POST.get("wersja") or ""
+        powrot = HttpResponseRedirect(self._wzbogac_url(obj, zrodlo, wersja=wersja))
+        try:
+            wybrane = [int(pk) for pk in request.POST.getlist("usun_autora")]
+        except ValueError:
+            wybrane = []
+        if not wybrane:
+            messages.warning(
+                request, gettext("Nie zaznaczono żadnego autora — nic nie zmieniono.")
+            )
+            return powrot
+        if not self._ta_sama_publikacja(request, obj, zrodlo, wersja):
+            return powrot
+        dane = self._pobierz_dane_zrodla(request, obj, zrodlo, wersja)
+        if dane.publikacja is None:
+            messages.error(request, dane.blad)
+            return powrot
+
+        with transaction.atomic():
+            # Ta sama kolejność blokad co przy przenoszeniu pól.
+            zablokuj_rekord(obj)
+            obj = self._wzbogacany_rekord(request, str(obj.pk), zrodlo)
+            if not self._ta_sama_publikacja(request, obj, zrodlo, wersja):
+                return powrot
+            with zmiana_rekordu(request.user, obj, "") as zmiana:
+                usunieci, pominieci = usun_nadmiarowych(
+                    obj, dane.publikacja.authors, wybrane
+                )
+                if usunieci:
+                    zmiana.komentarz = gettext(
+                        "Usunięto autorów nieobecnych w %(zrodlo)s: %(kto)s"
+                    ) % {"zrodlo": dane.nazwa, "kto": ", ".join(usunieci)}
+                else:
+                    zmiana.pomin = True
+
+        if usunieci:
+            messages.success(
+                request,
+                gettext(
+                    "Usunięto z rekordu autorów nieobecnych w %(zrodlo)s: %(kto)s. "
+                    "Zmiana jest w historii rekordu — stamtąd można ją cofnąć."
+                )
+                % {"zrodlo": dane.nazwa, "kto": ", ".join(usunieci)},
+            )
+        if pominieci:
+            messages.warning(
+                request,
+                gettext(
+                    "Części zaznaczonych autorów nie usunięto, bo od podglądu "
+                    "przestali być nadmiarowi (np. rekord poprawił w międzyczasie "
+                    "inny redaktor) — sprawdź porównanie jeszcze raz."
+                ),
+            )
+        return powrot
+
     def wzbogac_view(self, request, object_id, zrodlo):
         obj = self._wzbogacany_rekord(request, object_id, zrodlo)
 
@@ -338,6 +406,9 @@ class WzbogacanieRekorduAdminMixin:
             "moze_dodawac_autorow": self._moze_uzywac_importera(request),
             "autorzy_url": reverse(
                 f"{nazwa}_wzbogac_autorzy", args=(quote(obj.pk), dane.zrodlo)
+            ),
+            "usun_autorow_url": reverse(
+                f"{nazwa}_wzbogac_usun_autorow", args=(quote(obj.pk), dane.zrodlo)
             ),
             "changelist_url": reverse(f"{nazwa}_changelist"),
             "change_url": reverse(f"{nazwa}_change", args=(quote(obj.pk),)),
