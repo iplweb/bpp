@@ -314,6 +314,9 @@ patrz [Szybsze przechodzenie między stronami](ogolna.md#pobieranie-z-wyprzedzen
 to także skrypt inline — domyślnie dopuszcza go `'unsafe-inline'`. Jeżeli
 w swojej polityce usuniesz `'unsafe-inline'` z `script-src`, dopisz tam
 `'inline-speculation-rules'`, inaczej przeglądarka zignoruje reguły.
+Firefox i Safari tego słowa nie znają (nie obsługują reguł pobierania
+z wyprzedzeniem) i piszą w konsoli o „nieprawidłowym hoście” — to tylko
+ostrzeżenie, resztę polityki stosują normalnie.
 
 ### Raporty ostrej polityki (GlitchTip)
 
@@ -329,7 +332,9 @@ Ostra polityka to polityka obowiązująca (domyślna albo
 `DJANGO_BPP_CSP_POLICY`, z dodatkami typu Altmetric), w której:
 
 - `script-src` nie ma `'unsafe-inline'` ani `'unsafe-eval'`, za to ma
-  `'inline-speculation-rules'` (reguły pobierania z wyprzedzeniem),
+  `'inline-speculation-rules'` (reguły pobierania z wyprzedzeniem) — tylko
+  na stronach, które te reguły zawierają; panel `/admin/` ich nie ma, więc
+  Firefox nie ostrzega tam o nieznanym słowie,
 - `style-src` zostaje bez zmian, razem z `'unsafe-inline'`. Atrybuty
   `style="…"` są w wielu szablonach i bibliotekach, więc raporty o nich
   zagłuszyłyby raporty o skryptach. Wstrzyknięty styl jest też dużo mniej
