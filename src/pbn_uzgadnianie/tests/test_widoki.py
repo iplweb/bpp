@@ -319,8 +319,11 @@ def test_raport_na_stronie_i_w_xlsx(client, redaktor, przebieg):
     strona = client.get(
         reverse("pbn_uzgadnianie:szczegoly", args=[p.pk])
     ).content.decode()
-    assert "Do wykonania: Utworzono rekord w BPP" in strona
-    assert "Wykonaj ten podgląd" in strona
+    # Podgląd to raport różnic: bez wykonania i bez linku do wycofanego rekordu.
+    assert "Jest w PBN, nie ma w BPP" in strona
+    assert "<em>nie ma w BPP</em>" in strona
+    assert "Wykonaj ten podgląd" not in strona
+    assert "Niczego nie zmieniono" in strona
     # Każda różnica w osobnym wierszu: pole | BPP | PBN, z wyróżnieniem.
     assert "Ten sam PBN UID po obu stronach:</strong> pbn-rozna" in strona
     assert "<td>Rok</td>" in strona and "<mark>2025</mark>" in strona
@@ -329,13 +332,13 @@ def test_raport_na_stronie_i_w_xlsx(client, redaktor, przebieg):
     assert "&lt;b&gt;wzrost&lt;/b&gt;" in strona, "HTML z danych nie jest escapowany"
     assert "<em>brak oświadczenia w PBN</em>" in strona
     assert reverse("admin:bpp_wydawnictwo_ciagle_change", args=[9]) in strona
-    assert reverse("admin:bpp_wydawnictwo_zwarte_change", args=[7]) in strona
+    assert reverse("admin:bpp_wydawnictwo_zwarte_change", args=[7]) not in strona
 
     odp = client.get(reverse("pbn_uzgadnianie:raport_xlsx", args=[p.pk]))
     arkusz = load_workbook(io.BytesIO(odp.content))["Raport"]
     wiersze = list(arkusz.iter_rows(values_only=True))
     assert wiersze[1][:3] == (
-        "Utworzono rekord w BPP",
+        "Jest w PBN, nie ma w BPP",
         "pbn-nowa",
         "Monografia utworzona",
     )
@@ -526,25 +529,16 @@ def test_duplikat_pokazuje_oba_rekordy_i_link_do_deduplikatora(
     assert "Wysyłka z BPP: nigdy nie wysyłany z BPP do PBN" in strona
 
 
-def test_pobranie_domyslnie_bierze_swiezy_profil_a_na_zyczenie_pobiera_caly(
+def test_pobranie_zawsze_pobiera_cala_liste_profilu(
     client, redaktor, przebieg, zlecenia, django_capture_on_commit_callbacks
 ):
     swieze = _pobranie(przebieg, godzin_temu=1)
-    assert 'name="caly_profil"' in _strona(client)
+    assert 'name="caly_profil"' not in _strona(client), "zbędny wybór"
 
     with django_capture_on_commit_callbacks(execute=True):
         client.post(reverse("pbn_uzgadnianie:start"), {**START, "tryb": "pobranie"})
-    szybkie = UzgodnienieZPBN.objects.exclude(pk=swieze.pk).get()
-    assert szybkie.na_podstawie == swieze
-    UzgodnienieZPBN.objects.filter(pk=szybkie.pk).update(status="blad")
 
-    with django_capture_on_commit_callbacks(execute=True):
-        client.post(
-            reverse("pbn_uzgadnianie:start"),
-            {**START, "tryb": "pobranie", "caly_profil": "on"},
-        )
-    pelne = UzgodnienieZPBN.objects.exclude(pk__in=[swieze.pk, szybkie.pk]).get()
-    assert pelne.na_podstawie is None
+    assert UzgodnienieZPBN.objects.exclude(pk=swieze.pk).get().na_podstawie is None
 
 
 def test_stary_profil_jest_zawsze_pobierany_ponownie(
@@ -577,18 +571,15 @@ def test_bez_danych_dla_lat_jest_tylko_pobieranie(client, redaktor, przebieg):
     assert "Nie ma jeszcze pobranych danych z PBN dla tych lat" in strona
     assert 'value="pobranie"' in strona
     assert 'value="podglad"' not in strona
-    assert 'value="wykonanie"' not in strona
     assert "Najpierw pobierz dane z PBN (krok 2)" in strona
 
 
-def test_po_pobraniu_jest_podglad_a_wykonanie_dopiero_po_podgladzie(
-    client, redaktor, przebieg
-):
+def test_po_pobraniu_sa_roznice_a_wykonania_nie_ma(client, redaktor, przebieg):
     pobranie = _pobranie(przebieg)
 
     strona = _strona_lat(client)
     assert 'value="podglad"' in strona
-    assert "Najpierw obejrzyj różnice (krok 3)" in strona
+    assert 'id="krok-4"' not in strona
 
     podglad = przebieg(
         tryb="podglad",
@@ -601,11 +592,11 @@ def test_po_pobraniu_jest_podglad_a_wykonanie_dopiero_po_podgladzie(
     )
     strona = _strona_lat(client)
     assert reverse("pbn_uzgadnianie:szczegoly", args=[podglad.pk]) in strona
-    assert reverse("pbn_uzgadnianie:wykonaj", args=[podglad.pk]) in strona
+    assert reverse("pbn_uzgadnianie:wykonaj", args=[podglad.pk]) not in strona
     assert "Policz różnice jeszcze raz" in strona
 
 
-def test_podglad_na_starszych_danych_nie_pozwala_wykonac(client, redaktor, przebieg):
+def test_roznice_na_starszych_danych_nie_sa_pokazywane(client, redaktor, przebieg):
     stare = _pobranie(przebieg, godzin_temu=5)
     podglad = przebieg(
         tryb="podglad",
@@ -613,14 +604,15 @@ def test_podglad_na_starszych_danych_nie_pozwala_wykonac(client, redaktor, przeb
         rok_od=2026,
         rok_do=2026,
         na_podstawie=stare,
-        podsumowanie={silnik.UTWORZONO: 3},
     )
     _pobranie(przebieg, godzin_temu=1)
 
     strona = _strona_lat(client)
 
-    assert reverse("pbn_uzgadnianie:wykonaj", args=[podglad.pk]) not in strona
-    assert "Najpierw obejrzyj różnice (krok 3)" in strona
+    assert reverse("pbn_uzgadnianie:szczegoly", args=[podglad.pk]) in strona, (
+        "na liście przebiegów zostaje"
+    )
+    assert "Różnice policzone na tych danych" not in strona
 
 
 def test_pobranie_wraca_na_strone_lat_z_postepem(

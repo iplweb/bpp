@@ -106,6 +106,23 @@ KATEGORIE = {
     ZGODNE: "Praca jest po obu stronach, bez różnic",
 }
 
+#: Etykiety w raporcie podglądu: podgląd niczego nie tworzy ani nie wiąże,
+#: więc te dwie kategorie opisujemy jako różnicę, nie jako wykonaną zmianę.
+KATEGORIE_PODGLADU = {
+    **KATEGORIE,
+    UTWORZONO: "Jest w PBN, nie ma w BPP",
+    POWIAZANO: "Jest w PBN i w BPP (ten sam DOI lub ISBN), ale rekord BPP nie "
+    "jest powiązany z PBN",
+}
+
+
+def etykiety(uzgodnienie):
+    """Etykiety kategorii dla raportu danego przebiegu."""
+    if uzgodnienie.to_podglad:
+        return KATEGORIE_PODGLADU
+    return KATEGORIE
+
+
 #: Kategorie oznaczające zmianę w rekordach BPP.
 ZMIENIAJACE = (UTWORZONO, POWIAZANO)
 

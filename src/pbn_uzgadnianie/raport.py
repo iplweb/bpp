@@ -11,11 +11,11 @@ from openpyxl.styles import Font
 
 from bpp.util import sanitize_xlsx_row, worksheet_columns_autosize
 
-from .silnik import KATEGORIE
+from .silnik import KATEGORIE, etykiety
 from .swiezosc import linie_opisu, stan_danych
 
 NAGLOWKI = [
-    "Co się stało",
+    "Kategoria",
     "PBN UID",
     "Tytuł w PBN",
     "Rok w PBN",
@@ -28,7 +28,7 @@ NAGLOWKI = [
     "Użyta wersja z PBN",
     "Sposób dopasowania",
     "Różnice (pole: BPP → PBN)",
-    "Dyscypliny w nowym rekordzie",
+    "Dyscypliny z oświadczeń w PBN",
     "Powód / uwagi",
     "Drugi rekord BPP (ID)",
     "Drugi rekord BPP (tytuł)",
@@ -119,9 +119,9 @@ def opis_dyscyplin(wpis):
     )
 
 
-def wiersz(wpis):
+def wiersz(wpis, nazwy=KATEGORIE):
     return [
-        KATEGORIE[wpis["kategoria"]],
+        nazwy[wpis["kategoria"]],
         wpis.get("pbn_uid", ""),
         wpis.get("pbn_tytul", ""),
         wpis.get("pbn_rok", ""),
@@ -149,12 +149,12 @@ def wiersz(wpis):
     ]
 
 
-def pogrupuj(wpisy):
+def pogrupuj(wpisy, nazwy=KATEGORIE):
     """``[(kod, etykieta, [wpisy])]`` w kolejności ``KATEGORIE``, bez pustych."""
     grupy = {kod: [] for kod in KATEGORIE}
     for wpis in wpisy:
         grupy[wpis["kategoria"]].append(wpis)
-    return [(kod, KATEGORIE[kod], grupy[kod]) for kod in KATEGORIE if grupy[kod]]
+    return [(kod, nazwy[kod], grupy[kod]) for kod in KATEGORIE if grupy[kod]]
 
 
 def zbuduj_xlsx(uzgodnienie):
@@ -173,7 +173,8 @@ def zbuduj_xlsx(uzgodnienie):
         [],
     ):
         ws.append(sanitize_xlsx_row(linia))
-    for kod, etykieta in KATEGORIE.items():
+    nazwy = etykiety(uzgodnienie)
+    for kod, etykieta in nazwy.items():
         ws.append([etykieta, (uzgodnienie.podsumowanie or {}).get(kod, 0)])
     worksheet_columns_autosize(ws)
 
@@ -181,9 +182,9 @@ def zbuduj_xlsx(uzgodnienie):
     ws.append(NAGLOWKI)
     for komorka in ws[1]:
         komorka.font = Font(bold=True)
-    for _kod, _etykieta, wpisy in pogrupuj(uzgodnienie.wynik or []):
+    for _kod, _etykieta, wpisy in pogrupuj(uzgodnienie.wynik or [], nazwy):
         for wpis in wpisy:
-            ws.append(sanitize_xlsx_row(wiersz(wpis)))
+            ws.append(sanitize_xlsx_row(wiersz(wpis, nazwy)))
     ws.freeze_panes = "A2"
     worksheet_columns_autosize(ws)
 

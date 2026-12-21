@@ -11,11 +11,8 @@
     <div class="row">
         <div class="large-12 columns">
             <h1>Uzgodnij z PBN</h1>
-            <p class="lead">Uzupełnia w BPP prace z profilu instytucji w PBN i pokazuje różnice między BPP a PBN.
-                Idź po kolei, krok po kroku.</p>
-            <p>Uzgadnianie tworzy brakujące prace (z wersji przypiętej na profilu instytucji, z dyscyplinami
-                z oświadczeń) i wiąże prace z PBN z rekordami BPP o tym samym DOI albo ISBN. Nie zmienia ani
-                nie kasuje istniejących rekordów BPP i niczego nie wysyła do PBN.</p>
+            <p class="lead">Porównuje prace z profilu instytucji w PBN z rekordami w BPP i pokazuje różnice.
+                Niczego nie zmienia ani w BPP, ani w PBN.</p>
 
             {% if powod_blokady %}
                 <div class="callout alert">
@@ -76,16 +73,6 @@
                                 <input type="hidden" name="rok_od" value="{{ rok_od }}">
                                 <input type="hidden" name="rok_do" value="{{ rok_do }}">
                                 <input type="hidden" name="tryb" value="pobranie">
-                                {% if swiezy_profil %}
-                                    <p>
-                                        <label>
-                                            <input type="checkbox" name="caly_profil">
-                                            Pobierz ponownie także listę prac z profilu instytucji (trwa dłużej).
-                                            Zaznacz, jeśli od ostatniego pobrania <strong>dodawano lub usuwano prace
-                                            na profilu instytucji w PBN</strong>.
-                                        </label>
-                                    </p>
-                                {% endif %}
                                 <button type="submit" class="button {% if dane and not dane.stare %}secondary{% endif %}">
                                     <span class="fi-download"></span>
                                     {% if dane %}Odśwież dane z PBN{% else %}Pobierz dane z PBN{% endif %}
@@ -104,12 +91,11 @@
                     {% elif not dane %}
                         <p>Najpierw pobierz dane z PBN (krok 2).</p>
                     {% else %}
-                        <p>Podgląd porównuje pobrane dane z BPP i pokazuje raport: co zostanie utworzone, co powiązane,
-                            czym rekordy się różnią. <strong>Niczego nie zmienia w BPP.</strong></p>
+                        <p>Porównuje pobrane dane z BPP i pokazuje raport: których prac z PBN brakuje w BPP,
+                            których rekordów BPP brakuje w PBN i czym różnią się prace obecne po obu stronach.</p>
                         {% if podglad %}
-                            <p>Ostatni podgląd na tych danych: {{ podglad.zakonczono|date:"Y-m-d H:i" }} —
-                                <a href="{% url "pbn_uzgadnianie:szczegoly" podglad.pk %}">zobacz raport</a>
-                                (do utworzenia lub powiązania: <strong>{{ ile_zmian }}</strong>).</p>
+                            <p>Różnice policzone na tych danych: {{ podglad.zakonczono|date:"Y-m-d H:i" }} —
+                                <a href="{% url "pbn_uzgadnianie:szczegoly" podglad.pk %}">zobacz raport</a>.</p>
                         {% endif %}
                         {% if not powod_blokady and not aktywny %}
                             <form method="post" action="{% url "pbn_uzgadnianie:start" %}">
@@ -123,33 +109,6 @@
                                 </button>
                             </form>
                         {% endif %}
-                    {% endif %}
-                </div>
-
-                {# Krok 4 #}
-                <div class="callout {% if not podglad %}secondary{% elif wykonanie %}success{% endif %}" id="krok-4">
-                    <h3>4. Wprowadź zmiany do BPP</h3>
-                    {% if postep_w_kroku == 4 %}
-                        <p>Trwa wprowadzanie zmian (lata {{ aktywny.rok_od }}–{{ aktywny.rok_do }}):</p>
-                        {% include "pbn_uzgadnianie/_postep.html" with przebieg=aktywny %}
-                    {% elif not podglad %}
-                        <p>Najpierw obejrzyj różnice (krok 3). Wprowadzić można tylko to, co pokazał podgląd.</p>
-                    {% elif wykonanie %}
-                        <p>Ten podgląd został wykonany {{ wykonanie.zakonczono|date:"Y-m-d H:i" }}
-                            ({{ wykonanie.get_status_display }}) —
-                            <a href="{% url "pbn_uzgadnianie:szczegoly" wykonanie.pk %}">zobacz, co zrobiono</a>.</p>
-                    {% elif not ile_zmian %}
-                        <p>Podgląd nie znalazł nic do utworzenia ani do powiązania — w BPP nie ma czego zmieniać.</p>
-                    {% elif not powod_blokady and not aktywny %}
-                        <p>Zostanie zrobione dokładnie to, co pokazał
-                            <a href="{% url "pbn_uzgadnianie:szczegoly" podglad.pk %}">raport podglądu</a>
-                            (zmian w BPP: <strong>{{ ile_zmian }}</strong>).</p>
-                        <form method="post" action="{% url "pbn_uzgadnianie:wykonaj" podglad.pk %}">
-                            {% csrf_token %}
-                            <button type="submit" class="button success">
-                                <span class="fi-check"></span> Wykonaj ten podgląd
-                            </button>
-                        </form>
                     {% endif %}
                 </div>
             {% endif %}

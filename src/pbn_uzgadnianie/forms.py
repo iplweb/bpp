@@ -28,6 +28,3 @@ class LataForm(forms.Form):
 
 class StartForm(LataForm):
     tryb = forms.ChoiceField(choices=UzgodnienieZPBN.Tryb.choices)
-    #: Tylko dla pobrania: pobrać ponownie także listę prac z profilu
-    #: instytucji, choć jest świeża (domyślnie bierzemy ostatnio pobraną).
-    caly_profil = forms.BooleanField(required=False)
