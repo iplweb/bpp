@@ -150,6 +150,50 @@ class PolonInstytucja(models.Model):
             and token.srodowisko == self.srodowisko
         )
 
+    def dane_do_usuniecia(self) -> dict:
+        """Ile pobranych danych POL-on uczelni zniknie przy przepięciu."""
+        return {
+            "rekordow": PolonRekord.objects.filter(
+                uczelnia_id=self.uczelnia_id
+            ).count(),
+            "pobran": PolonPobranie.objects.filter(
+                uczelnia_id=self.uczelnia_id
+            ).count(),
+        }
+
+    def przepnij(self, token: "PolonToken", kto) -> dict:
+        """Wiąże uczelnię z instytucją (i środowiskiem) wybraną w ``token``
+        i usuwa dane pobrane z dotychczasowej instytucji — rekordy z dwóch
+        instytucji (albo z produkcji i demo) nie mogą się mieszać.
+
+        Importy (dyscyplin, autorów) zostają: to historia zmian w BPP.
+        Zwraca liczby usuniętych rekordów i pobrań."""
+        if self.pobieranie_trwa:
+            raise NiegotowePolaczenie(
+                "Pobieranie z POL-on trwa — przepięcie po jego zakończeniu."
+            )
+        with transaction.atomic():
+            zajeta = (
+                PolonInstytucja.objects.filter(instytucja_uuid=token.instytucja_uuid)
+                .exclude(pk=self.pk)
+                .first()
+            )
+            if zajeta is not None:
+                raise InstytucjaNiepasujaca(
+                    f"Instytucja „{token.instytucja_nazwa}” jest powiązana "
+                    f"z uczelnią {zajeta.uczelnia}."
+                )
+            usuniete = self.dane_do_usuniecia()
+            PolonRekord.objects.filter(uczelnia_id=self.uczelnia_id).delete()
+            PolonPobranie.objects.filter(uczelnia_id=self.uczelnia_id).delete()
+            self.instytucja_uuid = token.instytucja_uuid
+            self.instytucja_nazwa = token.instytucja_nazwa
+            self.srodowisko = token.srodowisko
+            self.powiazal = kto
+            self.powiazano = timezone.now()
+            self.save()
+        return usuniete
+
 
 class InstytucjaNiepasujaca(Exception):
     """Wybrana instytucja POL-on nie odpowiada uczelni w BPP."""
@@ -350,8 +394,8 @@ class PolonToken(models.Model):
             f"środowisko {powiazanie.srodowisko}), a wybrano "
             f"„{self.instytucja_nazwa}” ({self.instytucja_uuid}, środowisko "
             f"{self.srodowisko}) — pobieranie zablokowane. Wybierz właściwą "
-            "instytucję albo poproś superużytkownika o zmianę powiązania "
-            "(„Uczelnie w POL-on”)."
+            "instytucję albo przepnij uczelnię na wybraną (strona „POL-on”; "
+            "potrzebne uprawnienie do zmiany „Uczelni w POL-on”)."
         )
 
     def _uczelnia_powiazana_z(self, uuid):

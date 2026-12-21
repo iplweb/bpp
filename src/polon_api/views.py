@@ -34,6 +34,7 @@ from .models import (
     KOMUNIKAT_PONOWNE_LOGOWANIE,
     ImportAutorowPolon,
     InstytucjaNiepasujaca,
+    NiegotowePolaczenie,
     PolonInstytucja,
     PolonPobranie,
     PolonRekord,
@@ -284,6 +285,8 @@ def glowna(request):
             "ma_szczegoly": uczelnia is not None and _ma_szczegoly(uczelnia),
             "importy_autorow": importy_autorow,
             "importy_dyscyplin": importy_dyscyplin,
+            "przepiecie": _do_przepiecia(token) is not None
+            and moze_przepiac(request.user),
         },
     )
 
@@ -318,6 +321,8 @@ def polaczenie(request):
         {
             "token": token,
             "powiazanie": token.powiazanie() if token is not None else None,
+            "przepiecie": _do_przepiecia(token) is not None
+            and moze_przepiac(request.user),
         },
     )
 
@@ -393,6 +398,22 @@ def _instytucje_do_wyboru(token, instytucje, metoda):
     )
 
 
+def _zapisz_wybor_instytucji(request, token, form):
+    uuid = form.cleaned_data["instytucja"]
+    try:
+        komunikaty = token.wybierz_instytucje(uuid, form.instytucje[uuid])
+    except InstytucjaNiepasujaca as e:
+        messages.error(request, str(e))
+        return HttpResponseRedirect(_url("glowna"))
+    messages.success(request, f"Wybrano instytucję: {token.instytucja_nazwa}.")
+    if _do_przepiecia(token) is not None and moze_przepiac(request.user):
+        # Zamiast ostrzeżenia „pobieranie zablokowane” — pytanie o przepięcie.
+        return HttpResponseRedirect(_url("przepnij_instytucje"))
+    for poziom, tekst in komunikaty:
+        getattr(messages, poziom)(request, tekst)
+    return HttpResponseRedirect(_url("glowna"))
+
+
 @wymaga_dostepu
 def instytucja(request):
     token = token_uzytkownika(request.user)
@@ -435,19 +456,66 @@ def instytucja(request):
             {"instytucja": instytucje[0].id}, instytucje=instytucje
         )
     if form.is_valid():
-        uuid = form.cleaned_data["instytucja"]
-        try:
-            komunikaty = token.wybierz_instytucje(uuid, form.instytucje[uuid])
-        except InstytucjaNiepasujaca as e:
-            messages.error(request, str(e))
-            return HttpResponseRedirect(glowna_url)
-        messages.success(request, f"Wybrano instytucję: {token.instytucja_nazwa}.")
-        for poziom, tekst in komunikaty:
-            getattr(messages, poziom)(request, tekst)
-        return HttpResponseRedirect(glowna_url)
+        return _zapisz_wybor_instytucji(request, token, form)
 
     return TemplateResponse(
         request, "polon_api/instytucja.html", {"form": form, "token": token}
+    )
+
+
+def moze_przepiac(user) -> bool:
+    """Czy użytkownik może zmienić powiązanie uczelni z instytucją POL-on."""
+    return user.is_superuser or user.has_perm("polon_api.change_poloninstytucja")
+
+
+def _do_przepiecia(token):
+    """Powiązanie uczelni, które różni się od instytucji (albo środowiska)
+    wybranej w ``token`` — kandydat do przepięcia; inaczej ``None``."""
+    if token is None or not token.instytucja_uuid or not token.uczelnia_id:
+        return None
+    powiazanie = token.powiazanie()
+    if powiazanie is None or powiazanie.zgodna(token):
+        return None
+    if niezgodnosc_z_uczelnia(
+        token.uczelnia, token.instytucja_uuid, token.instytucja_nazwa
+    ):
+        return None  # instytucja w ogóle nie pasuje do uczelni — nie przepinamy
+    return powiazanie
+
+
+@wymaga_dostepu
+def przepnij_instytucje(request):
+    """Przepięcie uczelni na instytucję (i środowisko) wybraną przy
+    logowaniu — z usunięciem danych pobranych z poprzedniej."""
+    token = token_uzytkownika(request.user)
+    powiazanie = _do_przepiecia(token)
+    if powiazanie is None:
+        return HttpResponseRedirect(_url("glowna"))
+    if not moze_przepiac(request.user):
+        raise PermissionDenied
+    if request.method == "POST":
+        try:
+            usuniete = powiazanie.przepnij(token, request.user)
+        except (NiegotowePolaczenie, InstytucjaNiepasujaca) as e:
+            messages.error(request, str(e))
+            return HttpResponseRedirect(_url("glowna"))
+        messages.success(
+            request,
+            f"Uczelnię {powiazanie.uczelnia} powiązano z instytucją POL-on "
+            f"„{powiazanie.instytucja_nazwa}” (środowisko "
+            f"{powiazanie.srodowisko}). Usunięto dane pobrane z poprzedniej: "
+            f"{usuniete['rekordow']} rekordów, {usuniete['pobran']} pobrań. "
+            "Pobierz dane od nowa.",
+        )
+        return HttpResponseRedirect(_url("glowna"))
+    return TemplateResponse(
+        request,
+        "polon_api/przepnij_instytucje.html",
+        {
+            "token": token,
+            "powiazanie": powiazanie,
+            "do_usuniecia": powiazanie.dane_do_usuniecia(),
+        },
     )
 
 

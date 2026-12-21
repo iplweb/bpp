@@ -125,10 +125,18 @@ instytucję. Jeśli to jednak ta sama uczelnia, popraw nazwę uczelni w BPP
 albo powiąż uczelnię z jej instytucją w PBN.
 
 Parę widać w panelu redagowania na stronie uczelni, w zakładce
-**POL-on** (oraz w **POL-on API → Uczelnie w POL-on**). Żeby ją zmienić
-(np. pierwsze połączenie poszło do środowiska demo), superużytkownik
-zaznacza tam **Usuń** i zapisuje uczelnię, a następnie użytkownik loguje
-się do POL-on ponownie — BPP sparuje uczelnię na nowo.
+**POL-on** (oraz w **POL-on API → Uczelnie w POL-on**).
+
+Żeby ją zmienić (np. pierwsze połączenie poszło do środowiska demo, a teraz
+ma być produkcja), wystarczy zalogować się do POL-on właściwym środowiskiem
+i wybrać instytucję. Użytkownik, który może zmieniać „Uczelnie w POL-on”
+(superużytkownik albo uprawnienie do zmiany tego modelu), zobaczy wtedy
+ekran **Przepięcie uczelni na inną instytucję POL-on**: obecna i nowa
+instytucja ze środowiskiem oraz liczba pobranych rekordów, które zostaną
+usunięte (dane z dwóch instytucji albo z produkcji i demo nie mogą się
+mieszać). Po **Przepnij i usuń pobrane dane** trzeba pobrać dane od nowa.
+Importy dyscyplin i autorów zostają — zmiany zapisane nimi w BPP nie są
+cofane. Pozostali użytkownicy widzą komunikat o zablokowanym pobieraniu.
 
 ## Odnowienie co 30 dni
 

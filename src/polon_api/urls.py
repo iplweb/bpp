@@ -10,6 +10,11 @@ urlpatterns = [
     path("postep/", views.postep, name="postep"),
     path("zaloguj/", views.zaloguj, name="zaloguj"),
     path("instytucja/", views.instytucja, name="instytucja"),
+    path(
+        "przepnij-instytucje/",
+        views.przepnij_instytucje,
+        name="przepnij_instytucje",
+    ),
     path("pobierz/", views.pobierz, name="pobierz"),
     path("anuluj/", views.anuluj, name="anuluj"),
     path("wyloguj/", views.wyloguj, name="wyloguj"),
