@@ -80,6 +80,11 @@
         }
     </style>
 
+    {# FD#746: grafika w tle z danych uczelni — adres dla CSS motywu z konfiguratora (_app-konfig.scss). #}
+    {% if uczelnia.tlo_obraz %}
+        <style>:root { --bpp-grafika-w-tle: url("{{ uczelnia.tlo_obraz.url }}"); }</style>
+    {% endif %}
+
     {# Podgląd konfiguratora wyglądu: motyw wstawia konfigurator do tego <style>. #}
     {# CSS bierzemy od razu z okna konfiguratora (ta sama domena), zanim ruszy JS Foundation, #}
     {# który przy starcie odczytuje z CSS-a breakpointy. #}

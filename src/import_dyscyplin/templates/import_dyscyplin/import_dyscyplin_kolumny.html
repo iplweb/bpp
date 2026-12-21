@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% load humanize %}
+{% load humanize static %}
 
 {% block extratitle %}
     {% translate "Import dyscyplin naukowych" %}
@@ -20,9 +20,5 @@
     <div class="formdefaults-wrap">{% bpp_formdefaults_button form %}</div>
     {% crispy form %}
     {% crispy kolumny_formset kolumny_formset_helper %}
-    <script>
-        $(document).ready(function () {
-            document.getElementsByName("web_page_uid")[0].value = channelsBroadcast.messageCookieId;
-        });
-    </script>
+    <script src="{% static 'import_dyscyplin/js/kolumny.js' %}"></script>
 {% endblock %}

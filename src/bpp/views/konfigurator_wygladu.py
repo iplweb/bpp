@@ -11,18 +11,14 @@ Ten sam konfig można też pobrać jako plik i wkompilować w obraz
 (``src/bpp/static/scss/motywy/<nazwa>.json``, task Grunta ``motywy``).
 """
 
-import base64
-import binascii
 import io
 import json
 import logging
-import re
 from pathlib import Path
 
 from django.conf import settings
 from django.contrib import messages
-from django.core.exceptions import PermissionDenied, ValidationError
-from django.core.files.base import ContentFile
+from django.core.exceptions import PermissionDenied
 from django.core.management import call_command
 from django.db.models.fields.json import KT
 from django.http import Http404, HttpResponse, HttpResponseRedirect, JsonResponse
@@ -45,11 +41,11 @@ from bpp.models import (
 from bpp.motyw_kompilator import (
     BRAK_KOMPILATORA,
     KOLEJKA,
+    bez_obrazkow,
     kompilator_dostepny,
     skompiluj,
     wstepna_walidacja,
 )
-from bpp.util.pliki_uczelni import MAKS_ROZMIAR_FAVICON, waliduj_favicon
 from django_bpp.version import VERSION
 
 
@@ -114,54 +110,6 @@ def _podglady():
 
 
 logger = logging.getLogger(__name__)
-
-RE_FAVICON = re.compile(
-    r"^data:image/(png|x-icon|vnd\.microsoft\.icon);base64,([A-Za-z0-9+/=]+)$"
-)
-
-
-def _favicon_z_data_url(data_url):
-    """Data URL z konfiguratora → (ContentFile, None) albo (None, komunikat).
-
-    Plik sprawdza waliduj_favicon (jak w adminie uczelni).
-    """
-    m = RE_FAVICON.match(data_url if isinstance(data_url, str) else "")
-    if not m:
-        return None, "Ikona strony musi być plikiem PNG albo ICO."
-    # Szybkie odsianie przed dekodowaniem (base64 ≈ 4/3 rozmiaru).
-    if len(m.group(2)) > MAKS_ROZMIAR_FAVICON * 4 // 3 + 4:
-        return None, "Ikona strony jest za duża (maksymalnie 1 MB)."
-    try:
-        dane = base64.b64decode(m.group(2), validate=True)
-    except binascii.Error:
-        return None, "Ikona strony jest uszkodzona."
-    rozszerzenie = ".png" if m.group(1) == "png" else ".ico"
-    plik = ContentFile(dane, name="favicon" + rozszerzenie)
-    try:
-        waliduj_favicon(plik)
-    except ValidationError:
-        return None, "Ikona strony musi być poprawnym obrazkiem PNG albo ICO."
-    return plik, None
-
-
-def _zapisz_favicon(request, uczelnia, plik):
-    """Favicon uczelni: pole Uczelnia.favicon_ico (/favicon.ico) i model
-    Favicon biblioteki favicon (``<link>``-i w szablonie, per Site)."""
-    from favicon.models import Favicon
-
-    uczelnia.favicon_ico.save(plik.name, plik, save=False)
-    uczelnia.save(update_fields=["favicon_ico"])
-
-    if uczelnia.site_id:
-        fav = Favicon.objects.filter(site=uczelnia.site, isFavicon=True).first()
-        if fav is None:
-            fav = Favicon(site=uczelnia.site, title=uczelnia.skrot or "BPP")
-        plik.seek(0)
-        fav.faviconImage.save(plik.name, plik, save=False)
-        fav.isFavicon = True
-        fav.save()
-
-    # Cache faviconu unieważniają sygnały zapisu (bpp/favicon_wersja.py).
 
 
 def _historia(uczelnia):
@@ -255,6 +203,38 @@ def _uczelnia(request):
     return uczelnia
 
 
+def _plik_url(plik):
+    return plik.url if plik else None
+
+
+def _obrazy_uczelni(uczelnia):
+    """Adresy obrazków z danych uczelni pokazywanych w konfiguratorze.
+
+    Zmiana pliku, kadru albo kształtu daje inny adres albo inne klasy, więc
+    porównanie tego słownika mówi konfiguratorowi, czy odświeżyć podgląd.
+    """
+    return {
+        "favicon_url": _plik_url(uczelnia.favicon_ico),
+        "logo_uczelni_url": uczelnia.logo_na_pasku_url,
+        "logo_ciemne_url": uczelnia.logo_ciemne_url,
+        "logo_klasy_css": uczelnia.logo_klasy_css,
+        "logo_ciemne_klasy_css": uczelnia.logo_ciemne_klasy_css,
+        "tlo_obraz_url": _plik_url(uczelnia.tlo_obraz),
+    }
+
+
+@konfigurator_wymagany
+def konfigurator_wygladu_obrazy_uczelni(request):
+    """Aktualne obrazki z danych uczelni — konfigurator pyta po powrocie na
+    kartę i po zapisie uczelni w innej karcie (FD#746)."""
+    uczelnia = _uczelnia(request)
+    # Świeże dane z bazy (nie z kontekstu strony sprzed zapisu).
+    uczelnia.refresh_from_db()
+    odpowiedz = JsonResponse(_obrazy_uczelni(uczelnia))
+    odpowiedz["Cache-Control"] = "no-store"
+    return odpowiedz
+
+
 @konfigurator_wymagany
 def konfigurator_wygladu(request):
     uczelnia = _uczelnia(request)
@@ -277,6 +257,7 @@ def konfigurator_wygladu(request):
         "bpp/konfigurator_wygladu.html",
         {
             "podglady": _podglady(),
+            "adres_edycji_uczelni": _adres("admin:bpp_uczelnia_change", uczelnia.pk),
             "stan_serwera": {
                 "mozna_zastosowac": request.user.is_superuser,
                 "kompilator_dostepny": kompilator_dostepny(),
@@ -304,9 +285,16 @@ def konfigurator_wygladu(request):
                 "adres_motyw_usun": reverse(
                     "bpp:konfigurator_wygladu_motyw_usun", args=(0,)
                 ).replace("/0/", "/{id}/"),
-                "favicon_url": uczelnia.favicon_ico.url
-                if uczelnia.favicon_ico
-                else None,
+                # FD#746: logo, grafika w tle i ikona są w danych uczelni
+                # (moduł redagowania); konfigurator ma przełączniki, miniatury
+                # i odnośnik, a po zmianie w Uczelni pyta o nie ponownie.
+                **_obrazy_uczelni(uczelnia),
+                "adres_obrazow_uczelni": reverse(
+                    "bpp:konfigurator_wygladu_obrazy_uczelni"
+                ),
+                "adres_edycji_uczelni": _adres(
+                    "admin:bpp_uczelnia_change", uczelnia.pk
+                ),
             },
         },
     )
@@ -362,12 +350,7 @@ def konfigurator_wygladu_zastosuj(request):
     except json.JSONDecodeError:
         return JsonResponse({"blad": "Niepoprawne dane (JSON)."}, status=400)
 
-    konfig = dane.get("konfig") if isinstance(dane, dict) else None
-    favicon = None
-    if isinstance(dane, dict) and dane.get("favicon"):
-        favicon, blad = _favicon_z_data_url(dane["favicon"])
-        if blad:
-            return JsonResponse({"blad": blad}, status=400)
+    konfig = bez_obrazkow(dane.get("konfig") if isinstance(dane, dict) else None)
     uczelnia = _uczelnia(request)
     wynik = skompiluj(
         konfig, czcionka_stala_dozwolona=_zastosowana_czcionka_wlasna(uczelnia)
@@ -377,8 +360,6 @@ def konfigurator_wygladu_zastosuj(request):
     css = wynik.css
 
     motyw_przed = uczelnia.theme_name
-    if favicon is not None:
-        _zapisz_favicon(request, uczelnia, favicon)
     MotywWlasny.objects.update_or_create(
         uczelnia=uczelnia,
         defaults={
@@ -452,7 +433,7 @@ def konfigurator_wygladu_zapisz(request):
         dane = json.loads(request.body)
     except json.JSONDecodeError:
         return JsonResponse({"blad": "Niepoprawne dane (JSON)."}, status=400)
-    konfig = dane.get("konfig") if isinstance(dane, dict) else None
+    konfig = bez_obrazkow(dane.get("konfig") if isinstance(dane, dict) else None)
     blad = wstepna_walidacja(konfig)
     if blad:
         return JsonResponse({"blad": blad}, status=400)
@@ -486,7 +467,7 @@ def konfigurator_wygladu_motyw_zapisz(request):
     nazwa = nazwa.strip() if isinstance(nazwa, str) else ""
     if not nazwa or len(nazwa) > MAKS_DLUGOSC_NAZWY_MOTYWU:
         return JsonResponse({"blad": "Podaj nazwę motywu (do 100 znaków)."}, status=400)
-    konfig = dane.get("konfig")
+    konfig = bez_obrazkow(dane.get("konfig"))
     blad = wstepna_walidacja(konfig)
     if blad:
         return JsonResponse({"blad": blad}, status=400)
@@ -552,7 +533,7 @@ def konfigurator_wygladu_przymierz(request):
         dane = json.loads(request.body)
     except json.JSONDecodeError:
         return JsonResponse({"blad": "Niepoprawne dane (JSON)."}, status=400)
-    konfig = dane.get("konfig") if isinstance(dane, dict) else None
+    konfig = bez_obrazkow(dane.get("konfig") if isinstance(dane, dict) else None)
     wynik = skompiluj(konfig)
     if not wynik.ok:
         return _odpowiedz_bledem_kompilacji(wynik)

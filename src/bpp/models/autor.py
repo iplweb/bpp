@@ -717,6 +717,17 @@ class Autor(
         "pbn_api.Scientist", null=True, blank=True, on_delete=SET_NULL
     )
 
+    polon_id = models.CharField(
+        "Identyfikator pracownika w POL-on",
+        max_length=64,
+        null=True,
+        blank=True,
+        unique=True,
+        help_text="Identyfikator pracownika (employeeId) w API POL-on 2 — "
+        "uzupełnia go import autorów z POL-on; służy do dopasowania autora "
+        "przy kolejnych importach.",
+    )
+
     search = VectorField()
 
     # Kolejność ma znaczenie: pierwszy zdefiniowany menedżer jest domyślny.

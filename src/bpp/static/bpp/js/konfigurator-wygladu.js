@@ -194,76 +194,6 @@
         return el("label", { class: "tak-nie" }, [box, el("span", { tekst: p.etykieta })]);
     }
 
-    // Obrazek: zmniejszany w przeglądarce (canvas → WebP) do limitu
-    // M.MAKS_DLUGOSC_OBRAZU, zapisywany w konfigu jako data URL. SVG bez zmian.
-    function poleObraz(p) {
-        // Natywne „Choose File / No file chosen” (angielskie, systemowa
-        // czcionka) ukryte — własny opis po lewej, przycisk „Wybierz” po prawej.
-        var plik = el("input", { type: "file", id: "pole-" + p.klucz, accept: "image/png,image/jpeg,image/webp,image/gif,image/svg+xml" });
-        plik.hidden = true;
-        var opis = el("span", { class: "obraz-opis" });
-        var wybierz = el("button", { type: "button", class: "obraz-wybierz", tekst: "Wybierz plik…" });
-        wybierz.addEventListener("click", function () {
-            plik.click();
-        });
-        var miniatura = el("img", { class: "miniatura", alt: "" });
-        var usun = el("button", { type: "button", tekst: "Usuń obrazek" });
-        function pokaz() {
-            miniatura.hidden = !stan[p.klucz];
-            usun.hidden = !stan[p.klucz];
-            opis.textContent = stan[p.klucz] ? "Obrazek wybrany" : "Nie wybrano pliku";
-            if (stan[p.klucz]) miniatura.src = bezpiecznyObraz(stan[p.klucz]);
-        }
-        plik.addEventListener("change", function () {
-            var f = plik.files[0];
-            plik.value = "";
-            if (!f) return;
-            ustawStatus("Przygotowuję obrazek…");
-            przygotujObraz(f, p).then(
-                function (wynik) {
-                    if (p.szerokoscKlucz) stan[p.szerokoscKlucz] = wynik.szerokosc;
-                    ustaw(p.klucz, wynik.dataUrl);
-                    pokaz();
-                    odswiezWidocznosc();
-                },
-                function (blad) {
-                    ustawStatus(blad.message, true);
-                },
-            );
-        });
-        usun.addEventListener("click", function () {
-            if (p.szerokoscKlucz) stan[p.szerokoscKlucz] = 0;
-            ustaw(p.klucz, "");
-            pokaz();
-            odswiezWidocznosc();
-        });
-        pokaz();
-        return el("div", { class: "obraz" }, [
-            el("div", { class: "obraz-wybor" }, [opis, wybierz, plik]),
-            miniatura,
-            usun,
-        ]);
-    }
-
-    function szerokoscPrzy28(szer, wys) {
-        if (!szer || !wys) return 28;
-        return Math.max(8, Math.min(400, Math.round((28 * szer) / wys)));
-    }
-
-    function wymiary(url) {
-        return new Promise(function (ok) {
-            var img = new Image();
-            img.onload = function () {
-                ok({ width: img.naturalWidth || img.width, height: img.naturalHeight || img.height });
-            };
-            // SVG bez wymiarów — szerokość domyślna (kwadrat), nie błąd.
-            img.onerror = function () {
-                ok({ width: 0, height: 0 });
-            };
-            img.src = url;
-        });
-    }
-
     // Do <img src> tylko obrazki jako data URL albo adresy z tej domeny
     // (np. /media/… faviconu) — nic, co przeglądarka mogłaby zinterpretować
     // inaczej niż obrazek.
@@ -276,93 +206,6 @@
         return u.origin === window.location.origin ? u.href : "";
     }
 
-    function czytajJakoDataUrl(f) {
-        return new Promise(function (ok, blad) {
-            var r = new FileReader();
-            r.onload = function () {
-                ok(r.result);
-            };
-            r.onerror = function () {
-                blad(new Error("Nie udało się odczytać pliku."));
-            };
-            r.readAsDataURL(f);
-        });
-    }
-
-    var TYPY_OBRAZOW = ["image/png", "image/jpeg", "image/webp", "image/gif", "image/svg+xml"];
-    var MAKS_PLIK_MB = 10;
-    var MAKS_BOK_PX = 10000;
-
-    // Wstępna kontrola przed wczytaniem: typ, wielkość pliku, wymiary
-    // (ochrona przed „bombami” dekompresji). Serwer i kompilator sprawdzają
-    // wynik jeszcze raz.
-    // Wynik: {dataUrl, szerokosc} — szerokość w px przy wysokości 28 px
-    // (dla logo na pasku, p.szerokoscKlucz).
-    function przygotujObraz(f, p) {
-        var limit = p.maksDlugosc || M.MAKS_DLUGOSC_OBRAZU;
-        if (TYPY_OBRAZOW.indexOf(f.type) === -1) {
-            return Promise.reject(new Error("Dozwolone są obrazki PNG, JPG, WebP, GIF i SVG."));
-        }
-        if (f.size > MAKS_PLIK_MB * 1024 * 1024) {
-            return Promise.reject(
-                new Error(
-                    "Plik ma " + (f.size / 1024 / 1024).toFixed(1) + " MB — maksymalnie " +
-                        MAKS_PLIK_MB + " MB.",
-                ),
-            );
-        }
-        if (f.type === "image/svg+xml") {
-            return czytajJakoDataUrl(f).then(function (url) {
-                if (url.length > limit) {
-                    throw new Error(
-                        "Plik SVG jest za duży (limit ok. " + Math.round((limit * 0.75) / 1024) + " KB).",
-                    );
-                }
-                return wymiary(url).then(function (w) {
-                    return { dataUrl: url, szerokosc: szerokoscPrzy28(w.width, w.height) };
-                });
-            });
-        }
-        return czytajJakoDataUrl(f).then(function (url) {
-            return new Promise(function (ok, blad) {
-                var img = new Image();
-                img.onload = function () {
-                    if (img.width > MAKS_BOK_PX || img.height > MAKS_BOK_PX) {
-                        blad(new Error("Obrazek jest za duży (maksymalnie " + MAKS_BOK_PX + " px na bok)."));
-                        return;
-                    }
-                    // Logo: do wysokości p.wysokoscPx (2× na ekrany Retina);
-                    // tło: dłuższy bok do 1200 px.
-                    var bok = p.wysokoscPx
-                        ? Math.min(img.height, p.wysokoscPx) * Math.max(1, img.width / img.height)
-                        : Math.min(1200, Math.max(img.width, img.height));
-                    for (var proba = 0; proba < 8; proba++) {
-                        var skala = bok / Math.max(img.width, img.height);
-                        var c = document.createElement("canvas");
-                        c.width = Math.max(1, Math.round(img.width * skala));
-                        c.height = Math.max(1, Math.round(img.height * skala));
-                        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-                        // WebP zachowuje przezroczystość; przeglądarki bez
-                        // kodera WebP zwracają PNG.
-                        var wynik = c.toDataURL("image/webp", 0.85);
-                        if (wynik.length <= limit) {
-                            return ok({
-                                dataUrl: wynik,
-                                szerokosc: szerokoscPrzy28(img.width, img.height),
-                            });
-                        }
-                        bok = Math.round(bok * 0.75);
-                    }
-                    blad(new Error("Nie udało się zmniejszyć obrazka do dopuszczalnego rozmiaru."));
-                };
-                img.onerror = function () {
-                    blad(new Error("To nie jest obsługiwany obrazek."));
-                };
-                img.src = url;
-            });
-        });
-    }
-
     var BUDOWNICZOWIE = {
         kolor: poleKolor,
         kolor_auto: poleKolorAuto,
@@ -370,7 +213,6 @@
         lista: poleLista,
         tekst: poleTekst,
         tak_nie: poleTakNie,
-        obraz: poleObraz,
     };
 
     // „Przywróć domyślne” przy polu, które różni się od wartości domyślnej.
@@ -401,11 +243,136 @@
         });
     }
 
+    // FD#746: logo, grafika w tle i ikona strony nie są częścią motywu (nie
+    // jadą w żądaniach konfiguratora) — miniatura z adresu pliku i odnośnik
+    // do danych uczelni (kotwica #ustawienie-<pole> otwiera właściwą
+    // zakładkę, admin-ustawienie-z-wyszukiwarki.js).
+    function przyciskOdswiezania() {
+        return el("button", {
+            type: "button",
+            class: "odswiez-obrazy-uczelni",
+            "data-odswiez-obrazy-uczelni": "",
+            tekst: "Odśwież obrazki z danych uczelni",
+        });
+    }
+
+    function zDanychUczelni(klucz, adres, pole, co) {
+        var dzieci = [];
+        if (adres) {
+            dzieci.push(el("img", { class: "miniatura", alt: "Obecny plik: " + co, src: bezpiecznyObraz(adres) }));
+        } else {
+            dzieci.push(el("span", { tekst: "Uczelnia nie ma jeszcze pliku (" + co + "). " }));
+        }
+        if (serwer.adres_edycji_uczelni) {
+            dzieci.push(
+                el("a", {
+                    href: serwer.adres_edycji_uczelni + "#ustawienie-" + pole,
+                    target: "_blank",
+                    rel: "noopener",
+                    tekst:
+                        (adres ? "Kliknij tutaj, żeby zmienić " : "Kliknij tutaj, żeby wgrać ") +
+                        co +
+                        " w danych uczelni (nowa karta)",
+                }),
+            );
+        }
+        dzieci.push(przyciskOdswiezania());
+        return el("div", { class: "z-danych-uczelni", "data-z-danych-uczelni": klucz }, dzieci);
+    }
+
+    var Z_DANYCH_UCZELNI = {
+        logo_uczelni_na_pasku: function () {
+            return zDanychUczelni(
+                "logo_uczelni_na_pasku",
+                serwer.logo_uczelni_url,
+                "logo_kadr",
+                "logo, jego kadr i wygląd",
+            );
+        },
+        tlo_obraz_pokaz: function () {
+            return zDanychUczelni("tlo_obraz_pokaz", serwer.tlo_obraz_url, "tlo_obraz", "grafikę w tle");
+        },
+    };
+
+    // Po zmianie plików w danych uczelni (zwykle w drugiej karcie, z odnośnika
+    // wyżej) konfigurator pyta serwer o aktualne adresy: po powrocie na
+    // kartę, po komunikacie z admina (bpp/js/dane-uczelni-zapisane.js,
+    // BroadcastChannel) albo po kliknięciu „Odśwież obrazki z danych uczelni”.
+    // Podgląd przebudowuje się tylko, gdy coś się zmieniło.
+    var KLUCZE_OBRAZOW = [
+        "favicon_url",
+        "logo_uczelni_url",
+        "logo_ciemne_url",
+        "logo_klasy_css",
+        "logo_ciemne_klasy_css",
+        "tlo_obraz_url",
+    ];
+    var odswiezanieObrazow = null;
+
+    function odswiezObrazyUczelni(reczne) {
+        if (!serwer.adres_obrazow_uczelni) return Promise.resolve(false);
+        if (odswiezanieObrazow) return odswiezanieObrazow;
+        odswiezanieObrazow = fetch(serwer.adres_obrazow_uczelni, {
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: { Accept: "application/json" },
+        })
+            .then(function (odp) {
+                if (!odp.ok) throw new Error("serwer odpowiedział " + odp.status);
+                return odp.json();
+            })
+            .then(function (dane) {
+                var zmiana = KLUCZE_OBRAZOW.some(function (k) {
+                    return (dane[k] || null) !== (serwer[k] || null);
+                });
+                if (zmiana) {
+                    KLUCZE_OBRAZOW.forEach(function (k) {
+                        serwer[k] = dane[k] || null;
+                    });
+                    document.querySelectorAll("[data-z-danych-uczelni]").forEach(function (pudelko) {
+                        pudelko.replaceWith(Z_DANYCH_UCZELNI[pudelko.dataset.zDanychUczelni]());
+                    });
+                    pokazFavicon();
+                    zbudujPodglady();
+                }
+                if (reczne) {
+                    ustawStatus(
+                        zmiana ? "Obrazki z danych uczelni odświeżone." : "Obrazki z danych uczelni są aktualne.",
+                    );
+                }
+                odswiezanieObrazow = null;
+                return zmiana;
+            })
+            .catch(function (blad) {
+                odswiezanieObrazow = null;
+                console.error("Odświeżanie obrazków z danych uczelni", blad);
+                if (reczne) ustawStatus("Nie udało się odświeżyć obrazków: " + blad.message, true);
+                return false;
+            });
+        return odswiezanieObrazow;
+    }
+
+    document.addEventListener("click", function (zdarzenie) {
+        var przycisk = zdarzenie.target.closest("[data-odswiez-obrazy-uczelni]");
+        if (przycisk) odswiezObrazyUczelni(true);
+    });
+    document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible") odswiezObrazyUczelni(false);
+    });
+    window.addEventListener("focus", function () {
+        odswiezObrazyUczelni(false);
+    });
+    if (typeof BroadcastChannel !== "undefined") {
+        new BroadcastChannel("bpp-dane-uczelni").addEventListener("message", function () {
+            odswiezObrazyUczelni(false);
+        });
+    }
+
     function zbudujPole(p) {
         var pole = el("div", { class: "pole", "data-klucz": p.klucz });
         var nazwa = ETYKIETY_KREATORA[p.klucz] || p.etykieta;
         if (p.typ !== "tak_nie") {
-            var tag = ["kolor", "lista", "tekst", "obraz"].indexOf(p.typ) !== -1 ? "label" : "div";
+            var tag = ["kolor", "lista", "tekst"].indexOf(p.typ) !== -1 ? "label" : "div";
             var etykieta = el(tag, { class: "etykieta", id: "etykieta-" + p.klucz, tekst: nazwa });
             if (tag === "label") etykieta.setAttribute("for", "pole-" + p.klucz);
             pole.appendChild(etykieta);
@@ -413,6 +380,7 @@
         pole.appendChild(przyciskResetu(p));
         if (p.opis) pole.appendChild(el("div", { class: "opis", tekst: p.opis }));
         pole.appendChild(BUDOWNICZOWIE[p.typ](p));
+        if (Z_DANYCH_UCZELNI[p.klucz]) pole.appendChild(Z_DANYCH_UCZELNI[p.klucz]());
         pole.appendChild(el("div", { class: "blad", id: "blad-" + p.klucz, hidden: "" }));
         return pole;
     }
@@ -549,7 +517,7 @@
             {
                 tytul: "Logo i napis na pasku menu",
                 otwarta: true,
-                pola: ["logo_bpp", "logo_uczelni", "napis_w_pasku", "napis_wlasny"],
+                pola: ["logo_bpp", "logo_uczelni_na_pasku", "napis_w_pasku", "napis_wlasny"],
             },
             {
                 tytul: "Menu na telefonie",
@@ -560,14 +528,14 @@
                 pola: ["przelacznik_jezyka", "flaga_angielska"],
             },
             { tytul: "Stopka", pola: ["stopka_tlo"] },
-            { tytul: "Grafika w tle", pola: ["tlo_obraz", "tlo_pozycja", "tlo_rozmiar", "tlo_widocznosc"] },
+            { tytul: "Grafika w tle", pola: ["tlo_obraz_pokaz", "tlo_pozycja", "tlo_rozmiar", "tlo_widocznosc"] },
         ],
     };
 
     // Krótsze nazwy pól, gdy grupa już mówi, czego dotyczą.
     var ETYKIETY_KREATORA = {
         logo_bpp: "Logo BPP",
-        logo_uczelni: "Logo uczelni",
+        logo_uczelni_na_pasku: "Logo uczelni",
         napis_w_pasku: "Napis obok logo",
         ikona_menu: "Ikona menu",
         ikona_menu_animacja: "Po otwarciu menu",
@@ -1346,7 +1314,7 @@
     var REGULY_INSPEKTORA = [
         ["#breadcrumbs-wrapper", ["okruszki_tlo", "okruszki_kolor", "okruszki_linia", "okruszki_linia_kolor", "cien_menu"]],
         [".footer-container", ["stopka_tlo", "stopka_kolor"]],
-        [".bpp-strona-glowna, .bpp-logo, .bpp-napis", ["logo_bpp", "napis_w_pasku", "napis_wlasny", "logo_uczelni"]],
+        [".bpp-strona-glowna, .bpp-logo, .bpp-logo-uczelni, .bpp-napis", ["logo_bpp", "napis_w_pasku", "napis_wlasny", "logo_uczelni_na_pasku"]],
         [".top-bar .menu.vertical, .top-bar .menu-columns-wrapper", ["menu_zaokraglone", "cien_menu", "ikony_w_menu"]],
         [".bpp-jezyk", ["przelacznik_jezyka", "flaga_angielska"]],
         [".menu-icon, .title-bar-title", ["ikona_menu", "ikona_menu_animacja", "napis_menu", "napis_menu_wlasny"]],
@@ -1395,7 +1363,7 @@
         if (!przycisk && cel.closest("a")) dodaj(["kolor_glowny"]);
         if (!klucze.length) {
             // Tło strony, puste miejsca.
-            dodaj(["tryb_kolorow", "tlo_strony", "kolor_tla_strony", "tlo_tresci", "tlo_obraz"]);
+            dodaj(["tryb_kolorow", "tlo_strony", "kolor_tla_strony", "tlo_tresci", "tlo_obraz_pokaz"]);
         }
         if ((cel.textContent || "").trim()) dodaj(["czcionka", "czcionka_wlasna", "rozmiar_tekstu"]);
         return klucze;
@@ -2119,68 +2087,15 @@
     });
 
     // --- Favicon ---------------------------------------------------------------------
-
-    var MAKS_FAVICON = 1024 * 1024; // jak MAKS_ROZMIAR_FAVICON w pliki_uczelni.py
-    var nowyFavicon = null; // data URL czekający na „Zastosuj”
-    var elFaviconBlad = document.getElementById("favicon-blad");
-    var elFaviconCofnij = document.getElementById("favicon-cofnij");
+    // FD#746: ikonę wgrywa się w danych uczelni (pole „Ikona ulubionych”);
+    // tu tylko podgląd na makiecie karty przeglądarki i odnośnik.
 
     function pokazFavicon() {
-        var url = bezpiecznyObraz(nowyFavicon || serwer.favicon_url || "/favicon.ico");
+        var url = bezpiecznyObraz(serwer.favicon_url || "/favicon.ico");
         ["favicon-podglad", "favicon-32", "favicon-64"].forEach(function (id) {
             document.getElementById(id).src = url;
         });
-        elFaviconCofnij.hidden = !nowyFavicon;
     }
-
-    function bladFaviconu(tekst) {
-        elFaviconBlad.hidden = !tekst;
-        elFaviconBlad.textContent = tekst || "";
-    }
-
-    document.getElementById("favicon-plik").addEventListener("change", function (e) {
-        var f = e.target.files[0];
-        e.target.value = "";
-        if (!f) return;
-        var ico = /\.ico$/i.test(f.name) || /icon/.test(f.type);
-        if (!ico && f.type !== "image/png") {
-            bladFaviconu("Ikona musi być plikiem PNG albo ICO.");
-            return;
-        }
-        if (f.size > MAKS_FAVICON) {
-            bladFaviconu("Ikona ma " + (f.size / 1024).toFixed(0) + " KB — maksymalnie 1 MB.");
-            return;
-        }
-        czytajJakoDataUrl(f).then(function (url) {
-            // Przeglądarki różnie podpisują ICO (albo wcale) — ujednolicamy.
-            if (ico) url = url.replace(/^data:[^;]*;/, "data:image/x-icon;");
-            return wymiary(url).then(function (w) {
-                if (!w.width) {
-                    bladFaviconu("Nie udało się odczytać obrazka — sprawdź plik.");
-                    return;
-                }
-                if (w.width < 16 || w.height < 16) {
-                    bladFaviconu("Ikona jest za mała (co najmniej 16×16 px).");
-                    return;
-                }
-                bladFaviconu(
-                    w.width !== w.height
-                        ? "Uwaga: ikona nie jest kwadratowa (" + w.width + "×" + w.height +
-                              " px) — przeglądarka ją zniekształci."
-                        : "",
-                );
-                nowyFavicon = url;
-                pokazFavicon();
-                ustawStatus("Nowa ikona zapisze się po kliknięciu „Zastosuj”.");
-            });
-        });
-    });
-
-    elFaviconCofnij.addEventListener("click", function () {
-        nowyFavicon = null;
-        bladFaviconu("");
-        pokazFavicon();
-    });
 
     // --- Zastosowanie na stronie ---------------------------------------------------
 
@@ -2312,7 +2227,7 @@
             method: "POST",
             credentials: "same-origin",
             headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() },
-            body: JSON.stringify({ konfig: konfig, favicon: nowyFavicon }),
+            body: JSON.stringify({ konfig: konfig }),
         })
             .then(function (r) {
                 return r.json().then(function (dane) {
@@ -2333,11 +2248,6 @@
                 // „Wczytaj” od razu przy nowym wpisie.
                 serwer.historia = odp.historia || serwer.historia;
                 pokazHistorie();
-                if (nowyFavicon) {
-                    serwer.favicon_url = nowyFavicon;
-                    nowyFavicon = null;
-                    pokazFavicon();
-                }
                 serwer.zapisany_w_wersji = serwer.wersja_bpp;
                 serwer.zapisany_aktywny = true;
                 pokazUwageOWersji();

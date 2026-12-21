@@ -29,7 +29,7 @@
 
 BRANCH=`git branch | sed -n '/\* /s///p'`
 
-.PHONY: help clean distclean tests test-durations release tests-without-playwright tests-only-playwright docker destroy-test-databases cache-delete buildx-cache-stats buildx-cache-prune buildx-cache-prune-aggressive buildx-cache-prune-registry buildx-cache-export buildx-cache-import buildx-cache-list bump-dev bump-release bump-and-start-dev migrate new-worktree clean-worktree generate-500-page build build-force build-base build-app-services build-appserver-base build-appserver build-workerserver build-beatserver build-authserver build-denorm-queue build-testserver build-production build-production-force build-all check-not-pushing build-servers docker-images-on-ci check-clean-tree prepare-claude prepare-developer-machine prepare-developer-machine-linux prepare-developer-machine-macos playwright-install playwright-check
+.PHONY: help clean distclean csp csp-admin tests test-durations release tests-without-playwright tests-only-playwright docker destroy-test-databases cache-delete buildx-cache-stats buildx-cache-prune buildx-cache-prune-aggressive buildx-cache-prune-registry buildx-cache-export buildx-cache-import buildx-cache-list bump-dev bump-release bump-and-start-dev migrate new-worktree clean-worktree generate-500-page build build-force build-base build-app-services build-appserver-base build-appserver build-workerserver build-beatserver build-authserver build-denorm-queue build-testserver build-production build-production-force build-all check-not-pushing build-servers docker-images-on-ci check-clean-tree prepare-claude prepare-developer-machine prepare-developer-machine-linux prepare-developer-machine-macos playwright-install playwright-check
 
 .DEFAULT_GOAL := help
 
@@ -214,6 +214,23 @@ compilemessages: $(MO_FILES) ## Skompiluj tłumaczenia Django (*.po → *.mo)
 js-tests: ## Jednostkowe testy JS (vitest): czysta logika modułów BPP
 	$(YARN_CMD) install --frozen-lockfile
 	npx vitest run
+
+##@ CSP (Content-Security-Policy)
+
+# Szczegóły: docs/deweloper/csp.md. Wymaga `make assets` (testy w Chromium).
+CSP_TESTY = src/bpp/tests/test_check_csp_inline.py \
+	src/django_bpp/tests/test_csp_ostra_polityka.py \
+	src/integration_tests/xss/test_csp_bez_inline.py \
+	$(wildcard src/integration_tests/test_csp_*.py)
+
+csp: ## CSP: strażnik statyczny + testy ostrej polityki (anonim, zalogowany)
+	python3 bin/ci/check-csp-inline.py --wszystkie
+	python3 bin/ci/check-csp-inline.py --podsumowanie
+	$(XDIST_GUARD) uv run pytest -n $(or $(CSP_N),4) $(CSP_TESTY)
+
+csp-admin: ## CSP: skan /admin/ pod ostrą polityką w Chromium → csp-skan-admin.json
+	BPP_CSP_SKAN_ADMIN=1 BPP_CSP_SKAN_WYNIK=$(CURDIR)/csp-skan-admin.json \
+		$(XDIST_GUARD) uv run pytest -s src/integration_tests/test_csp_skan_admin.py
 
 ##@ Dokumentacja
 

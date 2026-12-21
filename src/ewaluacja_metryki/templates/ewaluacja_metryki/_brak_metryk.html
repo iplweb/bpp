@@ -1,5 +1,6 @@
 {# Okres bez metryk na liście jednostek/wydziałów (zamiast dawnego 404). #}
 {# Parametr: brak_dostepu — tekst, gdy metryki w okresie są, ale nic tu nie widać. #}
+{% load static %}
 {% if not stan_metryk or stan_metryk.ma_metryki %}
     <div class="callout warning">{{ brak_dostepu }}</div>
 {% elif stan_metryk.w_trakcie %}
@@ -21,9 +22,9 @@
             <a href="{% url 'ewaluacja_metryki:lista' %}">metryk ewaluacyjnych</a>.
         </p>
     </div>
-    <script>
-        setTimeout(function () { window.location.reload(); }, 15000);
-    </script>
+    {# Odświeżenie strony co 15 s, dopóki metryki się liczą. #}
+    <span hidden data-odswiez-strone-po="15000"></span>
+    <script src="{% static 'ewaluacja_metryki/js/odswiez-strone.js' %}"></script>
 {% elif stan_metryk.anulowane %}
     <div class="callout alert" id="metryki-anulowane">
         Przeliczenie metryk ewaluacyjnych za okres <strong>{{ stan_metryk.okres }}</strong> zostało anulowane.

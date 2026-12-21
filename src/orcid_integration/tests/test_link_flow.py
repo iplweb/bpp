@@ -44,6 +44,27 @@ def test_link_init_requires_password(uczelnia_with_orcid, user_with_password):
 
 
 @pytest.mark.django_db
+def test_link_init_form_action_orcid_w_ostrej_csp(
+    settings, uczelnia_with_orcid, user_with_password
+):
+    """Formularz łączenia kończy się przekierowaniem do ORCID — strona
+    dopuszcza ten host w ``form-action`` ostrej polityki (i tylko ona)."""
+    settings.BPP_CSP_ENABLED = True
+    settings.BPP_CSP_REPORT_ONLY = True
+    settings.BPP_CSP_POLICY = ""
+    settings.BPP_CSP_OSTRA_RAPORTUJ = True
+    settings.BPP_CSP_RAPORT_PROCENT = 100
+    settings.BPP_CSP_REPORT_URI = "https://csp.example.com/r"
+    client = Client()
+    client.force_login(user_with_password)
+    naglowek = client.get("/orcid/polacz/")["Content-Security-Policy-Report-Only"]
+    ostra = naglowek.split(",")[1]
+    origin = uczelnia_with_orcid.orcid_base_url
+    assert f"form-action 'self' {origin};" in ostra + ";"
+    assert "X-BPP-CSP-Form-Action" not in client.get("/orcid/polacz/")
+
+
+@pytest.mark.django_db
 def test_link_init_denies_unusable_password(uczelnia_with_orcid, db):
     user = baker.make(BppUser, username="ldapowiec")
     user.set_unusable_password()
