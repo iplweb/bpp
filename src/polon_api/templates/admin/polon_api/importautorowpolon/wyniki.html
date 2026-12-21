@@ -2,7 +2,7 @@
 {% load i18n admin_urls %}
 {# Lista zmian importu autorów z POL-on (podgląd albo zapis). #}
 
-{% block title %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+{% block title %}{% include "admin/includes/prefiks_tytulu.html" %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
 
 {% block breadcrumbs %}
 <ul class="grp-horizontal-list">

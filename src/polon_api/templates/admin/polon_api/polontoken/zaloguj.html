@@ -2,7 +2,7 @@
 {% load i18n %}
 {# Logowanie użytkownika do MCL OPI (login, hasło, OTP) — PolonTokenAdmin.zaloguj_view. #}
 
-{% block title %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+{% block title %}{% include "admin/includes/prefiks_tytulu.html" %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
 
 {% block breadcrumbs %}{% include "admin/polon_api/polontoken/_okruszki.html" %}{% endblock %}
 

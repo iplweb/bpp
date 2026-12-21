@@ -39,7 +39,8 @@
     position: static !important;
   }
 
-  #grp-container,
+  // Grappelli 5: <div id="container" class="grp-container"> (dawniej #grp-container).
+  .grp-container,
   #grp-content-container {
     margin: 0 !important;
     padding: 0 !important;
@@ -73,7 +74,7 @@
   // schodzi na to toner i nic nie wnosi.
   html,
   body,
-  #grp-container,
+  .grp-container,
   #grp-content,
   #grp-content-container,
   .grp-module {
