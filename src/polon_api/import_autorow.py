@@ -58,6 +58,7 @@ from import_polon.core.import_polon import autor_z_innej_uczelni
 
 from . import pracownik
 from .models import PolonRekord, RodzajDanych, WierszImportuAutorowPolon
+from .teksty import tekst_z_polon
 
 
 def _tytul(napis):
@@ -83,9 +84,17 @@ NOWA_POZYCJA = " (nowa pozycja słownika)"
 STANOWISKA_POMIJANE = {"inne", "inny", "inna"}
 
 
+def _do_dlugosci_pola(model, pole, wartosc):
+    """Tekst z POL-on (bez znaków sterujących) przycięty do długości pola."""
+    limit = model._meta.get_field(pole).max_length or 512
+    return tekst_z_polon(wartosc, limit=limit)
+
+
 def _pozycja_slownika(model, zapisz, nazwa, **pola):
     """``(obiekt, nowa)``: istniejący wpis o tej nazwie albo nowy — zapisany
     tylko przy zapisie do bazy."""
+    nazwa = _do_dlugosci_pola(model, "nazwa", nazwa)
+    pola = {k: _do_dlugosci_pola(model, k, v) for k, v in pola.items()}
     istniejacy = model.objects.filter(nazwa__iexact=nazwa).first()
     if istniejacy is not None:
         return istniejacy, False
@@ -167,7 +176,7 @@ def _stanowisko(napis, zapisz, uwagi):
             f"„{stanowisko}”; nie przypisuję (sprawdź słownik stanowisk)."
         )
         return None, False
-    nazwa = napis.strip()[:512]
+    nazwa = _do_dlugosci_pola(StanowiskoDydaktyczne, "nazwa", napis)
     istniejace = StanowiskoDydaktyczne.objects.filter(nazwa__iexact=nazwa).first()
     if istniejace is not None:
         return istniejace, False

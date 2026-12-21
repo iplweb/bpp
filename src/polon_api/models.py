@@ -23,6 +23,8 @@ from polon2_client import (
 
 from bpp.fields import EncryptedTextField
 
+from .teksty import tekst_z_polon
+
 logger = logging.getLogger(__name__)
 
 #: Po ilu godzinach uznajemy znacznik „pobieranie trwa” za porzucony
@@ -288,7 +290,7 @@ class PolonToken(models.Model):
     def oznacz_wymaga_logowania(self, blad):
         """Oznacza token po :class:`polon2_client.PolonReloginRequired`."""
         self.wymaga_ponownego_logowania = True
-        self.ostatni_blad = f"{KOMUNIKAT_PONOWNE_LOGOWANIE} ({blad})"
+        self.ostatni_blad = f"{KOMUNIKAT_PONOWNE_LOGOWANIE} ({tekst_z_polon(blad)})"
         self.save(update_fields=["wymaga_ponownego_logowania", "ostatni_blad"])
 
     def klient(self, **kw) -> "KlientPolonBPP":
@@ -387,6 +389,7 @@ class PolonToken(models.Model):
         Zwraca listę ``(poziom, komunikat)`` dla użytkownika, poziom to
         ``"info"`` albo ``"warning"``.
         """
+        nazwa = tekst_z_polon(nazwa, limit=512)  # nazwa z POL-on — do długości pola
         uuid = UUID(str(uuid))
         komunikaty = []
         with transaction.atomic():

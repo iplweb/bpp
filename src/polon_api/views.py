@@ -48,6 +48,7 @@ from .straz import (
     przerwij_pobieranie,
     straz_pobierania,
 )
+from .teksty import tekst_z_polon
 
 UPRAWNIENIE = "polon_api.add_polontoken"
 
@@ -406,7 +407,9 @@ def instytucja(request):
         messages.error(request, KOMUNIKAT_PONOWNE_LOGOWANIE)
         return HttpResponseRedirect(_url("zaloguj"))
     except PolonError as e:
-        messages.error(request, f"Nie udało się pobrać listy instytucji: {e}")
+        messages.error(
+            request, f"Nie udało się pobrać listy instytucji: {tekst_z_polon(e)}"
+        )
         return HttpResponseRedirect(glowna_url)
 
     if not instytucje:

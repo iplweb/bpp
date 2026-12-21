@@ -5,6 +5,8 @@ from polon2_client import ENVIRONMENTS, PROD, PolonError, PolonLoginError, login
 
 from bpp.models import Uczelnia
 
+from .teksty import tekst_z_polon
+
 
 class PolaczForm(forms.Form):
     """Logowanie do MCL OPI: login, hasło i kod OTP (gdy konto ma włączone
@@ -64,11 +66,11 @@ class PolaczForm(forms.Form):
                     "logowanie dwuetapowe, podaj też kod OTP"
                 )
             raise forms.ValidationError(
-                f"MCL OPI odrzucił logowanie ({podpowiedz}): {e.description}"
+                f"MCL OPI odrzucił logowanie ({podpowiedz}): {tekst_z_polon(e.description)}"
             ) from e
         except PolonError as e:
             raise forms.ValidationError(
-                f"Nie udało się zalogować do POL-on: {e}"
+                f"Nie udało się zalogować do POL-on: {tekst_z_polon(e)}"
             ) from e
         return dane
 

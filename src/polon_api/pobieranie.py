@@ -53,6 +53,7 @@ from .models import (
     RodzajDanych,
 )
 from .straz import PobieranieAnulowane
+from .teksty import tekst_z_polon
 
 logger = logging.getLogger(__name__)
 
@@ -275,10 +276,10 @@ def _szczegoly_osoby(klient, ident, bez_uprawnien, blokada, licznik, stop=None):
             szczegoly[klucz] = strip_identity_data(zapytanie(klient, ident))
         except PolonPermissionError as e:
             with blokada:
-                bez_uprawnien.setdefault(klucz, str(e))
-            bledy[klucz] = str(e)
+                bez_uprawnien.setdefault(klucz, tekst_z_polon(e))
+            bledy[klucz] = tekst_z_polon(e)
         except PolonHTTPError as e:
-            bledy[klucz] = str(e)
+            bledy[klucz] = tekst_z_polon(e)
         finally:
             with blokada:
                 licznik[0] += 1
@@ -586,7 +587,7 @@ def pobierz(
         if isinstance(e, PolonReloginRequired):
             token.oznacz_wymaga_logowania(e)
         pobranie.status = PolonPobranie.Status.BLAD
-        pobranie.blad = str(e)
+        pobranie.blad = tekst_z_polon(e, limit=2000)
         pobranie.zakonczono = timezone.now()
         pobranie.save(update_fields=["status", "blad", "zakonczono"])
         raise

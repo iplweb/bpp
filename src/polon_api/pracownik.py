@@ -11,6 +11,7 @@ grupy ``otherInst…`` o ``institutionId`` równym UUID instytucji (gdy API
 zwróci tam naszą instytucję).
 """
 
+import re
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -70,6 +71,9 @@ def _nasze_grupy(odpowiedz, klucz_moj, klucz_inne, instytucja_uuid):
     return grupy
 
 
+_ORCID = re.compile(r"\d{4}-\d{4}-\d{4}-\d{3}[\dX]")
+
+
 def orcid(szczegoly) -> str | None:
     """ORCID z ``additionalData.orcid`` (w specyfikacji typ bez opisu —
     przyjmujemy napis albo obiekt z kluczem ``orcid``/``value``/``id``)."""
@@ -82,7 +86,9 @@ def orcid(szczegoly) -> str | None:
     for prefiks in ("https://orcid.org/", "http://orcid.org/", "orcid.org/"):
         if wartosc.startswith(prefiks):
             wartosc = wartosc[len(prefiks) :]
-    return wartosc.upper() or None
+    wartosc = wartosc.upper()
+    # Tylko poprawny format ORCID — dane z zewnątrz trafiają do autora w BPP.
+    return wartosc if _ORCID.fullmatch(wartosc) else None
 
 
 def stopien_lub_tytul(szczegoly) -> str | None:
