@@ -7,7 +7,7 @@ from bpp.models import Uczelnia
 from bpp.models.profile import BppUser
 from pbn_uzgadnianie.models import UzgodnienieZPBN
 from pbn_uzgadnianie.raport import zbuduj_xlsx
-from pbn_uzgadnianie.silnik import KATEGORIE
+from pbn_uzgadnianie.silnik import etykiety
 from pbn_uzgadnianie.swiezosc import linie_opisu, stan_danych
 from pbn_uzgadnianie.tasks import wykonaj_uzgodnienie
 
@@ -143,7 +143,7 @@ class Command(BaseCommand):
         )
         for linia in linie_opisu(stan_danych(przebieg.zakres)):
             self.stdout.write(linia)
-        for kod, etykieta in KATEGORIE.items():
+        for kod, etykieta in etykiety(przebieg).items():
             self.stdout.write(f"  {etykieta}: {przebieg.podsumowanie.get(kod, 0)}")
         if opcje["xlsx"]:
             with open(opcje["xlsx"], "wb") as plik:
