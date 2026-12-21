@@ -1,9 +1,9 @@
 """Skan panelu ``/admin/`` pod WYMUSZANĄ ostrą polityką CSP (Chromium).
 
-Uruchamiany na żądanie (``make csp-admin``), poza zwykłą suitą: panel ma
-jeszcze sporo skryptów inline (``bin/ci/csp-inline-baseline.json``), więc
-skan nie przerywa się na pierwszym naruszeniu, tylko zbiera wszystkie
-i zapisuje raport. Służy do śledzenia postępu porządków w adminie.
+Uruchamiany na żądanie (``make csp-admin``), poza zwykłą suitą (kilka minut).
+Skan nie przerywa się na pierwszym naruszeniu, tylko zbiera wszystkie
+i zapisuje raport. Panel jest już zgodny z ostrą polityką — skan pilnuje,
+żeby tak zostało (kluczowe strony sprawdza też ``test_csp_admin.py``).
 
 Odwiedza: pulpit, listę i formularz dodawania każdego zarejestrowanego
 modelu oraz formularze edycji kilku przykładowych rekordów. Nic nie klika —

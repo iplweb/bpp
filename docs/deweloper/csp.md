@@ -5,8 +5,31 @@ Docelowa, **ostra** polityka (`zaostrz_polityke`) nie ma `'unsafe-inline'`
 ani `'unsafe-eval'` w `script-src`. Dziś jest wysyłana jako `Report-Only`
 dla części odpowiedzi (`BPP_CSP_RAPORT_PROCENT`, w panelu
 `/admin/` osobno: `BPP_CSP_RAPORT_PROCENT_ADMIN`), a naruszenia trafiają do
-GlitchTipa (projekt `bpp-frontend`). Strony publiczne i strony dla
-zalogowanych poza `/admin/` są już z nią zgodne; panel `/admin/` jeszcze nie.
+GlitchTipa (projekt `bpp-frontend`). Strony publiczne, strony dla
+zalogowanych i panel `/admin/` są już z nią zgodne.
+
+## Panel `/admin/` (grappelli)
+
+BPP używa grappelli z forka bez skryptów inline (`[tool.uv.sources]`
+w `pyproject.toml`; konfiguracja przez `data-*`, opis w `docs/javascripts.rst`
+forka). Dlatego `admin/base.html` BPP **rozszerza** szablon grappelli
+(`{% extends "admin/base.html" %}` — loader sięga po plik z dalszego
+katalogu) i nadpisuje tylko bloki, do których BPP coś dokłada; nie trzymamy
+kopii szablonów grappelli. Kod BPP panelu jest w `bpp/js/admin-*.js`:
+
+- `admin-baza.js` — nagłówek `X-CSRFToken` dla `$.ajax` (token
+  z `#bpp-admin-csrf[data-csrf]`, ciasteczko `csrftoken` jest HttpOnly)
+  i zamykanie komunikatów `a.close`,
+- `admin-session-security.js` — ostrzeżenie o wygasającej sesji
+  (ustawienia z `data-*` elementu `<script id="bpp-session-security">`),
+- `admin-pokaz-strone.js`, `admin-szybkie-wyszukiwanie.js`,
+  `admin-log-menu.js`, `admin-lista.js`, `admin-otworz-wypelnione.js`…
+
+Przyciski formularzy z `admin/*_button_handler.html` czytają dane
+(adresy API) z `data-*` swojego `<script>` przez `document.currentScript` —
+dlatego ładujemy je synchronicznie, bez `defer`/`async` i poza
+`{% compress %}`. Menu django-admin-tools ma własną kopię
+`admin_tools/menu/menu.html` bez skryptu inline.
 
 **Zasada dla nowego kodu (ludzie i agenci): żadnego JavaScriptu w HTML-u.**
 
