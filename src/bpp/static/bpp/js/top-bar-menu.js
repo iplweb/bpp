@@ -80,6 +80,24 @@
     }
   }
 
+  /**
+   * Zdejmuje fokus z pola formularza poza menu, gdy podmenu się otwiera.
+   * Rozszerzenia z hasłami (np. Bitwarden) pokazują przy polu własne okienko
+   * podpowiedzi w warstwie nad całą stroną — żaden z-index go nie przykryje,
+   * więc zasłaniałoby nasze podmenu. Chowają je, gdy pole traci fokus.
+   */
+  function zwolnijPoleFormularza() {
+    var pole = document.activeElement;
+    if (
+      pole &&
+      pole.matches &&
+      pole.matches("input, textarea, select") &&
+      !pole.closest(".top-bar")
+    ) {
+      pole.blur();
+    }
+  }
+
   function pokazMysza(sub) {
     sub.style.visibility = "visible";
     sub.style.opacity = "1";
@@ -223,6 +241,9 @@
     });
 
     function ustawOtwarte(li, otwarte) {
+      if (otwarte) {
+        zwolnijPoleFormularza();
+      }
       li.classList.toggle("is-active", otwarte);
       var link = li.querySelector(":scope > a");
       if (link) {
@@ -545,6 +566,7 @@
       window
         .jQuery(".top-bar .dropdown.menu")
         .on("show.zf.dropdownMenu", function (e, $sub) {
+          zwolnijPoleFormularza();
           zamknijWielokolumnowe(null);
           var sub = $sub && $sub[0];
           if (!sub) {
@@ -580,6 +602,9 @@
       li.addEventListener("mouseenter", function () {
         if (dotykPrzedChwila() || trybAkordeonu()) {
           return;
+        }
+        if (sub) {
+          zwolnijPoleFormularza();
         }
         if (li.classList.contains("has-submenu")) {
           ustawStrone(li, sub);

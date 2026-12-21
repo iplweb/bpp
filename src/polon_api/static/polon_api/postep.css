@@ -59,6 +59,10 @@
     display: block;
 }
 
+.polon-tabela-postepu .polon-wiersz-ogolem progress {
+    height: 1.25rem;
+}
+
 @media screen and (max-width: 639px) {
     .polon-tabela-postepu .polon-kol-rodzaj {
         width: 40%;
