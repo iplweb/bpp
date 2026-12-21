@@ -78,6 +78,11 @@
         @media screen and (min-width: 40em) {
             html.bpp-js-init [data-responsive-toggle] { display: none; }
         }
+        {# Menu zwinięte (top-bar-zwijanie-start.js): do inicjalizacji jak na telefonie. #}
+        @media screen and (min-width: 40em) {
+            html.bpp-js-init.bpp-menu-zwiniete [data-responsive-toggle] { display: flex; }
+            html.bpp-js-init.bpp-menu-zwiniete [data-responsive-toggle] + .top-bar { display: none; }
+        }
     </style>
 
     {# FD#746: grafika w tle z danych uczelni — adres dla CSS motywu z konfiguratora (_app-konfig.scss). #}
@@ -161,6 +166,8 @@
     {# Arkusz wysokiego kontrastu w template: bezczynny (nic się nie pobiera), skrypty klonują go do head dopiero po włączeniu. #}
     <template id="bpp-wysoki-kontrast-szablon"><link id="bpp-wysoki-kontrast" rel="stylesheet" href="{% static "scss/wysoki-kontrast.css" %}" blocking="render"></template>
     <script src="{% static 'bpp/js/panel-dostepnosci-start.js' %}"{% if PODGLAD_MOTYWU %} data-podglad{% endif %}></script>
+    {# Menu zwinięte do ikony „Menu”, gdy pasek nie mieści się w wierszu: przewidywanie z poprzednich pomiarów (po ustawieniach dostępności, bo od nich zależy). #}
+    <script src="{% static 'bpp/js/top-bar-zwijanie-start.js' %}"></script>
 
     {# Nieudane pobranie skryptów poniżej: SDK błędów wczytuje się dopiero po nich, #}
     {# więc samo by tego nie zobaczyło. Zgłasza to nieudane-zasoby.js. #}
@@ -185,6 +192,8 @@
         <script src="{% static 'bpp/js/top-bar-menu.js' %}"></script>
         {# Menu na telefonie: animacja rozwijania i zwijania akordeonu. #}
         <script src="{% static 'bpp/js/top-bar-menu-animacja.js' %}"></script>
+        {# Menu zwija się do ikony „Menu”, gdy pasek nie mieści się w jednym wierszu. #}
+        <script src="{% static 'bpp/js/top-bar-zwijanie.js' %}"></script>
         <script src="{% static 'bpp/js/tryb-kolorow.js' %}"></script>
         <script src="{% static 'bpp/js/panel-dostepnosci.js' %}"></script>
     {% endcompress %}

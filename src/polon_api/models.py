@@ -1,4 +1,9 @@
+import contextlib
 import logging
+import re
+import threading
+import time
+import unicodedata
 from datetime import timedelta
 from uuid import UUID
 
@@ -10,11 +15,15 @@ from polon2_client import (
     ENVIRONMENTS,
     PROD,
     PolonClient,
+    PolonConnectionError,
+    PolonHTTPError,
     PolonReloginRequired,
     Token,
 )
 
 from bpp.fields import EncryptedTextField
+
+from .teksty import tekst_z_polon
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +47,7 @@ class RodzajDanych(models.TextChoices):
     PROJEKT = "projekt", "Projekty naukowe"
     PATENT = "patent", "Patenty (ochrona własności)"
     OSIAGNIECIE_ARTYSTYCZNE = "osiagniecie_artystyczne", "Osiągnięcia artystyczne"
+    JEDNOSTKA = "jednostka", "Struktura uczelni (jednostki)"
 
 
 SRODOWISKA = [(k, f"{k} ({e.api_url})") for k, e in ENVIRONMENTS.items()]
@@ -120,7 +130,12 @@ class PolonInstytucja(models.Model):
         return bool(zajeto)
 
     def zwolnij_pobieranie(self):
-        PolonInstytucja.objects.filter(pk=self.pk).update(pobieranie_od=None)
+        # Tylko własny znacznik: po przerwaniu przez strażnika uczelnię mogło
+        # już zająć nowe pobieranie, którego zawieszone zadanie nie zwolni.
+        qs = PolonInstytucja.objects.filter(pk=self.pk)
+        if self.pobieranie_od is not None:
+            qs = qs.filter(pobieranie_od=self.pobieranie_od)
+        qs.update(pobieranie_od=None)
         self.pobieranie_od = None
 
     @property
@@ -134,6 +149,120 @@ class PolonInstytucja(models.Model):
             token.instytucja_uuid == self.instytucja_uuid
             and token.srodowisko == self.srodowisko
         )
+
+    def dane_do_usuniecia(self) -> dict:
+        """Ile pobranych danych POL-on uczelni zniknie przy przepięciu."""
+        return {
+            "rekordow": PolonRekord.objects.filter(
+                uczelnia_id=self.uczelnia_id
+            ).count(),
+            "pobran": PolonPobranie.objects.filter(
+                uczelnia_id=self.uczelnia_id
+            ).count(),
+        }
+
+    def przepnij(self, token: "PolonToken", kto) -> dict:
+        """Wiąże uczelnię z instytucją (i środowiskiem) wybraną w ``token``
+        i usuwa dane pobrane z dotychczasowej instytucji — rekordy z dwóch
+        instytucji (albo z produkcji i demo) nie mogą się mieszać.
+
+        Importy (dyscyplin, autorów) zostają: to historia zmian w BPP.
+        Zwraca liczby usuniętych rekordów i pobrań."""
+        if self.pobieranie_trwa:
+            raise NiegotowePolaczenie(
+                "Pobieranie z POL-on trwa — przepięcie po jego zakończeniu."
+            )
+        with transaction.atomic():
+            zajeta = (
+                PolonInstytucja.objects.filter(instytucja_uuid=token.instytucja_uuid)
+                .exclude(pk=self.pk)
+                .first()
+            )
+            if zajeta is not None:
+                raise InstytucjaNiepasujaca(
+                    f"Instytucja „{token.instytucja_nazwa}” jest powiązana "
+                    f"z uczelnią {zajeta.uczelnia}."
+                )
+            usuniete = self.dane_do_usuniecia()
+            PolonRekord.objects.filter(uczelnia_id=self.uczelnia_id).delete()
+            PolonPobranie.objects.filter(uczelnia_id=self.uczelnia_id).delete()
+            self.instytucja_uuid = token.instytucja_uuid
+            self.instytucja_nazwa = token.instytucja_nazwa
+            self.srodowisko = token.srodowisko
+            self.powiazal = kto
+            self.powiazano = timezone.now()
+            self.save()
+        return usuniete
+
+
+class InstytucjaNiepasujaca(Exception):
+    """Wybrana instytucja POL-on nie odpowiada uczelni w BPP."""
+
+
+def _normalizuj_nazwe(nazwa) -> str:
+    """Nazwa do porównania: bez wielkości liter, polskich znaków,
+    cudzysłowów i nadmiarowych spacji."""
+    tekst = unicodedata.normalize("NFKD", str(nazwa or "").replace("ł", "l"))
+    tekst = tekst.replace("Ł", "L")
+    tekst = "".join(z for z in tekst if not unicodedata.combining(z))
+    tekst = re.sub(r"[\"'„”«»]", "", tekst)
+    return " ".join(tekst.casefold().split())
+
+
+def uuid_polon_z_pbn(instytucja_pbn) -> UUID | None:
+    """UUID instytucji w POL-on 2 według PBN (``polonUuid`` w danych
+    instytucji; starsze ``polonUid`` to identyfikator starego POL-on —
+    liczy się tylko, gdy ma postać UUID)."""
+    if instytucja_pbn is None:
+        return None
+    wersje = list(instytucja_pbn.versions or [])
+    # Najpierw wersja bieżąca, potem od najnowszej.
+    wersje.sort(key=lambda w: not w.get("current"))
+    kandydaci = [(w.get("object") or {}).get("polonUuid") for w in wersje] + [
+        instytucja_pbn.polonUid
+    ]
+    for kandydat in kandydaci:
+        try:
+            return UUID(str(kandydat).strip())
+        except ValueError:
+            continue  # pusty albo identyfikator starego POL-on
+    return None
+
+
+def niezgodnosc_z_uczelnia(uczelnia, uuid, nazwa) -> str:
+    """Opis, dlaczego instytucja POL-on ``uuid``/``nazwa`` NIE odpowiada
+    uczelni w BPP; pusty napis — pasuje.
+
+    Konto MCL może mieć role w kilku instytucjach; to zabezpieczenie nie
+    pozwala pobrać do uczelni danych innej instytucji:
+
+    * gdy PBN zna UUID uczelni w POL-on 2 (instytucja PBN uczelni,
+      ``polonUuid``) — UUID musi się zgadzać,
+    * w przeciwnym razie nazwa instytucji w POL-on musi się zgadzać
+      z nazwą uczelni w BPP albo z nazwą jej instytucji w PBN.
+    """
+    if uczelnia is None:
+        return ""
+    instytucja_pbn = getattr(uczelnia, "pbn_uid", None)
+    uuid_pbn = uuid_polon_z_pbn(instytucja_pbn)
+    if uuid_pbn is not None:
+        if uuid_pbn == UUID(str(uuid)):
+            return ""
+        return (
+            f"Instytucja „{nazwa}” ({uuid}) to nie uczelnia {uczelnia}: według "
+            f"PBN uczelnia ma w POL-on identyfikator {uuid_pbn}."
+        )
+    nazwy = {_normalizuj_nazwe(uczelnia.nazwa)}
+    if instytucja_pbn is not None and instytucja_pbn.name:
+        nazwy.add(_normalizuj_nazwe(instytucja_pbn.name))
+    if _normalizuj_nazwe(nazwa) in nazwy:
+        return ""
+    return (
+        f"Instytucja „{nazwa}” ({uuid}) to nie uczelnia {uczelnia}: nazwa "
+        "w POL-on różni się od nazwy uczelni w BPP, a PBN nie podaje "
+        "identyfikatora uczelni w POL-on. Jeśli to ta sama uczelnia, popraw "
+        "nazwę uczelni w BPP albo powiąż uczelnię z instytucją PBN."
+    )
 
 
 class PolonToken(models.Model):
@@ -205,7 +334,7 @@ class PolonToken(models.Model):
     def oznacz_wymaga_logowania(self, blad):
         """Oznacza token po :class:`polon2_client.PolonReloginRequired`."""
         self.wymaga_ponownego_logowania = True
-        self.ostatni_blad = f"{KOMUNIKAT_PONOWNE_LOGOWANIE} ({blad})"
+        self.ostatni_blad = f"{KOMUNIKAT_PONOWNE_LOGOWANIE} ({tekst_z_polon(blad)})"
         self.save(update_fields=["wymaga_ponownego_logowania", "ostatni_blad"])
 
     def klient(self, **kw) -> "KlientPolonBPP":
@@ -242,12 +371,20 @@ class PolonToken(models.Model):
         if not self.zalogowany or not self.instytucja_uuid or not self.uczelnia_id:
             raise NiegotowePolaczenie(self.status())
         powiazanie = self.powiazanie()
-        if powiazanie is None or not powiazanie.zgodna(self):
+        if powiazanie is None or self.niezgodnosc(powiazanie):
             raise NiegotowePolaczenie(self.status())
         return powiazanie
 
     def niezgodnosc(self, powiazanie=None) -> str:
-        """Opis niezgodności instytucji tokena z uczelnią (pusty, gdy brak)."""
+        """Opis niezgodności instytucji tokena z uczelnią (pusty, gdy brak):
+        instytucja nie odpowiada uczelni w BPP (UUID z PBN albo nazwa) albo
+        jest inna niż ta, z którą powiązano uczelnię."""
+        if self.instytucja_uuid and self.uczelnia_id:
+            blad = niezgodnosc_z_uczelnia(
+                self.uczelnia, self.instytucja_uuid, self.instytucja_nazwa
+            )
+            if blad:
+                return f"{blad} Pobieranie zablokowane."
         powiazanie = powiazanie or self.powiazanie()
         if powiazanie is None or powiazanie.zgodna(self):
             return ""
@@ -257,9 +394,26 @@ class PolonToken(models.Model):
             f"środowisko {powiazanie.srodowisko}), a wybrano "
             f"„{self.instytucja_nazwa}” ({self.instytucja_uuid}, środowisko "
             f"{self.srodowisko}) — pobieranie zablokowane. Wybierz właściwą "
-            "instytucję albo poproś superużytkownika o zmianę powiązania "
-            "(„Uczelnie w POL-on”)."
+            "instytucję albo przepnij uczelnię na wybraną (strona „POL-on”; "
+            "potrzebne uprawnienie do zmiany „Uczelni w POL-on”)."
         )
+
+    def _uczelnia_powiazana_z(self, uuid):
+        """Powiązanie instytucji ``uuid`` z INNĄ uczelnią niż token."""
+        return (
+            PolonInstytucja.objects.select_related("uczelnia")
+            .filter(instytucja_uuid=uuid)
+            .exclude(uczelnia_id=self.uczelnia_id)
+            .first()
+        )
+
+    def pasuje_do_uczelni(self, uuid, nazwa) -> bool:
+        """Czy instytucję POL-on wolno wybrać dla uczelni tego tokena
+        (por. :func:`niezgodnosc_z_uczelnia`)."""
+        uuid = UUID(str(uuid))
+        inna = self._uczelnia_powiazana_z(uuid)
+        uczelnia = inna.uczelnia if inna is not None else self.uczelnia
+        return not niezgodnosc_z_uczelnia(uczelnia, uuid, nazwa)
 
     def wybierz_instytucje(self, uuid, nazwa):
         """Zapisuje instytucję wybraną przez użytkownika i pilnuje powiązania
@@ -272,18 +426,23 @@ class PolonToken(models.Model):
         * Uczelnia powiązana z INNĄ instytucją — token zostaje zapisany, ale
           pobieranie jest zablokowane (:meth:`instytucja_do_pobierania`).
 
+        Instytucja, która nie odpowiada uczelni w BPP (UUID z PBN albo
+        nazwa — :func:`niezgodnosc_z_uczelnia`), jest odrzucana wyjątkiem
+        :class:`InstytucjaNiepasujaca`; nic nie zostaje zapisane.
+
         Zwraca listę ``(poziom, komunikat)`` dla użytkownika, poziom to
         ``"info"`` albo ``"warning"``.
         """
+        nazwa = tekst_z_polon(nazwa, limit=512)  # nazwa z POL-on — do długości pola
         uuid = UUID(str(uuid))
         komunikaty = []
         with transaction.atomic():
-            inna = (
-                PolonInstytucja.objects.select_related("uczelnia")
-                .filter(instytucja_uuid=uuid)
-                .exclude(uczelnia_id=self.uczelnia_id)
-                .first()
+            inna = self._uczelnia_powiazana_z(uuid)
+            blad = niezgodnosc_z_uczelnia(
+                inna.uczelnia if inna is not None else self.uczelnia, uuid, nazwa
             )
+            if blad:
+                raise InstytucjaNiepasujaca(blad)
             if inna is not None:
                 self.uczelnia = inna.uczelnia
                 komunikaty.append(
@@ -314,30 +473,12 @@ class PolonToken(models.Model):
                     f"„{nazwa}” ({uuid}).",
                 )
             )
-            komunikaty.extend(self._sprawdz_z_pbn(uuid))
         elif not powiazanie.zgodna(self):
             komunikaty.append(("warning", self.niezgodnosc(powiazanie)))
         elif powiazanie.instytucja_nazwa != nazwa:
             powiazanie.instytucja_nazwa = nazwa
             powiazanie.save(update_fields=["instytucja_nazwa"])
         return komunikaty
-
-    def _sprawdz_z_pbn(self, uuid):
-        """Ostrzeżenie, gdy PBN zna inny identyfikator POL-on uczelni
-        (``Uczelnia.pbn_uid.polonUid``) niż wybrana instytucja."""
-        instytucja_pbn = getattr(self.uczelnia, "pbn_uid", None)
-        polon_uid = (getattr(instytucja_pbn, "polonUid", "") or "").strip().lower()
-        if not polon_uid or polon_uid == str(uuid).lower():
-            return []
-        return [
-            (
-                "warning",
-                f"Uwaga: według danych z PBN identyfikator POL-on uczelni "
-                f"{self.uczelnia} to {polon_uid}, a wybrano instytucję {uuid}. "
-                "Sprawdź, czy to właściwa instytucja (zmianę powiązania robi "
-                "superużytkownik w „Uczelnie w POL-on”).",
-            )
-        ]
 
     def status(self):
         """Opis stanu połączenia do wyświetlenia użytkownikowi."""
@@ -391,8 +532,14 @@ class KlientPolonBPP(PolonClient):
       zginąć przy jej wycofaniu.
     """
 
-    def __init__(self, token: "PolonToken", **kw):
+    def __init__(self, token: "PolonToken", dlawik=None, **kw):
         self.polon_token = token
+        #: :class:`polon_api.dlawik.Dlawik` — gdy klient jest używany z kilku
+        #: wątków naraz; ``None`` = bez ograniczeń (jeden wątek).
+        self.dlawik = dlawik
+        # Odświeżanie tokena z kilku wątków naraz — jedno na raz w procesie
+        # (między procesami pilnuje tego blokada wiersza w bazie).
+        self._blokada_tokena = threading.RLock()
         super().__init__(
             token.refresh_token,
             institution=token.instytucja_uuid,
@@ -400,7 +547,74 @@ class KlientPolonBPP(PolonClient):
             **kw,
         )
 
+    #: Ile razy ponawiamy zapytanie po błędzie sieci (np. przekroczony czas
+    #: odpowiedzi) i ile sekund czekamy przed kolejną próbą. Serwery POL-on
+    #: potrafią chwilowo nie odpowiadać na jedną stronę listy, a pojedynczy
+    #: błąd przerywałby całe pobieranie.
+    PONOWIENIA = 2
+    PRZERWA_PRZED_PONOWIENIEM = 5
+    #: Przeciążenie serwera (HTTP 429/503): ile razy ponawiamy i ile sekund
+    #: czekamy (razy numer próby); przy okazji dławik zmniejsza liczbę
+    #: równoległych zapytań.
+    KODY_PRZECIAZENIA = (429, 503)
+    PONOWIENIA_PRZY_PRZECIAZENIU = 5
+    PRZERWA_PRZY_PRZECIAZENIU = 10
+
+    def _miejsce(self):
+        if self.dlawik is None:
+            return contextlib.nullcontext()
+        return self.dlawik.miejsce()
+
+    def get(self, path, params=None, **kw):
+        bledy_sieci = przeciazenia = 0
+        while True:
+            try:
+                with self._miejsce():
+                    wynik = super().get(path, params, **kw)
+            except PolonConnectionError:
+                bledy_sieci += 1
+                if bledy_sieci > self.PONOWIENIA:
+                    raise
+                logger.warning(
+                    "POL-on: błąd połączenia przy %s (próba %d z %d), ponawiam",
+                    path,
+                    bledy_sieci,
+                    self.PONOWIENIA + 1,
+                    exc_info=True,
+                )
+                time.sleep(self.PRZERWA_PRZED_PONOWIENIEM)
+            except PolonHTTPError as e:
+                if e.status_code not in self.KODY_PRZECIAZENIA:
+                    raise
+                przeciazenia += 1
+                if przeciazenia > self.PONOWIENIA_PRZY_PRZECIAZENIU:
+                    raise
+                if self.dlawik is not None:
+                    self.dlawik.przeciazenie()
+                logger.warning(
+                    "POL-on: serwer przeciążony (HTTP %s) przy %s — zwalniam "
+                    "(równolegle: %s), próba %d z %d",
+                    e.status_code,
+                    path,
+                    self.dlawik.limit if self.dlawik else 1,
+                    przeciazenia,
+                    self.PONOWIENIA_PRZY_PRZECIAZENIU + 1,
+                )
+                time.sleep(self.PRZERWA_PRZY_PRZECIAZENIU * przeciazenia)
+            else:
+                if self.dlawik is not None:
+                    self.dlawik.udane_zapytanie()
+                return wynik
+
+    def _access_token(self) -> str:
+        with self._blokada_tokena:
+            return super()._access_token()
+
     def refresh(self) -> Token:
+        with self._blokada_tokena:
+            return self._odswiez()
+
+    def _odswiez(self) -> Token:
         blad = None
         with transaction.atomic(durable=True):
             zablokowany = PolonToken.objects.select_for_update().get(
@@ -475,6 +689,18 @@ class PolonPobranie(models.Model):
     )
     blad = models.TextField(blank=True, default="")
     ostrzezenia = models.TextField("Ostrzeżenia", blank=True, default="")
+    #: Bieżący etap trwającego pobierania (do paska postępu na stronie
+    #: POL-on), aktualizowany przy każdym zapytaniu do API, np.
+    #: ``{"etap": "szczegoly", "osoba": 3, "z": 220, "zapytanie": 5,
+    #: "zapytan": 11, "co": "warunki_zatrudnienia"}``.
+    postep = models.JSONField("Bieżący etap", default=dict, blank=True, null=True)
+    #: Ostatni realny postęp (nowe zapytanie, strona, pracownik) — po nim
+    #: strażnik (:func:`polon_api.straz.straz_pobierania`) poznaje, że
+    #: pobieranie wisi.
+    sygnal = models.DateTimeField("Ostatni postęp", null=True, blank=True)
+    #: Ustawiane przez strażnika albo przycisk „Anuluj pobieranie”; zadanie
+    #: sprawdza je przy każdym zgłoszeniu postępu i kończy się.
+    przerwij = models.BooleanField("Przerwać", default=False)
 
     class Meta:
         ordering = ["-rozpoczeto"]
@@ -638,3 +864,78 @@ class WierszImportuAutorowPolon(models.Model):
 
     class Meta:
         ordering = ["osoba", "pk"]
+
+
+class _RekordyRodzaju(models.Manager):
+    """Rekordy z POL-on jednego rodzaju (menedżer modeli pośredniczących)."""
+
+    def __init__(self, rodzaj):
+        super().__init__()
+        self.rodzaj = rodzaj
+
+    def get_queryset(self):
+        return super().get_queryset().filter(rodzaj=self.rodzaj)
+
+
+# Modele pośredniczące — osobne listy w panelu redagowania (jak dane z PBN),
+# każda z kolumnami właściwymi dla swojego rodzaju danych.
+
+
+class _RekordRodzaju:
+    """Rekord zapisany przez model pośredniczący ma zawsze jego rodzaj."""
+
+    RODZAJ = None
+
+    def save(self, *args, **kwargs):
+        self.rodzaj = self.RODZAJ
+        super().save(*args, **kwargs)
+
+
+class PolonPracownik(_RekordRodzaju, PolonRekord):
+    RODZAJ = RodzajDanych.PRACOWNIK
+    objects = _RekordyRodzaju(RODZAJ)
+
+    class Meta:
+        proxy = True
+        verbose_name = "pracownik z POL-on"
+        verbose_name_plural = "pracownicy z POL-on"
+
+
+class PolonProjekt(_RekordRodzaju, PolonRekord):
+    RODZAJ = RodzajDanych.PROJEKT
+    objects = _RekordyRodzaju(RODZAJ)
+
+    class Meta:
+        proxy = True
+        verbose_name = "projekt naukowy z POL-on"
+        verbose_name_plural = "projekty naukowe z POL-on"
+
+
+class PolonPatent(_RekordRodzaju, PolonRekord):
+    RODZAJ = RodzajDanych.PATENT
+    objects = _RekordyRodzaju(RODZAJ)
+
+    class Meta:
+        proxy = True
+        verbose_name = "patent z POL-on"
+        verbose_name_plural = "patenty z POL-on"
+
+
+class PolonOsiagniecie(_RekordRodzaju, PolonRekord):
+    RODZAJ = RodzajDanych.OSIAGNIECIE_ARTYSTYCZNE
+    objects = _RekordyRodzaju(RODZAJ)
+
+    class Meta:
+        proxy = True
+        verbose_name = "osiągnięcie artystyczne z POL-on"
+        verbose_name_plural = "osiągnięcia artystyczne z POL-on"
+
+
+class PolonJednostka(_RekordRodzaju, PolonRekord):
+    RODZAJ = RodzajDanych.JEDNOSTKA
+    objects = _RekordyRodzaju(RODZAJ)
+
+    class Meta:
+        proxy = True
+        verbose_name = "jednostka uczelni z POL-on"
+        verbose_name_plural = "struktura uczelni z POL-on (jednostki)"

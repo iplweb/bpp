@@ -2,6 +2,7 @@
 // Main navigation bar styles
 
 // Import Foundation settings to access $primary-color
+@import "tryb-telefonu";
 
 // Prevent horizontal overflow on mobile devices when dropdown menus are open
 @media screen and (max-width: 639px) {
@@ -310,7 +311,8 @@ $podmenu-cien: 0 4px 12px rgba(0, 0, 0, 0.15);
         // jednokolumnowe: bez separatora, zaokrąglone wszystkie rogi.
         &:not(:has(> ul.menu.vertical:has(li) ~ ul.menu.vertical:has(li))) {
             > ul.menu.vertical.column-1,
-            > ul.menu.vertical.column-2 {
+            > ul.menu.vertical.column-2,
+            > ul.menu.vertical.column-3 {
                 border-right: none;
                 border-radius: 12px;
             }
@@ -334,7 +336,7 @@ $podmenu-cien: 0 4px 12px rgba(0, 0, 0, 0.15);
                 border-bottom-right-radius: 0;
 
                 // Remove border on mobile (single column layout)
-                @media screen and (max-width: 639px) {
+                @include bpp-tryb-telefonu {
                     border-right: none;
                     border-radius: 0;
                     min-width: unset;
@@ -350,11 +352,46 @@ $podmenu-cien: 0 4px 12px rgba(0, 0, 0, 0.15);
                 border-bottom-left-radius: 0;
 
                 // Full width on mobile
-                @media screen and (max-width: 639px) {
+                @include bpp-tryb-telefonu {
                     border-radius: 0;
                     min-width: unset;
                     width: 100%;
                 }
+            }
+
+            // Kolumna środkowa, gdy jest trzecia (menu „integracje”).
+            &.column-2:has(~ ul.menu.vertical.column-3:has(li)) {
+                border-right: 1px solid rgba(0, 0, 0, 0.08);
+                border-radius: 0;
+            }
+
+            &.column-3 {
+                padding-left: 0;
+                border-top-right-radius: 12px;
+                border-bottom-right-radius: 12px;
+                border-top-left-radius: 0;  // Wewnętrzna krawędź — bez zaokrągleń
+                border-bottom-left-radius: 0;
+
+                @include bpp-tryb-telefonu {
+                    border-radius: 0;
+                    min-width: unset;
+                    width: 100%;
+                }
+            }
+
+            // Nagłówek sekcji — tekst, nie odnośnik: bez podświetlenia
+            // i bez kursora „rączki”.
+            li.menu-naglowek {
+                padding: 10px 24px 6px;
+                margin: 0 0 4px;
+                color: #6b7785;
+                font-size: 0.75rem;
+                font-weight: 700;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+                cursor: default;
+                user-select: none;
             }
 
             li {
@@ -495,6 +532,26 @@ $podmenu-cien: 0 4px 12px rgba(0, 0, 0, 0.15);
     }
 }
 
+// Pasek nie mieści się w jednym wierszu na szerszym ekranie
+// (top-bar-zwijanie.js): to samo, co Foundation robi na telefonie —
+// części paska jedna pod drugą, przełącznik języka i pigułka tylko na
+// pasku z ikoną „Menu” (kopia w menu ma `show-for-medium`).
+#example-menu {
+    @include bpp-menu-zwiniete-szeroki {
+        flex-wrap: wrap;
+
+        > .top-bar-left,
+        > .top-bar-right {
+            flex: 0 0 100%;
+            max-width: 100%;
+        }
+
+        > .bpp-pigulka-miejsce {
+            display: none !important;
+        }
+    }
+}
+
 // Telefon (do 639 px): menu jako dwustopniowy akordeon. Stuknięcie ikony
 // „Menu” pokazuje pozycje jedna pod drugą na całą szerokość, stuknięcie
 // pozycji rozwija jej podmenu POD nią (reszta zjeżdża w dół), ponowne —
@@ -510,8 +567,9 @@ $podmenu-cien: 0 4px 12px rgba(0, 0, 0, 0.15);
 // pokazują podmenu z `!important` (display, także przez :hover), a skrypt
 // myszy wpisuje widoczność w atrybut style.
 // Pilnuje tego test src/integration_tests/test_top_bar_menu_dotyk.py.
-@media screen and (max-width: 639px) {
-    #example-menu {
+#example-menu {
+    // Do 639 px albo gdy pasek nie mieści się w wierszu (_tryb-telefonu.scss).
+    @include bpp-tryb-telefonu {
         // Pasek jest przyklejony do góry (sticky), więc rozwinięte menu
         // wyższe niż ekran przewija się w środku — inaczej dolnych pozycji
         // nie dałoby się dosięgnąć. --bpp-menu-gora (dolna krawędź paska

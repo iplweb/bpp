@@ -2,12 +2,12 @@
 {% load i18n %}
 
 {% block extratitle %}
-    Import z POLON
+    Import z POL-on
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "import_polon:index" %}">{% translate "import POLON" %}</a></li>
+    <li><a href="{% url "import_polon:index" %}">{% translate "import POL-on" %}</a></li>
 {% endblock %}
 
 {% block content %}
@@ -77,12 +77,12 @@
                     <th rowspan="2">Plik</th>
                     <th rowspan="2">Rok</th>
                     <th rowspan="2">Status</th>
-                    <th colspan="3" class="grupa-lewa">z pliku POLON</th>
+                    <th colspan="3" class="grupa-lewa">z pliku POL-on</th>
                     <th colspan="3" class="grupa-lewa">wynik importu</th>
                 </tr>
                 <tr>
                     <th class="liczba grupa-lewa"
-                        title="Liczba wierszy danych w pliku POLON">w pliku</th>
+                        title="Liczba wierszy danych w pliku POL-on">w pliku</th>
                     <th class="liczba"
                         title="Wiersze, których pole ZATRUDNIENIE zaczyna się od nazwy uczelni. &quot;n/d&quot; gdy walidacja miejsca pracy była wyłączona.">z uczelni</th>
                     <th class="liczba"

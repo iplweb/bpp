@@ -1,0 +1,1 @@
+Import dyscyplin z POL-on: komunikaty mówią o danych z POL-on zamiast o „pliku Excel” i „XLSX” — także przy imporcie wprost z API POL-on, gdzie żadnego pliku nie ma (np. „W BPP jest identycznie jak w POL-on”). Strona wyników ma szerszą tabelę: do 1600 px, a gdy i to za mało — na całą szerokość okna.

@@ -1,0 +1,34 @@
+// Menu górne w układzie telefonu (akordeon pod ikoną „Menu”).
+//
+// Włącza się na wąskim ekranie (do 639 px) ORAZ na szerszym, gdy pozycje
+// paska nie mieszczą się w jednym wierszu — duża czcionka, powiększenie,
+// szeroki krój z motywu, długie nazwy w danym języku. To drugie mierzy
+// top-bar-zwijanie.js i zaznacza klasą `bpp-menu-zwiniete` na <html>.
+//
+// Tylko pliki SCSS (mixiny, bez reguł) — importowany tam, gdzie potrzebny.
+
+$bpp-telefon-max: 639px;
+
+// Reguły układu telefonu. Wymaga selektora-rodzica (`&`): druga kopia
+// reguł dostaje przedrostek `html.bpp-menu-zwiniete`.
+@mixin bpp-tryb-telefonu {
+    @media screen and (max-width: $bpp-telefon-max) {
+        @content;
+    }
+
+    @media screen and (min-width: $bpp-telefon-max + 1) {
+        html.bpp-menu-zwiniete & {
+            @content;
+        }
+    }
+}
+
+// Reguły wyłącznie dla zwiniętego menu na szerszym ekranie (na telefonie
+// robi to samo Foundation).
+@mixin bpp-menu-zwiniete-szeroki {
+    @media screen and (min-width: $bpp-telefon-max + 1) {
+        html.bpp-menu-zwiniete & {
+            @content;
+        }
+    }
+}

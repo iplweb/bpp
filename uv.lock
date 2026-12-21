@@ -560,7 +560,7 @@ requires-dist = [
     { name = "pathspec", specifier = ">=1.1.1" },
     { name = "pbn-client", specifier = ">=0.2.7,<0.3" },
     { name = "pillow", specifier = ">=13.0,<14" },
-    { name = "polon2-client", specifier = ">=0.2.0,<0.3" },
+    { name = "polon2-client", specifier = ">=0.3.1,<0.4" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.10" },
     { name = "pygad", specifier = ">=3.9.2" },
     { name = "pylatexenc", specifier = ">=2.11" },
@@ -602,7 +602,7 @@ dev = [
     { name = "django-debug-toolbar", specifier = ">=9.0.0" },
     { name = "django-dev-helpers", specifier = ">=0.2.0" },
     { name = "django-dynamic-fixture", specifier = ">=1.8.0" },
-    { name = "django-run-site", specifier = ">=0.22.1" },
+    { name = "django-run-site", specifier = ">=0.23.0" },
     { name = "django-webtest", specifier = "==1.9.16" },
     { name = "djlint", specifier = ">=1.54.8,<2" },
     { name = "ipdb", specifier = ">=0.13.9" },
@@ -2235,15 +2235,15 @@ wheels = [
 
 [[package]]
 name = "django-run-site"
-version = "0.22.1"
+version = "0.23.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "docker" },
     { name = "testcontainers", extra = ["redis"] },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/3c/41/e04329ebb4cc0d50372e649bbc8db7c114bf8fe6f4c41ed69e7fcd4d77be/django_run_site-0.22.1.tar.gz", hash = "sha256:7dc5aae4aa31b988850ccdf41baf448479ef078eae98d7d7ba0e50440b5e2f27", size = 252885, upload-time = "2026-12-07T14:52:33.539Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/20/8d/11c21bdf4358e462e2720dc1bb243202f70fff4c369f6af6645535361622/django_run_site-0.23.0.tar.gz", hash = "sha256:b56deb91a040e3a13cc9cd888572acdc6605cd4cda09e403640cd706a771dece", size = 259846, upload-time = "2026-12-21T12:58:43.587Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c6/4e/a1cea4bb70bb11bb77c85ed5a1a6921304d299987a876a28fe3e7d5879fc/django_run_site-0.22.1-py3-none-any.whl", hash = "sha256:c5b5a795311fc6f6ba6960a5ab47df2ab5356cfd8bbd3b77a3d78fd1c07684de", size = 116450, upload-time = "2026-12-07T14:52:31.843Z" },
+    { url = "https://files.pythonhosted.org/packages/a3/84/6c3512cf6fbf4f4c913f29ccd81d7566331a1b9c8f83ca6400a9014c31f6/django_run_site-0.23.0-py3-none-any.whl", hash = "sha256:8545a70b2b13d22ac3aaeddb665073a82ad667b487a4116d4aea62df68389871", size = 119955, upload-time = "2026-12-21T12:58:42.317Z" },
 ]
 
 [[package]]
@@ -4212,16 +4212,17 @@ wheels = [
 
 [[package]]
 name = "polon2-client"
-version = "0.2.0"
+version = "0.3.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
     { name = "requests" },
     { name = "rich" },
+    { name = "urllib3" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/9a/00/9536e820ccfc92354d8f809fa88ed5973ef3a6bafb6922bd19529b61b7eb/polon2_client-0.2.0.tar.gz", hash = "sha256:37ad3a13b38dfb4d1b197a8bc2bd7fe9a67a19379b9b3270520aebdd4e6d1770", size = 54722, upload-time = "2026-12-11T18:32:07.305Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/4f/01/39260a636184ce9e45db114e64885f039b07af5ab21e77da96491683ff2d/polon2_client-0.3.1.tar.gz", hash = "sha256:b0667f8691d366b199a4712429ebcd73154311164ffcd2a7ba9ba556d70f0ca3", size = 68635, upload-time = "2026-12-21T14:40:44.182Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/34/42/fc594fe2c0fc31f5c50ae2661ee1eb3482d899a5d84de77ea6c87daae0f0/polon2_client-0.2.0-py3-none-any.whl", hash = "sha256:00c063563e3a57eaf1ab43e96456cfae0501ba80551eb1b85b7a37400df137c0", size = 48429, upload-time = "2026-12-11T18:32:06.081Z" },
+    { url = "https://files.pythonhosted.org/packages/2e/e6/51a9b7dcc46d46d3617370dea86e2fe736c8c756efcd7fffd2cca05292c1/polon2_client-0.3.1-py3-none-any.whl", hash = "sha256:543b596ee977858fbbd6e4a76896eb8ec596460aaceb2f437f36ec9999cdc400", size = 56272, upload-time = "2026-12-21T14:40:43.088Z" },
 ]
 
 [[package]]

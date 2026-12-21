@@ -17,6 +17,7 @@ from reversion_compare.admin import CompareVersionAdmin
 from dspace_api.admin_inlines import Mapowanie_Pola_DSpaceInline
 from ewaluacja_liczba_n.models import LiczbaNDlaUczelni
 from pbn_api.exceptions import PraceSerwisoweException
+from polon_api.admin_inlines import PolonInstytucjaInline
 
 from ..liczniki_strony_glownej import LICZNIKI_CHOICES
 from ..linki_zewnetrzne import waliduj_kolejnosc
@@ -793,6 +794,7 @@ class UczelniaAdmin(
         Ukryj_Status_KorektyInline,
         LiczbaNDlaUczelniInline,
         Mapowanie_Pola_DSpaceInline,
+        PolonInstytucjaInline,
     ]
 
     # Zakładki formularza (django-grappelli, ``grp_tabs``): tytuły fieldsetów
@@ -827,6 +829,8 @@ class UczelniaAdmin(
         # Liczby N: dla każdego okresu osobna podklasa inline'u.
         ("Ewaluacja", ("Ewaluacja", LiczbaNDlaUczelniInline)),
         ("PBN", ("PBN API",)),
+        # Para z instytucją w API POL-on 2 (zmiana = usunięcie pary).
+        ("POL-on", (PolonInstytucjaInline,)),
         # Konfiguracja DSpace z mapowaniem pól — osobna zakładka, bo
         # tabela mapowania jest duża i ginęła między innymi integracjami.
         (
@@ -865,7 +869,11 @@ class UczelniaAdmin(
         if not request.user.is_superuser:
             # Mapowanie pól DSpace to konfiguracja integracji — jak sekcja
             # „Repozytorium DSpace”, tylko dla superużytkownika.
-            inlines = [i for i in inlines if i is not Mapowanie_Pola_DSpaceInline]
+            inlines = [
+                i
+                for i in inlines
+                if i not in (Mapowanie_Pola_DSpaceInline, PolonInstytucjaInline)
+            ]
         if obj is None or LiczbaNDlaUczelniInline not in inlines:
             return inlines
         from ewaluacja_common.models import OkresEwaluacji

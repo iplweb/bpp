@@ -1048,6 +1048,12 @@ CELERYBEAT_SCHEDULE = {
         "task": "importer_autorow_pbn.tasks.auto_rebuild_match_cache_task",
         "schedule": crontab(hour=4, minute=30),  # Daily at 4:30 AM
     },
+    # Strażnik pobierania z API POL-on: przerywa pobieranie, w którym od
+    # 5 minut nie ma postępu (zawieszone zapytanie, zabity worker).
+    "polon-api-straz-pobierania": {
+        "task": "polon_api.tasks.straz_pobierania_polon",
+        "schedule": timedelta(minutes=1),
+    },
     "pbn-export-queue-watchdog": {
         "task": "pbn_export_queue.tasks.queue_watchdog",
         "schedule": timedelta(minutes=10),

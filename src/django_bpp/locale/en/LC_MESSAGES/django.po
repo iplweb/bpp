@@ -6743,8 +6743,8 @@ msgstr "Repeated journals were found in the import file. Details are in the tabl
 #: import_polon/templates/import_polon/import_pliku_polon.html:11
 #: import_polon/templates/import_polon/importplikupolon_form.html:10
 #: import_polon/templates/import_polon/importplikupolon_list.html:10
-msgid "import POLON"
-msgstr "POLON import"
+msgid "import POL-on"
+msgstr "POL-on import"
 
 #: import_polon/templates/import_polon/wierszimportuplikupolon_list.html:10
 msgid "import Polon"
@@ -16318,3 +16318,39 @@ msgstr "No score for the source “%(zrodlo)s” for %(rok)s"
 
 msgid "Punktacja źródła %(rok)s"
 msgstr "Source score %(rok)s"
+
+#: django_bpp/templates/top_bar.html
+msgid "integracje"
+msgstr "integrations"
+
+#: django_bpp/templates/top_bar.html
+msgid "PBN — wymiana danych"
+msgstr "PBN — data exchange"
+
+#: django_bpp/templates/top_bar.html
+msgid "PBN — porównania"
+msgstr "PBN — comparisons"
+
+#: django_bpp/templates/top_bar.html
+msgid "import dyscyplin z XLS"
+msgstr "import disciplines from XLS"
+
+#: django_bpp/templates/top_bar.html
+msgid "import dyscyplin z POL-on"
+msgstr "import disciplines from POL-on"
+
+#: django_bpp/templates/top_bar.html
+msgid "Rekordy"
+msgstr "Records"
+
+#: django_bpp/templates/top_bar.html
+msgid "Importy"
+msgstr "Imports"
+
+#: django_bpp/templates/top_bar.html
+msgid "Porządki w danych"
+msgstr "Data cleanup"
+
+#: django_bpp/templates/top_bar.html
+msgid "panel redagowania"
+msgstr "editing panel"

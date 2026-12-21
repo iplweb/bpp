@@ -110,6 +110,13 @@ MODELE_Z_HISTORIA = frozenset(
         # Kopia danych z POL-on: tylko do odczytu, ale z historią — wersja
         # powstaje przy pobraniu, gdy treść rekordu się zmieniła.
         "polon_api.polonrekord",
+        # Listy rekordów z POL-on osobno dla każdego rodzaju (modele
+        # pośredniczące PolonRekord — ta sama historia).
+        "polon_api.polonpracownik",
+        "polon_api.polonprojekt",
+        "polon_api.polonpatent",
+        "polon_api.polonosiagniecie",
+        "polon_api.polonjednostka",
     }
 )
 

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block extratitle %}
+    POL-on
+{% endblock %}
+
+{% block breadcrumbs %}
+    {{ block.super }}
+    <li class="current">POL-on</li>
+{% endblock %}
+
+{% block content %}
+    <h1>POL-on</h1>
+
+    {% if token and token.gotowe %}
+        {# Połączono — tylko krótka informacja; szczegóły na osobnej stronie. #}
+        <div class="callout success">
+            <span class="fi-check"></span>
+            <span id="polon-status">{{ token.status }}</span>
+            <a href="{% url 'polon_api:polaczenie' %}" class="button small hollow">Szczegóły połączenia</a>
+        </div>
+    {% else %}
+        <h3>1. Połącz się z POL-on</h3>
+        {% include "polon_api/_polaczenie_szczegoly.html" %}
+    {% endif %}
+
+    {% if token and token.gotowe %}
+        <div class="callout">
+            <h3>Pobieranie danych z POL-on</h3>
+            <p>BPP pobiera z POL-on pracowników (ze szczegółami: zatrudnienie,
+                oświadczenia o dyscyplinach, nieobecności), projekty, patenty,
+                osiągnięcia artystyczne i strukturę uczelni. Pobieranie trwa w tle;
+                importy niżej korzystają z tego, co już pobrano. Pobrane dane
+                obejrzysz w panelu redagowania: <strong>POL-on API</strong>.</p>
+            {% include "polon_api/_postep.html" %}
+            {% if not postep.trwa and not postep.uruchamianie %}
+                <form method="post" action="{% url 'polon_api:pobierz' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="button">
+                        <span class="fi-download"></span> Pobierz dane z POL-on</button>
+                </form>
+            {% endif %}
+            {% if perms.polon_api.view_polonrekord %}
+                <p><small><a href="{% url 'admin:polon_api_polonrekord_changelist' %}">pobrane rekordy (z historią zmian)</a>
+                    · <a href="{% url 'admin:polon_api_polonpobranie_changelist' %}">wszystkie pobrania</a></small></p>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    {% if uczelnia_importu %}
+        <div class="callout">
+            <h3>Import do BPP</h3>
+            {% if not ma_szczegoly %}
+                <p class="callout warning">Dla uczelni {{ uczelnia_importu }} nie pobrano
+                    jeszcze szczegółów pracowników — najpierw pobierz dane z POL-on.</p>
+            {% endif %}
+            <p>Każdy import najpierw pokazuje <strong>podgląd zmian</strong>;
+                dane w BPP zmienia dopiero przycisk „Zapisz … do bazy danych”.</p>
+            <div class="button-group">
+                <a class="button" href="{% url 'polon_api:import_dyscyplin' %}">
+                    <span class="fi-results-demographics"></span> Import dyscyplin autorów</a>
+                <a class="button" href="{% url 'polon_api:import_autorow' %}">
+                    <span class="fi-torsos"></span> Import autorów</a>
+            </div>
+
+            {% if importy_dyscyplin %}
+                <h4>Ostatnie importy dyscyplin</h4>
+                <table>
+                    <thead><tr><th>Utworzono</th><th>Rok</th><th>Tryb</th><th>Stan</th><th></th></tr></thead>
+                    <tbody>
+                    {% for imp in importy_dyscyplin %}
+                        <tr>
+                            <td>{{ imp.created_on }}</td>
+                            <td>{{ imp.rok }}</td>
+                            <td>{% if imp.zapisz_zmiany_do_bazy %}zapis do bazy{% else %}podgląd{% endif %}</td>
+                            <td>{{ imp.stan }}</td>
+                            <td><a href="{{ imp.get_absolute_url }}">otwórz</a></td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+
+            {% if importy_autorow %}
+                <h4>Ostatnie importy autorów</h4>
+                <table>
+                    <thead><tr><th>Utworzono</th><th>Tryb</th><th>Stan</th><th></th></tr></thead>
+                    <tbody>
+                    {% for imp in importy_autorow %}
+                        <tr>
+                            <td>{{ imp.created_on }}</td>
+                            <td>{% if imp.zapisz_zmiany_do_bazy %}zapis do bazy{% else %}podgląd{% endif %}</td>
+                            <td>{{ imp.stan }}</td>
+                            <td><a href="{{ imp.get_absolute_url }}">przebieg</a>
+                                · <a href="{% url 'polon_api:import_autorow_wyniki' imp.pk %}?status=zmiany">lista zmian</a></td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    <link rel="stylesheet" href="{% static 'polon_api/postep.css' %}">
+    <script src="{% static 'liveops/vendor/htmx.min.js' %}"></script>
+{% endblock %}
