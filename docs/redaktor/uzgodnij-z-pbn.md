@@ -29,30 +29,24 @@ Wysyłanie prac **z BPP do PBN** opisuje osobna strona:
 
 ## Jak uruchomić {#jak-uruchomic}
 
-Strona prowadzi przez cztery kroki, jeden pod drugim. Następny krok jest
-dostępny dopiero po poprzednim. Uzgadnianie samo niczego nie pobiera, więc
-zawsze widzisz, z kiedy są dane, na których pracuje.
+Strona prowadzi przez trzy kroki, jeden pod drugim. Następny krok jest
+dostępny dopiero po poprzednim. Strona na razie **tylko pokazuje różnice** —
+niczego nie zmienia ani w BPP, ani w PBN.
 
 Menu **PBN** → **uzgodnij z PBN**, potem:
 
 1. **Wybierz lata.** Wpisz **Rok od** i **Rok do** (dla jednego roku ten sam
    rok w obu polach, np. `2026` i `2026`) i kliknij **Wybierz te lata**.
-   Pozostałe kroki dotyczą tych lat.
-2. **Dane z PBN.** Krok pokazuje, czy i kiedy pobrano dane dla tych lat.
-   Kliknij **Pobierz dane z PBN** (albo **Odśwież dane z PBN**, gdy już są).
-   System czyta z PBN profil instytucji, aktualne dane prac z wybranych lat
-   i oświadczenia (dyscypliny), a dla rekordów BPP z tych lat bez powiązania
-   z PBN pyta PBN o pracę o tym DOI (dla książek także o tym ISBN). Postęp
-   widać w tym samym kroku; strona odświeża się sama. W rekordach BPP nic się
-   nie zmienia.
-3. **Pokaż różnice.** Kliknij **Pokaż różnice**. Powstaje raport: co zostanie
-   utworzone, co powiązane i czym rekordy się różnią. **Żaden rekord w BPP się
-   nie zmienia.** Raport otwiera się sam; później znajdziesz go w tym kroku
-   pod odnośnikiem „zobacz raport”.
-4. **Wprowadź zmiany do BPP.** Kliknij **Wykonaj ten podgląd** (w tym kroku
-   albo na stronie raportu). System zrobi dokładnie to, co pokazał podgląd.
-   Po ponownym pobraniu danych (krok 2) trzeba znów policzyć różnice: podgląd
-   liczony na starszych danych nie da się wykonać.
+2. **Dane z PBN.** Krok pokazuje, kiedy pobrano dane dla tych lat. Kliknij
+   **Pobierz dane z PBN** (albo **Odśwież dane z PBN**, gdy już są). System
+   czyta z PBN całą listę prac z profilu instytucji, aktualne dane prac
+   z wybranych lat i oświadczenia (dyscypliny), a dla rekordów BPP z tych lat
+   bez powiązania z PBN pyta PBN o pracę o tym DOI (dla książek także o tym
+   ISBN). Postęp widać w tym samym kroku; strona odświeża się sama.
+3. **Pokaż różnice.** Kliknij **Pokaż różnice**. Powstaje raport (na stronie
+   i do pobrania jako XLSX): których prac z PBN nie ma w BPP, których rekordów
+   BPP nie ma w PBN i czym różnią się prace obecne po obu stronach. Po
+   ponownym pobraniu danych policz różnice jeszcze raz.
 
 Każdy przebieg jest też na liście **Ostatnie przebiegi** pod krokami. Możesz
 zamknąć stronę i wrócić później.
@@ -68,16 +62,9 @@ osobno dla każdego źródła — np. „profil instytucji — pobrane wczoraj,
 - **oświadczenia** — dyscypliny autorów,
 - **wyszukiwanie w PBN po DOI/ISBN** — dla rekordów BPP bez powiązania.
 
-**Lista prac z profilu nie musi być pobierana za każdym razem.** System
-czyta wtedy całą listę profilu (strony po 100 prac — żeby wiedzieć, co na nim
-jest), ale szczegóły prac i osób pobiera tylko dla wybranych lat, od
-najnowszych. Jeśli lista była pobrana w ciągu ostatnich 24 godzin, „Odśwież dane
-z PBN” odświeża tylko dane prac, oświadczenia i wyszukiwanie dla wybranych
-lat — a nad przyciskiem pojawia się pole wyboru „pobierz ponownie także listę
-prac z profilu instytucji”. **Zaznacz je, jeśli od ostatniego pobrania
-dodawano albo usuwano prace na profilu instytucji w PBN** — inaczej system
-nie zobaczy nowo dodanych prac. Data listy profilu jest w ramce pokazana
-osobno.
+**Lista prac z profilu instytucji jest pobierana za każdym razem** (strony
+po 100 prac, kilka na raz) — tylko tak widać prace dodane i usunięte w PBN.
+Szczegóły prac i osób system pobiera tylko dla wybranych lat, od najnowszych.
 
 Te same daty są w raporcie każdego przebiegu (na stronie i w pliku XLSX).
 
@@ -86,14 +73,20 @@ Te same daty są w raporcie każdego przebiegu (na stronie i w pliku XLSX).
   przyciskiem **Odśwież dane z PBN**. Różnice policzysz nadal — np. gdy wiesz,
   że w PBN nic się od tego czasu nie zmieniło.
 - **Brak danych** — krok 2 pisze „Nie ma jeszcze pobranych danych z PBN dla
-  tych lat”, a kroki 3 i 4 są nieaktywne. Dane pobrane dla lat 2024–2025 nie wystarczą do uzgadniania roku
+  tych lat”, a krok 3 jest nieaktywny. Dane pobrane dla lat 2024–2025 nie wystarczą do uzgadniania roku
   2026; pobrane dla 2025–2026 — wystarczą.
 
-Przycisk **Anuluj** zatrzymuje przebieg po bieżącej pracy. Anulowany podgląd
-niczego nie zmienia. Anulowane wykonanie zostawia to, co zdążyło zrobić —
-wystarczy uruchomić je jeszcze raz, żeby dokończyć resztę.
+Przycisk **Anuluj** zatrzymuje przebieg po bieżącej pracy. Niczego nie
+zmienia ani w BPP, ani w PBN.
 
 ## Co system robi sam {#co-robi-sam}
+
+> **Na stronie na razie tylko raport.** Ta i następne sekcje opisują, co
+> zrobiłoby wykonanie uzgodnienia. Na stronie „uzgodnij z PBN” go nie ma;
+> administrator może je uruchomić poleceniem `pbn_uzgodnij`. W raporcie
+> różnic te same prace są w sekcjach „Jest w PBN, nie ma w BPP” i „Jest
+> w PBN i w BPP (ten sam DOI lub ISBN), ale rekord BPP nie jest powiązany
+> z PBN”.
 
 | Sytuacja | Co się dzieje |
 |---|---|
@@ -162,8 +155,8 @@ Raport jest na stronie przebiegu i do pobrania przyciskiem **Pobierz raport
 
 | Sekcja | Co oznacza | Co zrobić |
 |---|---|---|
-| **Utworzono rekord w BPP** | Nowy rekord z danych PBN, z dyscyplinami z oświadczeń. W podglądzie: „Do wykonania”. | Przejrzyj rekord: charakter formalny, punktację; uzupełnij dyscypliny tam, gdzie raport pisze „BEZ DYSCYPLINY”. |
-| **Powiązano istniejący rekord BPP z pracą w PBN** | Rekord dostał identyfikator PBN (zgodny DOI/ISBN). | Nic; ewentualne różnice pól są podane obok. |
+| **Jest w PBN, nie ma w BPP** (po wykonaniu: **Utworzono rekord w BPP**) | Praca jest na profilu instytucji, a w BPP nie ma jej rekordu. Obok: dyscypliny z oświadczeń w PBN. | Przejrzyj rekord: charakter formalny, punktację; uzupełnij dyscypliny tam, gdzie raport pisze „BEZ DYSCYPLINY”. |
+| **Jest w PBN i w BPP (ten sam DOI lub ISBN), ale rekord BPP nie jest powiązany z PBN** (po wykonaniu: **Powiązano…**) | Rekord BPP ma ten sam DOI/ISBN co praca w PBN, ale nie ma jej identyfikatora PBN. | Nic; ewentualne różnice pól są podane obok. |
 | **Praca jest po obu stronach, dane się różnią** | Ten sam identyfikator PBN po obu stronach, ale dane się rozjechały — patrz niżej. | Zdecyduj, co jest poprawne, i popraw w BPP albo w PBN. |
 | **Do decyzji: w BPP jest podobny rekord** | Dopasowanie niepewne (np. tylko podobny tytuł). Nic nie zmieniono. | Jeśli to ta sama praca — wpisz w rekordzie BPP identyfikator PBN. Jeśli inna — zaimportuj ją pojedynczo [importerem publikacji](importer-publikacji.md). |
 | **Konflikt powiązań** | Pasujący rekord BPP jest już powiązany z inną pracą w PBN albo kilka rekordów BPP ma ten sam identyfikator PBN. | Zwykle to duplikat — w PBN albo w BPP. Patrz [Duplikaty publikacji](duplikaty-publikacji.md). |

@@ -21,7 +21,7 @@ from pbn_downloader_app.views import group_required
 from .forms import LataForm, StartForm
 from .models import UzgodnienieZPBN
 from .raport import opis_dyscyplin, pogrupuj, wiersze_roznic, zbuduj_xlsx
-from .silnik import DUPLIKAT_W_BPP, ZGODNE, ZMIENIAJACE
+from .silnik import DUPLIKAT_W_BPP, UTWORZONO, ZGODNE, ZMIENIAJACE, etykiety
 from .swiezosc import stan_danych
 from .tasks import uzgodnij_z_pbn
 
@@ -65,21 +65,6 @@ def _powod_blokady(uczelnia, user):
     return None
 
 
-def _swiezy_profil(uczelnia):
-    """Ostatnie pobranie, którego lista prac z profilu jest jeszcze świeża
-    (ten sam próg co ostrzeżenie o starych danych) — albo ``None``."""
-    pobranie = UzgodnienieZPBN.ostatnie_pobranie(uczelnia)
-    if pobranie is None:
-        return None
-    stan = stan_danych(pobranie.zakres)
-    profil = next(
-        (z for z in (stan or {}).get("zrodla", []) if z["klucz"] == "profil"), None
-    )
-    if profil is None or profil["stare"]:
-        return None
-    return pobranie
-
-
 def _uruchom(request, uczelnia, **pola):
     """Tworzy przebieg i zleca zadanie w tle. Zwraca przebieg albo ``None``."""
     UzgodnienieZPBN.oznacz_przerwane(uczelnia)
@@ -119,7 +104,8 @@ def adres_strony(rok_od, rok_do):
 @wymaga_uprawnien
 class StronaGlownaView(_UczelniaMixin, TemplateView):
     """Uzgadnianie krok po kroku: 1. lata, 2. dane z PBN dla tych lat,
-    3. różnice (podgląd), 4. wykonanie podglądu."""
+    3. różnice (podgląd). Wykonanie podglądu na razie nie jest w interfejsie
+    (decyzja właściciela, FD#477): strona pokazuje tylko różnice."""
 
     template_name = "pbn_uzgadnianie/main.html"
 
@@ -149,7 +135,7 @@ class StronaGlownaView(_UczelniaMixin, TemplateView):
             return kontekst
 
         pobranie = UzgodnienieZPBN.ostatnie_pobranie(uczelnia, rok_od, rok_do)
-        podglad = wykonanie = None
+        podglad = None
         if pobranie is not None:
             # Podgląd liczy się tylko na najnowszych danych — po ponownym
             # pobraniu trzeba go zrobić jeszcze raz.
@@ -165,28 +151,14 @@ class StronaGlownaView(_UczelniaMixin, TemplateView):
                 .order_by("-pk")
                 .first()
             )
-        if podglad is not None:
-            wykonanie = (
-                self.przebiegi()
-                .filter(tryb=UzgodnienieZPBN.Tryb.WYKONANIE, na_podstawie=podglad)
-                .order_by("-pk")
-                .first()
-            )
         kontekst.update(
             pobranie=pobranie,
             dane=stan_danych(pobranie.zakres) if pobranie else None,
-            swiezy_profil=_swiezy_profil(uczelnia) is not None,
             podglad=podglad,
-            ile_zmian=sum(
-                ((podglad.podsumowanie if podglad else None) or {}).get(kod, 0)
-                for kod in ZMIENIAJACE
-            ),
-            wykonanie=wykonanie,
             postep_w_kroku=(
                 {
                     UzgodnienieZPBN.Tryb.POBRANIE: 2,
                     UzgodnienieZPBN.Tryb.PODGLAD: 3,
-                    UzgodnienieZPBN.Tryb.WYKONANIE: 4,
                 }.get(aktywny.tryb)
                 if aktywny
                 else None
@@ -223,11 +195,9 @@ class StartView(_UczelniaMixin, View):
             return powrot
 
         pola = dict(form.cleaned_data)
-        caly_profil = pola.pop("caly_profil")
-        if pola["tryb"] == UzgodnienieZPBN.Tryb.POBRANIE:
-            if not caly_profil:
-                pola["na_podstawie"] = _swiezy_profil(uczelnia)
-        else:
+        # Pobranie czyta zawsze całą listę prac z profilu instytucji: bez niej
+        # nie widać prac dodanych ani usuniętych w PBN.
+        if pola["tryb"] != UzgodnienieZPBN.Tryb.POBRANIE:
             # Podgląd i wykonanie niczego same nie pobierają — pracują na
             # danych pobranych wcześniej przyciskiem „Pobierz dane z PBN”.
             pola["na_podstawie"] = UzgodnienieZPBN.ostatnie_pobranie(
@@ -268,8 +238,12 @@ class SzczegolyView(_UczelniaMixin, TemplateView):
         przebieg = self.przebieg()
         uczelnia = przebieg.uczelnia
         grupy = []
-        for kod, etykieta, wpisy in pogrupuj(przebieg.wynik or []):
+        for kod, etykieta, wpisy in pogrupuj(przebieg.wynik or [], etykiety(przebieg)):
             for wpis in wpisy:
+                if przebieg.to_podglad and kod == UTWORZONO:
+                    # Rekord z podglądu wycofano razem z transakcją — nie ma
+                    # go w bazie, nie ma też do czego linkować.
+                    wpis["bpp_pk"] = None
                 wpis["bpp_url"] = _link_do_rekordu(wpis)
                 wpis["roznice_wiersze"] = wiersze_roznic(wpis)
                 if wpis.get("blizniak"):
@@ -299,13 +273,6 @@ class SzczegolyView(_UczelniaMixin, TemplateView):
             ile_na_profilu=len(zakres.get("profil") or {}),
             ile_w_latach=len(zakres.get("w_zakresie") or []),
             bledy_pobierania=zakres.get("bledy_pobierania") or [],
-            mozna_wykonac=(
-                przebieg.to_podglad
-                and przebieg.status == UzgodnienieZPBN.Status.ZAKONCZONE
-            ),
-            ile_zmian=sum(
-                (przebieg.podsumowanie or {}).get(kod, 0) for kod in ZMIENIAJACE
-            ),
         )
         return kontekst
 

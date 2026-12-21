@@ -40,22 +40,10 @@
                     </div>
                 {% endif %}
 
-                {% if mozna_wykonac %}
+                {% if przebieg.to_podglad and przebieg.status == "zakonczone" %}
                     <div class="callout primary">
-                        {% if ile_zmian %}
-                            <p>To jest <strong>podgląd</strong> — w BPP nic się jeszcze nie zmieniło.
-                                Wykonanie zrobi dokładnie to, co widać poniżej
-                                (zmian w rekordach BPP: <strong>{{ ile_zmian }}</strong>).</p>
-                            <form method="post" action="{% url "pbn_uzgadnianie:wykonaj" przebieg.pk %}">
-                                {% csrf_token %}
-                                <button type="submit" class="button success">
-                                    <span class="fi-check"></span> Wykonaj ten podgląd
-                                </button>
-                            </form>
-                        {% else %}
-                            <p>To jest <strong>podgląd</strong>. Nie ma nic do utworzenia ani do powiązania —
-                                poniżej jest tylko raport różnic.</p>
-                        {% endif %}
+                        <p>To jest <strong>raport różnic</strong> między PBN a BPP. Niczego nie zmieniono
+                            ani w BPP, ani w PBN.</p>
                     </div>
                 {% endif %}
 
@@ -102,8 +90,8 @@
 
                 {% for grupa in grupy %}
                     <h3>
-                        {% if przebieg.to_podglad and grupa.zmienia %}Do wykonania: {% endif %}{{ grupa.etykieta }}
-                        <span class="label {% if grupa.zmienia %}success{% else %}secondary{% endif %}">{{ grupa.wpisy|length }}</span>
+                        {{ grupa.etykieta }}
+                        <span class="label {% if grupa.zmienia and not przebieg.to_podglad %}success{% else %}secondary{% endif %}">{{ grupa.wpisy|length }}</span>
                     </h3>
                     {% if grupa.duplikaty %}
                         <p>Nic nie zostało scalone. Do scalania służy
@@ -139,7 +127,7 @@
                                                 <br/><a href="{{ wpis.bpp_url }}" target="_blank" rel="noopener">
                                                 <small>otwórz rekord</small></a>
                                             {% endif %}
-                                        {% else %}—{% endif %}
+                                        {% elif grupa.kod == "utworzono" and przebieg.to_podglad %}<em>nie ma w BPP</em>{% else %}—{% endif %}
                                     </td>
                                     <td>
                                         {% if wpis.roznice_wiersze %}
@@ -168,10 +156,10 @@
                                         {% endif %}
                                         {% if wpis.dopasowanie %}Dopasowano po: {{ wpis.dopasowanie }}.<br/>{% endif %}
                                         {% if wpis.wysylka %}Wysyłka z BPP: {{ wpis.wysylka }}.<br/>{% endif %}
-                                        {% if wpis.dyscypliny_opis %}Dyscypliny: {{ wpis.dyscypliny_opis }}.<br/>{% endif %}
+                                        {% if wpis.dyscypliny_opis %}Dyscypliny z oświadczeń w PBN: {{ wpis.dyscypliny_opis }}.<br/>{% endif %}
                                         {% if wpis.powod %}{{ wpis.powod }}<br/>{% endif %}
                                         {% if wpis.uwaga %}{{ wpis.uwaga }}<br/>{% endif %}
-                                        {% if wpis.wersja %}<small>Wersja z PBN: {{ wpis.wersja }}</small>{% endif %}
+                                        {% if wpis.wersja %}<small>Dane z PBN wzięte z wersji: {{ wpis.wersja }}.</small>{% endif %}
                                     </td>
                                 </tr>
                             {% endfor %}
