@@ -42,8 +42,7 @@ from .base import (  # noqa
     DJANGO_BPP_HOSTNAMES,
     INSTALLED_APPS,
     MIDDLEWARE,
-    REDIS_HOST,
-    REDIS_PORT,
+    REDIS_URL,
     TEMPLATES,
     env,
 )
@@ -117,7 +116,7 @@ CACHES = {
     },
     "constance_cache": {
         "BACKEND": "django_redis.cache.RedisCache",
-        "LOCATION": f"redis://{REDIS_HOST}:{REDIS_PORT}/8",  # DB 8 for constance
+        "LOCATION": f"{REDIS_URL}/8",  # DB 8 for constance
         "OPTIONS": {
             "CONNECTION_POOL_CLASS": "redis.BlockingConnectionPool",
             "CONNECTION_POOL_CLASS_KWARGS": {

@@ -19,6 +19,7 @@ from django_bpp.channels_prefix import get_channels_prefix
 from django_bpp.csp import DOMYSLNE_PREFIKSY_ADMINA, DOMYSLNE_PREFIKSY_BEZ_OSTREJ
 from django_bpp.motywy_z_konfiguracji import wczytaj_motywy
 from django_bpp.poczta_env import poczta_uczelni_z_env
+from django_bpp.redis_url import redis_url
 from django_bpp.rollbar_filters import zbuduj_exception_level_filters
 from django_bpp.version import VERSION
 
@@ -91,6 +92,8 @@ env = environ.Env(
     #
     DJANGO_BPP_REDIS_HOST=(str, "localhost"),
     DJANGO_BPP_REDIS_PORT=(int, 6379),
+    # Hasło Redisa (``requirepass``); puste = bez uwierzytelniania
+    DJANGO_BPP_REDIS_PASSWORD=(str, ""),
     #
     # Konfiguracja baz Redisa (numerki)
     #
@@ -922,13 +925,13 @@ if DJANGO_BPP_CSRF_EXTRA_ORIGINS:
 
 REDIS_HOST = env("DJANGO_BPP_REDIS_HOST")
 REDIS_PORT = env("DJANGO_BPP_REDIS_PORT")
+REDIS_PASSWORD = env("DJANGO_BPP_REDIS_PASSWORD") or None
+# Adres serwera Redisa bez numeru bazy, z hasłem (zakodowanym do URL-a),
+# jeśli jest ustawione. Wszystkie połączenia z Redisem budujemy z niego.
+REDIS_URL = redis_url(REDIS_HOST, REDIS_PORT, REDIS_PASSWORD)
 
-CELERY_BROKER_URL = (
-    f"redis://{REDIS_HOST}:{REDIS_PORT}/{env('DJANGO_BPP_REDIS_DB_BROKER')}"
-)
-CELERY_RESULT_BACKEND = (
-    f"redis://{REDIS_HOST}:{REDIS_PORT}/{env('DJANGO_BPP_REDIS_DB_CELERY')}"
-)
+CELERY_BROKER_URL = f"{REDIS_URL}/{env('DJANGO_BPP_REDIS_DB_BROKER')}"
+CELERY_RESULT_BACKEND = f"{REDIS_URL}/{env('DJANGO_BPP_REDIS_DB_CELERY')}"
 BROKER_URL = CELERY_BROKER_URL  # legacy alias for any third-party code
 
 # UWAGA NA NAZWĘ: aplikacja Celery ładuje ustawienia bez ``namespace``
@@ -1125,6 +1128,7 @@ CELERYBEAT_SCHEDULE = {
 #
 SESSION_REDIS_HOST = REDIS_HOST
 SESSION_REDIS_PORT = REDIS_PORT
+SESSION_REDIS_PASSWORD = REDIS_PASSWORD
 SESSION_REDIS_DB = env("DJANGO_BPP_REDIS_DB_SESSION")
 SESSION_REDIS_PREFIX = "session"
 
@@ -1466,7 +1470,7 @@ CHANNEL_LAYERS = {
     "default": {
         "BACKEND": "channels_redis.core.RedisChannelLayer",
         "CONFIG": {
-            "hosts": [(REDIS_HOST, REDIS_PORT)],
+            "hosts": [REDIS_URL],
             "prefix": get_channels_prefix(),
         },
     },
@@ -2435,8 +2439,8 @@ CACHEOPS_REDIS = {
     "host": REDIS_HOST,  # redis-server is on same machine
     "port": REDIS_PORT,  # default redis port
     "db": env("DJANGO_BPP_REDIS_DB_CACHEOPS"),
+    "password": REDIS_PASSWORD,
     # 'socket_timeout': 3,   # connection timeout in seconds, optional
-    # 'password': '...',     # optional
     # 'unix_socket_path': '' # replaces host and port
 }
 
