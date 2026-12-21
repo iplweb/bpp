@@ -91,17 +91,44 @@ def wiersz_xlsx(rekord: PolonRekord, dzien: date, nazwa_instytucji="") -> dict |
     return wiersz
 
 
+def _rekordy_pracownikow(uczelnia):
+    powiazanie = getattr(uczelnia, "polon_instytucja", None)
+    rekordy = PolonRekord.objects.filter(
+        uczelnia=uczelnia, rodzaj=RodzajDanych.PRACOWNIK
+    ).order_by("identyfikator")
+    if powiazanie is not None and powiazanie.instytucja_uuid:
+        rekordy = rekordy.filter(instytucja_uuid=powiazanie.instytucja_uuid)
+    return rekordy
+
+
+def pierwszy_rok_danych(uczelnia) -> int | None:
+    """Najwcześniejszy rok, za który pobrane dane POL-on mają oświadczenia
+    (o dyscyplinach albo o zaliczeniu do liczby N) w instytucji uczelni;
+    ``None``, gdy nie ma żadnego.
+
+    Dla wcześniejszych lat POL-on nic nie wie: import „stanu” na taki rok
+    nie utworzyłby wpisów, za to usunąłby istniejące w BPP (brak oświadczenia
+    w POL-on = „brak dyscyplin”). Takiego roku nie wolno więc wybrać."""
+    najwczesniejsza = None
+    for rekord in _rekordy_pracownikow(uczelnia).iterator():
+        szczegoly = rekord.szczegoly or {}
+        oswiadczenia = list(
+            pracownik._oswiadczenia_dyscyplin(szczegoly, rekord.instytucja_uuid)
+        ) + list(pracownik._oswiadczenia_n(szczegoly))
+        for o in oswiadczenia:
+            od = pracownik.data(o.get("statementFrom"))
+            if od is not None and (najwczesniejsza is None or od < najwczesniejsza):
+                najwczesniejsza = od
+    return najwczesniejsza.year if najwczesniejsza else None
+
+
 def wiersze_dla_uczelni(uczelnia, rok: int) -> tuple[list[dict], dict]:
     """Wiersze importu dla wszystkich pracowników uczelni pobranych z POL-on
     (ze szczegółami). Zwraca ``(wiersze, statystyki)``."""
     dzien = dzien_stanu(rok)
     powiazanie = getattr(uczelnia, "polon_instytucja", None)
     nazwa = powiazanie.instytucja_nazwa if powiazanie else ""
-    rekordy = PolonRekord.objects.filter(
-        uczelnia=uczelnia, rodzaj=RodzajDanych.PRACOWNIK
-    ).order_by("identyfikator")
-    if powiazanie is not None and powiazanie.instytucja_uuid:
-        rekordy = rekordy.filter(instytucja_uuid=powiazanie.instytucja_uuid)
+    rekordy = _rekordy_pracownikow(uczelnia)
 
     wiersze = []
     statystyki = {"pracownikow_w_polon": 0, "bez_szczegolow": 0, "niezatrudnionych": 0}
@@ -126,6 +153,15 @@ def analyze_api_import_polon(fn, parent_model, p):
 
     if parent_model.uczelnia is None:
         raise ValueError("Import z API POL-on wymaga wskazania uczelni.")
+    pierwszy = pierwszy_rok_danych(parent_model.uczelnia)
+    if pierwszy is None or parent_model.rok < pierwszy:
+        # Formularz tego nie przepuści; tu na wypadek importu założonego
+        # inaczej (admin, shell) — bez tego zniknęłyby wpisy dyscyplin w BPP.
+        raise ValueError(
+            f"POL-on nie ma danych za rok {parent_model.rok} "
+            + (f"(oświadczenia od {pierwszy})" if pierwszy else "(brak oświadczeń)")
+            + " — import przerwany, nic nie zmieniono."
+        )
     wiersze, statystyki_api = wiersze_dla_uczelni(
         parent_model.uczelnia, parent_model.rok
     )

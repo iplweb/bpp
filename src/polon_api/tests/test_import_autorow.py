@@ -195,8 +195,14 @@ def test_panel_import_dyscyplin_tworzy_import_z_api(admin_client, polaczenie, mo
     from import_polon.models import ImportPlikuPolon
 
     mocker.patch.object(ImportPlikuPolon, "enqueue")
+    _rekord(polaczenie, oswiadczenie_od="2019-10-01")
     url = reverse("polon_api:import_dyscyplin")
     assert admin_client.get(url).status_code == 200
+    # POL-on nie ma danych za 2018 (oświadczenia od 2019) — rok odrzucony.
+    res = admin_client.post(url, {"rok": 2018, "ukryj_niezmatchowanych_autorow": "on"})
+    assert res.status_code == 200
+    assert "POL-on nie ma danych za 2018" in res.content.decode()
+    assert not ImportPlikuPolon.objects.exists()
     res = admin_client.post(url, {"rok": 2025, "ukryj_niezmatchowanych_autorow": "on"})
     assert res.status_code == 302
     imp = ImportPlikuPolon.objects.get()
@@ -325,9 +331,31 @@ def test_formularze_domyslne_i_limit_roku():
 
     assert ImportAutorowForm().fields["aktualizuj_tytuly"].initial is True
     biezacy = timezone.localdate().year
-    assert ImportDyscyplinForm({"rok": biezacy}).is_valid()
-    form = ImportDyscyplinForm({"rok": biezacy + 1})
+    assert ImportDyscyplinForm({"rok": biezacy}, pierwszy_rok=2019).is_valid()
+    form = ImportDyscyplinForm({"rok": biezacy + 1}, pierwszy_rok=2019)
     assert not form.is_valid() and "rok" in form.errors
+    # Bez żadnych oświadczeń w pobranych danych — żadnego roku.
+    assert not ImportDyscyplinForm({"rok": biezacy}).is_valid()
+
+
+@pytest.mark.django_db
+def test_import_api_za_rok_bez_danych_przerwany(polaczenie, admin_user):
+    from import_polon.models import ImportPlikuPolon
+    from polon_api.import_dyscyplin import (
+        analyze_api_import_polon,
+        pierwszy_rok_danych,
+    )
+
+    _rekord(polaczenie, oswiadczenie_od="2019-10-01")
+    assert pierwszy_rok_danych(polaczenie.uczelnia) == 2019
+    imp = baker.make(
+        ImportPlikuPolon,
+        uczelnia=polaczenie.uczelnia,
+        zrodlo=ImportPlikuPolon.Zrodlo.API,
+        rok=2018,
+    )
+    with pytest.raises(ValueError, match="nie ma danych za rok 2018"):
+        analyze_api_import_polon(None, imp, MockProgress(imp))
 
 
 @pytest.mark.django_db

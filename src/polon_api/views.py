@@ -561,9 +561,12 @@ def import_dyscyplin(request):
     uczelnia = _uczelnia_albo_komunikat(request)
     if uczelnia is None:
         return HttpResponseRedirect(_url("glowna"))
+    from .import_dyscyplin import pierwszy_rok_danych
+
     form = ImportDyscyplinForm(
         request.POST if request.method == "POST" else None,
         initial={"rok": timezone.localdate().year},
+        pierwszy_rok=pierwszy_rok_danych(uczelnia),
     )
     if request.method == "POST" and form.is_valid():
         imp = ImportPlikuPolon.objects.create(

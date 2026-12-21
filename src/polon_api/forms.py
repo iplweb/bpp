@@ -88,7 +88,7 @@ class ImportDyscyplinForm(forms.Form):
         label="Ukryj niedopasowanych autorów", required=False, initial=True
     )
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, pierwszy_rok=None, **kwargs):
         super().__init__(*args, **kwargs)
         # Dla przyszłego roku dzień stanu i tak byłby dzisiejszy — import
         # zapisałby dzisiejsze dane pod przyszły rok.
@@ -97,6 +97,30 @@ class ImportDyscyplinForm(forms.Form):
         pole.max_value = biezacy
         pole.widget.attrs["max"] = biezacy
         pole.validators.append(MaxValueValidator(biezacy))
+        # Lata, za które POL-on nie ma oświadczeń — patrz pierwszy_rok_danych.
+        self.pierwszy_rok = pierwszy_rok
+        if pierwszy_rok is not None:
+            pole.min_value = pierwszy_rok
+            pole.widget.attrs["min"] = pierwszy_rok
+            pole.help_text += (
+                f" Pobrane dane POL-on mają oświadczenia od {pierwszy_rok} — "
+                f"można wybrać lata {pierwszy_rok}–{biezacy}."
+            )
+
+    def clean_rok(self):
+        rok = self.cleaned_data["rok"]
+        if self.pierwszy_rok is None:
+            raise forms.ValidationError(
+                "W pobranych danych POL-on nie ma żadnych oświadczeń "
+                "o dyscyplinach — najpierw pobierz dane z POL-on."
+            )
+        if rok < self.pierwszy_rok:
+            raise forms.ValidationError(
+                f"POL-on nie ma danych za {rok} — oświadczenia są od "
+                f"{self.pierwszy_rok}. Import za ten rok nie utworzyłby "
+                "wpisów, a usunąłby te, które są w BPP."
+            )
+        return rok
 
 
 class ImportAutorowForm(forms.Form):
