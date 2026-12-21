@@ -17,6 +17,7 @@ from bpp.wersjonowanie import zmiana_rekordu
 from . import zrodla
 from .autorzy import BRAK_W_BPP, porownaj_autorow, usun_nadmiarowych
 from .blokada import zablokuj_rekord
+from .dodawanie_autorow import LIMIT_OSOB
 from .pola import porownaj, zastosuj
 
 #: ``extra_tags`` komunikatów akcji na autorach: szablon porównania pokazuje je
@@ -453,6 +454,7 @@ class WzbogacanieRekorduAdminMixin:
             "identyfikator_wersji": identyfikator_wersji,
             "zrodlo_id": zrodla.identyfikator(obj, dane.zrodlo, identyfikator_wersji),
             "moze_dodawac_autorow": moze_dodawac,
+            "limit_dodawania": LIMIT_OSOB,
             "autorzy_url": reverse(
                 f"{nazwa}_wzbogac_autorzy", args=(quote(obj.pk), dane.zrodlo)
             ),

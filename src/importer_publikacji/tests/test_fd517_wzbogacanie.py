@@ -988,3 +988,17 @@ def test_przyciski_otworz_w_zrodle_i_w_bpp(admin_client, rekord, crossref):
     assert "Otwórz stronę DOI" in tresc
     assert f'href="{rekord.get_absolute_url()}"' in tresc
     assert "Otwórz w BPP" in tresc
+
+
+def test_ponad_limit_nie_ma_przycisku_dodaj_wszystkich(
+    admin_client, rekord, crossref, mocker
+):
+    """Importer przyjmuje najwyżej ``LIMIT_OSOB`` osób naraz — powyżej limitu
+    zamiast „Dodaj wszystkich” jest wyjaśnienie; „Dodaj” przy osobach zostaje."""
+    mocker.patch("importer_publikacji.wzbogacanie.admin.LIMIT_OSOB", 1)
+
+    tresc = admin_client.get(_url(rekord)).content.decode()
+
+    assert "Dodaj wszystkich brakujących" not in tresc
+    assert "więcej niż 1 naraz nie da się dodać" in tresc
+    assert tresc.count('form="bpp-dodaj-autorow-form" name="nr"') == 2

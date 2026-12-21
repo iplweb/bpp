@@ -49,6 +49,7 @@
         .bpp-akcje-autorow .grp-button:disabled { opacity: .45; cursor: not-allowed; }
         .bpp-otworz { margin: 6px 0 0; }
         {# Nagłówki tabeli porównania nadpisują wygląd linków — przycisk jak w dolnej belce. #}
+        .bpp-otworz { text-align: center; }
         .bpp-otworz a.grp-button { display: inline-flex !important; align-items: center; width: auto !important; height: 30px !important; line-height: normal !important; padding: 0 14px !important; color: #fff !important; white-space: nowrap; font-weight: bold; }
         table.bpp-wersje-pbn td, table.bpp-wersje-pbn th, table.bpp-autorzy-porownanie td, table.bpp-autorzy-porownanie th { font-size: 12px; line-height: 18px; vertical-align: top; }
         table.bpp-wersje-pbn tr.bpp-wersja-wybrana td { font-weight: bold; background: var(--bpp-tlo-pow-2, #f3f8fb); }
@@ -248,7 +249,13 @@
                     </table>
                     {% if kolumna_akcji %}
                         <div class="bpp-akcje-autorow">
-                            {% if autorzy.brakujacy > 1 and moze_dodawac_autorow %}
+                            {% if autorzy.brakujacy > limit_dodawania and moze_dodawac_autorow %}
+                                <span class="bpp-przygaszony">Brakuje {{ autorzy.brakujacy }} osób — więcej niż {{ limit_dodawania }} naraz nie da się dodać; dodawaj przyciskami „➕ Dodaj” albo zaimportuj pracę importerem publikacji.</span>
+                                <form method="post" action="{{ autorzy_url }}" id="bpp-dodaj-autorow-form">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="wersja" value="{{ identyfikator_wersji }}">
+                                </form>
+                            {% elif autorzy.brakujacy > 1 and moze_dodawac_autorow %}
                                 <form method="post" action="{{ autorzy_url }}" id="bpp-dodaj-autorow-form">
                                     {% csrf_token %}
                                     <input type="hidden" name="wersja" value="{{ identyfikator_wersji }}">
