@@ -82,11 +82,16 @@ def _roznica_osob(etykieta, w_bpp, w_pbn):
     if brak := _brakujace(w_pbn, w_bpp):
         opis.append(f"brakuje w BPP: {', '.join(brak)}")
     pole = f"{etykieta} — {'; '.join(opis)}" if opis else etykieta
-    return _roznica(
-        pole,
-        f"{len(w_bpp)}: {', '.join(w_bpp)}" if w_bpp else "0",
-        f"{len(w_pbn)}: {', '.join(w_pbn)}" if w_pbn else "0",
-    )
+    return {
+        **_roznica(
+            pole,
+            f"{len(w_bpp)}: {', '.join(w_bpp)}" if w_bpp else "0",
+            f"{len(w_pbn)}: {', '.join(w_pbn)}" if w_pbn else "0",
+        ),
+        # Do wyróżnienia w raporcie całych osób, nie pojedynczych słów.
+        "osoby_bpp": w_bpp,
+        "osoby_pbn": w_pbn,
+    }
 
 
 def liczba_osob_w_bpp(rekord, typ_ogolny):
