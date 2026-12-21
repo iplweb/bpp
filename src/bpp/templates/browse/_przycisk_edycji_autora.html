@@ -1,0 +1,38 @@
+{% load i18n %}
+{# Przycisk „Edycja danych autora” na stronie autora (browse/autor.html). #}
+{# Część główna: moduł redagowania autora. Superużytkownik dostaje #}
+{# przycisk dzielony — strzałka otwiera menu z edycją profilu autora w adminie. #}
+{# Logika menu: bpp/js/przycisk-edycji-autora.js (w bundle.js), #}
+{# style: _przycisk-edycji-autora.scss. #}
+{# Parametry: autor. #}
+{% if request.user.is_superuser %}
+    <div class="edycja-autora" data-edycja-autora>
+        <a target="_blank"
+           href="{% url "admin:bpp_autor_change" autor.pk %}"
+           class="jednostka-edit-button edycja-autora__glowny">
+            <span class="fi fi-page-edit" aria-hidden="true"></span>{% translate "Edycja danych autora" %}
+        </a>
+        <button type="button"
+                class="jednostka-edit-button edycja-autora__strzalka"
+                aria-haspopup="menu"
+                aria-expanded="false"
+                aria-controls="edycja-autora-menu"
+                title="{% translate "Więcej opcji edycji" %}"
+                aria-label="{% translate "Więcej opcji edycji" %}">
+            <span class="fi fi-arrow-down" aria-hidden="true"></span>
+        </button>
+        <ul class="menu vertical edycja-autora__menu" id="edycja-autora-menu"
+            role="menu" aria-label="{% translate "Edycja autora" %}" hidden>
+            <li role="none">
+                <a role="menuitem" target="_blank"
+                   href="{% url 'admin:bpp_profilautora_change' autor.pk %}"><span class="fi fi-pencil" aria-hidden="true"></span>{% translate "Edycja profilu autora (jako administrator)" %}</a>
+            </li>
+        </ul>
+    </div>
+{% else %}
+    <a target="_blank"
+       href="{% url "admin:bpp_autor_change" autor.pk %}"
+       class="jednostka-edit-button">
+        <span class="fi fi-page-edit" aria-hidden="true"></span>{% translate "Edycja danych autora" %}
+    </a>
+{% endif %}

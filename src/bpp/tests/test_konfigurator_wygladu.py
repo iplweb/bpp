@@ -1031,9 +1031,9 @@ def test_podglad_jako_gosc_ukrywa_przyciski_obslugi(superuser_client, uczelnia):
     adres = autor.get_absolute_url()
     jako_obsluga = superuser_client.get(adres + "?podglad_motywu=1")
     jako_gosc = superuser_client.get(adres + "?podglad_motywu=1&podglad_jako=gosc")
-    assert "Otwórz do edycji" in jako_obsluga.content.decode()
+    assert "Edycja danych autora" in jako_obsluga.content.decode()
     tresc = jako_gosc.content.decode()
-    assert "Otwórz do edycji" not in tresc
+    assert "Edycja danych autora" not in tresc
     # Nadal tryb podglądu (miejsce na motyw z konfiguratora).
     assert 'id="bpp-motyw-podglad"' in tresc
 

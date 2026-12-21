@@ -1,0 +1,173 @@
+// =============================================================================
+// PRZYCISK DZIELONY „EDYCJA DANYCH AUTORA” (strona autora, superużytkownik)
+// Szablon: browse/_przycisk_edycji_autora.html,
+// skrypt: bpp/js/przycisk-edycji-autora.js
+// =============================================================================
+
+// Część główna i strzałka to JEDEN przycisk: ramkę, tło, zaokrąglenie,
+// cień i efekt najechania ma cały kontener, a części są przezroczyste i bez
+// własnych ramek — nie ma między nimi żadnej kreski ani szczeliny. Wygląd
+// kontenera powtarza .jednostka-edit-button (jednostka.scss), więc stoi
+// równo z sąsiednimi przyciskami redakcji. W trybie ciemnym .edycja-autora
+// stoi obok .jednostka-edit-button w _tryb-ciemny-komponenty.scss.
+// Menu wygląda jak menu „Udostępnij” (podmenu paska górnego); w
+// _app-konfig.scss i trybie ciemnym jego selektor stoi obok .udostepnij__menu.
+.edycja-autora {
+  display: inline-flex;
+  align-items: stretch;
+  position: relative;
+  // Menu nad treścią, ale pod paskiem okruszków (3) — jak .udostepnij.
+  z-index: 2;
+  margin-right: 10px;
+  vertical-align: middle;
+  background: white;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  transition: all 0.2s ease;
+
+  // Bez uniesienia przy otwartym menu: transform zmienia punkt zaczepienia
+  // menu (na telefonie ma nim być cały rząd przycisków, patrz niżej).
+  &--otwarte,
+  &--otwarte:hover {
+    z-index: 4;
+    transform: none;
+  }
+
+  // Najechanie podświetla CAŁY przycisk naraz (jak .jednostka-edit-button).
+  &:hover {
+    background: #f0fff4;
+    border-color: #28a745;
+    box-shadow: 0 2px 6px rgba(40, 167, 69, 0.15);
+    transform: translateY(-1px);
+  }
+
+  &:hover .jednostka-edit-button {
+    color: #1e7e34;
+
+    .fi {
+      color: #28a745;
+    }
+  }
+
+  // Części: bez ramki, tła, cienia i uniesienia — to ma kontener.
+  // Potrojona klasa + !important: konfigurator wyglądu wymusza zaokrąglenie
+  // na każdym <button> (specyficzność 0,3,1), a motywy dokładają tła.
+  .edycja-autora__glowny.edycja-autora__glowny.edycja-autora__glowny,
+  .edycja-autora__strzalka.edycja-autora__strzalka.edycja-autora__strzalka {
+    margin: 0;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    transform: none !important;
+    border-radius: 3px !important;
+  }
+
+  .edycja-autora__glowny.edycja-autora__glowny.edycja-autora__glowny {
+    border-top-right-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+  }
+
+  .edycja-autora__strzalka.edycja-autora__strzalka.edycja-autora__strzalka {
+    border-top-left-radius: 0 !important;
+    border-bottom-left-radius: 0 !important;
+  }
+
+  // Fokus z klawiatury widać na tej części, na której jest.
+  &__glowny:focus-visible,
+  &__strzalka:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+  }
+
+  &__strzalka {
+    cursor: pointer;
+    // Wąsko, ale z wygodnym polem do dotknięcia (pełna wysokość przycisku).
+    padding-left: 10px;
+    padding-right: 10px;
+
+    .fi {
+      margin-right: 0;
+      display: inline-block;
+      transition: transform 0.15s ease;
+    }
+
+    &[aria-expanded="true"] .fi {
+      transform: rotate(180deg);
+    }
+  }
+
+  // ul.menu.vertical — Foundation robi z niego flex; [hidden] musi wygrać.
+  .edycja-autora__menu {
+    @include podmenu-panel;
+    box-shadow: $podmenu-cien;
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    z-index: 20;
+    min-width: 100%;
+    margin: 0;
+    overflow: hidden;
+    text-align: left;
+
+    &[hidden] {
+      display: none;
+    }
+
+    li a {
+      @include podmenu-pozycja;
+      display: block;
+      white-space: nowrap;
+
+      .fi {
+        @include podmenu-ikona;
+      }
+
+      &:hover,
+      &:focus-visible {
+        @include podmenu-pozycja-wskazana;
+      }
+
+      &:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: -4px;
+      }
+    }
+  }
+
+  // Telefon: przyciski redakcji zawijają się w kilka wierszy i strzałka
+  // bywa w połowie ekranu — menu kotwiczy się wtedy do całego rzędu
+  // przycisków (.autor-page__actions, niżej) i ma jego szerokość, więc nie
+  // wychodzi poza ekran.
+  @media screen and (max-width: 39.99875em) {
+    .autor-page__actions &,
+    .autor-page__actions &:hover {
+      position: static;
+      transform: none;
+    }
+
+    .autor-page__actions & .edycja-autora__menu {
+      right: 0;
+
+      li a {
+        white-space: normal;
+      }
+    }
+  }
+
+  // Od „medium” przyciski stoją przy prawej krawędzi — menu otwiera się
+  // w lewo, żeby nie wychodziło poza ekran (jak „Udostępnij”).
+  @media screen and (min-width: 40em) {
+    .edycja-autora__menu {
+      left: auto;
+      right: 0;
+    }
+  }
+}
+
+// Punkt zaczepienia menu na telefonie (patrz wyżej).
+@media screen and (max-width: 39.99875em) {
+  .autor-page__actions:has(.edycja-autora) {
+    position: relative;
+  }
+}
