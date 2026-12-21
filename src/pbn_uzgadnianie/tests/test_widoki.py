@@ -417,8 +417,8 @@ def test_stare_dane_ostrzegaja_ale_pozwalaja_uruchomic(
     strona = _strona(client)
 
     assert "Dane są starsze niż 24 godz." in strona
-    assert "Pobierz dane z PBN" in strona
-    assert 'value="wykonanie"' in strona, "przycisk uruchomienia zniknął"
+    assert "Odśwież dane z PBN" in strona
+    assert 'value="podglad"' in strona, "przycisk różnic zniknął przy starych danych"
 
     with django_capture_on_commit_callbacks(execute=True):
         client.post(reverse("pbn_uzgadnianie:start"), {**START, "tryb": "wykonanie"})
@@ -557,3 +557,90 @@ def test_stary_profil_jest_zawsze_pobierany_ponownie(
         client.post(reverse("pbn_uzgadnianie:start"), {**START, "tryb": "pobranie"})
 
     assert UzgodnienieZPBN.objects.exclude(pk=stare.pk).get().na_podstawie is None
+
+
+# -- strona krok po kroku -------------------------------------------------------
+
+
+def _strona_lat(client, rok_od=2026, rok_do=2026):
+    return client.get(
+        reverse("pbn_uzgadnianie:main"), {"rok_od": rok_od, "rok_do": rok_do}
+    ).content.decode()
+
+
+def test_bez_danych_dla_lat_jest_tylko_pobieranie(client, redaktor, przebieg):
+    _pobranie(przebieg, rok_od=2020, rok_do=2021)
+
+    strona = _strona_lat(client)
+
+    assert "Dane z PBN dla lat 2026–2026" in strona
+    assert "Nie ma jeszcze pobranych danych z PBN dla tych lat" in strona
+    assert 'value="pobranie"' in strona
+    assert 'value="podglad"' not in strona
+    assert 'value="wykonanie"' not in strona
+    assert "Najpierw pobierz dane z PBN (krok 2)" in strona
+
+
+def test_po_pobraniu_jest_podglad_a_wykonanie_dopiero_po_podgladzie(
+    client, redaktor, przebieg
+):
+    pobranie = _pobranie(przebieg)
+
+    strona = _strona_lat(client)
+    assert 'value="podglad"' in strona
+    assert "Najpierw obejrzyj różnice (krok 3)" in strona
+
+    podglad = przebieg(
+        tryb="podglad",
+        status="zakonczone",
+        rok_od=2026,
+        rok_do=2026,
+        na_podstawie=pobranie,
+        zakonczono=timezone.now(),
+        podsumowanie={silnik.UTWORZONO: 3},
+    )
+    strona = _strona_lat(client)
+    assert reverse("pbn_uzgadnianie:szczegoly", args=[podglad.pk]) in strona
+    assert reverse("pbn_uzgadnianie:wykonaj", args=[podglad.pk]) in strona
+    assert "Policz różnice jeszcze raz" in strona
+
+
+def test_podglad_na_starszych_danych_nie_pozwala_wykonac(client, redaktor, przebieg):
+    stare = _pobranie(przebieg, godzin_temu=5)
+    podglad = przebieg(
+        tryb="podglad",
+        status="zakonczone",
+        rok_od=2026,
+        rok_do=2026,
+        na_podstawie=stare,
+        podsumowanie={silnik.UTWORZONO: 3},
+    )
+    _pobranie(przebieg, godzin_temu=1)
+
+    strona = _strona_lat(client)
+
+    assert reverse("pbn_uzgadnianie:wykonaj", args=[podglad.pk]) not in strona
+    assert "Najpierw obejrzyj różnice (krok 3)" in strona
+
+
+def test_pobranie_wraca_na_strone_lat_z_postepem(
+    client, redaktor, zlecenia, django_capture_on_commit_callbacks
+):
+    with django_capture_on_commit_callbacks(execute=True):
+        odp = client.post(
+            reverse("pbn_uzgadnianie:start"), {**START, "tryb": "pobranie"}
+        )
+
+    assert odp.url == views.adres_strony(2026, 2026)
+    pobranie = UzgodnienieZPBN.objects.get()
+    strona = _strona_lat(client)
+    assert "Trwa pobieranie danych z PBN" in strona
+    assert reverse("pbn_uzgadnianie:stan", args=[pobranie.pk]) in strona
+    assert 'value="pobranie"' not in strona
+
+
+def test_bledne_lata_pokazuja_blad_bez_krokow(client, redaktor):
+    strona = _strona_lat(client, rok_od=2026, rok_do=2020)
+
+    assert "nie może być późniejszy" in strona
+    assert 'id="krok-2"' not in strona

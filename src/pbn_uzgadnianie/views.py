@@ -1,6 +1,7 @@
 """Strony operacji „Uzgodnij z PBN” (FD#477)."""
 
 import logging
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.db import IntegrityError, transaction
@@ -17,7 +18,7 @@ from bpp import const
 from bpp.models import Uczelnia
 from pbn_downloader_app.views import group_required
 
-from .forms import StartForm
+from .forms import LataForm, StartForm
 from .models import UzgodnienieZPBN
 from .raport import opis_dyscyplin, pogrupuj, wiersze_roznic, zbuduj_xlsx
 from .silnik import DUPLIKAT_W_BPP, ZGODNE, ZMIENIAJACE
@@ -110,25 +111,96 @@ def _uruchom(request, uczelnia, **pola):
     return przebieg
 
 
+def adres_strony(rok_od, rok_do):
+    """Strona uzgadniania z wybranymi latami (krok 1 zapamiętany w adresie)."""
+    return f"{reverse('pbn_uzgadnianie:main')}?{urlencode({'rok_od': rok_od, 'rok_do': rok_do})}"
+
+
 @wymaga_uprawnien
 class StronaGlownaView(_UczelniaMixin, TemplateView):
+    """Uzgadnianie krok po kroku: 1. lata, 2. dane z PBN dla tych lat,
+    3. różnice (podgląd), 4. wykonanie podglądu."""
+
     template_name = "pbn_uzgadnianie/main.html"
+
+    def lata(self):
+        rok = timezone.now().year
+        if "rok_od" not in self.request.GET:
+            return LataForm(initial={"rok_od": rok, "rok_do": rok}), rok, rok
+        form = LataForm(self.request.GET)
+        if form.is_valid():
+            return form, form.cleaned_data["rok_od"], form.cleaned_data["rok_do"]
+        return form, None, None
 
     def get_context_data(self, **kwargs):
         kontekst = super().get_context_data(**kwargs)
         uczelnia = self.uczelnia()
-        rok = timezone.now().year
-        pobranie = UzgodnienieZPBN.ostatnie_pobranie(uczelnia)
+        form, rok_od, rok_do = self.lata()
+        aktywny = self.przebiegi().filter(status__in=UzgodnienieZPBN.AKTYWNE).first()
         kontekst.update(
-            form=StartForm(initial={"rok_od": rok, "rok_do": rok}),
-            pobranie=pobranie,
-            swiezy_profil=_swiezy_profil(uczelnia) is not None,
-            dane=stan_danych(pobranie.zakres) if pobranie else None,
+            form=form,
+            rok_od=rok_od,
+            rok_do=rok_do,
             przebiegi=self.przebiegi().select_related("user")[:20],
-            aktywny=self.przebiegi().filter(status__in=UzgodnienieZPBN.AKTYWNE).first(),
+            aktywny=aktywny,
             powod_blokady=_powod_blokady(uczelnia, self.request.user),
         )
+        if rok_od is None:
+            return kontekst
+
+        pobranie = UzgodnienieZPBN.ostatnie_pobranie(uczelnia, rok_od, rok_do)
+        podglad = wykonanie = None
+        if pobranie is not None:
+            # Podgląd liczy się tylko na najnowszych danych — po ponownym
+            # pobraniu trzeba go zrobić jeszcze raz.
+            podglad = (
+                self.przebiegi()
+                .filter(
+                    tryb=UzgodnienieZPBN.Tryb.PODGLAD,
+                    rok_od=rok_od,
+                    rok_do=rok_do,
+                    na_podstawie=pobranie,
+                    status=UzgodnienieZPBN.Status.ZAKONCZONE,
+                )
+                .order_by("-pk")
+                .first()
+            )
+        if podglad is not None:
+            wykonanie = (
+                self.przebiegi()
+                .filter(tryb=UzgodnienieZPBN.Tryb.WYKONANIE, na_podstawie=podglad)
+                .order_by("-pk")
+                .first()
+            )
+        kontekst.update(
+            pobranie=pobranie,
+            dane=stan_danych(pobranie.zakres) if pobranie else None,
+            swiezy_profil=_swiezy_profil(uczelnia) is not None,
+            podglad=podglad,
+            ile_zmian=sum(
+                ((podglad.podsumowanie if podglad else None) or {}).get(kod, 0)
+                for kod in ZMIENIAJACE
+            ),
+            wykonanie=wykonanie,
+            postep_w_kroku=(
+                {
+                    UzgodnienieZPBN.Tryb.POBRANIE: 2,
+                    UzgodnienieZPBN.Tryb.PODGLAD: 3,
+                    UzgodnienieZPBN.Tryb.WYKONANIE: 4,
+                }.get(aktywny.tryb)
+                if aktywny
+                else None
+            ),
+        )
         return kontekst
+
+
+def _powrot(request):
+    """Powrót na stronę uzgadniania z latami, na których pracował użytkownik."""
+    rok_od, rok_do = request.POST.get("rok_od"), request.POST.get("rok_do")
+    if rok_od and rok_do:
+        return redirect(adres_strony(rok_od, rok_do))
+    return redirect("pbn_uzgadnianie:main")
 
 
 @wymaga_uprawnien
@@ -136,9 +208,10 @@ class StartView(_UczelniaMixin, View):
     def post(self, request):
         uczelnia = self.uczelnia()
         powod = _powod_blokady(uczelnia, request.user)
+        powrot = _powrot(request)
         if powod:
             messages.error(request, powod)
-            return redirect("pbn_uzgadnianie:main")
+            return powrot
 
         form = StartForm(request.POST)
         if not form.is_valid():
@@ -147,7 +220,7 @@ class StartView(_UczelniaMixin, View):
             for pole, bledy in form.errors.items():
                 if pole != "__all__":
                     messages.error(request, f"{form[pole].label}: {'; '.join(bledy)}")
-            return redirect("pbn_uzgadnianie:main")
+            return powrot
 
         pola = dict(form.cleaned_data)
         caly_profil = pola.pop("caly_profil")
@@ -167,11 +240,12 @@ class StartView(_UczelniaMixin, View):
                     f"{pola['rok_do']}. Najpierw kliknij „Pobierz dane z PBN” "
                     "dla tych lat.",
                 )
-                return redirect("pbn_uzgadnianie:main")
+                return powrot
 
         przebieg = _uruchom(request, uczelnia, **pola)
-        if przebieg is None:
-            return redirect("pbn_uzgadnianie:main")
+        if przebieg is None or przebieg.to_pobranie:
+            # Postęp pobierania widać na tej samej stronie, w kroku 2.
+            return powrot
         return redirect("pbn_uzgadnianie:szczegoly", pk=przebieg.pk)
 
 
@@ -219,6 +293,7 @@ class SzczegolyView(_UczelniaMixin, TemplateView):
         zakres = przebieg.zakres or {}
         kontekst.update(
             przebieg=przebieg,
+            adres_strony_lat=adres_strony(przebieg.rok_od, przebieg.rok_do),
             grupy=grupy,
             dane=stan_danych(zakres),
             ile_na_profilu=len(zakres.get("profil") or {}),

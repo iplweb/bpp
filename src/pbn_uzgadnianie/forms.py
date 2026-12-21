@@ -7,13 +7,11 @@ from .models import UzgodnienieZPBN
 ROK_MIN = 1990
 
 
-class StartForm(forms.Form):
+class LataForm(forms.Form):
+    """Krok 1 strony uzgadniania: lata, na których pracują kolejne kroki."""
+
     rok_od = forms.IntegerField(label="Rok od", min_value=ROK_MIN)
     rok_do = forms.IntegerField(label="Rok do", min_value=ROK_MIN)
-    tryb = forms.ChoiceField(choices=UzgodnienieZPBN.Tryb.choices)
-    #: Tylko dla pobrania: pobrać ponownie także listę prac z profilu
-    #: instytucji, choć jest świeża (domyślnie bierzemy ostatnio pobraną).
-    caly_profil = forms.BooleanField(required=False)
 
     def clean(self):
         dane = super().clean()
@@ -26,3 +24,10 @@ class StartForm(forms.Form):
             if rok_do > timezone.now().year + 1:
                 raise forms.ValidationError("„Rok do” jest zbyt odległy.")
         return dane
+
+
+class StartForm(LataForm):
+    tryb = forms.ChoiceField(choices=UzgodnienieZPBN.Tryb.choices)
+    #: Tylko dla pobrania: pobrać ponownie także listę prac z profilu
+    #: instytucji, choć jest świeża (domyślnie bierzemy ostatnio pobraną).
+    caly_profil = forms.BooleanField(required=False)
