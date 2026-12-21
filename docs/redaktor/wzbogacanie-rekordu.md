@@ -29,8 +29,10 @@ jest podsumowanie:
 Niżej tabela, pole po polu: po lewej wartość **w źródle**, po prawej
 **w rekordzie BPP**, w środku **„Zmiana po przeniesieniu”** — w tekstach
 (tytuł, streszczenie) różnice są zaznaczone na poziomie słów (usuwane
-przekreślone na czerwono, dodawane na zielono). Przy każdym polu jest
-status:
+przekreślone na czerwono, dodawane na zielono). W nagłówkach kolumn są
+przyciski **„🔗 Otwórz w PBN”** (z CrossRef: **„🔗 Otwórz stronę DOI”**)
+i **„🔗 Otwórz w BPP”** — otwierają w nowej karcie publikację w źródle
+i stronę rekordu w BPP. Przy każdym polu jest status:
 
 | Status | Znaczenie |
 |---|---|
@@ -175,9 +177,10 @@ Dodanie autora wymaga wskazania jednostki i dyscypliny, dlatego brakujące
 osoby dodaje się w kroku „Autorzy” [importera publikacji](importer-publikacji.md)
 — tym samym, co przy imporcie nowej pracy:
 
-1. Kliknij **„👥 Dodaj brakujących autorów (N) w importerze”** pod
-   podsumowaniem autorów.
-2. Otwiera się krok „Autorzy” z samymi brakującymi osobami i informacją,
+1. W tabeli autorów, w kolumnie **„Akcja”**, kliknij **„➕ Dodaj”** przy
+   brakującej osobie. Gdy brakuje kilku osób, pod tabelą jest też
+   **„➕ Dodaj wszystkich brakujących (N)”**.
+2. Otwiera się krok „Autorzy” z wybraną osobą (albo wszystkimi brakującymi) i informacją,
    że trafią do **istniejącego rekordu** — nowy rekord nie powstanie. Dla
    każdej osoby dopasuj autora, jednostkę i dyscyplinę (albo utwórz nowego
    autora), tak jak przy imporcie. Osobę, której nie chcesz dodawać, usuń
@@ -201,12 +204,17 @@ Autor z wynikiem **„tylko w BPP”** jest w rekordzie, a w źródle go nie ma 
 np. dopisany przez pomyłkę albo zdublowany. Takiego autora można usunąć
 z rekordu wprost z porównania:
 
-1. W tabeli autorów, w kolumnie **„Usuń z rekordu”**, zaznacz **„usuń”**
+1. W tabeli autorów, w kolumnie **„Akcja”**, zaznacz **„usuń z rekordu”**
    przy autorach do usunięcia. Pole wyboru mają tylko autorzy „tylko
    w BPP” — nie mają go autorzy zgodni ani „do sprawdzenia” (przy
    niepewnym dopasowaniu łatwo usunąć kogoś, kto w źródle jest zapisany
    inaczej; to rozstrzygnij w formularzu rekordu).
-2. Kliknij **„🗑️ Usuń zaznaczonych autorów z rekordu”** i potwierdź.
+2. Kliknij **„🗑️ Usuń zaznaczonych autorów z rekordu”** pod tabelą, po
+   prawej (przycisk jest nieaktywny, dopóki nikogo nie zaznaczysz),
+   i potwierdź.
+
+Komunikat o wyniku dodawania i usuwania autorów pojawia się nad tabelą
+autorów, a strona sama się do niej przewija.
 
 Usunięcie razem z jego dyscypliną i afiliacją trafia do historii rekordu
 („Usunięto autorów nieobecnych w PBN: …”). Stamtąd można je cofnąć.

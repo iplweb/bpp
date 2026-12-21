@@ -15,9 +15,13 @@ from django.utils.translation import gettext
 from bpp.wersjonowanie import zmiana_rekordu
 
 from . import zrodla
-from .autorzy import porownaj_autorow, usun_nadmiarowych
+from .autorzy import BRAK_W_BPP, porownaj_autorow, usun_nadmiarowych
 from .blokada import zablokuj_rekord
 from .pola import porownaj, zastosuj
+
+#: ``extra_tags`` komunikatów akcji na autorach: szablon porównania pokazuje je
+#: w sekcji „Autorzy” (tam, gdzie redaktor kliknął), a nie u góry strony.
+KOMUNIKAT_AUTOROW = "autorzy"
 
 
 def _token_pbn_redaktora(user, uczelnia) -> str:
@@ -85,6 +89,11 @@ class WzbogacanieRekorduAdminMixin:
             ),
             *super().get_urls(),
         ]
+
+    def _autorzy_url(self, obj, zrodlo, wersja):
+        """Porównanie przewinięte do sekcji „Autorzy” — tam też pokazujemy
+        komunikaty akcji na autorach (``KOMUNIKAT_AUTOROW``)."""
+        return self._wzbogac_url(obj, zrodlo, wersja=wersja) + "#autorzy"
 
     def _wzbogac_url(self, obj, zrodlo, **parametry):
         opts = self.model._meta
@@ -174,7 +183,8 @@ class WzbogacanieRekorduAdminMixin:
         if not self._moze_uzywac_importera(request):
             raise PermissionDenied
         wersja = request.POST.get("wersja") or ""
-        powrot = self._wzbogac_url(obj, zrodlo, wersja=wersja)
+        powrot = self._autorzy_url(obj, zrodlo, wersja)
+        tag = KOMUNIKAT_AUTOROW
         if "porzuc" in request.POST:
             # „Wróć do porównania bez dodawania” z kroku „Autorzy”.
             dodawanie_autorow.usun_sesje(
@@ -183,11 +193,23 @@ class WzbogacanieRekorduAdminMixin:
             return HttpResponseRedirect(powrot)
         dane = self._pobierz_dane_zrodla(request, obj, zrodlo, wersja)
         if dane.publikacja is None:
-            messages.error(request, dane.blad)
+            messages.error(request, dane.blad, extra_tags=tag)
             return HttpResponseRedirect(powrot)
-        osoby = porownaj_autorow(obj, dane.publikacja.authors).osoby_brakujace
+        brakujacy = [
+            w
+            for w in porownaj_autorow(obj, dane.publikacja.authors).wiersze
+            if w.status == BRAK_W_BPP
+        ]
+        if request.POST.get("nr"):
+            # Przycisk „Dodaj” przy jednej osobie w tabeli autorów.
+            brakujacy = [w for w in brakujacy if str(w.nr_zrodlo) == request.POST["nr"]]
+        osoby = [w.osoba for w in brakujacy]
         if not osoby:
-            messages.warning(request, "W rekordzie nie brakuje już żadnego autora.")
+            messages.warning(
+                request,
+                "W rekordzie nie brakuje już tego autora — sprawdź porównanie.",
+                extra_tags=tag,
+            )
             return HttpResponseRedirect(powrot)
         if len(osoby) > dodawanie_autorow.LIMIT_OSOB:
             messages.error(
@@ -196,6 +218,7 @@ class WzbogacanieRekorduAdminMixin:
                 f"dodawanie tą drogą (limit: {dodawanie_autorow.LIMIT_OSOB}). "
                 "Zaimportuj pracę importerem publikacji albo dodaj autorów "
                 "w formularzu rekordu.",
+                extra_tags=tag,
             )
             return HttpResponseRedirect(powrot)
         session = dodawanie_autorow.utworz_sesje(
@@ -221,28 +244,31 @@ class WzbogacanieRekorduAdminMixin:
         if request.method != "POST":
             return HttpResponseNotAllowed(["POST"])
         wersja = request.POST.get("wersja") or ""
-        powrot = HttpResponseRedirect(self._wzbogac_url(obj, zrodlo, wersja=wersja))
+        powrot = HttpResponseRedirect(self._autorzy_url(obj, zrodlo, wersja))
+        tag = KOMUNIKAT_AUTOROW
         try:
             wybrane = [int(pk) for pk in request.POST.getlist("usun_autora")]
         except ValueError:
             wybrane = []
         if not wybrane:
             messages.warning(
-                request, gettext("Nie zaznaczono żadnego autora — nic nie zmieniono.")
+                request,
+                gettext("Nie zaznaczono żadnego autora — nic nie zmieniono."),
+                extra_tags=tag,
             )
             return powrot
-        if not self._ta_sama_publikacja(request, obj, zrodlo, wersja):
+        if not self._ta_sama_publikacja(request, obj, zrodlo, wersja, tag):
             return powrot
         dane = self._pobierz_dane_zrodla(request, obj, zrodlo, wersja)
         if dane.publikacja is None:
-            messages.error(request, dane.blad)
+            messages.error(request, dane.blad, extra_tags=tag)
             return powrot
 
         with transaction.atomic():
             # Ta sama kolejność blokad co przy przenoszeniu pól.
             zablokuj_rekord(obj)
             obj = self._wzbogacany_rekord(request, str(obj.pk), zrodlo)
-            if not self._ta_sama_publikacja(request, obj, zrodlo, wersja):
+            if not self._ta_sama_publikacja(request, obj, zrodlo, wersja, tag):
                 return powrot
             with zmiana_rekordu(request.user, obj, "") as zmiana:
                 usunieci, pominieci = usun_nadmiarowych(
@@ -263,6 +289,7 @@ class WzbogacanieRekorduAdminMixin:
                     "Zmiana jest w historii rekordu — stamtąd można ją cofnąć."
                 )
                 % {"zrodlo": dane.nazwa, "kto": ", ".join(usunieci)},
+                extra_tags=tag,
             )
         if pominieci:
             messages.warning(
@@ -272,6 +299,7 @@ class WzbogacanieRekorduAdminMixin:
                     "przestali być nadmiarowi (np. rekord poprawił w międzyczasie "
                     "inny redaktor) — sprawdź porównanie jeszcze raz."
                 ),
+                extra_tags=tag,
             )
         return powrot
 
@@ -287,7 +315,17 @@ class WzbogacanieRekorduAdminMixin:
         dane = self._pobierz_dane_zrodla(request, obj, zrodlo, wersja)
         return self._wzbogac_pokaz(request, obj, dane)
 
-    def _ta_sama_publikacja(self, request, obj, zrodlo, wersja):
+    @staticmethod
+    def _adres_w_zrodle(request, obj, zrodlo):
+        """Strona publikacji w źródle: w PBN (instancja PBN uczelni) albo
+        w CrossRef (adres DOI); ``None``, gdy nie da się go ustalić."""
+        from bpp.models import Uczelnia
+
+        if zrodlo == zrodla.PBN:
+            return obj.link_do_pbn(Uczelnia.objects.get_for_request(request))
+        return f"https://doi.org/{obj.doi}" if obj.doi else None
+
+    def _ta_sama_publikacja(self, request, obj, zrodlo, wersja, extra_tags=""):
         """Czy rekord wskazuje w źródle tę samą publikację (i wersję), którą
         redaktor widział na podglądzie. Jeśli nie — komunikat i ``False``."""
         if zrodla.identyfikator(obj, zrodlo, wersja) == request.POST.get("zrodlo_id"):
@@ -305,7 +343,7 @@ class WzbogacanieRekorduAdminMixin:
                 "widziałeś, dotyczą innej publikacji. Sprawdź porównanie "
                 "jeszcze raz."
             )
-        messages.error(request, tekst)
+        messages.error(request, tekst, extra_tags=extra_tags)
         return False
 
     def _wzbogac_zastosuj(self, request, obj, zrodlo, wersja):
@@ -369,6 +407,10 @@ class WzbogacanieRekorduAdminMixin:
         wiersze = porownaj(obj, dane.publikacja) if dane.publikacja else []
         rozne = [w for w in wiersze if w.rozni_sie]
         identyfikator_wersji = dane.wersja.identyfikator if dane.wersja else ""
+        autorzy = (
+            porownaj_autorow(obj, dane.publikacja.authors) if dane.publikacja else None
+        )
+        moze_dodawac = self._moze_uzywac_importera(request)
         context = {
             **self.admin_site.each_context(request),
             "opts": opts,
@@ -380,11 +422,18 @@ class WzbogacanieRekorduAdminMixin:
             "rozne": rozne,
             "do_przeniesienia": [w for w in wiersze if w.mozna_przeniesc],
             "tylko_w_bpp": [w for w in wiersze if w.status == "brak_w_zrodle"],
-            "autorzy": (
-                porownaj_autorow(obj, dane.publikacja.authors)
-                if dane.publikacja
-                else None
+            "autorzy": autorzy,
+            # Komunikaty akcji na autorach idą do sekcji „Autorzy”; u góry —
+            # reszta (bez pustej listy, gdy wszystkie dotyczą autorów).
+            "messages_poza_autorami": any(
+                KOMUNIKAT_AUTOROW not in m.extra_tags
+                for m in messages.get_messages(request)
             ),
+            "kolumna_akcji": bool(
+                autorzy and (autorzy.nadmiarowi or (autorzy.brakujacy and moze_dodawac))
+            ),
+            "zrodlo_url": self._adres_w_zrodle(request, obj, dane.zrodlo),
+            "rekord_url": obj.get_absolute_url(),
             "zakladki": [
                 (
                     zrodla.NAZWY_ZRODEL[z],
@@ -403,7 +452,7 @@ class WzbogacanieRekorduAdminMixin:
             ],
             "identyfikator_wersji": identyfikator_wersji,
             "zrodlo_id": zrodla.identyfikator(obj, dane.zrodlo, identyfikator_wersji),
-            "moze_dodawac_autorow": self._moze_uzywac_importera(request),
+            "moze_dodawac_autorow": moze_dodawac,
             "autorzy_url": reverse(
                 f"{nazwa}_wzbogac_autorzy", args=(quote(obj.pk), dane.zrodlo)
             ),

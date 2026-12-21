@@ -5,6 +5,15 @@
 
 {% block title %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
 
+{% block messages %}
+    {# Komunikaty akcji na autorach pokazujemy w sekcji „Autorzy”. #}
+    {% if messages_poza_autorami %}
+        <ul class="grp-messagelist">
+            {% for message in messages %}{% if "autorzy" not in message.extra_tags %}<li{% if message.tags %} class="grp-{{ message.level_tag }}"{% endif %}>{{ message }}</li>{% endif %}{% endfor %}
+        </ul>
+    {% endif %}
+{% endblock %}
+
 {% block extrastyle %}
     {{ block.super }}
     {% include "reversion/_style_historii.html" %}
@@ -32,6 +41,15 @@
         table.bpp-porownanie .bpp-uwaga { display: block; margin-top: 4px; font-weight: normal; white-space: normal; }
         table.bpp-porownanie tr.bpp-wiersz-zgodny td { color: var(--bpp-tekst-przygaszony, #777); }
         table.bpp-wersje-pbn, table.bpp-autorzy-porownanie { width: 100%; margin: 0 0 14px; }
+        table.bpp-autorzy-porownanie { margin-bottom: 8px; }
+        table.bpp-autorzy-porownanie .bpp-kol-akcja { width: 1%; white-space: nowrap; text-align: right; }
+        #autorzy { scroll-margin-top: 110px; }
+        .bpp-akcje-autorow { display: flex; justify-content: flex-end; gap: 8px; margin: 0 0 14px; }
+        .bpp-akcje-autorow .grp-button, table.bpp-autorzy-porownanie .bpp-kol-akcja .grp-button { width: auto; padding: 0 14px; }
+        .bpp-akcje-autorow .grp-button:disabled { opacity: .45; cursor: not-allowed; }
+        .bpp-otworz { margin: 6px 0 0; }
+        {# Nagłówki tabeli porównania nadpisują wygląd linków — przycisk jak w dolnej belce. #}
+        .bpp-otworz a.grp-button { display: inline-flex !important; align-items: center; width: auto !important; height: 30px !important; line-height: normal !important; padding: 0 14px !important; color: #fff !important; white-space: nowrap; font-weight: bold; }
         table.bpp-wersje-pbn td, table.bpp-wersje-pbn th, table.bpp-autorzy-porownanie td, table.bpp-autorzy-porownanie th { font-size: 12px; line-height: 18px; vertical-align: top; }
         table.bpp-wersje-pbn tr.bpp-wersja-wybrana td { font-weight: bold; background: var(--bpp-tlo-pow-2, #f3f8fb); }
         .bpp-wzbogacanie h2 { margin: 18px 0 8px; font-size: 15px; }
@@ -152,11 +170,13 @@
                                 <th scope="col" class="bpp-naglowek-wersji bpp-wersja-b">
                                     <div class="bpp-naglowek-nazwa">Źródło: {{ dane.nazwa }}</div>
                                     {% if dane.wersja %}<div class="bpp-naglowek-opis">wersja {{ dane.wersja.opis }}</div>{% endif %}
+                                    {% if zrodlo_url %}<div class="bpp-otworz"><a class="grp-button" href="{{ zrodlo_url }}" target="_blank" rel="noopener">🔗 {% if dane.zrodlo == "pbn" %}Otwórz w PBN{% else %}Otwórz stronę DOI{% endif %}</a></div>{% endif %}
                                 </th>
                                 <th scope="col" class="bpp-kol-zmiana-diff">Zmiana po przeniesieniu</th>
                                 <th scope="col" class="bpp-naglowek-wersji bpp-wersja-a">
                                     <div class="bpp-naglowek-nazwa">Rekord w BPP</div>
                                     <div class="bpp-naglowek-opis">stan obecny</div>
+                                    {% if rekord_url %}<div class="bpp-otworz"><a class="grp-button" href="{{ rekord_url }}" target="_blank" rel="noopener">🔗 Otwórz w BPP</a></div>{% endif %}
                                 </th>
                             </tr>
                         </thead>
@@ -183,20 +203,21 @@
             </form>
 
             {% if autorzy %}
-                <h2>Autorzy</h2>
+                <h2 id="autorzy">Autorzy</h2>
+                {% if messages %}
+                    <ul class="grp-messagelist">
+                        {% for message in messages %}{% if "autorzy" in message.extra_tags %}<li class="grp-{{ message.level_tag }}">{{ message }}</li>{% endif %}{% endfor %}
+                    </ul>
+                {% endif %}
                 {% if autorzy.sa_roznice %}
                     <div class="bpp-wzbogacanie-ramka bpp-wzbogacanie-rozne">
                         W źródle: {{ autorzy.w_zrodle }}, w BPP: {{ autorzy.w_bpp }}.
                         Brakuje w BPP: <strong>{{ autorzy.brakujacy }}</strong>, tylko w BPP: <strong>{{ autorzy.nadmiarowi }}</strong>, w innej kolejności: <strong>{{ autorzy.inna_kolejnosc }}</strong>.{% if autorzy.do_sprawdzenia %} Do sprawdzenia: <strong>{{ autorzy.do_sprawdzenia }}</strong> (dopasowanie niepewne — powód w kolumnie „Wynik”: kilku autorów rekordu o tym samym nazwisku i inicjale albo inny identyfikator osoby w PBN; takich osób nie dodajemy automatycznie, żeby nie powstał duplikat).{% endif %}
-                        Dodanie autora wymaga wskazania jednostki i dyscypliny — brakujących dodasz w kroku „Autorzy” importera publikacji. Autorów, których nie ma w źródle („tylko w BPP”), zaznacz w tabeli poniżej i usuń przyciskiem pod nią; kolejność popraw w formularzu rekordu.
-                        {% if autorzy.brakujacy and moze_dodawac_autorow %}
-                            <form method="post" action="{{ autorzy_url }}" style="margin: 8px 0 0;">
-                                {% csrf_token %}
-                                <input type="hidden" name="wersja" value="{{ identyfikator_wersji }}">
-                                <button type="submit" class="grp-button grp-default" style="width: auto; padding: 0 14px;">👥 Dodaj brakujących autorów ({{ autorzy.brakujacy }}) w importerze</button>
-                            </form>
-                        {% elif autorzy.brakujacy %}
-                            <span class="bpp-przygaszony">Dodawanie brakujących autorów wymaga uprawnień do importera publikacji (grupa „wprowadzanie danych”).</span>
+                        {% if autorzy.brakujacy and moze_dodawac_autorow %}Brakujących autorów dodasz przyciskiem „➕ Dodaj” w kolumnie „Akcja” — otworzy się krok „Autorzy” importera publikacji, gdzie wskażesz jednostkę i dyscyplinę.{% endif %}
+                        {% if autorzy.nadmiarowi %}Autorów, których nie ma w źródle („tylko w BPP”), zaznacz w kolumnie „Akcja” i usuń przyciskiem pod tabelą.{% endif %}
+                        {% if autorzy.inna_kolejnosc %}Kolejność popraw w formularzu rekordu.{% endif %}
+                        {% if autorzy.brakujacy and not moze_dodawac_autorow %}
+                            <br><span class="bpp-przygaszony">Dodawanie brakujących autorów wymaga uprawnień do importera publikacji (grupa „wprowadzanie danych”).</span>
                         {% endif %}
                     </div>
                 {% else %}
@@ -205,7 +226,7 @@
                 {% if autorzy.widoczne %}
                     <table class="grp-table bpp-autorzy-porownanie">
                         <thead>
-                            <tr><th scope="col">Nr w źródle</th><th scope="col">Źródło: {{ dane.nazwa }}</th><th scope="col">Nr w BPP</th><th scope="col">Rekord w BPP</th><th scope="col">Wynik</th>{% if autorzy.nadmiarowi %}<th scope="col">Usuń z rekordu</th>{% endif %}</tr>
+                            <tr><th scope="col">Nr w źródle</th><th scope="col">Źródło: {{ dane.nazwa }}</th><th scope="col">Nr w BPP</th><th scope="col">Rekord w BPP</th><th scope="col">Wynik</th>{% if kolumna_akcji %}<th scope="col" class="bpp-kol-akcja">Akcja</th>{% endif %}</tr>
                         </thead>
                         <tbody>
                             {% for a in autorzy.widoczne %}
@@ -215,22 +236,41 @@
                                     <td>{{ a.nr_bpp|default_if_none:"" }}</td>
                                     <td>{{ a.bpp|default:"—" }}</td>
                                     <td>{{ a.status }}{% if a.sposob %} <span class="bpp-przygaszony">(dopasowano: {{ a.sposob }})</span>{% endif %}{% if a.autor_wg_pbn %}<br>👥 W PBN tę pracę ma przypisaną osoba, która w BPP jest osobnym rekordem autora: <a href="{% url 'admin:bpp_autor_change' a.autor_wg_pbn.pk %}" target="_blank">{{ a.autor_wg_pbn }}</a> (ID {{ a.autor_wg_pbn.pk }}). To zwykle ten sam człowiek zdublowany w BPP — sprawdź i scal w <a href="{% url 'deduplikator_autorow:duplicate_authors' %}?search_lastname={{ a.autor_wg_pbn.nazwisko|urlencode }}" target="_blank">deduplikatorze autorów</a>.{% endif %}</td>
-                                {% if autorzy.nadmiarowi %}
-                                    <td>{% if a.powiazanie_pk %}<label><input type="checkbox" name="usun_autora" value="{{ a.powiazanie_pk }}" form="bpp-usun-autorow-form"> usuń</label>{% endif %}</td>
-                                    {% endif %}
+                                {% if kolumna_akcji %}
+                                    <td class="bpp-kol-akcja">
+                                        {% if a.powiazanie_pk %}<label><input type="checkbox" name="usun_autora" value="{{ a.powiazanie_pk }}" form="bpp-usun-autorow-form"> usuń z rekordu</label>{% endif %}
+                                        {% if a.osoba and moze_dodawac_autorow %}<button type="submit" form="bpp-dodaj-autorow-form" name="nr" value="{{ a.nr_zrodlo }}" class="grp-button grp-default">➕ Dodaj</button>{% endif %}
+                                    </td>
+                                {% endif %}
                                 </tr>
                             {% endfor %}
                         </tbody>
                     </table>
-                    {% if autorzy.nadmiarowi %}
-                        <form method="post" action="{{ usun_autorow_url }}" id="bpp-usun-autorow-form" style="margin: 8px 0 14px;"
-                              data-potwierdz="Usunąć z rekordu zaznaczonych autorów (%(ile)s)? Zmianę zobaczysz w historii rekordu i stamtąd możesz ją cofnąć.">
-                            {% csrf_token %}
-                            <input type="hidden" name="wersja" value="{{ identyfikator_wersji }}">
-                            <input type="hidden" name="zrodlo_id" value="{{ zrodlo_id }}">
-                            <button type="submit" class="grp-button grp-delete-link" style="width: auto; padding: 0 14px;">🗑️ Usuń zaznaczonych autorów z rekordu</button>
-                        </form>
-                        <script src="{% static "importer_publikacji/js/wzbogacanie_usun_autorow.js" %}" defer></script>
+                    {% if kolumna_akcji %}
+                        <div class="bpp-akcje-autorow">
+                            {% if autorzy.brakujacy > 1 and moze_dodawac_autorow %}
+                                <form method="post" action="{{ autorzy_url }}" id="bpp-dodaj-autorow-form">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="wersja" value="{{ identyfikator_wersji }}">
+                                    <button type="submit" class="grp-button grp-default">➕ Dodaj wszystkich brakujących ({{ autorzy.brakujacy }})</button>
+                                </form>
+                            {% elif autorzy.brakujacy and moze_dodawac_autorow %}
+                                <form method="post" action="{{ autorzy_url }}" id="bpp-dodaj-autorow-form">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="wersja" value="{{ identyfikator_wersji }}">
+                                </form>
+                            {% endif %}
+                            {% if autorzy.nadmiarowi %}
+                                <form method="post" action="{{ usun_autorow_url }}" id="bpp-usun-autorow-form"
+                                      data-potwierdz="Usunąć z rekordu zaznaczonych autorów (%(ile)s)? Zmianę zobaczysz w historii rekordu i stamtąd możesz ją cofnąć.">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="wersja" value="{{ identyfikator_wersji }}">
+                                    <input type="hidden" name="zrodlo_id" value="{{ zrodlo_id }}">
+                                    <button type="submit" id="bpp-usun-autorow-przycisk" class="grp-button grp-delete-link">🗑️ Usuń zaznaczonych autorów z rekordu</button>
+                                </form>
+                                <script src="{% static "importer_publikacji/js/wzbogacanie_autorzy.js" %}" defer></script>
+                            {% endif %}
+                        </div>
                     {% endif %}
                 {% endif %}
                 {% if autorzy.ukryci_zgodni %}
