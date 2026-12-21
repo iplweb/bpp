@@ -59,12 +59,16 @@ DOKTORSKA_FIELDS = (
         "miejsce_i_rok",
         "wydawca",
         "wydawca_opis",
-        "autor",
-        "jednostka",
-        "promotor",
     )
     + MODEL_Z_ISBN
     + MODEL_Z_ROKIEM
+)
+
+# Autor, jego jednostka i promotor — osobna sekcja (zakładka „Autorzy”).
+AUTOR_I_PROMOTOR = "Autor i promotor"
+DOKTORSKA_AUTOR_FIELDSET = (
+    AUTOR_I_PROMOTOR,
+    {"fields": ("autor", "jednostka", "promotor")},
 )
 
 
@@ -243,6 +247,7 @@ class Praca_DoktorskaAdmin(
 
     fieldsets = (
         ("Praca doktorska", {"fields": DOKTORSKA_FIELDS}),
+        DOKTORSKA_AUTOR_FIELDSET,
         EKSTRA_INFORMACJE_DOKTORSKA_HABILITACYJNA_FIELDSET,
         MODEL_TYPOWANY_BEZ_CHARAKTERU_FIELDSET,
         MODEL_PUNKTOWANY_FIELDSET,
@@ -262,6 +267,7 @@ class Praca_DoktorskaAdmin(
     # ``helpers/zakladki.py``; użytkownik może je wyłączyć w profilu.
     grp_tabs = (
         (z.ZAKLADKA_OPIS, ("Praca doktorska", z.TYP, z.POZOSTALE)),
+        (z.ZAKLADKA_AUTORZY, (AUTOR_I_PROMOTOR,)),
         (z.ZAKLADKA_PUNKTACJA, (z.PUNKTACJA, z.OPLATA)),
         (z.ZAKLADKA_IDENTYFIKATORY, (z.EKSTRA,)),
         (z.ZAKLADKA_GRANTY_BEZ_NAGROD, (Grant_RekorduInline,)),

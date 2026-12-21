@@ -9,6 +9,7 @@ from django.contrib import admin
 from django.test import RequestFactory
 from django.urls import reverse
 
+from bpp.admin.helpers import zakladki as z
 from bpp.admin.helpers.zakladki import (
     REPOZYTORIUM_DSPACE,
     ZakladkiFormularzaMixin,
@@ -173,3 +174,26 @@ def test_profil_pokazuje_ustawienie_tylko_redaktorom(client, django_user_model):
     assert res.status_code == 200
     redaktor.refresh_from_db()
     assert redaktor.zakladki_w_formularzach == ZakladkiFormularzy.JEDNA_STRONA
+
+
+@pytest.mark.parametrize(
+    "model", [Wydawnictwo_Ciagle, Wydawnictwo_Zwarte], ids=lambda m: m.__name__
+)
+def test_odpowiednik_pbn_pierwszym_polem_punktacji(model):
+    """„Odpowiednik w PBN” to pierwsze pole zakładki „Punktacja i ewaluacja”,
+    a nie część sekcji identyfikatorów i adresów WWW."""
+    model_admin = _admin(model)
+    sekcje = dict(model_admin.fieldsets)
+    pozycje = dict(model_admin.grp_tabs)[z.ZAKLADKA_PUNKTACJA]
+    pierwsza = next(n for n, _ in model_admin.fieldsets if n in pozycje)
+    assert sekcje[pierwsza]["fields"][0] == "pbn_uid"
+    assert "pbn_uid" not in sekcje[z.EKSTRA]["fields"]
+
+
+def test_praca_doktorska_autor_i_promotor_w_zakladce_autorzy():
+    model_admin = _admin(Praca_Doktorska)
+    sekcje = dict(model_admin.fieldsets)
+    pozycje = dict(model_admin.grp_tabs)[z.ZAKLADKA_AUTORZY]
+    pola = [p for n in pozycje for p in sekcje[n]["fields"]]
+    assert pola == ["autor", "jednostka", "promotor"]
+    assert "autor" not in sekcje["Praca doktorska"]["fields"]

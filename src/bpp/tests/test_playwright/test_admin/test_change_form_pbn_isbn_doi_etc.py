@@ -10,9 +10,15 @@ from pbn_api.models.publication import STATUS_ACTIVE
 
 
 def przejdz_do_identyfikatorow(admin_page: Page):
-    """DOI, PBN UID i przycisk „Pobierz z PBN” są w zakładce „Identyfikatory
-    i linki”; tytuł, rok i ISBN — w „Opisie”."""
+    """DOI jest w zakładce „Identyfikatory i linki”; tytuł, rok i ISBN —
+    w „Opisie”."""
     przejdz_do_zakladki(admin_page, "identyfikatory-i-linki")
+
+
+def przejdz_do_odpowiednika_pbn(admin_page: Page):
+    """„Odpowiednik w PBN” i przycisk „Pobierz z PBN” to pierwsze pole
+    zakładki „Punktacja i ewaluacja”."""
+    przejdz_do_zakladki(admin_page, "punktacja-i-ewaluacja")
 
 
 def potwierdz_odpowiednik_po_doi(admin_page: Page, wydawnictwo):
@@ -74,6 +80,7 @@ def test_change_form_get_pbn_by_doi_via_api_nie_ma_w_api_jest_w_bazie(
         admin_page.fill("#id_rok", ROK)
         przejdz_do_identyfikatorow(admin_page)
         admin_page.fill("#id_doi", DOI)
+        przejdz_do_odpowiednika_pbn(admin_page)
 
         # FD#515: jeden przycisk, bez wyboru „po czym”.
         admin_page.wait_for_selector("#id_pobierz_z_pbn", state="visible")
@@ -115,6 +122,7 @@ def test_change_form_get_pbn_by_doi_via_api_jest_w_api(
     admin_page.fill("#id_rok", ROK)
     przejdz_do_identyfikatorow(admin_page)
     admin_page.fill("#id_doi", DOI)
+    przejdz_do_odpowiednika_pbn(admin_page)
 
     # FD#515: jeden przycisk, bez wyboru „po czym”.
     admin_page.wait_for_selector("#id_pobierz_z_pbn", state="visible")
@@ -152,7 +160,7 @@ def test_change_form_get_pbn_by_isbn_or_eisbn_via_api_pub_jest_w_api(
     admin_page.fill("#id_tytul_oryginalny", "nie istotny")
     admin_page.fill("#id_rok", ROK)
     admin_page.fill(f"#id_{field_name}", ISBN)
-    przejdz_do_identyfikatorow(admin_page)
+    przejdz_do_odpowiednika_pbn(admin_page)
 
     # FD#515: jeden przycisk, bez wyboru „po czym”.
     admin_page.wait_for_selector("#id_pobierz_z_pbn", state="visible")
@@ -204,7 +212,7 @@ def test_change_form_get_pbn_by_isbn_or_eisbn_via_api_pub_jest_w_lokalnej_bazie(
         admin_page.fill("#id_tytul_oryginalny", "nie istotny")
         admin_page.fill("#id_rok", ROK)
         admin_page.fill(f"#id_{field_name}", ISBN)
-        przejdz_do_identyfikatorow(admin_page)
+        przejdz_do_odpowiednika_pbn(admin_page)
 
         # FD#515: jeden przycisk, bez wyboru „po czym”.
         admin_page.wait_for_selector("#id_pobierz_z_pbn", state="visible")
