@@ -328,3 +328,14 @@ def test_formularze_domyslne_i_limit_roku():
     assert ImportDyscyplinForm({"rok": biezacy}).is_valid()
     form = ImportDyscyplinForm({"rok": biezacy + 1})
     assert not form.is_valid() and "rok" in form.errors
+
+
+@pytest.mark.django_db
+def test_import_bez_logowania_komunikat_z_linkiem(admin_client):
+    from django.urls import reverse
+
+    for nazwa in ("polon_api:import_dyscyplin", "polon_api:import_autorow"):
+        odp = admin_client.get(reverse(nazwa), follow=True)
+        tresc = odp.content.decode()
+        assert reverse("polon_api:zaloguj") in tresc
+        assert "zaloguj się do POL-on" in tresc

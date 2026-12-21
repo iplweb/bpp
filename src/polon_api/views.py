@@ -20,6 +20,7 @@ from django.shortcuts import get_object_or_404
 from django.template.response import TemplateResponse
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import format_html
 from django.views.decorators.http import require_POST
 from polon2_client import PolonError, PolonReloginRequired
 
@@ -516,14 +517,25 @@ def wyloguj(request):
 
 
 def _uczelnia_albo_komunikat(request):
-    uczelnia = uczelnia_do_importu(token_uzytkownika(request.user))
-    if uczelnia is None:
-        messages.error(
-            request,
-            "Nie wiadomo, której uczelni dotyczy import — zaloguj się do "
-            "POL-on i wybierz instytucję.",
+    token = token_uzytkownika(request.user)
+    uczelnia = uczelnia_do_importu(token)
+    if uczelnia is not None:
+        return uczelnia
+    if token is None:
+        tekst = format_html(
+            "Import korzysta z danych pobranych z POL-on — najpierw "
+            '<a href="{}">zaloguj się do POL-on</a>.',
+            _url("zaloguj"),
         )
-    return uczelnia
+    else:
+        # Zalogowany, ale z dostępem do kilku instytucji i bez wybranej.
+        tekst = format_html(
+            'Najpierw <a href="{}">wskaż instytucję w POL-on</a>, której '
+            "dotyczy import.",
+            _url("instytucja"),
+        )
+    messages.warning(request, tekst)
+    return None
 
 
 def _formularz_importu(request, uczelnia, form, tytul, opis):
