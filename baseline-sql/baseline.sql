@@ -14360,6 +14360,9 @@ CREATE TABLE public.polon_api_polonpobranie (
     ostrzezenia text NOT NULL,
     uczelnia_id integer NOT NULL,
     uzytkownik_id integer,
+    postep jsonb,
+    przerwij boolean NOT NULL,
+    sygnal timestamp with time zone,
     CONSTRAINT polon_api_polonpobranie_liczba_nowych_check CHECK ((liczba_nowych >= 0)),
     CONSTRAINT polon_api_polonpobranie_liczba_rekordow_check CHECK ((liczba_rekordow >= 0)),
     CONSTRAINT polon_api_polonpobranie_liczba_stron_check CHECK ((liczba_stron >= 0)),
@@ -17162,6 +17165,26 @@ COPY public.auth_permission (id, name, content_type_id, codename) FROM stdin;
 1312	Can change uzgodnienie z PBN	328	change_uzgodnieniezpbn
 1313	Can delete uzgodnienie z PBN	328	delete_uzgodnieniezpbn
 1314	Can view uzgodnienie z PBN	328	view_uzgodnieniezpbn
+1315	Can add jednostka uczelni z POL-on	329	add_polonjednostka
+1316	Can change jednostka uczelni z POL-on	329	change_polonjednostka
+1317	Can delete jednostka uczelni z POL-on	329	delete_polonjednostka
+1318	Can view jednostka uczelni z POL-on	329	view_polonjednostka
+1319	Can add osiągnięcie artystyczne z POL-on	330	add_polonosiagniecie
+1320	Can change osiągnięcie artystyczne z POL-on	330	change_polonosiagniecie
+1321	Can delete osiągnięcie artystyczne z POL-on	330	delete_polonosiagniecie
+1322	Can view osiągnięcie artystyczne z POL-on	330	view_polonosiagniecie
+1323	Can add patent z POL-on	331	add_polonpatent
+1324	Can change patent z POL-on	331	change_polonpatent
+1325	Can delete patent z POL-on	331	delete_polonpatent
+1326	Can view patent z POL-on	331	view_polonpatent
+1327	Can add pracownik z POL-on	332	add_polonpracownik
+1328	Can change pracownik z POL-on	332	change_polonpracownik
+1329	Can delete pracownik z POL-on	332	delete_polonpracownik
+1330	Can view pracownik z POL-on	332	view_polonpracownik
+1331	Can add projekt naukowy z POL-on	333	add_polonprojekt
+1332	Can change projekt naukowy z POL-on	333	change_polonprojekt
+1333	Can delete projekt naukowy z POL-on	333	delete_polonprojekt
+1334	Can view projekt naukowy z POL-on	333	view_polonprojekt
 \.
 
 
@@ -18723,6 +18746,11 @@ COPY public.django_content_type (id, app_label, model) FROM stdin;
 326	polon_api	polontoken
 327	polon_api	wierszimportuautorowpolon
 328	pbn_uzgadnianie	uzgodnieniezpbn
+329	polon_api	polonjednostka
+330	polon_api	polonosiagniecie
+331	polon_api	polonpatent
+332	polon_api	polonpracownik
+333	polon_api	polonprojekt
 \.
 
 
@@ -18739,6 +18767,62 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+1328	import_polon	0019_importplikupolon_zrodlo	2000-01-01 00:00:00+00
+765	import_polon	0001_initial	2000-01-01 00:00:00+00
+844	pbn_export_queue	0001_rename_table	2000-01-01 00:00:00+00
+290	bpp	0203_auto_20200315_2021	2000-01-01 00:00:00+00
+234	bpp	0152_merge	2000-01-01 00:00:00+00
+233	bpp	0151_snip	2000-01-01 00:00:00+00
+625	django_countdown	0001_initial	2000-01-01 00:00:00+00
+812	integrator2	0005_nullbooleanfield	2000-01-01 00:00:00+00
+998	bpp	0455_faza_b_i2	2000-01-01 00:00:00+00
+1001	bpp	0458_faza_b_ii1_views	2000-01-01 00:00:00+00
+18	auth	0011_update_proxy_permissions	2000-01-01 00:00:00+00
+263	bpp	0177_cache_punktacja_autora_query	2000-01-01 00:00:00+00
+724	formdefaults	0002_django32	2000-01-01 00:00:00+00
+1223	historia_zmian	0002_zrodlo_system_etykieta	2000-01-01 00:00:00+00
+163	bpp	0082_konferencja_opcjonalne	2000-01-01 00:00:00+00
+865	pbn_wysylka_oswiadczen	0001_initial	2000-01-01 00:00:00+00
+250	bpp	0167_auto_20190707_2029	2000-01-01 00:00:00+00
+265	bpp	0179_auto_20190910_2147	2000-01-01 00:00:00+00
+267	bpp	0180_merge_20190910_2236	2000-01-01 00:00:00+00
+268	bpp	0181_cache_punktacja_autora_sum_cache_punktacja_autora_sum_gruop	2000-01-01 00:00:00+00
+270	bpp	0183_auto_20191020_1535	2000-01-01 00:00:00+00
+271	bpp	0184_autor_expertus_id	2000-01-01 00:00:00+00
+272	bpp	0185_auto_20191021_2008	2000-01-01 00:00:00+00
+275	bpp	0188_auto_20191027_1737	2000-01-01 00:00:00+00
+276	bpp	0189_auto_20191027_2158	2000-01-01 00:00:00+00
+277	bpp	0190_auto_20191030_0532	2000-01-01 00:00:00+00
+1225	historia_zmian	0003_archiwum_plikow	2000-01-01 00:00:00+00
+278	bpp	0191_wydawnictwo_zwarte_zewnetrzna_baza_danych	2000-01-01 00:00:00+00
+280	bpp	0193_jednostka_dla_punktacji_dyscyplin	2000-01-01 00:00:00+00
+359	bpp	0266_auto_20210519_0236	2000-01-01 00:00:00+00
+550	bpp	0432_cache_trigger_plpgsql	2000-01-01 00:00:00+00
+809	integrator2	0002_auto_20160124_1336	2000-01-01 00:00:00+00
+170	bpp	0089_legacy_data	2000-01-01 00:00:00+00
+291	bpp	0204_cache_punktacja_autora_query_view	2000-01-01 00:00:00+00
+292	bpp	0202_fix_autorzy_bez_nazwisk	2000-01-01 00:00:00+00
+293	bpp	0205_merge_20200315_2208	2000-01-01 00:00:00+00
+294	bpp	0206_auto_20200315_2212	2000-01-01 00:00:00+00
+295	bpp	0207_uczelnia_analiza_view	2000-01-01 00:00:00+00
+296	bpp	0208_auto_20200329_1719	2000-01-01 00:00:00+00
+297	bpp	0209_auto_20200421_0013	2000-01-01 00:00:00+00
+298	bpp	0210_uczelnia_sortuj_jednostki_alfabetycznie	2000-01-01 00:00:00+00
+300	bpp	0212_upowaznienie_pbn	2000-01-01 00:00:00+00
+301	bpp	0212_charakter_formalny_charakter_ogolny	2000-01-01 00:00:00+00
+302	bpp	0213_merge_20200607_2047	2000-01-01 00:00:00+00
+305	bpp	0216_element_repozytorium	2000-01-01 00:00:00+00
+307	bpp	0218_auto_20200727_2307	2000-01-01 00:00:00+00
+311	bpp	0221_merge_20200806_0851	2000-01-01 00:00:00+00
+315	bpp	0225_auto_20201007_1002	2000-01-01 00:00:00+00
+316	bpp	0226_rekord_mat_status	2000-01-01 00:00:00+00
+317	bpp	0227_auto_20201011_0010	2000-01-01 00:00:00+00
+180	bpp	0099_nagrody	2000-01-01 00:00:00+00
+3	bpp	0001_initial	2000-01-01 00:00:00+00
+321	bpp	0229_nowe_sumy_status_korekty	2000-01-01 00:00:00+00
+322	bpp	0230_metoda_do_roku_uczelnia	2000-01-01 00:00:00+00
+399	bpp	0305_merge_20211010_2323	2000-01-01 00:00:00+00
+400	bpp	0306_delete_ewaluacja2021liczbandlauczelni	2000-01-01 00:00:00+00
 235	bpp	0153_django21	2000-01-01 00:00:00+00
 138	bpp	0058_auto_20161113_2332	2000-01-01 00:00:00+00
 258	bpp	0173_auto_20190812_1412	2000-01-01 00:00:00+00
@@ -18940,7 +19024,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 574	pbn_api	0063_pbnodpowiedziniepozadane	2000-01-01 00:00:00+00
 199	bpp	0118_auto_20180221_2335	2000-01-01 00:00:00+00
 1327	bpp	0590_autor_polon_id	2000-01-01 00:00:00+00
-1328	import_polon	0019_importplikupolon_zrodlo	2000-01-01 00:00:00+00
 575	pbn_api	0064_alter_pbnodpowiedziniepozadane_stary_uid_and_more	2000-01-01 00:00:00+00
 577	pbn_api	0066_add_duplicate_scan_models	2000-01-01 00:00:00+00
 579	deduplikator_autorow	0002_logautomatycznegoscalania	2000-01-01 00:00:00+00
@@ -19035,7 +19118,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 674	ewaluacja_liczba_n	0002_rename_dyscyplinanieraportowana_2022_2025_dyscyplinanieraportowana_and_more	2000-01-01 00:00:00+00
 675	ewaluacja_liczba_n	0003_add_liczba_n_to_dyscyplina_nieraportowana	2000-01-01 00:00:00+00
 676	ewaluacja_liczba_n	0004_add_ilosc_udzialow_za_calosc	2000-01-01 00:00:00+00
-765	import_polon	0001_initial	2000-01-01 00:00:00+00
 102	bpp	0025_auto_20150830_1740	2000-01-01 00:00:00+00
 677	ewaluacja_liczba_n	0005_iloscudzialowdlaautorazarok_autor_dyscyplina	2000-01-01 00:00:00+00
 678	ewaluacja_liczba_n	0006_alter_iloscudzialowdlaautorazacalosc_unique_together_and_more	2000-01-01 00:00:00+00
@@ -19218,7 +19300,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 590	deduplikator_publikacji	0001_initial	2000-01-01 00:00:00+00
 842	pbn_downloader_app	0003_pbnjournalsdownloadtask	2000-01-01 00:00:00+00
 843	pbn_downloader_app	0004_alter_error_message_fields	2000-01-01 00:00:00+00
-844	pbn_export_queue	0001_rename_table	2000-01-01 00:00:00+00
 846	pbn_export_queue	0003_add_rodzaj_bledu	2000-01-01 00:00:00+00
 847	pbn_export_queue	0004_add_wykluczone_field	2000-01-01 00:00:00+00
 1320	zglos_publikacje	0034_zgloszenie_jezyk	2000-01-01 00:00:00+00
@@ -19309,6 +19390,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1180	ewaluacja_optymalizacja	0018_okres_ewaluacji_dane	2000-01-01 00:00:00+00
 1181	ewaluacja_optymalizacja	0019_okres_ewaluacji_wymagany	2000-01-01 00:00:00+00
 406	bpp	0312_przypieta	2000-01-01 00:00:00+00
+401	bpp	0307_streszczenia	2000-01-01 00:00:00+00
 1182	ewaluacja_common	0007_wybrany_okres_ewaluacji	2000-01-01 00:00:00+00
 1004	bpp	0460_faza_b_ii2_repoint	2000-01-01 00:00:00+00
 1185	pbn_export_queue	0011_pbn_export_queue_operacja	2000-01-01 00:00:00+00
@@ -20010,63 +20092,12 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 283	bpp	0196_uczelnia_pokazuj_raport_slotow_zerowy	2000-01-01 00:00:00+00
 286	bpp	0199_alias_wydawcy_trigger	2000-01-01 00:00:00+00
 289	bpp	0202_auto_20200308_2204	2000-01-01 00:00:00+00
-290	bpp	0203_auto_20200315_2021	2000-01-01 00:00:00+00
-234	bpp	0152_merge	2000-01-01 00:00:00+00
-233	bpp	0151_snip	2000-01-01 00:00:00+00
-625	django_countdown	0001_initial	2000-01-01 00:00:00+00
-812	integrator2	0005_nullbooleanfield	2000-01-01 00:00:00+00
-998	bpp	0455_faza_b_i2	2000-01-01 00:00:00+00
-1001	bpp	0458_faza_b_ii1_views	2000-01-01 00:00:00+00
-18	auth	0011_update_proxy_permissions	2000-01-01 00:00:00+00
-263	bpp	0177_cache_punktacja_autora_query	2000-01-01 00:00:00+00
-724	formdefaults	0002_django32	2000-01-01 00:00:00+00
-1223	historia_zmian	0002_zrodlo_system_etykieta	2000-01-01 00:00:00+00
-163	bpp	0082_konferencja_opcjonalne	2000-01-01 00:00:00+00
-865	pbn_wysylka_oswiadczen	0001_initial	2000-01-01 00:00:00+00
-250	bpp	0167_auto_20190707_2029	2000-01-01 00:00:00+00
-265	bpp	0179_auto_20190910_2147	2000-01-01 00:00:00+00
-267	bpp	0180_merge_20190910_2236	2000-01-01 00:00:00+00
-268	bpp	0181_cache_punktacja_autora_sum_cache_punktacja_autora_sum_gruop	2000-01-01 00:00:00+00
-270	bpp	0183_auto_20191020_1535	2000-01-01 00:00:00+00
-271	bpp	0184_autor_expertus_id	2000-01-01 00:00:00+00
-272	bpp	0185_auto_20191021_2008	2000-01-01 00:00:00+00
-275	bpp	0188_auto_20191027_1737	2000-01-01 00:00:00+00
-276	bpp	0189_auto_20191027_2158	2000-01-01 00:00:00+00
-277	bpp	0190_auto_20191030_0532	2000-01-01 00:00:00+00
-1225	historia_zmian	0003_archiwum_plikow	2000-01-01 00:00:00+00
-278	bpp	0191_wydawnictwo_zwarte_zewnetrzna_baza_danych	2000-01-01 00:00:00+00
-280	bpp	0193_jednostka_dla_punktacji_dyscyplin	2000-01-01 00:00:00+00
-359	bpp	0266_auto_20210519_0236	2000-01-01 00:00:00+00
-550	bpp	0432_cache_trigger_plpgsql	2000-01-01 00:00:00+00
-809	integrator2	0002_auto_20160124_1336	2000-01-01 00:00:00+00
-170	bpp	0089_legacy_data	2000-01-01 00:00:00+00
-291	bpp	0204_cache_punktacja_autora_query_view	2000-01-01 00:00:00+00
-292	bpp	0202_fix_autorzy_bez_nazwisk	2000-01-01 00:00:00+00
-293	bpp	0205_merge_20200315_2208	2000-01-01 00:00:00+00
-294	bpp	0206_auto_20200315_2212	2000-01-01 00:00:00+00
-295	bpp	0207_uczelnia_analiza_view	2000-01-01 00:00:00+00
-296	bpp	0208_auto_20200329_1719	2000-01-01 00:00:00+00
-297	bpp	0209_auto_20200421_0013	2000-01-01 00:00:00+00
-298	bpp	0210_uczelnia_sortuj_jednostki_alfabetycznie	2000-01-01 00:00:00+00
-300	bpp	0212_upowaznienie_pbn	2000-01-01 00:00:00+00
-301	bpp	0212_charakter_formalny_charakter_ogolny	2000-01-01 00:00:00+00
-302	bpp	0213_merge_20200607_2047	2000-01-01 00:00:00+00
-305	bpp	0216_element_repozytorium	2000-01-01 00:00:00+00
-307	bpp	0218_auto_20200727_2307	2000-01-01 00:00:00+00
-311	bpp	0221_merge_20200806_0851	2000-01-01 00:00:00+00
-315	bpp	0225_auto_20201007_1002	2000-01-01 00:00:00+00
-316	bpp	0226_rekord_mat_status	2000-01-01 00:00:00+00
-317	bpp	0227_auto_20201011_0010	2000-01-01 00:00:00+00
-180	bpp	0099_nagrody	2000-01-01 00:00:00+00
-3	bpp	0001_initial	2000-01-01 00:00:00+00
-321	bpp	0229_nowe_sumy_status_korekty	2000-01-01 00:00:00+00
-322	bpp	0230_metoda_do_roku_uczelnia	2000-01-01 00:00:00+00
-399	bpp	0305_merge_20211010_2323	2000-01-01 00:00:00+00
-400	bpp	0306_delete_ewaluacja2021liczbandlauczelni	2000-01-01 00:00:00+00
-401	bpp	0307_streszczenia	2000-01-01 00:00:00+00
 402	bpp	0308_ewaluacja_upowaznienia_view	2000-01-01 00:00:00+00
 1332	pbn_uzgadnianie	0001_initial	2000-01-01 00:00:00+00
 1333	pbn_uzgadnianie	0002_alter_uzgodnieniezpbn_tryb	2000-01-01 00:00:00+00
+1334	polon_api	0002_pobranie_postep	2000-01-01 00:00:00+00
+1335	polon_api	0003_pobranie_straz	2000-01-01 00:00:00+00
+1336	polon_api	0004_jednostki_i_widoki_rodzajow	2000-01-01 00:00:00+00
 \.
 
 
@@ -21908,7 +21939,7 @@ COPY public.polon_api_poloninstytucja (id, instytucja_uuid, instytucja_nazwa, sr
 -- Data for Name: polon_api_polonpobranie; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.polon_api_polonpobranie (id, instytucja_uuid, rodzaj, status, rozpoczeto, zakonczono, liczba_stron, liczba_rekordow, liczba_nowych, liczba_zmienionych, pominieto, liczba_szczegolow, blad, ostrzezenia, uczelnia_id, uzytkownik_id) FROM stdin;
+COPY public.polon_api_polonpobranie (id, instytucja_uuid, rodzaj, status, rozpoczeto, zakonczono, liczba_stron, liczba_rekordow, liczba_nowych, liczba_zmienionych, pominieto, liczba_szczegolow, blad, ostrzezenia, uczelnia_id, uzytkownik_id, postep, przerwij, sygnal) FROM stdin;
 \.
 
 
@@ -22167,7 +22198,7 @@ SELECT pg_catalog.setval('public.auth_group_permissions_id_seq', 552, true);
 -- Name: auth_permission_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.auth_permission_id_seq', 1314, true);
+SELECT pg_catalog.setval('public.auth_permission_id_seq', 1334, true);
 
 
 --
@@ -23007,7 +23038,7 @@ SELECT pg_catalog.setval('public.django_celery_results_taskresult_id_seq', 1, fa
 -- Name: django_content_type_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_content_type_id_seq', 328, true);
+SELECT pg_catalog.setval('public.django_content_type_id_seq', 333, true);
 
 
 --
@@ -23021,7 +23052,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1333, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1336, true);
 
 
 --

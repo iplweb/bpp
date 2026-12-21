@@ -33,8 +33,9 @@ polityki. Ustawienia:
 - ``BPP_CSP_OSTRA_RAPORTUJ`` — czy w ogóle dokładać ostrą politykę,
 - ``BPP_CSP_RAPORT_PROCENT`` — jaki procent odpowiedzi ją dostaje,
 - ``BPP_CSP_RAPORT_PROCENT_ADMIN`` — to samo dla panelu administracyjnego
-  (``BPP_CSP_PREFIKSY_ADMINA``); panel ma jeszcze sporo skryptów inline,
-  każda strona daje kilka raportów, więc odsetek jest osobny i niższy,
+  (``BPP_CSP_PREFIKSY_ADMINA``); panel jest zgodny z ostrą polityką, więc
+  raportów jest mało — odsetek jest osobny i wyższy (domyślnie 25 %),
+  żeby rzadko otwierane formularze też ją dostawały,
 - ``BPP_CSP_OSTRA_POMIJAJ_PREFIKSY`` — ścieżki, na których jej nie
   wysyłamy wcale.
 
@@ -45,6 +46,7 @@ wysyłamy wcale — konsola przeglądarki to za mało, żeby z niej korzystać.
 """
 
 import random
+import re
 from urllib.parse import urlsplit
 
 from django.conf import settings
@@ -328,8 +330,26 @@ _LUZNE_SKRYPTY = ("'unsafe-inline'", "'unsafe-eval'")
 #: są skryptem inline — bez ``'unsafe-inline'`` potrzebują tego słowa.
 _REGULY_SPEKULACJI = "'inline-speculation-rules'"
 
+#: Blok reguł w HTML-u — także po minifikacji (``type=speculationrules``).
+_BLOK_REGUL = re.compile(rb"""\stype=["']?speculationrules\b""", re.I)
 
-def zaostrz_polityke(polityka):
+
+def ma_reguly_spekulacji(response):
+    """Czy strona zawiera ``<script type="speculationrules">``.
+
+    Słowo ``'inline-speculation-rules'`` znają tylko Chrome i Edge; Firefox
+    i Safari ostrzegają w konsoli o „nieprawidłowym hoście”. Dokładamy je
+    więc tylko tam, gdzie reguły naprawdę są (strony publiczne z
+    ``{% speculation_rules %}``; panel /admin/ ich nie ma). Treści
+    strumieniowanej nie przeglądamy — wtedy słowo zostaje, na wszelki
+    wypadek.
+    """
+    if getattr(response, "streaming", False):
+        return True
+    return _BLOK_REGUL.search(response.content) is not None
+
+
+def zaostrz_polityke(polityka, reguly_spekulacji=True):
     """Polityka z ``script-src`` (i ``script-src-elem``/``-attr``) bez
     ``'unsafe-inline'`` i ``'unsafe-eval'``.
 
@@ -339,7 +359,11 @@ def zaostrz_polityke(polityka):
 
     Gdy polityka nie ma ``script-src``, a ``default-src`` jest luźne,
     dokładamy ``script-src`` z zaostrzonych źródeł ``default-src``.
+
+    ``reguly_spekulacji=False``: bez ``'inline-speculation-rules'`` (strona
+    nie ma reguł — patrz :func:`ma_reguly_spekulacji`).
     """
+    dodatkowe = [_REGULY_SPEKULACJI] if reguly_spekulacji else []
     wynik = []
     default_src = None
     ma_script_src = False
@@ -354,18 +378,21 @@ def zaostrz_polityke(polityka):
             ma_script_src = ma_script_src or dyrektywa == "script-src"
             tokeny = [t for t in tokeny if t.lower() not in _LUZNE_SKRYPTY]
             if dyrektywa != "script-src-attr" and _REGULY_SPEKULACJI not in tokeny:
-                tokeny.append(_REGULY_SPEKULACJI)
+                tokeny.extend(dodatkowe)
         wynik.append(" ".join(tokeny))
     if not ma_script_src and default_src is not None:
         zrodla = [t for t in default_src if t.lower() not in _LUZNE_SKRYPTY]
         if zrodla != default_src:
-            wynik.append(" ".join(["script-src", *zrodla, _REGULY_SPEKULACJI]))
+            wynik.append(" ".join(["script-src", *zrodla, *dodatkowe]))
     return "; ".join(wynik)
 
 
-def zbuduj_ostra_polityke(dodatki, adres, request=None, form_action=()):
+def zbuduj_ostra_polityke(
+    dodatki, adres, request=None, form_action=(), reguly_spekulacji=True
+):
     polityka = zaostrz_polityke(
-        _polityka_bez_raportow(dodatki, request, ostra=True, form_action=form_action)
+        _polityka_bez_raportow(dodatki, request, ostra=True, form_action=form_action),
+        reguly_spekulacji=reguly_spekulacji,
     )
     return f"{polityka}; report-uri {adres}"
 
@@ -407,7 +434,7 @@ def czy_ostra_polityka(request, response):
         return False
     admin = getattr(settings, "BPP_CSP_PREFIKSY_ADMINA", DOMYSLNE_PREFIKSY_ADMINA)
     if any(request.path.startswith(p) for p in admin if p):
-        return _wylosowano("BPP_CSP_RAPORT_PROCENT_ADMIN", 1)
+        return _wylosowano("BPP_CSP_RAPORT_PROCENT_ADMIN", 25)
     return _wylosowano()
 
 
@@ -453,7 +480,13 @@ class ContentSecurityPolicyMiddleware:
         if czy_ostra_polityka(request, response):
             adres = adres_raportow()
             if adres:
-                ostra = zbuduj_ostra_polityke(dodatki, adres, request, form_action)
+                ostra = zbuduj_ostra_polityke(
+                    dodatki,
+                    adres,
+                    request,
+                    form_action,
+                    reguly_spekulacji=ma_reguly_spekulacji(response),
+                )
 
         if ostra is None:
             response[naglowek] = polityka

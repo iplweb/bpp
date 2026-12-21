@@ -1,41 +1,9 @@
 {% extends "admin/change_form.html" %}
+{% load static %}
 
 {% block extrahead %}
     {{ block.super }}
-    <script>
-    document.addEventListener('click', function(e) {
-        var link = e.target.closest('[data-action="open-preview-window"]');
-        if (!link) {
-            return;
-        }
-        e.preventDefault();
-        var contentElement = document.querySelector(link.dataset.contentSelector);
-        var csrfElement = document.querySelector(
-            'input[name="csrfmiddlewaretoken"]'
-        );
-        if (!contentElement || !csrfElement) {
-            return;
-        }
-        var form = document.createElement('form');
-        form.method = 'post';
-        form.action = link.dataset.previewUrl;
-        form.target = 'preview';
-        [
-            ['csrfmiddlewaretoken', csrfElement.value],
-            ['template', contentElement.value]
-        ].forEach(function(pair) {
-            var input = document.createElement('input');
-            input.type = 'hidden';
-            input.name = pair[0];
-            input.value = pair[1];
-            form.appendChild(input);
-        });
-        document.body.appendChild(form);
-        window.open('', 'preview', 'width=600,height=400');
-        form.submit();
-        document.body.removeChild(form);
-    });
-    </script>
+    <script type="text/javascript" src="{% static 'bpp/js/admin-dbtemplates-podglad.js' %}"></script>
 {% endblock %}
 
 {% block object-tools-items %}

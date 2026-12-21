@@ -23,50 +23,10 @@
         <script src="{% static 'bpp/js/select2-autofocus.js' %}" type="text/javascript"></script>
         <script src="{% static 'bpp/js/admin-pierwszy-blad.js' %}" type="text/javascript"></script>
         <script src="{% static 'bpp/js/admin-ustawienie-z-wyszukiwarki.js' %}" type="text/javascript"></script>
+        {# Otwiera zwinięte sekcje, w których są wypełnione pola. #}
+        <script src="{% static 'bpp/js/admin-otworz-wypelnione.js' %}" type="text/javascript"></script>
     {% endcompress %}
-    <script type="text/javascript">
-        (function($) {
-            $(document).ready(function() {
 
-              {% block js_automatic_collapsibles_bpp %}
-                /* Automatically open every collapsible with value */
-                /* auto_open_collapsibles */
-                $("#grp-content-container .grp-collapse").each(function () {
-                    var has_value = false;
-
-                    $(this).find("input[type=checkbox]").each(function () {
-                        if ($(this).prop("checked"))
-                            has_value = true;
-                    });
-
-                    $(this).find("input[type!=checkbox]").each(function () {
-                        if ($(this).val() && $(this).val() != 0)
-                            has_value = true;
-                    });
-
-                    $(this).find("textarea").each(function () {
-                        if ($(this).val())
-                            has_value = true;
-                    });
-
-                    $(this).find("select").each(function () {
-                        v = $(this).val();
-                        if (v!="" && v!="unknown")
-                            has_value = true;
-                    });
-
-                    if ($(this).hasClass("grp-never-open-automatically")) {
-                        has_value = false;
-                    }
-
-                    if (has_value) {
-                        $(this).addClass("grp-open").removeClass("grp-closed");
-                    }
-                });
-                {% endblock %}
-            });
-        })(grp.jQuery);
-        </script>
 {% endblock %}
 
 

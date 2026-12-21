@@ -1,5 +1,5 @@
 {
-  "git_sha": "0aafca24a31da8c6246e58be082c5c475dcd3be3",
+  "git_sha": "5ce26da651536cb4ade06755170877bdeb6918e2",
   "last_migration": {
     "admin": "0003_logentry_add_action_flag_choices",
     "admin_dashboard": "0002_fd527_menu_typy_mnisw",
@@ -65,7 +65,7 @@
     "pbn_komparator_zrodel": "0003_remove_rozbieznosczrodlapbn_pbn_kompara_zrodlo__8665da_idx_and_more",
     "pbn_uzgadnianie": "0002_alter_uzgodnieniezpbn_tryb",
     "pbn_wysylka_oswiadczen": "0005_uczelnia_zadania",
-    "polon_api": "0001_initial",
+    "polon_api": "0004_jednostki_i_widoki_rodzajow",
     "powiazania_autorow": "0004_alter_authorconnection_primary_author",
     "przemapuj_prace_autora": "0003_przemapoaniepracautora_zrodlowy_import",
     "przemapuj_zrodla_pbn": "0003_alter_przemapowaniezrodla_zrodlo_nowe_and_more",

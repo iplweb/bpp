@@ -2,15 +2,10 @@
 
 {% load compress i18n static admin_tools_menu_tags crispy_forms_tags %}
 
-{% block title %}{{ title }} - Bibliografia Publikacji Pracowników{% endblock %}
-
-{% block branding %}
-    <h1 id="site-name">{% trans 'Django administration' %}</h1>
-{% endblock %}
+{# Prefiks serwera testowego jest w bloku title (grappelli ma <title> z samym blokiem). #}
+{% block title %}{% include "admin/includes/prefiks_tytulu.html" %}{{ title }} - Bibliografia Publikacji Pracowników{% endblock %}
 
 {% block extrahead %}
-    {# Zagnieżdżony blok — admin/login.html pomija extrahead z grappelli, a ten zachowuje. #}
-    {% block extrahead_base_site %}
     {# Bez tego telefon renderuje admina jak ekran ~980 px i pomniejsza całość; #}
     {# z nim działają style wąskiego ekranu z _admin-waskie-ekrany.scss. #}
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -29,144 +24,23 @@
             opacity: 0 !important;
         }
     </style>
-    <script>
-        // Pokaż stronę po DOMContentLoaded — wtedy DOM, CSS i wszystkie
-        // synchroniczne skrypty (w tym handlery jQuery ready inicjujące
-        // select2) są gotowe. NIE czekamy na window.load: ono czeka też na
-        // obrazki, skrypty async (widget Freshworks z zewnętrznego CDN)
-        // i leniwie doładowywane biblioteki (Plotly na dashboardzie), przez
-        // co cały admin wisiał biały, dopóki najwolniejszy zasób nie dojechał.
-        (function() {
-            var shown = false;
-            function showPage() {
-                if (shown) return;
-                shown = true;
-                document.documentElement.style.setProperty('visibility', 'visible', 'important');
-                document.documentElement.style.setProperty('opacity', '1', 'important');
-            }
-
-            document.addEventListener('DOMContentLoaded', function() {
-                // Daj select2 chwilę na inicjalizację po jQuery ready
-                setTimeout(showPage, 50);
-            });
-            // Siatka bezpieczeństwa, gdyby DOMContentLoaded już minął
-            window.addEventListener('load', showPage);
-        })();
-    </script>
-    {% endblock %}
+    {# Pokazuje stronę po DOMContentLoaded (synchronicznie, w <head>). #}
+    <script src="{% static 'bpp/js/admin-pokaz-strone.js' %}"></script>
 {% endblock %}
 
 {% block nav-global %}
     {% if user.is_active and user.is_staff %}
         {% if not is_popup %}
             <div id="nav-global-container">
-                <div id="menu-container">
+                <div id="menu-container" data-log-url="{% url "admin_dashboard:log_menu_click" %}">
                     {% if request.user.is_staff %}
                         {% admin_tools_render_menu %}
                     {% endif %}
                 </div>
                 <div id="search-container">
                     {% crispy global_nav_form %}
-                    <script type="text/javascript">
-                        (function($){
-                            // Handle select2 change event
-                            $(':input[name$=global_nav_value]').on('change', function () {
-                                var $select = $(this);
-                                var $container = $select.next('.select2-container');
-
-                                // Close dropdown immediately
-                                $select.select2('close');
-
-                                // Disable select to prevent further interaction
-                                $select.prop('disabled', true);
-
-                                // Add loading state to container
-                                $container.addClass('select2-loading');
-
-                                // Change cursor to waiting
-                                $('body').css('cursor', 'wait');
-
-                                // Perform redirect (encode value to avoid
-                                // reinterpreting DOM text as part of the URL/markup)
-                                location.href = "/global-nav-redir/" +
-                                    encodeURIComponent($(this).val()) +
-                                    "?source=admin";
-                            });
-
-                            // Function to focus on Select2 search field
-                            function focusSelect2SearchField() {
-                                // Try multiple strategies with increasing delays
-                                var attempts = [0, 50, 150];
-                                var attemptIndex = 0;
-
-                                function tryFocus() {
-                                    setTimeout(function() {
-                                        // Try different selectors
-                                        var $search1 = $('.select2-container--open .select2-search__field');
-                                        var $search2 = $('.select2-search--dropdown .select2-search__field');
-                                        var $search3 = $('input.select2-search__field:visible');
-
-                                        // Try to find the search field
-                                        var $search = $search1.length ? $search1 : ($search2.length ? $search2 : $search3);
-
-                                        if ($search.length > 0) {
-                                            // Force focus
-                                            $search[0].focus();
-                                            $search.trigger('focus');
-                                            $search.select();
-                                        } else {
-                                            // If not found and more attempts available, try again
-                                            if (attemptIndex < attempts.length - 1) {
-                                                attemptIndex++;
-                                                tryFocus();
-                                            }
-                                        }
-                                    }, attempts[attemptIndex]);
-                                }
-
-                                tryFocus();
-                            }
-
-                            // Focus search field on any open (click or hotkey)
-                            var $select = $('#id_global_nav_value');
-                            $select.on('select2:open', function() {
-                                focusSelect2SearchField();
-                            });
-
-                            // FD#526: opening the admin menu closes the quick
-                            // search suggestions, so they never cover the menu.
-                            // touchstart: on touch screens the menu opens
-                            // without any mouse event (admin-menu-dotyk.js).
-                            $('#navigation-menu > li').on(
-                                'mouseenter focusin touchstart',
-                                function() {
-                                    var s2 = $select.data('select2');
-                                    if (s2 && s2.isOpen()) {
-                                        $select.select2('close');
-                                    }
-                                }
-                            );
-
-                            // Add "/" hotkey to open global search
-                            $(document).on('keydown', function(e) {
-                                // Don't trigger if user is typing in an input/textarea
-                                if ($(e.target).is('input, textarea, select')) {
-                                    return;
-                                }
-
-                                // Check for "/" key
-                                if (e.key === '/') {
-                                    e.preventDefault();
-
-                                    // Find the select2 container and open it
-                                    if ($select.length > 0) {
-                                        // Open the dropdown (focus will be handled by select2:open event)
-                                        $select.select2('open');
-                                    }
-                                }
-                            });
-                        })(django.jQuery || $);
-                    </script>
+                    {# Za formularzem: skrypt od razu wiąże się z polem select2. #}
+                    <script src="{% static 'bpp/js/admin-szybkie-wyszukiwanie.js' %}"></script>
                 </div>
             </div>
         {% endif %}
@@ -225,39 +99,8 @@
         <script type="text/javascript" src="{{ STATIC_URL }}bpp/js/admin-dodaj-menu.js"></script>
         <script type="text/javascript" src="{{ STATIC_URL }}bpp/js/blokada-wysylania.js"></script>
         <script type="text/javascript" src="{{ STATIC_URL }}bpp/js/dal-blokada-podwojnego-tworzenia.js"></script>
+        {# Statystyka kliknięć w menu (adres z #menu-container[data-log-url]). #}
+        <script type="text/javascript" src="{{ STATIC_URL }}bpp/js/admin-log-menu.js"></script>
     {% endcompress %}
 
-    <script type="text/javascript">
-        (function($){
-            $(document).ready(function() {
-                // Przechwytywanie kliknięć w menu admin - WSZYSTKIE linki w menu-container
-                $('#menu-container a').on('click', function(e) {
-                    var $link = $(this);
-                    var menuLabel = $link.text().trim();
-                    var menuUrl = $link.attr('href');
-
-                    // Nie loguj kliknięć w # (placeholder links)
-                    if (!menuUrl || menuUrl === '#' || menuUrl === 'javascript://') {
-                        return;
-                    }
-
-                    // Wyślij dane do backendu (asynchronicznie, nie blokuj nawigacji)
-                    $.ajax({
-                        url: '{% url "admin_dashboard:log_menu_click" %}',
-                        type: 'POST',
-                        data: {
-                            menu_label: menuLabel,
-                            menu_url: menuUrl,
-                            csrfmiddlewaretoken: '{{ csrf_token }}'
-                        },
-                        async: true,
-                        // Ignoruj błędy - nie chcemy przerywać nawigacji
-                        error: function() {
-                            // Silent fail
-                        }
-                    });
-                });
-            });
-        })(grp.jQuery);
-    </script>
 {% endblock %}
