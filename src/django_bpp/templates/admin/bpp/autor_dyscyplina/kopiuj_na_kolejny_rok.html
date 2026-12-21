@@ -1,4 +1,5 @@
 {% extends "admin/base_site.html" %}
+{% load static %}
 {% load i18n admin_urls %}
 
 {# „📋 Kopiuj na kolejny rok” dla powiązań autor-dyscyplina (FD#719): #}
@@ -119,24 +120,6 @@
   </form>
 </div>
 {% if plan.do_utworzenia %}
-<script>
-  // Odznaczeni na liście „Zostaną utworzone” → ukryte pole „wykluczeni”
-  // (jedno pole zamiast tysięcy) + liczba na przycisku „Zastosuj”.
-  // Delegacja na document: działa też dla wierszy doczytanych htmx-em.
-  document.addEventListener("change", function (evt) {
-    if (!evt.target.classList.contains("kopia-wybor")) return;
-    var odznaczeni = Array.from(
-      document.querySelectorAll("input.kopia-wybor:not(:checked)")
-    ).map(function (el) { return el.value; });
-    document.getElementById("id_wykluczeni").value = odznaczeni.join(",");
-    var razem = parseInt(
-      document.getElementById("kopia-do-utworzenia").dataset.razem, 10
-    );
-    var przycisk = document.getElementById("kopia-zastosuj");
-    var ile = razem - odznaczeni.length;
-    przycisk.value = "✅ Zastosuj — utwórz " + ile;
-    przycisk.disabled = ile === 0;
-  });
-</script>
+<script type="text/javascript" src="{% static 'bpp/js/admin-kopiuj-dyscypliny-na-rok.js' %}"></script>
 {% endif %}
 {% endblock %}

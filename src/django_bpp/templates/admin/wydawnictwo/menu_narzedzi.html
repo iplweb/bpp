@@ -1,3 +1,4 @@
+{% load static %}
 {# Rozwijane menu w pasku przycisków formularza rekordu (PBN, Wzbogać). #}
 {# <details> działa z klawiatury i bez JS; skrypt tylko zamyka menu kliknięciem obok i klawiszem Esc. #}
 <style>
@@ -32,20 +33,4 @@
     .grp-object-tools .bpp-menu-narzedzi > details > ul a:hover,
     .grp-object-tools .bpp-menu-narzedzi > details > ul a:focus-visible { background: #eef3f8; }
 </style>
-<script>
-    (function () {
-        if (window.bppMenuNarzedzi) { return; }
-        window.bppMenuNarzedzi = true;
-        function zamknij(oprocz) {
-            document.querySelectorAll(".bpp-menu-narzedzi > details[open]").forEach(function (d) {
-                if (d !== oprocz) { d.removeAttribute("open"); }
-            });
-        }
-        document.addEventListener("click", function (e) {
-            zamknij(e.target.closest(".bpp-menu-narzedzi > details"));
-        });
-        document.addEventListener("keydown", function (e) {
-            if (e.key === "Escape") { zamknij(null); }
-        });
-    })();
-</script>
+<script type="text/javascript" src="{% static 'bpp/js/admin-menu-narzedzi.js' %}"></script>
