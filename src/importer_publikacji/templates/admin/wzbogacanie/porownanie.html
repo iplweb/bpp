@@ -225,6 +225,7 @@
                     <div class="bpp-wzbogacanie-ramka bpp-wzbogacanie-zgodne">✅ Lista autorów się zgadza ({{ autorzy.w_bpp }}).</div>
                 {% endif %}
                 {% if autorzy.widoczne %}
+                    {% if kolumna_akcji %}{% include "admin/wzbogacanie/_akcje_autorow.html" with dol=False %}{% endif %}
                     <table class="grp-table bpp-autorzy-porownanie">
                         <thead>
                             <tr><th scope="col">Nr w źródle</th><th scope="col">Źródło: {{ dane.nazwa }}</th><th scope="col">Nr w BPP</th><th scope="col">Rekord w BPP</th><th scope="col">Wynik</th>{% if kolumna_akcji %}<th scope="col" class="bpp-kol-akcja">Akcja</th>{% endif %}</tr>
@@ -248,36 +249,22 @@
                         </tbody>
                     </table>
                     {% if kolumna_akcji %}
-                        <div class="bpp-akcje-autorow">
-                            {% if autorzy.brakujacy > limit_dodawania and moze_dodawac_autorow %}
-                                <span class="bpp-przygaszony">Brakuje {{ autorzy.brakujacy }} osób — więcej niż {{ limit_dodawania }} naraz nie da się dodać; dodawaj przyciskami „➕ Dodaj” albo zaimportuj pracę importerem publikacji.</span>
-                                <form method="post" action="{{ autorzy_url }}" id="bpp-dodaj-autorow-form">
-                                    {% csrf_token %}
-                                    <input type="hidden" name="wersja" value="{{ identyfikator_wersji }}">
-                                </form>
-                            {% elif autorzy.brakujacy > 1 and moze_dodawac_autorow %}
-                                <form method="post" action="{{ autorzy_url }}" id="bpp-dodaj-autorow-form">
-                                    {% csrf_token %}
-                                    <input type="hidden" name="wersja" value="{{ identyfikator_wersji }}">
-                                    <button type="submit" class="grp-button grp-default">➕ Dodaj wszystkich brakujących ({{ autorzy.brakujacy }})</button>
-                                </form>
-                            {% elif autorzy.brakujacy and moze_dodawac_autorow %}
-                                <form method="post" action="{{ autorzy_url }}" id="bpp-dodaj-autorow-form">
-                                    {% csrf_token %}
-                                    <input type="hidden" name="wersja" value="{{ identyfikator_wersji }}">
-                                </form>
-                            {% endif %}
-                            {% if autorzy.nadmiarowi %}
-                                <form method="post" action="{{ usun_autorow_url }}" id="bpp-usun-autorow-form"
-                                      data-potwierdz="Usunąć z rekordu zaznaczonych autorów (%(ile)s)? Zmianę zobaczysz w historii rekordu i stamtąd możesz ją cofnąć.">
-                                    {% csrf_token %}
-                                    <input type="hidden" name="wersja" value="{{ identyfikator_wersji }}">
-                                    <input type="hidden" name="zrodlo_id" value="{{ zrodlo_id }}">
-                                    <button type="submit" id="bpp-usun-autorow-przycisk" class="grp-button grp-delete-link">🗑️ Usuń zaznaczonych autorów z rekordu</button>
-                                </form>
-                                <script src="{% static "importer_publikacji/js/wzbogacanie_autorzy.js" %}" defer></script>
-                            {% endif %}
-                        </div>
+                        {% include "admin/wzbogacanie/_akcje_autorow.html" with dol=True %}
+                        {% if autorzy.brakujacy and moze_dodawac_autorow %}
+                            <form method="post" action="{{ autorzy_url }}" id="bpp-dodaj-autorow-form">
+                                {% csrf_token %}
+                                <input type="hidden" name="wersja" value="{{ identyfikator_wersji }}">
+                            </form>
+                        {% endif %}
+                        {% if autorzy.nadmiarowi %}
+                            <form method="post" action="{{ usun_autorow_url }}" id="bpp-usun-autorow-form"
+                                  data-potwierdz="Usunąć z rekordu zaznaczonych autorów (%(ile)s)? Zmianę zobaczysz w historii rekordu i stamtąd możesz ją cofnąć.">
+                                {% csrf_token %}
+                                <input type="hidden" name="wersja" value="{{ identyfikator_wersji }}">
+                                <input type="hidden" name="zrodlo_id" value="{{ zrodlo_id }}">
+                            </form>
+                            <script src="{% static "importer_publikacji/js/wzbogacanie_autorzy.js" %}" defer></script>
+                        {% endif %}
                     {% endif %}
                 {% endif %}
                 {% if autorzy.ukryci_zgodni %}

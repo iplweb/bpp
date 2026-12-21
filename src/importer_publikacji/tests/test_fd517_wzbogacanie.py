@@ -1002,3 +1002,25 @@ def test_ponad_limit_nie_ma_przycisku_dodaj_wszystkich(
     assert "Dodaj wszystkich brakujących" not in tresc
     assert "więcej niż 1 naraz nie da się dodać" in tresc
     assert tresc.count('form="bpp-dodaj-autorow-form" name="nr"') == 2
+
+
+def test_przyciski_akcji_nad_i_pod_tabela_autorow(
+    admin_client, rekord, crossref, jednostka
+):
+    """Rekord bez autorów z CrossRef i z dwoma nadmiarowymi: pasek akcji
+    nad tabelą i pod nią, z „Zaznacz wszystkich nadmiarowych”."""
+    _autor(rekord, jednostka, "Zenon", "Nadmiarowy")
+    _autor(rekord, jednostka, "Ewa", "Zbędna")
+
+    tresc = admin_client.get(_url(rekord)).content.decode()
+
+    assert tresc.count("Dodaj wszystkich brakujących (2)") == 2
+    assert tresc.count("Zaznacz wszystkich nadmiarowych (2)") == 4  # tekst + data-
+    assert tresc.count('form="bpp-usun-autorow-form" class="grp-button') == 2
+    tabela = tresc.index('<table class="grp-table bpp-autorzy-porownanie">')
+    paski = [
+        i
+        for i in range(len(tresc))
+        if tresc.startswith('<div class="bpp-akcje-autorow">', i)
+    ]
+    assert len(paski) == 2 and paski[0] < tabela < paski[1]

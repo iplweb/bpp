@@ -178,8 +178,9 @@ osoby dodaje się w kroku „Autorzy” [importera publikacji](importer-publikac
 — tym samym, co przy imporcie nowej pracy:
 
 1. W tabeli autorów, w kolumnie **„Akcja”**, kliknij **„➕ Dodaj”** przy
-   brakującej osobie. Gdy brakuje kilku osób, pod tabelą jest też
-   **„➕ Dodaj wszystkich brakujących (N)”**.
+   brakującej osobie. Gdy brakuje kilku osób, nad tabelą i pod nią jest też
+   **„➕ Dodaj wszystkich brakujących (N)”** (do 100 osób naraz; przy
+   większej liczbie dodawaj po jednej albo zaimportuj pracę importerem).
 2. Otwiera się krok „Autorzy” z wybraną osobą (albo wszystkimi brakującymi) i informacją,
    że trafią do **istniejącego rekordu** — nowy rekord nie powstanie. Dla
    każdej osoby dopasuj autora, jednostkę i dyscyplinę (albo utwórz nowego
@@ -209,8 +210,10 @@ z rekordu wprost z porównania:
    w BPP” — nie mają go autorzy zgodni ani „do sprawdzenia” (przy
    niepewnym dopasowaniu łatwo usunąć kogoś, kto w źródle jest zapisany
    inaczej; to rozstrzygnij w formularzu rekordu).
-2. Kliknij **„🗑️ Usuń zaznaczonych autorów z rekordu”** pod tabelą, po
-   prawej (przycisk jest nieaktywny, dopóki nikogo nie zaznaczysz),
+   Przy kilku takich autorach **„☑️ Zaznacz wszystkich nadmiarowych”**
+   zaznacza ich naraz (drugie kliknięcie odznacza).
+2. Kliknij **„🗑️ Usuń zaznaczonych autorów z rekordu”** — jest nad tabelą
+   i pod nią, po prawej (nieaktywny, dopóki nikogo nie zaznaczysz) —
    i potwierdź.
 
 Komunikat o wyniku dodawania i usuwania autorów pojawia się nad tabelą
