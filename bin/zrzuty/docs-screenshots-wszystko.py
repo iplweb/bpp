@@ -36,7 +36,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-import psycopg2
+import psycopg
 
 REPO = Path(__file__).resolve().parents[2]
 BAZA = "bpp"
@@ -230,7 +230,7 @@ class Srodowisko:
 
     def _sql(self, *polecenia: str) -> None:
         with contextlib.closing(
-            psycopg2.connect(
+            psycopg.connect(
                 host="localhost",
                 port=self.pg_port,
                 user=DB_USER,
@@ -254,7 +254,7 @@ class Srodowisko:
                     f'CREATE DATABASE "{cel}" TEMPLATE "{zrodlo}"',
                 )
                 return
-            except psycopg2.Error:
+            except psycopg.Error:
                 if proba == 9:
                     raise
                 time.sleep(1)
