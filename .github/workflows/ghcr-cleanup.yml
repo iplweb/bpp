@@ -8,7 +8,7 @@ name: Sprzątanie GHCR (bpp-test-runner)
 # Dwa tryby:
 # - `delete` gałęzi → od razu kasujemy jej `cache-<slug>` (ten sam slug, co
 #   liczy tests.yml w kroku „Cache per gałąź").
-# - co tydzień (i ręcznie) → `sha-*` i `cache-*` starsze niż 14 dni + wersje
+# - co tydzień (i ręcznie) → `sha-*`, `cache-*` i `skladnik-*` starsze niż 14 dni + wersje
 #   bez tagu starsze niż 14 dni. Zostają zawsze: `cache-dev` (cache bazowy dla
 #   wszystkich PR-ów) i stary `cache` (ostatni fallback w tests.yml).
 #
@@ -73,11 +73,13 @@ jobs:
     permissions:
       packages: write
     steps:
-      - name: Stare sha-*, cache-* i wersje bez tagu
+      # `skladnik-*` (bin/ci/skladniki-obrazu.py) w użyciu też kiedyś przekroczy
+      # 14 dni — wtedy najbliższy build zbuduje go od nowa, na świeżej bazie.
+      - name: Stare sha-*, cache-*, skladnik-* i wersje bez tagu
         uses: dataaxiom/ghcr-cleanup-action@ac45a8c04b1eb4b27974ca79a0a74f344c93664b # v1.3.0
         with:
           package: bpp-test-runner
-          delete-tags: sha-*,cache-*
+          delete-tags: sha-*,cache-*,skladnik-*
           exclude-tags: cache-dev,cache
           delete-untagged: true
           older-than: 14 days
