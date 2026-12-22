@@ -283,6 +283,9 @@ jobs:
       uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       with:
         driver: docker-container
+        # Runner jest jednorazowy, a usuwanie buildera trwało ok. 16 s,
+        # na które czekały wszystkie shardy.
+        cleanup: false
         # Docker Hub tnie pobrania limitem (429 Too Many Requests na python:3.14-*
         # mimo zalogowania, 16.12.2026). Obrazy z docker.io BuildKit ciągnie przez
         # mirror Google'a (mirror.gcr.io, bez limitów); czego mirror nie ma, idzie
@@ -457,55 +460,10 @@ jobs:
     - name: Prepare ci-output dir
       run: mkdir -p ci-output
 
-    - name: Pull test-runner image
-      # Retry na transient network/registry error (timeout GHCR/Docker Hub
-      # to najczestszy szum CI — nie regresja kodu). 3 proby, 10s backoff;
-      # dopiero trwala porazka wywala krok.
-      run: |
-        n=0
-        until docker compose $COMPOSE_FILES pull test-runner; do
-          n=$((n + 1))
-          if [ "$n" -ge 3 ]; then
-            echo "docker pull test-runner nie powiodl sie po $n probach" >&2
-            exit 1
-          fi
-          echo "pull test-runner padl (proba $n), ponawiam za 10s..." >&2
-          sleep 10
-        done
-
-    - name: Pull service images (db, redis)
-      # Osobny, retry-owany pull obrazow z Docker Huba (iplweb/bpp_dbserver,
-      # redis) PRZED `up -d`. Wczesniej `up -d` pobieral je implicite bez
-      # retry — timeout Docker Huba na iplweb/bpp_dbserver wywalal caly shard
-      # (poz. 3.3 audytu). Teraz `up -d` widzi obrazy juz lokalnie.
-      run: |
-        n=0
-        until docker compose $COMPOSE_FILES pull db redis; do
-          n=$((n + 1))
-          if [ "$n" -ge 3 ]; then
-            echo "docker pull db/redis nie powiodl sie po $n probach" >&2
-            exit 1
-          fi
-          echo "pull db/redis padl (proba $n), ponawiam za 10s..." >&2
-          sleep 10
-        done
-
-    - name: Start services
-      run: docker compose $COMPOSE_FILES up -d db redis
-
-    - name: Wait for services
-      timeout-minutes: 2
-      run: |
-        until docker compose $COMPOSE_FILES exec db \
-            pg_isready -U bpp; do
-          echo "Waiting for PostgreSQL..."
-          sleep 2
-        done
-        until docker compose $COMPOSE_FILES exec redis \
-            redis-cli ping; do
-          echo "Waiting for Redis..."
-          sleep 2
-        done
+    - name: Obrazy i usługi (test-runner, db, redis)
+      # Równolegle, z ponowieniami pulla — patrz skrypt.
+      timeout-minutes: 10
+      run: bin/ci/ci-uslugi-testowe.sh
 
     - name: Start motyw-kompilator (konfigurator wyglądu)
       # Prawdziwa kompilacja motywów w testach — patrz skrypt.
@@ -529,9 +487,8 @@ jobs:
             --durations-path .test_durations \
             --timeout 300
 
-    - name: Cleanup
-      if: always()
-      run: docker compose $COMPOSE_FILES down -v
+    # Bez `docker compose down`: runner znika zaraz po jobie, a sprzątanie
+    # kosztowało ok. 10 s na końcu każdego sharda.
 
   tests-microsoft:
     # Testy z markerem `uruchom_tylko_z_microsoft_auth` (i reszta logowania)
@@ -581,35 +538,10 @@ jobs:
     - name: Prepare ci-output dir
       run: mkdir -p ci-output
 
-    - name: Pull images (test-runner, db, redis)
-      run: |
-        n=0
-        until docker compose $COMPOSE_FILES pull test-runner db redis; do
-          n=$((n + 1))
-          if [ "$n" -ge 3 ]; then
-            echo "docker pull nie powiodl sie po $n probach" >&2
-            exit 1
-          fi
-          echo "pull padl (proba $n), ponawiam za 10s..." >&2
-          sleep 10
-        done
-
-    - name: Start services
-      run: docker compose $COMPOSE_FILES up -d db redis
-
-    - name: Wait for services
-      timeout-minutes: 2
-      run: |
-        until docker compose $COMPOSE_FILES exec db \
-            pg_isready -U bpp; do
-          echo "Waiting for PostgreSQL..."
-          sleep 2
-        done
-        until docker compose $COMPOSE_FILES exec redis \
-            redis-cli ping; do
-          echo "Waiting for Redis..."
-          sleep 2
-        done
+    - name: Obrazy i usługi (test-runner, db, redis)
+      # Równolegle, z ponowieniami pulla — patrz skrypt.
+      timeout-minutes: 10
+      run: bin/ci/ci-uslugi-testowe.sh
 
     - name: Start motyw-kompilator (konfigurator wyglądu)
       timeout-minutes: 3
@@ -629,9 +561,8 @@ jobs:
             --timeout 300 \
             src/django_bpp/tests/ src/bpp/tests/test_views/ $PLIKI
 
-    - name: Cleanup
-      if: always()
-      run: docker compose $COMPOSE_FILES down -v
+    # Bez `docker compose down`: runner znika zaraz po jobie, a sprzątanie
+    # kosztowało ok. 10 s na końcu każdego sharda.
 
   js-tests:
     # Jednostkowe testy czystej logiki JS (vitest): budowanie URL-i
