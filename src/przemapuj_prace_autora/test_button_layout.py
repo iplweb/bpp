@@ -62,7 +62,7 @@ def test_buttons_are_displayed_horizontally(logged_in_admin_client, autor):
 
     # Check that both buttons exist
     assert "Przemapuj prace" in content
-    assert "Otwórz do edycji" in content
+    assert "Edycja danych autora" in content
 
     # Check that they're in a flex container (class with display:flex in SCSS)
     assert "autor-page__actions" in content

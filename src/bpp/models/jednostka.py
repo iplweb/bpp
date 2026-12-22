@@ -227,6 +227,15 @@ class Jednostka(
         "organizacyjnej; gdy pusty, nie zostanie wyeksportowany.",
     )
 
+    polon_uuid = models.UUIDField(
+        "UUID jednostki w POL-on",
+        null=True,
+        blank=True,
+        unique=True,
+        help_text="Identyfikator jednostki organizacyjnej w POL-on. Ustawia "
+        "go porównanie struktury uczelni z POL-on (strona „POL-on”).",
+    )
+
     pbn_uid = models.ForeignKey(
         "pbn_api.Institution",
         verbose_name="Odpowiednik w PBN",

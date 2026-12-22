@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load i18n %}
+{% extends "base.html" %}{% load i18n static %}
 {% load render_table from django_tables2 %}
 
 {% block extratitle %}
@@ -11,6 +11,9 @@
     <li class="current">{% translate "import" %} {{ object.nazwa_pliku }}</li>
 {% endblock %}
 
+
+{# Szeroka strona: treść do 1600 px, tabela szersza sięga krawędzi okna (_szeroka-tabela.scss). #}
+{% block klasa_kontenera_tresci %} bpp-kontener-szeroki{% endblock %}
 
 {% block content %}
     <style>
@@ -165,7 +168,8 @@
     <h1>Import danych {{ object.nazwa_pliku }}</h1>
     {% if object.zapisz_zmiany_do_bazy %}
         <div class="panel callout success">
-            <h2>Zmiany wprowadzono do bazy dancyh</h2>
+            <h2>Zmiany wprowadzono do bazy danych</h2>
+            {% include "import_polon/_przycisk_cofnij.html" with imp=object %}
         </div>
     {% else %}
         <div class="panel callout warning">
@@ -188,15 +192,20 @@
 
     {% if object.finished_successfully and unmatched_count > 0 %}
         <div class="panel callout secondary">
-            <h5><strong>Autorzy z przypisaniami dyscyplin w BPP, którzy nie byli w pliku Excel ({{ unmatched_count }})</strong></h5>
-            <p>Poniższa tabela pokazuje autorów, którzy mają przypisania dyscyplin dla roku {{ object.rok }} w systemie BPP, ale nie znaleźli się w importowanym pliku Excel.</p>
+            {% if object.zrodlo == "polon_api" %}
+                <h5><strong>Autorzy z przypisaniami dyscyplin w BPP, których nie ma wśród pracowników pobranych z POL-on ({{ unmatched_count }})</strong></h5>
+                <p>Poniższa tabela pokazuje autorów, którzy mają przypisania dyscyplin dla roku {{ object.rok }} w systemie BPP, ale nie ma ich wśród pracowników zatrudnionych w tym roku według danych pobranych z POL-on.</p>
+            {% else %}
+                <h5><strong>Autorzy z przypisaniami dyscyplin w BPP, którzy nie byli w pliku z POL-on ({{ unmatched_count }})</strong></h5>
+                <p>Poniższa tabela pokazuje autorów, którzy mają przypisania dyscyplin dla roku {{ object.rok }} w systemie BPP, ale nie znaleźli się w importowanym pliku z POL-on.</p>
+            {% endif %}
 
             <button id="toggle-unmatched" class="button small">
                 <span id="toggle-text">Pokaż</span> niezmatchowane autorów ({{ unmatched_count }})
             </button>
 
             <div id="unmatched-table-container" style="display: none; margin-top: 1rem;">
-                <table class="compact-table">
+                <div class="bpp-tabela-szeroka"><table class="compact-table">
                     <thead>
                         <tr>
                             <th>Autor</th>
@@ -225,27 +234,9 @@
                             </tr>
                         {% endfor %}
                     </tbody>
-                </table>
+                </table></div>
             </div>
         </div>
-
-        <script>
-            document.addEventListener('DOMContentLoaded', function() {
-                const toggleBtn = document.getElementById('toggle-unmatched');
-                const toggleText = document.getElementById('toggle-text');
-                const container = document.getElementById('unmatched-table-container');
-
-                toggleBtn.addEventListener('click', function() {
-                    if (container.style.display === 'none') {
-                        container.style.display = 'block';
-                        toggleText.textContent = 'Ukryj';
-                    } else {
-                        container.style.display = 'none';
-                        toggleText.textContent = 'Pokaż';
-                    }
-                });
-            });
-        </script>
     {% endif %}
 
     {% if object.finished_successfully %}
@@ -286,37 +277,18 @@
                     </div>
                 </form>
             </div>
-
-            <script>
-                document.addEventListener('DOMContentLoaded', function() {
-                    const dyscyplinaSelect = document.querySelector('select[name="dyscyplina"]');
-                    if (dyscyplinaSelect) {
-                        dyscyplinaSelect.addEventListener('change', function() {
-                            this.form.submit();
-                        });
-                    }
-
-                    const grupaStanowiskSelect = document.querySelector('select[name="grupa_stanowisk"]');
-                    if (grupaStanowiskSelect) {
-                        grupaStanowiskSelect.addEventListener('change', function() {
-                            this.form.submit();
-                        });
-                    }
-
-                    const pokazTylkoRozniceCheckbox = document.querySelector('input[name="pokaz_tylko_roznice"]');
-                    if (pokazTylkoRozniceCheckbox) {
-                        pokazTylkoRozniceCheckbox.addEventListener('change', function() {
-                            this.form.submit();
-                        });
-                    }
-                });
-            </script>
         {% endif %}
 
         <a name="pager"></a>
         {% include "pagination/pagination_with_anchor.html" %}
-        <table class="compact-table">
+        <div class="bpp-tabela-szeroka"><table class="compact-table">
             <thead>
+            {# Wspólny nagłówek nad kolumnami: dane źródłowe | to, co w BPP. #}
+            <tr class="bpp-naglowek-grupy">
+                <th colspan="9" class="table-border-right">{% if object.zrodlo == "polon_api" %}POL-on (API){% else %}XLSX z POL-on{% endif %}</th>
+                <th colspan="4" class="table-border-right">BPP</th>
+                <th rowspan="2">Rezultat importu</th>
+            </tr>
             <tr>
                 <th>Wiersz</th>
                 <th>Autor</th>
@@ -327,11 +299,10 @@
                 <th>Procent dyscypliny</th>
                 <th>Wielkość etatu (dziesiętna)</th>
                 <th class="table-border-right">Grupa stanowiska</th>
-                <th>Match autora w BPP</th>
-                <th>Match dyscypliny w BPP</th>
-                <th>Match subdyscypliny w BPP</th>
+                <th>Autor</th>
+                <th>Dyscyplina</th>
+                <th>Subdyscyplina</th>
                 <th class="table-border-right">Rodzaj autora</th>
-                <th>Rezultat importu</th>
             </tr>
 
             </thead>
@@ -345,7 +316,7 @@
                     <td>{{ row.dane_z_xls.OSWIADCZONA_DYSCYPLINA_PIERWSZA|default:"" }}</td>
                     <td>{{ row.dane_z_xls.OSWIADCZONA_DYSCYPLINA_DRUGA|default:"" }}</td>
                     <td>{{ row.dane_z_xls.PROCENTOWY_UDZIAL_PIERWSZA_DYSCYPLINA|default:"" }}</td>
-                    <td>{{ row.dane_z_xls.WIELKOSC_ETATU_PREZENTACJA_DZIESIETNA }}</td>
+                    <td>{{ row.dane_z_xls.WIELKOSC_ETATU_PREZENTACJA_DZIESIETNA|default:"" }}</td>
                     <td class="table-border-right">{{ row.dane_z_xls.GRUPA_STANOWISK|default:"" }}</td>
                     <td>
                         {% if row.autor %}
@@ -367,11 +338,13 @@
                 </tr>
             {% endfor %}
             </tbody>
-        </table>
+        </table></div>
 
         {% include "pagination/pagination_with_anchor.html" %}
 
     {% endif %}
 
 
+    {# Przycisk „Pokaż/Ukryj” niedopasowanych i filtry wysyłane na zmianę. #}
+    <script src="{% static 'import_polon/js/lista-wierszy.js' %}"></script>
 {% endblock %}

@@ -13,33 +13,7 @@
 
 {% block extrahead %}
     {{ block.super }}
-    <script type="text/javascript">
-        // Event delegation for toggle filter buttons
-        document.addEventListener('click', function(e) {
-            var btn = e.target.closest('[data-action="toggle-filter"]');
-            if (btn) {
-                e.preventDefault();
-                var filterName = btn.dataset.filterName;
-                var form = document.getElementById('filter-form');
-                var input = form.querySelector('input[name="' + filterName + '"]');
-
-                // Toggle the value
-                input.value = input.value === '1' ? '0' : '1';
-
-                // Submit the form
-                form.submit();
-            }
-        });
-
-        // Debounce function for search input
-        var searchTimeout;
-        function handleSearchInput() {
-            clearTimeout(searchTimeout);
-            searchTimeout = setTimeout(function() {
-                document.getElementById('filter-form').submit();
-            }, 500);
-        }
-    </script>
+    <script src="{% static 'import_list_ministerialnych/js/lista-wierszy.js' %}"></script>
 {% endblock %}
 
 
@@ -89,7 +63,7 @@
                             <div class="medium-5 columns">
                                 <input type="text" name="search_query" value="{{ search_query }}"
                                        placeholder="{% translate "Szukaj po nazwie, ISSN, E-ISSN, rezultacie lub nr wiersza (np. 5,12,20)..." %}"
-                                       oninput="handleSearchInput()">
+                                       data-szukaj-z-opoznieniem>
                             </div>
                             <div class="medium-7 columns">
                                 <div class="button-group">

@@ -36,8 +36,9 @@ def test_rodzaj_autora_label_escapuje_nieznany_skrot():
 def test_szablon_szczegolow_nie_uzywa_safe_dla_danych_wykresu():
     tekst = SZABLON.read_text(encoding="utf-8")
 
-    assert "chart_data|jsonify" in tekst
-    assert "year_aggregates|jsonify" in tekst
+    # Dane wykresów idą przez json_script (bez skryptu inline, CSP).
+    assert 'chart_data|json_script:"metryki-chart-data"' in tekst
+    assert 'year_aggregates|json_script:"metryki-year-aggregates"' in tekst
     assert "_json|safe" not in tekst
     assert "rodzaj_autora_label|safe" not in tekst
 

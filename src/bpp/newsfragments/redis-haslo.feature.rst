@@ -1,0 +1,1 @@
+Połączenie z Redisem może być chronione hasłem: zmienna ``DJANGO_BPP_REDIS_PASSWORD`` trafia do kolejki Celery, cache, sesji, kanałów websocket i cacheops. Bez niej BPP łączy się z Redisem tak jak dotąd, bez hasła.

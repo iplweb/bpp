@@ -14,7 +14,7 @@ raporty slotów i optymalizacja pracują na nieaktualnych danych.
 
 **Uprawnienia.** Potrzebujesz konta w grupie **„wprowadzanie danych”** —
 nadaje ją administrator BPP. Bez niej w górnym menu nie ma pozycji
-**operacje**, a w menu **ewaluacja** brakuje pozycji **liczba N**.
+**integracje** ani **redagowanie**, a w menu **ewaluacja** brakuje pozycji **liczba N**.
 
 **Plik z POL-on.** W POL-on wygeneruj raport **„Rozszerzone zestawienie
 pracowników podmiotu (na wybrany dzień)”** i zapisz go jako plik **Excel
@@ -36,7 +36,7 @@ uczelni, najpierw:
 
 1. uzupełnij jednostki i autorów w BPP (nowa osoba musi mieć w BPP rekord
    autora — import z POL-on **nie tworzy** nowych autorów),
-2. uruchom **operacje → import pracowników i jednostek**, żeby ustawić
+2. uruchom **redagowanie → import pracowników i jednostek**, żeby ustawić
    aktualne miejsca pracy (opis: [Import pracowników](../administrator/import-pracownikow.md)),
 3. dopiero potem importuj dane z POL-on i licz liczbę N.
 
@@ -46,9 +46,13 @@ zatrudniającą pracowników, a nie np. „Obcą jednostką”).
 
 ## Import z POL-on krok po kroku {#import-krok-po-kroku}
 
-1. W górnym menu wybierz **operacje** → **import z POLON**.
+1. W górnym menu wybierz **integracje** → w kolumnie POL-on, pod nagłówkiem
+   **Import POL-on XLSX (przestarzałe)** → **import dyscyplin z XLS**.
+   (Gdy uczelnia ma połączenie z API POL-on, te same dane wczyta bez pliku
+   **integracje → import dyscyplin z POL-on** — patrz
+   [Integracja z API POL-on](../administrator/integracja-polon-api.md).)
 
-    ![Menu „operacje”, pozycja „import z POLON”](../images/redaktor/import-polon-liczba-n/01-menu-operacje.png)
+    ![Menu „integracje”, kolumna POL-on, pozycja „import dyscyplin z XLS”](../images/redaktor/import-polon-liczba-n/01-menu-operacje.png)
 
     Pojawi się lista ostatnich importów (przy pierwszym wejściu od razu
     formularz). Nowy import zaczynasz przyciskiem **„utwórz nowy import”**.
@@ -77,8 +81,7 @@ zatrudniającą pracowników, a nie np. „Obcą jednostką”).
     Kliknij **„Utwórz import”**.
 
 3. Import działa w tle — widać pasek postępu. Możesz zamknąć stronę
-   i wrócić później: import będzie na liście w **operacje → import z
-   POLON**. Po zakończeniu pojawi się panel **„Import z POLON
+   i wrócić później: import będzie na liście w **integracje → import dyscyplin z XLS**. Po zakończeniu pojawi się panel **„Import z POLON
    zakończony”**.
 
     ![Panel „Import z POLON zakończony” z przyciskami „Zobacz wyniki” i „Zapisz ten import do bazy danych”](../images/redaktor/import-polon-liczba-n/03-import-zakonczony.png)
@@ -123,7 +126,7 @@ zatrudniającą pracowników, a nie np. „Obcą jednostką”).
     ![Wiersze z błędami: obca uczelnia, osoba spoza BPP, pusty etat, nieznana dyscyplina](../images/redaktor/import-polon-liczba-n/06-wiersze-z-bledami.png)
 
 7. Kliknij **„Pokaż niezmatchowane autorów”**. Tabela **„Autorzy
-   z przypisaniami dyscyplin w BPP, którzy nie byli w pliku Excel”** to
+   z przypisaniami dyscyplin w BPP, którzy nie byli w pliku z POL-on”** to
    osoby, które w BPP mają dyscyplinę na ten rok, a w zestawieniu z POL-on ich
    nie ma — zwykle ci, którzy odeszli albo przestali być w liczbie N.
 
@@ -145,13 +148,17 @@ zatrudniającą pracowników, a nie np. „Obcą jednostką”).
 
     Kliknij **„Tak, zapisz do bazy danych”**. Import uruchomi się
     **ponownie**, tym razem zapisując zmiany. Nie trzeba wgrywać pliku
-    drugi raz. Zapisu nie da się cofnąć jednym kliknięciem — stąd podgląd.
+    drugi raz.
+
+    Zapisany import można cofnąć: na wyniku importu jest przycisk
+    **„Cofnij ten import”** (opis w sekcji
+    [Cofnięcie importu](#cofniecie-importu)).
 
 9. Powtórz kroki 2–8 dla pozostałych lat. Gdy podgląd już raz przejrzałeś,
    kolejne lata możesz importować od razu z zaznaczonym **„Zapisz zmiany do
    bazy”**.
 
-    Lista w **operacje → import z POLON** pokazuje ostatnie 10 importów
+    Lista w **integracje → import dyscyplin z XLS** pokazuje ostatnie 10 importów
     i ich podsumowanie: ile wierszy miał plik, ile było z Twojej uczelni,
     ile dopasowano, ile zmian, ile błędów i ile osób „do odpięcia” (spoza
     pliku). Kolumna **Status** mówi, czy import był **podglądem**, czy został
@@ -159,6 +166,33 @@ zatrudniającą pracowników, a nie np. „Obcą jednostką”).
     definicję.
 
     ![Lista importów z liczbami wierszy, zmian, błędów i osób do odpięcia](../images/redaktor/import-polon-liczba-n/09-lista-importow.png)
+
+## Cofnięcie importu {#cofniecie-importu}
+
+Import zapisany do bazy (dyscyplin z pliku albo z API POL-on, nieobecności
+z pliku albo z API, autorów z API POL-on) zapamiętuje, co zmienił: dla każdego
+zmienionego rekordu stan pól **przed** i **po** imporcie. Dzięki temu da się go
+cofnąć:
+
+1. Na wyniku importu (panel po zakończeniu albo strona wyników) kliknij
+   **„Cofnij ten import”**.
+2. BPP pokaże tabelę: autor, czego dotyczy zmiana (np. „dyscypliny za 2025”,
+   „nieobecności za 2024”, „dane autora”), co jest w BPP **teraz** i co będzie
+   **po cofnięciu** (wpis utworzony przez import zostanie usunięty, usunięty —
+   odtworzony, zmienione pola wrócą do poprzednich wartości).
+3. Kliknij **„Tak, cofnij ten import”**. Każde cofnięcie trafia do historii
+   zmian autora („Cofnięcie importu …”).
+
+Cofnięcie **nie nadpisuje zmian zrobionych po imporcie**. Jeśli ktoś po
+imporcie zmienił ręcznie (albo innym importem) któreś z pól, które zmienił
+import, albo usunął wpis — ta zmiana jest oznaczona jako **konflikt**
+i pominięta, a reszta jest cofana. Po cofnięciu ta sama strona pokazuje
+wynik: co przywrócono, a co pominięto i dlaczego.
+
+Import cofa się raz. Cofnąć może tylko osoba, która import uruchomiła.
+Nowe pozycje słowników dopisane przez import autorów (np. stanowisko)
+zostają. Nie da się cofnąć importów zapisanych przed wprowadzeniem tej
+funkcji ani importów usuniętych z listy (lista trzyma 10 ostatnich).
 
 ## Liczba N {#liczba-n}
 
@@ -294,7 +328,7 @@ zabezpieczenia nie jest obsługiwany …”.
 
 Złe hasło kończy się komunikatem **„Nieprawidłowe hasło do pliku.”**. Jeśli
 plik nie ma hasła, wpisane hasło jest po prostu pomijane. Tak samo działa
-formularz importu absencji. Inne importy (np. import pracowników) nie mają
+formularz importu nieobecności z pliku XLS. Inne importy (np. import pracowników) nie mają
 pola na hasło — pokażą komunikat, że plik jest zabezpieczony hasłem, i trzeba
 zdjąć hasło w Excelu.
 

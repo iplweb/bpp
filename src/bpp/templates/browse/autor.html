@@ -34,18 +34,7 @@
                        class="jednostka-remap-button">
                         <span class="fi fi-shuffle"></span>{% translate "Przemapuj prace" %}
                     </a>
-                    <a target="_blank"
-                       href="{% url "admin:bpp_autor_change" autor.pk %}"
-                       class="jednostka-edit-button">
-                        <span class="fi fi-page-edit"></span>{% translate "Otwórz do edycji" %}
-                    </a>
-                    {% if request.user.is_superuser %}
-                        <a href="{% url 'admin:bpp_profilautora_change' autor.pk %}"
-                           target="_blank"
-                           class="jednostka-edit-button">
-                            <span class="fi fi-pencil"></span>{% translate "Edytuj profil autora (biogram etc.)" %}
-                        </a>
-                    {% endif %}
+                    {% include "browse/_przycisk_edycji_autora.html" %}
                 {% endif %}
             </div>
         </div>

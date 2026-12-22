@@ -13,9 +13,16 @@ Co pokazuje strona startowa modułu redagowania („Panel Sterowania”) i jakie
   czyli zmniejszoną ikonę strony wyświetlaną w pasku adresu przeglądarki oraz
   na urządzeniach przenośnych), a na zakładce „Wygląd”, w sekcji
   „Logo i nawigacja” — logo uczelni
-  („Logo na stronę WWW”, „Logo wektorowe (SVG)”),
+  („Logo na stronę WWW”, „Logo wektorowe (SVG)”), kadr i wygląd logo
+  na pasku menu, osobne logo na ciemny pasek oraz grafikę w tle stron
+  (patrz [Konfigurator wyglądu](konfigurator-wygladu.md#logo-uczelni-na-pasku-menu)),
 - na zakładce „Redakcja”, w sekcji „Opcje edycji”, ustawisz domyślną wartość pola „Afiliuje” dla
-  powiązań autorów z pracami (wydawnictwo ciągłe, zwarte, patent).
+  powiązań autorów z pracami (wydawnictwo ciągłe, zwarte, patent),
+- na zakładce „Redakcja”, w sekcji „Opcje edycji”, polem „Formularze edycji
+  publikacji podzielone na zakładki” włączysz albo wyłączysz zakładki
+  w formularzach edycji publikacji dla całej uczelni. Każdy użytkownik może to
+  zmienić dla siebie w profilu — patrz
+  [Zakładki formularza](../redaktor/wydawnictwa.md#zakladki-formularza).
 
 Sposoby logowania (konta BPP, LDAP/Active Directory, Keycloak, Microsoft,
 ORCID) i ich konfigurację opisuje strona [Metody logowania](metody-logowania.md).
@@ -558,7 +565,7 @@ raportów, strony błędów, panel i strona ułatwień dostępu, strona licencji
 logowaniu asystenta.
 
 Po zalogowaniu (poza panelem redagowania) po angielsku są też: menu górne
-z narzędziami (ewaluacja, PBN, operacje, redagowanie, konto), profil
+z narzędziami (ewaluacja, integracje, redagowanie, konto), profil
 użytkownika, zmiana hasła, raporty slotów, zgłaszanie publikacji, liczba N,
 kolejka eksportu do PBN, wydruk oświadczeń, rozbieżności, importy list
 i dyscyplin, deduplikator źródeł i publikacji. Duże narzędzia redakcyjne

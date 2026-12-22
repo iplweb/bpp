@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load i18n %}
+{% load static %}
 {% load rozbieznosci_extras %}
 
 {% block title %}{{ page_title }}{% endblock %}
@@ -140,29 +141,7 @@
         {# Auto-aktualizacja: zmiana pola filtra submituje formularz (do widoku #}
         {# listy) bez klikania "Filtruj". Wyjątek: pola wyboru charakteru — żeby #}
         {# dało się zaznaczyć kilka, zastosowanie następuje po zamknięciu popupa. #}
-        <script>
-            (function () {
-                var form = document.getElementById("rozb-filtry");
-                if (!form) return;
-                var charDirty = false;
-                form.addEventListener("change", function (e) {
-                    if (e.target.name === "charaktery_formalne") {
-                        charDirty = true;
-                        return;
-                    }
-                    form.requestSubmit();
-                });
-                var details = form.querySelector("details.rozb-charaktery");
-                if (details) {
-                    details.addEventListener("toggle", function () {
-                        if (!details.open && charDirty) {
-                            charDirty = false;
-                            form.requestSubmit();
-                        }
-                    });
-                }
-            })();
-        </script>
+        <script src="{% static 'rozbieznosci/js/filtry.js' %}"></script>
     </div>
 </div>
 

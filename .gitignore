@@ -248,3 +248,4 @@ demo_data_manifest_*.json
 ci-motyw-kompilator/
 /demo-dump/
 .dspace-test/
+/csp-skan-admin.json

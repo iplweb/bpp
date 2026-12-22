@@ -2,6 +2,7 @@ import pytest
 from dbtemplates.models import Template
 from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
+from django.contrib.staticfiles import finders
 from django.urls import reverse
 from model_bakery import baker
 
@@ -215,5 +216,9 @@ def test_dbtemplates_change_form_podglad_wysyla_post(
     url = reverse("admin:dbtemplates_template_change", args=(typowy_szablon_opisu.pk,))
     content = admin_client.get(url).content.decode()
     assert 'data-action="open-preview-window"' in content
-    assert "form.method = 'post'" in content
+    assert "bpp/js/admin-dbtemplates-podglad." in content
     assert "csrfmiddlewaretoken" in content
+    with open(
+        finders.find("bpp/js/admin-dbtemplates-podglad.js"), encoding="utf-8"
+    ) as plik:
+        assert "form.method = 'post'" in plik.read()

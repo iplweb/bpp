@@ -21,7 +21,7 @@ uprawnień](../administrator/grupy-uprawnien.md)).
 
 ### Źródło skasowane w PBN {#pbn}
 
-1. Menu **PBN → źródła skasowane w PBN**: lista źródeł BPP powiązanych
+1. Menu **integracje → źródła skasowane w PBN**: lista źródeł BPP powiązanych
    z czasopismem, które w PBN zostało skasowane. Źródło bez żadnych
    publikacji można od razu usunąć przyciskiem **„Usuń”**; przy
    pozostałych jest przycisk **„Przemapuj”**.

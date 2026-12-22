@@ -1,0 +1,1 @@
+Dokumentacja wskazuje teraz nowe menu „redagowanie” i „integracje” zamiast dawnych „operacje” i „PBN” (importy, deduplikatory, rozbieżności, PBN, POL-on), „Pierwszy miesiąc z BPP” opisuje import dyscyplin przez API POL-on, a zrzuty ekranu pokazują nowe menu.

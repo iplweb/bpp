@@ -430,7 +430,7 @@ def test_autorzy_podglad_niczego_nie_zmienia(admin_client, rekord, crossref, jed
 
     tresc = admin_client.get(_url(rekord)).content.decode()
 
-    assert "<h2>Autorzy</h2>" in tresc
+    assert '<h2 id="autorzy">Autorzy</h2>' in tresc
     assert "Brakuje w BPP: <strong>1</strong>" in tresc
     assert rekord.autorzy_set.count() == 1
 
@@ -580,7 +580,9 @@ def test_przycisk_dodawania_brakujacych_autorow(
 
     tresc = admin_client.get(_url(rekord)).content.decode()
 
-    assert "Dodaj brakujących autorów (1) w importerze" in tresc
+    # Jeden brakujący: przycisk „Dodaj” w jego wierszu, bez „Dodaj wszystkich”.
+    assert 'form="bpp-dodaj-autorow-form" name="nr" value="2"' in tresc
+    assert "Dodaj wszystkich brakujących" not in tresc
     assert _url_autorzy(rekord) in tresc
 
 
@@ -656,7 +658,7 @@ def test_potwierdzenie_dodaje_autora_do_istniejacego_rekordu(
     )
 
     # Wracamy do porównania; nowy rekord nie powstał, sesja nie zostaje.
-    assert res["HX-Redirect"] == _url(rekord)
+    assert res["HX-Redirect"] == _url(rekord) + "#autorzy"
     assert Wydawnictwo_Ciagle.objects.count() == ile_rekordow
     assert not ImportSession.objects.exists()
     autorzy = list(
@@ -770,7 +772,7 @@ def test_powrot_bez_dodawania_usuwa_sesje(admin_client, sesja_autorow, rekord):
     res = admin_client.post(_url_autorzy(rekord), {"porzuc": sesja_autorow.pk})
 
     assert res.status_code == 302
-    assert res.url == _url(rekord)
+    assert res.url == _url(rekord) + "#autorzy"
     assert not ImportSession.objects.exists()
     assert rekord.autorzy_set.count() == 1
 
@@ -845,3 +847,180 @@ def test_potwierdzenie_odmawia_dla_rekordu_w_koszu(
         .autorzy_set.filter(autor__nazwisko="Nowak")
         .exists()
     )
+
+
+# -- usuwanie autorów nieobecnych w źródle („tylko w BPP”) -------------------
+
+
+def _url_usun_autorow(rekord, zrodlo="crossref"):
+    return reverse(
+        "admin:bpp_wydawnictwo_ciagle_wzbogac_usun_autorow", args=(rekord.pk, zrodlo)
+    )
+
+
+@pytest.fixture
+def nadmiarowy(rekord, crossref, jednostka):
+    """Rekord ma Kowalskiego (jest w CrossRef) i Nadmiarowego (nie ma go)."""
+    _autor(rekord, jednostka, "Jan", "Kowalski")
+    return _autor(rekord, jednostka, "Zenon", "Nadmiarowy")
+
+
+def _powiazanie(rekord, autor):
+    return rekord.autorzy_set.get(autor=autor)
+
+
+def test_nadmiarowy_autor_ma_klucz_powiazania(rekord, nadmiarowy):
+    wynik = porownaj_autorow(rekord, CrossRefProvider().fetch(DOI).authors)
+
+    (wiersz,) = [w for w in wynik.wiersze if w.status == TYLKO_W_BPP]
+    assert wiersz.powiazanie_pk == _powiazanie(rekord, nadmiarowy).pk
+    assert all(w.powiazanie_pk is None for w in wynik.wiersze if w is not wiersz)
+
+
+def test_widok_pokazuje_usuwanie_nadmiarowych(admin_client, rekord, nadmiarowy):
+    tresc = admin_client.get(_url(rekord)).content.decode()
+
+    assert "Usuń zaznaczonych autorów z rekordu" in tresc
+    assert _url_usun_autorow(rekord) in tresc
+    assert f'name="usun_autora" value="{_powiazanie(rekord, nadmiarowy).pk}"' in tresc
+    assert tresc.count('name="usun_autora"') == 1, "pole wyboru przy zgodnym autorze"
+
+
+def test_bez_nadmiarowych_nie_ma_usuwania(admin_client, rekord, crossref, jednostka):
+    _autor(rekord, jednostka, "Jan", "Kowalski")
+
+    tresc = admin_client.get(_url(rekord)).content.decode()
+
+    assert "Usuń zaznaczonych autorów" not in tresc
+
+
+def test_usuniecie_nadmiarowego_autora_z_historia(admin_client, rekord, nadmiarowy):
+    pk = _powiazanie(rekord, nadmiarowy).pk
+
+    res = admin_client.post(
+        _url_usun_autorow(rekord), {"usun_autora": [pk], "zrodlo_id": ZID}
+    )
+
+    assert res.status_code == 302 and res.url == _url(rekord) + "#autorzy"
+    assert list(rekord.autorzy_set.values_list("autor__nazwisko", flat=True)) == [
+        "Kowalski"
+    ]
+    wpis = LogEntry.objects.filter(object_id=str(rekord.pk), action_flag=CHANGE).last()
+    assert "Nadmiarowy Zenon" in wpis.change_message
+    assert Version.objects.get_for_object(rekord).count() >= 2, "nie da się cofnąć"
+
+
+def test_zgodny_autor_nie_jest_usuwany(admin_client, rekord, nadmiarowy):
+    kowalski = rekord.autorzy_set.get(autor__nazwisko="Kowalski").pk
+
+    admin_client.post(
+        _url_usun_autorow(rekord), {"usun_autora": [kowalski], "zrodlo_id": ZID}
+    )
+
+    assert rekord.autorzy_set.count() == 2
+
+
+def test_usuwanie_dla_innej_publikacji_niczego_nie_zmienia(
+    admin_client, rekord, nadmiarowy
+):
+    pk = _powiazanie(rekord, nadmiarowy).pk
+
+    admin_client.post(
+        _url_usun_autorow(rekord),
+        {"usun_autora": [pk], "zrodlo_id": "doi:10.1234/inna"},
+    )
+
+    assert rekord.autorzy_set.count() == 2
+
+
+def test_usuwanie_tylko_postem_i_z_prawem_zmiany(
+    client, admin_client, rekord, nadmiarowy
+):
+    assert admin_client.get(_url_usun_autorow(rekord)).status_code == 405
+
+    uzytkownik = baker.make("bpp.BppUser", is_staff=True)
+    uzytkownik.user_permissions.add(
+        Permission.objects.get(codename="view_wydawnictwo_ciagle")
+    )
+    client.force_login(uzytkownik)
+    pk = _powiazanie(rekord, nadmiarowy).pk
+    res = client.post(
+        _url_usun_autorow(rekord), {"usun_autora": [pk], "zrodlo_id": ZID}
+    )
+
+    assert res.status_code == 403
+    assert rekord.autorzy_set.count() == 2
+
+
+def test_dodaj_przy_jednej_osobie_zaklada_sesje_tylko_z_nia(
+    admin_client, rekord, crossref
+):
+    """Rekord bez autorów: brakuje obu osób z CrossRef; „Dodaj” przy drugiej
+    zakłada sesję importera tylko z nią."""
+    from importer_publikacji.models import ImportSession
+
+    tresc = admin_client.get(_url(rekord)).content.decode()
+    assert "Dodaj wszystkich brakujących (2)" in tresc
+
+    admin_client.post(_url_autorzy(rekord), {"nr": "2"})
+
+    session = ImportSession.objects.get()
+    assert [(a.family_name, a.given_name) for a in session.authors.all()] == [
+        ("Nowak", "Anna")
+    ]
+
+
+def test_komunikat_akcji_na_autorach_jest_w_sekcji_autorow(
+    admin_client, rekord, nadmiarowy
+):
+    res = admin_client.post(_url_usun_autorow(rekord), {"zrodlo_id": ZID}, follow=True)
+
+    tresc = res.content.decode()
+    komunikat = "Nie zaznaczono żadnego autora"
+    assert tresc.count(komunikat) == 1
+    assert tresc.index('<h2 id="autorzy">') < tresc.index(komunikat)
+
+
+def test_przyciski_otworz_w_zrodle_i_w_bpp(admin_client, rekord, crossref):
+    tresc = admin_client.get(_url(rekord)).content.decode()
+
+    assert f'href="https://doi.org/{DOI}"' in tresc
+    assert "Otwórz stronę DOI" in tresc
+    assert f'href="{rekord.get_absolute_url()}"' in tresc
+    assert "Otwórz w BPP" in tresc
+
+
+def test_ponad_limit_nie_ma_przycisku_dodaj_wszystkich(
+    admin_client, rekord, crossref, mocker
+):
+    """Importer przyjmuje najwyżej ``LIMIT_OSOB`` osób naraz — powyżej limitu
+    zamiast „Dodaj wszystkich” jest wyjaśnienie; „Dodaj” przy osobach zostaje."""
+    mocker.patch("importer_publikacji.wzbogacanie.admin.LIMIT_OSOB", 1)
+
+    tresc = admin_client.get(_url(rekord)).content.decode()
+
+    assert "Dodaj wszystkich brakujących" not in tresc
+    assert "więcej niż 1 naraz nie da się dodać" in tresc
+    assert tresc.count('form="bpp-dodaj-autorow-form" name="nr"') == 2
+
+
+def test_przyciski_akcji_nad_i_pod_tabela_autorow(
+    admin_client, rekord, crossref, jednostka
+):
+    """Rekord bez autorów z CrossRef i z dwoma nadmiarowymi: pasek akcji
+    nad tabelą i pod nią, z „Zaznacz wszystkich nadmiarowych”."""
+    _autor(rekord, jednostka, "Zenon", "Nadmiarowy")
+    _autor(rekord, jednostka, "Ewa", "Zbędna")
+
+    tresc = admin_client.get(_url(rekord)).content.decode()
+
+    assert tresc.count("Dodaj wszystkich brakujących (2)") == 2
+    assert tresc.count("Zaznacz wszystkich nadmiarowych (2)") == 4  # tekst + data-
+    assert tresc.count('form="bpp-usun-autorow-form" class="grp-button') == 2
+    tabela = tresc.index('<table class="grp-table bpp-autorzy-porownanie">')
+    paski = [
+        i
+        for i in range(len(tresc))
+        if tresc.startswith('<div class="bpp-akcje-autorow">', i)
+    ]
+    assert len(paski) == 2 and paski[0] < tabela < paski[1]

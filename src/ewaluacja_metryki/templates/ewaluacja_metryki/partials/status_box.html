@@ -75,12 +75,8 @@
 <!-- Jeśli generowanie zakończyło się, odśwież całą stronę aby pokazać nowe dane -->
 {% if not status_generowania.w_trakcie and request.META.HTTP_HX_REQUEST %}
     {% if previous_status_was_running %}
-    <script>
-        // Odśwież całą stronę po zakończeniu generowania
-        setTimeout(function() {
-            window.location.reload();
-        }, 1000);
-    </script>
+    {# Odśwież całą stronę po zakończeniu generowania (ewaluacja_metryki/js/odswiez-strone.js). #}
+    <span hidden data-odswiez-strone-po="1000"></span>
     {% endif %}
 {% endif %}
 {% endif %}

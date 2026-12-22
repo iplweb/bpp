@@ -159,3 +159,31 @@ def waliduj_favicon(plik):
 
     if format_obrazu not in FORMATY_FAVICON:
         raise ValidationError("Ikona ulubionych musi być w formacie ICO lub PNG.")
+
+
+ROZSZERZENIA_LOGO = (".png", ".jpg", ".jpeg", ".webp", ".gif")
+FORMATY_LOGO = ("PNG", "JPEG", "WEBP", "GIF")
+MAKS_ROZMIAR_LOGO = 5 * 1024 * 1024
+
+
+def waliduj_logo(plik):
+    """Logo w dowolnym z formatów paska: SVG (jak ``waliduj_svg``) albo
+    bitmapa PNG, JPG, WebP, GIF."""
+    if plik.name.lower().endswith(".svg"):
+        waliduj_svg(plik)
+        return
+    _, rozszerzenie = os.path.splitext(plik.name.lower())
+    if rozszerzenie not in ROZSZERZENIA_LOGO:
+        raise ValidationError("Logo musi być plikiem SVG, PNG, JPG, WebP albo GIF.")
+    _odczytaj(plik, MAKS_ROZMIAR_LOGO, "logo")
+    try:
+        plik.seek(0)
+        with Image.open(plik) as obraz:
+            format_obrazu = obraz.format
+            obraz.verify()
+    except (UnidentifiedImageError, OSError, SyntaxError, ValueError) as e:
+        raise ValidationError("Logo nie jest poprawnym plikiem graficznym.") from e
+    finally:
+        plik.seek(0)
+    if format_obrazu not in FORMATY_LOGO:
+        raise ValidationError("Logo musi być plikiem SVG, PNG, JPG, WebP albo GIF.")

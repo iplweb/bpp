@@ -48,6 +48,7 @@ def pbn_token_aktualny(request):
     from django.contrib import messages
     from django.urls import reverse
     from django.utils.html import format_html
+    from django.utils.http import urlencode
     from django.utils.translation import gettext, ngettext
 
     dla_uczelni = ""
@@ -63,16 +64,18 @@ def pbn_token_aktualny(request):
             "Ciebie rekordów, ale nie jesteś zalogowany/a do PBN%(dla_uczelni)s.",
             cnt,
         ) % {"liczba": cnt, "dla_uczelni": dla_uczelni}
-        authorize_url = reverse("pbn_api:authorize")
+        # Powrót po autoryzacji na bieżącą stronę — adres składa serwer
+        # (dawniej atrybut onclick, blokowany przez CSP bez 'unsafe-inline').
+        # TokenRedirectPage i tak przepuszcza ``next`` przez _safe_local_url.
+        authorize_url = "{}?{}".format(
+            reverse("pbn_api:authorize"),
+            urlencode({"next": request.get_full_path()}),
+        )
         messages.info(
             request,
             format_html(
-                '{} <a href="{}" '
-                "onclick=\"this.href='{}?next=' + encodeURIComponent("
-                "window.location.pathname + window.location.search + "
-                'window.location.hash)">{}</a>. ',
+                '{} <a href="{}">{}</a>. ',
                 tekst,
-                authorize_url,
                 authorize_url,
                 gettext("Kliknij tutaj, aby autoryzować się w PBN"),
             ),

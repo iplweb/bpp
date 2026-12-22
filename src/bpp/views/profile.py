@@ -15,7 +15,14 @@ class ProfilUstawieniaForm(forms.ModelForm):
 
     class Meta:
         model = BppUser
-        fields = ["zwijaj_dlugie_listy_autorow"]
+        fields = ["zwijaj_dlugie_listy_autorow", "zakladki_w_formularzach"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Wygląd formularzy edycji dotyczy tylko modułu redagowania —
+        # użytkownik bez dostępu do niego tego ustawienia nie widzi.
+        if not (self.instance and self.instance.is_staff):
+            del self.fields["zakladki_w_formularzach"]
 
 
 class ProfilUzytkownikaView(LoginRequiredMixin, TemplateView):

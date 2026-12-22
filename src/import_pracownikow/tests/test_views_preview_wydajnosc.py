@@ -100,7 +100,6 @@ def test_blok_select2_renderowany_raz_na_strone(admin_client, admin_user):
 
     tresc = admin_client.get(url).content.decode("utf-8")
 
-    assert tresc.count("__bppImportAutorPicker") == 2, (
-        "Blok Select2 ma wystąpić raz na stronę (guard czytany i ustawiany = "
-        "2 wystąpienia identyfikatora), a nie raz na wiersz importu."
+    assert tresc.count("import_pracownikow/js/wybor-autora") == 1, (
+        "Skrypt Select2 ma być dołączony raz na stronę, a nie raz na wiersz importu."
     )

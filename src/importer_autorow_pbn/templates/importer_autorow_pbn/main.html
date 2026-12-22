@@ -356,171 +356,25 @@
         }
     </style>
 
-    <script>
-        $(document).ready(function() {
-            var csrftoken = $('[name=csrfmiddlewaretoken]').val();
-
-            // Handle "show all institutions" checkbox change
-            $('#pokaz-wszystkich-checkbox').on('change', function() {
-                var currentUrl = new URL(window.location.href);
-                if (this.checked) {
-                    currentUrl.searchParams.set('pokaz_wszystkich', '1');
-                } else {
-                    currentUrl.searchParams.delete('pokaz_wszystkich');
-                }
-                // Reset to first page when changing filter
-                currentUrl.searchParams.delete('page');
-                window.location.href = currentUrl.toString();
-            });
-
-            // Handle ignore button click
-            $('.ignore-forever').on('click', function() {
-                var scientistId = $(this).data('scientist-id');
-                var scientistName = $(this).data('scientist-name');
-
-                $('#ignore-scientist-id').val(scientistId);
-                $('#ignore-scientist-name').text(scientistName);
-                $('#ignoreModal').foundation('open');
-            });
-
-            // Confirm ignore
-            $('#confirm-ignore').on('click', function() {
-                var $przycisk = $(this).prop('disabled', true);
-                var scientistId = $('#ignore-scientist-id').val();
-                var reason = $('textarea[name="reason"]').val();
-
-                $.ajax({
-                    url: '{% url "importer_autorow_pbn:ignore_scientist" "PLACEHOLDER" %}'.replace('PLACEHOLDER', scientistId),
-                    type: 'POST',
-                    data: {
-                        'reason': reason,
-                        'csrfmiddlewaretoken': csrftoken
-                    },
-                    success: function(response) {
-                        if (response.status === 'success') {
-                            // Remove the row
-                            $('tr[data-scientist-id="' + scientistId + '"]').fadeOut();
-                            $('#ignoreModal').foundation('close');
-                            // Show success message
-                            alert('{% filter escapejs %}{% translate "Naukowiec został zignorowany." %}{% endfilter %}');
-                        } else if (response.status === 'already_ignored') {
-                            alert('{% filter escapejs %}{% translate "Ten naukowiec jest już ignorowany." %}{% endfilter %}');
-                        }
-                    },
-                    error: function() {
-                        alert('{% filter escapejs %}{% translate "Wystąpił błąd podczas ignorowania naukowca." %}{% endfilter %}');
-                    },
-                    complete: function() {
-                        $przycisk.prop('disabled', false);
-                    }
-                });
-            });
-
-            // Handle link button click
-            $('.link-to-existing').on('click', function() {
-                var scientistId = $(this).data('scientist-id');
-                var autorId = $(this).data('autor-id');
-                var autorName = $(this).data('autor-name');
-
-                $('#link-scientist-id').val(scientistId);
-                $('#link-autor-id').val(autorId);
-                $('#link-autor-name').text(autorName);
-                $('#linkModal').foundation('open');
-            });
-
-            // Confirm link
-            $('#confirm-link').on('click', function() {
-                var $przycisk = $(this).prop('disabled', true);
-                var scientistId = $('#link-scientist-id').val();
-                var autorId = $('#link-autor-id').val();
-
-                $.ajax({
-                    url: '{% url "importer_autorow_pbn:link_scientist" "PLACEHOLDER" %}'.replace('PLACEHOLDER', scientistId),
-                    type: 'POST',
-                    data: {
-                        'autor_id': autorId,
-                        'csrfmiddlewaretoken': csrftoken
-                    },
-                    success: function(response) {
-                        if (response.status === 'success') {
-                            // Reload the page to show updated data
-                            location.reload();
-                        } else {
-                            alert('{% filter escapejs %}{% translate "Błąd:" %}{% endfilter %} ' + response.message);
-                        }
-                    },
-                    error: function() {
-                        alert('{% filter escapejs %}{% translate "Wystąpił błąd podczas powiązywania naukowca." %}{% endfilter %}');
-                    },
-                    complete: function() {
-                        $przycisk.prop('disabled', false);
-                    }
-                });
-            });
-
-            // Handle link all button
-            $('#link-all-btn').on('click', function() {
-                $('#linkAllModal').foundation('open');
-            });
-
-            // Confirm link all
-            $('#confirm-link-all').on('click', function() {
-                $(this).prop('disabled', true).text('{% filter escapejs %}{% translate "Powiązywanie..." %}{% endfilter %}');
-
-                $.ajax({
-                    url: '{% url "importer_autorow_pbn:link_all_scientists" %}' + window.location.search,
-                    type: 'POST',
-                    data: {
-                        'csrfmiddlewaretoken': csrftoken
-                    },
-                    success: function(response) {
-                        if (response.status === 'success') {
-                            if (response.errors && response.errors.length > 0) {
-                                alert('{% filter escapejs %}{% translate "Powiązano naukowców:" %}{% endfilter %} ' + response.linked_count + '\n\n{% filter escapejs %}{% translate "Błędy:" %}{% endfilter %}\n' + response.errors.join('\n'));
-                            } else {
-                                alert('{% filter escapejs %}{% translate "Pomyślnie powiązano naukowców:" %}{% endfilter %} ' + response.linked_count);
-                            }
-                            location.reload();
-                        }
-                    },
-                    error: function() {
-                        alert('{% filter escapejs %}{% translate "Wystąpił błąd podczas powiązywania naukowców." %}{% endfilter %}');
-                        $('#confirm-link-all').prop('disabled', false).text('{% filter escapejs %}{% translate "Powiąż wszystkich" %}{% endfilter %}');
-                    }
-                });
-            });
-
-            // Handle create all button
-            $('#create-all-unmatched-btn').on('click', function() {
-                $('#createAllModal').foundation('open');
-            });
-
-            // Confirm create all
-            $('#confirm-create-all').on('click', function() {
-                $(this).prop('disabled', true).text('{% filter escapejs %}{% translate "Tworzenie..." %}{% endfilter %}');
-
-                $.ajax({
-                    url: '{% url "importer_autorow_pbn:create_all_unmatched" %}' + window.location.search,
-                    type: 'POST',
-                    data: {
-                        'csrfmiddlewaretoken': csrftoken
-                    },
-                    success: function(response) {
-                        if (response.status === 'success') {
-                            if (response.errors && response.errors.length > 0) {
-                                alert('{% filter escapejs %}{% translate "Utworzono autorów:" %}{% endfilter %} ' + response.created_count + '\n\n{% filter escapejs %}{% translate "Błędy:" %}{% endfilter %}\n' + response.errors.join('\n'));
-                            } else {
-                                alert('{% filter escapejs %}{% translate "Pomyślnie utworzono autorów:" %}{% endfilter %} ' + response.created_count);
-                            }
-                            location.reload();
-                        }
-                    },
-                    error: function() {
-                        alert('{% filter escapejs %}{% translate "Wystąpił błąd podczas tworzenia autorów." %}{% endfilter %}');
-                        $('#confirm-create-all').prop('disabled', false).text('{% filter escapejs %}{% translate "Utwórz wszystkich" %}{% endfilter %}');
-                    }
-                });
-            });
-        });
-    </script>
+    <script src="{% static 'importer_autorow_pbn/js/importer.js' %}"
+            data-url-ignore-scientist="{% url "importer_autorow_pbn:ignore_scientist" "PLACEHOLDER" %}"
+            data-url-link-scientist="{% url "importer_autorow_pbn:link_scientist" "PLACEHOLDER" %}"
+            data-url-link-all-scientists="{% url "importer_autorow_pbn:link_all_scientists" %}"
+            data-url-create-all-unmatched="{% url "importer_autorow_pbn:create_all_unmatched" %}"
+            data-t-zignorowany="{% translate "Naukowiec został zignorowany." %}"
+            data-t-juz-ignorowany="{% translate "Ten naukowiec jest już ignorowany." %}"
+            data-t-blad-ignorowania="{% translate "Wystąpił błąd podczas ignorowania naukowca." %}"
+            data-t-blad-powiazania="{% translate "Wystąpił błąd podczas powiązywania naukowca." %}"
+            data-t-powiazywanie="{% translate "Powiązywanie..." %}"
+            data-t-blad-powiazania-wszystkich="{% translate "Wystąpił błąd podczas powiązywania naukowców." %}"
+            data-t-powiaz-wszystkich="{% translate "Powiąż wszystkich" %}"
+            data-t-tworzenie="{% translate "Tworzenie..." %}"
+            data-t-blad-tworzenia="{% translate "Wystąpił błąd podczas tworzenia autorów." %}"
+            data-t-utworz-wszystkich="{% translate "Utwórz wszystkich" %}"
+            data-t-blad="{% translate "Błąd:" %}"
+            data-t-powiazano="{% translate "Powiązano naukowców:" %}"
+            data-t-bledy="{% translate "Błędy:" %}"
+            data-t-pomyslnie-powiazano="{% translate "Pomyślnie powiązano naukowców:" %}"
+            data-t-utworzono="{% translate "Utworzono autorów:" %}"
+            data-t-pomyslnie-utworzono="{% translate "Pomyślnie utworzono autorów:" %}"></script>
 {% endblock %}

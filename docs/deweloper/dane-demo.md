@@ -242,8 +242,8 @@ generowanie o kilka sekund.
 ## Plik POL-on do importu (`--polon-plik`)
 
 Generator potrafi zapisać fałszywy eksport POL-on „Rozszerzone zestawienie
-pracowników podmiotu" dla uczelni demo — do przećwiczenia „operacje → import
-z POLON" i „ewaluacja → liczba N" na bazie demo.
+pracowników podmiotu" dla uczelni demo — do przećwiczenia „integracje → import
+dyscyplin z XLS" i „ewaluacja → liczba N" na bazie demo.
 
 Przy tworzeniu danych (plik powstaje na samym końcu):
 

@@ -113,6 +113,12 @@ jobs:
         # bin/ci/xss-sinki-baseline.json. Stdlib-only → goły `python3`.
         run: python3 bin/ci/check-xss-sinki.py --wszystkie
 
+      - name: "CSP: nowy JavaScript inline (wobec baseline)"
+        # Jak wyżej: lokalny hook `csp-inline` sprawdzamy na całym repo wobec
+        # bin/ci/csp-inline-baseline.json. Stdlib-only → goły `python3`.
+        # Opis: docs/deweloper/csp.md.
+        run: python3 bin/ci/check-csp-inline.py --wszystkie
+
       - name: Ruff + ruff-format (via pre-commit — single source of truth)
         # Runs the SAME `ruff` and `ruff-format` hooks declared in
         # .pre-commit-config.yaml (pinned rev) over the changed range, so

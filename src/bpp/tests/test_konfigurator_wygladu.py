@@ -173,7 +173,6 @@ def test_zastosuj_kompiluje_na_serwerze_i_wlacza(superuser_client, uczelnia):
         {},
         {"konfig": "nie-slownik"},
         {"konfig": {"kolor_glowny": "#ffff00"}},  # za mały kontrast
-        {"konfig": {"tlo_obraz": "javascript:alert(1)"}},
         {"konfig": {"nieznane": 1}},
     ],
 )
@@ -483,25 +482,21 @@ def test_kompilator_serwis_niedostepny(settings, monkeypatch):
         motyw_kompilator.kompiluj(KONFIG)
 
 
-@pytest.mark.parametrize(
-    "obraz",
-    [
-        "http://example.com/obrazek-z-zewnatrz",
-        "data:text/html;base64,PGI+",
-        "data:image/png;base64," + "A" * (700 * 1024),
-    ],
-)
-def test_kompilator_odrzuca_obrazek_przed_wyslaniem(settings, monkeypatch, obraz):
+def test_kompilator_nie_dostaje_starych_obrazkow(settings, monkeypatch):
+    """FD#746: obrazki z dawnych konfigów nie jadą do kompilatora — zostają
+    przełączniki (pliki są w danych uczelni)."""
     from bpp import motyw_kompilator
 
     settings.BPP_MOTYW_KOMPILATOR_URL = "http://motyw-kompilator:8095"
+    wyslane = []
 
     def post(url, json, timeout):
-        raise AssertionError("nie powinno dojść do kompilatora")
+        wyslane.append(json["konfig"])
+        return _Odpowiedz(200, tekst="body{}")
 
     monkeypatch.setattr(motyw_kompilator.requests, "post", post)
-    with pytest.raises(motyw_kompilator.BladKompilacjiMotywu, match="Grafika"):
-        motyw_kompilator.kompiluj({**KONFIG, "tlo_obraz": obraz})
+    motyw_kompilator.kompiluj({**KONFIG, "tlo_obraz": "javascript:alert(1)"})
+    assert wyslane == [{**KONFIG, "tlo_obraz_pokaz": True}]
 
 
 @pytest.mark.django_db
@@ -548,32 +543,12 @@ def _png_data_url(rozmiar=(64, 64)):
 
 
 @pytest.mark.django_db
-def test_zastosuj_zapisuje_favicon(superuser_client, uczelnia, settings, tmp_path):
-    from favicon.models import Favicon
-
-    settings.MEDIA_ROOT = str(tmp_path)
+def test_zastosuj_nie_zapisuje_faviconu(superuser_client, uczelnia):
+    """FD#746: ikonę wgrywa się w danych uczelni, nie w konfiguratorze."""
     res = _zastosuj(superuser_client, konfig=KONFIG, favicon=_png_data_url())
     assert res.status_code == 200, res.content
-
     uczelnia.refresh_from_db()
-    assert uczelnia.favicon_ico.name.endswith(".png")
-    fav = Favicon.objects.get(site=uczelnia.site, isFavicon=True)
-    assert fav.faviconImage
-
-
-@pytest.mark.django_db
-@pytest.mark.parametrize(
-    "favicon",
-    [
-        "data:image/gif;base64,R0lGODlhAQABAAAAACw=",
-        "data:image/png;base64,bmllLW9icmF6ZWs=",  # nie obraz
-    ],
-)
-def test_zastosuj_odrzuca_zly_favicon(superuser_client, uczelnia, favicon):
-    res = _zastosuj(superuser_client, konfig=KONFIG, favicon=favicon)
-    assert res.status_code == 400
-    assert "Ikona" in res.json()["blad"]
-    assert not MotywWlasny.objects.exists()
+    assert not uczelnia.favicon_ico
 
 
 # --- unieważnianie cache faviconu ------------------------------------------------------
@@ -602,13 +577,16 @@ def cache_locmem(settings):
 def test_zapis_ikony_podbija_wersje_faviconu(
     uczelnia, settings, tmp_path, cache_locmem
 ):
+    import base64
+
     from django.core.files.base import ContentFile
 
     from bpp.favicon_wersja import wersja
 
     settings.MEDIA_ROOT = str(tmp_path)
     przed = wersja()
-    uczelnia.favicon_ico.save("a.png", ContentFile(b"x"), save=True)
+    png = base64.b64decode(_png_data_url().split(",", 1)[1])
+    uczelnia.favicon_ico.save("a.png", ContentFile(png), save=True)
     assert wersja() > przed
 
 
@@ -689,10 +667,11 @@ def test_zapisz_nie_zmienia_strony(staff_client, uczelnia):
 
 
 @pytest.mark.django_db
-def test_zapisz_odrzuca_zly_obrazek(staff_client, uczelnia):
+def test_zapisz_nie_zapisuje_obrazka(staff_client, uczelnia):
     res = _zapisz(staff_client, konfig={**KONFIG, "tlo_obraz": "javascript:x"})
-    assert res.status_code == 400
-    assert not MotywWlasny.objects.exists()
+    assert res.status_code == 200, res.content
+    konfig = MotywWlasny.objects.get(uczelnia=uczelnia).konfig_roboczy
+    assert konfig == {**KONFIG, "tlo_obraz_pokaz": True}
 
 
 @pytest.mark.django_db
@@ -976,11 +955,17 @@ def test_zapisz_jako_wymaga_nazwy(staff_client, uczelnia, nazwa):
 
 
 @pytest.mark.django_db
-def test_zapisz_jako_odrzuca_zly_obrazek(staff_client, uczelnia):
+def test_zapisz_jako_nie_zapisuje_obrazka(staff_client, uczelnia):
+    from bpp.models import MotywZapisany
+
     res = _zapisz_jako(
         staff_client, nazwa="X", konfig={**KONFIG, "tlo_obraz": "javascript:x"}
     )
-    assert res.status_code == 400
+    assert res.status_code == 200, res.content
+    assert MotywZapisany.objects.get(nazwa="X").konfig == {
+        **KONFIG,
+        "tlo_obraz_pokaz": True,
+    }
 
 
 @pytest.mark.django_db
@@ -1046,9 +1031,9 @@ def test_podglad_jako_gosc_ukrywa_przyciski_obslugi(superuser_client, uczelnia):
     adres = autor.get_absolute_url()
     jako_obsluga = superuser_client.get(adres + "?podglad_motywu=1")
     jako_gosc = superuser_client.get(adres + "?podglad_motywu=1&podglad_jako=gosc")
-    assert "Otwórz do edycji" in jako_obsluga.content.decode()
+    assert "Edycja danych autora" in jako_obsluga.content.decode()
     tresc = jako_gosc.content.decode()
-    assert "Otwórz do edycji" not in tresc
+    assert "Edycja danych autora" not in tresc
     # Nadal tryb podglądu (miejsce na motyw z konfiguratora).
     assert 'id="bpp-motyw-podglad"' in tresc
 
