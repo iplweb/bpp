@@ -333,6 +333,14 @@ RUN --mount=type=cache,target=/root/.cache/uv,id=uv-cache \
     uv venv --python /usr/local/bin/python --prompt bpp-iplweb /opt/venv && \
     uv pip sync --python /opt/venv/bin/python /tmp/test-venv.txt
 
+# TEST-VENV, TEST-BROWSERS i TEST-ASSETS (nizej): same wyniki, bez obrazu
+# bazowego. W CI bin/ci/skladniki-obrazu.py trzyma je w GHCR pod skrotem tresci
+# i podstawia pod te etapy przez `build-contexts`, wiec test-runner nie rusza
+# wtedy w ogole etapu `base`. Skrypt czyta zaleznosci z tego pliku; nowy plik
+# wejsciowy wystarczy dopisac jako COPY. Lokalny build dziala bez skryptu.
+FROM scratch AS test-venv
+COPY --from=test-venv-builder /opt/venv /opt/venv
+
 # Browser i assety sa osobnymi galeziami od venv-buildera, zeby BuildKit mogl
 # pobierac Playwrighta i kompilowac frontend rownolegle. Oba startuja z `base`
 # (nie z test-venv-builder) i dostaja z lock-pins tylko swoje kilka pakietow.
@@ -351,6 +359,9 @@ RUN --mount=type=cache,target=/root/.cache/uv,id=uv-cache \
         --no-deps --require-hashes -r /tmp/playwright.txt && \
     PLAYWRIGHT_BROWSERS_PATH=/opt/playwright \
     /opt/playwright-cli/bin/playwright install --only-shell chromium
+
+FROM scratch AS test-browsers
+COPY --from=test-browser-builder /opt/playwright /opt/playwright
 
 
 ##############################################################################
@@ -480,8 +491,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=apt-cache \
     cat /tmp/packages/*.txt | xargs apt-get install -y
 
 # Skompilowany venv + przegladarki z buildera (bez toolchainu).
-COPY --from=test-venv-builder /opt/venv /opt/venv
-COPY --from=test-browser-builder /opt/playwright /opt/playwright
+COPY --from=test-venv /opt/venv /opt/venv
+COPY --from=test-browsers /opt/playwright /opt/playwright
 
 # Playwright system deps. Na slim — w odroznieniu od pelnego trixie — tych
 # bibliotek nie ma, wiec instalacja jest konieczna (uzywamy playwrighta z venv).
@@ -510,6 +521,9 @@ COPY docker/beatserver/entrypoint-beatserver.sh /src/docker/beatserver/
 COPY bin/ci/third-party-licenses.py /src/bin/ci/third-party-licenses.py
 # test_podziel_testy.py sprawdza podział plików na shardy.
 COPY bin/ci/podziel-testy.py /src/bin/ci/podziel-testy.py
+# test_skladniki_obrazu.py sprawdza skroty tresci skladnikow obrazu.
+COPY bin/ci/skladniki-obrazu.py /src/bin/ci/skladniki-obrazu.py
+COPY docker/bpp_base/lock-pins.py /src/docker/bpp_base/lock-pins.py
 COPY .github/workflows/build-docker-images.yml \
      .github/workflows/refresh-baseline.yml \
      .github/workflows/release-candidate.yml \
