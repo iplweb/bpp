@@ -217,7 +217,7 @@ Przykłady użycia:
 
     def _import_publications(self, missing_list, client, default_jednostka, options):
         """Importuje listę publikacji i zwraca statystyki."""
-        rodzaj_periodyk = Rodzaj_Zrodla.objects.filter(nazwa="periodyk").first()
+        rodzaj_periodyk = Rodzaj_Zrodla.periodyk()
         dyscypliny_cache = {d.nazwa: d for d in Dyscyplina_Naukowa.objects.all()}
 
         imported = 0
