@@ -24,7 +24,7 @@
     {% endif %}
     <form method="post">
         {% csrf_token %}
-        {{ form|crispy }}
+        {% if form.fields %}{{ form|crispy }}{% endif %}
         <button type="submit" class="button"><span class="fi-eye"></span> Przygotuj podgląd zmian</button>
     </form>
 {% endblock %}

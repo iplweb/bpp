@@ -21,18 +21,21 @@ osobne listy pracowników (z ORCID, zatrudnieniem i nieobecnościami),
 projektów, patentów, osiągnięć artystycznych i jednostek — podobnie jak
 dane z PBN.
 
-Pobrane dane BPP wykorzystuje w dwóch importach i w porównaniu struktury,
-wszystkie **z podglądem zmian przed zapisem**:
+Pobrane dane BPP wykorzystuje w trzech importach i w porównaniu struktury,
+wszystkie **z podglądem zmian przed zapisem**; zapisany import można
+[cofnąć](#cofnięcie-importu):
 
 - [**import dyscyplin**](#import-dyscyplin-autorów) — to samo, co import
   z pliku XLSX z POL-on (menu **integracje → import dyscyplin z XLS**), tylko bez pliku,
 - [**import autorów**](#import-autorów) — identyfikator POL-on, ORCID,
   tytuł i dane bieżącego zatrudnienia autorów,
+- [**import nieobecności**](#import-nieobecności) — to samo, co import
+  nieobecności z pliku XLSX z POL-on, tylko bez pliku,
 - [**struktura uczelni**](#struktura-uczelni-pol-on-i-bpp) — jednostki
   z POL-on zestawione z jednostkami BPP; powiązanie jednostek
   i dopisanie brakujących.
 
-Projekty, patenty, osiągnięcia artystyczne i nieobecności na razie są
+Projekty, patenty i osiągnięcia artystyczne na razie są
 tylko pobierane (podgląd w panelu) — nie zmieniają danych BPP.
 
 Import z pliku XLSX i raport kompletności POL-on działają jak dotąd.
@@ -61,6 +64,11 @@ Logowanie do POL-on, pobieranie danych i importy są na stronie, w zakładce
 redagowania. Zakładkę widzi **superużytkownik**; w panelu redagowania
 zostaje menu **POL-on API** z podglądem pobranych rekordów, pobrań,
 połączeń użytkowników i powiązań uczelni (tylko do odczytu).
+Kolumna **POL-on** w menu **integracje** ma trzy części: operacje
+pobierające dane z API (połączenie i pobieranie danych, import dyscyplin,
+autorów i nieobecności), po kresce **pobrane rekordy**, a pod nagłówkiem
+**Import POL-on XLSX (przestarzałe)** — import dyscyplin i nieobecności
+z pliku XLSX wyeksportowanego z POL-on.
 Pobrane rekordy zawierają dane osobowe pracowników, dlatego modułu nie
 ma w żadnej grupie uprawnień; innej osobie można nadać dostęp tylko
 ręcznie — przez uprawnienia do modeli `polon_api` na jej koncie
@@ -297,6 +305,39 @@ wyjątek: tytuł zmienia się po zaznaczeniu **Aktualizuj tytuły**.
 Wartości spoza słowników BPP są zgłaszane w uwagach (słowników import nie
 rozszerza).
 
+## Import nieobecności
+
+**integracje → import nieobecności** w górnym menu (albo przycisk
+**Import nieobecności** w kroku „Import do BPP” strony POL-on) →
+**Przygotuj podgląd zmian**. Import korzysta z pobranych
+szczegółów pracowników (najpierw **Pobierz dane z POL-on**) i otwiera się
+na tych samych ekranach, co import nieobecności z pliku XLSX (nazwa pliku
+„API POL-on”). Lista wyników ma kolumny **POL-on** (pracownik, rok, dni,
+nieobecności w innych instytucjach) i **BPP** (autor, liczba dni w BPP
+przed importem) oraz rezultat; **Pokaż tylko zmiany** zostawia wiersze, które
+import zmieni. **Zapisz ten import do bazy danych** zapisuje.
+
+| POL-on | BPP |
+|---|---|
+| nieobecności w instytucji uczelni: rok i liczba dni (`myInstAbsence`) | absencja autora za ten rok (liczba dni) |
+
+- Każdy rok z POL-on to osobny wiersz: brak wpisu w BPP — import go
+  tworzy, inna liczba dni — zmienia, ta sama — „W BPP jest identycznie jak
+  w POL-on”. Wpisów absencji, których nie ma w POL-on, import **nie usuwa**
+  (tak jak import z pliku).
+- **Nieobecności w innych instytucjach** (`otherInstAbsences`) są tylko
+  pokazywane w kolumnie POL-on, **nie są importowane**. BPP trzyma jedną
+  liczbę dni na autora i rok, dotyczącą zatrudnienia w uczelni (tak jak plik
+  XLSX z POL-on dla instytucji); nieobecności w innej instytucji dotyczą
+  tamtego zatrudnienia.
+- Autora szukamy jak w imporcie dyscyplin: identyfikator POL-on, potem
+  ORCID, imię i nazwisko, tytuł. Autora zatrudnionego w innej uczelni
+  pomijamy; niedopasowani pracownicy są na liście z komunikatem „Nie udało
+  się dopasować autora”.
+
+Import nieobecności z pliku XLSX dopasowuje autorów tak samo (także po
+drugim imieniu, identyfikatorze PBN i tytule, jeśli plik je ma).
+
 ## Struktura uczelni: POL-on i BPP
 
 **POL-on → Struktura uczelni** (przycisk w części „Import do BPP”)
@@ -346,6 +387,30 @@ jednostki najwyższego poziomu mogą wskazywać samą instytucję),
 `status`, `creationDate`, `liquidationDate`. Specyfikacja nie podaje
 możliwych wartości `status` — o aktywności rozstrzyga przede wszystkim
 data likwidacji.
+
+## Cofnięcie importu
+
+Każdy z importów zapisanych do bazy — dyscyplin, autorów i nieobecności
+(z API, a także dyscyplin i nieobecności z plików XLSX) — można cofnąć
+przyciskiem **Cofnij ten import** na wyniku importu. Przy zapisie BPP
+zapamiętuje dla każdej zmiany stan pól **przed** i **po** (tylko pól, które
+zmienił import). Ekran potwierdzenia pokazuje, co jest w BPP teraz i co
+będzie po cofnięciu; po **Tak, cofnij ten import** wpisy utworzone przez
+import są usuwane, usunięte — odtwarzane, a zmienione pola wracają do
+poprzednich wartości. Cofnięcie trafia do historii zmian autora.
+
+Zmiany zrobione **po** imporcie nie są nadpisywane: jeśli pole zmienione
+przez import ma dziś inną wartość niż po imporcie (ktoś je poprawił ręcznie
+albo innym importem) albo wpis usunięto, ta zmiana jest pokazana jako
+**konflikt** i pominięta. Wynik cofnięcia (przywrócone i pominięte, z
+powodem) zostaje na tej samej stronie.
+
+Historia wersji (django-reversion) do tego nie wystarcza: dyscypliny,
+absencje i zatrudnienia autorów nie są wersjonowane, a przywrócenie wersji
+autora cofnęłoby także pola zmienione ręcznie po imporcie. Zapis „przed/po”
+siedzi w tabeli `import_polon_zmianazimportu` (moduł
+`import_polon.cofanie`). Cofnąć może właściciel importu, raz; nowe pozycje
+słowników dopisane przez import autorów zostają.
 
 ## Dane osobowe
 

@@ -332,6 +332,9 @@ class NowyImportAbsencjiForm(forms.ModelForm):
         )
 
         super().__init__(*args, **kwargs)
+        # W modelu plik jest opcjonalny (import z API POL-on nie ma pliku),
+        # ale ten formularz to import Z PLIKU.
+        self.fields["plik"].required = True
 
 
 class WierszImportuPlikuPolonFilterForm(forms.Form):

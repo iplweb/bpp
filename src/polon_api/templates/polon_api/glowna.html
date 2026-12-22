@@ -62,9 +62,13 @@
                     <span class="fi-results-demographics"></span> Import dyscyplin autorów</a>
                 <a class="button" href="{% url 'polon_api:import_autorow' %}">
                     <span class="fi-torsos"></span> Import autorów</a>
+                <a class="button" href="{% url 'polon_api:import_nieobecnosci' %}">
+                    <span class="fi-calendar"></span> Import nieobecności</a>
                 <a class="button" href="{% url 'polon_api:struktura' %}">
                     <span class="fi-list"></span> Struktura uczelni</a>
             </div>
+            <p>Zapisany import można cofnąć przyciskiem „Cofnij ten import” na jego
+                wyniku (bez nadpisywania zmian zrobionych po imporcie).</p>
 
             {% if importy_dyscyplin %}
                 <h4>Ostatnie importy dyscyplin</h4>
@@ -76,8 +80,26 @@
                             <td>{{ imp.created_on }}</td>
                             <td>{{ imp.rok }}</td>
                             <td>{% if imp.zapisz_zmiany_do_bazy %}zapis do bazy{% else %}podgląd{% endif %}</td>
-                            <td>{{ imp.stan }}</td>
+                            <td>{{ imp.stan }}{% if imp.cofniecie %}, cofnięty{% endif %}</td>
                             <td><a href="{{ imp.get_absolute_url }}">otwórz</a></td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            {% endif %}
+
+            {% if importy_nieobecnosci %}
+                <h4>Ostatnie importy nieobecności</h4>
+                <table>
+                    <thead><tr><th>Utworzono</th><th>Tryb</th><th>Stan</th><th></th></tr></thead>
+                    <tbody>
+                    {% for imp in importy_nieobecnosci %}
+                        <tr>
+                            <td>{{ imp.created_on }}</td>
+                            <td>{% if imp.zapisz_zmiany_do_bazy %}zapis do bazy{% else %}podgląd{% endif %}</td>
+                            <td>{{ imp.stan }}{% if imp.cofniecie %}, cofnięty{% endif %}</td>
+                            <td><a href="{{ imp.get_absolute_url }}">przebieg</a>
+                                · <a href="{% url 'import_polon:importplikuabsencji-results' imp.pk %}?tylko_zmiany=1">lista zmian</a></td>
                         </tr>
                     {% endfor %}
                     </tbody>
@@ -93,7 +115,7 @@
                         <tr>
                             <td>{{ imp.created_on }}</td>
                             <td>{% if imp.zapisz_zmiany_do_bazy %}zapis do bazy{% else %}podgląd{% endif %}</td>
-                            <td>{{ imp.stan }}</td>
+                            <td>{{ imp.stan }}{% if imp.cofniecie %}, cofnięty{% endif %}</td>
                             <td><a href="{{ imp.get_absolute_url }}">przebieg</a>
                                 · <a href="{% url 'polon_api:import_autorow_wyniki' imp.pk %}?status=zmiany">lista zmian</a></td>
                         </tr>

@@ -54,6 +54,7 @@ from import_common.normalization import (
     normalize_tytul_naukowy,
     parsuj_wymiar_etatu,
 )
+from import_polon.cofanie import migawka, zarejestruj
 from import_polon.core.import_polon import autor_z_innej_uczelni
 
 from . import pracownik
@@ -293,15 +294,26 @@ def _uzupelnij_funkcje(aj, funkcje, opis, zmiany, uwagi, zapisz=False):
         )
 
 
+#: Pola, które import zmienia — tylko je zapamiętujemy do cofnięcia.
+POLA_AUTORA = ("polon_id", "orcid", "tytul_id")
+POLA_ZATRUDNIENIA = (
+    "grupa_pracownicza_id",
+    "wymiar_etatu_id",
+    "stanowisko_id",
+    "funkcja_id",
+)
+
+
 def _zatrudnienie(autor, imp, rekord, dzien, zmiany, uwagi):
-    """Uzupełnienia na bieżącym ``Autor_Jednostka``; zwraca obiekt do
-    zapisania albo ``None``."""
+    """Uzupełnienia na bieżącym ``Autor_Jednostka``; zwraca ``(obiekt do
+    zapisania, jego stan sprzed zmian)`` albo ``(None, None)``."""
     szczegoly = rekord.szczegoly or {}
     inst = rekord.instytucja_uuid
     w_polon = pracownik.zatrudnienie_na_dzien(szczegoly, dzien)
     aj = _wybierz_zatrudnienie(autor, imp, w_polon, dzien, uwagi)
     if aj is None:
-        return None
+        return None, None
+    stan_przed = migawka(aj, POLA_ZATRUDNIENIA)
     przed = len(zmiany)
     opis = f"Zatrudnienie w „{aj.jednostka}”"
     warunki = pracownik.warunki_na_dzien(szczegoly, dzien, inst)
@@ -309,7 +321,9 @@ def _zatrudnienie(autor, imp, rekord, dzien, zmiany, uwagi):
     _uzupelnij_warunki(aj, warunki, opis, zmiany, uwagi, zapisz)
     funkcje = pracownik.funkcje_na_dzien(szczegoly, dzien, inst)
     _uzupelnij_funkcje(aj, funkcje, opis, zmiany, uwagi, zapisz)
-    return aj if len(zmiany) > przed else None
+    if len(zmiany) > przed:
+        return aj, stan_przed
+    return None, None
 
 
 def _powod_pominiecia(autor, imp, rekord):
@@ -390,13 +404,14 @@ def przetworz_rekord(imp, rekord: PolonRekord, dzien):
         return wiersz
 
     zmiany, uwagi, pola = [], [f"Dopasowano po: {sposob}."], []
+    autor_przed = migawka(autor, POLA_AUTORA)
     if not autor.polon_id:
         autor.polon_id = rekord.identyfikator
         pola.append("polon_id")
         zmiany.append(f"Identyfikator POL-on: ustawiam „{rekord.identyfikator}”")
     _uzupelnij_orcid(autor, orcid, pola, zmiany, uwagi)
     _uzupelnij_tytul(autor, tytul_str, imp.aktualizuj_tytuly, pola, zmiany, uwagi)
-    aj = _zatrudnienie(autor, imp, rekord, dzien, zmiany, uwagi)
+    aj, aj_przed = _zatrudnienie(autor, imp, rekord, dzien, zmiany, uwagi)
     if szczegoly.get("_bledy"):
         uwagi.append(
             "Część szczegółów nie została pobrana: "
@@ -410,8 +425,25 @@ def przetworz_rekord(imp, rekord: PolonRekord, dzien):
         with transaction.atomic(), zmiana_rekordu(None, autor, komentarz):
             if pola:
                 autor.save(update_fields=pola)
+                atrybuty = [Autor._meta.get_field(k).attname for k in pola]
+                zarejestruj(
+                    imp,
+                    autor,
+                    {k: autor_przed[k] for k in atrybuty},
+                    migawka(autor, atrybuty),
+                    opis="dane autora",
+                    autor=autor,
+                )
             if aj is not None:
                 aj.save()
+                zarejestruj(
+                    imp,
+                    aj,
+                    aj_przed,
+                    migawka(aj, POLA_ZATRUDNIENIA),
+                    opis=f"zatrudnienie w „{aj.jednostka}”",
+                    autor=autor,
+                )
     wiersz.save()
     return wiersz
 

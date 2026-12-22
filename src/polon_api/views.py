@@ -27,6 +27,7 @@ from polon2_client import PolonError, PolonReloginRequired
 from .forms import (
     ImportAutorowForm,
     ImportDyscyplinForm,
+    ImportNieobecnosciForm,
     PolaczForm,
     WybierzInstytucjeForm,
 )
@@ -256,14 +257,19 @@ def glowna(request):
     token = token_uzytkownika(request.user)
     powiazanie = token.powiazanie() if token is not None else None
     uczelnia = uczelnia_do_importu(token)
-    importy_autorow = importy_dyscyplin = ()
+    importy_autorow = importy_dyscyplin = importy_nieobecnosci = ()
     postep = None
     if uczelnia is not None:
         powiazanie = _po_strazniku(powiazanie)
         postep = stan_pobierania(uczelnia, powiazanie, _czas_zlecenia(request))
 
-        from import_polon.models import ImportPlikuPolon
+        from import_polon.models import ImportPlikuAbsencji, ImportPlikuPolon
 
+        importy_nieobecnosci = _ze_stanem(
+            ImportPlikuAbsencji.objects.filter(
+                uczelnia=uczelnia, zrodlo=ImportPlikuAbsencji.Zrodlo.API
+            ).order_by("-created_on")[:5]
+        )
         importy_autorow = _ze_stanem(
             ImportAutorowPolon.objects.filter(uczelnia=uczelnia).order_by(
                 "-created_on"
@@ -285,6 +291,7 @@ def glowna(request):
             "ma_szczegoly": uczelnia is not None and _ma_szczegoly(uczelnia),
             "importy_autorow": importy_autorow,
             "importy_dyscyplin": importy_dyscyplin,
+            "importy_nieobecnosci": importy_nieobecnosci,
             "przepiecie": _do_przepiecia(token) is not None
             and moze_przepiac(request.user),
         },
@@ -667,6 +674,38 @@ def import_dyscyplin(request):
 
 
 @wymaga_dostepu
+def import_nieobecnosci(request):
+    """Import nieobecności = import absencji (aplikacja ``import_polon``) ze
+    źródłem „API POL-on”: ten sam podgląd, wyniki, zapis i cofanie."""
+    from import_polon.models import ImportPlikuAbsencji
+
+    uczelnia = _uczelnia_albo_komunikat(request)
+    if uczelnia is None:
+        return HttpResponseRedirect(_url("glowna"))
+    form = ImportNieobecnosciForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        imp = ImportPlikuAbsencji.objects.create(
+            owner=request.user,
+            uczelnia=uczelnia,
+            zrodlo=ImportPlikuAbsencji.Zrodlo.API,
+            zapisz_zmiany_do_bazy=False,
+        )
+        transaction.on_commit(imp.enqueue)
+        return HttpResponseRedirect(imp.get_absolute_url())
+    return _formularz_importu(
+        request,
+        uczelnia,
+        form,
+        "Import nieobecności z POL-on",
+        "Nieobecności pracowników w instytucji uczelni (liczba dni w kolejnych "
+        "latach) z pobranych danych POL-on → absencje autorów w BPP — to samo, "
+        "co import absencji z pliku XLSX z POL-on. Nieobecności w innych "
+        "instytucjach są tylko pokazywane. Najpierw powstaje podgląd zmian; "
+        "zapis do bazy to osobny krok.",
+    )
+
+
+@wymaga_dostepu
 def import_autorow(request):
     uczelnia = _uczelnia_albo_komunikat(request)
     if uczelnia is None:
@@ -795,6 +834,20 @@ def wyniki_importu_autorow_xlsx(request, pk):
     odpowiedz["Content-Disposition"] = f'attachment; filename="{nazwa}"'
     wb.save(odpowiedz)
     return odpowiedz
+
+
+@wymaga_dostepu
+def cofnij_import_autorow(request, pk):
+    from import_polon.cofanie_widok import widok_cofniecia
+
+    imp = get_object_or_404(ImportAutorowPolon, pk=pk)
+    return widok_cofniecia(
+        request,
+        imp,
+        tytul="Cofnięcie importu autorów z POL-on",
+        opis_importu=f"import autorów z POL-on nr {imp.pk}",
+        url_wynikow=_url("import_autorow_wyniki", imp.pk) + "?status=zmiany",
+    )
 
 
 @wymaga_dostepu

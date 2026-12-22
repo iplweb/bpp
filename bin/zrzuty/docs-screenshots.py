@@ -1506,17 +1506,18 @@ def import_polon_liczba_n(page: Page, base: str, out: Path) -> None:
         red.set_checked("#id_zapisz_zmiany_do_bazy", zapisz)
         red.set_input_files("#id_plik", PLIK_POLON)
 
-    # 1. operacje -> import z POLON
+    # 1. integracje -> Import POL-on XLSX -> import dyscyplin z XLS
+    # (file name kept: Freshdesk links it)
     red.goto(f"{base}/")
     red.wait_for_load_state("networkidle")
-    li = open_top_menu(red, "fi-wrench")
+    li = open_top_menu(red, "fi-link")
     mark(
         red,
         [
             {
-                "sel": f"{li} a[href*='/import_polon/dane/']",
+                "sel": f"{li} a[href$='/import_polon/dane/']",
                 "arrow": "right",
-                "label": "import z POLON",
+                "label": "import dyscyplin z XLS",
                 "dx": 60,
             }
         ],
@@ -1613,7 +1614,7 @@ def import_polon_liczba_n(page: Page, base: str, out: Path) -> None:
 
     # The results table is wider than 1280 px: shoot it in a wider window,
     # clipped to the full page width.
-    tabela_sel = "a[name=pager] ~ table.compact-table"
+    tabela_sel = "a[name=pager] ~ .bpp-tabela-szeroka table.compact-table"
     red.set_viewport_size({"width": 1600, "height": 800})
 
     def szeroki(path: Path, box: dict, height: float) -> None:
@@ -1668,7 +1669,7 @@ def import_polon_liczba_n(page: Page, base: str, out: Path) -> None:
     red.wait_for_load_state("networkidle")
     red.click("#toggle-unmatched")
     red.wait_for_timeout(300)
-    panel = page_box(red, ".callout.secondary", "nie byli w pliku Excel")
+    panel = page_box(red, ".callout.secondary", "nie byli w pliku z POL-on")
     shot(red, out / "07-osoby-spoza-pliku.png", panel["y"] - 10, 520)
 
     # 8. confirm saving
@@ -2440,14 +2441,14 @@ def nowy_rok(page: Page, base: str, out: Path) -> None:
     )
     shot(red, out / "04-lista-autor-dyscyplina.png", 0, 520)
 
-    # 5. operacje menu: the imports and the discrepancy reports
+    # 5. redagowanie menu: the imports and the discrepancy reports
+    # (file name kept: Freshdesk links it; POL-on import is under "integracje")
     red.goto(f"{base}/")
     red.wait_for_load_state("networkidle")
-    li = open_top_menu(red, "fi-wrench")
+    li = open_top_menu(red, "fi-pencil")
     mark(
         red,
         [
-            {"sel": f"{li} li:has(> a[href*='import_polon/dane'])"},
             {"sel": f"{li} li:has(> a[href*='import_list_ministerialnych'])"},
             {"sel": f"{li} li:has(> a[href*='import_dyscyplin'])"},
             {"sel": f"{li} li:has(> a[href*='rozbieznosciview'])"},

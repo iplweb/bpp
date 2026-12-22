@@ -14,7 +14,7 @@ artykuł z 2027 r.
 ## Kto może to zrobić
 
 Wszystko poniżej robi redaktor z grupy **„wprowadzanie danych”**
-(menu **operacje** na stronie BPP i moduł redagowania — menu
+(menu **redagowanie** i **integracje** na stronie BPP i moduł redagowania — menu
 **Wprowadzanie danych**). Wyjątek to punkt 1 — górną
 granicę lat ustawia program, więc zmienia ją aktualizacja BPP, którą
 instaluje administrator systemu.
@@ -84,7 +84,8 @@ przy autorze, zamiast listy dyscyplin zobaczysz:
 ### Sposób 1: import z POL-on (zalecany)
 
 Dyscypliny, rodzaj autora i wymiar etatu najlepiej wczytać z eksportu
-POL-on: menu **operacje → import z POLON**, w formularzu podajesz **rok**,
+POL-on: menu **integracje → import dyscyplin z XLS** (albo bez pliku, z API POL-on:
+**integracje → import dyscyplin z POL-on**), w formularzu podajesz **rok**,
 którego dotyczy plik. Szczegóły:
 [Import z POL-on i liczba N](import-polon-liczba-n.md).
 
@@ -103,7 +104,9 @@ Kiedy po imporcie przeliczają się prace autorów:
 - **Zmiana samego procentu albo wymiaru etatu**: prace przeliczą się przy
   nocnym przeliczaniu albo po ponownym zapisie rekordu.
 
-![Menu „operacje”: import z POLON, import list ministerialnych, import dyscyplin, rozbieżności dyscyplin autorów](../images/redaktor/nowy-rok/05-menu-operacje.png)
+Pozostałe importy i raporty z tej strony są w menu **redagowanie**:
+
+![Menu „redagowanie”: import list ministerialnych, import dyscyplin, rozbieżności dyscyplin autorów](../images/redaktor/nowy-rok/05-menu-operacje.png)
 
 ### Sposób 2: ręcznie, przy autorze
 
@@ -132,7 +135,7 @@ starego.
 
 ### Sposób 3: import dyscyplin z pliku
 
-**operacje → import dyscyplin** → **„dodaj nowy plik”**. Wskazujesz plik
+**redagowanie → import dyscyplin** → **„dodaj nowy plik”**. Wskazujesz plik
 XLS (wzór pod przyciskiem **„pobierz plik wzorcowy”**) i **Rok** — domyślnie
 podpowiada się bieżący rok, sprawdź go. Następnie przypisujesz kolumny pliku
 (nazwisko, imię, ORCID, dyscyplina, procent…), oglądasz podgląd i dopiero
@@ -225,7 +228,7 @@ okienko **„Brak danych o punktacji tego źródła dla wpisanego roku.”**
 
 ### Sposób 1: import wykazu ministerialnego (zalecany)
 
-**operacje → import list ministerialnych**. Podaj **Rok** wykazu
+**redagowanie → import list ministerialnych**. Podaj **Rok** wykazu
 i plik XLSX z wykazem czasopism. Zaznaczone **Importuj dyscypliny**
 i **Importuj punktacje** wpisują punkty i dyscypliny czasopism na ten
 rok. Bez zaznaczenia **Zapisz zmiany do bazy** import jest tylko
@@ -277,7 +280,7 @@ w sekcji **„Punktacja”**:
 ![Przyciski „Uzupełnij punktację” i „Dodaj punktację do źródła” w rekordzie](../images/redaktor/nowy-rok/10-rekord-uzupelnij-punktacje.png)
 
 Dyscypliny czasopism nie blokują liczenia slotów, ale z nich korzystają
-raport **operacje → rozbieżności dyscyplin źródeł** i moduły optymalizacji
+raport **redagowanie → rozbieżności dyscyplin źródeł** i moduły optymalizacji
 ewaluacji — brak dyscyplin na nowy rok to fałszywe „rozbieżności”.
 
 ## Poziomy wydawców
@@ -313,7 +316,7 @@ wydawnictw na nowy rok — wykaz może się zmienić.
 Prace z nowego roku wpisane, zanim pojawiły się dyscypliny autorów, nie
 mają dyscyplin przy autorach i nie mają slotów. Po uzupełnieniu danych:
 
-- **operacje → rozbieżności dyscyplin autorów** pokazuje rekordy, w których
+- **redagowanie → rozbieżności dyscyplin autorów** pokazuje rekordy, w których
   dyscyplina przy autorze różni się od dyscypliny autora w danym roku (lub
   jej brak). Zaznacz rekordy i wybierz akcję **„Ustaw pierwszą dyscyplinę
   autora jako dyscyplinę rekordu”** (albo drugą — dla autorów z dwiema

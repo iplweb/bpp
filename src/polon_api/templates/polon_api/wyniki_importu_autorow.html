@@ -24,6 +24,9 @@
         <a href="{% url 'polon_api:import_autorow_zastosuj' imp.pk %}" class="button alert">
             <span class="fi-save"></span> Zapisz zmiany do bazy danych</a>
     {% endif %}
+    {% if imp.owner_id == request.user.pk %}
+        {% include "import_polon/_przycisk_cofnij.html" %}
+    {% endif %}
     <form method="get">
         <div class="grid-x grid-margin-x align-bottom">
             <div class="cell medium-3">

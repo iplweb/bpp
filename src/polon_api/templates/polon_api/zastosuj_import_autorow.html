@@ -15,7 +15,8 @@
     <div class="callout warning">
         <p>Import zostanie uruchomiony <strong>ponownie</strong>, tym razem ze
             zmianami zapisywanymi do bazy danych (uzupełnienie pustych pól autorów
-            i ich bieżących zatrudnień). Każda zmiana trafia do historii autora.</p>
+            i ich bieżących zatrudnień). Każda zmiana trafia do historii autora.
+            Zapisany import można potem cofnąć przyciskiem „Cofnij ten import”.</p>
     </div>
     <p><a href="{% url 'polon_api:import_autorow_wyniki' imp.pk %}?status=zmiany">Zobacz listę zmian</a></p>
     <form method="post">

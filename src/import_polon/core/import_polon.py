@@ -16,6 +16,7 @@ from bpp.wersjonowanie import zmiana_rekordu
 from bpp.zglaszanie_bledow import capture_exception
 from ewaluacja_common.models import Rodzaj_Autora
 from import_common.core import matchuj_autora, matchuj_dyscypline, normalize_date
+from import_polon.cofanie import migawka, zarejestruj
 from import_polon.models import ImportPlikuPolon, WierszImportuPlikuPolon
 from import_polon.utils import read_excel_or_csv_dataframe_guess_encoding
 
@@ -273,6 +274,10 @@ def _determine_rodzaj_autora_skrot(jest_w_n_xlsx, jest_badawczy_xlsx):
     return "Z"
 
 
+def _opis_dyscypliny(parent_model):
+    return f"dyscypliny za {parent_model.rok}"
+
+
 def _create_new_autor_dyscyplina(
     autor,
     parent_model,
@@ -293,7 +298,7 @@ def _create_new_autor_dyscyplina(
             rodzaj_autora_skrot = _determine_rodzaj_autora_skrot(
                 jest_w_n_xlsx, jest_badawczy_xlsx
             )
-            autor.autor_dyscyplina_set.create(
+            ad = autor.autor_dyscyplina_set.create(
                 rodzaj_autora=Rodzaj_Autora.objects.get(skrot=rodzaj_autora_skrot),
                 rok=parent_model.rok,
                 dyscyplina_naukowa=dyscyplina_xlsx,
@@ -303,6 +308,14 @@ def _create_new_autor_dyscyplina(
                 procent_subdyscypliny=procent_subdyscypliny,
                 zatrudnienie_od=zatrudnienie_od,
                 zatrudnienie_do=zatrudnienie_do,
+            )
+            zarejestruj(
+                parent_model,
+                ad,
+                None,
+                migawka(ad),
+                opis=_opis_dyscypliny(parent_model),
+                autor=autor,
             )
         ops.append("Brak wpisu dla tego roku, utworzono zgodnie z POL-on")
     else:
@@ -446,11 +459,24 @@ def _sync_autor_dyscyplina(
             jest_badawczy_xlsx,
         )
 
+    # Stan sprzed importu — do cofnięcia (``import_polon.cofanie``).
+    przed = migawka(ad)
+
     # Record exists - check for deletion
     if dyscyplina_xlsx is None and subdyscyplina_xlsx is None:
         ops = ["Usuwam wpis dyscypliny dla autora (brak dyscyplin w POL-on)"]
         if parent_model.zapisz_zmiany_do_bazy:
+            pk = ad.pk
             ad.delete()
+            zarejestruj(
+                parent_model,
+                ad,
+                przed,
+                None,
+                pk=pk,
+                opis=_opis_dyscypliny(parent_model),
+                autor=autor,
+            )
             przebuduj_prace_autora_po_udanej_transakcji(
                 autor_id=ad.autor_id, rok=ad.rok
             )
@@ -478,6 +504,14 @@ def _sync_autor_dyscyplina(
             ad.zatrudnienie_od = zatrudnienie_od
             ad.zatrudnienie_do = zatrudnienie_do
             ad.save()
+            zarejestruj(
+                parent_model,
+                ad,
+                przed,
+                migawka(ad),
+                opis=_opis_dyscypliny(parent_model),
+                autor=autor,
+            )
 
             if rodzaj_autora_zmieniony:
                 przebuduj_prace_autora_po_udanej_transakcji(
@@ -496,10 +530,19 @@ def _update_autor_orcid(autor, orcid, parent_model):
     """
     ops = []
     if autor.orcid is None and orcid:
+        przed = migawka(autor, ["orcid"])
         autor.orcid = orcid
         ops.append("Ustawiam ORCID. ")
         if parent_model.zapisz_zmiany_do_bazy:
             autor.save()
+            zarejestruj(
+                parent_model,
+                autor,
+                przed,
+                migawka(autor, ["orcid"]),
+                opis="ORCID autora",
+                autor=autor,
+            )
     return ops
 
 

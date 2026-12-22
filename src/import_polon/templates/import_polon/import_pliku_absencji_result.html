@@ -2,8 +2,12 @@
 {# Liczniki z operation.get_details_set() — stare importy mają #}
 {# result_context=NULL. #}
 <div class="panel callout {% if operation.zapisz_zmiany_do_bazy %}success{% else %}secondary{% endif %}">
-    <h3><span class="fi-check"></span> Import absencji zakończony</h3>
-    <p>Przetworzono wierszy: <strong>{{ operation.get_details_set.count }}</strong>.</p>
+    <h3><span class="fi-check"></span> Import nieobecności{% if operation.zrodlo == "polon_api" %} z API POL-on{% endif %} zakończony</h3>
+    <p>Przetworzono wierszy: <strong>{{ operation.get_details_set.count }}</strong>.
+        {% with s=operation.result_context.statystyki %}{% if s %}
+            Ze zmianami: <strong>{{ s.ze_zmianami }}</strong>, bez zmian: {{ s.bez_zmian }},
+            z błędem: {{ s.z_bledem }}.
+        {% endif %}{% endwith %}</p>
     {% if not operation.zapisz_zmiany_do_bazy %}
         <p>Import uruchomiono w trybie <strong>podglądu</strong> — zmiany NIE
             zostały zapisane do bazy danych.</p>
@@ -19,6 +23,7 @@
                 <span class="fi-save"></span> Zapisz ten import do bazy danych
             </a>
         {% endif %}
+        {% include "import_polon/_przycisk_cofnij.html" with imp=operation %}
     </div>
     {% if not operation.zapisz_zmiany_do_bazy and operation.plik_byl_zaszyfrowany %}
         {% url 'import_polon:utworz-import-absencji' as nowy_import_url %}
