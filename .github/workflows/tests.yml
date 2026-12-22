@@ -317,6 +317,31 @@ jobs:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
 
+    # Czasy testów, według których shardy dzielą suitę: z ostatnich zielonych
+    # przebiegów na `dev` (job „Czasy testów” niżej), a gdy cache jest pusty —
+    # `.test_durations` z repo. WSZYSTKIE shardy muszą dostać ten sam plik,
+    # inaczej policzą różne podziały i część testów nie uruchomi się wcale.
+    # Dlatego odczyt jest tu, raz, a dalej idzie artefakt (ten sam także przy
+    # „Re-run failed jobs”).
+    - name: Czasy testów z ostatnich przebiegów
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: czasy-testow.json
+        key: czasy-testow-${{ github.run_id }}
+        restore-keys: czasy-testow-
+
+    - name: Czasy testów z repo, gdy cache pusty
+      run: test -s czasy-testow.json || cp .test_durations czasy-testow.json
+
+    - name: Czasy testów dla shardów
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: czasy-testow
+        path: czasy-testow.json
+        if-no-files-found: error
+        overwrite: true
+        retention-days: 7
+
     - name: Compute image tag
       id: tag
       env:
@@ -405,11 +430,11 @@ jobs:
     # the per-shard fixed cost (image pull, PG init + baseline load,
     # Redis startup) is paid once instead of three times.
     #
-    # Podział jest po PLIKACH, wg czasów z commitowanego `.test_durations`:
+    # Podział jest po PLIKACH, wg czasów z ostatnich przebiegów na `dev`:
     # bin/ci/podziel-testy.py wypisuje listę plików sharda, a pytest zbiera
     # tylko je. Wcześniej pytest-split dzielił dopiero zebraną suitę, więc
     # każdy shard importował wszystkie ok. 1900 plików (33–52 s), żeby odrzucić
-    # 11/12. Brak lub nieaktualność `.test_durations` psuje tylko równowagę,
+    # 11/12. Brak lub nieaktualność czasów psuje tylko równowagę,
     # nie kompletność. Kompletności listy pilnuje krok „Podział na shardy
     # obejmuje całą suitę” w jobie `baseline-check`.
     #
@@ -486,11 +511,19 @@ jobs:
       timeout-minutes: 3
       run: bin/ci/ci-motyw-kompilator.sh
 
+    - name: Czasy testów (wspólne dla wszystkich shardów)
+      # Bez zapasowego pliku: shard z innymi czasami niż reszta policzyłby inny
+      # podział, więc brak artefaktu ma być błędem.
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: czasy-testow
+
     - name: Tests (shard ${{ matrix.shard }}/${{ env.NUM_SHARDS }})
       timeout-minutes: 25
       env:
         SHARD_ID: ${{ matrix.shard }}
       run: |
+        mv czasy-testow.json .test_durations
         # Lista idzie przez zamontowany ci-output; `@plik` = argumenty z pliku.
         python3 bin/ci/podziel-testy.py --shardy "$NUM_SHARDS" \
           --shard "$SHARD_ID" > ci-output/testy-sharda.txt
@@ -498,10 +531,60 @@ jobs:
           test-runner uv run pytest \
             -n auto \
             --timeout 300 \
+            --store-durations --durations-path /ci-output/czasy-sharda.json \
             @/ci-output/testy-sharda.txt
+
+    - name: Zmierzone czasy testów
+      if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/dev' }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: czasy-sharda-${{ matrix.shard }}
+        path: ci-output/czasy-sharda.json
+        if-no-files-found: error
+        overwrite: true
+        retention-days: 7
 
     # Bez `docker compose down`: runner znika zaraz po jobie, a sprzątanie
     # kosztowało ok. 10 s na końcu każdego sharda.
+
+  czasy-testow:
+    # Po zielonym przebiegu na `dev`: uśrednij czasy z shardów z dotychczasowymi
+    # i odłóż do cache GitHuba dla następnych przebiegów (PR-y widzą cache
+    # gałęzi bazowej). Niczego nie commitujemy.
+    name: Czasy testów
+    needs: tests
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/dev' }}
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions:
+      contents: read
+
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+    - name: Czasy użyte w tym przebiegu i zmierzone przez shardy
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        pattern: czasy-*
+        path: czasy
+
+    - name: Uśrednij
+      # --shardy: jak NUM_SHARDS w jobie `tests`.
+      run: |
+        python3 bin/ci/uaktualnij-czasy-testow.py --shardy 12 \
+          --poprzednie czasy/czasy-testow/czasy-testow.json \
+          --wynik czasy-testow.json \
+          czasy/czasy-sharda-*/czasy-sharda.json
+
+    - name: Zapisz do cache
+      # Cache jest niezmienny, stąd nowy klucz na przebieg; odczyt bierze
+      # najnowszy z przedrostkiem `czasy-testow-`.
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: czasy-testow.json
+        key: czasy-testow-${{ github.run_id }}-${{ github.run_attempt }}
 
   tests-microsoft:
     # Testy z markerem `uruchom_tylko_z_microsoft_auth` (i reszta logowania)

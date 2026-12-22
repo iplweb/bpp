@@ -512,7 +512,7 @@ tests: clean-pycache uv-sync tests-without-playwright tests-only-playwright js-t
 # Na koniec oba targety wycinaja z pliku wpisy testow, ktorych juz nie ma
 # (pytest-split merge'uje i sam ich nie usuwa) — bin/testy/prune_test_durations.py.
 test-durations: STORE_DURATIONS = 1
-test-durations: clean-pycache uv-sync tests-without-playwright tests-only-playwright ## Regeneruj .test_durations (split CI), bez js-tests
+test-durations: clean-pycache uv-sync tests-without-playwright tests-only-playwright ## Regeneruj .test_durations (zapas dla CI i kolejność lokalnie), bez js-tests
 	uv run python bin/testy/prune_test_durations.py
 
 # Wygeneruj raport pokrycia w formacie zoptymalizowanym pod AI/LLM:

@@ -9,7 +9,9 @@ wszystkich testów, więc każdy shard importował ok. 1900 plików, żeby odrzu
 Podział: pliki od najcięższego, każdy do najlżejszej dotąd grupy. Waga pliku to
 suma czasów z ``.test_durations``; plik nieobecny w czasach dostaje wagę
 średnią. Wynik zależy tylko od drzewa plików i ``.test_durations``, więc
-wszystkie shardy liczą ten sam podział niezależnie od siebie.
+shardy z tym samym plikiem czasów liczą ten sam podział niezależnie od siebie.
+W tests.yml jest to artefakt z czasami z ostatnich przebiegów na ``dev``,
+w release-candidate.yml plik z repo.
 
 Reguły odkrywania (``testpaths``, ``python_files``, ``--ignore``,
 ``norecursedirs``) czytamy z ``pytest.ini``. Czy zgadzają się z tym, co naprawdę

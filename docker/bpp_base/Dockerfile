@@ -521,6 +521,8 @@ COPY docker/beatserver/entrypoint-beatserver.sh /src/docker/beatserver/
 COPY bin/ci/third-party-licenses.py /src/bin/ci/third-party-licenses.py
 # test_podziel_testy.py sprawdza podział plików na shardy.
 COPY bin/ci/podziel-testy.py /src/bin/ci/podziel-testy.py
+# test_uaktualnij_czasy_testow.py sprawdza uśrednianie czasów testów z CI.
+COPY bin/ci/uaktualnij-czasy-testow.py /src/bin/ci/uaktualnij-czasy-testow.py
 # test_skladniki_obrazu.py sprawdza skroty tresci skladnikow obrazu.
 COPY bin/ci/skladniki-obrazu.py /src/bin/ci/skladniki-obrazu.py
 COPY docker/bpp_base/lock-pins.py /src/docker/bpp_base/lock-pins.py
