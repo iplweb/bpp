@@ -1,11 +1,11 @@
 {
-  "git_sha": "9d7cc32d2103edc48d42d59c0d9c52eb120082c3",
+  "git_sha": "d81ce9727a38f24abe032eb6d585a83fe8e9ca3a",
   "last_migration": {
     "admin": "0003_logentry_add_action_flag_choices",
     "admin_dashboard": "0002_fd527_menu_typy_mnisw",
     "auth": "0012_alter_user_first_name_max_length",
     "axes": "0010_accessattemptexpiration",
-    "bpp": "0595_okolicznosci_wygladu",
+    "bpp": "0596_merge_20261222",
     "bpp_setup_wizard": "0002_postep_opisow",
     "cerif_export": "0001_odpieta_przynaleznosc",
     "channels_broadcast": "0001_initial",
