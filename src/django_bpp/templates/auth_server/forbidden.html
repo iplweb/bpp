@@ -2,8 +2,8 @@
 {% load i18n %}
 
 {# Strona pokazywana zamiast gołego 403 nginksa, gdy zalogowany użytkownik #}
-{# NIE jest superuserem, a wszedł na /grafana/, /dozzle/, /flower/ lub #}
-{# /netdata/. nginx robi tu wewnętrzne przekierowanie przez #}
+{# NIE jest superuserem, a wszedł na /grafana/, /dozzle/, /flower/, #}
+{# /netdata/ lub /umami/. nginx robi tu wewnętrzne przekierowanie przez #}
 {# `error_page 403 = /__external_auth/forbidden/` (bpp-deploy), więc adres #}
 {# w pasku przeglądarki zostaje ten, o który użytkownik prosił. #}
 

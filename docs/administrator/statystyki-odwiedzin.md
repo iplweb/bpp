@@ -3,8 +3,17 @@
 BPP zlicza odsłony stron publicznych programem [Umami](https://umami.is/).
 Umami działa na tym samym serwerze co BPP, więc dane nie trafiają do firm
 trzecich. Licznik jest **domyślnie włączony** w instalacjach, w których
-bpp-deploy uruchomił Umami. Same statystyki ogląda się w panelu Umami —
-BPP ich na razie nie pokazuje.
+bpp-deploy uruchomił Umami.
+
+## Gdzie oglądać statystyki
+
+Moduł redagowania → **Administracja** → **Statystyki odwiedzin (Umami)** albo
+wprost adres `/umami/`. Dostęp mają tylko **superużytkownicy** BPP, bez
+osobnego hasła — tak jak do Grafany. Wylogowanie z BPP zamyka też panel.
+
+Wszyscy superużytkownicy korzystają z jednego konta Umami. Nie zmieniaj w nim
+hasła ani nie włączaj logowania dwuskładnikowego: BPP loguje się na nie samo
+i panel przestałby się otwierać.
 
 ## Co jest liczone
 

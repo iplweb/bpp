@@ -148,6 +148,11 @@ CACHES = {
 LOGIN_URL = "/__external_auth/login/"
 LOGIN_REDIRECT_URL = "/"
 
+# Panel statystyk odwiedzin (django_bpp.umami_panel). Hasło konta „admin” w Umami
+# zna w BPP tylko ten serwis.
+UMAMI_PANEL_URL = env("DJANGO_BPP_UMAMI_PANEL_URL", default="http://umami:3000/umami")
+UMAMI_ADMIN_PASSWORD = env("UMAMI_ADMIN_PASSWORD", default="")
+
 # Logging - minimal but useful for debugging
 LOGGING = {
     "version": 1,
