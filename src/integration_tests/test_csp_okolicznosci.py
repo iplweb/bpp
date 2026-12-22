@@ -105,7 +105,7 @@ def test_szarosci_nie_psuja_przyklejonego_paska(
     expect(page.locator(".top-bar .bpp-logo")).to_be_hidden()
     expect(page.get_by_text("Z żalem żegnamy")).to_be_visible()
     # Element position: fixed zostaje przy oknie także po przewinięciu.
-    gora = page.evaluate(
+    przewiniecie, gora = page.evaluate(
         """() => {
             document.body.style.minHeight = "3000px";
             const e = document.createElement("div");
@@ -115,5 +115,8 @@ def test_szarosci_nie_psuja_przyklejonego_paska(
             return [window.scrollY, e.getBoundingClientRect().top];
         }"""
     )
-    assert gora == [500, 0]
+    # Bez równości z 500: przeglądarka potrafi skorygować przewinięcie o parę
+    # pikseli (w CI było 496).
+    assert przewiniecie > 100
+    assert gora == 0
     _sprawdz_brak_naruszen(page, bledy)
