@@ -177,16 +177,23 @@
         .favicon-rozmiary img, .karta-przegladarki img { image-rendering: auto; background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 8px 8px; }
         .favicon-rozmiary img[src=""], .karta-przegladarki img[src=""] { visibility: hidden; }
         /* Kreator: pasek kroków, panele kroków, „Więcej opcji”, kafelki. */
-        .szukaj-opcji { position: relative; margin-top: 0.45rem; }
-        .szukaj-opcji input { width: 100%; padding: 0.4rem 4.5rem 0.4rem 0.6rem; border: 1px solid var(--ramka); border-radius: 6px; font: inherit; font-size: 0.88rem; }
+        .szukaj-opcji { position: relative; grid-column: span 2; }
+        .szukaj-opcji input { width: 100%; height: 100%; padding: 0.4rem 4.5rem 0.4rem 0.6rem; border: 1px solid var(--ramka); border-radius: 6px; font: inherit; font-size: 0.88rem; }
         .szukaj-opcji .wynik-szukania { position: absolute; right: 0.6rem; top: 50%; transform: translateY(-50%); font-size: 0.75rem; color: var(--szary); pointer-events: none; }
         /* Szukanie: wszystkie kroki naraz, widać tylko pasujące pola. */
         body.szukanie .krok[hidden] { display: block; }
-        body.szukanie .krok > :not(h2):not(form):not([data-pola-krok]):not(.grupa-podstawowa):not(details.sekcja:not(.historia)) { display: none; }
+        .okolicznosc-termin { margin-left: auto; padding: 0 0.6rem; font-weight: 400; font-size: 0.8rem; color: var(--szary); text-align: right; }
+        .okolicznosc-miniatura { max-height: 40px; max-width: 200px; }
+        .krok-okolicznosci .tak-nie { margin-bottom: 0.9rem; }
+        .krok-okolicznosci .przyciski { margin-bottom: 0.7rem; }
+        .krok-okolicznosci button[aria-pressed="true"] { border-color: var(--akcent); box-shadow: inset 0 0 0 1px var(--akcent); background: #eff6ff; font-weight: 600; }
+        body.szukanie .krok > :not(h2):not(form):not([data-pola-krok]):not([data-szukaj]):not(.grupa-podstawowa):not(details.sekcja:not(.historia)) { display: none; }
         body.szukanie .krok.bez-wynikow, body.szukanie .sekcja.bez-wynikow, body.szukanie .grupa-podstawowa.bez-wynikow,
-        body.szukanie .pole.nie-pasuje, body.szukanie details.historia { display: none; }
+        body.szukanie .pole.nie-pasuje, body.szukanie [data-szukaj].nie-pasuje, body.szukanie details.historia { display: none; }
         body.szukanie .krok h2 { margin-top: 0.75rem; padding-bottom: 0.2rem; border-bottom: 1px solid var(--ramka); }
-        .kroki { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.3rem; margin: 0.6rem 0 0; }
+        /* Kroki po trzy w rzędzie; wyszukiwarka zajmuje dwie kolumny obok ostatniego. */
+        .nawigacja { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.3rem; margin: 0.6rem 0 0; }
+        .kroki { display: contents; }
         .akcje #tylko-superuzytkownik { margin: 0.4rem 0 0; }
         .kroki button { display: flex; align-items: center; gap: 0.3rem; padding: 0.4rem 0.55rem; font-size: 0.85rem; text-align: left; min-width: 0; }
         .kroki .nazwa { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -331,6 +338,7 @@
                 {% translate "Zastosować motyw może tylko superużytkownik." %}
             </p>
             {# Kreator: kroki od ogólnych do szczegółowych; każdy krok jest klikalny. #}
+            <div class="nawigacja">
             <nav class="kroki" role="tablist" aria-label="Kroki konfiguratora">
                 <button type="button" role="tab" data-krok="start"><span class="nazwa">Start</span></button>
                 <button type="button" role="tab" data-krok="uklad"><span class="nazwa">{% translate "Układ" %}</span></button>
@@ -338,11 +346,13 @@
                 <button type="button" role="tab" data-krok="czcionki"><span class="nazwa">Czcionki</span></button>
                 <button type="button" role="tab" data-krok="ksztalt"><span class="nazwa">{% translate "Kształt" %}</span></button>
                 <button type="button" role="tab" data-krok="szczegoly"><span class="nazwa">{% translate "Szczegóły" %}</span></button>
+                <button type="button" role="tab" data-krok="okolicznosci"><span class="nazwa">{% translate "Okoliczności" %}</span></button>
             </nav>
             <div class="szukaj-opcji">
-                <input type="search" id="szukaj-opcji" placeholder="{% translate 'Szukaj opcji, np. cień, logo, stopka…' %}"
+                <input type="search" id="szukaj-opcji" placeholder="{% translate 'Szukaj opcji…' %}"
                        aria-label="{% translate 'Szukaj opcji' %}" autocomplete="off">
                 <span class="wynik-szukania" id="wynik-szukania" aria-live="polite"></span>
+            </div>
             </div>
         </div>
         <div class="uwaga" id="uwaga-wersja" hidden></div>
@@ -460,6 +470,18 @@
                 </details>
             </section>
         </form>
+        {# Poza formularzem motywu: okoliczności mają własne formularze i zapis bez „Zastosuj”. #}
+        <section class="krok krok-okolicznosci" data-krok="okolicznosci" role="tabpanel" hidden>
+            <h2>{% translate "Okoliczności" %}</h2>
+            <p class="opis-maly">
+                {% translate "Żałoba, święta albo własna okazja — dodatek do obecnego wyglądu, który sam znika po ostatnim dniu. „Zapisz” przy okoliczności działa od razu na stronie, bez „Zastosuj”, i nie wchodzi do pliku motywu." %}
+            </p>
+            <div class="uwaga uwaga-info" id="okolicznosc-aktywna" hidden></div>
+            <div id="okolicznosci-stale" data-pola-krok></div>
+            <h3>{% translate "Własne" %}</h3>
+            <div id="okolicznosci-wlasne" data-pola-krok></div>
+            <button type="button" id="okolicznosc-dodaj" hidden>{% translate "Dodaj własną okoliczność" %}</button>
+        </section>
     </aside>
 
     <main class="podglady">
@@ -510,6 +532,7 @@
 
 {{ podglady|json_script:"konfigurator-podglady" }}
 {{ stan_serwera|json_script:"konfigurator-serwer" }}
+{{ okolicznosci|json_script:"konfigurator-okolicznosci" }}
 {% csrf_token %}
 <script id="konfigurator-adresy" type="application/json">{
     "worker": "{% static 'bpp/js/motyw-kompilator-worker.js' %}",
@@ -521,5 +544,6 @@
 }</script>
 <script src="{% static 'bpp/js/motyw-konfig.js' %}"></script>
 <script src="{% static 'bpp/js/konfigurator-wygladu.js' %}"></script>
+<script src="{% static 'bpp/js/konfigurator-okolicznosci.js' %}"></script>
 </body>
 </html>

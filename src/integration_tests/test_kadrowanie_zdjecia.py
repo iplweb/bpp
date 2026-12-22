@@ -57,7 +57,10 @@ def bez_okien_przegladarki(page: Page):
 
 
 def _zapisz(page: Page, sekcja):
-    page.locator(f"#{sekcja} button.primary").click()
+    # Zapis przeładowuje stronę; na wolnej maszynie trwa to dłużej niż 5 s,
+    # które `expect` daje na pojawienie się komunikatu.
+    with page.expect_navigation():
+        page.locator(f"#{sekcja} button.primary").click()
     expect(
         page.locator(f"#{sekcja} [role=status]", has_text="Zapisano.")
     ).to_be_visible()

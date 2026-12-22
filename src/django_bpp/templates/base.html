@@ -124,6 +124,9 @@
         <div class="grid-container{% block klasa_kontenera_tresci %}{% endblock %}">
             <div class="grid-x">
                 <div class="cell">
+                    {% if OKOLICZNOSC.tekst %}
+                        <p class="bpp-okolicznosc-komunikat hide-for-print">{{ OKOLICZNOSC.tekst }}</p>
+                    {% endif %}
                     <div id="messagesPlaceholder"></div>
                     {% if DJANGO_BPP_ENABLE_TEST_CONFIGURATION %}
                         <div class="test-server-banner hide-on-print">

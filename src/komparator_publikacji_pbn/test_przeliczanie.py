@@ -212,7 +212,9 @@ def test_lista_stronicowana_w_bazie_i_stan_na(
     # Tokeny PBN konta (osobne dla każdej uczelni) czyta context processor,
     # a licznik kolejki PBN sprawdza, czy uczelni jest kilka. Lokalnie 43,
     # w CI wychodzi o jedno więcej (jak na dev: lokalnie 41, limit 42).
-    with django_assert_max_num_queries(44):
+    # +1: włączone okoliczności w wyglądzie (bpp.okolicznosci) — na produkcji
+    # z cache'a, w testach cache jest wyłączony (DummyCache).
+    with django_assert_max_num_queries(45):
         pierwsza = admin_client.get(URL)
     druga = admin_client.get(URL, {"page": 2})
 

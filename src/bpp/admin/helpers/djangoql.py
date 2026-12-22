@@ -28,6 +28,9 @@ from bpp.djangoql_schema import BppQLSchema
 #: ten skrypt podmienia mu funkcję budującą znaczniki (patrz komentarz w pliku).
 SKRYPT_ESCAPOWANIA_PODPOWIEDZI = "bpp/js/djangoql-completion-escape.js"
 WIDZET_PODPOWIEDZI = "djangoql/js/completion.js"
+#: Też PO widżecie: odświeża listę podpowiedzi, gdy opis pól (introspekcja)
+#: przyjdzie dopiero po wpisaniu tekstu.
+SKRYPT_ODSWIEZANIA_PODPOWIEDZI = "bpp/js/djangoql-completion-opis-pol.js"
 
 
 class BppDjangoQLSearchMixin(DjangoQLSearchMixin):
@@ -53,6 +56,7 @@ class BppDjangoQLSearchMixin(DjangoQLSearchMixin):
                 # w obrębie jednej listy — a skrypt musi iść PO widżecie.
                 WIDZET_PODPOWIEDZI,
                 SKRYPT_ESCAPOWANIA_PODPOWIEDZI,
+                SKRYPT_ODSWIEZANIA_PODPOWIEDZI,
                 "djangoql/js/highlight.js",
                 "bpp/js/djangoql-admin.js",
             ],

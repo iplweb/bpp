@@ -9,6 +9,7 @@
             aria-label="{% translate "Otwórz menu nawigacyjne" %}"><span></span><span></span><span></span></button>
     {# djlint:on #}
     {# Napis „Menu” też otwiera menu (data-toggle, jak ikona) — klawiaturą obsługuje to przycisk obok. #}
+    {% include "okolicznosc_ozdoba.html" %}
     <div class="title-bar-title hide-for-print" data-toggle="example-menu"><span class="bpp-napis-menu">{% translate "Menu" %}</span></div>
     {# Telefon: przełącznik języka, pigułka trybu kolorów i ułatwienia dostępu po prawej stronie paska — widoczne bez otwierania menu. #}
     <div class="bpp-pigulka-miejsce hide-for-print">
@@ -28,6 +29,7 @@
             <li>
                 {# Logo i napis może ukryć/podmienić motyw z konfiguratora wyglądu — stąd stała nazwa linku dla czytników ekranu. #}
                 <a href="/" class="bpp-strona-glowna" aria-label="{% translate "Strona główna" %}">
+                    {% include "okolicznosc_ozdoba.html" %}
                     {# Logo uczelni (wgrane i ustawione w module redagowania, Uczelnia) — ukryte; pokazuje je motyw z konfiguratora wyglądu (_logo-uczelni.scss). #}
                     {% with logo_uczelni=uczelnia.logo_na_pasku_url %}
                         {% if logo_uczelni %}

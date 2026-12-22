@@ -6,6 +6,7 @@ jednostka…), więc znaczniki w nazwie nie mogą trafić do strony jako znaczni
 — mają być pokazane jako zwykły tekst.
 """
 
+import re
 from contextlib import contextmanager
 
 import pytest
@@ -27,20 +28,25 @@ def charakter_ze_znacznikiem(transactional_db):
     return baker.make(Charakter_Formalny, nazwa=NAZWA, skrot="ZLY")
 
 
-def _to_opis_pol(odpowiedz):
-    # Drugi adres: edytor źródła danych raportu.
-    return "introspect" in odpowiedz.url or "query-editor/schema" in odpowiedz.url
+# Drugi adres: edytor źródła danych raportu.
+OPIS_POL = re.compile("introspect|query-editor/schema")
 
 
 @contextmanager
 def _po_wczytaniu_opisu_pol(page: Page):
     """Czeka, aż przyjdzie opis pól (introspekcja) pobierany w bloku ``with``.
 
-    Widżet pobiera go osobnym żądaniem; tekst wpisany wcześniej nie dostaje
-    podpowiedzi aż do następnego klawisza."""
-    with page.expect_response(_to_opis_pol) as odpowiedz:
+    Pisanie przed nadejściem opisu sprawdza osobny test niżej."""
+    with page.expect_response(OPIS_POL) as odpowiedz:
         yield
     odpowiedz.value.finished()
+
+
+def _wlacz_djangoql(page: Page):
+    """Wyszukiwarka w adminie: przełącznik zwykłe szukanie / DjangoQL."""
+    toggle = page.locator("input.djangoql-toggle")
+    if toggle.count() and not toggle.is_checked():
+        toggle.check()
 
 
 def _sprawdz_ze_znacznik_jest_tekstem(page: Page):
@@ -62,9 +68,7 @@ def test_podpowiedzi_w_wyszukiwarce_admina(
         admin_page.goto(channels_live_server.url + "/admin/bpp/wydawnictwo_ciagle/")
     wait_for_page_load(admin_page)
     admin_page.wait_for_selector("textarea[name=q]", timeout=10000)
-    toggle = admin_page.locator("input.djangoql-toggle")
-    if toggle.count() and not toggle.is_checked():
-        toggle.check()
+    _wlacz_djangoql(admin_page)
 
     admin_page.click("textarea[name=q]")
     admin_page.keyboard.type('charakter_formalny__rel = "Zly')
@@ -106,3 +110,58 @@ def test_podpowiedzi_w_edytorze_zrodla_danych_raportu(
     admin_page.keyboard.type('charakter_formalny__rel = "Zly')
 
     _sprawdz_ze_znacznik_jest_tekstem(admin_page)
+
+
+@contextmanager
+def _wstrzymany_opis_pol(page: Page):
+    """Zatrzymuje opis pól do końca bloku ``with`` — jak na wolnym łączu.
+
+    Bez odmierzania czasu: żądanie czeka, aż test skończy pisać."""
+    wstrzymane = []
+    page.route(OPIS_POL, wstrzymane.append)
+    yield
+    assert wstrzymane, "strona nie poprosiła o opis pól"
+    for zadanie in wstrzymane:
+        zadanie.continue_()
+
+
+@pytest.mark.parametrize(
+    "adres,pole",
+    [
+        ("/admin/bpp/wydawnictwo_ciagle/", "textarea[name=q]"),
+        ("/bpp/zapytanie/", "#id_query"),
+        ("/admin/flexible_reports/datasource/add/", "#id_dsl_query"),
+    ],
+    ids=["admin", "zapytanie", "zrodlo_danych"],
+)
+def test_podpowiedzi_gdy_opis_pol_przyszedl_po_wpisaniu_tekstu(
+    channels_live_server, admin_page: Page, charakter_ze_znacznikiem, adres, pole
+):
+    """Kto pisze szybciej, niż wczytuje się opis pól, też dostaje podpowiedzi —
+    bez dopisywania kolejnego znaku."""
+    with _wstrzymany_opis_pol(admin_page):
+        admin_page.goto(channels_live_server.url + adres)
+        wait_for_page_load(admin_page)
+        admin_page.wait_for_selector(pole, timeout=10000)
+        _wlacz_djangoql(admin_page)
+        if "datasource" in adres:
+            admin_page.select_option("#id_query_language", "djangoql")
+        admin_page.click(pole)
+        admin_page.keyboard.type('charakter_formalny__rel = "Zly')
+        # Widżet reaguje na klawisz z opóźnieniem 10 ms.
+        admin_page.wait_for_timeout(200)
+
+    _sprawdz_ze_znacznik_jest_tekstem(admin_page)
+
+
+@pytest.mark.parametrize("adres", ["/admin/bpp/wydawnictwo_ciagle/", "/bpp/zapytanie/"])
+def test_opis_pol_sam_nie_otwiera_listy_podpowiedzi(
+    channels_live_server, admin_page: Page, adres
+):
+    """Wyszukiwarka w adminie dostaje fokus sama — lista nie może wyskakiwać
+    po wejściu na stronę, zanim ktokolwiek coś wpisze."""
+    with _po_wczytaniu_opisu_pol(admin_page):
+        admin_page.goto(channels_live_server.url + adres)
+    wait_for_page_load(admin_page)
+    admin_page.wait_for_timeout(300)
+    expect(admin_page.locator(PODPOWIEDZI)).to_be_hidden()

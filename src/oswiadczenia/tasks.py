@@ -4,6 +4,7 @@ import tempfile
 import zipfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from io import BytesIO
+from pathlib import Path
 from typing import Any
 
 from celery import shared_task
@@ -35,6 +36,27 @@ def _pisa():
 # Font paths for DejaVuSans (supports Polish characters)
 DEJAVU_FONT_PATH = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 DEJAVU_BOLD_FONT_PATH = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+
+
+def _html_na_pdf(html: str) -> bytes | None:
+    """PDF z dokumentu HTML albo ``None``, gdy xhtml2pdf zgłosi błąd.
+
+    xhtml2pdf czyta domyślnie tylko pliki spod katalogu roboczego. Katalog
+    z fontami trzeba dopuścić jawnie — inaczej po cichu bierze Helveticę
+    i zamiast polskich liter wychodzą czarne kwadraty.
+    """
+    from xhtml2pdf.config.resources import ResourceAccessPolicy
+
+    result = BytesIO()
+    pisa_status = _pisa().CreatePDF(
+        html,
+        dest=result,
+        encoding="utf-8",
+        resource_policy=ResourceAccessPolicy(
+            extra_roots=(Path(DEJAVU_FONT_PATH).parent,)
+        ),
+    )
+    return None if pisa_status.err else result.getvalue()
 
 
 def check_fonts_available():
@@ -239,11 +261,9 @@ def generate_declaration_content(decl, uczelnia, export_format):
     full_html = render_declaration_html(decl, uczelnia)
 
     if export_format == "pdf":
-        result = BytesIO()
-        pisa_status = _pisa().CreatePDF(full_html, dest=result, encoding="utf-8")
-        if pisa_status.err:
+        pdf_content = _html_na_pdf(full_html)
+        if pdf_content is None:
             raise Exception(f"PDF generation failed for {decl['autor']}")
-        pdf_content = result.getvalue()
         filename = f"{autor_name}/{rekord_id}_{tytul}_{dyscyplina_name}.pdf"
         return filename, pdf_content
     elif export_format == "docx":
@@ -491,11 +511,10 @@ def generate_combined_pdf(declarations, uczelnia, task):
 </body>
 </html>"""
 
-    result = BytesIO()
-    pisa_status = _pisa().CreatePDF(full_html, dest=result, encoding="utf-8")
-    if pisa_status.err:
+    pdf_content = _html_na_pdf(full_html)
+    if pdf_content is None:
         raise Exception("PDF generation failed")
-    return result.getvalue()
+    return pdf_content
 
 
 def _generate_single_file_output(task, declarations, uczelnia):

@@ -1,0 +1,1 @@
+Oświadczenia pobierane w formacie PDF (pojedyncze w paczce ZIP i zbiorczy plik) znów mają polskie litery — od wersji 202610.1403 (3 listopada 2026) zamiast „ą”, „ę”, „ś”, „ż” itd. pojawiały się czarne kwadraty. PDF-y pobrane w tym czasie trzeba wygenerować ponownie.

@@ -65,5 +65,6 @@ from .motyw_wlasny import (  # noqa
     MotywWlasny,
     MotywZapisany,
 )
+from .okolicznosc_wygladu import OkolicznoscWygladu  # noqa
 from .stary_slug import StarySlug  # noqa
 from .tlumaczenie import Tlumaczenie  # noqa
