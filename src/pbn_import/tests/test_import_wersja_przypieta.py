@@ -50,8 +50,14 @@ def krok_importu(uczelnia, django_user_model):
     return krok
 
 
-def _ksiazka(pbn_uid="pbn-ksiazka"):
-    """Publikacja z dwiema wersjami: starszą (zatwierdzoną) i bieżącą."""
+def _ksiazka(pbn_uid="pbn-ksiazka", dopisek=""):
+    """Publikacja z dwiema wersjami: starszą (zatwierdzoną) i bieżącą.
+
+    ``dopisek`` odróżnia tytuły kolejnych prac w jednym teście. Bez niego
+    dwie prace o tym samym tytule i roku są dla importera duplikatem
+    (``Publication.rekord_w_bpp`` dopasowuje po tytule wersji bieżącej
+    i roku), więc druga nie dostaje własnego rekordu.
+    """
     return baker.make(
         Publication,
         mongoId=pbn_uid,
@@ -61,7 +67,7 @@ def _ksiazka(pbn_uid="pbn-ksiazka"):
                 "versionHash": PRZYPIETA,
                 "object": {
                     "type": "BOOK",
-                    "title": "Tytuł zatwierdzony przez uczelnię",
+                    "title": "Tytuł zatwierdzony przez uczelnię" + dopisek,
                     "year": 2024,
                 },
             },
@@ -70,7 +76,7 @@ def _ksiazka(pbn_uid="pbn-ksiazka"):
                 "versionHash": BIEZACA,
                 "object": {
                     "type": "BOOK",
-                    "title": "Tytuł zmieniony przez kogoś obcego",
+                    "title": "Tytuł zmieniony przez kogoś obcego" + dopisek,
                     "year": 2024,
                 },
             },
@@ -158,7 +164,10 @@ def test_wersja_przypieta_przez_inna_instytucje_nie_dotyczy_tej_uczelni(
 def test_import_spoza_sesji_tez_bierze_wersje_przypieta(uczelnia, caplog):
     """``importuj_publikacje_instytucji`` (komendy, import oświadczeń)."""
     _na_profilu(uczelnia, _ksiazka(), PRZYPIETA)
-    _na_profilu(uczelnia, _ksiazka("pbn-bez-przypietej"), None)
+    # Inny tytuł niż pierwsza praca: kolejność iteracji po publikacjach nie
+    # jest ustalona, a przy tym samym tytule praca zaimportowana jako druga
+    # zostałaby dopasowana do rekordu pierwszej (flake w CI).
+    _na_profilu(uczelnia, _ksiazka("pbn-bez-przypietej", " (druga praca)"), None)
     client = MagicMock()
     client.uczelnia = uczelnia
 
@@ -168,5 +177,8 @@ def test_import_spoza_sesji_tez_bierze_wersje_przypieta(uczelnia, caplog):
         )
 
     assert _tytul() == "Tytuł zatwierdzony przez uczelnię"
-    assert _tytul("pbn-bez-przypietej") == "Tytuł zmieniony przez kogoś obcego"
+    assert (
+        _tytul("pbn-bez-przypietej")
+        == "Tytuł zmieniony przez kogoś obcego (druga praca)"
+    )
     assert "pbn-bez-przypietej" in caplog.text
