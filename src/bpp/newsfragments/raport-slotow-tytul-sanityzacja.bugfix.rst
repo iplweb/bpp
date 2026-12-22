@@ -1,1 +1,0 @@
-Raport slotów (autor, uczelnia, ewaluacja): tytuł publikacji w tabeli raportu, także w wersji PDF, jest wyświetlany tak jak w pozostałych widokach — z formatowaniem (kursywa, indeksy), ale bez innego kodu HTML, który mógł trafić do tytułu z importu. Nazwisko autora w raporcie uczelni jest wyświetlane jako zwykły tekst.

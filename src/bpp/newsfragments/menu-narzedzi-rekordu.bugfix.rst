@@ -1,1 +1,0 @@
-Formularz rekordu w module redagowania: rozwijane menu „🧩 Wzbogać” i „PBN” otwierają się teraz wyśrodkowane pod przyciskiem, zamiast wysuwać się w lewo (przy krawędzi okna menu przesuwa się, żeby było całe widoczne). Pozycje menu, np. „z PBN”, podświetlają się na całą szerokość menu i cała ta szerokość jest klikalna — wcześniej aktywny był tylko sam napis.

@@ -1,1 +1,0 @@
-Opis przełącznika języka w dokumentacji (Wersja angielska strony, Przeglądanie i wyszukiwanie) pokazuje obecny domyślny wygląd — flagę z kodem języka „EN”/„PL” pod nią — i odsyła do sekcji „Przełącznik języka” konfiguratora wyglądu, gdzie wybiera się inny wygląd i flagę angielską.

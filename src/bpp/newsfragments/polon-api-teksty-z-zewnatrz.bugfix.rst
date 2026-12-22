@@ -1,1 +1,0 @@
-Komunikaty z MCL OPI i POL-on (np. powód odrzucenia logowania, błędy pobierania, nazwa instytucji) są przed wyświetleniem i zapisem czyszczone ze znaków sterujących i przycinane do rozsądnej długości, a ORCID z POL-on trafia do autora tylko w poprawnym formacie. Nowe pozycje słowników z importu autorów są przycinane do długości pól.

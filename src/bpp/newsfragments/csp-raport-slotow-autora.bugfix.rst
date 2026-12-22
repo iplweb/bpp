@@ -1,1 +1,0 @@
-Formularz raportu slotów autora nie ma już skryptu wpisanego w stronę: zaznaczanie „zbierz najlepsze prace do zadanej wielkości slotu” po wpisaniu wielkości slotu działa z pliku skryptu i bez jQuery, także przy ostrzejszej polityce bezpieczeństwa treści (CSP).
