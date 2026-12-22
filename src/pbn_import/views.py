@@ -23,8 +23,10 @@ from .models import (
     ImportSession,
 )
 from .utils.institution_import import (
+    obca_jednostka_do_poprawy,
     sprawdz_obca_jednostka,
     znajdz_lub_utworz_jednostke_domyslna,
+    znajdz_lub_utworz_obca_jednostke,
     znajdz_lub_utworz_wydzial_domyslny,
 )
 from .utils.log_export import (
@@ -107,6 +109,9 @@ class ImportDashboardView(LoginRequiredMixin, ImportPermissionMixin, TemplateVie
         # stronę (baner w szablonie).
         context["obca_jednostka_problem"] = (
             sprawdz_obca_jednostka(uczelnia) if uczelnia else None
+        )
+        context["obca_jednostka_do_poprawy"] = (
+            obca_jednostka_do_poprawy(uczelnia) if uczelnia else None
         )
 
         # Sprawdź czy użytkownik ma ważny token PBN
@@ -347,6 +352,30 @@ class StartImportView(LoginRequiredMixin, ImportPermissionMixin, View):
             response["HX-Redirect"] = reverse("pbn_import:dashboard")
             return response
 
+        return redirect("pbn_import:dashboard")
+
+
+class UtworzObcaJednostkeView(LoginRequiredMixin, ImportPermissionMixin, View):
+    """Przycisk „Utwórz obcą jednostkę” na stronie importu.
+
+    To samo, co i tak robi krok importu instytucji — tu wcześniej, żeby
+    redaktor mógł zacząć import bez pomocy administratora serwera.
+    """
+
+    def post(self, request):
+        uczelnia = Uczelnia.objects.get_for_request(request)
+        if uczelnia is None:
+            messages.error(request, "Nie wiadomo, dla której uczelni.")
+            return redirect("pbn_import:dashboard")
+
+        obca, utworzona = znajdz_lub_utworz_obca_jednostke(uczelnia)
+        problem = sprawdz_obca_jednostka(uczelnia)
+        if problem:
+            messages.error(request, problem)
+        elif utworzona:
+            messages.success(request, f"Utworzono obcą jednostkę „{obca.nazwa}”.")
+        else:
+            messages.success(request, f"Ustawiono obcą jednostkę „{obca.nazwa}”.")
         return redirect("pbn_import:dashboard")
 
 

@@ -38,3 +38,21 @@ def test_get_authorization_url_contains_scope():
     url, _state = client.get_authorization_url()
 
     assert "%2Fauthenticate" in url or "/authenticate" in url
+
+
+def test_fetch_token_z_limitem_czasu(monkeypatch):
+    """Wymiana kodu na token ma limit czasu — callback jest dla anonima."""
+    from requests_oauthlib import OAuth2Session
+
+    from orcid_integration.client import LIMIT_CZASU, OrcidClient
+
+    wywolania = {}
+
+    def falszywy_fetch_token(self, token_url, **kwargs):
+        wywolania.update(kwargs)
+        return {"orcid": "0000-0000-0000-0000"}
+
+    monkeypatch.setattr(OAuth2Session, "fetch_token", falszywy_fetch_token)
+    klient = OrcidClient("id", "sekret", "https://orcid.org", "https://bpp/cb")
+    klient.fetch_token("https://bpp/cb?code=x&state=y")
+    assert wywolania["timeout"] == LIMIT_CZASU

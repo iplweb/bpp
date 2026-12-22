@@ -1,5 +1,10 @@
 from requests_oauthlib import OAuth2Session
 
+#: Limit czasu (połączenie, odczyt) wymiany kodu na token. Callback ORCID
+#: jest dostępny dla anonima — bez limitu zawieszony serwer ORCID (albo ktoś
+#: pośrodku) trzymałby worker WWW bez końca przy każdym wywołaniu.
+LIMIT_CZASU = (5, 15)
+
 
 class OrcidClient:
     """ORCID Public API OAuth 2.0 client."""
@@ -40,5 +45,6 @@ class OrcidClient:
             self.token_url,
             authorization_response=authorization_response_url,
             client_secret=self.client_secret,
+            timeout=LIMIT_CZASU,
         )
         return token

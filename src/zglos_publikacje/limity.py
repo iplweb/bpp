@@ -15,6 +15,7 @@ zalogowanych (domyślnie 10).
 """
 
 import logging
+import os
 
 from django.conf import settings
 from django.core.cache import cache
@@ -81,3 +82,82 @@ def zarezerwuj_zgloszenie(request):
         "— limit nieaktywny dla tego żądania"
     )
     return True
+
+
+# --- Pliki tymczasowe kreatora ----------------------------------------------
+
+KOMUNIKAT_LIMIT_PLIKOW = gettext_lazy(
+    "Przekroczono limit przesyłanych plików na godzinę. Spróbuj ponownie "
+    "później lub skontaktuj się z zespołem Biblioteki."
+)
+
+KOMUNIKAT_BRAK_MIEJSCA = gettext_lazy(
+    "Przyjmowanie plików jest chwilowo wstrzymane. Spróbuj ponownie później "
+    "lub skontaktuj się z zespołem Biblioteki."
+)
+
+
+def _limit_bajtow_na_godzine():
+    return (getattr(settings, "ZGLOS_LIMIT_PLIKOW_MB_NA_GODZINE", 0) or 0) * 2**20
+
+
+def _klucz_bajtow(request):
+    return klucz_limitu(request).replace(":limit:", ":limit_bajtow:", 1)
+
+
+def zarezerwuj_bajty(request, bajty):
+    """Atomowo dolicz ``bajty`` przesłanych plików klienta w oknie godzinowym.
+
+    Pliki kroku 2 lądują na dysku przed zakończeniem zgłoszenia, więc limit
+    zgłoszeń ich nie obejmuje — ten licznik tak. Zwraca False (i cofa
+    doliczenie), gdy limit byłby przekroczony. Cache bez liczników → przepuść
+    i zaloguj, jak w :func:`zarezerwuj_zgloszenie`.
+    """
+    limit = _limit_bajtow_na_godzine()
+    if limit <= 0 or bajty <= 0:
+        return True
+    klucz = _klucz_bajtow(request)
+    for _proba in range(2):
+        cache.add(klucz, 0, timeout=OKNO_SEKUNDY)
+        try:
+            suma = cache.incr(klucz, bajty)
+        except ValueError:
+            continue  # klucz wygasł między add a incr — nowe okno
+        if suma <= limit:
+            return True
+        try:
+            cache.decr(klucz, bajty)
+        except ValueError:
+            pass  # klucz zdążył wygasnąć — nie ma czego cofać
+        return False
+    logger.warning(
+        "zglos_publikacje: cache nie obsługuje licznika limitu plików "
+        "— limit nieaktywny dla tego żądania"
+    )
+    return True
+
+
+def katalog_tmp_przepelniony():
+    """Czy pliki tymczasowe kreatora zajmują już ``ZGLOS_TMP_MAX_MB``.
+
+    Próg globalny — chroni wolumen media także przed wieloma adresami IP
+    naraz (limit na klienta tego nie robi)."""
+    from zglos_publikacje.storage import zglos_tmp_dir
+
+    limit = (getattr(settings, "ZGLOS_TMP_MAX_MB", 0) or 0) * 2**20
+    if limit <= 0:
+        return False
+    suma = 0
+    try:
+        with os.scandir(zglos_tmp_dir()) as wpisy:
+            for wpis in wpisy:
+                try:
+                    if wpis.is_file(follow_symlinks=False):
+                        suma += wpis.stat(follow_symlinks=False).st_size
+                except FileNotFoundError:
+                    continue  # skasowany w międzyczasie (sprzątanie, sesja)
+                if suma >= limit:
+                    return True
+    except FileNotFoundError:
+        return False  # katalog jeszcze nie powstał — nic nie zajmuje
+    return False

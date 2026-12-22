@@ -1,0 +1,135 @@
+/* Kadr i podgląd logo na pasku menu (admin/widgets/kadr_logo.html). */
+/* Wygląd logo na podglądzie odwzorowuje scss/_logo-uczelni.scss. */
+
+.bpp-kadr-logo {
+    max-width: 680px;
+}
+
+.bpp-kadr-logo [hidden] {
+    display: none !important;
+}
+
+.bpp-kadr-logo__opis {
+    margin: 0.4em 0;
+    color: #444;
+}
+
+.bpp-kadr-logo__naglowek {
+    margin: 1em 0 0.4em;
+    font-weight: bold;
+}
+
+.bpp-kadr-logo__scena {
+    display: block;
+    width: 100%;
+    max-width: 640px;
+    height: auto;
+    border: 1px solid #ccc;
+    cursor: crosshair;
+    touch-action: none;
+    background: repeating-conic-gradient(#e5e5e5 0 25%, #fff 0 50%) 0 0 / 16px 16px;
+}
+
+.bpp-kadr-logo__suwaki {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5em 1.5em;
+    margin: 0.75em 0;
+}
+
+.bpp-kadr-logo__suwaki label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2em;
+}
+
+.bpp-kadr-logo__przyciski {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+}
+
+.bpp-kadr-logo__przyciski .bpp-kadr-logo__przycisk {
+    flex: 0 0 auto;
+    width: auto;
+    height: auto;
+    min-height: 2.25em;
+    margin: 0;
+    white-space: nowrap;
+    padding: 0.45em 1em;
+    border: 1px solid #aaa;
+    border-radius: 4px;
+    background: #fff;
+    color: #222;
+    font-size: inherit;
+    line-height: 1.3;
+    cursor: pointer;
+}
+
+.bpp-kadr-logo__przyciski .bpp-kadr-logo__przycisk:hover {
+    background: #f0f0f0;
+}
+
+.bpp-kadr-logo__paski {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5em;
+}
+
+.bpp-kadr-logo__pasek {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    padding: 0 0.75rem;
+    border-radius: 4px;
+    font-size: 1.1rem;
+    font-weight: bold;
+}
+
+.bpp-kadr-logo__pasek--jasny {
+    background: #f5f5f5;
+    color: #333;
+    border: 1px solid #ddd;
+}
+
+.bpp-kadr-logo__pasek--ciemny {
+    background: #1f2937;
+    color: #f3f4f6;
+}
+
+.bpp-kadr-logo__podpis {
+    margin-left: auto;
+    font-size: 0.8rem;
+    font-weight: normal;
+    opacity: 0.75;
+}
+
+.bpp-kadr-logo__logo {
+    height: 28px;
+    width: auto;
+    max-width: 14rem;
+    object-fit: contain;
+}
+
+.bpp-kadr-logo__logo--ramka-male {
+    border-radius: 4px;
+}
+
+.bpp-kadr-logo__logo--ramka-duze {
+    border-radius: 10px;
+}
+
+.bpp-kadr-logo__logo--ramka-kolo {
+    width: 28px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.bpp-kadr-logo__logo--sylwetka {
+    filter: brightness(0) invert(1);
+}
+
+.bpp-kadr-logo__logo--odwrocone {
+    filter: invert(1) hue-rotate(180deg);
+}

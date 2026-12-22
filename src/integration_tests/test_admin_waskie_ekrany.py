@@ -68,11 +68,13 @@ def test_formularz_wydawnictwa_ciaglego_dodawanie(
     _otworz(admin_page, channels_live_server.url + "/admin/bpp/wydawnictwo_ciagle/add/")
     _bez_poziomego_przewijania(admin_page)
 
-    # Etykieta nad polem, pole na całą szerokość modułu.
+    # Etykieta nad polem, pole na całą szerokość modułu — razem z przyciskiem
+    # klawiatury znaków 🌐, który stoi z prawej strony pola (.bpp-charmap-pole).
     etykieta = admin_page.locator(".grp-row.tytul_oryginalny .c-1").bounding_box()
     pole = admin_page.locator("#id_tytul_oryginalny").bounding_box()
+    wiersz = admin_page.locator(".bpp-charmap-pole:has(#id_tytul_oryginalny)")
     assert etykieta["y"] + etykieta["height"] <= pole["y"] + 1
-    assert pole["width"] > 375 * 0.75
+    assert wiersz.bounding_box()["width"] > 375 * 0.75
 
 
 @pytest.mark.browser_context_args(**TELEFON)

@@ -16,7 +16,7 @@ BPP ma dwa raporty, które takie przypadki wyszukują:
   raport tylko pokazuje.
 
 !!! note "To nie są „rozbieżności punktacji/kwartyli”"
-    Menu **operacje** ma też pozycję **rozbieżności punktacji/kwartyli**.
+    Menu **redagowanie** ma też pozycję **rozbieżności punktacji/kwartyli**.
     To zupełnie inne narzędzie: porównuje Impact Factor, punkty MNiSW
     i kwartyle **pracy** z wartościami **czasopisma** i nie dotyczy
     dyscyplin. Opisuje je strona
@@ -52,13 +52,14 @@ Raport obejmuje prace od roku **2017**.
 
 ### Gdzie to jest {#gdzie}
 
-W górnym menu **operacje** kliknij **rozbieżności dyscyplin autorów**.
+W górnym menu **redagowanie** (kolumna „Porządki w danych”) kliknij
+**rozbieżności dyscyplin autorów**.
 Tę samą listę otwiera pozycja **Rozbieżności dyscyplin** w menu
 **Wprowadzanie danych** w module redagowania — ale bez gotowych filtrów.
 
-![Menu „operacje”: rozbieżności dyscyplin autorów i rozbieżności dyscyplin źródeł](../images/redaktor/rozbieznosci-dyscyplin/01-menu-operacje.png)
+![Menu „redagowanie”: rozbieżności dyscyplin autorów i rozbieżności dyscyplin źródeł](../images/redaktor/rozbieznosci-dyscyplin/01-menu-operacje.png)
 
-Lista otwarta z menu **operacje** jest od razu zawężona do prac **od
+Lista otwarta z menu **redagowanie** jest od razu zawężona do prac **od
 2022 roku** (zapytanie `rok>=2022` w polu wyszukiwania) i do autorów,
 którzy **pracują na uczelni**. Licznik „N wyników” pokazuje, ile
 rozbieżności zostało po filtrach, a „N łącznie” — ile jest wszystkich.
@@ -190,11 +191,11 @@ mniejszej liczbie wierszy pojawiają się od razu nad listą.
 
 ## Rozbieżności dyscyplin źródeł {#rozbieznosci-zrodel}
 
-W górnym menu **operacje** kliknij **rozbieżności dyscyplin źródeł** (albo
+W górnym menu **redagowanie** kliknij **rozbieżności dyscyplin źródeł** (albo
 **Wprowadzanie danych → Rozbieżności dyscyplin źródeł** w module
 redagowania). Lista pokazuje **artykuły** (wydawnictwa ciągłe), w których
 dyscyplina autora **nie należy** do dyscyplin czasopisma przypisanych na
-rok artykułu. Tak jak lista autorów, z menu **operacje** otwiera się
+rok artykułu. Tak jak lista autorów, z menu **redagowanie** otwiera się
 zawężona do lat od 2022 i autorów pracujących na uczelni.
 
 ![Rozbieżności dyscyplin źródeł: kolumny „Źródło” i „Dyscyplina naukowa”](../images/redaktor/rozbieznosci-dyscyplin/09-zrodla.png)
@@ -265,7 +266,7 @@ autora na dany rok; to one są wzorcem dla raportu.
 Akcja poprawia tylko jedno z tych powiązań. Drugie popraw w formularzu
 pracy.
 
-**Brak menu „operacje” albo brak pozycji w menu.** Konto nie jest w grupie
+**Brak menu „redagowanie” albo brak pozycji w menu.** Konto nie jest w grupie
 „wprowadzanie danych” — poproś administratora BPP.
 
 ## Zobacz też

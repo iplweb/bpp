@@ -1,0 +1,151 @@
+/* Podgląd grafiki w tle na makiecie strony (admin/widgets/grafika_w_tle.html). */
+/* Warstwę z grafiką ustawia bpp/js/admin-grafika-w-tle.js (jak _app-konfig.scss). */
+
+.bpp-grafika-tla {
+    max-width: 760px;
+    margin-top: 0.6em;
+}
+
+.bpp-grafika-tla [hidden] {
+    display: none !important;
+}
+
+.bpp-grafika-tla__opis {
+    margin: 0.4em 0;
+    color: #444;
+}
+
+.bpp-grafika-tla__naglowek {
+    margin: 0.6em 0 0.4em;
+    font-weight: bold;
+}
+
+.bpp-grafika-tla__makiety {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1em;
+}
+
+.bpp-grafika-tla__makieta {
+    --makieta-tlo: #f2f2f2;
+    --makieta-pasek: #fff;
+    --makieta-karta: rgba(255, 255, 255, 0.85);
+    --makieta-linia: #c8c8c8;
+    --makieta-akcent: #284fab;
+    --makieta-tekst: #222;
+    position: relative;
+    isolation: isolate;
+    width: 360px;
+    height: 240px;
+    margin: 0 0 1.4em;
+    overflow: visible;
+    border: 1px solid #bbb;
+    border-radius: 4px;
+    background: var(--makieta-tlo);
+    display: flex;
+    flex-direction: column;
+}
+
+.bpp-grafika-tla__makieta--ciemna {
+    --makieta-tlo: #121417;
+    --makieta-pasek: #1d2025;
+    --makieta-karta: rgba(32, 35, 41, 0.85);
+    --makieta-linia: #4a4f57;
+    --makieta-akcent: #7ea2ff;
+    --makieta-tekst: #e8e8e8;
+}
+
+.bpp-grafika-tla__warstwa {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 4px;
+    pointer-events: none;
+}
+
+.bpp-grafika-tla__pasek {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    padding: 0 8px;
+    background: var(--makieta-pasek);
+    border-bottom: 1px solid var(--makieta-linia);
+    border-radius: 4px 4px 0 0;
+}
+
+.bpp-grafika-tla__logo {
+    height: 14px;
+    width: auto;
+    max-width: 70px;
+    object-fit: contain;
+}
+
+.bpp-grafika-tla__bpp {
+    font-weight: bold;
+    font-size: 11px;
+    color: var(--makieta-tekst);
+    margin-right: auto;
+}
+
+.bpp-grafika-tla__menu {
+    width: 30px;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--makieta-linia);
+}
+
+.bpp-grafika-tla__tresc {
+    flex: 1;
+    padding: 12px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.bpp-grafika-tla__tytul {
+    width: 55%;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--makieta-akcent);
+}
+
+.bpp-grafika-tla__kafle {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+
+.bpp-grafika-tla__kafel {
+    height: 44px;
+    border-radius: 4px;
+    background: var(--makieta-karta);
+    border: 1px solid var(--makieta-linia);
+}
+
+.bpp-grafika-tla__wiersz {
+    height: 8px;
+    width: 80%;
+    border-radius: 3px;
+    background: var(--makieta-linia);
+}
+
+.bpp-grafika-tla__wiersz--krotki {
+    width: 45%;
+}
+
+.bpp-grafika-tla__stopka {
+    height: 18px;
+    background: var(--makieta-pasek);
+    border-top: 1px solid var(--makieta-linia);
+    border-radius: 0 0 4px 4px;
+}
+
+.bpp-grafika-tla__makieta figcaption {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    margin-top: 0.2em;
+    font-size: 0.9em;
+    color: #555;
+}

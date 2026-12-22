@@ -22,7 +22,11 @@ from bpp.util.typowe_dyscypliny import (
     dopisywanie_dyscyplin_dozwolone,
 )
 from zglos_publikacje.identyfikatory import normalizuj_identyfikator
-from zglos_publikacje.limity import KOMUNIKAT_LIMIT_ZGLOSZEN
+from zglos_publikacje.limity import (
+    KOMUNIKAT_BRAK_MIEJSCA,
+    KOMUNIKAT_LIMIT_PLIKOW,
+    KOMUNIKAT_LIMIT_ZGLOSZEN,
+)
 from zglos_publikacje.models import (
     Zgloszenie_Publikacji,
     Zgloszenie_Publikacji_Autor,
@@ -451,9 +455,17 @@ class Zgloszenie_Publikacji_DaneForm(forms.ModelForm):
         limit_przekroczony=False,
         plik_z_pdf=None,
         rozmiar_z_pdf=0,
+        rezerwuj_bajty=None,
+        tmp_przepelniony=False,
         **kw,
     ):
         self.rodzaj = rodzaj
+        # Limity plików tymczasowych (liczone w widoku): ``rezerwuj_bajty(n)``
+        # dolicza n bajtów do limitu klienta i zwraca False po jego
+        # przekroczeniu; ``tmp_przepelniony`` — katalog tmp pełny. Krok
+        # nieważny → wizard nie zapisuje plików.
+        self.rezerwuj_bajty = rezerwuj_bajty
+        self.tmp_przepelniony = tmp_przepelniony
         # Zgłoszenie zaczęte od PDF: nazwa i rozmiar pliku już dołączonego
         # do zgłoszenia — liczą się do limitów pola „pliki”.
         self.plik_z_pdf = plik_z_pdf
@@ -537,6 +549,22 @@ class Zgloszenie_Publikacji_DaneForm(forms.ModelForm):
         if self.limit_przekroczony:
             raise ValidationError(KOMUNIKAT_LIMIT_ZGLOSZEN)
 
+    def _sprawdz_limit_plikow(self):
+        """Ostatnia kontrola przed zapisem plików na dysk: tylko gdy formularz
+        jest poza tym poprawny, żeby nie liczyć plików odrzuconego kroku."""
+        if self.errors:
+            return
+        nowe = self.cleaned_data.get("pliki") or []
+        if not isinstance(nowe, (list, tuple)):
+            nowe = [nowe]
+        bajty = sum(getattr(f, "size", 0) or 0 for f in nowe)
+        if not bajty:
+            return
+        if self.tmp_przepelniony:
+            raise ValidationError(KOMUNIKAT_BRAK_MIEJSCA)
+        if self.rezerwuj_bajty is not None and not self.rezerwuj_bajty(bajty):
+            raise ValidationError(KOMUNIKAT_LIMIT_PLIKOW)
+
     def clean(self):
         cleaned = super().clean()
 
@@ -592,6 +620,8 @@ class Zgloszenie_Publikacji_DaneForm(forms.ModelForm):
                         " przynajmniej jeden plik PDF."
                     )
                 )
+
+        self._sprawdz_limit_plikow()
 
         return cleaned
 

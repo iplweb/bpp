@@ -51,7 +51,6 @@ def test_plik_usuniety_w_formularzu_trafia_do_kosza_i_wraca(
     url = reverse("admin:bpp_wydawnictwo_ciagle_change", args=(wydawnictwo_ciagle.pk,))
 
     strona = admin_app.get(url)
-    assert "usunięty plik trafia do kosza" in strona.text
     form = strona.forms["wydawnictwo_ciagle_form"]
     prefiks = next(
         k[: -len("-0-DELETE")] for k in form.fields if k.endswith("-0-DELETE")

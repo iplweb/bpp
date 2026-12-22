@@ -1,8 +1,52 @@
 # Edycja danych rekordów - wydawnictwa zwarte, ciągłe, patenty, itp
 
+## Zakładki formularza {#zakladki-formularza}
+
+Formularze wydawnictw ciągłych i zwartych, patentów oraz prac doktorskich
+i habilitacyjnych są podzielone na zakładki. Pasek zakładek jest u góry
+formularza:
+
+| Zakładka | Co w niej jest |
+|---|---|
+| **Opis** | tytuł, źródło lub wydawca, rok, tom, strony, charakter formalny, język, typ KBN, status korekty, recenzowana; w wydawnictwie zwartym także seria wydawnicza |
+| **Autorzy** | lista autorów i tekst przed lub po liście autorów; w pracy doktorskiej autor, jego jednostka i promotor |
+| **Punktacja i ewaluacja** | odpowiednik w PBN (w wydawnictwach ciągłych i zwartych, pierwsze pole), punktacja, pola dla PBN/SEDN, praca wybitna, opłata za publikację |
+| **Identyfikatory i linki** | DOI, ISSN, adres WWW, PubMed, dane badawcze, liczba cytowań, OpenAccess, zewnętrzne bazy danych |
+| **Tytuły i streszczenia** | tytuły w innych językach i streszczenia |
+| **Granty i nagrody** | granty i nagrody (w patentach i pracach doktorskich i habilitacyjnych — **Granty**) |
+| **Repozytorium** | pliki w repozytorium i pliki w koszu |
+| **Adnotacje** | adnotacje i wyłączenie z eksportu przez API |
+
+Patenty i prace doktorskie i habilitacyjne mają tylko te zakładki, które
+ich dotyczą.
+
+![Pasek zakładek u góry formularza wydawnictwa ciągłego, otwarta zakładka „Opis”](../images/redaktor/wydawnictwa/02-zakladki-formularza.png)
+
+- Zapisanie formularza zawsze zapisuje **wszystkie** zakładki, nie tylko
+  oglądaną.
+- Gdy formularz ma błędy, otwiera się zakładka z pierwszym błędem,
+  a zakładki z błędami mają czerwony znak **„!”**.
+- Po **„Zapisz i kontynuuj edycję”** zostajesz na tej samej zakładce.
+
+### Dawny wygląd — wszystkie sekcje na jednej stronie
+
+Jeśli wolisz dawny formularz, w którym wszystkie sekcje są jedna pod drugą,
+przestaw go w swoim profilu: menu **konto → mój profil**, sekcja
+**„Ustawienia wyświetlania”**, pole **„Wygląd formularzy edycji publikacji”**
+→ **„Wszystkie sekcje na jednej stronie”**, a potem **„Zapisz ustawienia”**.
+
+![Profil użytkownika, sekcja „Ustawienia wyświetlania”: pole „Wygląd formularzy edycji publikacji” i przycisk „Zapisz ustawienia”](../images/redaktor/wydawnictwa/03-profil-wyglad-formularzy.png)
+
+Administrator może zmienić domyślny wygląd dla całej uczelni: Redagowanie
+➡ Struktura ➡ Uczelnia, zakładka **Redakcja**, sekcja **„Opcje edycji”**,
+pole **„Formularze edycji publikacji podzielone na zakładki”**. Ustawienie
+w profilu użytkownika („Formularz podzielony na zakładki” albo „Wszystkie
+sekcje na jednej stronie”) ma pierwszeństwo przed ustawieniem uczelni.
+
 ## Dodawanie autorów do rekordów
 
-Aby dodać autora do rekordu, podczas dodawania lub edycji rekordu kliknij
+Aby dodać autora do rekordu, podczas dodawania lub edycji rekordu przejdź
+na zakładkę **Autorzy** i kliknij
 „Dodaj kolejne(go)(-ną)(-ny) powiązanie autora z wyd. ciągłym” (w wydawnictwie
 zwartym — „…z wyd. zwartym”, w patencie — „…z patentem”) pod listą autorów.
 
@@ -21,7 +65,7 @@ Kolejność autorów zmienia się techniką „przeciągnij i upuść”:
    stronie nagłówka powiązania) i przeciągnij powiązanie w górę lub w dół.
 3. Zapisz rekord.
 
-![Zwinięta lista autorów rekordu z zaznaczonym przyciskiem przeciągania i odnośnikiem dodawania autora](../images/redaktor/wydawnictwa/01-kolejnosc-autorow.png)
+![Zakładka „Autorzy”: zwinięta lista autorów rekordu z zaznaczonym przyciskiem przeciągania i odnośnikiem dodawania autora](../images/redaktor/wydawnictwa/01-kolejnosc-autorow.png)
 
 Działania te również prezentuje film [Zmiana kolejności autorów](https://www.youtube.com/embed/oruEX3CykH8) .
 
@@ -30,7 +74,8 @@ Działania te również prezentuje film [Zmiana kolejności autorów](https://ww
 ## Data udostępnienia w otwartym dostępie {#data-udostepnienia-oa}
 
 W formularzu artykułu (wydawnictwa ciągłego) oraz książki i rozdziału
-(wydawnictwa zwartego), w zwijanej sekcji **OpenAccess**, jest pole
+(wydawnictwa zwartego), w zakładce **Identyfikatory i linki**, w sekcji
+**OpenAccess**, jest pole
 **OpenAccess: data udostępnienia (dzień lub miesiąc i rok)**. Wpisz w nim:
 
 - **pełną datę**, gdy znasz dzień udostępnienia — np. `30.12.2025`,
@@ -61,8 +106,9 @@ do PBN (raport kompletności danych POL-on pokaże taki brak).
 
 ## Surowe dane badawcze {#dane-badawcze}
 
-Wydawnictwa ciągłe i zwarte, prace doktorskie i habilitacyjne mają w sekcji
-**„Ekstra informacje”** pole **„Surowe dane badawcze”**. Wpisz w nie link
+Wydawnictwa ciągłe i zwarte, prace doktorskie i habilitacyjne mają
+w zakładce **Identyfikatory i linki**, w sekcji **„Identyfikatory i adresy WWW”**, pole
+**„Surowe dane badawcze”**. Wpisz w nie link
 do zbioru danych, na których oparto pracę — np. zbioru w repozytorium
 RepOD — w jednej z dwóch postaci:
 
@@ -258,8 +304,8 @@ Uwagi:
 
 ## Pliki w repozytorium — kosz i archiwum plików {#pliki-repozytorium}
 
-Pliki dodane do rekordu (sekcja **„elementy repozytorium”** w formularzu
-publikacji), pliki i załączniki zgłoszeń publikacji **nigdy nie są
+Pliki dodane do rekordu (zakładka **Repozytorium**, sekcja **„elementy
+repozytorium”** w formularzu publikacji), pliki i załączniki zgłoszeń publikacji **nigdy nie są
 kasowane z serwera**.
 
 - **Usunięcie pliku w formularzu** (pole „Usunąć?” przy pliku i zapis

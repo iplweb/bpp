@@ -273,13 +273,13 @@ def _dcr(client, redirect_uris):
 
 
 def _uri_o_dlugosci(n):
-    prefiks = "https://claude.ai/"
+    prefiks = "http://localhost/"
     return prefiks + "a" * (n - len(prefiks))
 
 
 @pytest.mark.django_db
 def test_dcr_za_duzo_redirect_uris_400(client):
-    resp = _dcr(client, [f"https://claude.ai/cb{i}" for i in range(6)])
+    resp = _dcr(client, [f"http://localhost/cb{i}" for i in range(6)])
     assert resp.status_code == 400
     assert resp.json()["error"] == "invalid_redirect_uri"
 

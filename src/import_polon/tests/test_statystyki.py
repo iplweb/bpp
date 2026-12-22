@@ -83,11 +83,13 @@ def test_partycja_sie_domyka(tmp_path, uczelnia):
         _wiersz(
             uczelnia, NAZWISKO="Zmieniona", IMIE="Maria", ORCID="0000-0002-1825-0097"
         ),
-        # → z_bledem (dopasowany, brak wymiaru etatu)
+        # → z_bledem (dopasowany, z oświadczeniem, brak wymiaru etatu)
         _wiersz(
             uczelnia,
             NAZWISKO="Bledny",
             IMIE="Piotr",
+            OSWIADCZENIE_O_DYSCYPLINACH="tak",
+            OSWIADCZONA_DYSCYPLINA_PIERWSZA="memetyka stosowana",
             WIELKOSC_ETATU_PREZENTACJA_DZIESIETNA=None,
         ),
     ]
@@ -197,7 +199,14 @@ def test_dopasowany_z_bledem_wchodzi_do_obu_licznikow(tmp_path, uczelnia):
 
     _, statystyki = _uruchom(
         tmp_path,
-        [_wiersz(uczelnia, WIELKOSC_ETATU_PREZENTACJA_DZIESIETNA=None)],
+        [
+            _wiersz(
+                uczelnia,
+                OSWIADCZENIE_O_DYSCYPLINACH="tak",
+                OSWIADCZONA_DYSCYPLINA_PIERWSZA="memetyka stosowana",
+                WIELKOSC_ETATU_PREZENTACJA_DZIESIETNA=None,
+            )
+        ],
         ukryj_niezmatchowanych_autorow=False,
     )
 
@@ -495,3 +504,28 @@ def test_filtr_roznic_ukrywa_wiersz_bez_zmian(tmp_path, uczelnia, klient_wprowad
     response = client.get(url, {"pokaz_tylko_roznice": "1"})
 
     assert len(response.context["object_list"]) == 0
+
+
+def test_dawny_komunikat_bez_zmian_nadal_bez_zmian():
+    """Wiersze starszych importów mają komunikat „jak w XLSX” — filtr
+    „tylko zmiany” ma je dalej pomijać."""
+    from import_polon.core.import_polon import (
+        KOMUNIKAT_BEZ_ZMIAN,
+        KOMUNIKATY_BEZ_ZMIAN,
+    )
+
+    assert KOMUNIKAT_BEZ_ZMIAN == "W BPP jest identycznie jak w POL-on"
+    assert "W BPP jest identycznie jak w XLSX" in KOMUNIKATY_BEZ_ZMIAN
+
+
+@pytest.mark.django_db
+def test_brak_etatu_bez_oswiadczen_nie_jest_bledem(tmp_path, uczelnia):
+    """Osoba z uproszczonymi warunkami zatrudnienia (bez etatu) i bez
+    oświadczeń o dyscyplinach — nie ma czego importować, więc to nie błąd."""
+    baker.make(Autor, imiona="Jan", nazwisko="Kowalski")
+    imp, statystyki = _uruchom(
+        tmp_path, [_wiersz(uczelnia, WIELKOSC_ETATU_PREZENTACJA_DZIESIETNA=None)]
+    )
+    assert statystyki["z_bledem"] == 0
+    assert statystyki["bez_zmian"] == 1
+    assert "Wymiar etatu" not in imp.wierszimportuplikupolon_set.get().rezultat

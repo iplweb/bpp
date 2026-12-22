@@ -7,8 +7,8 @@ adresów WWW i ISBN. Testy bez sieci — serwer PBN zastępuje atrapa.
 import json
 
 import pytest
+from django.contrib.staticfiles import finders
 from django.urls import reverse
-from django.utils.html import escapejs
 from model_bakery import baker
 
 from bpp.models import Uczelnia
@@ -386,14 +386,20 @@ def test_formularz_ma_jeden_przycisk_pobierz_z_pbn(admin_client, model, endpoint
 
     html = admin_client.get(reverse(f"admin:bpp_{model}_add")).content.decode()
 
-    assert "id_pobierz_z_pbn" in html
-    assert "Pobierz z PBN" in html
-    assert escapejs(reverse(f"bpp:{endpoint}")) in html
+    # Kod przycisku jest w pliku (ostra CSP), szablon podaje tylko dane.
+    assert "bpp/js/admin-pobierz-z-pbn." in html  # nazwa z hashem (manifest)
+    assert f'data-url="{reverse(f"bpp:{endpoint}")}"' in html
     assert "Pobierz po DOI" not in html
     assert "Pobierz po ISBN" not in html
+
+    js = finders.find("bpp/js/admin-pobierz-z-pbn.js")
+    with open(js, encoding="utf-8") as plik:
+        kod = plik.read()
+    assert "id_pobierz_z_pbn" in kod
+    assert "Pobierz z PBN" in kod
     # Reguła widoczności i komunikaty przy przycisku zamiast alert().
-    assert "przycisk.hide()" in html
-    assert "id_pobierz_z_pbn_komunikat" in html
+    assert "przycisk.hide()" in kod
+    assert "id_pobierz_z_pbn_komunikat" in kod
 
 
 # --- recenzja PR 1184: automat tylko przy dowodzie bez sprzeczności ----------

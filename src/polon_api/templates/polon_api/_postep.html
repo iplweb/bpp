@@ -1,0 +1,61 @@
+{# Postęp pobierania z POL-on; w trakcie odświeżany przez htmx co 2 s (views.postep). #}
+<div id="polon-postep" class="polon-postep"
+     {% if postep.trwa or postep.uruchamianie %}hx-get="{% url 'polon_api:postep' %}?trwalo=1{% if postep.zlecono %}&amp;zlecono={{ postep.zlecono|floatformat:0 }}{% endif %}" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+    {% if postep.uruchamianie %}
+        <p><span class="polon-kolko" aria-hidden="true"></span><strong>Uruchamianie pobierania…</strong></p>
+        <progress max="100"></progress>
+    {% elif postep.trwa %}
+        <p><span class="polon-kolko" aria-hidden="true"></span><strong>Pobieranie trwa</strong> (od {{ postep.powiazanie.pobieranie_od|time:"H:i" }}){% if postep.ogolem is not None %} — {{ postep.ogolem }}%{% endif %}.
+            Możesz zamknąć tę stronę; pobieranie biegnie w tle.</p>
+        {% if postep.bez_postepu %}
+            <div class="callout warning">
+                Od {{ postep.bez_postepu }} min brak postępu — POL-on nie odpowiada.
+                Po {{ postep.przerwanie_po }} min bez postępu pobieranie zostanie przerwane automatycznie.
+            </div>
+        {% endif %}
+    {% endif %}
+    {# Stałe szerokości kolumn: w trakcie pobierania tekst w komórkach się zmienia, a paski postępu nie mogą skakać. #}
+    <table class="unstriped polon-tabela-postepu">
+        {# W trakcie pobierania bez kolumny daty (byłaby pusta) — paski sięgają prawej krawędzi. #}
+        <colgroup>
+            <col class="polon-kol-rodzaj">
+            <col>
+            {% if not postep.trwa %}<col class="polon-kol-data">{% endif %}
+        </colgroup>
+        <tbody>
+        {% if postep.trwa and postep.ogolem is not None %}
+            {# Pasek ogólny w tej samej tabeli — wyrównany z paskami rodzajów danych. #}
+            <tr class="polon-wiersz-ogolem">
+                <td><strong>Ogółem</strong></td>
+                <td><progress max="100" value="{{ postep.ogolem }}">{{ postep.ogolem }}%</progress></td>
+            </tr>
+        {% endif %}
+        {% for w in postep.wiersze %}
+            <tr>
+                <td>{% if w.aktywny %}<span class="polon-kolko" aria-hidden="true"></span><strong>{{ w.rodzaj }}</strong>{% else %}{{ w.rodzaj }}{% endif %}</td>
+                <td>
+                    {% if w.procent is not None and postep.trwa %}
+                        <progress max="100" value="{{ w.procent }}">{{ w.procent }}%</progress>
+                    {% endif %}
+                    {{ w.opis }}{% if w.koniec %}, koniec ok. {{ w.koniec|time:"H:i" }}{% endif %}
+                    {% if w.szczegol %}<br><small class="polon-szczegol">{{ w.szczegol }}</small>{% endif %}
+                    {% if w.pobranie.blad %}
+                        <br><strong>Błąd:</strong> {{ w.pobranie.blad }} — pobierz dane ponownie.
+                    {% endif %}
+                    {% if w.pobranie.ostrzezenia %}
+                        <br><small>{{ w.pobranie.ostrzezenia|linebreaksbr }}</small>
+                    {% endif %}
+                </td>
+                {% if not postep.trwa %}<td>{% if w.pobranie %}<small>{{ w.pobranie.rozpoczeto|date:"j E Y, H:i" }}</small>{% endif %}</td>{% endif %}
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% if postep.trwa %}
+        <form method="post" action="{% url 'polon_api:anuluj' %}">
+            {% csrf_token %}
+            <button type="submit" class="button alert hollow">
+                <span class="fi-x"></span> Anuluj pobieranie</button>
+        </form>
+    {% endif %}
+</div>

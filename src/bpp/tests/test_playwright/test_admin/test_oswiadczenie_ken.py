@@ -4,6 +4,7 @@ from model_bakery import baker
 from playwright.sync_api import Page
 
 from bpp.models import Wydawnictwo_Ciagle, Wydawnictwo_Zwarte
+from django_bpp.playwright_util import przejdz_do_zakladki
 
 # UWAGA: testy w tym pliku celowo uzywaja ``live_server`` (WSGI, watek
 # W PROCESIE testu), NIE ``channels_live_server`` (Daphne, subprocess).
@@ -46,6 +47,8 @@ def test_oswiadczenie_ken_oba_zaznaczone_problem(
         live_server.url + reverse(url, args=(model_inst.pk,)), timeout=60000
     )
     admin_page.wait_for_load_state("domcontentloaded")
+
+    przejdz_do_zakladki(admin_page, "autorzy")
 
     # Scroll element into view and select
     admin_page.evaluate(

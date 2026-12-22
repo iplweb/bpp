@@ -282,9 +282,10 @@ class _SaczacySerwer:
     ``przerwa`` sekund — każdy odczyt mieści się w limicie gniazda, ale
     całość trwałaby bardzo długo."""
 
-    def __init__(self, przerwa=0.2, w_naglowkach=False):
+    def __init__(self, przerwa=0.2, w_naglowkach=False, kontekst_tls=None):
         self.przerwa = przerwa
         self.w_naglowkach = w_naglowkach
+        self.kontekst_tls = kontekst_tls
         self.gniazdo = socket.socket()
         self.gniazdo.bind(("127.0.0.1", 0))
         self.gniazdo.listen(1)
@@ -295,6 +296,13 @@ class _SaczacySerwer:
 
     def _obsluz(self):
         polaczenie, _ = self.gniazdo.accept()
+        if self.kontekst_tls is not None:
+            try:
+                polaczenie = self.kontekst_tls.wrap_socket(
+                    polaczenie, server_side=True
+                )
+            except OSError:
+                return  # klient zerwał uzgadnianie TLS
         with polaczenie:
             polaczenie.recv(65536)
             if self.w_naglowkach:
@@ -340,6 +348,83 @@ def test_termin_calkowity_przerywa_saczenie(w_naglowkach):
             )
     finally:
         serwer.zamknij()
+    assert time.monotonic() - start < 5
+
+
+def _certyfikat_dla_127(katalog):
+    """Samopodpisany certyfikat dla IP 127.0.0.1 → (plik_certyfikatu, plik_klucza)."""
+    import datetime
+    import ipaddress
+
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.x509.oid import NameOID
+
+    klucz = ec.generate_private_key(ec.SECP256R1())
+    nazwa = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "127.0.0.1")])
+    teraz = datetime.datetime.now(datetime.UTC)
+    certyfikat = (
+        x509.CertificateBuilder()
+        .subject_name(nazwa)
+        .issuer_name(nazwa)
+        .public_key(klucz.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(teraz - datetime.timedelta(days=1))
+        .not_valid_after(teraz + datetime.timedelta(days=1))
+        .add_extension(
+            x509.SubjectAlternativeName(
+                [x509.IPAddress(ipaddress.ip_address("127.0.0.1"))]
+            ),
+            critical=False,
+        )
+        .add_extension(x509.BasicConstraints(ca=True, path_length=None), True)
+        .sign(klucz, hashes.SHA256())
+    )
+    plik_cert = katalog / "cert.pem"
+    plik_klucza = katalog / "klucz.pem"
+    plik_cert.write_bytes(certyfikat.public_bytes(serialization.Encoding.PEM))
+    plik_klucza.write_bytes(
+        klucz.private_bytes(
+            serialization.Encoding.PEM,
+            serialization.PrivateFormat.PKCS8,
+            serialization.NoEncryption(),
+        )
+    )
+    return plik_cert, plik_klucza
+
+
+@pytest.mark.parametrize("w_naglowkach", [False, True])
+def test_termin_calkowity_przerywa_saczenie_po_tls(tmp_path, w_naglowkach):
+    """Jak wyżej, ale przez HTTPS. urllib3 owija gniazdo w ``SSLSocket``,
+    a ``wrap_socket`` odłącza oryginał — strażnik musi przerwać połączenie
+    mimo to (wcześniej ``shutdown()`` na odłączonym gnieździe rzucał EBADF,
+    połykany po cichu, i odczyt trwał do limitu zadania Celery)."""
+    import ssl
+
+    plik_cert, plik_klucza = _certyfikat_dla_127(tmp_path)
+    kontekst = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    kontekst.load_cert_chain(plik_cert, plik_klucza)
+    serwer = _SaczacySerwer(
+        przerwa=0.05, w_naglowkach=w_naglowkach, kontekst_tls=kontekst
+    )
+    sesja = requests.Session()
+    sesja.trust_env = False
+    sesja.verify = str(plik_cert)
+    start = time.monotonic()
+    try:
+        with pytest.raises(PrzekroczonyCzas):
+            bezpieczny_http.zapytanie(
+                "GET",
+                f"https://127.0.0.1:{serwer.port}/",
+                timeout=1,
+                deadline=1.5,
+                tylko_publiczne=False,
+                sesja=sesja,
+            )
+    finally:
+        serwer.zamknij()
+        sesja.close()
     assert time.monotonic() - start < 5
 
 

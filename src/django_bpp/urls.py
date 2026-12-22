@@ -228,6 +228,10 @@ urlpatterns = (
             "pbn_import/",
             include("pbn_import.urls"),
         ),
+        path(
+            "polon/",
+            include("polon_api.urls"),
+        ),
         url(
             r"^import_pracownikow/",
             include(
@@ -307,6 +311,10 @@ urlpatterns = (
         path(
             "pbn_downloader_app/",
             include("pbn_downloader_app.urls", namespace="pbn_downloader_app"),
+        ),
+        path(
+            "uzgodnij-z-pbn/",
+            include("pbn_uzgadnianie.urls", namespace="pbn_uzgadnianie"),
         ),
         path(
             "pbn-wysylka-oswiadczen/",

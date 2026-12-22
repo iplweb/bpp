@@ -7,21 +7,36 @@ BPP potrafi pobierać dane instytucji bezpośrednio z API systemu
   stopień/tytuł, zatrudnienia i warunki zatrudnienia (stanowisko, grupa
   stanowisk, wymiar etatu), oświadczenia o dyscyplinach (z udziałami
   procentowymi) i o zaliczeniu do liczby N, stopnie i tytuły, funkcje
-  kierownicze,
+  kierownicze, nieobecności (dni w kolejnych latach),
 - projekty naukowe,
 - patenty i inne formy ochrony własności,
-- osiągnięcia artystyczne.
+- osiągnięcia artystyczne,
+- strukturę uczelni — jednostki organizacyjne z jednostką nadrzędną.
+  Wymaga w POL-on roli w module „Instytucje” (podgląd danych instytucji);
+  bez niej pobieranie struktury kończy się komunikatem, a reszta danych
+  pobiera się normalnie.
 
-Pobrane dane BPP wykorzystuje w dwóch importach, oba **z podglądem zmian
-przed zapisem**:
+Pobrane dane ogląda się w panelu redagowania, w menu **POL-on API**:
+osobne listy pracowników (z ORCID, zatrudnieniem i nieobecnościami),
+projektów, patentów, osiągnięć artystycznych i jednostek — podobnie jak
+dane z PBN.
+
+Pobrane dane BPP wykorzystuje w trzech importach i w porównaniu struktury,
+wszystkie **z podglądem zmian przed zapisem**; zapisany import można
+[cofnąć](#cofnięcie-importu):
 
 - [**import dyscyplin**](#import-dyscyplin-autorów) — to samo, co import
-  z pliku XLSX z POL-on (Redagowanie → Import POLON), tylko bez pliku,
+  z pliku XLSX z POL-on (menu **integracje → import dyscyplin z XLS**), tylko bez pliku,
 - [**import autorów**](#import-autorów) — identyfikator POL-on, ORCID,
-  tytuł i dane bieżącego zatrudnienia autorów.
+  tytuł i dane bieżącego zatrudnienia autorów,
+- [**import nieobecności**](#import-nieobecności) — to samo, co import
+  nieobecności z pliku XLSX z POL-on, tylko bez pliku,
+- [**struktura uczelni**](#struktura-uczelni-pol-on-i-bpp) — jednostki
+  z POL-on zestawione z jednostkami BPP; powiązanie jednostek
+  i dopisanie brakujących.
 
-Projekty, patenty i osiągnięcia artystyczne na razie są tylko pobierane
-(podgląd w panelu) — nie zmieniają danych BPP.
+Projekty, patenty i osiągnięcia artystyczne na razie są
+tylko pobierane (podgląd w panelu) — nie zmieniają danych BPP.
 
 Import z pliku XLSX i raport kompletności POL-on działają jak dotąd.
 
@@ -44,7 +59,16 @@ Import z pliku XLSX i raport kompletności POL-on działają jak dotąd.
 
 ## Uprawnienia
 
-Menu **POL-on API** i wszystkie jego ekrany widzi **superużytkownik**.
+Logowanie do POL-on, pobieranie danych i importy są na stronie, w zakładce
+**POL-on** w górnym menu (obok **PBN**) — nie trzeba wchodzić do panelu
+redagowania. Zakładkę widzi **superużytkownik**; w panelu redagowania
+zostaje menu **POL-on API** z podglądem pobranych rekordów, pobrań,
+połączeń użytkowników i powiązań uczelni (tylko do odczytu).
+Kolumna **POL-on** w menu **integracje** ma trzy części: operacje
+pobierające dane z API (połączenie i pobieranie danych, import dyscyplin,
+autorów i nieobecności), po kresce **pobrane rekordy**, a pod nagłówkiem
+**Import POL-on XLSX (przestarzałe)** — import dyscyplin i nieobecności
+z pliku XLSX wyeksportowanego z POL-on.
 Pobrane rekordy zawierają dane osobowe pracowników, dlatego modułu nie
 ma w żadnej grupie uprawnień; innej osobie można nadać dostęp tylko
 ręcznie — przez uprawnienia do modeli `polon_api` na jej koncie
@@ -57,25 +81,31 @@ Do POL-on loguje się **każdy użytkownik BPP osobno, własnym kontem MCL**
 — podobnie jak do PBN. Token jest przypisany do konta w BPP; pobieranie,
 które zleca użytkownik, idzie jego tokenem, a w historii widać, czyim.
 
-1. W górnym menu wybierz **POL-on API → Moje połączenie z POL-on**.
-   Strona pokazuje stan: „Niepołączone”, „Połączono z POL-on (prod):
-   *instytucja* → uczelnia *…*”, „Token wygasł albo został unieważniony —
-   zaloguj się ponownie” itd.
-2. Kliknij **🔑 Zaloguj do POL-on** (albo **Zaloguj ponownie**). Wybierz
+1. W górnym menu wybierz **integracje → połączenie i pobieranie danych**
+   (kolumna POL-on).
+   Dopóki nie ma połączenia, strona zaczyna się od kroku **Połącz się
+   z POL-on** ze stanem („Niepołączone”, „Token wygasł albo został
+   unieważniony — zaloguj się ponownie” itd.). Po połączeniu zostaje tylko
+   jedna linijka „Połączono z POL-on (prod): *instytucja* → uczelnia *…*”
+   z przyciskiem **Szczegóły połączenia** (login, ważność tokena, ponowne
+   logowanie, wylogowanie), a niżej pobieranie danych i importy.
+2. Kliknij **Zaloguj do POL-on** (albo **Zaloguj ponownie**). Wybierz
    środowisko — **prod** (dane rzeczywiste) albo **demo** (środowisko
    testowe OPI) — uczelnię (gdy w BPP jest ich kilka) i podaj login,
    hasło oraz bieżący kod OTP.
 3. Po zalogowaniu BPP pobiera listę instytucji, w których konto ma
-   aktywne role. Jeśli jest jedna — zostaje wybrana automatycznie;
-   jeśli kilka — wybierz właściwą.
-4. **🚪 Wyloguj z POL-on** usuwa Twój token z BPP (pobrane dane zostają).
+   aktywne role, i zostawia tylko te, które odpowiadają uczelni (niżej).
+   Jeśli uczelnia jest już sparowana z instytucją albo pasuje tylko jedna,
+   zostaje wybrana automatycznie — bez pytania. Wybór pojawia się tylko
+   wtedy, gdy uczelnia nie ma jeszcze pary i pasuje kilka instytucji.
+4. **Wyloguj z POL-on** usuwa Twój token z BPP (pobrane dane zostają).
 
 BPP **nie zapisuje hasła ani kodu OTP** — służą tylko do jednorazowego
 uzyskania tokena. W bazie zostaje wyłącznie zaszyfrowany *token
 odświeżania* (offline) i data jego wygaśnięcia.
 
-Superużytkownik widzi listę wszystkich połączeń w **POL-on API →
-Połączenia użytkowników** (bez tokenów) i może je usuwać.
+Superużytkownik widzi listę wszystkich połączeń w panelu redagowania:
+**POL-on API → Połączenia użytkowników** (bez tokenów) i może je usuwać.
 
 ### Uczelnia a instytucja POL-on
 
@@ -87,21 +117,44 @@ wybrać tę samą instytucję w tym samym środowisku. Jeśli wybiorą inną,
 BPP zapisze ich token, ale pokaże ostrzeżenie „… pobieranie zablokowane”
 i nie pozwoli pobierać, dopóki nie wybiorą właściwej instytucji.
 
-Jeśli BPP zna z PBN identyfikator POL-on uczelni i różni się on od
-wybranej instytucji, przy pierwszym powiązaniu pojawia się dodatkowe
-ostrzeżenie — sprawdź wtedy, czy wybrano właściwą instytucję.
+**Zabezpieczenie przed cudzą instytucją.** Konto MCL może mieć role
+w kilku instytucjach (np. w kilku uczelniach). BPP pozwala wybrać dla
+uczelni tylko instytucję, która jej odpowiada:
 
-Powiązania widać w **POL-on API → Uczelnie w POL-on**. Żeby je zmienić
-(np. pierwsze połączenie poszło do środowiska demo), superużytkownik
-usuwa powiązanie, a następnie użytkownik ponownie wybiera instytucję
-(**🏛️ Wybierz instytucję**).
+- jeśli PBN zna identyfikator uczelni w POL-on 2 (pole `polonUuid`
+  w danych instytucji uczelni w PBN), identyfikator wybranej instytucji
+  musi się z nim zgadzać;
+- w przeciwnym razie nazwa instytucji w POL-on musi się zgadzać z nazwą
+  uczelni w BPP albo z nazwą jej instytucji w PBN (bez znaczenia są
+  wielkość liter, polskie znaki i odstępy).
+
+Na liście do wyboru są tylko pasujące instytucje; gdy pasuje jedna,
+zostaje wybrana automatycznie. Gdy nie pasuje żadna, BPP pokazuje
+komunikat „… nie odpowiada uczelni …” i niczego nie zapisuje. Pobieranie
+jest zablokowane także wtedy, gdy wcześniej zapisano niepasującą
+instytucję. Jeśli to jednak ta sama uczelnia, popraw nazwę uczelni w BPP
+albo powiąż uczelnię z jej instytucją w PBN.
+
+Parę widać w panelu redagowania na stronie uczelni, w zakładce
+**POL-on** (oraz w **POL-on API → Uczelnie w POL-on**).
+
+Żeby ją zmienić (np. pierwsze połączenie poszło do środowiska demo, a teraz
+ma być produkcja), wystarczy zalogować się do POL-on właściwym środowiskiem
+i wybrać instytucję. Użytkownik, który może zmieniać „Uczelnie w POL-on”
+(superużytkownik albo uprawnienie do zmiany tego modelu), zobaczy wtedy
+ekran **Przepięcie uczelni na inną instytucję POL-on**: obecna i nowa
+instytucja ze środowiskiem oraz liczba pobranych rekordów, które zostaną
+usunięte (dane z dwóch instytucji albo z produkcji i demo nie mogą się
+mieszać). Po **Przepnij i usuń pobrane dane** trzeba pobrać dane od nowa.
+Importy dyscyplin i autorów zostają — zmiany zapisane nimi w BPP nie są
+cofane. Pozostali użytkownicy widzą komunikat o zablokowanym pobieraniu.
 
 ## Odnowienie co 30 dni
 
 Token odświeżania jest ważny **30 dni od ostatniego użycia** — każde
 pobranie danych jego tokenem przedłuża jego ważność. Jeśli przez 30 dni
 nic nie zostanie pobrane (albo konto zostanie zablokowane, zmieni się
-hasło lub OPI unieważni sesję), na stronie „Moje połączenie z POL-on”
+hasło lub OPI unieważni sesję), na stronie **POL-on**
 (i przy próbie pobrania) pojawi się komunikat „Token wygasł albo został
 unieważniony — zaloguj się ponownie”. Wtedy kliknij **Zaloguj ponownie**
 (login, hasło, OTP). Tokeny innych użytkowników działają dalej.
@@ -111,12 +164,16 @@ status zmienia się na ostrzeżenie.
 
 ## Pobieranie danych
 
-- W panelu: **POL-on API → Moje połączenie z POL-on → ⬇️ Pobierz
-  teraz**. Pobieranie biegnie w tle Twoim tokenem; przebiegi (z kolumną
-  „Użytkownik (czyim tokenem)”) i ewentualne błędy widać
-  w **POL-on API → Pobrania**.
+- Na stronie: **integracje → połączenie i pobieranie danych → Pobierz dane
+  z POL-on**. Pobieranie biegnie w tle Twoim tokenem; postęp widać na tej
+  samej stronie — pasek ogólny i wiersz na każdy rodzaj danych (przy
+  pracownikach „szczegóły pracowników: 38 z 220, koniec ok. 13:32”),
+  odświeżane samo co kilka sekund. Stronę można zamknąć — pobieranie
+  biegnie dalej. Po zakończeniu strona przeładuje się sama. Wszystkie
+  przebiegi — z kolumną „Użytkownik (czyim tokenem)”
+  i ewentualnymi błędami — w panelu redagowania: **POL-on API → Pobrania**.
 - Z wiersza poleceń — tokenem wskazanego użytkownika (musi się wcześniej
-  zalogować w panelu):
+  zalogować na stronie POL-on):
 
   ```bash
   python src/manage.py polon_pobierz --uzytkownik LOGIN
@@ -161,6 +218,11 @@ POL-on, a następne pobranie i tak nadpisze rekord.
 Liczbę zmienionych rekordów w danym pobraniu pokazuje kolumna
 **Zmienione rekordy** w **POL-on API → Pobrania**.
 
+Gdy serwer POL-on chwilowo nie odpowiada (np. „Read timed out”), BPP
+ponawia zapytanie jeszcze dwa razy. Dopiero potem pobieranie danego
+rodzaju kończy się błędem, który widać w tabeli pobrań na stronie POL-on;
+wtedy kliknij **Pobierz dane z POL-on** jeszcze raz.
+
 ## Token odświeżania a kilka procesów
 
 MCL OPI przy każdym odświeżeniu sesji wydaje **nowy** token odświeżania
@@ -180,12 +242,13 @@ loguje się osobno i ma własną sesję — nie przeszkadza BPP.
 
 ## Import dyscyplin autorów
 
-**POL-on API → Moje połączenie z POL-on → 🎓 Import dyscyplin**: podaj
+**integracje → import dyscyplin z POL-on** (albo przycisk w kroku 3 strony
+POL-on): podaj
 rok i kliknij **Przygotuj podgląd zmian**. Import dotyczy uczelni
 z Twojego połączenia z POL-on i korzysta z danych już pobranych (najpierw
-**Pobierz teraz**) — sam nie łączy się z API — i otwiera
-się na tych samych ekranach, co import z pliku XLSX (Redagowanie →
-Import POLON, nazwa pliku „API POL-on”): lista wierszy z wynikiem, filtr
+**Pobierz dane z POL-on**) — sam nie łączy się z API — i otwiera
+się na tych samych ekranach, co import z pliku XLSX (integracje →
+import dyscyplin z XLS, nazwa pliku „API POL-on”): lista wierszy z wynikiem, filtr
 „tylko różnice”, lista autorów z dyscypliną w tym roku, których nie było
 w danych, a na końcu przycisk **Zapisz ten import do bazy danych**.
 Dopiero ten przycisk zmienia dane.
@@ -209,13 +272,13 @@ autorów), potem tak jak przy pliku XLSX (ORCID, imię i nazwisko, tytuł).
 
 ## Import autorów
 
-**POL-on API → Moje połączenie z POL-on → 👤 Import autorów** →
+**integracje → import autorów** (albo przycisk w kroku 3 strony POL-on) →
 **Przygotuj podgląd zmian**. Po przebiegu **Zobacz zmiany**
 pokazuje dla każdego pracownika, którego autora w BPP dopasowano, co się
 zmieni i uwagi (różnice, których BPP sam nie zmienia). **Zapisz zmiany
 do bazy danych** uruchamia import ponownie, tym razem z zapisem; każda
-zmiana trafia do historii autora. Listę przebiegów widać w **POL-on API
-→ Importy autorów**.
+zmiana trafia do historii autora. Ostatnie przebiegi widać w kroku 3 strony POL-on,
+a wszystkie — w panelu redagowania: **POL-on API → Importy autorów**.
 
 Dopasowanie: identyfikator POL-on → ORCID → imię, nazwisko i tytuł.
 Autora zatrudnionego w innej uczelni (instalacje z kilkoma uczelniami)
@@ -242,6 +305,113 @@ zgłaszany w uwagach. Inne wartości niż w BPP też są tylko zgłaszane;
 wyjątek: tytuł zmienia się po zaznaczeniu **Aktualizuj tytuły**.
 Wartości spoza słowników BPP są zgłaszane w uwagach (słowników import nie
 rozszerza).
+
+## Import nieobecności
+
+**integracje → import nieobecności** w górnym menu (albo przycisk
+**Import nieobecności** w kroku „Import do BPP” strony POL-on) →
+**Przygotuj podgląd zmian**. Import korzysta z pobranych
+szczegółów pracowników (najpierw **Pobierz dane z POL-on**) i otwiera się
+na tych samych ekranach, co import nieobecności z pliku XLSX (nazwa pliku
+„API POL-on”). Lista wyników ma kolumny **POL-on** (pracownik, rok, dni,
+nieobecności w innych instytucjach) i **BPP** (autor, liczba dni w BPP
+przed importem) oraz rezultat; **Pokaż tylko zmiany** zostawia wiersze, które
+import zmieni. **Zapisz ten import do bazy danych** zapisuje.
+
+| POL-on | BPP |
+|---|---|
+| nieobecności w instytucji uczelni: rok i liczba dni (`myInstAbsence`) | absencja autora za ten rok (liczba dni) |
+
+- Każdy rok z POL-on to osobny wiersz: brak wpisu w BPP — import go
+  tworzy, inna liczba dni — zmienia, ta sama — „W BPP jest identycznie jak
+  w POL-on”. Wpisów absencji, których nie ma w POL-on, import **nie usuwa**
+  (tak jak import z pliku).
+- **Nieobecności w innych instytucjach** (`otherInstAbsences`) są tylko
+  pokazywane w kolumnie POL-on, **nie są importowane**. BPP trzyma jedną
+  liczbę dni na autora i rok, dotyczącą zatrudnienia w uczelni (tak jak plik
+  XLSX z POL-on dla instytucji); nieobecności w innej instytucji dotyczą
+  tamtego zatrudnienia.
+- Autora szukamy jak w imporcie dyscyplin: identyfikator POL-on, potem
+  ORCID, imię i nazwisko, tytuł. Autora zatrudnionego w innej uczelni
+  pomijamy; niedopasowani pracownicy są na liście z komunikatem „Nie udało
+  się dopasować autora”.
+
+Import nieobecności z pliku XLSX dopasowuje autorów tak samo (także po
+drugim imieniu, identyfikatorze PBN i tytule, jeśli plik je ma).
+
+## Struktura uczelni: POL-on i BPP
+
+**POL-on → Struktura uczelni** (przycisk w części „Import do BPP”)
+zestawia jednostki organizacyjne pobrane z POL-on z jednostkami uczelni
+w BPP — obie strony w kolejności drzewa, w tabeli „POL-on | BPP”. Każdy
+wiersz ma jeden ze stanów (filtr **Pokaż**):
+
+| Stan | Znaczenie |
+|---|---|
+| powiązana (UUID) | jednostka BPP ma zapisany identyfikator tej jednostki POL-on (pole *UUID jednostki w POL-on* na stronie jednostki w redagowaniu) |
+| ta sama nazwa — do powiązania | jednostka BPP bez identyfikatora, o tej samej nazwie (bez różnic w wielkości liter, odstępach i polskich znakach); propozycja, nic jeszcze nie zapisano |
+| tylko w POL-on | w BPP nie ma odpowiednika |
+| tylko w BPP | jednostka BPP bez pary w POL-on (np. jednostki domyślne, „Obca jednostka”, jednostka powiązana z identyfikatorem, którego w POL-on już nie ma) |
+
+Przy jednostkach powiązanych i proponowanych kolumna **Różnice i uwagi**
+pokazuje różnice: nazwy, jednostki nadrzędnej (w POL-on i w BPP) oraz
+aktywności (jednostka zlikwidowana w POL-on — data likwidacji — a w BPP
+aktualna, i odwrotnie). **Różnic BPP sam nie poprawia** — to lista do
+przejrzenia; nazwę czy jednostkę nadrzędną zmienia się w redagowaniu
+jednostki.
+
+Kolumna **Zmiana w BPP** pozwala wybrać dla jednostki POL-on:
+
+- **powiąż z jednostką BPP** — zapisuje przy wybranej jednostce BPP jej
+  identyfikator z POL-on. Propozycje „ta sama nazwa” są wybrane od razu;
+  każdą można zmienić na inną jednostkę albo na „bez zmian”,
+- **dopisz do BPP jako nową jednostkę** — nowa jednostka uczelni z nazwą
+  z POL-on, pod odpowiednikiem jednostki nadrzędnej z POL-on (albo na
+  najwyższym poziomie), z identyfikatorem POL-on; jednostka zlikwidowana
+  w POL-on powstaje jako nieaktualna. Skrót tworzy się z pierwszych liter
+  nazwy — warto go potem poprawić w redagowaniu. Jednostki nadrzędnej
+  bez odpowiednika w BPP trzeba najpierw dopisać (można w tym samym
+  przebiegu) albo powiązać.
+
+**Podgląd zmian** pokazuje listę wszystkich powiązań i dopisań (oraz
+błędy, np. ta sama jednostka BPP wybrana dla dwóch jednostek POL-on,
+nazwa zajęta w BPP); nic jeszcze nie zapisuje. **Tak, zapisz zmiany do
+bazy danych** sprawdza wszystko ponownie i zapisuje całość albo nic —
+jeśli w międzyczasie ktoś zmienił jednostki, zapis jest odrzucany
+i trzeba wybrać ponownie. Każda zmiana trafia do historii jednostki.
+Zapis wymaga uprawnień do zmiany jednostek (powiązanie) i do dodawania
+jednostek (dopisanie).
+
+Pola jednostki z POL-on (`UnitDetailsDto` w specyfikacji
+`institutions-api`): `uuid`, `name`, `parentUuid` (jednostka nadrzędna;
+jednostki najwyższego poziomu mogą wskazywać samą instytucję),
+`status`, `creationDate`, `liquidationDate`. Specyfikacja nie podaje
+możliwych wartości `status` — o aktywności rozstrzyga przede wszystkim
+data likwidacji.
+
+## Cofnięcie importu
+
+Każdy z importów zapisanych do bazy — dyscyplin, autorów i nieobecności
+(z API, a także dyscyplin i nieobecności z plików XLSX) — można cofnąć
+przyciskiem **Cofnij ten import** na wyniku importu. Przy zapisie BPP
+zapamiętuje dla każdej zmiany stan pól **przed** i **po** (tylko pól, które
+zmienił import). Ekran potwierdzenia pokazuje, co jest w BPP teraz i co
+będzie po cofnięciu; po **Tak, cofnij ten import** wpisy utworzone przez
+import są usuwane, usunięte — odtwarzane, a zmienione pola wracają do
+poprzednich wartości. Cofnięcie trafia do historii zmian autora.
+
+Zmiany zrobione **po** imporcie nie są nadpisywane: jeśli pole zmienione
+przez import ma dziś inną wartość niż po imporcie (ktoś je poprawił ręcznie
+albo innym importem) albo wpis usunięto, ta zmiana jest pokazana jako
+**konflikt** i pominięta. Wynik cofnięcia (przywrócone i pominięte, z
+powodem) zostaje na tej samej stronie.
+
+Historia wersji (django-reversion) do tego nie wystarcza: dyscypliny,
+absencje i zatrudnienia autorów nie są wersjonowane, a przywrócenie wersji
+autora cofnęłoby także pola zmienione ręcznie po imporcie. Zapis „przed/po”
+siedzi w tabeli `import_polon_zmianazimportu` (moduł
+`import_polon.cofanie`). Cofnąć może właściciel importu, raz; nowe pozycje
+słowników dopisane przez import autorów zostają.
 
 ## Dane osobowe
 

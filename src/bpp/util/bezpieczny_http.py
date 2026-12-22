@@ -317,7 +317,12 @@ def _create_connection_z_rejestracja(*args, **kwargs):
     sock = _oryginalne_create_connection(*args, **kwargs)
     lista = getattr(_gniazda, "lista", None)
     if lista is not None:
-        lista.append(sock)
+        # Kopia deskryptora, nie samo gniazdo: przy HTTPS urllib3 owija je
+        # w ``SSLSocket``, a ``wrap_socket`` odłącza oryginał (``fileno() ==
+        # -1``) — ``shutdown()`` na nim rzucałby EBADF i strażnik nie
+        # przerwałby żadnego połączenia TLS. ``shutdown()`` na kopii zamyka
+        # to samo połączenie TCP. Kopie zamyka strażnik po bloku.
+        lista.append(sock.dup())
     return sock
 
 
@@ -353,7 +358,13 @@ def _straznik_czasu(termin: float):
         yield
     finally:
         straznik.cancel()
+        # Czekamy na wątek strażnika, żeby nie zamknąć kopii w trakcie
+        # ``shutdown()`` (po ``cancel()`` wątek kończy się od razu albo
+        # dokańcza zamykanie).
+        straznik.join()
         _gniazda.lista = poprzednia
+        for kopia in lista:
+            kopia.close()
 
 
 # --- Zapytanie -------------------------------------------------------------

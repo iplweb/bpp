@@ -158,8 +158,16 @@ MODEL_PUNKTOWANY_WYDAWNICTWO_CIAGLE_FIELDSET = (
     "Punktacja",
     {
         "classes": ("",),
-        "fields": MODEL_PUNKTOWANY_Z_KWARTYLAMI + ("uzupelnij_punktacje",),
+        "fields": MODEL_Z_PBN_UID
+        + MODEL_PUNKTOWANY_Z_KWARTYLAMI
+        + ("uzupelnij_punktacje",),
     },
+)
+
+# Wydawnictwo zwarte: odpowiednik w PBN jako pierwsze pole punktacji.
+MODEL_PUNKTOWANY_WYDAWNICTWO_ZWARTE_FIELDSET = (
+    "Punktacja",
+    {"classes": ("",), "fields": MODEL_Z_PBN_UID + MODEL_PUNKTOWANY},
 )
 
 MODEL_OPCJONALNIE_NIE_EKSPORTOWANY_DO_API_FIELDSET = (
@@ -240,11 +248,10 @@ PRZED_PO_LISCIE_AUTOROW_FIELDSET = (
 )
 
 EKSTRA_INFORMACJE_WYDAWNICTWO_CIAGLE_FIELDSET = (
-    "Ekstra informacje",
+    "Identyfikatory i adresy WWW",
     {
         "classes": ("grp-collapse",),
-        "fields": MODEL_Z_PBN_UID
-        + MODEL_Z_ISSN
+        "fields": MODEL_Z_ISSN
         + MODEL_Z_WWW
         + MODEL_Z_PUBMEDID
         + MODEL_Z_DOI
@@ -255,11 +262,10 @@ EKSTRA_INFORMACJE_WYDAWNICTWO_CIAGLE_FIELDSET = (
 )
 
 EKSTRA_INFORMACJE_WYDAWNICTWO_ZWARTE_FIELDSET = (
-    "Ekstra informacje",
+    "Identyfikatory i adresy WWW",
     {
         "classes": ("grp-collapse",),
-        "fields": MODEL_Z_PBN_UID
-        + MODEL_Z_ISSN
+        "fields": MODEL_Z_ISSN
         + MODEL_Z_WWW
         + MODEL_Z_PUBMEDID
         + MODEL_Z_DOI
@@ -270,7 +276,7 @@ EKSTRA_INFORMACJE_WYDAWNICTWO_ZWARTE_FIELDSET = (
 )
 
 EKSTRA_INFORMACJE_DOKTORSKA_HABILITACYJNA_FIELDSET = (
-    "Ekstra informacje",
+    "Identyfikatory i adresy WWW",
     {
         "classes": ("grp-collapse",),
         "fields": MODEL_Z_WWW

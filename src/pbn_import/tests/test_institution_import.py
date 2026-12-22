@@ -216,7 +216,8 @@ def test_sprawdz_obca_jednostka_brak_fk(uczelnia):
     problem = sprawdz_obca_jednostka(uczelnia)
 
     assert problem is not None
-    assert "create_obca_jednostka" in problem
+    # Komunikat czyta redaktor na stronie importu — bez poleceń serwera.
+    assert "manage.py" not in problem
 
 
 def test_sprawdz_obca_jednostka_cudza_uczelnia(uczelnia):

@@ -1,0 +1,1 @@
+W zbyt starej przeglądarce (sprzed ok. 2020 roku: Chrome/Edge 86, Firefox 78, Safari 14) na górze strony pojawia się komunikat, że część funkcji nie zadziała i warto przeglądarkę zaktualizować. Błędy z takich przeglądarek nie są już zgłaszane do systemu monitorowania błędów.

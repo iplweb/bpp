@@ -84,6 +84,12 @@ jobs:
       # (twisted/twisted#12788, zmergowany 2026-08-15), ale nie wszedl do
       # zadnego wydania (najnowsze na PyPI: 26.4.0). Zdjac oba wpisy po
       # wydaniu twisted z fixem — wtedy zamiast tego podbic `twisted`.
+      #
+      # CVE-2026-137940 (alias GHSA-rr9w-vmjp-9cg9) w pillow 13.0.0, MODERATE:
+      # ImageMath — dzielenie/modulo INT32_MIN przez -1 wywala proces
+      # (obraz trybu I ze spreparowanego TIFF-a). U nas bez zastosowania:
+      # w src/ nie ma zadnego odwolania do ImageMath. Fixu nie ma jeszcze
+      # w zadnym wydaniu pillow — zdjac wyjatek po aktualizacji pillow.
       - name: Run pip-audit (gate on fixable)
         run: |
           uvx --from pip-audit pip-audit \
@@ -92,6 +98,8 @@ jobs:
             --no-deps \
             --ignore-vuln CVE-2026-106454 \
             --ignore-vuln GHSA-8pqf-f4m5-798g \
+            --ignore-vuln CVE-2026-137940 \
+            --ignore-vuln GHSA-rr9w-vmjp-9cg9 \
             --format columns
 
       - name: Run pip-audit (JSON full report - non-blocking)

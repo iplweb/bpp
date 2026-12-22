@@ -35,12 +35,15 @@
             buttonText: '🌐'
         });
 
-        // Przyciski jquery.keypad
+        // Przyciski jquery.keypad. Pole i przycisk 🌐 idą do wspólnego
+        // wiersza (.bpp-charmap-pole, _admin-waskie-ekrany.scss): przycisk
+        // stoi zawsze z prawej strony pola, także na wąskim ekranie, gdzie
+        // pole ma całą szerokość i przycisk spadał pod nie.
         $('button.keypad-trigger').each(function (no, tag) {
             var $tag = $(tag);
-            var first = $tag.siblings().first();
-            if (first.is('textarea')) {
-                $tag.css('margin-left', '12px').css('margin-top', '15px');
+            var $pole = $tag.prev('.charmap');
+            if ($pole.length && !$pole.parent().hasClass('bpp-charmap-pole')) {
+                $pole.add($tag).wrapAll('<span class="bpp-charmap-pole"></span>');
             }
             $tag.css('color', 'black').attr('tabindex', '-1');
         });

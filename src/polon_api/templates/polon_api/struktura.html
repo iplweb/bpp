@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block extratitle %}
+    Struktura uczelni: POL-on i BPP
+{% endblock %}
+
+{% block breadcrumbs %}
+    {{ block.super }}
+    {% include "polon_api/_okruszki.html" %}
+    <li class="current">struktura uczelni</li>
+{% endblock %}
+
+{# Szeroka strona: tabela do 1600 px, szersza sięga krawędzi okna (_szeroka-tabela.scss). #}
+{% block klasa_kontenera_tresci %} bpp-kontener-szeroki{% endblock %}
+
+{% block content %}
+    <h1>Struktura uczelni: POL-on i BPP</h1>
+    <p>Jednostki organizacyjne pobrane z POL-on zestawione z jednostkami
+        uczelni {{ uczelnia }} w BPP. Jednostki są dopasowane po identyfikatorze
+        POL-on (UUID) zapisanym przy jednostce BPP; jednostki o tej samej nazwie
+        BPP proponuje powiązać. Różnice nazw, jednostki nadrzędnej i aktywności
+        są tylko pokazywane — niczego same nie zmieniają.</p>
+
+    {% with p=porownanie.ostatnie_pobranie %}
+        {% if p %}
+            <p>Ostatnie pobranie struktury z POL-on: {{ p.rozpoczeto }}{% if p.status == "blad" %} — <strong>nie powiodło się</strong>{% if porownanie.polon %} (niżej dane z wcześniejszego pobrania){% endif %}{% endif %}.</p>
+            {% if p.status == "blad" %}
+                <div class="callout warning"><span class="fi-alert"></span> {{ p.blad }}</div>
+            {% endif %}
+        {% endif %}
+    {% endwith %}
+    {% if not porownanie.polon %}
+        <div class="callout warning">
+            <span class="fi-alert"></span>
+            Brak pobranych jednostek z POL-on — <a href="{% url 'polon_api:glowna' %}">pobierz
+            dane z POL-on</a>. Struktura wymaga roli w module „Instytucje” POL-on.
+            Niżej widać same jednostki BPP.
+        </div>
+    {% endif %}
+
+    <form method="get">
+        <div class="grid-x grid-margin-x align-bottom">
+            <div class="cell medium-4">
+                <label>Pokaż
+                    <select name="stan" data-submit-on-change>
+                        <option value="">— wszystkie —</option>
+                        {% for wartosc, etykieta in stany %}
+                            <option value="{{ wartosc }}"{% if wartosc == stan %} selected{% endif %}>{{ etykieta }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+            </div>
+            <div class="cell medium-8">
+                <p>{% for wartosc, etykieta, liczba in porownanie.liczby %}{{ etykieta }}: <strong>{{ liczba }}</strong>{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+            </div>
+        </div>
+    </form>
+
+    <form method="post" action="{% url 'polon_api:struktura_podglad' %}">
+        {% csrf_token %}
+        <div class="bpp-tabela-szeroka"><table class="polon-struktura">
+            <thead>
+                {# Wspólny nagłówek nad kolumnami: dane z POL-on | to, co w BPP. #}
+                <tr class="bpp-naglowek-grupy"><th colspan="2" class="table-border-right">POL-on</th><th colspan="4">BPP</th></tr>
+                <tr>
+                    <th>Jednostka</th><th class="table-border-right">Stan w POL-on</th>
+                    <th>Jednostka</th><th>Dopasowanie</th><th>Różnice i uwagi</th><th>Zmiana w BPP</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for w in wiersze %}
+                <tr class="polon-struktura--{{ w.stan }}">
+                    {% if w.polon %}
+                        <td class="polon-poziom-{{ w.klasa_poziomu }}">{{ w.polon.nazwa|default:"(bez nazwy)" }}<br><small>{{ w.polon.uuid }}</small></td>
+                        <td class="table-border-right">{{ w.polon.opis_aktywnosci }}{% if w.polon.status %}<br><small>{{ w.polon.status }}</small>{% endif %}</td>
+                    {% else %}
+                        <td>—</td><td class="table-border-right"></td>
+                    {% endif %}
+                    <td{% if not w.polon %} class="polon-poziom-{{ w.klasa_poziomu }}"{% endif %}>
+                        {% if w.jednostka %}
+                            <a href="{{ w.jednostka.get_absolute_url }}">{{ w.jednostka.nazwa }}</a>
+                            <br><small>{{ w.jednostka.skrot }}{% if not w.jednostka.aktualna %} · nieaktualna{% endif %}</small>
+                        {% else %}—{% endif %}
+                    </td>
+                    <td>{{ w.get_stan_display }}</td>
+                    <td>
+                        {% for r in w.roznice %}<span class="fi-alert"></span> {{ r }}<br>{% endfor %}
+                        {% for u in w.uwagi %}<small>{{ u }}</small><br>{% endfor %}
+                    </td>
+                    <td>
+                        {% if w.polon and w.stan != Stan.POWIAZANA %}
+                            <select name="{{ w.nazwa_pola }}" aria-label="Zmiana w BPP dla {{ w.polon.nazwa }}">
+                                <option value="">— bez zmian —</option>
+                                <option value="{{ AKCJA_DOPISZ }}">dopisz do BPP jako nową jednostkę</option>
+                                <optgroup label="powiąż z jednostką BPP">
+                                    {% for pk, etykieta in porownanie.opcje_wolnych %}
+                                        <option value="{{ AKCJA_POWIAZ }}{{ pk }}"{% if w.jednostka and w.jednostka.pk == pk %} selected{% endif %}>{{ etykieta }}</option>
+                                    {% endfor %}
+                                </optgroup>
+                            </select>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6">Brak jednostek.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table></div>
+        {% if porownanie.polon %}
+            <button type="submit" class="button"><span class="fi-eye"></span> Podgląd zmian</button>
+            <p><small>Podgląd pokazuje, co zmieni się w BPP; zapis to osobny krok.</small></p>
+        {% endif %}
+    </form>
+
+    <link rel="stylesheet" href="{% static 'polon_api/struktura.css' %}">
+{% endblock %}
