@@ -276,8 +276,8 @@ tym w PBN nie poprawia — tylko pokazuje różnicę.
 
 Jeżeli praca (albo książka, z której pochodzi rozdział) jest już w PBN, nie
 wysyłaj jej drugi raz — powiąż ją z istniejącym rekordem. Przy pustym polu
-**Odpowiednik w PBN** jest jeden przycisk **„🔎 Pobierz z PBN”** (dawniej
-osobne „Pobierz po DOI” i „Pobierz po ISBN”). Nie wybierasz, według czego
+**Odpowiednik w PBN** (zakładka **Identyfikatory i linki**, pod DOI) jest
+jeden przycisk **„🔎 Pobierz z PBN”** (dawniej osobne „Pobierz po DOI” i „Pobierz po ISBN”). Nie wybierasz, według czego
 szukać — BPP próbuje po kolei wszystkiego, co jest w formularzu:
 
 1. **DOI**,

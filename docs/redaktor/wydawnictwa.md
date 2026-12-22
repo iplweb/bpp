@@ -10,12 +10,12 @@ formularza:
 |---|---|
 | **Opis** | tytuł, źródło lub wydawca, rok, tom, strony, charakter formalny, język, typ KBN, status korekty, recenzowana; w wydawnictwie zwartym także seria wydawnicza |
 | **Autorzy** | lista autorów i tekst przed lub po liście autorów; w pracy doktorskiej autor, jego jednostka i promotor |
-| **Punktacja i ewaluacja** | odpowiednik w PBN (w wydawnictwach ciągłych i zwartych, pierwsze pole), punktacja, pola dla PBN/SEDN, praca wybitna, opłata za publikację |
-| **Identyfikatory i linki** | DOI, ISSN, adres WWW, PubMed, dane badawcze, liczba cytowań, OpenAccess, zewnętrzne bazy danych |
+| **Punktacja i ewaluacja** | punktacja, liczba cytowań, pola dla PBN/SEDN, praca wybitna, opłata za publikację |
+| **Identyfikatory i linki** | DOI, odpowiednik w PBN (w wydawnictwach ciągłych i zwartych), PubMed, ISSN, adresy WWW, dane badawcze, OpenAccess, zewnętrzne bazy danych |
 | **Tytuły i streszczenia** | tytuły w innych językach i streszczenia |
 | **Granty i nagrody** | granty i nagrody (w patentach i pracach doktorskich i habilitacyjnych — **Granty**) |
 | **Repozytorium** | pliki w repozytorium i pliki w koszu |
-| **Adnotacje** | adnotacje i wyłączenie z eksportu przez API |
+| **Adnotacje** | adnotacje, numer odbitki i wyłączenie z eksportu przez API |
 
 Patenty i prace doktorskie i habilitacyjne mają tylko te zakładki, które
 ich dotyczą.
@@ -107,7 +107,7 @@ do PBN (raport kompletności danych POL-on pokaże taki brak).
 ## Surowe dane badawcze {#dane-badawcze}
 
 Wydawnictwa ciągłe i zwarte, prace doktorskie i habilitacyjne mają
-w zakładce **Identyfikatory i linki**, w sekcji **„Identyfikatory i adresy WWW”**, pole
+w zakładce **Identyfikatory i linki**, w sekcji **„Adresy WWW”**, pole
 **„Surowe dane badawcze”**. Wpisz w nie link
 do zbioru danych, na których oparto pracę — np. zbioru w repozytorium
 RepOD — w jednej z dwóch postaci:

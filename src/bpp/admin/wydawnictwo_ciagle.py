@@ -23,8 +23,9 @@ from bpp.admin.helpers.djangoql import BppDjangoQLSearchMixin
 from bpp.admin.helpers.dynamic_columns import BppDynamicColumnsMixin
 from bpp.admin.helpers.fieldsets import (
     ADNOTACJE_Z_DATAMI_ORAZ_PBN_FIELDSET,
+    ADRESY_WWW_FIELDSET,
     DWA_TYTULY,
-    EKSTRA_INFORMACJE_WYDAWNICTWO_CIAGLE_FIELDSET,
+    IDENTYFIKATORY_WYDAWNICTWO_FIELDSET,
     MODEL_PUNKTOWANY_WYDAWNICTWO_CIAGLE_FIELDSET,
     MODEL_TYPOWANY_FIELDSET,
     MODEL_Z_ROKIEM,
@@ -444,14 +445,15 @@ class Wydawnictwo_CiagleAdmin(
                 + MODEL_Z_ROKIEM
             },
         ),
-        EKSTRA_INFORMACJE_WYDAWNICTWO_CIAGLE_FIELDSET,
+        IDENTYFIKATORY_WYDAWNICTWO_FIELDSET,
+        ADRESY_WWW_FIELDSET,
+        OPENACCESS_FIELDSET,
         MODEL_TYPOWANY_FIELDSET,
         MODEL_PUNKTOWANY_WYDAWNICTWO_CIAGLE_FIELDSET,
         POZOSTALE_MODELE_WYDAWNICTWO_CIAGLE_FIELDSET,
         ADNOTACJE_Z_DATAMI_ORAZ_PBN_FIELDSET,
         MODEL_OPCJONALNIE_NIE_EKSPORTOWANY_DO_API_FIELDSET,
         MODEL_Z_POLAMI_EWALUACJI_PBN_FIELDSET,
-        OPENACCESS_FIELDSET,
         PRACA_WYBITNA_FIELDSET,
         PRZED_PO_LISCIE_AUTOROW_FIELDSET,
         MODEL_Z_OPLATA_ZA_PUBLIKACJE_FIELDSET,
@@ -479,7 +481,12 @@ class Wydawnictwo_CiagleAdmin(
         ),
         (
             z.ZAKLADKA_IDENTYFIKATORY,
-            (z.EKSTRA, z.OPENACCESS, Wydawnictwo_Ciagle_Zewnetrzna_Baza_DanychInline),
+            (
+                z.IDENTYFIKATORY,
+                z.ADRESY_WWW,
+                z.OPENACCESS,
+                Wydawnictwo_Ciagle_Zewnetrzna_Baza_DanychInline,
+            ),
         ),
         (
             z.ZAKLADKA_TYTULY,
