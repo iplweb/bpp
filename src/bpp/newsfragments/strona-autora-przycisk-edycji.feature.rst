@@ -1,1 +1,0 @@
-Strona autora: zamiast dwóch osobnych przycisków „Otwórz do edycji” i „Edytuj profil autora (biogram etc.)” jest jeden przycisk „Edycja danych autora” (moduł redagowania). Superużytkownik ma przy nim strzałkę z menu „Edycja profilu autora (jako administrator)”. Menu działa myszą, dotykiem i klawiaturą.

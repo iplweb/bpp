@@ -1,1 +1,0 @@
-Raporty ostrej polityki bezpieczeństwa treści (CSP) sprawdzają też, dokąd formularze wysyłają dane (`form-action 'self'`): tylko do BPP, z wyjątkiem logowania do PBN ze strony pośredniej i łączenia konta z ORCID. Przeglądarka niczego nie blokuje, tylko zgłasza naruszenia.

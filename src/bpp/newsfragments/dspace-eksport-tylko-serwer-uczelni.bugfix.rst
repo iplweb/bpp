@@ -1,1 +1,0 @@
-Eksport do repozytorium DSpace: wszystkie zapytania (także kolejne strony list i przekierowania) idą wyłącznie do serwera DSpace ustawionego dla uczelni, więc token logowania nie może zostać wysłany pod inny adres. Zapytania mają limit czasu, a przeglądanie wielostronicowych list kończy się błędem zamiast zapętlić się, gdy serwer w kółko odsyła kolejne strony.

@@ -1,1 +1,0 @@
-Deduplikator publikacji: postęp trwającego skanowania odświeża się także przy ostrzejszej polityce bezpieczeństwa treści (CSP) — skrypt przeniesiony do pliku. Przegląd importu pracowników: pytanie przed zapisem (wiersze bez dopasowania zostaną pominięte, daty zatrudnienia nadpisane) działa bez skryptu wpisanego w stronę.

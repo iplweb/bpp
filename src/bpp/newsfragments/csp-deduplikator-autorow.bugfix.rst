@@ -1,1 +1,0 @@
-Strona deduplikatora autorów nie ma już skryptów wpisanych w stronę: scalanie, oznaczanie nie-duplikatów, usuwanie autora, podpowiedzi nazwisk, scalanie hurtowe i podgląd postępu skanowania działają z plików skryptów, także przy ostrzejszej polityce bezpieczeństwa treści (CSP).

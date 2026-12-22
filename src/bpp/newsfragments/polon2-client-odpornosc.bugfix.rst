@@ -1,1 +1,0 @@
-Połączenie z POL-on i MCL OPI jest odporniejsze na zepsuty albo wrogi serwer (polon2-client 0.3.1): przekierowania nie są wykonywane, więc hasło, kod OTP i token nie trafią pod inny adres; odczyt odpowiedzi ma limit czasu, więc zawieszony serwer nie blokuje panelu ani pobierania; odpowiedź o nieoczekiwanej budowie kończy się czytelnym komunikatem błędu zamiast błędu serwera.

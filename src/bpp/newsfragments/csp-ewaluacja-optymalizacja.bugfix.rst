@@ -1,1 +1,0 @@
-Strony modułu „Optymalizacja ewaluacji” (strona główna, przeglądarka ewaluacji, porównanie dyscyplin, wyniki optymalizacji, zamiany dyscyplin, możliwości odpięć, status optymalizacji z odpinaniem) oraz strona rozbieżności działają bez skryptów inline — skrypty przeniesiono do plików, więc strony działają także pod ścisłą polityką bezpieczeństwa treści (CSP).
