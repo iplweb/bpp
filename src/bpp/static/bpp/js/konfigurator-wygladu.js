@@ -444,7 +444,7 @@
 
     // --- Kreator: kroki ------------------------------------------------------------
 
-    var KROKI = ["start", "uklad", "kolory", "czcionki", "ksztalt", "szczegoly"];
+    var KROKI = ["start", "uklad", "kolory", "czcionki", "ksztalt", "szczegoly", "okolicznosci"];
 
     // Pola w krokach, w nazwanych grupach. `zawsze` — grupa zawsze widoczna
     // (bez zwijania); pozostałe są zwijane, `otwarta` — rozwinięta na start.
@@ -579,6 +579,7 @@
         });
         // Kroki są w przyklejonym nagłówku — nowy krok pokazujemy od góry.
         if (przewin) document.querySelector(".panel").scrollTop = 0;
+        document.dispatchEvent(new CustomEvent("bpp-konfigurator-krok", { detail: krok }));
     }
 
     elKroki.querySelectorAll("[data-krok]").forEach(function (b) {
@@ -874,6 +875,7 @@
     // opis albo opcje pasują do wpisanego tekstu (bez polskich znaków i
     // wielkości liter: „zaokraglenia” znajdzie „Zaokrąglenia”).
     var elSzukaj = document.getElementById("szukaj-opcji");
+    var elOkolicznosci = document.querySelector(".krok-okolicznosci");
     var elWynikSzukania = document.getElementById("wynik-szukania");
     var otwarteSprzedSzukania = null;
 
@@ -894,16 +896,21 @@
             sekcje.forEach(function (d) {
                 otwarteSprzedSzukania.push([d, d.open]);
             });
+            elOkolicznosci.querySelectorAll("details").forEach(function (d) {
+                otwarteSprzedSzukania.push([d, d.open]);
+            });
         }
         document.body.classList.toggle("szukanie", szukanie);
         var trafienia = 0;
+        function zawieraSlowa(tekst) {
+            tekst = bezOgonkow(tekst);
+            return slowa.every(function (s) {
+                return tekst.indexOf(s) !== -1;
+            });
+        }
         elPola.querySelectorAll(".pole[data-klucz]").forEach(function (pole) {
-            var tekst = bezOgonkow(pole.textContent + " " + pole.dataset.klucz.replace(/_/g, " "));
             var pasuje =
-                !szukanie ||
-                slowa.every(function (s) {
-                    return tekst.indexOf(s) !== -1;
-                });
+                !szukanie || zawieraSlowa(pole.textContent + " " + pole.dataset.klucz.replace(/_/g, " "));
             pole.classList.toggle("nie-pasuje", !pasuje);
             if (szukanie && pasuje && !pole.hidden) trafienia += 1;
         });
@@ -921,6 +928,22 @@
         elPola.querySelectorAll(".krok").forEach(function (k) {
             k.classList.toggle("bez-wynikow", szukanie && !maWyniki(k));
         });
+        // Krok „Okoliczności” (konfigurator-okolicznosci.js) jest poza
+        // formularzem motywu: tu wynikiem jest cała karta albo przycisk.
+        var trafioneOkolicznosci = 0;
+        elOkolicznosci.querySelectorAll("[data-szukaj]").forEach(function (e) {
+            var opisy = [e.dataset.szukaj];
+            e.querySelectorAll("summary, label, .opis-maly").forEach(function (o) {
+                opisy.push(o.textContent);
+            });
+            var pasuje = !szukanie || zawieraSlowa(opisy.join(" "));
+            e.classList.toggle("nie-pasuje", !pasuje);
+            if (!szukanie || !pasuje || e.hidden) return;
+            trafioneOkolicznosci += 1;
+            if (e.tagName === "DETAILS") e.open = true;
+        });
+        elOkolicznosci.classList.toggle("bez-wynikow", szukanie && !trafioneOkolicznosci);
+        trafienia += trafioneOkolicznosci;
         if (!szukanie && otwarteSprzedSzukania) {
             otwarteSprzedSzukania.forEach(function (para) {
                 para[0].open = para[1];
@@ -1225,16 +1248,25 @@
     var KLUCZ_WIDOKU = "bpp-konfigurator-wygladu-widok";
     var widok = window.localStorage.getItem(KLUCZ_WIDOKU) === "obsluga" ? "obsluga" : "gosc";
 
+    // Nakładka pokazywana w podglądach niezależnie od daty: rodzaj albo
+    // „wlasna-<id>” (konfigurator-okolicznosci.js); pusta — jak na stronie.
+    var okolicznoscPodgladu = "";
+
     function adresPodgladu(adres) {
         var url = new URL(adres, window.location.href);
         url.searchParams.set("podglad_motywu", "1");
         if (widok === "gosc") url.searchParams.set("podglad_jako", "gosc");
         else url.searchParams.delete("podglad_jako");
+        if (okolicznoscPodgladu) url.searchParams.set("podglad_okolicznosci", okolicznoscPodgladu);
+        else url.searchParams.delete("podglad_okolicznosci");
         return url.href;
     }
 
     function adresZgodnyZWidokiem(url) {
-        return (url.searchParams.get("podglad_jako") === "gosc") === (widok === "gosc");
+        return (
+            (url.searchParams.get("podglad_jako") === "gosc") === (widok === "gosc") &&
+            (url.searchParams.get("podglad_okolicznosci") || "") === okolicznoscPodgladu
+        );
     }
 
     function wszystkieRamki() {
@@ -2300,4 +2332,15 @@
     pokazKrok(biezacyKrok, false);
     zbudujPodglady();
     kompiluj();
+
+    // Dla kroku „Okoliczności” (konfigurator-okolicznosci.js).
+    window.BppKonfigurator = {
+        csrf: csrf,
+        ustawStatus: ustawStatus,
+        odswiezSzukanie: szukajOpcji,
+        pokazOkolicznosc: function (klucz) {
+            okolicznoscPodgladu = klucz;
+            zbudujPodglady();
+        },
+    };
 })();
