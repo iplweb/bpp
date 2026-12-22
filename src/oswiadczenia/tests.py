@@ -315,8 +315,12 @@ def _fake_decl():
 
     return {
         "autor": SimpleNamespace(nazwisko="Kowalski", imiona="Jan"),
-        "rekord": SimpleNamespace(pk=(1, 2), tytul_oryginalny="Tytuł pracy"),
+        "rekord": SimpleNamespace(pk=(1, 2), tytul_oryginalny="Tytuł pracy", rok=2023),
         "dyscyplina_pracy": "nauki medyczne",
+        "dyscyplina_naukowa": None,
+        "subdyscyplina_naukowa": None,
+        "data_oswiadczenia": None,
+        "przypieta": True,
     }
 
 
@@ -328,17 +332,44 @@ def test_pisa_import_leniwy():
     assert hasattr(pisa, "CreatePDF")
 
 
+POLSKIE_LITERY = "Zażółć gęślą jaźń ZAŻÓŁĆ GĘŚLĄ JAŹŃ"
+
+
+def _sprawdz_polskie_litery(pdf: bytes, ile_razy: int):
+    """Zwykły i pogrubiony tekst z polskimi literami, z dołączonym DejaVu.
+
+    Font spoza dopuszczonych katalogów xhtml2pdf pomija po cichu: PDF powstaje,
+    ale zamiast polskich liter ma czarne kwadraty."""
+    from io import BytesIO
+
+    from pypdf import PdfReader
+
+    strony = PdfReader(BytesIO(pdf)).pages
+    tekst = " ".join(" ".join(s.extract_text() for s in strony).split())
+    assert tekst.count(POLSKIE_LITERY) == ile_razy, tekst
+    fonty = {
+        f.get_object()["/BaseFont"].split("+")[-1]
+        for s in strony
+        for f in s["/Resources"]["/Font"].values()
+    }
+    assert {"DejaVuSans", "DejaVuSans-Bold"} <= fonty
+
+
 def test_generate_declaration_content_pdf(monkeypatch):
     from oswiadczenia import tasks
 
+    # Prawdziwy dokument (nagłówek z fontami), podmieniona tylko treść.
     monkeypatch.setattr(
-        tasks, "render_declaration_html", lambda decl, uczelnia: "<p>Zażółć</p>"
+        tasks,
+        "render_to_string",
+        lambda *args: f"<h1>{POLSKIE_LITERY}</h1><p>{POLSKIE_LITERY}</p>",
     )
+    monkeypatch.setattr(tasks, "szablony_oswiadczenia", lambda rok: [])
     filename, content = tasks.generate_declaration_content(
         _fake_decl(), uczelnia=None, export_format="pdf"
     )
     assert filename.endswith(".pdf")
-    assert content.startswith(b"%PDF")
+    _sprawdz_polskie_litery(content, ile_razy=2)
 
 
 def test_generate_combined_pdf(monkeypatch):
@@ -349,13 +380,13 @@ def test_generate_combined_pdf(monkeypatch):
     monkeypatch.setattr(
         tasks,
         "render_declaration_content_only",
-        lambda decl, uczelnia: "<p>Oświadczenie</p>",
+        lambda decl, uczelnia: f"<h1>{POLSKIE_LITERY}</h1><p>{POLSKIE_LITERY}</p>",
     )
     task = SimpleNamespace(processed_items=0, current_item="", save=lambda: None)
     content = tasks.generate_combined_pdf(
         [_fake_decl(), _fake_decl()], uczelnia=None, task=task
     )
-    assert content.startswith(b"%PDF")
+    _sprawdz_polskie_litery(content, ile_razy=4)
     assert task.processed_items == 2
 
 
