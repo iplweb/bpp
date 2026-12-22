@@ -10,10 +10,6 @@ class Element_RepozytoriumInline(GenericTabularInline):
     extra = 0
     # Usunięcie pliku w formularzu przenosi go do kosza (inline niżej),
     # skąd można go przywrócić — plik nigdy nie znika z dysku.
-    verbose_name_plural = (
-        "elementy repozytorium (usunięty plik trafia do kosza niżej — "
-        "można go przywrócić)"
-    )
 
 
 class Element_RepozytoriumKoszForm(forms.ModelForm):

@@ -34,6 +34,15 @@ class ZwijanieAutorow(models.IntegerChoices):
     NIGDY = 2, gettext_lazy("Nigdy nie zwijaj")
 
 
+class ZakladkiFormularzy(models.IntegerChoices):
+    """Preferencja użytkownika co do wyglądu formularzy edycji publikacji
+    w module redagowania. ``DOMYSLNE`` dziedziczy ustawienie uczelni."""
+
+    DOMYSLNE = 0, gettext_lazy("Jak ustawienie uczelni")
+    ZAKLADKI = 1, gettext_lazy("Formularz podzielony na zakładki")
+    JEDNA_STRONA = 2, gettext_lazy("Wszystkie sekcje na jednej stronie")
+
+
 #: Znacznik domyślnej daty tokenu PBN w :meth:`BppUser.zapisz_pbn_token`
 #: („teraz”), odróżniony od jawnego ``None`` (data nieznana).
 TERAZ = object()
@@ -54,6 +63,19 @@ class BppUser(AbstractUser, ModelZAdnotacjami):
             "Czy na stronie rekordu zwijać listy autorów dłuższe niż 25 "
             "nazwisk (widoczni pierwsi autorzy oraz autorzy z Twojej uczelni; "
             "resztę rozwijasz przyciskiem). „Jak ustawienie uczelni” stosuje "
+            "domyślne ustawienie Twojej uczelni."
+        ),
+    )
+
+    zakladki_w_formularzach = models.IntegerField(
+        gettext_lazy("Wygląd formularzy edycji publikacji"),
+        choices=ZakladkiFormularzy.choices,
+        default=ZakladkiFormularzy.DOMYSLNE,
+        help_text=gettext_lazy(
+            "Czy formularze edycji publikacji w module redagowania (wydawnictwa "
+            "ciągłe i zwarte, patenty, prace doktorskie i habilitacyjne) mają "
+            "być podzielone na zakładki, czy pokazywać wszystkie sekcje jedna "
+            "pod drugą, jak dawniej. „Jak ustawienie uczelni” stosuje "
             "domyślne ustawienie Twojej uczelni."
         ),
     )

@@ -81,6 +81,8 @@ import './radon-profil.js';
 import './autor-identyfikatory.js';
 // Przycisk „Udostępnij” na stronie pracy i autora (Web Share API albo menu).
 import './przycisk-udostepnij.js';
+// Przycisk dzielony „Edycja danych autora” na stronie autora (menu redakcji).
+import './przycisk-edycji-autora.js';
 // Lata w wyszukiwarce autora: zakres „od–do” kliknięciami (Ctrl/⌘ = pojedynczo).
 import './zakres-lat.js';
 // Eksport BibTeX/RIS: „Generuj” dopiero po zakończonej weryfikacji ALTCHA.

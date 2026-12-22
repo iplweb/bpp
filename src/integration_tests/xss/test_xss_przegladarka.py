@@ -17,7 +17,7 @@ from multiseek.models import SearchForm
 from playwright.sync_api import Page, expect
 
 from bpp.models import BppUser
-from django_bpp.playwright_util import wait_for_page_load
+from django_bpp.playwright_util import przejdz_do_zakladki, wait_for_page_load
 from integration_tests.xss.ladunki import PREFIKS, SELEKTOR_WSTRZYKNIETYCH, ladunek
 from integration_tests.xss.strony import STRONY, parametry
 
@@ -274,6 +274,9 @@ def test_admin_autouzupelnianie(
     # Etykieta zapisanej wartości (selected) jest renderowana przy otwarciu.
     t.sprawdz(f"admin {model}: formularz")
 
+    if pole.startswith("autorzy_set-"):
+        # Autorzy rekordu są w osobnej zakładce formularza.
+        przejdz_do_zakladki(page, "autorzy")
     kontener = page.locator(f"#select2-id_{pole}-container")
     expect(kontener).to_contain_text(PREFIKS)
     kontener.click()

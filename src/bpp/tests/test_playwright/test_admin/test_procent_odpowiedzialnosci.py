@@ -15,7 +15,7 @@ from bpp.models.system import (
     Typ_KBN,
     Typ_Odpowiedzialnosci,
 )
-from django_bpp.playwright_util import set_select2_value
+from django_bpp.playwright_util import przejdz_do_zakladki, set_select2_value
 
 
 def set_form_select2_value(
@@ -240,6 +240,7 @@ def test_procent_odpowiedzialnosci_baseModel_AutorFormset_jeden_autor(  # noqa: 
     admin_page.fill("#id_rok", str(random.randint(1, 2100)))
 
     # Add autor inline
+    przejdz_do_zakladki(admin_page, "autorzy")
     admin_page.wait_for_selector(".grp-add-handler", state="visible", timeout=10000)
     add_buttons = admin_page.locator(".grp-add-handler").all()
     for button in add_buttons:
@@ -319,6 +320,7 @@ def test_procent_odpowiedzialnosci_baseModel_AutorFormset_problem_jeden_autor(  
     admin_page.fill("#id_rok", str(random.randint(1, 2100)))
 
     # Add autor inline
+    przejdz_do_zakladki(admin_page, "autorzy")
     admin_page.wait_for_selector(".grp-add-handler", state="visible", timeout=10000)
     add_buttons = admin_page.locator(".grp-add-handler").all()
     for button in add_buttons:
@@ -400,6 +402,7 @@ def test_procent_odpowiedzialnosci_baseModel_AutorFormset_dwoch_autorow(  # noqa
     admin_page.fill("#id_rok", str(random.randint(1, 2100)))
 
     # Add first author inline (50%)
+    przejdz_do_zakladki(admin_page, "autorzy")
     admin_page.wait_for_selector(".grp-add-handler", state="visible", timeout=10000)
     add_buttons = admin_page.locator(".grp-add-handler").all()
     for button in add_buttons:
@@ -505,6 +508,7 @@ def test_procent_odpowiedzialnosci_baseModel_AutorFormset_problem_dwoch_autorow(
     admin_page.fill("#id_rok", str(random.randint(1, 2100)))
 
     # Add first author inline (50%)
+    przejdz_do_zakladki(admin_page, "autorzy")
     admin_page.wait_for_selector(".grp-add-handler", state="visible", timeout=10000)
     add_buttons = admin_page.locator(".grp-add-handler").all()
     for button in add_buttons:
@@ -619,6 +623,7 @@ def test_procent_odpowiedzialnosci_baseModel_AutorFormset_dobrze_potem_zle_dwoch
         admin_page.fill("#id_rok", str(random.randint(1, 2100)))
 
         # Add first author with 50% responsibility
+        przejdz_do_zakladki(admin_page, "autorzy")
         admin_page.wait_for_selector(".grp-add-handler", state="visible", timeout=10000)
         add_buttons = admin_page.locator(".grp-add-handler").all()
         for button in add_buttons:
@@ -722,6 +727,7 @@ def test_procent_odpowiedzialnosci_baseModel_AutorFormset_dobrze_potem_zle_dwoch
         admin_page.wait_for_load_state("domcontentloaded")
 
         # Change first author's percentage to 50.01% (making total 100.01%)
+        przejdz_do_zakladki(admin_page, "autorzy")
         admin_page.fill("#id_autorzy_set-0-procent", "50.01")
 
         # Submit form - should fail

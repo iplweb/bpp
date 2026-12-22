@@ -25,6 +25,9 @@ urlpatterns = [
         name="import_nieobecnosci",
     ),
     path("import-autorow/", views.import_autorow, name="import_autorow"),
+    path("struktura/", views.struktura, name="struktura"),
+    path("struktura/podglad/", views.struktura_podglad, name="struktura_podglad"),
+    path("struktura/zapisz/", views.struktura_zapisz, name="struktura_zapisz"),
     path(
         "import-autorow/<uuid:pk>/wyniki/",
         views.wyniki_importu_autorow,

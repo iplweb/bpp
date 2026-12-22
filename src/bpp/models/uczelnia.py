@@ -693,6 +693,16 @@ class Uczelnia(
         "trafia do akceptacji redaktora.",
     )
 
+    zakladki_w_formularzach_edycji = models.BooleanField(
+        "Formularze edycji publikacji podzielone na zakładki",
+        default=True,
+        help_text="Formularze edycji publikacji w module redagowania "
+        "(wydawnictwa ciągłe i zwarte, patenty, prace doktorskie "
+        "i habilitacyjne) są podzielone na zakładki (Opis, Autorzy, "
+        "Punktacja…). Odznacz, by pokazywać wszystkie sekcje na jednej "
+        "stronie, jak dawniej. Ustawienie domyślne dla całej uczelni — "
+        "użytkownik może je nadpisać we własnym profilu.",
+    )
     domyslnie_afiliuje = models.BooleanField(
         "Domyślnie zaznaczaj, że autor afiliuje",
         help_text="""Przy powiązaniach autor + wydawnictwo, zaznaczaj domyślnie,
@@ -1906,7 +1916,7 @@ class Uczelnia(
 
     def wosclient(self):
         """
-        :rtype: wosclient.wosclient.WoSClient
+        :rtype: bpp.util.wos_amr.BezpiecznyWoSClient
         """
         if not self.clarivate_username:
             raise ImproperlyConfigured("Brak użytkownika API w konfiguracji serwera")
@@ -1914,9 +1924,9 @@ class Uczelnia(
         if not self.clarivate_password:
             raise ImproperlyConfigured("Brak hasła do API w konfiguracji serwera")
 
-        from wosclient.wosclient import WoSClient
+        from bpp.util.wos_amr import BezpiecznyWoSClient
 
-        return WoSClient(self.clarivate_username, self.clarivate_password)
+        return BezpiecznyWoSClient(self.clarivate_username, self.clarivate_password)
 
     def pbn_client(
         self, pbn_user_token=None, *, deadline=None, max_retries=None

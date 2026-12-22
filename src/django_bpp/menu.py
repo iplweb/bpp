@@ -364,7 +364,7 @@ def _should_hide_wydzial(request):
 def _menu_polon_api(user):
     if not user.is_superuser:
         return []
-    return [submenu("POL-on API", POLON_API_MENU, "menu-icon-api")]
+    return [submenu("POL-on API", POLON_API_MENU, "menu-icon-api menu-icon-polon")]
 
 
 def _menu_redaktora(user, groups):
@@ -411,7 +411,7 @@ def _add_group_submenus(menu, user, groups, request):
         menu.children += [
             submenu("WWW", [KONFIGURATOR_WYGLADU], "menu-icon-web"),
         ]
-    flt("dane systemowe", "PBN API", PBN_MENU, "menu-icon-api")
+    flt("dane systemowe", "PBN API", PBN_MENU, "menu-icon-api menu-icon-pbn")
     # Zaraz za PBN API: integracja z API POL-on 2 (dane osobowe pracowników)
     # — tylko superużytkownik.
     menu.children += _menu_polon_api(user)
@@ -427,7 +427,9 @@ def _add_group_submenus(menu, user, groups, request):
     elif GR_EKSPORT_DSPACE in groups:
         # Pozycje DSpace są w "Danych systemowych"; członek samej grupy
         # eksportu do DSpace dostaje je w osobnym, małym poddrzewie.
-        menu.children += [submenu("DSpace", DSPACE_MENU, "menu-icon-api")]
+        menu.children += [
+            submenu("DSpace", DSPACE_MENU, "menu-icon-api menu-icon-dspace")
+        ]
 
     # Multi-host: decyzja o ukryciu wydziału jest per-host (get_for_request),
     # więc buduj LOKALNĄ kopię listy zamiast mutować globalne STRUKTURA_MENU —
@@ -457,7 +459,7 @@ def _build_user_menu(user):
         user.first_name or user.username or user.get_short_name() or user.get_username()
     )
 
-    # Column 1: user actions and first themes
+    # Kolumna 1: akcje użytkownika i wszystkie motywy
     column1_children = [_styled_item(username, "#", ["column-1"])]
 
     if user.has_usable_password():
@@ -473,6 +475,7 @@ def _build_user_menu(user):
         # Wylogowanie wymaga POST — link obsługuje bpp/js/admin-wylogowanie.js.
         _styled_item(str(_("Log out")), "#wyloguj", ["column-1"])
     )
+    liczba_akcji = len(column1_children)
     column1_children.append(_styled_item("---", "#", ["theme-separator", "column-1"]))
     for theme_name, theme_key, css_class in THEME_ITEMS_COL1:
         column1_children.append(
@@ -483,19 +486,20 @@ def _build_user_menu(user):
             )
         )
 
-    # Column 2: remaining themes, spacers, then fonts
-    column2_children = []
     for theme_name, theme_key, css_class in THEME_ITEMS_COL2:
-        column2_children.append(
+        column1_children.append(
             _styled_item(
                 theme_name,
                 f"#theme-{theme_key}",
-                ["theme-selector-item", css_class, "column-2"],
+                ["theme-selector-item", css_class, "column-1"],
             )
         )
 
-    # Add 4 empty spacer entries above fonts in column 2
-    for _i in range(4):
+    # Kolumna 2: czcionki. Puste pozycje nad nimi — tyle, ile akcji
+    # użytkownika nad motywami — żeby kreska nad czcionkami stała na
+    # wysokości kreski nad motywami.
+    column2_children = []
+    for _i in range(liczba_akcji):
         column2_children.append(_styled_item("", "#", ["menu-spacer", "column-2"]))
 
     column2_children.append(_styled_item("---", "#", ["font-separator", "column-2"]))

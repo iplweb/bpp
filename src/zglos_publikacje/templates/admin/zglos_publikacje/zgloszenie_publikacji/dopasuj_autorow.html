@@ -1,4 +1,5 @@
 {% extends "admin/base_site.html" %}
+{% load static %}
 {% load i18n admin_urls %}
 
 {% block extrahead %}
@@ -31,7 +32,7 @@
     {% if not wiersze %}
         <p>📭 Zgłoszenie nie ma autorów spoza BPP.</p>
     {% else %}
-        <form method="post">
+        <form method="post" data-zapisz-od-razu="{{ jeden_wiersz|yesno:"true,false" }}">
             {% csrf_token %}
             {{ formset.management_form }}
             {% if formset.non_form_errors %}<div class="errornote">{{ formset.non_form_errors }}</div>{% endif %}
@@ -71,36 +72,6 @@
                 </ul>
             </footer>
         </form>
-        <script>
-            (function () {
-                // ➕ Dodaj jako nowego autora: formularz autora w oknie popup
-                // (jak „+” przy polach w adminie). Po zapisie Django woła
-                // ``opener.dismissAddRelatedObjectPopup`` — wpisujemy nowego
-                // autora do pola wyszukiwarki wiersza, a gdy strona dotyczy
-                // jednego wiersza, od razu zapisujemy dopasowanie.
-                var formularz = document.querySelector(
-                    'fieldset[id^=dopasuj-wiersz]').closest('form');
-                var zapiszOdRazu = {{ jeden_wiersz|yesno:"true,false" }};
-                document.querySelectorAll('.dodaj-nowego-autora').forEach(function (a) {
-                    a.addEventListener('click', function (e) {
-                        e.preventDefault();
-                        var okno = window.open(
-                            a.href, a.dataset.pole,
-                            'height=800,width=1100,resizable=yes,scrollbars=yes'
-                        );
-                        if (okno) okno.focus();
-                    });
-                });
-                window.dismissAddRelatedObjectPopup = function (okno, id, nazwa) {
-                    var pole = document.getElementById(okno.name);
-                    okno.close();
-                    if (!pole) return;
-                    pole.appendChild(new Option(nazwa, id, true, true));
-                    var $ = window.django && django.jQuery || window.jQuery;
-                    if ($) $(pole).trigger('change');
-                    if (zapiszOdRazu) formularz.submit();
-                };
-            })();
-        </script>
+        <script type="text/javascript" src="{% static 'zglos_publikacje/js/dopasuj-autorow.js' %}"></script>
     {% endif %}
 {% endblock %}

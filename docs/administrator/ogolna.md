@@ -17,7 +17,12 @@ Co pokazuje strona startowa modułu redagowania („Panel Sterowania”) i jakie
   na pasku menu, osobne logo na ciemny pasek oraz grafikę w tle stron
   (patrz [Konfigurator wyglądu](konfigurator-wygladu.md#logo-uczelni-na-pasku-menu)),
 - na zakładce „Redakcja”, w sekcji „Opcje edycji”, ustawisz domyślną wartość pola „Afiliuje” dla
-  powiązań autorów z pracami (wydawnictwo ciągłe, zwarte, patent).
+  powiązań autorów z pracami (wydawnictwo ciągłe, zwarte, patent),
+- na zakładce „Redakcja”, w sekcji „Opcje edycji”, polem „Formularze edycji
+  publikacji podzielone na zakładki” włączysz albo wyłączysz zakładki
+  w formularzach edycji publikacji dla całej uczelni. Każdy użytkownik może to
+  zmienić dla siebie w profilu — patrz
+  [Zakładki formularza](../redaktor/wydawnictwa.md#zakladki-formularza).
 
 Sposoby logowania (konta BPP, LDAP/Active Directory, Keycloak, Microsoft,
 ORCID) i ich konfigurację opisuje strona [Metody logowania](metody-logowania.md).

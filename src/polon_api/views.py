@@ -876,3 +876,112 @@ def zastosuj_import_autorow(request, pk):
     return TemplateResponse(
         request, "polon_api/zastosuj_import_autorow.html", {"imp": imp}
     )
+
+
+# --- Struktura uczelni: POL-on ↔ jednostki BPP ------------------------------
+
+
+def _uprawnienia_struktury(user, operacje):
+    """Brakujące uprawnienia do planu zmian (lista komunikatów)."""
+    braki = []
+    if any(not op.dopisanie for op in operacje) and not user.has_perm(
+        "bpp.change_jednostka"
+    ):
+        braki.append("Powiązanie jednostek wymaga uprawnienia do zmiany jednostek.")
+    if any(op.dopisanie for op in operacje) and not user.has_perm("bpp.add_jednostka"):
+        braki.append("Dopisanie jednostek wymaga uprawnienia do dodawania jednostek.")
+    return braki
+
+
+def _plan_struktury(request, uczelnia):
+    from . import struktura
+
+    porownanie = struktura.porownaj(uczelnia)
+    akcje = struktura.akcje_z_formularza(request.POST)
+    operacje, bledy = struktura.zaplanuj(porownanie, akcje)
+    bledy += _uprawnienia_struktury(request.user, operacje)
+    return porownanie, akcje, operacje, bledy
+
+
+@wymaga_dostepu
+def struktura(request):
+    """Porównanie jednostek z POL-on z jednostkami BPP; wybór zmian
+    (powiązanie / dopisanie) idzie do podglądu."""
+    from . import struktura as s
+
+    uczelnia = _uczelnia_albo_komunikat(request)
+    if uczelnia is None:
+        return HttpResponseRedirect(_url("glowna"))
+    porownanie = s.porownaj(uczelnia)
+    stan = request.GET.get("stan", "")
+    if stan not in s.Stan.values:
+        stan = ""
+    wiersze = [w for w in porownanie.wiersze if not stan or w.stan == stan]
+    return TemplateResponse(
+        request,
+        "polon_api/struktura.html",
+        {
+            "uczelnia": uczelnia,
+            "porownanie": porownanie,
+            "wiersze": wiersze,
+            "stan": stan,
+            "stany": s.Stan.choices,
+            "Stan": s.Stan,
+            "AKCJA_DOPISZ": s.AKCJA_DOPISZ,
+            "AKCJA_POWIAZ": s.AKCJA_POWIAZ,
+        },
+    )
+
+
+@require_POST
+@wymaga_dostepu
+def struktura_podglad(request):
+    """Podgląd zmian w BPP z wybranych akcji — nic jeszcze nie zapisuje."""
+    from .struktura import PREFIKS_POLA
+
+    uczelnia = _uczelnia_albo_komunikat(request)
+    if uczelnia is None:
+        return HttpResponseRedirect(_url("glowna"))
+    porownanie, akcje, operacje, bledy = _plan_struktury(request, uczelnia)
+    if not akcje:
+        messages.info(request, "Nie wybrano żadnej zmiany.")
+        return HttpResponseRedirect(_url("struktura"))
+    return TemplateResponse(
+        request,
+        "polon_api/struktura_podglad.html",
+        {
+            "uczelnia": uczelnia,
+            "opisy": [op.opis(porownanie.polon) for op in operacje],
+            "bledy": bledy,
+            "akcje": sorted(akcje.items()),
+            "PREFIKS": PREFIKS_POLA,
+        },
+    )
+
+
+@require_POST
+@wymaga_dostepu
+def struktura_zapisz(request):
+    from . import struktura as s
+
+    uczelnia = _uczelnia_albo_komunikat(request)
+    if uczelnia is None:
+        return HttpResponseRedirect(_url("glowna"))
+    _porownanie, _akcje, operacje, bledy = _plan_struktury(request, uczelnia)
+    if bledy or not operacje:
+        # Stan bazy zmienił się od podglądu (albo plan jest pusty) — nic
+        # nie zapisujemy, użytkownik wybiera od nowa.
+        for blad in bledy or ["Brak zmian do zapisania."]:
+            messages.error(request, blad)
+        return HttpResponseRedirect(_url("struktura"))
+    try:
+        powiazane, dopisane = s.zastosuj(uczelnia, operacje, request.user)
+    except s.StrukturaZmieniona as e:
+        messages.error(request, str(e))
+        return HttpResponseRedirect(_url("struktura"))
+    messages.success(
+        request,
+        f"Zapisano: powiązane jednostki — {powiazane}, dopisane — {dopisane}. "
+        "Każda zmiana jest w historii jednostki.",
+    )
+    return HttpResponseRedirect(_url("struktura"))
