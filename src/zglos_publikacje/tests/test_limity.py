@@ -336,3 +336,114 @@ def _do_zespolu():
     """Maile do obsługi zgłoszeń, bez potwierdzenia dla zgłaszającego
     (Mantis 1288)."""
     return [m for m in mail.outbox if m.to == ["zespol@example.com"]]
+
+
+# --------------------------------------------------------------------------
+# Limit bajtów plików tymczasowych (porzucone kreatory nie zapełnią dysku)
+# --------------------------------------------------------------------------
+@override_settings(ZGLOS_LIMIT_PLIKOW_MB_NA_GODZINE=1)
+def test_limit_bajtow_per_ip(locmem_cache):
+    req = _request(ip="10.0.0.1")
+    assert limity.zarezerwuj_bajty(req, MB // 2) is True
+    assert limity.zarezerwuj_bajty(req, MB // 2) is True
+    # Odrzucona rezerwacja nie zjada limitu — mniejszy plik nadal by przeszedł,
+    # gdyby się mieścił; tu limit jest pełny.
+    assert limity.zarezerwuj_bajty(req, 1) is False
+    assert limity.zarezerwuj_bajty(_request(ip="10.0.0.2"), MB) is True
+
+
+@override_settings(ZGLOS_LIMIT_PLIKOW_MB_NA_GODZINE=1)
+def test_limit_bajtow_odrzucona_rezerwacja_cofnieta(locmem_cache):
+    req = _request(ip="10.0.0.1")
+    assert limity.zarezerwuj_bajty(req, MB - 10) is True
+    assert limity.zarezerwuj_bajty(req, 100) is False
+    assert limity.zarezerwuj_bajty(req, 10) is True
+
+
+@override_settings(ZGLOS_LIMIT_PLIKOW_MB_NA_GODZINE=1)
+def test_limit_bajtow_osobny_od_limitu_zgloszen(locmem_cache):
+    req = _request(ip="10.0.0.1")
+    assert limity.zarezerwuj_bajty(req, MB) is True
+    assert limity.limit_wyczerpany(req) is False
+
+
+@override_settings(ZGLOS_LIMIT_PLIKOW_MB_NA_GODZINE=0)
+def test_limit_bajtow_zero_wylacza(locmem_cache):
+    assert limity.zarezerwuj_bajty(_request(), 10 * 1024 * MB) is True
+
+
+def test_katalog_tmp_przepelniony(tmp_path):
+    with override_settings(MEDIA_ROOT=str(tmp_path), ZGLOS_TMP_MAX_MB=1):
+        assert limity.katalog_tmp_przepelniony() is False  # brak katalogu
+        katalog = tmp_path / "protected" / ZGLOS_TMP_DIRNAME
+        katalog.mkdir(parents=True)
+        (katalog / "a.pdf").write_bytes(b"x" * (MB // 2))
+        assert limity.katalog_tmp_przepelniony() is False
+        (katalog / "b.pdf").write_bytes(b"x" * (MB // 2))
+        assert limity.katalog_tmp_przepelniony() is True
+    with override_settings(MEDIA_ROOT=str(tmp_path), ZGLOS_TMP_MAX_MB=0):
+        assert limity.katalog_tmp_przepelniony() is False
+
+
+def _wyslij_krok2_z_plikiem(webtest_app):
+    page = _do_kroku2(webtest_app, forma="OGRANICZONY")
+    fields = [
+        (n, v)
+        for n, v in page.forms[0].submit_fields()
+        if not (n and n.startswith("2-"))
+    ]
+    fields += [
+        ("2-tytul_oryginalny", "Test"),
+        ("2-rok", "2020"),
+        ("2-email", "test@test.pl"),
+        ("2-strona_www", "https://example.com/"),
+    ]
+    with open(PDF_PATH, "rb") as fh:
+        pdf = fh.read()
+    return webtest_app.post(
+        reverse("zglos_publikacje:nowe_zgloszenie"),
+        params=fields,
+        upload_files=[("2-pliki", "a.pdf", pdf)],
+    )
+
+
+@pytest.mark.django_db
+@override_settings(ZGLOS_LIMIT_NA_GODZINE=5, ZGLOS_LIMIT_PLIKOW_MB_NA_GODZINE=1)
+def test_kreator_porzucone_sesje_nie_zapelnia_dysku(
+    webtest_app, uczelnia, tmp_path, locmem_cache
+):
+    """Anonim porzucający kreator w kolejnych sesjach (bez ciasteczka) nie
+    zapisuje plików ponad limit bajtów na IP — licznik zgłoszeń by go nie
+    zatrzymał, bo żadne zgłoszenie nie jest kończone."""
+    rozmiar = os.path.getsize(PDF_PATH)
+    with override_settings(MEDIA_ROOT=str(tmp_path)):
+        _uzyj_ip(webtest_app)
+        # Pierwsza sesja mieści się w limicie: plik ląduje w tmp.
+        resp = _wyslij_krok2_z_plikiem(webtest_app)
+        assert "Przekroczono limit przesyłanych plików" not in resp.text
+        assert len(_tmp_files(str(tmp_path))) == 1
+        # Dobij limit do pełna, zostawiając mniej niż jeden plik.
+        assert limity.zarezerwuj_bajty(
+            _request(ip="10.1.2.3"), MB - 2 * rozmiar + 1
+        )
+        # Nowa sesja (porzucenie poprzedniej) z tego samego IP.
+        webtest_app.reset()
+        _uzyj_ip(webtest_app)
+        resp = _wyslij_krok2_z_plikiem(webtest_app)
+        assert "Przekroczono limit przesyłanych plików" in resp.text
+        assert len(_tmp_files(str(tmp_path))) == 1
+
+
+@pytest.mark.django_db
+@override_settings(ZGLOS_TMP_MAX_MB=1)
+def test_kreator_pelny_katalog_tmp_nie_przyjmuje_plikow(
+    webtest_app, uczelnia, tmp_path, locmem_cache
+):
+    with override_settings(MEDIA_ROOT=str(tmp_path)):
+        katalog = tmp_path / "protected" / ZGLOS_TMP_DIRNAME
+        katalog.mkdir(parents=True)
+        (katalog / "zajete.pdf").write_bytes(b"x" * MB)
+        _uzyj_ip(webtest_app)
+        resp = _wyslij_krok2_z_plikiem(webtest_app)
+        assert "Przyjmowanie plików jest chwilowo wstrzymane" in resp.text
+        assert _tmp_files(str(tmp_path)) == ["zajete.pdf"]
