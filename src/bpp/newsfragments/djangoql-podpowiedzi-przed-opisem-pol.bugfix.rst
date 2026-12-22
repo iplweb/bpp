@@ -1,0 +1,1 @@
+Podpowiedzi w polu zapytania DjangoQL („Szukaj zapytaniem”, wyszukiwarka na listach w module redagowania, edytor źródła danych raportu) pojawiają się także wtedy, gdy ktoś zacznie pisać, zanim strona wczyta opis pól, np. na wolnym łączu. Dotąd lista zostawała pusta do naciśnięcia kolejnego klawisza.
