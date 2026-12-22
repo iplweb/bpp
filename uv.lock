@@ -362,6 +362,7 @@ dependencies = [
     { name = "pathspec" },
     { name = "pbn-client" },
     { name = "pillow" },
+    { name = "polish-inflection" },
     { name = "polon2-client" },
     { name = "psycopg", extra = ["binary", "pool"] },
     { name = "pygad" },
@@ -560,6 +561,7 @@ requires-dist = [
     { name = "pathspec", specifier = ">=1.1.1" },
     { name = "pbn-client", specifier = ">=0.2.7,<0.3" },
     { name = "pillow", specifier = ">=13.0,<14" },
+    { name = "polish-inflection", specifier = ">=0.7.5,<0.8" },
     { name = "polon2-client", specifier = ">=0.3.1,<0.4" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.10" },
     { name = "pygad", specifier = ">=3.9.2" },
@@ -4190,15 +4192,15 @@ wheels = [
 
 [[package]]
 name = "polish-inflection"
-version = "0.7.3"
+version = "0.7.5"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "marisa-trie" },
     { name = "polish-inflection-data" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/6d/21/53697694f0f813f5cc8c6a61c02b3d797edbe9337734d1dab749c690d2bd/polish_inflection-0.7.3.tar.gz", hash = "sha256:28aed6b2043e005298b1191f383c94a2d9eb29aa0210865d31f78b5baa96dc92", size = 70472, upload-time = "2026-07-03T20:21:01.566Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/65/c0/4a9f8e5adeb3e25c2a27c064e4634a95b109d28ea73d40e1f18c08d5b534/polish_inflection-0.7.5.tar.gz", hash = "sha256:916d3e6cd3a9613dfc4557de3c37aa57a9cbdb5efd1a4de271d44a388e2ee69c", size = 73823, upload-time = "2026-12-22T19:00:34.343Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/82/84/cb9c75c14f2a5de0a6168559aaacc78a1e7647221d8065ff6e7d44f9723a/polish_inflection-0.7.3-py3-none-any.whl", hash = "sha256:6531289e502b5bb5f5cdbf5f9664a569a300ff52b7484788c2c0fe1a3324d865", size = 35688, upload-time = "2026-07-03T20:21:00.07Z" },
+    { url = "https://files.pythonhosted.org/packages/4d/ae/28c5d52644749cfd1bf78b9c15a639cb481ce1fa30a9474eea891b3a2c06/polish_inflection-0.7.5-py3-none-any.whl", hash = "sha256:e3e9c63dc375a58ad41a49960b7fa13fd2fe8a429cd00dd311841844de87c4a8", size = 37276, upload-time = "2026-12-22T19:00:32.507Z" },
 ]
 
 [[package]]
@@ -5854,7 +5856,7 @@ wheels = [
 
 [[package]]
 name = "svglib"
-version = "2.3.1"
+version = "2.5.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cssselect2" },
@@ -5863,9 +5865,9 @@ dependencies = [
     { name = "reportlab" },
     { name = "tinycss2" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/01/2f/1113a6f6bd9c97031d550468827a180b73912d7486bbef68b4a97e58cc44/svglib-2.3.1.tar.gz", hash = "sha256:c0a57bacb5f53b1a0db2321fe37d350c45195cbee16d84741fb97ae8dcd0a702", size = 1377499, upload-time = "2026-10-22T12:33:40.09Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f5/7e/5ed26f713ec34bf59b19fefe9bfef9cd5038fe2d1c7fd97157c2f0f5a9b1/svglib-2.5.0.tar.gz", hash = "sha256:d7c908f6c942ba0b60f494939a80a6f5db35d28f73dffcfbc4ecabc58a2c6394", size = 1416450, upload-time = "2026-11-27T08:19:54.462Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d5/8d/9a396af1aa1be317f73ce3100b41a8ec6e79c3f02c5f9731563f5b18fd5e/svglib-2.3.1-py3-none-any.whl", hash = "sha256:d3dcfd855c937f01187e85161c38e4e4942c334e8fde0736a3b7c37bd8d079ae", size = 50837, upload-time = "2026-10-22T12:33:38.316Z" },
+    { url = "https://files.pythonhosted.org/packages/00/2d/8129b09b8f5790bc1f01696a8d34ebb5b2abfb47c2d37edd704aff4563ae/svglib-2.5.0-py3-none-any.whl", hash = "sha256:778a111c63100504c0b10381efdd999bf140cf96585c51714d407813ae1d54c5", size = 63624, upload-time = "2026-11-27T08:19:53.265Z" },
 ]
 
 [[package]]

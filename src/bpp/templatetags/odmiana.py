@@ -11,7 +11,9 @@ angielsku:
 """
 
 from django import template
-from django.utils.translation import get_language
+from django.utils.html import escape
+from django.utils.safestring import SafeString, mark_safe
+from django.utils.translation import get_language, gettext
 from django_polish_inflection.templatetags import polish_inflection as _pi
 
 register = template.Library()
@@ -92,3 +94,50 @@ def odmiana_liczebnikowa_tag(wyraz, count, przypadek="mianownik"):
     if po_angielsku():
         return angielska_nazwa(wyraz, None if count == 1 else "mnoga")
     return _pi.odmiana_liczebnikowa_tag(wyraz, count, przypadek)
+
+
+#: Domyślne tytuły stron admina z Django; ``%s`` to nazwa modelu.
+TYTULY_ADMINA = (
+    "Add %s",
+    "Change %s",
+    "View %s",
+    "Select %s",
+    "Select %s to change",
+    "Select %s to view",
+)
+
+
+@register.filter
+def tytul_w_bierniku(tytul, opts):
+    """Tytuł strony admina: „Zmień wydawcę”, nie „Zmień wydawca”.
+
+    Tytuł ustawiony przez dany ModelAdmin (inny niż domyślne z Django)
+    zostaje bez zmian.
+    """
+    nazwa = str(opts.verbose_name)
+    for msgid in TYTULY_ADMINA:
+        if str(tytul) == gettext(msgid) % nazwa:
+            return gettext(msgid) % odmien_fraze_filter(nazwa, "biernik")
+    return tytul
+
+
+@register.filter
+def dodaj_w_bierniku(html, nazwa):
+    """„Dodaj kolejne(go)(-ną)(-ny) nagroda” → „Dodaj nagrodę” w gotowym HTML-u.
+
+    Napis siedzi w środku dużych bloków szablonów Grappelli, więc podmieniamy go
+    po wyrenderowaniu zamiast kopiować całe szablony. Po angielsku bez zmian.
+    Tekst, który nie jest gotowym HTML-em (``SafeString``), też zostaje bez zmian.
+    """
+    if po_angielsku() or not isinstance(html, SafeString):
+        return html
+    nazwa = str(nazwa)
+    biernik = escape(odmien_fraze_filter(nazwa, "biernik"))
+    nowy = gettext("Add %s") % biernik
+    for msgid, klucz in (
+        ("Add another %(verbose_name)s", "verbose_name"),
+        ("Add another %(model)s", "model"),
+    ):
+        html = html.replace(gettext(msgid) % {klucz: escape(nazwa)}, nowy)
+    # xss-ok: wejście to SafeString, a wstawiana nazwa przeszła przez escape()
+    return mark_safe(html)  # noqa: S308

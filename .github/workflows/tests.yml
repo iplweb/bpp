@@ -357,12 +357,23 @@ jobs:
         echo "cache-from: ${from}, cache-to: ${own}"
         echo "from=${from}" >> "$GITHUB_OUTPUT"
 
+    - name: Składniki obrazu (CSS/JS, venv, przeglądarka)
+      # Gotowe z GHCR, jeśli ich treść się nie zmieniła; inaczej budowane raz
+      # i wypychane dla wszystkich gałęzi. Opis: bin/ci/skladniki-obrazu.py.
+      id: skladniki
+      run: |
+        python3 bin/ci/skladniki-obrazu.py --repo "$IMAGE_REPO" \
+          --build-arg "PYTHON_VERSION=$PYTHON_VERSION" \
+          --build-arg "DEBIAN_VERSION=$DEBIAN_VERSION" \
+          --build-arg "NODEJS_VERSION=$NODEJS_VERSION"
+
     - name: Build & push test-runner image
       uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
       with:
         context: .
         file: docker/bpp_base/Dockerfile
         target: test-runner
+        build-contexts: ${{ steps.skladniki.outputs.konteksty }}
         # Zstd zmniejsza transfer obrazu pullowanego rownolegle przez 12
         # shardow. `outputs: type=registry` jest odpowiednikiem push=true.
         outputs: type=registry,compression=zstd,compression-level=3,force-compression=true

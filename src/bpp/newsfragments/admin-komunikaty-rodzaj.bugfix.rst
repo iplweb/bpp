@@ -1,0 +1,1 @@
+Moduł redagowania: komunikaty po zapisaniu i usunięciu mają końcówki dobrane do nazwy — „wydawca „…” został dodany pomyślnie”, „jednostka „…” została pomyślnie zmieniona”, „Można dodać kolejnego wydawcę poniżej” zamiast „został(a)(-ło) dodany(-na)(-ne)”. Dla nazw, których rodzaju program nie rozpoznaje (głównie angielskich), komunikat jest taki jak dotąd.

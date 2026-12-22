@@ -379,3 +379,20 @@ poza podglądem konfiguratora i przymiarką.
 - Audyt z wymuszonym wyborem: `bin/css/tryb-ciemny-audyt.py --jasny
   --przelacznik ciemny` (system jasny, wybrany „Ciemny”) — dla zwykłego
   motywu powinien dać to samo co `-ciemny`.
+
+## Kiedy CI buduje CSS/JS od nowa
+
+Obraz testowy bierze gotowe CSS/JS z GHCR
+(`bpp-test-runner:skladnik-assets-<skrót>`), wspólne dla wszystkich gałęzi.
+Skrót liczy `bin/ci/skladniki-obrazu.py` z treści tego, z czego powstają.
+Grunt rusza na CI tylko wtedy, gdy zmieni się:
+
+- plik w katalogach SCSS/JS kopiowanych w etapie `test-assets-builder`
+  (`docker/bpp_base/Dockerfile`),
+- `Gruntfile.js`, `package.json` (poza numerem wersji BPP), `yarn.lock` albo wersja paczki Pythona, z której
+  bierzemy pliki JS (lista w etapie `lock-pins`),
+- środowisko: wersje Pythona, Node'a i `uv`, `build.txt`, `.dockerignore`, treść
+  etapów Dockerfile (bez komentarzy).
+
+Składniki starsze niż 14 dni usuwa cotygodniowe sprzątanie GHCR, więc następny
+przebieg buduje je od nowa. Obrazy produkcyjne i `make assets` z tego nie korzystają.
