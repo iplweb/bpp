@@ -7,6 +7,7 @@ from flexible_reports.models import Datasource, Report
 
 from bpp.admin.helpers.djangoql import (
     SKRYPT_ESCAPOWANIA_PODPOWIEDZI,
+    SKRYPT_ODSWIEZANIA_PODPOWIEDZI,
     WIDZET_PODPOWIEDZI,
 )
 
@@ -79,11 +80,16 @@ class BppDatasourceAdmin(DatasourceAdmin):
     @property
     def media(self):
         # Edytor zapytania ładuje widżet podpowiedzi DjangoQL; podpowiadane
-        # nazwy z bazy mają być tekstem, nie HTML-em. Widżet wymieniony razem
-        # ze skryptem, bo Django zachowuje kolejność tylko w obrębie jednej
-        # listy, a skrypt musi iść PO widżecie.
+        # nazwy z bazy mają być tekstem, nie HTML-em, a lista ma się odświeżyć
+        # po wczytaniu opisu pól. Widżet wymieniony razem ze skryptami, bo
+        # Django zachowuje kolejność tylko w obrębie jednej listy, a skrypty
+        # muszą iść PO widżecie.
         return super().media + forms.Media(
-            js=[WIDZET_PODPOWIEDZI, SKRYPT_ESCAPOWANIA_PODPOWIEDZI]
+            js=[
+                WIDZET_PODPOWIEDZI,
+                SKRYPT_ESCAPOWANIA_PODPOWIEDZI,
+                SKRYPT_ODSWIEZANIA_PODPOWIEDZI,
+            ]
         )
 
     def change_view(self, request, object_id, form_url="", extra_context=None):

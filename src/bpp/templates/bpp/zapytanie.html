@@ -616,6 +616,8 @@
 <script src="{% static 'djangoql/js/completion.js' %}"></script>
 {# Zaraz po completion.js: tekst podpowiedzi to dane, nie HTML. #}
 <script src="{% static 'bpp/js/djangoql-completion-escape.js' %}"></script>
+{# Przed zapytanie.js, które tworzy widżet: odświeża listę po opisie pól. #}
+<script src="{% static 'bpp/js/djangoql-completion-opis-pol.js' %}"></script>
 <script src="{% static 'djangoql/js/multiline.js' %}"></script>
 <script src="{% static 'djangoql/js/highlight.js' %}"></script>
 <script src="{% static 'bpp/js/zapytanie.js' %}"></script>
