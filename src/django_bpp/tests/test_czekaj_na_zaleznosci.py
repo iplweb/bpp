@@ -180,6 +180,8 @@ def test_baza_bledy_psycopg_to_czekanie(czekaj, monkeypatch, capsys):
     monkeypatch.setitem(sys.modules, "psycopg", types.SimpleNamespace(connect=connect))
     monkeypatch.setenv("DJANGO_BPP_DB_HOST", "dbserver")
     monkeypatch.setenv("DJANGO_BPP_DB_NAME", "bpp_x")
+    # CI ustawia DJANGO_BPP_DB_DISABLE_SSL; tu sprawdzamy domyślne połączenie.
+    monkeypatch.delenv("DJANGO_BPP_DB_DISABLE_SSL", raising=False)
     monkeypatch.setenv("BPP_CZEKAJ_LOG_CO", "1")
     assert czekaj.main(["--baza"]) == 0
     assert polaczenia[-1] == "SELECT 1"
