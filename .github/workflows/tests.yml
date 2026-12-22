@@ -432,7 +432,10 @@ jobs:
       && !(github.ref == 'refs/heads/master' && startsWith(github.event.head_commit.message, 'Release v'))
 
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    # Zmierzone 21–22.12.2026 na 494 jobach: mediana 4 min, najdłuższy 5,5 min.
+    # Limit kroku nie zawsze działa (22.12, zawieszony shard: 27 min przy limicie
+    # 25), więc krótki musi być też limit całego joba.
+    timeout-minutes: 15
 
     permissions:
       contents: read
@@ -487,7 +490,9 @@ jobs:
       run: bin/ci/ci-motyw-kompilator.sh
 
     - name: Tests (shard ${{ matrix.shard }}/${{ env.NUM_SHARDS }})
-      timeout-minutes: 25
+      # Więcej niż najdłuższy shard + `--timeout` jednego testu: zawieszony
+      # test pada z nazwą i tracebackiem, zanim krok zostanie ucięty.
+      timeout-minutes: 8
       env:
         SHARD_ID: ${{ matrix.shard }}
       run: |
@@ -497,7 +502,7 @@ jobs:
         docker compose $COMPOSE_FILES run --rm \
           test-runner uv run pytest \
             -n auto \
-            --timeout 300 \
+            --timeout 180 \
             @/ci-output/testy-sharda.txt
 
     # Bez `docker compose down`: runner znika zaraz po jobie, a sprzątanie
@@ -518,7 +523,7 @@ jobs:
       && !(github.ref == 'refs/heads/master' && startsWith(github.event.head_commit.message, 'Release v'))
 
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
 
     permissions:
       contents: read
@@ -561,7 +566,7 @@ jobs:
       run: bin/ci/ci-motyw-kompilator.sh
 
     - name: Tests (MICROSOFT_AUTH_CLIENT_ID ustawione)
-      timeout-minutes: 15
+      timeout-minutes: 8
       run: |
         # Pliki testow wspominajace Microsoft (w tym wszystkie z markerem
         # uruchom_tylko_z_microsoft_auth), bez testow przegladarkowych.
@@ -571,7 +576,7 @@ jobs:
           -e MICROSOFT_AUTH_CLIENT_ID=testowy-klient \
           test-runner uv run pytest \
             -n auto \
-            --timeout 300 \
+            --timeout 180 \
             src/django_bpp/tests/ src/bpp/tests/test_views/ $PLIKI
 
     # Bez `docker compose down`: runner znika zaraz po jobie, a sprzątanie
