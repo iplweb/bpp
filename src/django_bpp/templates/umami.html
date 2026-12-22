@@ -1,0 +1,6 @@
+{% load static %}
+{# Licznik odsłon (Umami): bez ciasteczek, więc niezależny od zgody. #}
+{# Skrypt Umami dokłada dopiero licznik-odslon.js (bpp.context_processors.umami). #}
+<script src="{% static 'bpp/js/licznik-odslon.js' %}" defer
+        data-skrypt="{{ UMAMI.script_url }}"
+        data-id-strony="{{ UMAMI.website_id }}"></script>

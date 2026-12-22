@@ -1466,6 +1466,14 @@ class Uczelnia(
         default="",
         help_text="Np. UA-XXXXXXXX-X lub G-XXXXXXXXXX",
     )
+    licz_odslony = models.BooleanField(
+        "Licz odsłony stron publicznych",
+        default=True,
+        help_text="Zlicza odsłony stron publicznych przez niezalogowanych "
+        "(program Umami na serwerze BPP). Bez ciasteczek, bez zapisywania "
+        "adresów IP i bez wysyłania danych na zewnątrz. Odznacz, żeby "
+        "wyłączyć zliczanie dla tej uczelni.",
+    )
     google_verification_code = models.CharField(
         "Kod weryfikacyjny Google Search Console",
         max_length=100,
