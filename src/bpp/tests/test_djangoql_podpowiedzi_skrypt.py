@@ -9,6 +9,7 @@ from django.contrib import admin
 
 from bpp.admin.helpers.djangoql import (
     SKRYPT_ESCAPOWANIA_PODPOWIEDZI,
+    SKRYPT_ODSWIEZANIA_PODPOWIEDZI,
     BppDjangoQLSearchMixin,
 )
 
@@ -74,3 +75,26 @@ def test_admin_zrodel_danych_laduje_skrypt_po_widzecie():
         i for i, js in enumerate(skrypty) if SKRYPT_ESCAPOWANIA_PODPOWIEDZI in js
     )
     assert widzet < skrypt
+
+
+@pytest.mark.django_db
+def test_skrypt_odswiezania_po_widzecie():
+    # Skrypt podmienia metodę widżetu — załadowany przed nim nic nie zrobi,
+    # a w „Szukaj zapytaniem” musi też zdążyć przed utworzeniem widżetu.
+    from flexible_reports.models import Datasource
+
+    for model_admin in [
+        *_adminy_z_wyszukiwarka_djangoql(),
+        admin.site._registry[Datasource],
+    ]:
+        skrypty = [str(js) for js in model_admin.media._js]
+        assert skrypty.index(WIDZET) < skrypty.index(SKRYPT_ODSWIEZANIA_PODPOWIEDZI), (
+            type(model_admin).__name__
+        )
+
+    html = (SRC / "bpp/templates/bpp/zapytanie.html").read_text(encoding="utf-8")
+    assert (
+        html.index(WIDZET)
+        < html.index(SKRYPT_ODSWIEZANIA_PODPOWIEDZI)
+        < html.index("'bpp/js/zapytanie.js'")
+    )

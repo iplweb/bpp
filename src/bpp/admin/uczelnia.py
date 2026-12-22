@@ -705,6 +705,13 @@ class UczelniaAdmin(
                 ),
             },
         ),
+        (
+            "Statystyki odwiedzin",
+            {
+                "classes": ("grp-collapse grp-open",),
+                "fields": ("licz_odslony",),
+            },
+        ),
         ADNOTACJE_FIELDSET,
         (
             "Scopus",
@@ -858,6 +865,7 @@ class UczelniaAdmin(
                 "Clarivate Analytics API",
                 "ORCID",
                 "Integracje Google",
+                "Statystyki odwiedzin",
             ),
         ),
         ("Adnotacje", ("Adnotacje",)),

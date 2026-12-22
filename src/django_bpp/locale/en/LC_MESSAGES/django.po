@@ -1187,8 +1187,8 @@ msgid "Kształt"
 msgstr "Shape"
 
 #: bpp/templates/bpp/konfigurator_wygladu.html:346
-msgid "Szukaj opcji, np. cień, logo, stopka…"
-msgstr "Search options, e.g. shadow, logo, footer…"
+msgid "Szukaj opcji…"
+msgstr "Search options…"
 
 #: bpp/templates/bpp/konfigurator_wygladu.html:347
 msgid "Szukaj opcji"

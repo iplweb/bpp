@@ -64,10 +64,32 @@ def uzupelnij_punktacje_z_zrodla(rekord, zrodlo, rok):
 
 
 class Rodzaj_Zrodla(ModelZNazwa):
+    # Identyfikatory ze słownika startowego (fixtures/rodzaj_zrodla.json,
+    # baseline). Uczelnia może zmienić nazwę wpisu (np. „periodyk” →
+    # „czasopismo”), identyfikator zostaje.
+    PK_NIEINDEKSOWANE = 0
+    PK_PERIODYK = 1
+
     class Meta:
         verbose_name = "rodzaj źródła"
         verbose_name_plural = "rodzaje źródeł"
         app_label = "bpp"
+
+    @classmethod
+    def _wpis_startowy(cls, nazwa, pk):
+        """Wpis o danej nazwie, a gdy uczelnia ją zmieniła — o danym ``pk``.
+
+        Rzuca ``DoesNotExist``, gdy nie ma ani jednego, ani drugiego."""
+        rodzaj = cls.objects.filter(nazwa=nazwa).first()
+        return rodzaj if rodzaj is not None else cls.objects.get(pk=pk)
+
+    @classmethod
+    def periodyk(cls):
+        return cls._wpis_startowy("periodyk", cls.PK_PERIODYK)
+
+    @classmethod
+    def nieindeksowane(cls):
+        return cls._wpis_startowy("źródło nieindeksowane", cls.PK_NIEINDEKSOWANE)
 
 
 class Zasieg_Zrodla(ModelZNazwa):

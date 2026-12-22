@@ -289,7 +289,7 @@ def pobierz_lub_utworz_zrodlo(
         return Zrodlo.objects.get_or_create(
             nazwa=NAZWA_ZRODLA_ZASTEPCZEGO_PBN,
             skrot="BPBN",
-            rodzaj=Rodzaj_Zrodla.objects.get(nazwa="źródło nieindeksowane"),
+            rodzaj=Rodzaj_Zrodla.nieindeksowane(),
         )[0]
 
     try:
@@ -300,7 +300,7 @@ def pobierz_lub_utworz_zrodlo(
 
         # Create cache locally if not provided
         if rodzaj_periodyk is None:
-            rodzaj_periodyk = Rodzaj_Zrodla.objects.get(nazwa="periodyk")
+            rodzaj_periodyk = Rodzaj_Zrodla.periodyk()
         if dyscypliny_cache is None:
             dyscypliny_cache = {d.nazwa: d for d in Dyscyplina_Naukowa.objects.all()}
 

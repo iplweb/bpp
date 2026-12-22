@@ -206,7 +206,7 @@ def importuj_publikacje_instytucji(
         chciane = chciane.filter(pk=pbn_uid_id)
 
     # Create cache ONCE before loop
-    rodzaj_periodyk = Rodzaj_Zrodla.objects.get(nazwa="periodyk")
+    rodzaj_periodyk = Rodzaj_Zrodla.periodyk()
     dyscypliny_cache = {d.nazwa: d for d in Dyscyplina_Naukowa.objects.all()}
 
     # Wersja przypięta na profilu instytucji zamiast bieżącej (FD#511);

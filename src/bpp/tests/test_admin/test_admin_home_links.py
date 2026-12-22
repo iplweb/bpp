@@ -38,6 +38,7 @@ _SKIP_PREFIXES = (
     "/grafana/",
     "/dozzle/",
     "/flower/",
+    "/umami/",
     "/importer_publikacji/",
 )
 

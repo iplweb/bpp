@@ -7,6 +7,7 @@ To activate your custom menu add the following to your settings.py::
 """
 
 from admin_tools.menu import Menu, items
+from django.conf import settings
 from django.template.defaultfilters import capfirst
 from django.urls import reverse
 from django.utils.functional import lazy as _lazy
@@ -269,6 +270,19 @@ DOCKER_SERVICES_MENU = [
 ]
 
 
+# Panel stoi obok licznika z bpp-deploy. Przy skrypcie z obcej domeny Umami jest
+# gdzie indziej i pod /umami/ nic nie ma.
+UMAMI_MENU = ("Statystyki odwiedzin (Umami)", "/umami/")
+
+
+def _jest_panel_umami():
+    return bool(
+        settings.UMAMI_ENABLED
+        and settings.UMAMI_WEBSITE_ID
+        and settings.UMAMI_SCRIPT_URL.startswith("/")
+    )
+
+
 def submenu(label, tuples, icon_class=None):
     menu_item = items.MenuItem(
         label, children=[items.MenuItem(label, link) for label, link in tuples]
@@ -449,7 +463,8 @@ def _add_group_submenus(menu, user, groups, request):
 
     # Add Docker services to Administracja menu (superusers only)
     if user.is_superuser:
-        for label, url in DOCKER_SERVICES_MENU:
+        uslugi = DOCKER_SERVICES_MENU + ([UMAMI_MENU] if _jest_panel_umami() else [])
+        for label, url in uslugi:
             menu.children[-1].children.append(items.MenuItem(label, url))
 
 

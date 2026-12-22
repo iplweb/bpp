@@ -1,6 +1,6 @@
 [project]
 name = "bpp_iplweb"
-version = "202612.1433"
+version = "202612.1434"
 description = ""
 authors = [
     { name = "Michał Pasternak", email = "michal.dtz@gmail.com" }
@@ -35,6 +35,8 @@ dependencies = [
     "django-pbn-client>=0.2,<0.3",
     "pbn-client>=0.2.7,<0.3",
     "django-polish-inflection>=0.1.1,<0.2",
+    # 0.7.5: rodzaj_frazy (komunikaty admina), biernik „typ”, „nowego wydawcę”
+    "polish-inflection>=0.7.5,<0.8",
     # Klient API POL-on 2 wydzielony z polon_api (github.com/iplweb/polon2-client).
     "polon2-client>=0.3.1,<0.4",
     "django-axes>=9.1.0,<10",
@@ -123,7 +125,7 @@ dependencies = [
     "django-static-sitemaps>=5.0.0",
     "django-model-utils==5.0.0",
     "django-fsm-2>=4.3.0,<5",
-    "django-mptt>=0.23.0,<1",
+    "django-mptt>=0.23.1,<1",
     "wosclient==0.1.5",
     "MOAI-iplweb>=2.0.4",
     "django_redis_iplweb>=6.0.2,<6.1",
@@ -290,7 +292,7 @@ include = [
 ]
 
 [tool.bumpver]
-current_version = "v202612.1433"
+current_version = "v202612.1434"
 version_pattern = "vYYYY0M.BUILD[-TAGNUM]"
 commit_message = "bump version {old_version} -> {new_version}"
 commit = true
@@ -716,7 +718,7 @@ dev = [
     "twine>=7.0.0",
     "ipdb>=0.13.9",
     "ipython>=8.2.0",
-    "playwright>=1.66.0,<2",
+    "playwright>=1.66.1,<2",
     "pytest-playwright>=0.10.0",
     # pytest-env 1.3.0+ wymaga pytest>=9.0.2 — spelnione, bo jestesmy na
     # pytest 9.x. Usage bez zmian (env=DJANGO_ALLOW_ASYNC_UNSAFE=1 etc.).
@@ -758,7 +760,7 @@ dev = [
 
 [tool.towncrier]
 package = "bpp"
-version = "202612.1433"
+version = "202612.1434"
 package_dir = "src"
 filename = "HISTORY.md"
 start_string = "<!-- towncrier release notes start -->\n"

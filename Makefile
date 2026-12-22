@@ -29,7 +29,7 @@
 
 BRANCH=`git branch | sed -n '/\* /s///p'`
 
-.PHONY: help clean distclean csp csp-admin tests test-durations release tests-without-playwright tests-only-playwright docker destroy-test-databases cache-delete buildx-cache-stats buildx-cache-prune buildx-cache-prune-aggressive buildx-cache-prune-registry buildx-cache-export buildx-cache-import buildx-cache-list bump-dev bump-release bump-and-start-dev migrate new-worktree clean-worktree generate-500-page build build-force build-base build-app-services build-appserver-base build-appserver build-workerserver build-beatserver build-authserver build-denorm-queue build-testserver build-production build-production-force build-all check-not-pushing build-servers docker-images-on-ci check-clean-tree prepare-claude prepare-developer-machine prepare-developer-machine-linux prepare-developer-machine-macos playwright-install playwright-check
+.PHONY: help clean distclean csp csp-admin tests test-durations release tests-without-playwright tests-only-playwright docker destroy-test-databases cache-delete buildx-cache-stats buildx-cache-prune buildx-cache-prune-aggressive buildx-cache-prune-registry buildx-cache-export buildx-cache-import buildx-cache-list bump-dev bump-release bump-and-start-dev migrate new-worktree clean-worktree generate-500-page build build-force build-base build-umami build-app-services build-appserver-base build-appserver build-workerserver build-beatserver build-authserver build-denorm-queue build-testserver build-production build-production-force build-all check-not-pushing build-servers docker-images-on-ci check-clean-tree prepare-claude prepare-developer-machine prepare-developer-machine-linux prepare-developer-machine-macos playwright-install playwright-check
 
 .DEFAULT_GOAL := help
 
@@ -255,9 +255,9 @@ disable-microsoft-auth: ## Wyłącz django_microsoft_auth
 
 ##@ Testy
 
-# pytest-split czyta `.test_durations` (commitowany), zeby CI dzielilo
-# suite na grupy o ~rownym CZASIE (a nie liczbie testow). Plik odswiezamy
-# lokalnie: gdy STORE_DURATIONS=1, oba przebiegi ponizej dopisuja swoje
+# CI dzieli suite na shardy o ~rownym CZASIE wg `.test_durations`
+# (bin/ci/podziel-testy.py); pytest-split sluzy juz tylko do ZAPISU czasow.
+# Plik odswiezamy lokalnie: gdy STORE_DURATIONS=1, oba przebiegi ponizej dopisuja swoje
 # czasy do `.test_durations`. pytest-split MERGE'uje (bez --clean-durations
 # zaden przebieg nie kasuje testow drugiego), wiec `not playwright` +
 # `playwright` skladaja sie na komplet. Domyslnie OFF — szybka iteracja
@@ -922,7 +922,7 @@ loc: clean ## Pokaż statystyki liczby linii (pygount)
 	pygount -N ... -F "...,staticroot,migrations,fixtures" src --format=summary
 
 
-DOCKER_VERSION=202612.1433
+DOCKER_VERSION=202612.1434
 
 # Cache configuration for docker buildx bake
 # - local: use local cache (default for local builds)
@@ -1027,6 +1027,9 @@ build-all: build build-production ## Wszystko naraz: obraz dev + obrazy produkcy
 # Build only the base image
 build-base: ## Zbuduj tylko obraz `base`
 	docker buildx bake $(BAKE_ARGS) base
+
+build-umami: ## Zbuduj lokalnie obraz panelu statystyk (Umami pod /umami/)
+	docker/umami/zbuduj.sh
 
 # Build app services only (requires base image to exist)
 build-app-services: ## Zbuduj tylko app-services (wymaga istniejącego `base`)

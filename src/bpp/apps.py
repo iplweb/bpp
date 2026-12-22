@@ -32,6 +32,12 @@ class BppConfig(AppConfig):
         if apps.is_installed("reversion"):
             from . import wersjonowanie  # noqa: F401
 
+        # „wydawca został dodany” zamiast „został(a)(-ło) dodany(-na)(-ne)”.
+        if apps.is_installed("django.contrib.admin"):
+            from .admin.helpers.komunikaty_rodzaj import zainstaluj
+
+            zainstaluj()
+
         user_logged_in.connect(
             ostrzez_superusera_po_zalogowaniu,
             dispatch_uid="bpp.ostrzez_superusera_po_zalogowaniu",
@@ -239,6 +245,9 @@ class BppConfig(AppConfig):
         # Motyw z konfiguratora wyglądu — adres jego CSS-a (ze skrótem treści)
         # jest w HTML-u każdej strony.
         "MotywWlasny",
+        # Nakładka okolicznościowa (żałoba, święta) — włączenie ma być widać
+        # od razu; początek i koniec wg daty załatwia klucz cache'a.
+        "OkolicznoscWygladu",
         # Słowniki — ich nazwy trafiają do opisów bibliograficznych, więc
         # zmiana nazwy zmienia treść publicznych stron. Bez nich obietnica
         # „zapis w adminie unieważnia natychmiast" byłaby dla tych modeli

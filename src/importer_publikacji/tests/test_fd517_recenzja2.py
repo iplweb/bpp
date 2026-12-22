@@ -2,6 +2,7 @@
 zgłoszony problem (padał przed poprawką)."""
 
 import pytest
+import requests
 from django.contrib.admin.models import LogEntry
 from django.contrib.auth.models import Group
 from django.urls import reverse
@@ -162,11 +163,15 @@ def test_konto_bez_prawa_zmiany_nie_wzbogaca_zadnej_pracy(
 # --- 2. Zmiana DOI między podglądem a zatwierdzeniem ------------------------
 
 
-def test_zmiana_doi_od_podgladu_odrzuca_zapis(admin_client, rekord, crossref):
+def test_zmiana_doi_od_podgladu_odrzuca_zapis(admin_client, rekord, crossref, mocker):
     """Inny redaktor zmienił DOI rekordu (strony zostały): wybór z podglądu
     dotyczy pracy spod POPRZEDNIEGO DOI — do rekordu nie trafia nic."""
     wybor = _w(rekord)["strony"].wartosc_wyboru
     Wydawnictwo_Ciagle.objects.filter(pk=rekord.pk).update(doi="10.9999/inna.praca")
+    # Podgląd po przekierowaniu pyta CrossRef o nowe DOI.
+    mocker.patch(
+        "bpp.util.bezpieczny_http.get", side_effect=requests.ConnectionError("x")
+    )
 
     res = admin_client.post(
         _url(rekord), {"zrodlo_id": ZID, "pole": [wybor]}, follow=True
@@ -357,10 +362,11 @@ def test_blad_http_crossref_nie_daje_500(admin_client, rekord, mocker, status):
     zostają dane z pamięci podręcznej i komunikat, nie awaria strony."""
     odpowiedz = mocker.Mock(status_code=status, headers={}, content=b"{}")
     odpowiedz.json.return_value = {"status": "error"}
-    mocker.patch("crossref.restful.HTTPRequest.do_http_request", return_value=odpowiedz)
+    siec = mocker.patch("bpp.util.bezpieczny_http.get", return_value=odpowiedz)
 
     res = admin_client.post(_url(rekord), {"odswiez": "1"}, follow=True)
 
+    siec.assert_called()
     assert res.status_code == 200
     tresc = res.content.decode()
     assert "Nie udało się pobrać danych z CrossRef" in tresc

@@ -2,6 +2,25 @@
 
 <!-- towncrier release notes start -->
 
+## bpp 202612.1434 (2026-12-22)
+
+### Naprawione
+
+- Moduł redagowania: napisy „Dodaj …” i „Zmień …” mają poprawną formę gramatyczną — „Dodaj wydawcę”, „Dodaj jednostkę”, „Dodaj dyscyplinę naukową” zamiast „Dodaj wydawca”, „Dodaj jednostka”, „Dodaj dyscyplina naukowa”. Dotyczy przycisku nad listą, tytułu listy na karcie przeglądarki, tytułu formularza dodawania i edycji („Zmień wydawcę”), dymka przy ikonie plusa obok pola oraz przycisku pod wierszami w formularzu, na którym zamiast „Dodaj kolejne(go)(-ną)(-ny) nagroda” jest teraz „Dodaj nagrodę”. ([#admin-dodaj-biernik](https://github.com/iplweb/bpp/issues/admin-dodaj-biernik))
+- Moduł redagowania: komunikaty po zapisaniu i usunięciu mają końcówki dobrane do nazwy — „wydawca „…” został dodany pomyślnie”, „jednostka „…” została pomyślnie zmieniona”, „Można dodać kolejnego wydawcę poniżej” zamiast „został(a)(-ło) dodany(-na)(-ne)”. Dla nazw, których rodzaju program nie rozpoznaje (głównie angielskich), komunikat jest taki jak dotąd. ([#admin-komunikaty-rodzaj](https://github.com/iplweb/bpp/issues/admin-komunikaty-rodzaj))
+- Podpowiedzi w polu zapytania DjangoQL („Szukaj zapytaniem”, wyszukiwarka na listach w module redagowania, edytor źródła danych raportu) pojawiają się także wtedy, gdy ktoś zacznie pisać, zanim strona wczyta opis pól, np. na wolnym łączu. Dotąd lista zostawała pusta do naciśnięcia kolejnego klawisza. ([#djangoql-podpowiedzi-przed-opisem-pol](https://github.com/iplweb/bpp/issues/djangoql-podpowiedzi-przed-opisem-pol))
+- Lista sesji importu w importerze publikacji: na niskim ekranie lista statusów otwarta w górę nie chowa się już pod górnym menu — wszystkie pozycje da się kliknąć. ([#importer-lista-statusow-pod-menu](https://github.com/iplweb/bpp/issues/importer-lista-statusow-pod-menu))
+- Oświadczenia pobierane w formacie PDF (pojedyncze w paczce ZIP i zbiorczy plik) znów mają polskie litery — od wersji 202610.1403 (3 listopada 2026) zamiast „ą”, „ę”, „ś”, „ż” itd. pojawiały się czarne kwadraty. PDF-y pobrane w tym czasie trzeba wygenerować ponownie. ([#oswiadczenia-pdf-polskie-litery](https://github.com/iplweb/bpp/issues/oswiadczenia-pdf-polskie-litery))
+- Dodawanie źródła z listy podpowiedzi („Utwórz…”) oraz import źródeł i publikacji z PBN działają także wtedy, gdy uczelnia zmieniła w słowniku „Rodzaje źródeł” nazwę „periodyk” (np. na „czasopismo”) albo „źródło nieindeksowane”. Wcześniej dodawanie źródła kończyło się błędem serwera. ([#rodzaj-zrodla-periodyk](https://github.com/iplweb/bpp/issues/rodzaj-zrodla-periodyk))
+- Eksport do XLSX (m.in. raport autora) nie kończy się już błędem, gdy opis publikacji zawiera niewidoczny znak sterujący, np. wklejony razem z tekstem. Takie znaki są pomijane w pliku. ([#xlsx-znaki-sterujace](https://github.com/iplweb/bpp/issues/xlsx-znaki-sterujace))
+
+### Usprawnienie
+
+- Formularze edycji publikacji w module redagowania: zakładka „Identyfikatory i linki” ma osobne sekcje „Identyfikatory” (DOI, odpowiednik w PBN, PubMed ID, PMC ID, ISSN), „Adresy WWW” i „OpenAccess”. Pole „Odpowiednik w PBN” z przyciskiem „Pobierz z PBN” wróciło tu z zakładki „Punktacja i ewaluacja” i jest zaraz pod DOI. Liczba cytowań jest teraz w zakładce „Punktacja i ewaluacja”, a numer odbitki w zakładce „Adnotacje”. ([#identyfikatory-i-linki](https://github.com/iplweb/bpp/issues/identyfikatory-i-linki))
+- BPP zlicza odsłony stron publicznych (strona główna, publikacje, autorzy, jednostki, źródła…) programem Umami działającym na tym samym serwerze. Licznik jest domyślnie włączony, gdy instalacja ma Umami (bpp-deploy). Nie używa ciasteczek, nie zapisuje adresów IP i pomija osoby zalogowane, logowanie, zgłoszenia oraz wyszukiwane frazy. Uczelnia może go wyłączyć polem „Licz odsłony stron publicznych” w edycji uczelni, w zakładce „Integracje”. Statystyki ogląda superużytkownik: menu „Administracja” → „Statystyki odwiedzin (Umami)”, bez osobnego hasła. ([#licznik-odslon](https://github.com/iplweb/bpp/issues/licznik-odslon))
+- Konfigurator wyglądu ma nowy krok „Okoliczności”: żałoba (strona czarno-biała, kir i komunikat), Boże Narodzenie, Nowy Rok, Wielkanoc oraz własne okazje z grafiką i komunikatem. Święta wystarczy włączyć raz — pojawiają się i znikają same co roku; żałoba i własne okazje znikają po podanym dniu. Domyślnie wszystko jest wyłączone. ([#okolicznosci-w-wygladzie](https://github.com/iplweb/bpp/issues/okolicznosci-w-wygladzie))
+
+
 ## bpp 202612.1433 (2026-12-22)
 
 ### Naprawione

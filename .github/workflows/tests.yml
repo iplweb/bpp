@@ -227,6 +227,20 @@ jobs:
         DJANGO_BPP_SKIP_DOTENV: "1"
       run: uv run python src/manage.py baseline_check --max-delta 50
 
+    - name: Podział na shardy obejmuje całą suitę
+      # Shardy dostają listę plików z bin/ci/podziel-testy.py. Gdyby skrypt
+      # odkrywał pliki inaczej niż pytest, część testów po cichu przestałaby się
+      # uruchamiać — tu porównujemy go z prawdziwym zbieraniem. Osobny job, bo
+      # zbieranie całej suity trwa, a ten i tak kończy się długo przed shardami.
+      if: ${{ !cancelled() }}
+      env:
+        DJANGO_BPP_SKIP_DOTENV: "1"
+        BPP_SKIP_ASSETS_BUILD: "1"
+      run: |
+        uv run --no-sync pytest --collect-only -q --no-testcontainers \
+          > zebrane.txt || { tail -50 zebrane.txt; exit 1; }
+        python3 bin/ci/podziel-testy.py --sprawdz zebrane.txt
+
   prepare-image:
     # Build the test-runner image once and push it to GHCR as
     # `:sha-<commit>` (consumed by downstream test jobs), with the
@@ -283,6 +297,9 @@ jobs:
       uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       with:
         driver: docker-container
+        # Runner jest jednorazowy, a usuwanie buildera trwało ok. 16 s,
+        # na które czekały wszystkie shardy.
+        cleanup: false
         # Docker Hub tnie pobrania limitem (429 Too Many Requests na python:3.14-*
         # mimo zalogowania, 16.12.2026). Obrazy z docker.io BuildKit ciągnie przez
         # mirror Google'a (mirror.gcr.io, bez limitów); czego mirror nie ma, idzie
@@ -340,12 +357,23 @@ jobs:
         echo "cache-from: ${from}, cache-to: ${own}"
         echo "from=${from}" >> "$GITHUB_OUTPUT"
 
+    - name: Składniki obrazu (CSS/JS, venv, przeglądarka)
+      # Gotowe z GHCR, jeśli ich treść się nie zmieniła; inaczej budowane raz
+      # i wypychane dla wszystkich gałęzi. Opis: bin/ci/skladniki-obrazu.py.
+      id: skladniki
+      run: |
+        python3 bin/ci/skladniki-obrazu.py --repo "$IMAGE_REPO" \
+          --build-arg "PYTHON_VERSION=$PYTHON_VERSION" \
+          --build-arg "DEBIAN_VERSION=$DEBIAN_VERSION" \
+          --build-arg "NODEJS_VERSION=$NODEJS_VERSION"
+
     - name: Build & push test-runner image
       uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
       with:
         context: .
         file: docker/bpp_base/Dockerfile
         target: test-runner
+        build-contexts: ${{ steps.skladniki.outputs.konteksty }}
         # Zstd zmniejsza transfer obrazu pullowanego rownolegle przez 12
         # shardow. `outputs: type=registry` jest odpowiednikiem push=true.
         outputs: type=registry,compression=zstd,compression-level=3,force-compression=true
@@ -377,20 +405,13 @@ jobs:
     # the per-shard fixed cost (image pull, PG init + baseline load,
     # Redis startup) is paid once instead of three times.
     #
-    # Splitting is duration-based (pytest-split, `--splitting-algorithm
-    # least_duration`): each group gets tests whose ESTIMATED total
-    # runtime is roughly equal, read from the committed `.test_durations`
-    # file (mounted read-only via docker-compose.test.ci.yml). This
-    # replaced pytest-shard's hash-based split, which balanced test COUNT
-    # not TIME and so left whichever shard happened to collect the slow
-    # Playwright tests ~2x slower than the rest — and the gate waits on
-    # the slowest shard. If `.test_durations` is missing/stale,
-    # pytest-split degrades gracefully to an even split (tests absent
-    # from the file are weighted at the average), so CI never breaks on
-    # a stale file — it just balances less well until `make tests`
-    # regenerates it. The matrix stays 0-indexed (shard) to keep the job
-    # names — and the branch-protection required checks — unchanged;
-    # pytest-split groups are 1-indexed, so the run step maps group=shard+1.
+    # Podział jest po PLIKACH, wg czasów z commitowanego `.test_durations`:
+    # bin/ci/podziel-testy.py wypisuje listę plików sharda, a pytest zbiera
+    # tylko je. Wcześniej pytest-split dzielił dopiero zebraną suitę, więc
+    # każdy shard importował wszystkie ok. 1900 plików (33–52 s), żeby odrzucić
+    # 11/12. Brak lub nieaktualność `.test_durations` psuje tylko równowagę,
+    # nie kompletność. Kompletności listy pilnuje krok „Podział na shardy
+    # obejmuje całą suitę” w jobie `baseline-check`.
     #
     # @pytest.mark.serial tests are deliberately mixed in here. They
     # don't actually depend on running outside xdist — the marker is
@@ -411,7 +432,10 @@ jobs:
       && !(github.ref == 'refs/heads/master' && startsWith(github.event.head_commit.message, 'Release v'))
 
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    # Zmierzone 21–22.12.2026 na 494 jobach: mediana 4 min, najdłuższy 5,5 min.
+    # Limit kroku nie zawsze działa (22.12, zawieszony shard: 27 min przy limicie
+    # 25), więc krótki musi być też limit całego joba.
+    timeout-minutes: 15
 
     permissions:
       contents: read
@@ -422,11 +446,9 @@ jobs:
       max-parallel: 12
       matrix:
         python-version: ["3.14"]
-        # 0-indexed; MUSI byc spojne z NUM_SHARDS nizej. Duration-split
-        # (pytest-split, .test_durations) balansuje dowolne N po czasie, wiec
-        # bump jest tani: 8 -> 12 tnie czas testow najwolniejszego sharda
-        # (~220s -> ~150s). Powyzej ~12 zysk topnieje, bo czas sharda spada
-        # ponizej czasu prepare-image (to staje sie podloga krytycznej sciezki).
+        # Od 0; MUSI być spójne z NUM_SHARDS niżej. Więcej shardów nie pomaga:
+        # każdy ma stały narzut, a limit równoległych jobów i tak ustawia je
+        # w kolejce, gdy biegnie kilka PR-ów.
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 
     env:
@@ -457,55 +479,10 @@ jobs:
     - name: Prepare ci-output dir
       run: mkdir -p ci-output
 
-    - name: Pull test-runner image
-      # Retry na transient network/registry error (timeout GHCR/Docker Hub
-      # to najczestszy szum CI — nie regresja kodu). 3 proby, 10s backoff;
-      # dopiero trwala porazka wywala krok.
-      run: |
-        n=0
-        until docker compose $COMPOSE_FILES pull test-runner; do
-          n=$((n + 1))
-          if [ "$n" -ge 3 ]; then
-            echo "docker pull test-runner nie powiodl sie po $n probach" >&2
-            exit 1
-          fi
-          echo "pull test-runner padl (proba $n), ponawiam za 10s..." >&2
-          sleep 10
-        done
-
-    - name: Pull service images (db, redis)
-      # Osobny, retry-owany pull obrazow z Docker Huba (iplweb/bpp_dbserver,
-      # redis) PRZED `up -d`. Wczesniej `up -d` pobieral je implicite bez
-      # retry — timeout Docker Huba na iplweb/bpp_dbserver wywalal caly shard
-      # (poz. 3.3 audytu). Teraz `up -d` widzi obrazy juz lokalnie.
-      run: |
-        n=0
-        until docker compose $COMPOSE_FILES pull db redis; do
-          n=$((n + 1))
-          if [ "$n" -ge 3 ]; then
-            echo "docker pull db/redis nie powiodl sie po $n probach" >&2
-            exit 1
-          fi
-          echo "pull db/redis padl (proba $n), ponawiam za 10s..." >&2
-          sleep 10
-        done
-
-    - name: Start services
-      run: docker compose $COMPOSE_FILES up -d db redis
-
-    - name: Wait for services
-      timeout-minutes: 2
-      run: |
-        until docker compose $COMPOSE_FILES exec db \
-            pg_isready -U bpp; do
-          echo "Waiting for PostgreSQL..."
-          sleep 2
-        done
-        until docker compose $COMPOSE_FILES exec redis \
-            redis-cli ping; do
-          echo "Waiting for Redis..."
-          sleep 2
-        done
+    - name: Obrazy i usługi (test-runner, db, redis)
+      # Równolegle, z ponowieniami pulla — patrz skrypt.
+      timeout-minutes: 10
+      run: bin/ci/ci-uslugi-testowe.sh
 
     - name: Start motyw-kompilator (konfigurator wyglądu)
       # Prawdziwa kompilacja motywów w testach — patrz skrypt.
@@ -513,25 +490,23 @@ jobs:
       run: bin/ci/ci-motyw-kompilator.sh
 
     - name: Tests (shard ${{ matrix.shard }}/${{ env.NUM_SHARDS }})
-      timeout-minutes: 25
+      # Więcej niż najdłuższy shard + `--timeout` jednego testu: zawieszony
+      # test pada z nazwą i tracebackiem, zanim krok zostanie ucięty.
+      timeout-minutes: 8
       env:
         SHARD_ID: ${{ matrix.shard }}
       run: |
-        # pytest-split groups are 1-indexed; the matrix shard is
-        # 0-indexed (kept that way so the job names / required checks
-        # don't change). Map group = shard + 1.
-        GROUP=$((SHARD_ID + 1))
+        # Lista idzie przez zamontowany ci-output; `@plik` = argumenty z pliku.
+        python3 bin/ci/podziel-testy.py --shardy "$NUM_SHARDS" \
+          --shard "$SHARD_ID" > ci-output/testy-sharda.txt
         docker compose $COMPOSE_FILES run --rm \
           test-runner uv run pytest \
             -n auto \
-            --splits "$NUM_SHARDS" --group "$GROUP" \
-            --splitting-algorithm least_duration \
-            --durations-path .test_durations \
-            --timeout 300
+            --timeout 180 \
+            @/ci-output/testy-sharda.txt
 
-    - name: Cleanup
-      if: always()
-      run: docker compose $COMPOSE_FILES down -v
+    # Bez `docker compose down`: runner znika zaraz po jobie, a sprzątanie
+    # kosztowało ok. 10 s na końcu każdego sharda.
 
   tests-microsoft:
     # Testy z markerem `uruchom_tylko_z_microsoft_auth` (i reszta logowania)
@@ -548,7 +523,7 @@ jobs:
       && !(github.ref == 'refs/heads/master' && startsWith(github.event.head_commit.message, 'Release v'))
 
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
 
     permissions:
       contents: read
@@ -581,42 +556,17 @@ jobs:
     - name: Prepare ci-output dir
       run: mkdir -p ci-output
 
-    - name: Pull images (test-runner, db, redis)
-      run: |
-        n=0
-        until docker compose $COMPOSE_FILES pull test-runner db redis; do
-          n=$((n + 1))
-          if [ "$n" -ge 3 ]; then
-            echo "docker pull nie powiodl sie po $n probach" >&2
-            exit 1
-          fi
-          echo "pull padl (proba $n), ponawiam za 10s..." >&2
-          sleep 10
-        done
-
-    - name: Start services
-      run: docker compose $COMPOSE_FILES up -d db redis
-
-    - name: Wait for services
-      timeout-minutes: 2
-      run: |
-        until docker compose $COMPOSE_FILES exec db \
-            pg_isready -U bpp; do
-          echo "Waiting for PostgreSQL..."
-          sleep 2
-        done
-        until docker compose $COMPOSE_FILES exec redis \
-            redis-cli ping; do
-          echo "Waiting for Redis..."
-          sleep 2
-        done
+    - name: Obrazy i usługi (test-runner, db, redis)
+      # Równolegle, z ponowieniami pulla — patrz skrypt.
+      timeout-minutes: 10
+      run: bin/ci/ci-uslugi-testowe.sh
 
     - name: Start motyw-kompilator (konfigurator wyglądu)
       timeout-minutes: 3
       run: bin/ci/ci-motyw-kompilator.sh
 
     - name: Tests (MICROSOFT_AUTH_CLIENT_ID ustawione)
-      timeout-minutes: 15
+      timeout-minutes: 8
       run: |
         # Pliki testow wspominajace Microsoft (w tym wszystkie z markerem
         # uruchom_tylko_z_microsoft_auth), bez testow przegladarkowych.
@@ -626,12 +576,11 @@ jobs:
           -e MICROSOFT_AUTH_CLIENT_ID=testowy-klient \
           test-runner uv run pytest \
             -n auto \
-            --timeout 300 \
+            --timeout 180 \
             src/django_bpp/tests/ src/bpp/tests/test_views/ $PLIKI
 
-    - name: Cleanup
-      if: always()
-      run: docker compose $COMPOSE_FILES down -v
+    # Bez `docker compose down`: runner znika zaraz po jobie, a sprzątanie
+    # kosztowało ok. 10 s na końcu każdego sharda.
 
   js-tests:
     # Jednostkowe testy czystej logiki JS (vitest): budowanie URL-i

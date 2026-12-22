@@ -20,6 +20,11 @@
             var doi = $("#id_doi").val()
             if (!doi && !pubmed_id) {
                 alert("Aby wykonać zapytanie, potrzebne jest PubMedID lub DOI.");
+                // DOI jest w zakładce „Identyfikatory i linki”, przycisk —
+                // w „Punktacja i ewaluacja”.
+                if (window.bpp && window.bpp.pokazPole) {
+                    window.bpp.pokazPole("#id_doi");
+                }
                 return;
             }
 

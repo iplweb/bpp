@@ -87,6 +87,9 @@ def test_tylko_bledy_zapamietane_po_powrocie(
     # Wybór wielokrotny: lista statusów zostaje otwarta między kliknięciami,
     # filtr działa po jej zamknięciu.
     page.wait_for_load_state("networkidle")
+    # Od samej góry strony lista otwiera się w górę, aż pod przyklejone menu —
+    # wszystkie pozycje mają być mimo to klikalne.
+    page.evaluate("() => window.scrollTo(0, 0)")
     page.locator("#session-filter-form .select2-selection--multiple").click()
     expect(page.locator(".select2-container--open")).not_to_have_count(0)
     page.locator(".select2-results__option", has_text="Zakończono").click()

@@ -124,6 +124,9 @@
         <div class="grid-container{% block klasa_kontenera_tresci %}{% endblock %}">
             <div class="grid-x">
                 <div class="cell">
+                    {% if OKOLICZNOSC.tekst %}
+                        <p class="bpp-okolicznosc-komunikat hide-for-print">{{ OKOLICZNOSC.tekst }}</p>
+                    {% endif %}
                     <div id="messagesPlaceholder"></div>
                     {% if DJANGO_BPP_ENABLE_TEST_CONFIGURATION %}
                         <div class="test-server-banner hide-on-print">
@@ -186,6 +189,11 @@
         {% if GOOGLE_ANALYTICS_PROPERTY_ID %}
             {% include "google_analytics.html" %}
         {% endif %}
+    {% endif %}
+
+    {# Poza zgodą na ciasteczka — licznik ich nie używa. #}
+    {% if UMAMI %}
+        {% include "umami.html" %}
     {% endif %}
 
 {% endblock %}

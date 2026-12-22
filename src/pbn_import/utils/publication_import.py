@@ -267,7 +267,7 @@ class PublicationImporter(ImportStepBase):
         self.log("info", f"Znaleziono {total} publikacji do importu")
 
         # Create cache ONCE before loop
-        rodzaj_periodyk = Rodzaj_Zrodla.objects.get(nazwa="periodyk")
+        rodzaj_periodyk = Rodzaj_Zrodla.periodyk()
         dyscypliny_cache = {d.nazwa: d for d in Dyscyplina_Naukowa.objects.all()}
 
         # Create subtask progress callback for import phase

@@ -49,10 +49,11 @@ Po lewej jest panel ustawień, po prawej podglądy stron.
    zastosowanie](#zapisywanie-testowanie-i-zastosowanie)).
 2. **Kroki kreatora** — ustawienia są podzielone na kroki, od ogólnych do
    szczegółowych: **Start**, **Układ**, **Kolory**, **Czcionki**,
-   **Kształt**, **Szczegóły**. Każdy krok można kliknąć w dowolnej
+   **Kształt**, **Szczegóły**, **Okoliczności**. Każdy krok można kliknąć w dowolnej
    kolejności.
 3. **Szukaj opcji** — wpisz fragment nazwy (np. „cień”, „logo”, „stopka”),
-   a konfigurator pokaże pasujące opcje ze wszystkich kroków. Polskie znaki
+   a konfigurator pokaże pasujące opcje ze wszystkich kroków, także
+   okoliczności (np. „żałoba”, „święta”). Polskie znaki
    nie są wymagane; **Esc** czyści pole.
 4. **Gotowe motywy** — kafelki ze zrzutem strony głównej. Kliknięcie od
    razu wczytuje motyw.
@@ -375,6 +376,51 @@ każdym motywie i nie ma ustawień w konfiguratorze. Przejmuje kolor napisów
 paska menu, a wysoki kontrast z panelu działa na każdym motywie. Dawne
 opcje przycisku UserWay (włączony, kolor, cień) zostały usunięte razem
 z widgetem.
+
+### Krok „Okoliczności”: żałoba, święta, własna okazja {#okolicznosci}
+
+Okoliczność to dodatek do obecnego wyglądu na kilka dni: ozdoba na pasku
+menu w miejscu logo BPP (logo uczelni zostaje) i, przy żałobie oraz własnej okazji, komunikat nad treścią. Kolory
+i motyw uczelni się nie zmieniają. Po ostatnim dniu dodatek sam znika.
+
+| Okoliczność | Co widać | Kiedy |
+|-------------|----------|-------|
+| **Żałoba** | strona czarno-biała, kir na pasku menu, opcjonalny komunikat | od–do, konfigurator proponuje trzy dni od dziś |
+| **Boże Narodzenie** | choinka, której lampki mienią się przez chwilę po wejściu na stronę | co roku 20–27 grudnia |
+| **Nowy Rok** | nowy rok cyframi i fajerwerki, które rozbłyskują przez chwilę po wejściu na stronę | co roku od 31 grudnia do 2 stycznia |
+| **Wielkanoc** | bazie i pisanki | co roku od Wielkiego Czwartku do Poniedziałku Wielkanocnego |
+| **Własne** (np. jubileusz, konferencja) | własna grafika na pasku menu, komunikat albo jedno i drugie | od–do |
+
+Domyślnie wszystkie są wyłączone.
+
+![Krok „Okoliczności” z rozwiniętym Bożym Narodzeniem: „Włączaj co roku”, „Zapisz” i „Pokaż na podglądzie”; na podglądzie choinka w miejscu logo BPP](../images/administrator/konfigurator-wygladu/16-okolicznosci.png)
+
+- **Zapisz** przy okoliczności działa **od razu na stronie**, bez
+  **Zastosuj**. Okoliczności nie są częścią motywu, więc nie ma ich
+  w zapisanych motywach, historii ani w pliku.
+- **Włączaj co roku** — święta wystarczy zaznaczyć raz. Polami **Zacznij
+  wcześniej** i **Skończ później** można je wydłużyć, każde do 14 dni.
+- **Pokaż na podglądzie** — pokazuje okoliczność niezależnie od daty,
+  także wyłączoną. Strona się od tego nie zmienia. Zmiany w polach widać na podglądzie po zapisaniu.
+- **Wyłącz teraz** (na górze kroku, gdy coś jest na stronie) zdejmuje
+  okoliczność od razu. Święta wyłączone w ten sposób nie włączą się też
+  w następnych latach.
+
+    ![Na górze kroku „Okoliczności” informacja, co jest teraz na stronie i do kiedy, z przyciskiem „Wyłącz teraz”](../images/administrator/konfigurator-wygladu/18-wylacz-teraz.png)
+
+- Naraz widać jedną okoliczność: najpierw żałobę, potem własną, na końcu
+  święta.
+
+Żałobę może włączyć i wyłączyć każdy, kto ma dostęp do konfiguratora.
+Święta i własne okazje zmienia tylko superużytkownik.
+
+Przy żałobie odwiedzający widzą bez koloru wszystkie strony. Osoby
+z dostępem do modułu redagowania widzą tak stronę główną, a na pozostałych
+mają kolory, kir i komunikat: w ich narzędziach kolor przycisków ma
+znaczenie. Jak stronę widzą odwiedzający, pokazuje podgląd **Anonim**. Okoliczności nie ma
+w module redagowania ani na wydrukach.
+
+![Strona główna podczas żałoby: bez koloru, kir na pasku menu w miejscu logo BPP i komunikat nad treścią](../images/administrator/konfigurator-wygladu/17-zaloba.png)
 
 ## Czytelność jest pilnowana automatycznie
 

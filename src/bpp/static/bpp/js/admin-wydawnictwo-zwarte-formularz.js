@@ -1,20 +1,10 @@
 /**
- * Formularz wydawnictwa zwartego: przyciski „Tamże” i „Toż”, poprawka gramatyki
- * „Dodaj kolejną nagrodę”.
+ * Formularz wydawnictwa zwartego: przyciski „Tamże” i „Toż”.
  *
  * Dawniej skrypt inline w admin/bpp/wydawnictwo_zwarte/change_form.html (ostra CSP,
  * docs/deweloper/csp.md).
  */
 (function ($) {
-    // Gramatyka
-    // Tylko węzły tekstowe — bez ponownego parsowania HTML-a linków.
-    $('a').contents().each(function () {
-        if (this.nodeType === Node.TEXT_NODE) {
-            this.nodeValue = this.nodeValue.replace(
-                'Dodaj kolejne nagroda', 'Dodaj kolejną nagrodę');
-        }
-    });
-
     pub_id = $("#id_autorzy_set-__prefix__-rekord").val()
 
     if (pub_id) {

@@ -20,12 +20,15 @@ CONF_PATH = (
     Path(__file__).resolve().parents[3] / "docker" / "appserver" / "gunicorn_conf.py"
 )
 
+# Odpowiedź to PID workera — po nim widać recykling.
 APLIKACJA = """
+import os
+
 async def application(scope, receive, send):
     if scope["type"] != "http":
         raise RuntimeError("tylko http")
     await send({"type": "http.response.start", "status": 200, "headers": []})
-    await send({"type": "http.response.body", "body": b"ok"})
+    await send({"type": "http.response.body", "body": str(os.getpid()).encode()})
 """
 
 ATRAPA = """
@@ -54,12 +57,12 @@ def _czekaj(warunek, limit=20):
     raise AssertionError("warunek niespełniony w limicie czasu")
 
 
-def _odpowiada(port):
+def _pid_workera(port):
     try:
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=2) as r:
-            return r.status == 200
+            return int(r.read())
     except (urllib.error.URLError, ConnectionError, TimeoutError):
-        return False  # jeszcze nie wstał albo właśnie recykluje workera
+        return None  # jeszcze nie wstał albo właśnie recykluje workera
 
 
 @pytest.fixture
@@ -94,7 +97,7 @@ def serwer(tmp_path):
             },  # fmt: skip
         )
         procesy.append(proces)
-        _czekaj(lambda: _odpowiada(port))
+        _czekaj(lambda: _pid_workera(port))
         return proces, port
 
     def zdarzenia():
@@ -120,8 +123,18 @@ def test_start_i_stop_zglaszane_po_razie(serwer, workerow):
 def test_recykling_workera_nic_nie_zglasza(serwer):
     uruchom, zdarzenia = serwer
     proces, port = uruchom(GUNICORN_MAX_REQUESTS="2", GUNICORN_MAX_REQUESTS_JITTER="0")
-    for _ in range(8):
-        _czekaj(lambda: _odpowiada(port))
+    # Limit żądań worker sprawdza co 0,1 s, więc stała liczba zapytań potrafi
+    # przejść w całości przez pierwszego — czekamy na dwie prawdziwe wymiany.
+    pidy = set()
+
+    def dwa_recyklingi():
+        if pid := _pid_workera(port):
+            pidy.add(pid)
+        return len(pidy) == 3
+
+    _czekaj(dwa_recyklingi)
+    # Zgłoszenie idzie z wątku, może trafić do pliku po pierwszej odpowiedzi.
+    _czekaj(zdarzenia)
     assert zdarzenia() == ["przyjmuje"]
     proces.send_signal(signal.SIGTERM)
     proces.wait(timeout=20)

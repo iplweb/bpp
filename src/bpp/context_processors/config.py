@@ -39,6 +39,7 @@ def bpp_configuration(request):
     from bpp.konfigurator_dostep import moze_konfigurowac_wyglad
     from bpp.models.abstract import POLA_PUNKTACJI
     from bpp.models.motyw_wlasny import MOTYW_WLASNY, MotywWlasny
+    from bpp.okolicznosci import dla_zadania as okolicznosc_dla_zadania
     from bpp.przymiarka_motywu import aktywna as przymiarka_aktywna
 
     uczelnia = getattr(request, "_uczelnia", None)
@@ -86,6 +87,11 @@ def bpp_configuration(request):
         ),
         "TRYB_KOLOROW_DOMYSLNY": tryb_kolorow_domyslny(theme, uczelnia),
         "PODGLAD_MOTYWU": podglad_motywu,
+        # Żałoba, święta… (bare.html, base.html, top_bar.html). Leniwie: panel
+        # administracyjny i fragmenty htmx jej nie pokazują.
+        "OKOLICZNOSC": SimpleLazyObject(
+            lambda: okolicznosc_dla_zadania(request, uczelnia, podglad_motywu)
+        ),
         # Link „Konfigurator wyglądu” w menu „redagowanie” (top_bar.html).
         "MOZE_KONFIGUROWAC_WYGLAD": SimpleLazyObject(
             lambda: moze_konfigurowac_wyglad(user)

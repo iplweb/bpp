@@ -1,6 +1,6 @@
 /**
  * Formularz wydawnictwa ciągłego: przyciski „Tamże” i „Toż”, otwarte puste
- * formularze nagrody i zewnętrznej bazy danych, poprawka gramatyki „Dodaj kolejną nagrodę”.
+ * formularze nagrody i zewnętrznej bazy danych.
  *
  * Dawniej skrypt inline w admin/bpp/wydawnictwo_ciagle/change_form.html (ostra CSP,
  * docs/deweloper/csp.md).
@@ -18,16 +18,6 @@
     $("#wydawnictwo_ciagle_zewnetrzna_baza_danych_set-empty")
         .removeClass("grp-closed")
         .addClass("grp-open");
-
-    // Gramatyka
-    // Tylko węzły tekstowe — bez ponownego parsowania HTML-a linków.
-    $('a').contents().each(function () {
-        if (this.nodeType === Node.TEXT_NODE) {
-            this.nodeValue = this.nodeValue.replace(
-                'Dodaj kolejne nagroda', 'Dodaj kolejną nagrodę');
-        }
-    });
-
 
     if (pub_id) {
         btn = $("input[name=_continue]");

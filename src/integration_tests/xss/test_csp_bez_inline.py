@@ -180,6 +180,11 @@ def test_strona_zalogowanych_bez_skryptow_inline(
             id="google-analytics",
         ),
         pytest.param(
+            "umami.html",
+            {"UMAMI": {"script_url": "/_licznik/s.js", "website_id": "abc"}},
+            id="umami",
+        ),
+        pytest.param(
             "rollbar.html",
             {
                 "ROLLBAR_CLIENT": {
