@@ -15,10 +15,28 @@ def tok(nazwa):
 
 
 class FakeResponse:
+    """Odpowiedź HTTP dla klienta ``polon2_client`` (od 0.3 czyta treść
+    strumieniowo, z limitem rozmiaru: ``headers``, ``iter_content``,
+    ``close``)."""
+
     def __init__(self, status_code=200, dane=None, text=None):
         self.status_code = status_code
         self._dane = dane
         self.text = text if text is not None else json.dumps(dane)
+        self.headers = {}
+        self.encoding = "utf-8"
+
+    @property
+    def content(self):
+        return self.text.encode("utf-8")
+
+    def iter_content(self, chunk_size=1, decode_unicode=False):
+        tresc = self.content
+        for i in range(0, len(tresc), chunk_size or len(tresc) or 1):
+            yield tresc[i : i + (chunk_size or len(tresc))]
+
+    def close(self):
+        pass
 
     def json(self):
         if self._dane is None:
@@ -209,3 +227,33 @@ def szczegoly_pracownika(
             }
         },
     }
+
+
+def jednostka_polon(uuid, nazwa, dzieci=(), **pola):
+    """Jednostka z odpowiedzi ``GET /{rodzaj-instytucji}/{uuid}/units``
+    (``institutions-api``, schemat ``UnitDetailsDto`` z OpenAPI): wszystkie
+    pola ze specyfikacji, dzieci w ``childUnits``. Wartości ``kind``
+    i ``status`` są przykładowe — specyfikacja podaje je jako zwykły tekst."""
+    dane = {
+        "name": nazwa,
+        "creationDate": "2019-10-01",
+        "www": None,
+        "phoneNumber": None,
+        "email": None,
+        "country": "Polska",
+        "voivodeship": "mazowieckie",
+        "city": "Warszawa",
+        "postalCode": "01-629",
+        "street": "ul. Testowa",
+        "buildingNumber": "1",
+        "apartmentNumber": None,
+        "status": "ACTIVE",
+        "uuid": uuid,
+        "kind": "INSTITUTION_UNIT",
+        "parentUuid": None,
+        "mainInstitutionUuid": None,
+        "liquidationDate": None,
+        "childUnits": list(dzieci),
+    }
+    dane.update(pola)
+    return dane

@@ -1,8 +1,14 @@
 /*
 
- TEN SKRYPT MA BYĆ IDENTYCZNY JAK session_security/static/js/script.js
+ Kopia session_security/static/session_security/script.js dla admina.
 
- Jednakże ma używać grp.jQuery
+ Różnice względem oryginału:
+ - używa grp.jQuery / django.jQuery,
+ - śledzi zmiany formularza dopiero po załadowaniu widżetów,
+ - expire() wylogowuje także ze strony, która pilnuje niezapisanych zmian
+   (inne procedury beforeunload) albo jest wynikiem POST-u — oryginał robi
+   location.reload(), a przeglądarka pyta wtedy „Opuścić stronę?” /
+   „Wysłać formularz ponownie?” i dane zostają na ekranie.
  */
 // Use 'yourlabs' as namespace.;
 if (window.yourlabs == undefined) window.yourlabs = {};
@@ -52,6 +58,16 @@ yourlabs.SessionSecurity = function(options) {
         }
     }
 
+    // Po wygaśnięciu sesji żadna procedura beforeunload nie może zatrzymać
+    // wylogowania. Nasłuch w fazie przechwytywania, dodany w <head>, idzie
+    // przed procedurami dodanymi później i przed window.onbeforeunload.
+    var self = this;
+    window.addEventListener('beforeunload', function(e) {
+        if (self.expired) {
+            e.stopImmediatePropagation();
+        }
+    }, true);
+
     // Initialize timers.
     this.apply()
 
@@ -78,12 +94,44 @@ yourlabs.SessionSecurity.prototype = {
     // seconds.
     expire: function() {
         this.expired = true;
-        if (this.returnToUrl !== undefined) {
-            window.location.href = this.returnToUrl;
+        clearTimeout(this.timeout);
+        this.$('form[data-dirty]').removeAttr('data-dirty');
+        window.onbeforeunload = null;
+        // Gdyby przeglądarka mimo wszystko zatrzymała przejście, dane nie
+        // zostają na widoku.
+        this.hidePage();
+
+        // Zamiast reload(): ponowne wczytanie strony z POST-u wysyła formularz
+        // jeszcze raz (i przeglądarka o to pyta). GET na ten sam adres trafia
+        // do middleware, które wylogowuje. replace() — bez wpisu w historii,
+        // do którego dałoby się wrócić „wstecz”.
+        var cel = this.returnToUrl;
+        if (cel === undefined) {
+            cel = window.location.href.split('#')[0];
         }
-        else {
-            window.location.reload();
+        window.location.replace(cel);
+    },
+
+    // Zasłania stronę na czas wylogowania.
+    hidePage: function() {
+        if (document.getElementById('session_security_expired') || !document.body) {
+            return;
         }
+        var zaslona = document.createElement('div');
+        zaslona.id = 'session_security_expired';
+        zaslona.setAttribute('role', 'alert');
+        zaslona.textContent = 'Sesja wygasła. Trwa wylogowanie…';
+        var styl = zaslona.style;
+        styl.position = 'fixed';
+        styl.top = styl.right = styl.bottom = styl.left = '0';
+        styl.zIndex = '2147483647';
+        styl.display = 'flex';
+        styl.alignItems = 'center';
+        styl.justifyContent = 'center';
+        styl.background = '#fff';
+        styl.color = '#333';
+        styl.fontSize = '20px';
+        document.body.appendChild(zaslona);
     },
 
     // Called when there has been no activity for more than warnAfter

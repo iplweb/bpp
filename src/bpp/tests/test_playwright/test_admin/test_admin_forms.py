@@ -9,6 +9,7 @@ from bpp.models.zrodlo import Punktacja_Zrodla
 from bpp.tests import any_autor, any_jednostka
 from bpp.tests.util import CURRENT_YEAR, any_zrodlo
 from django_bpp.playwright_util import (
+    przejdz_do_zakladki,
     select_select2_autocomplete,
     set_select2_value,
 )
@@ -45,6 +46,8 @@ def test_automatycznie_uzupelnij_punkty(admin_page: Page, channels_live_server):
 
     zrodlo = any_zrodlo(nazwa="FOO BAR")
 
+    przejdz_do_zakladki(admin_page, "punktacja-i-ewaluacja")
+
     # Wait for the button to appear
     admin_page.wait_for_selector("#id_wypelnij_pola_punktacji_button", state="visible")
 
@@ -66,6 +69,12 @@ def test_automatycznie_uzupelnij_punkty(admin_page: Page, channels_live_server):
     assert len(dialog_messages) > 0
     assert "Najpierw wybierz jakie" in dialog_messages[0]
 
+    # Po komunikacie formularz sam przechodzi na zakładkę „Opis” z polem
+    # „Źródło” (``window.bpp.pokazPole``).
+    admin_page.wait_for_selector(
+        '[data-grp-tab-panel="opis"].grp-tab-active', state="visible"
+    )
+
     set_select2_value(
         admin_page,
         "id_zrodlo",
@@ -75,6 +84,7 @@ def test_automatycznie_uzupelnij_punkty(admin_page: Page, channels_live_server):
     )
 
     # Click button again
+    przejdz_do_zakladki(admin_page, "punktacja-i-ewaluacja")
     admin_page.click("#id_wypelnij_pola_punktacji_button")
 
     # Wait for second dialog
@@ -165,6 +175,7 @@ def test_admin_wydawnictwo_ciagle_dowolnie_zapisane_nazwisko(
     admin_page.wait_for_load_state("domcontentloaded")
 
     # Click the "add author" button (grp-add-handler)
+    przejdz_do_zakladki(admin_page, "autorzy")
     admin_page.locator(".grp-add-handler").first.click()
 
     # Wait for the autor field to appear
@@ -252,6 +263,7 @@ def test_upload_punkty(admin_page: Page, channels_live_server):
     rok.scroll_into_view_if_needed()
     admin_page.fill("#id_rok", str(CURRENT_YEAR))
 
+    przejdz_do_zakladki(admin_page, "punktacja-i-ewaluacja")
     impact_factor = admin_page.locator("#id_impact_factor")
     impact_factor.scroll_into_view_if_needed()
     admin_page.fill("#id_impact_factor", "1")
@@ -311,10 +323,12 @@ def test_admin_uzupelnij_punkty(admin_page: Page, channels_live_server):
 
     # Wait for fields to be visible
     admin_page.wait_for_selector("#id_rok", state="visible")
-    admin_page.wait_for_selector("#id_punkty_kbn", state="visible")
 
     # Verify initial values
     assert admin_page.locator("#id_rok").input_value() == str(CURRENT_YEAR)
+
+    przejdz_do_zakladki(admin_page, "punktacja-i-ewaluacja")
+    admin_page.wait_for_selector("#id_punkty_kbn", state="visible")
     assert admin_page.locator("#id_punkty_kbn").input_value() == "5.00"
 
     # Click button to auto-fill points
@@ -344,9 +358,11 @@ def test_admin_uzupelnij_punkty(admin_page: Page, channels_live_server):
     )
 
     # Change year to CURRENT_YEAR + 1
+    przejdz_do_zakladki(admin_page, "opis")
     admin_page.fill("#id_rok", str(CURRENT_YEAR + 1))
 
     # Click button again
+    przejdz_do_zakladki(admin_page, "punktacja-i-ewaluacja")
     button.click()
 
     # Wait for punkty_kbn to update to 11.20
@@ -397,6 +413,7 @@ def test_autorform_uzupelnianie_jednostki(
     admin_page.evaluate("window.onbeforeunload = function(e) {};")
 
     # Click the "add author" button (grp-add-handler)
+    przejdz_do_zakladki(admin_page, "autorzy")
     admin_page.locator(".grp-add-handler").first.click()
 
     # Wait for the autor field to appear
@@ -432,6 +449,7 @@ def test_autorform_kasowanie_autora(
     admin_page.evaluate("window.onbeforeunload = function(e) {};")
 
     # Click the "add author" button (grp-add-handler)
+    przejdz_do_zakladki(admin_page, "autorzy")
     admin_page.locator(".grp-add-handler").first.click()
 
     # Wait for the autor field to appear

@@ -16,9 +16,10 @@ from django.core.exceptions import ImproperlyConfigured
 from bpp.auth.microsoft_conf import normalize_microsoft_tenant_id
 from bpp.util import slugify_function
 from django_bpp.channels_prefix import get_channels_prefix
-from django_bpp.csp import DOMYSLNE_PREFIKSY_BEZ_OSTREJ
+from django_bpp.csp import DOMYSLNE_PREFIKSY_ADMINA, DOMYSLNE_PREFIKSY_BEZ_OSTREJ
 from django_bpp.motywy_z_konfiguracji import wczytaj_motywy
 from django_bpp.poczta_env import poczta_uczelni_z_env
+from django_bpp.redis_url import redis_url
 from django_bpp.rollbar_filters import zbuduj_exception_level_filters
 from django_bpp.version import VERSION
 
@@ -91,6 +92,8 @@ env = environ.Env(
     #
     DJANGO_BPP_REDIS_HOST=(str, "localhost"),
     DJANGO_BPP_REDIS_PORT=(int, 6379),
+    # Hasło Redisa (``requirepass``); puste = bez uwierzytelniania
+    DJANGO_BPP_REDIS_PASSWORD=(str, ""),
     #
     # Konfiguracja baz Redisa (numerki)
     #
@@ -150,7 +153,9 @@ env = environ.Env(
     DJANGO_BPP_CSP_REPORT_URI=(str, ""),
     DJANGO_BPP_CSP_OSTRA_RAPORTUJ=(bool, True),
     DJANGO_BPP_CSP_RAPORT_PROCENT=(float, 5.0),
+    DJANGO_BPP_CSP_RAPORT_PROCENT_ADMIN=(float, 25.0),
     DJANGO_BPP_CSP_OSTRA_POMIJAJ_PREFIKSY=(list, list(DOMYSLNE_PREFIKSY_BEZ_OSTREJ)),
+    DJANGO_BPP_CSP_PREFIKSY_ADMINA=(list, list(DOMYSLNE_PREFIKSY_ADMINA)),
     DJANGO_BPP_MEDIA_ROOT=(str, os.path.join(os.getenv("HOME", "C:/"), "bpp-media")),
     #
     # Konfiguracja wymuszania zmiany haseł
@@ -686,6 +691,7 @@ INSTALLED_APPS = [
     "przemapuj_zrodla_pbn",
     "przemapuj_zrodlo",
     "pbn_downloader_app",
+    "pbn_uzgadnianie",
     "pbn_wysylka_oswiadczen",
     "pbn_integrator",
     "pbn_import",
@@ -919,13 +925,13 @@ if DJANGO_BPP_CSRF_EXTRA_ORIGINS:
 
 REDIS_HOST = env("DJANGO_BPP_REDIS_HOST")
 REDIS_PORT = env("DJANGO_BPP_REDIS_PORT")
+REDIS_PASSWORD = env("DJANGO_BPP_REDIS_PASSWORD") or None
+# Adres serwera Redisa bez numeru bazy, z hasłem (zakodowanym do URL-a),
+# jeśli jest ustawione. Wszystkie połączenia z Redisem budujemy z niego.
+REDIS_URL = redis_url(REDIS_HOST, REDIS_PORT, REDIS_PASSWORD)
 
-CELERY_BROKER_URL = (
-    f"redis://{REDIS_HOST}:{REDIS_PORT}/{env('DJANGO_BPP_REDIS_DB_BROKER')}"
-)
-CELERY_RESULT_BACKEND = (
-    f"redis://{REDIS_HOST}:{REDIS_PORT}/{env('DJANGO_BPP_REDIS_DB_CELERY')}"
-)
+CELERY_BROKER_URL = f"{REDIS_URL}/{env('DJANGO_BPP_REDIS_DB_BROKER')}"
+CELERY_RESULT_BACKEND = f"{REDIS_URL}/{env('DJANGO_BPP_REDIS_DB_CELERY')}"
 BROKER_URL = CELERY_BROKER_URL  # legacy alias for any third-party code
 
 # UWAGA NA NAZWĘ: aplikacja Celery ładuje ustawienia bez ``namespace``
@@ -1045,6 +1051,12 @@ CELERYBEAT_SCHEDULE = {
         "task": "importer_autorow_pbn.tasks.auto_rebuild_match_cache_task",
         "schedule": crontab(hour=4, minute=30),  # Daily at 4:30 AM
     },
+    # Strażnik pobierania z API POL-on: przerywa pobieranie, w którym od
+    # 5 minut nie ma postępu (zawieszone zapytanie, zabity worker).
+    "polon-api-straz-pobierania": {
+        "task": "polon_api.tasks.straz_pobierania_polon",
+        "schedule": timedelta(minutes=1),
+    },
     "pbn-export-queue-watchdog": {
         "task": "pbn_export_queue.tasks.queue_watchdog",
         "schedule": timedelta(minutes=10),
@@ -1116,6 +1128,7 @@ CELERYBEAT_SCHEDULE = {
 #
 SESSION_REDIS_HOST = REDIS_HOST
 SESSION_REDIS_PORT = REDIS_PORT
+SESSION_REDIS_PASSWORD = REDIS_PASSWORD
 SESSION_REDIS_DB = env("DJANGO_BPP_REDIS_DB_SESSION")
 SESSION_REDIS_PREFIX = "session"
 
@@ -1457,7 +1470,7 @@ CHANNEL_LAYERS = {
     "default": {
         "BACKEND": "channels_redis.core.RedisChannelLayer",
         "CONFIG": {
-            "hosts": [(REDIS_HOST, REDIS_PORT)],
+            "hosts": [REDIS_URL],
             "prefix": get_channels_prefix(),
         },
     },
@@ -2064,11 +2077,14 @@ BPP_CSP_REPORT_ONLY = env("DJANGO_BPP_CSP_REPORT_ONLY")
 BPP_CSP_POLICY = env("DJANGO_BPP_CSP_POLICY")
 BPP_CSP_REPORT_URI = env("DJANGO_BPP_CSP_REPORT_URI")
 # Druga, ostra polityka (script-src bez 'unsafe-inline'/'unsafe-eval'), zawsze
-# Report-Only, dla części odpowiedzi stron publicznych — raporty do
+# Report-Only, dla części odpowiedzi (osobny, niższy odsetek dla panelu
+# administracyjnego) — raporty do
 # BPP_CSP_REPORT_URI albo do GlitchTip z SENTRY_CLIENT_DSN.
 BPP_CSP_OSTRA_RAPORTUJ = env("DJANGO_BPP_CSP_OSTRA_RAPORTUJ")
 BPP_CSP_RAPORT_PROCENT = env("DJANGO_BPP_CSP_RAPORT_PROCENT")
+BPP_CSP_RAPORT_PROCENT_ADMIN = env("DJANGO_BPP_CSP_RAPORT_PROCENT_ADMIN")
 BPP_CSP_OSTRA_POMIJAJ_PREFIKSY = env("DJANGO_BPP_CSP_OSTRA_POMIJAJ_PREFIKSY")
+BPP_CSP_PREFIKSY_ADMINA = env("DJANGO_BPP_CSP_PREFIKSY_ADMINA")
 
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 5000
 
@@ -2097,6 +2113,13 @@ POLISH_INFLECTION_STRICT = False
 #
 
 PBN_TOKEN_HOURS_GRACE_TIME = 24
+
+# „Uzgodnij z PBN”: po tylu godzinach od pobrania dane z PBN uznajemy za
+# stare — ekran ostrzega i wskazuje, jak je odświeżyć (uruchomić wolno).
+PBN_UZGADNIANIE_DANE_AKTUALNE_GODZIN = 24
+# Ile zapytań do PBN naraz przy pobieraniu danych do uzgadniania (jak
+# „Pobieranie danych z PBN”: 8 wątków).
+PBN_UZGADNIANIE_WATKI = 8
 
 #
 # Ograniczanie eksportu z Admina
@@ -2416,8 +2439,8 @@ CACHEOPS_REDIS = {
     "host": REDIS_HOST,  # redis-server is on same machine
     "port": REDIS_PORT,  # default redis port
     "db": env("DJANGO_BPP_REDIS_DB_CACHEOPS"),
+    "password": REDIS_PASSWORD,
     # 'socket_timeout': 3,   # connection timeout in seconds, optional
-    # 'password': '...',     # optional
     # 'unix_socket_path': '' # replaces host and port
 }
 

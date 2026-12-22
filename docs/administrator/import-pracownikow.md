@@ -26,10 +26,10 @@ Każdy użytkownik widzi na liście tylko importy, które sam utworzył.
 
 ## Jak uruchomić?
 
-Po zalogowaniu wybierz z menu głównego **operacje ➡ import pracowników
-i jednostek**.
+Po zalogowaniu wybierz z menu głównego **redagowanie ➡ import pracowników
+i jednostek** (kolumna „Importy”).
 
-![Menu „operacje” z pozycją „import pracowników i jednostek”](../images/administrator/import-pracownikow/01-menu-operacje.png)
+![Menu „redagowanie” z pozycją „import pracowników i jednostek”](../images/administrator/import-pracownikow/01-menu-operacje.png)
 
 Otworzy się lista Twoich wcześniejszych importów z przyciskami **utwórz
 nowy import** i **pobierz plik wzorcowy**. Import, który nie ma jeszcze

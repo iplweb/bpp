@@ -206,15 +206,17 @@
                             {% include "import_pracownikow/partials/_ostrzezenie_brak_dopasowania.html" %}
                         {% endif %}
                         <form method="post"
-                              action="{% url "import_pracownikow:zatwierdz" parent_object.pk %}"
-                              {% if liczba_pominietych or liczba_nadpisan_dat %}onsubmit="return confirm('{% if liczba_pominietych %}Wiersze bez dopasowania zostaną pominięte: {{ liczba_pominietych }}. {% endif %}{% if liczba_nadpisan_dat %}Daty zatrudnienia zostaną NADPISANE wartościami z pliku dla wierszy: {{ liczba_nadpisan_dat }}. {% endif %}Kontynuować zapis?');"{% endif %}>
+                              action="{% url "import_pracownikow:zatwierdz" parent_object.pk %}">
                             {% csrf_token %}
                             <input type="hidden" name="zakres" value="pelny">
                             <label>
                                 <input type="checkbox" name="potwierdzenie_zapisu" required>
                                 Rozumiem, że to zapisze zmiany do bazy danych.
                             </label>
-                            <button type="submit" class="button alert">
+                            {# Pytanie o pominięte wiersze / nadpisane daty: data-confirm #}
+                            {# (event-handlers.js), dawniej onsubmit — blokowany przez CSP. #}
+                            <button type="submit" class="button alert"
+                                    {% if liczba_pominietych or liczba_nadpisan_dat %}data-confirm="{% if liczba_pominietych %}Wiersze bez dopasowania zostaną pominięte: {{ liczba_pominietych }}. {% endif %}{% if liczba_nadpisan_dat %}Daty zatrudnienia zostaną NADPISANE wartościami z pliku dla wierszy: {{ liczba_nadpisan_dat }}. {% endif %}Kontynuować zapis?"{% endif %}>
                                 <span class="fi-torso"></span> Zapisz osoby do bazy
                             </button>
                         </form>

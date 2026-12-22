@@ -1,14 +1,15 @@
 import urllib
 
 import django_tables2 as tables
-from django.template.defaultfilters import safe
 from django.urls import reverse
+from django.utils.html import format_html
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 from django_tables2 import Column
 
 from bpp.models import CHARAKTER_SLOTY
 from bpp.models.cache import Cache_Punktacja_Autora_Query_View
+from bpp.templatetags.prace import safe_tytul
 from raport_slotow import const
 from raport_slotow.columns import DecimalColumn, SummingColumn
 from raport_slotow.models import (
@@ -22,7 +23,10 @@ from raport_slotow.models.uczelnia import RaportSlotowUczelniaWiersz
 class RaportCommonMixin:
     def render_tytul_oryginalny(self, value):
         url = reverse("bpp:browse_rekord", args=(value.pk[0], value.pk[1]))
-        return safe(f"<a href={url}>{value}</a>")
+        # Tytuł bywa z importu (WWW, PBN, CrossRef, zgłoszenia anonimowe) —
+        # przez nh3 jak w szablonach (|safe_tytul), nie surowy HTML.
+        tytul = safe_tytul(value.tytul_oryginalny)
+        return format_html('<a href="{}">{}</a>', url, tytul)
 
     def value_tytul_oryginalny(self, value):
         return value.tytul_oryginalny
@@ -145,9 +149,12 @@ class RaportSlotowUczelniaBezJednostekIWydzialowTable(tables.Table):
         )
 
         autor_url = reverse("bpp:browse_autor", args=(value.pk,))
-        return safe(
-            f"<a href={autor_url}>{value}</a>"
-            f' <a href={url}><span class="fi-results"/></a>'
+        # Nazwisko autora bywa z importu (POL-on, PBN) — escapowane.
+        return format_html(
+            '<a href="{}">{}</a> <a href="{}"><span class="fi-results"/></a>',
+            autor_url,
+            value,
+            url,
         )
 
     def value_autor(self, value):

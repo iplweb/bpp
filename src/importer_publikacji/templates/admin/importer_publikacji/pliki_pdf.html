@@ -2,7 +2,7 @@
 {% load i18n admin_urls %}
 {# Pliki PDF przesłane do importera (dostawca „Plik PDF”) — widok admin_pliki_pdf. #}
 
-{% block title %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+{% block title %}{% include "admin/includes/prefiks_tytulu.html" %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
 
 {% block extrastyle %}
     {{ block.super }}

@@ -183,21 +183,33 @@ def sprawdz_obca_jednostka(uczelnia):
     uczelni, które dawniej wymuszały podpięcie, zdjęto w Fazie B (#438,
     migracja 0455). Obca jednostka jako czysty węzeł-root jest w pełni OK.
     """
-    napraw = " Uruchom: python src/manage.py create_obca_jednostka"
-
+    # Komunikaty czyta redaktor na stronie importu — bez poleceń serwera;
+    # naprawa jest na tej samej stronie (przycisk / odnośnik do jednostki).
     obca = uczelnia.obca_jednostka
     if obca is None:
-        return (
-            "Uczelnia nie ma ustawionej obcej jednostki "
-            "(Uczelnia.obca_jednostka)." + napraw
-        )
+        return "Uczelnia nie ma ustawionej obcej jednostki."
     if obca.uczelnia_id != uczelnia.pk:
-        return "Obca jednostka uczelni należy do innej uczelni." + napraw
+        return "Jednostka ustawiona jako obca należy do innej uczelni."
     if obca.skupia_pracownikow:
         return (
-            "Obca jednostka ma skupia_pracownikow=True — musi być faktycznie "
-            "obca." + napraw
+            f"Jednostka „{obca.nazwa}” jest ustawiona jako obca, ale ma "
+            "zaznaczone „skupia pracowników” — obca jednostka nie może "
+            "skupiać pracowników."
         )
+    return None
+
+
+def obca_jednostka_do_poprawy(uczelnia):
+    """Obca jednostka uczelni, którą trzeba poprawić ręcznie, albo ``None``.
+
+    Przypadek „ustawiona, ale skupia pracowników”: przycisk tworzenia obcej
+    jednostki by jej nie naprawił (``znajdz_lub_utworz_obca_jednostke``
+    zostawia ustawioną jednostkę tej uczelni), a zmiany flagi istniejącej
+    jednostki nie robimy za plecami użytkownika — wskazujemy ją do edycji.
+    """
+    obca = uczelnia.obca_jednostka
+    if obca is not None and obca.uczelnia_id == uczelnia.pk and obca.skupia_pracownikow:
+        return obca
     return None
 
 

@@ -2,6 +2,6 @@
 {# Skrót do własnego połączenia z POL-on (tam przycisk „Pobierz teraz”). #}
 
 {% block object-tools-items %}
-    <li><a href="{% url 'admin:polon_api_polontoken_moje' %}">🔌 {% if polon_token %}{{ polon_token.status }}{% else %}Zaloguj do POL-on{% endif %}</a></li>
+    <li><a href="{% url 'polon_api:glowna' %}">🔌 {% if polon_token %}{{ polon_token.status }}{% else %}Zaloguj do POL-on{% endif %}</a></li>
     {{ block.super }}
 {% endblock %}

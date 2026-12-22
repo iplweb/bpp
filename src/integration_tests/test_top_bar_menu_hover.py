@@ -80,3 +80,30 @@ def test_hover_pozycji_podmenu_nie_zmienia_szerokosci_menu(
 
     assert sprawdzone_wielokolumnowe > 0, "brak menu wielokolumnowych w teście"
     assert not zmiany, zmiany
+
+
+def test_otwarcie_podmenu_zdejmuje_fokus_z_pola_formularza(
+    channels_live_server, admin_page: Page, uczelnia
+):
+    """Okienko menedżera haseł (np. Bitwarden) przy polu z fokusem leży nad
+    całą stroną i zasłaniałoby podmenu — otwarcie podmenu zdejmuje fokus."""
+    admin_page.set_viewport_size({"width": 1600, "height": 900})
+    admin_page.add_init_script(BEZ_ANIMACJI)
+    admin_page.goto(channels_live_server.url + "/")
+    wait_for_page_load(admin_page)
+    admin_page.evaluate("if (typeof Cookielaw !== 'undefined') { Cookielaw.accept(); }")
+    wait_for_page_load(admin_page)
+    admin_page.locator("#example-menu").wait_for(state="visible")
+    admin_page.evaluate(
+        """() => {
+            const i = document.createElement("input");
+            i.type = "password"; i.id = "pole-testowe";
+            document.body.appendChild(i);
+            i.focus();
+        }"""
+    )
+    assert admin_page.evaluate("document.activeElement.id") == "pole-testowe"
+    li = admin_page.locator(POZYCJE_MENU).filter(has=admin_page.locator(PODMENU))
+    li.first.locator("> a").hover()
+    li.first.locator(PODMENU).first.wait_for(state="visible")
+    assert admin_page.evaluate("document.activeElement.id") != "pole-testowe"

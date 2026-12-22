@@ -1,0 +1,33 @@
+// Szerokie strony z tabelami (wyniki importów z POL-on).
+//
+// Treść strony do 1600 px zamiast zwykłej szerokości kontenera:
+//   {% block klasa_kontenera_tresci %} bpp-kontener-szeroki{% endblock %}
+//
+// Tabela w `div.bpp-tabela-szeroka`: co najmniej szerokość treści, najwyżej
+// szerokość okna, wyśrodkowana względem strony. Gdy nie mieści się w 1600 px,
+// zaczyna się przy lewej krawędzi okna i sięga prawej; szersza od okna
+// przewija się sama, a nie cała strona.
+
+.grid-container.bpp-kontener-szeroki {
+    max-width: 1600px;
+}
+
+.bpp-tabela-szeroka {
+    width: max-content;
+    min-width: 100%;
+    max-width: calc(100vw - 2rem);
+    margin-left: 50%;
+    transform: translateX(-50%);
+    overflow-x: auto;
+
+    > table {
+        width: 100%;
+    }
+}
+
+// Wspólny nagłówek nad grupą kolumn (np. „POL-on” | „BPP”).
+tr.bpp-naglowek-grupy > th {
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}

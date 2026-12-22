@@ -20,7 +20,7 @@ Not listed here, but also present in BPP Docker images:
 
 Summary
 -------
-  Python packages (/app/.venv): 281
+  Python packages (/app/.venv): 282
   JavaScript/CSS packages from npm (in /app/staticroot.baked): 322
   Components bundled in the BPP repository or copied into the image: 15
   Distinct licence texts: 593
@@ -178,7 +178,7 @@ Python packages (/app/.venv)
 * django-sendfile2 0.7.2 -- BSD -- texts: #135
     https://codeberg.org/moggers87/django-sendfile2
 * django-session-security 2.6.8 -- MIT -- texts: #136, #137
-* django-site-blog 0.2.2 -- MIT -- texts: #75
+* django-site-blog 0.3.0 -- MIT -- texts: #75
 * django-soft-delete 1.0.23 -- MIT -- texts: #138
 * django-static-sitemaps 5.0.0 -- BSD -- texts: NONE FOUND
     http://github.com/xaralis/django-static-sitemaps
@@ -280,7 +280,7 @@ Python packages (/app/.venv)
 * PasteScript 3.7.0 -- MIT -- texts: #264
     https://pastescript.readthedocs.io/
 * pathspec 1.1.1 -- Mozilla Public License 2.0 (MPL 2.0) -- texts: #212
-* pbn-client 0.2.5 -- MIT -- texts: #127
+* pbn-client 0.2.6 -- MIT -- texts: #127
 * pexpect 4.9.0 -- ISC license -- texts: #265
     https://pexpect.readthedocs.io/
 * pillow 13.0.0 -- MIT-CMU -- texts: #266
@@ -288,6 +288,7 @@ Python packages (/app/.venv)
     http://www.dabeaz.com/ply/
 * polish-inflection 0.7.3 -- BSD-2-Clause -- texts: #128, #268
 * polish-inflection-data 2026.6.28 -- BSD-2-Clause -- texts: #269, #268
+* polon2-client 0.2.0 -- MIT -- texts: #100
 * priority 1.3.0 -- MIT License -- texts: #270
     http://python-hyper.org/priority/
 * prometheus_client 0.23.1 -- Apache-2.0 AND BSD-2-Clause -- texts: #2, #271
@@ -5813,7 +5814,7 @@ Applies to:
   - django-channels-broadcast 0.3.1 [python] (django_channels_broadcast-0.3.1.dist-info/licenses/LICENSE)
   - django-countdown 0.4.0 [python] (django_countdown-0.4.0.dist-info/licenses/LICENSE)
   - django-first-run-wizard 0.3.0 [python] (django_first_run_wizard-0.3.0.dist-info/licenses/LICENSE)
-  - django-site-blog 0.2.2 [python] (django_site_blog-0.2.2.dist-info/licenses/LICENSE)
+  - django-site-blog 0.3.0 [python] (django_site_blog-0.3.0.dist-info/licenses/LICENSE)
 ------------------------------------------------------------------------------
 
 MIT License
@@ -7154,6 +7155,7 @@ SOFTWARE.
 Applies to:
   - django-formdefaults 0.6.5 [python] (django_formdefaults-0.6.5.dist-info/licenses/LICENSE)
   - django-pg-baseline 0.3.2 [python] (django_pg_baseline-0.3.2.dist-info/licenses/LICENSE)
+  - polon2-client 0.2.0 [python] (polon2_client-0.2.0.dist-info/licenses/LICENSE)
 ------------------------------------------------------------------------------
 
 MIT License
@@ -9147,7 +9149,7 @@ SUCH DAMAGE.
 #127
 Applies to:
   - django-pbn-client 0.2.2 [python] (django_pbn_client-0.2.2.dist-info/licenses/LICENSE)
-  - pbn-client 0.2.5 [python] (pbn_client-0.2.5.dist-info/licenses/LICENSE)
+  - pbn-client 0.2.6 [python] (pbn_client-0.2.6.dist-info/licenses/LICENSE)
 ------------------------------------------------------------------------------
 
 MIT License

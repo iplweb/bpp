@@ -16,7 +16,8 @@
  * ignorowane. Ścieżka myszy (pokazanie od razu, chowanie z opóźnieniem)
  * działa jak dotąd.
  *
- * Telefon (do 639 px, top_bar.scss): menu jest akordeonem — podmenu
+ * Telefon (do 639 px, top_bar.scss) i pasek, który nie mieści się
+ * w jednym wierszu (top-bar-zwijanie.js): menu jest akordeonem — podmenu
  * rozwija się pod swoją pozycją, a nie nad treścią strony. Pozycje
  * przełącza wtedy dopiero kliknięcie (stuknięcie bez przesunięcia palca),
  * nie `touchstart`: menu przewija się w środku, a przewijanie zaczęte na
@@ -49,11 +50,16 @@
   var ostatniDotyk = 0;
   var zegary = new WeakMap();
 
-  // Ta sama granica co w top_bar.scss (akordeon na telefonie).
+  // Ta sama granica co w top_bar.scss (akordeon na telefonie). Akordeon
+  // jest też na szerszym ekranie, gdy pasek nie mieści się w jednym
+  // wierszu (klasa z top-bar-zwijanie.js).
   var AKORDEON = window.matchMedia("screen and (max-width: 639px)");
 
   function trybAkordeonu() {
-    return AKORDEON.matches;
+    return (
+      AKORDEON.matches ||
+      document.documentElement.classList.contains("bpp-menu-zwiniete")
+    );
   }
 
   function dotykPrzedChwila() {
@@ -71,6 +77,24 @@
     if (zegar) {
       clearTimeout(zegar);
       zegary.delete(li);
+    }
+  }
+
+  /**
+   * Zdejmuje fokus z pola formularza poza menu, gdy podmenu się otwiera.
+   * Rozszerzenia z hasłami (np. Bitwarden) pokazują przy polu własne okienko
+   * podpowiedzi w warstwie nad całą stroną — żaden z-index go nie przykryje,
+   * więc zasłaniałoby nasze podmenu. Chowają je, gdy pole traci fokus.
+   */
+  function zwolnijPoleFormularza() {
+    var pole = document.activeElement;
+    if (
+      pole &&
+      pole.matches &&
+      pole.matches("input, textarea, select") &&
+      !pole.closest(".top-bar")
+    ) {
+      pole.blur();
     }
   }
 
@@ -107,10 +131,10 @@
   var MARGINES_BOCZNY_PX = 8;
 
   /**
-   * Blok wielokolumnowy otwiera się w prawo od swojej pozycji, a gdy się
-   * tam nie mieści — w lewo; gdy nie mieści się w żadną stronę, jest
-   * przesuwany tak, żeby cały leżał w oknie. Na telefonie zajmuje całą szerokość (top_bar.scss), więc
-   * tam te ustawienia nie mają znaczenia.
+   * Blok wielokolumnowy otwiera się wyśrodkowany pod swoją pozycją, a gdy
+   * wystawałby poza okno — dosunięty do jego krawędzi. Na telefonie (i gdy
+   * menu jest zwinięte, top-bar-zwijanie.js) zajmuje całą szerokość
+   * (top_bar.scss), więc tam te ustawienia nie mają znaczenia.
    */
   function ustawStrone(li, sub) {
     li.classList.remove("opens-left");
@@ -135,33 +159,23 @@
 
     var szerokosc = sub.getBoundingClientRect().width;
     var liRect = li.getBoundingClientRect();
-    var wystajeWPrawo = Math.max(
-      0,
-      liRect.left + szerokosc - szerokoscOkna,
-    );
-    var wystajeWLewo = Math.max(0, -(liRect.right - szerokosc));
 
     sub.style.visibility = widocznosc;
     sub.style.display = wyswietlanie;
 
-    if (wystajeWPrawo === 0) {
-      sub.style.left = "0";
-      sub.style.right = "";
-    } else if (wystajeWLewo === 0) {
-      li.classList.add("opens-left");
-      sub.style.left = "auto";
-      sub.style.right = "0";
-    } else {
-      // Nie mieści się ani w prawo, ani w lewo od swojej pozycji (telefon
-      // poziomo, tablet pionowo: pozycja w środku paska, blok szeroki) —
-      // przesuń go tak, żeby cały leżał w oknie.
-      var lewaKrawedz = Math.max(
-        MARGINES_BOCZNY_PX,
-        szerokoscOkna - szerokosc - MARGINES_BOCZNY_PX,
-      );
-      sub.style.left = lewaKrawedz - liRect.left + "px";
-      sub.style.right = "auto";
-    }
+    // Blok wyśrodkowany pod swoją pozycją — do każdej kolumny kursor ma
+    // blisko — i dosunięty do krawędzi okna, gdy by poza nie wystawał.
+    // Wcześniej blok przylegał lewą albo prawą krawędzią do pozycji, więc
+    // szerokie menu („integracje”) otwierało się daleko w bok, a po drugiej
+    // stronie zostawało wolne miejsce.
+    var lewaKrawedz = liRect.left + liRect.width / 2 - szerokosc / 2;
+    lewaKrawedz = Math.min(
+      lewaKrawedz,
+      szerokoscOkna - szerokosc - MARGINES_BOCZNY_PX,
+    );
+    lewaKrawedz = Math.max(lewaKrawedz, MARGINES_BOCZNY_PX);
+    sub.style.left = Math.round(lewaKrawedz - liRect.left) + "px";
+    sub.style.right = "auto";
   }
 
   /**
@@ -227,6 +241,9 @@
     });
 
     function ustawOtwarte(li, otwarte) {
+      if (otwarte) {
+        zwolnijPoleFormularza();
+      }
       li.classList.toggle("is-active", otwarte);
       var link = li.querySelector(":scope > a");
       if (link) {
@@ -549,6 +566,7 @@
       window
         .jQuery(".top-bar .dropdown.menu")
         .on("show.zf.dropdownMenu", function (e, $sub) {
+          zwolnijPoleFormularza();
           zamknijWielokolumnowe(null);
           var sub = $sub && $sub[0];
           if (!sub) {
@@ -584,6 +602,9 @@
       li.addEventListener("mouseenter", function () {
         if (dotykPrzedChwila() || trybAkordeonu()) {
           return;
+        }
+        if (sub) {
+          zwolnijPoleFormularza();
         }
         if (li.classList.contains("has-submenu")) {
           ustawStrone(li, sub);

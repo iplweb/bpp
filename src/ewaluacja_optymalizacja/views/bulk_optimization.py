@@ -257,8 +257,7 @@ def start_bulk_optimization(request):
                 format_html(
                     "Brak danych liczby N dla uczelni! Przed optymalizacją musisz "
                     "najpierw policzyć liczbę N. "
-                    'Przejdź do <a href="{}">modułu Liczba N</a> '
-                    "lub uruchom polecenie: python src/manage.py przelicz_n",
+                    'Przejdź do <a href="{}">modułu Liczba N</a>.',
                     reverse("ewaluacja_liczba_n:index"),
                 ),
             )

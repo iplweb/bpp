@@ -92,6 +92,13 @@ DO_STYCZNIA_POPRZEDNI_POTEM_OBECNY = "jan_prev_then_current"
 NAJWIEKSZY_REKORD = "max_rec"
 
 PBN_UID_LEN = 24
+
+#: Klient PBN w widoku WWW (redaktor czeka na odpowiedź): łączny limit czasu
+#: jednego wywołania i liczba prób GET. Domyślne limity pbn-client (600 s,
+#: 15 prób) są na zadania w tle — przy niedostępnym PBN żądanie WWW trzymałoby
+#: workera przez minuty.
+PBN_LIMIT_CZASU_W_WIDOKU = 60
+PBN_PROBY_W_WIDOKU = 2
 ORCID_LEN = 19
 
 LINK_PBN_DO_AUTORA = "{pbn_api_root}/core/#/person/view/{pbn_uid_id}/current"

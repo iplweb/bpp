@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block extratitle %}
+    Przepięcie uczelni na inną instytucję POL-on
+{% endblock %}
+{% block breadcrumbs %}
+    {{ block.super }}
+    {% include "polon_api/_okruszki.html" %}
+    <li class="current">przepięcie instytucji</li>
+{% endblock %}
+{% block content %}
+    <h1>Przepięcie uczelni na inną instytucję POL-on</h1>
+    <table class="unstriped">
+        <thead>
+            <tr>
+                <th></th>
+                <th>Teraz</th>
+                <th>Po przepięciu</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <th>Instytucja w POL-on</th>
+                <td>
+                    „{{ powiazanie.instytucja_nazwa }}”
+                    <br>
+                    <small>{{ powiazanie.instytucja_uuid }}</small>
+                </td>
+                <td>
+                    „{{ token.instytucja_nazwa }}”
+                    <br>
+                    <small>{{ token.instytucja_uuid }}</small>
+                </td>
+            </tr>
+            <tr>
+                <th>Środowisko</th>
+                <td>{{ powiazanie.srodowisko }}</td>
+                <td>{{ token.srodowisko }}</td>
+            </tr>
+        </tbody>
+    </table>
+    <p>
+        Uczelnia <strong>{{ powiazanie.uczelnia }}</strong> pobiera teraz dane z instytucji
+        po lewej. Po przepięciu będzie je pobierać z instytucji po prawej — dla
+        wszystkich użytkowników BPP.
+    </p>
+    <div class="callout alert">
+        <p>
+            <strong>Pobrane dotąd dane POL-on zostaną usunięte</strong>:
+            {{ do_usuniecia.rekordow }} rekordów (pracownicy, projekty, patenty,
+            osiągnięcia, jednostki) i {{ do_usuniecia.pobran }} pobrań. Dane z dwóch
+            instytucji albo z produkcji i demo nie mogą się mieszać.
+        </p>
+        <p>
+            Importy dyscyplin i autorów zostają — to historia zmian w BPP; zmiany
+            zapisane nimi w BPP nie są cofane.
+        </p>
+    </div>
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="button alert">
+            <span class="fi-shuffle"></span> Przepnij i usuń pobrane dane
+        </button>
+        <a href="{% url 'polon_api:glowna' %}" class="button secondary">Zostaw jak jest</a>
+    </form>
+{% endblock %}

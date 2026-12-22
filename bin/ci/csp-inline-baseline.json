@@ -1,0 +1,9 @@
+{
+ "opis": "Istniejące miejsca z JavaScriptem, który zablokuje ostra CSP (bin/ci/check-csp-inline.py). Plik tylko maleje: poprawione miejsca usuwa --aktualizuj-baseline.",
+ "wpisy": [
+  {"plik": "src/bpp/management/commands/generate_500_page.py", "regula": "C1", "odcisk": "963785a81c83ff21", "liczba": 1},
+  {"plik": "src/django_bpp/templates/make-jquery-ui.html", "regula": "C1", "odcisk": "fdd045a94f7440fc", "liczba": 1},
+  {"plik": "src/django_bpp/templates/reversion/porownanie_wersji.html", "regula": "C1", "odcisk": "fdd045a94f7440fc", "liczba": 1},
+  {"plik": "src/pbn_downloader_app/templates/pbn_downloader_app/main_old.html", "regula": "C1", "odcisk": "fb1c2d66bbf94a08", "liczba": 1}
+ ]
+}

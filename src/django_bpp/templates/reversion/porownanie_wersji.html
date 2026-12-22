@@ -2,7 +2,7 @@
 {% load i18n admin_urls %}
 {# FD#587: porównanie dwóch wersji rekordu pod Grappelli — tabela „pole / wersja starsza / zmiana / wersja nowsza”. #}
 
-{% block title %}Porównanie wersji: {{ original }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+{% block title %}{% include "admin/includes/prefiks_tytulu.html" %}Porównanie wersji: {{ original }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
 
 {% block extrastyle %}
     {{ block.super }}

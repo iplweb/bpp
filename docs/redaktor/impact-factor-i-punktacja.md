@@ -20,7 +20,8 @@ zapisuje.
 **Dostęp.** Wszystkie opisane tu strony wymagają konta w grupie
 **„wprowadzanie danych”** (nadaje ją administrator BPP). Formularze
 rekordów i źródeł (moduł redagowania) wymagają dodatkowo uprawnienia do
-redagowania. Bez grupy w górnym menu nie ma pozycji **operacje**.
+redagowania. Bez grupy w górnym menu **redagowanie** nie ma kolumn
+„Importy” i „Porządki w danych”.
 
 **Dwa miejsca na te same liczby.** BPP przechowuje punktację w dwóch
 miejscach:
@@ -47,10 +48,10 @@ z pliku Scopus. Informacja o znakach towarowych jest na stronie „Licencje”
 
 ## Krok 1. Pobierz listę ISSN z BPP {#krok-1}
 
-Menu **operacje** → **eksport ISSNów**. Przeglądarka pobierze plik
+Menu **redagowanie** → **eksport ISSNów** (kolumna „Importy”). Przeglądarka pobierze plik
 `issn_czasopism_RRRRMMDD.xlsx`.
 
-![Menu „operacje”: eksport ISSNów, import punktacji źródeł, rozbieżności punktacji/kwartyli](../images/redaktor/impact-factor-i-punktacja/01-menu-operacje.png)
+![Menu „redagowanie”: eksport ISSNów, import punktacji źródeł, rozbieżności punktacji/kwartyli](../images/redaktor/impact-factor-i-punktacja/01-menu-operacje.png)
 
 Co jest w pliku:
 
@@ -79,7 +80,7 @@ Wartość „N/A” oznacza brak danych.
 
 ## Krok 3. Wczytaj plik do BPP (import punktacji źródeł) {#krok-3}
 
-1. Menu **operacje** → **import punktacji źródeł**, potem
+1. Menu **redagowanie** → **import punktacji źródeł**, potem
    **„Nowy import”**.
 
     ![Lista importów punktacji źródeł z przyciskiem „Nowy import”](../images/redaktor/impact-factor-i-punktacja/02-nowy-import.png)
@@ -185,7 +186,7 @@ Potrzebne jest konto w grupie „wprowadzanie danych”.
     tego przycisku importu nie ma na liście, a podglądu zrobionego wcześniej
     nie da się zatwierdzić. Ręczne wpisywanie CiteScore działa zawsze.
 
-1. Menu **operacje** → **import punktacji źródeł** → przycisk **„Nowy
+1. Menu **redagowanie** → **import punktacji źródeł** → przycisk **„Nowy
    import CiteScore (Scopus)”**.
 2. Wypełnij formularz i kliknij **„Wczytaj i pokaż podgląd”**:
 
@@ -271,10 +272,10 @@ prace.
 ## Krok 4a. Jeden rekord: przyciski w formularzu pracy {#krok-4a}
 
 Gdy poprawiasz pojedynczy artykuł, otwórz go w module redagowania
-(**Wydawnictwo Ciągłe**) i przewiń do sekcji **„Punktacja”**. Pod polami
-są dwa przyciski:
+(**Wydawnictwo Ciągłe**) i przejdź na zakładkę **„Punktacja i ewaluacja”**
+(sekcja **„Punktacja”**). Pod polami są dwa przyciski:
 
-![Sekcja „Punktacja” w formularzu artykułu: „Uzupełnij punktację” i „Dodaj punktację do źródła”](../images/redaktor/impact-factor-i-punktacja/08-rekord-uzupelnij.png)
+![Zakładka „Punktacja i ewaluacja” w formularzu artykułu: „Uzupełnij punktację” i „Dodaj punktację do źródła”](../images/redaktor/impact-factor-i-punktacja/08-rekord-uzupelnij.png)
 
 - **„Uzupełnij punktację”** — wpisuje do formularza punktację **źródła za
   rok pracy** (pola „Źródło” i „Rok” muszą być wypełnione). Po udanym
@@ -295,7 +296,7 @@ są dwa przyciski:
 
 ## Krok 4b. Wiele rekordów: rozbieżności punktacji/kwartyli {#krok-4b}
 
-Menu **operacje** → **rozbieżności punktacji/kwartyli** (albo przycisk na
+Menu **redagowanie** → **rozbieżności punktacji/kwartyli** (albo przycisk na
 stronie wyników importu, który od razu ustawia rok). Strona pokazuje
 **artykuły** (wydawnictwa ciągłe), w których wartość w pracy różni się od
 wartości źródła **za rok pracy**.
@@ -400,12 +401,12 @@ Jeśli czasopismo wpada do „Brak źródła w BPP”, sprawdź w formularzu źr
 czy ISSN jest wpisany, czy jest w **dobrym polu** (ISSN drukowany w „ISSN”,
 elektroniczny w „e-ISSN”) i czy w BPP nie ma dwóch źródeł z tym samym
 numerem (wtedy dopasowanie jest niejednoznaczne — pomoże
-**deduplikator źródeł** w menu **operacje**).
+**deduplikator źródeł** w menu **redagowanie**).
 
 ## Punkty MNiSW: import list ministerialnych {#listy-ministerialne}
 
 Punkty z wykazu czasopism i przypisane do czasopism dyscypliny wczytuje się
-osobno: menu **operacje** → **import list ministerialnych** → nowy import.
+osobno: menu **redagowanie** → **import list ministerialnych** → nowy import.
 Wgrywasz arkusz wykazu ministerialnego (`.xlsx` albo `.xls`) i podajesz
 **Rok**, pod którym zapisać punkty.
 

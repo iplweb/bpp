@@ -14,6 +14,10 @@ var sessionSecurity = (function () {
         warnAfter: parseInt(skrypt.getAttribute("data-warn-after"), 10),
         expireAfter: parseInt(skrypt.getAttribute("data-expire-after"), 10),
         confirmFormDiscard: false,
+        // Po wygaśnięciu GET na ten sam adres (middleware wyloguje) zamiast
+        // location.reload(), które na stronie z POST-u wysyła formularz
+        // jeszcze raz, a przeglądarka pyta o zgodę i zostawia dane na ekranie.
+        returnToUrl: window.location.href.split("#")[0],
     });
 })();
 

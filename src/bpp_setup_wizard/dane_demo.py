@@ -515,9 +515,15 @@ def _usun_czesciowe_dane(
         except (Exception, SystemExit):
             # Sprzątanie jest „najlepszym wysiłkiem” — pierwotny błąd
             # generowania i tak leci dalej; stan bazy opisuje dane_usuniete.
+            # Polecenie naprawy trafia do logu (czyta go administrator
+            # serwera), nie do kreatora w przeglądarce.
             logger.exception(
-                "Nie udało się usunąć częściowych danych demo (manifest %s)",
+                "Nie udało się usunąć częściowych danych demo (manifest %s). "
+                "Ręcznie: python src/manage.py cleanup_demo_data --manifest %s "
+                "--yes-i-am-sure --confirm-db %s",
                 manifest,
+                manifest,
+                connection.settings_dict["NAME"],
             )
     operacja.dane_usuniete = baza_pusta()
     operacja.save(update_fields=["dane_usuniete"])

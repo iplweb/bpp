@@ -30,7 +30,9 @@ def ustawienia(settings):
     settings.BPP_CSP_REPORT_URI = ""
     settings.BPP_CSP_OSTRA_RAPORTUJ = True
     settings.BPP_CSP_RAPORT_PROCENT = 5
+    settings.BPP_CSP_RAPORT_PROCENT_ADMIN = 1
     settings.BPP_CSP_OSTRA_POMIJAJ_PREFIKSY = list(csp.DOMYSLNE_PREFIKSY_BEZ_OSTREJ)
+    settings.BPP_CSP_PREFIKSY_ADMINA = list(csp.DOMYSLNE_PREFIKSY_ADMINA)
     settings.SENTRY_CLIENT_DSN = DSN
     return settings
 
@@ -75,10 +77,44 @@ def test_strona_publiczna_dostaje_obie_polityki(ustawienia):
     script_src = _zrodla(ostra, "script-src")
     assert "'unsafe-inline'" not in script_src
     assert "'unsafe-eval'" not in script_src
-    assert "'inline-speculation-rules'" in script_src
+    # Strona bez reguł pobierania z wyprzedzeniem — słowo zbędne.
+    assert "'inline-speculation-rules'" not in script_src
     # Style celowo zostają luźne.
     assert "'unsafe-inline'" in _zrodla(ostra, "style-src")
     assert _zrodla(ostra, "report-uri") == [ADRES_GT]
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        '<script type="speculationrules">{}</script>',
+        # Po minifikacji (produkcja: MinifyHtmlMiddleware działa wcześniej).
+        "<script type=speculationrules>{}</script>",
+    ],
+)
+def test_strona_z_regulami_spekulacji_dostaje_slowo(ustawienia, html):
+    res = _odpowiedz(response=HttpResponse(f"<html><head>{html}</head></html>"))
+    _lagodna_polityka, ostra = _polityki(res[NAGLOWEK_REPORT_ONLY])
+    assert "'inline-speculation-rules'" in _zrodla(ostra, "script-src")
+
+
+def test_admin_bez_slowa_regul_spekulacji(ustawienia):
+    """Firefox i Safari nie znają ``'inline-speculation-rules'`` i ostrzegają
+    w konsoli — panel /admin/ reguł nie ma, więc nie dostaje słowa."""
+    res = _odpowiedz(
+        sciezka="/admin/",
+        response=HttpResponse('<script src="/static/admin.js"></script>'),
+    )
+    _lagodna_polityka, ostra = _polityki(res[NAGLOWEK_REPORT_ONLY])
+    assert "'inline-speculation-rules'" not in ostra
+
+
+def test_zaostrz_bez_regul_spekulacji():
+    wynik = zaostrz_polityke(
+        "default-src 'self'; script-src 'self' 'unsafe-inline'",
+        reguly_spekulacji=False,
+    )
+    assert wynik == "default-src 'self'; script-src 'self'"
 
 
 def test_niewylosowana_odpowiedz_bez_ostrej(ustawienia):
@@ -93,13 +129,26 @@ def test_procent_zero_nigdy(ustawienia):
     assert "," not in res[NAGLOWEK_REPORT_ONLY]
 
 
+def test_api_bez_ostrej(ustawienia):
+    res = _odpowiedz(sciezka="/api/v1/")
+    assert res[NAGLOWEK_REPORT_ONLY] == _lagodna()
+
+
 @pytest.mark.parametrize(
     "sciezka",
-    ["/admin/", "/admin/bpp/autor/1/change/", "/grappelli/lookup/", "/api/v1/"],
+    ["/admin/", "/admin/bpp/autor/1/change/", "/grappelli/lookup/"],
 )
-def test_panel_administracyjny_bez_ostrej(ustawienia, sciezka):
-    res = _odpowiedz(sciezka=sciezka)
-    assert res[NAGLOWEK_REPORT_ONLY] == _lagodna()
+@pytest.mark.parametrize(("los", "ostra"), [(0.009, True), (0.011, False)])
+def test_panel_administracyjny_z_wlasnym_odsetkiem(ustawienia, sciezka, los, ostra):
+    """Panel: 1% odpowiedzi (los 0,9% tak, 1,1% nie), a nie 5% jak reszta."""
+    res = _odpowiedz(sciezka=sciezka, los=los)
+    assert ("," in res[NAGLOWEK_REPORT_ONLY]) is ostra
+
+
+def test_panel_administracyjny_odsetek_zero_wylacza(ustawienia):
+    ustawienia.BPP_CSP_RAPORT_PROCENT_ADMIN = 0
+    assert _odpowiedz(sciezka="/admin/")[NAGLOWEK_REPORT_ONLY] == _lagodna()
+    assert "," in _odpowiedz(sciezka="/bpp/autorzy/")[NAGLOWEK_REPORT_ONLY]
 
 
 def test_prefiksy_konfigurowalne(ustawienia):
@@ -219,3 +268,43 @@ def test_websocket_niedozwolony_host_bez_zmian(ustawienia):
     ustawienia.ALLOWED_HOSTS = ["bpp.example.com"]
     request = RequestFactory().get("/", HTTP_HOST="zly.example.com")
     assert csp.zbuduj_polityke(request=request) == csp.zbuduj_polityke()
+
+
+def test_ostra_ma_form_action_self(ustawienia):
+    lagodna, ostra = _polityki(_odpowiedz()[NAGLOWEK_REPORT_ONLY])
+    assert _zrodla(ostra, "form-action") == ["'self'"]
+    assert "form-action" not in lagodna
+
+
+def test_form_action_wyjatek_tylko_na_stronie_ktora_go_dodala(ustawienia):
+    odpowiedz = csp.dopusc_wysylke_formularza(
+        HttpResponse("ok"), "https://pbn-a.example.com/api/v1"
+    )
+    res = _odpowiedz(response=odpowiedz)
+    _, ostra = _polityki(res[NAGLOWEK_REPORT_ONLY])
+    assert _zrodla(ostra, "form-action") == ["'self'", "https://pbn-a.example.com"]
+    assert csp.NAGLOWEK_FORM_ACTION not in res
+    _, zwykla = _polityki(_odpowiedz()[NAGLOWEK_REPORT_ONLY])
+    assert _zrodla(zwykla, "form-action") == ["'self'"]
+
+
+@pytest.mark.parametrize(
+    "adres",
+    [
+        "",
+        "javascript:alert(1)",
+        "ftp://x.example",
+        "https://a.example;b",
+        "https://u@x.example",
+    ],
+)
+def test_form_action_odrzuca_zle_adresy(adres):
+    assert csp.origin_adresu(adres) == ""
+
+
+def test_jawna_form_action_w_polityce_zostaje(ustawienia):
+    ustawienia.BPP_CSP_POLICY = (
+        "default-src 'self'; form-action 'self' https://x.example"
+    )
+    _, ostra = _polityki(_odpowiedz()[NAGLOWEK_REPORT_ONLY])
+    assert _zrodla(ostra, "form-action") == ["'self'", "https://x.example"]

@@ -1,0 +1,9 @@
+{# Przycisk „Cofnij ten import” (zapisany import ze zmianami do cofnięcia) #}
+{# albo link do wyniku wykonanego cofnięcia. Zmienna: imp. #}
+{% if imp.mozna_cofnac %}
+    <a href="{{ imp.url_cofniecia }}" class="button warning">
+        <span class="fi-arrow-left"></span> Cofnij ten import</a>
+{% elif imp.cofniecie %}
+    <a href="{{ imp.url_cofniecia }}" class="button secondary">
+        <span class="fi-arrow-left"></span> Import cofnięty — szczegóły</a>
+{% endif %}
