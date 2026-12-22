@@ -11,7 +11,8 @@ from django_bpp.settings import auth_server
 
 HASLO = "haslo-" + "umami"
 WEJSCIE = "/__external_auth/umami/"
-TOKEN = "/__external_auth/umami/token/"
+BRAMKA = "/__external_auth/is_superuser/"
+TOKEN = BRAMKA + "?umami=token"
 
 
 class _Umami:
@@ -82,6 +83,18 @@ def test_token_w_naglowku_i_zapamietany(superuzytkownik, umami):
     ((url, dane),) = umami.wywolania
     assert url == "http://umami:3000/umami/api/auth/login"
     assert set(dane.values()) == {"admin", HASLO}
+
+
+@pytest.mark.django_db
+def test_zwykla_bramka_nie_pyta_umami(superuzytkownik, umami):
+    """Grafana i Dozzle działają także wtedy, gdy Umami leży."""
+    umami.wyjatek = requests.ConnectionError("x")
+    res = superuzytkownik.get(BRAMKA)
+    assert res.status_code == 200
+    assert res["X-Umami-Panel"] == "1"
+    assert res["X-WEBAUTH-USER"]
+    assert "X-Umami-Token" not in res
+    assert umami.wywolania == []
 
 
 @pytest.mark.django_db

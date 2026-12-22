@@ -1,7 +1,7 @@
 """Wejście do panelu Umami (``/umami/``) z logowaniem BPP — część authservera.
 
 Umami nie umie zaufać nagłówkowi z loginem jak Grafana; wymaga tokenu w
-``Authorization``. Token dokleja nginx: pyta :func:`token_dla_nginksa` przy
+``Authorization``. Token dokleja nginx: pyta :func:`bramka` przy
 każdym żądaniu do API Umami i przekazuje go dalej. **Przeglądarka tokenu nie
 dostaje**, więc nie ma czego unieważniać: wylogowanie z BPP albo odebranie praw
 superużytkownika zamyka panel od następnego żądania.
@@ -19,6 +19,8 @@ from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
+
+from django_bpp.views import is_superuser
 
 logger = logging.getLogger(__name__)
 
@@ -89,30 +91,25 @@ def pobierz_token(odswiez=False):
     return token
 
 
-def _odmowa(request):
-    if not request.user.is_authenticated:
-        return HttpResponse("unauthorized", status=401)
-    if not request.user.is_superuser:
-        return HttpResponse("forbidden", status=403)
-    return None
-
-
 @never_cache
-def token_dla_nginksa(request):
-    """Podzapytanie ``auth_request`` dla ``/umami/api/``.
+def bramka(request):
+    """``is_superuser`` dla nginksa, uzupełnione o panel Umami.
 
-    Token wraca w nagłówku ``X-Umami-Token``, który czyta tylko nginx; ten adres
-    nie jest wystawiony na zewnątrz (bpp-deploy, ``_bpp-locations.conf``).
+    To ten sam adres, który znają starsze wersje BPP: nowszy bpp-deploy pyta
+    o niego także je i po braku ``X-Umami-Panel`` wie, że panelu tam nie ma.
+    Z ``?umami=token`` odpowiedź niesie ``X-Umami-Token``; nginx nie przepuszcza
+    tego nagłówka na zewnątrz (bpp-deploy, ``_bpp-locations.conf``).
     """
-    if odmowa := _odmowa(request):
-        return odmowa
-    try:
-        token = pobierz_token()
-    except PanelNiedostepny:
-        # auth_request rozumie tylko 2xx/401/403, reszta to dla niego 500.
-        return HttpResponse("umami niedostępne", status=503)
-    odpowiedz = HttpResponse("ok")
-    odpowiedz["X-Umami-Token"] = token
+    odpowiedz = is_superuser(request)
+    if odpowiedz.status_code != 200:
+        return odpowiedz
+    odpowiedz["X-Umami-Panel"] = "1"
+    if request.GET.get("umami") == "token":
+        try:
+            odpowiedz["X-Umami-Token"] = pobierz_token()
+        except PanelNiedostepny:
+            # auth_request rozumie tylko 2xx/401/403, reszta to dla niego 500.
+            return HttpResponse("umami niedostępne", status=503)
     return odpowiedz
 
 

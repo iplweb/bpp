@@ -8,11 +8,11 @@ aplikacji.
 
 Endpointy:
 - /__external_auth/is_superuser/ - podzapytanie autoryzacyjne dla nginksa
+  (z ``?umami=token`` także token do panelu Umami)
 - /__external_auth/login/        - formularz logowania (nginx: error_page 401)
 - /__external_auth/forbidden/    - "brak uprawnień" (nginx: error_page 403)
 - /__external_auth/logout/       - wylogowanie ze strony "brak uprawnień"
 - /__external_auth/umami/        - wejście do panelu Umami (nginx: /umami/login)
-- /__external_auth/umami/token/  - token Umami dla nginksa (tylko wewnętrznie)
 - /health/                       - health check dla Dockera / load balancera
 """
 
@@ -21,10 +21,10 @@ from django.urls import path
 
 from django_bpp import umami_panel
 from django_bpp.health import health_check
-from django_bpp.views import brak_uprawnien, is_superuser
+from django_bpp.views import brak_uprawnien
 
 urlpatterns = [
-    path("__external_auth/is_superuser/", is_superuser, name="is_superuser"),
+    path("__external_auth/is_superuser/", umami_panel.bramka, name="is_superuser"),
     path(
         "__external_auth/login/",
         LoginView.as_view(template_name="auth_server/login.html"),
@@ -41,6 +41,5 @@ urlpatterns = [
     ),
     path("__external_auth/umami/", umami_panel.wejscie, name="umami_wejscie"),
     path("__external_auth/umami/wejscie.js", umami_panel.wejscie_js),
-    path("__external_auth/umami/token/", umami_panel.token_dla_nginksa),
     path("health/", health_check, name="health"),
 ]
