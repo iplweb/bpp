@@ -94,6 +94,6 @@ def test_autor_inline_wydawnictwo_dyscyplina(
 
     # Check success
     admin_page.wait_for_function(
-        "() => document.body.textContent.includes('dodany(-na)(-ne) pomyślnie')",
+        "() => document.body.textContent.includes('dodane pomyślnie')",
         timeout=10000,
     )

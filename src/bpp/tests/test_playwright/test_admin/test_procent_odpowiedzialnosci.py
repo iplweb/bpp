@@ -17,6 +17,13 @@ from bpp.models.system import (
 )
 from django_bpp.playwright_util import przejdz_do_zakladki, set_select2_value
 
+#: Komunikat po zapisaniu, zgodny z rodzajem nazwy modelu.
+DODANO = {
+    "patent": "został dodany pomyślnie",
+    "wydawnictwo_ciagle": "zostało dodane pomyślnie",
+    "wydawnictwo_zwarte": "zostało dodane pomyślnie",
+}
+
 
 def set_form_select2_value(
     page: Page, element_id: str, value: Model | str, timeout: int = 10000
@@ -273,8 +280,7 @@ def test_procent_odpowiedzialnosci_baseModel_AutorFormset_jeden_autor(  # noqa: 
 
     # Check success
     admin_page.wait_for_function(
-        "() => document.body && document.body.textContent.includes("
-        "'został(a)(-ło) dodany(-na)(-ne) pomyślnie')",
+        f"() => document.body && document.body.textContent.includes('{DODANO[klass]}')",
         timeout=10000,
     )
 
@@ -461,8 +467,7 @@ def test_procent_odpowiedzialnosci_baseModel_AutorFormset_dwoch_autorow(  # noqa
 
     # Check success
     admin_page.wait_for_function(
-        "() => document.body && document.body.textContent.includes("
-        "'został(a)(-ło) dodany(-na)(-ne) pomyślnie')",
+        f"() => document.body && document.body.textContent.includes('{DODANO[klass]}')",
         timeout=10000,
     )
 
@@ -707,8 +712,7 @@ def test_procent_odpowiedzialnosci_baseModel_AutorFormset_dobrze_potem_zle_dwoch
 
         # Check success
         admin_page.wait_for_function(
-            "() => document.body && document.body.textContent.includes("
-            "'został(a)(-ło) dodany(-na)(-ne) pomyślnie')",
+            f"() => document.body && document.body.textContent.includes('{DODANO[klass]}')",
             timeout=10000,
         )
 
