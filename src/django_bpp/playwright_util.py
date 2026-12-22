@@ -302,3 +302,23 @@ def proper_click_element(page: Page, selector: str):
             element.click();
         }"""
     )
+
+
+def przejdz_do_zakladki(page: Page, slug: str, timeout: int = 10000):
+    """Kliknij zakładkę formularza edycji (grappelli ``grp_tabs``).
+
+    Formularze publikacji w adminie są podzielone na zakładki; pola
+    w nieaktywnej zakładce są w DOM-ie, ale niewidoczne, więc Playwright
+    nie może ich wypełnić ani kliknąć. Test przełącza zakładkę tak jak
+    użytkownik — klikiem w nagłówek — i czeka, aż panel będzie widoczny.
+
+    Slugi (``bpp/admin/helpers/zakladki.py``): ``opis``, ``autorzy``,
+    ``punktacja-i-ewaluacja``, ``identyfikatory-i-linki``,
+    ``tytuy-i-streszczenia``, ``granty-i-nagrody`` (patent: ``granty``),
+    ``repozytorium``, ``adnotacje``.
+    """
+    zakladka = page.locator(f'a[data-grp-tab="{slug}"]')
+    zakladka.click(timeout=timeout)
+    page.locator(f'[data-grp-tab-panel="{slug}"].grp-tab-active').wait_for(
+        state="visible", timeout=timeout
+    )

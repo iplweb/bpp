@@ -224,6 +224,20 @@
     content: "🔗";
 }
 
+/* PBN, POL-on i DSpace mają wspólne style menu-icon-api, ale każde własną
+   ikonę — przy zwiniętym menu (same ikony) wyglądały tak samo. */
+#grp-navigation ul#navigation-menu li.menu-icon-pbn > a::before {
+    content: "📡";
+}
+
+#grp-navigation ul#navigation-menu li.menu-icon-polon > a::before {
+    content: "🎓";
+}
+
+#grp-navigation ul#navigation-menu li.menu-icon-dspace > a::before {
+    content: "📦";
+}
+
 #grp-navigation ul#navigation-menu li.menu-icon-settings > a::before {
     content: "⚙️";
 }
@@ -469,11 +483,13 @@ header#grp-header #grp-navigation ul#grp-user-tools {
 
 /* User profile menu positioning */
 
-/* On wide screens (> 1200px): menu opens to the right from the button */
+/* Szeroki ekran (> 1200px): menu dosunięte do prawej krawędzi przycisku.
+   Otwierane w prawo od przycisku wystawało za prawą krawędź okna — za
+   „Mój profil” jest już tylko wyszukiwarka. */
 @media (min-width: 1201px) {
     #grp-navigation ul#navigation-menu li.menu-icon-user.has-columns ul {
-        left: 0 !important;
-        right: auto !important;
+        left: auto !important;
+        right: 0 !important;
     }
 }
 
@@ -499,10 +515,14 @@ header#grp-header #grp-navigation ul#grp-user-tools {
     visibility: hidden;
     opacity: 0;
     pointer-events: none;
-    display: flex !important;
-    flex-direction: column;
-    flex-wrap: wrap;
-    max-height: 525px; /* 15 items * ~35px per item */
+    /* Siatka: pozycja stoi w kolumnie wskazanej klasą column-1 / column-2
+       (submenu_multicolumn w django_bpp/menu.py), niezależnie od liczby
+       pozycji. Dawniej flex z max-height łamał listę co 15 pozycji, więc
+       krótsza pierwsza kolumna dostawała pozycje z drugiej. */
+    display: grid !important;
+    grid-template-columns: 250px 250px;
+    grid-auto-flow: row dense;
+    align-content: start;
     width: 500px !important;
     position: absolute;
     top: auto;
@@ -541,11 +561,11 @@ header#grp-header #grp-navigation ul#grp-user-tools {
 }
 
 #grp-navigation ul#navigation-menu li.has-columns ul li.column-1 {
-    order: 1;
+    grid-column: 1;
 }
 
 #grp-navigation ul#navigation-menu li.has-columns ul li.column-2 {
-    order: 2;
+    grid-column: 2;
 }
 
 #grp-navigation ul#navigation-menu li.has-columns ul li a {
@@ -647,4 +667,79 @@ body:not(.grp-popup) #grp-content {
    wymusza tam własne transition. */
 #grp-navigation ul#navigation-menu:hover li ul {
     transition: none;
+}
+
+/* -------------------------------------------------------------------------------- */
+/* Telefon: jeden rząd ikon przewijany palcem, podmenu na całą szerokość */
+/* -------------------------------------------------------------------------------- */
+
+/* Ikony menu nie zawijają się do drugiego rzędu — przewija się je palcem
+   w bok (jak zakładki formularza). Podmenu otwiera się pod paskiem na całą
+   szerokość ekranu, w jednej kolumnie — jak podmenu strony głównej (FD#626);
+   wcześniej otwierało się przy swojej ikonie i wychodziło poza ekran.
+   Podmenu jest liczone względem #grp-navigation (pozycje menu mają
+   position: static), czyli poza przewijanym paskiem — inaczej pasek by je
+   uciął. Stuknięcie a przewijanie: admin-menu-dotyk.js. */
+@media (max-width: 767.98px) {
+    #grp-navigation #nav-global-container > #menu-container {
+        display: block !important;
+        flex: 1 1 100%;
+        min-width: 0;
+        overflow-x: auto;
+        overflow-y: hidden;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    #grp-navigation #nav-global-container > #menu-container::-webkit-scrollbar {
+        display: none;
+    }
+
+    #grp-navigation #nav-global-container ul#navigation-menu {
+        display: flex !important;
+        flex-wrap: nowrap;
+        width: max-content;
+    }
+
+    #grp-navigation ul#navigation-menu > li {
+        position: static !important;
+        flex: none;
+        float: none;
+    }
+
+    #grp-navigation ul#navigation-menu > li > ul,
+    #grp-navigation ul#navigation-menu li.has-columns > ul,
+    #grp-navigation ul#navigation-menu li.menu-icon-user.has-columns > ul {
+        position: absolute !important;
+        top: auto;
+        left: 0 !important;
+        right: 0 !important;
+        width: auto !important;
+        min-width: 0 !important;
+        transform: none !important;
+        max-height: calc(100vh - 120px);
+        overflow-y: auto;
+        border-radius: 0 0 8px 8px !important;
+    }
+
+    /* Menu dwukolumnowe („Dane systemowe”, „Wprowadzanie danych”, „Mój
+       profil”) na telefonie w jednej kolumnie. */
+    #grp-navigation ul#navigation-menu li.has-columns > ul {
+        display: block !important;
+    }
+
+    #grp-navigation ul#navigation-menu li.has-columns ul li {
+        width: auto;
+    }
+
+    #grp-navigation ul#navigation-menu li.has-columns ul li a {
+        min-width: 0;
+    }
+
+    /* Puste wiersze wyrównujące kolumny „Mój profil” — w jednej kolumnie
+       zbędne. */
+    #grp-navigation ul#navigation-menu li.menu-spacer {
+        display: none !important;
+    }
 }

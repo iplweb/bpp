@@ -99,7 +99,7 @@ liczy się do N**. (B albo Z zależy od kolumny `GRUPA_STANOWISK`; dla
 liczby N to bez znaczenia.)
 
 Jeśli SEDN liczy kogoś do N, a BPP nie: sprawdź w wynikach importu z POL-on
-(**operacje → import z POLON**, „Zobacz wyniki”, pole **Autor / Wiersz**)
+(**integracje → import dyscyplin z XLS**, „Zobacz wyniki”, pole **Autor / Wiersz**)
 wiersz tej osoby — co było w pliku w kolumnie `OSWIADCZENIE_N` i jaki był
 **„Rezultat importu”**. Jeśli w pliku było „tak”, a osoby nie ma, najczęściej
 import jej nie dopasował (komunikaty w [Co może pójść nie

@@ -16,7 +16,7 @@ Listę i plik odświeża co tydzień workflow „Third-party licenses” (pull
 request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-licenses`.
 
 
-## Pakiety Pythona (281)
+## Pakiety Pythona (282)
 
 | Nazwa | Wersja | Licencja |
 |---|---|---|
@@ -125,7 +125,7 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | django-reversion-compare | 0.19.2 | GPL-3.0-or-later |
 | django-sendfile2 | 0.7.2 | BSD |
 | django-session-security | 2.6.8 | MIT |
-| django-site-blog | 0.2.2 | MIT |
+| django-site-blog | 0.3.0 | MIT |
 | django-soft-delete | 1.0.23 | MIT |
 | django-static-sitemaps | 5.0.0 | BSD |
 | django-stubs-ext | 6.0.3 | MIT |
@@ -200,12 +200,13 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | PasteDeploy | 3.1.0 | MIT |
 | PasteScript | 3.7.0 | MIT |
 | pathspec | 1.1.1 | Mozilla Public License 2.0 (MPL 2.0) |
-| pbn-client | 0.2.5 | MIT |
+| pbn-client | 0.2.6 | MIT |
 | pexpect | 4.9.0 | ISC license |
 | pillow | 13.0.0 | MIT-CMU |
 | ply | 3.11 | BSD |
 | polish-inflection | 0.7.3 | BSD-2-Clause |
 | polish-inflection-data | 2026.6.28 | BSD-2-Clause |
+| polon2-client | 0.2.0 | MIT |
 | priority | 1.3.0 | MIT License |
 | prometheus_client | 0.23.1 | Apache-2.0 AND BSD-2-Clause |
 | prompt_toolkit | 3.0.52 | BSD License |

@@ -512,6 +512,7 @@ class JednostkaAdmin(
                     "aktualna",
                     "pbn_id",
                     "pbn_uid",
+                    "polon_uuid",
                     "rodzaj",
                     "opis",
                     "widoczna",

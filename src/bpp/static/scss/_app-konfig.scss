@@ -15,6 +15,7 @@ $cfg-czcionki-url: "../bpp/fonts" !default;
 $cfg-szeroka-tresc: false !default;
 
 @import "settings";
+@import "tryb-telefonu";
 
 // Wybrane zaokrąglenie — zapamiętane, bo _callouts.scss (przez common)
 // nadpisuje globalnie `$global-radius: 6px` i bez tego opcja „Rogi” nie
@@ -137,8 +138,8 @@ body:has(#breadcrumbs-wrapper) nav.sticky-header {
   }
 }
 
-@include breakpoint(small only) {
-  body:has(#breadcrumbs-wrapper) nav.sticky-header {
+body:has(#breadcrumbs-wrapper) nav.sticky-header {
+  @include bpp-tryb-telefonu {
     box-shadow: $cfg-cien-menu;
   }
 }
@@ -228,26 +229,28 @@ html.bpp-js-init .top-bar .dropdown.menu > li:has(> a[aria-haspopup]):not(.has-s
     // auto), więc menu wypadało ok. 160–250 px na lewo od środka. Gdy brak
     // miejsca, prawa kolumna trzyma szerokość pigułki, a menu ustępuje
     // w lewo — nie nachodzą na siebie.
-    .top-bar {
+    // `:not(.bpp-menu-zwiniete)`: zwinięte menu (top-bar-zwijanie.js) jest
+    // akordeonem jak na telefonie, nie paskiem.
+    html:not(.bpp-menu-zwiniete) .top-bar {
       display: grid;
       grid-template-columns: 1fr auto 1fr;
       align-items: center;
     }
 
-    .top-bar .top-bar-left {
+    html:not(.bpp-menu-zwiniete) .top-bar .top-bar-left {
       grid-column: 2;
       min-width: 0;
       margin-left: 0;
       margin-right: 0;
     }
 
-    .top-bar .bpp-pigulka-miejsce {
+    html:not(.bpp-menu-zwiniete) .top-bar .bpp-pigulka-miejsce {
       grid-column: 3;
       justify-self: end;
       margin-left: 0;
     }
 
-    .top-bar .top-bar-left > .dropdown.menu {
+    html:not(.bpp-menu-zwiniete) .top-bar .top-bar-left > .dropdown.menu {
       justify-content: center;
     }
   }
@@ -332,17 +335,19 @@ html.bpp-js-init .top-bar .dropdown.menu > li:has(> a[aria-haspopup]):not(.has-s
   }
 }
 
-// Logo uczelni przed napisem; szerokość wylicza konfigurator przy wgraniu
-// (proporcje obrazka przy wysokości 28 px).
-@if $cfg-logo-uczelni {
-  .top-bar .bpp-strona-glowna::before {
-    content: "";
+// Logo uczelni przed napisem (top_bar.html: <img hidden>, plik i wygląd
+// z ustawień Uczelni — _logo-uczelni.scss).
+@if $cfg-logo-uczelni-na-pasku {
+  .top-bar .bpp-strona-glowna .bpp-logo-uczelni {
     display: inline-block;
-    width: $cfg-logo-uczelni-szerokosc;
-    height: 28px;
-    margin-right: 0.4rem;
-    vertical-align: middle;
-    background: url("#{$cfg-logo-uczelni}") center / contain no-repeat;
+  }
+
+  .top-bar .bpp-strona-glowna .bpp-logo-uczelni--tylko-ciemny {
+    display: none;
+  }
+
+  @if $cfg-naglowek-ciemny {
+    @include logo-uczelni-na-ciemnym;
   }
 }
 
@@ -350,6 +355,7 @@ html.bpp-js-init .top-bar .dropdown.menu > li:has(> a[aria-haspopup]):not(.has-s
 .top-bar .dropdown.menu .menu.vertical,
 .top-bar .dropdown.menu ul.menu.vertical,
 .top-bar .menu-columns-wrapper,
+.edycja-autora .edycja-autora__menu,
 .udostepnij .udostepnij__menu {
   background: $white;
 }
@@ -359,6 +365,7 @@ html.bpp-js-init .top-bar .dropdown.menu > li:has(> a[aria-haspopup]):not(.has-s
   .top-bar .dropdown.menu ul.menu.vertical,
   .top-bar .menu-columns-wrapper,
   .top-bar .menu-columns-wrapper *,
+  .edycja-autora .edycja-autora__menu,
   .udostepnij .udostepnij__menu {
     border-radius: 0 !important;
   }
@@ -371,14 +378,14 @@ html.bpp-js-init .top-bar .dropdown.menu > li:has(> a[aria-haspopup]):not(.has-s
 // bez zmian). Prawy margines pozycji jak lewy — strzałka już go nie zajmuje.
 @if not $cfg-strzalki-w-menu {
   @include breakpoint(medium) {
-    .top-bar .dropdown.menu > li > a::after,
-    html.bpp-js-init .top-bar .dropdown.menu > li > a::after {
+    // Zwinięte menu (top-bar-zwijanie.js) to akordeon — strzałki zostają.
+    html:not(.bpp-menu-zwiniete) .top-bar .dropdown.menu > li > a::after {
       display: none !important;
     }
 
-    .top-bar .dropdown.menu > li.is-dropdown-submenu-parent > a,
-    .top-bar .dropdown.menu > li.has-submenu > a,
-    html.bpp-js-init .top-bar .dropdown.menu > li:has(> a[aria-haspopup]) > a {
+    html:not(.bpp-menu-zwiniete) .top-bar .dropdown.menu > li.is-dropdown-submenu-parent > a,
+    html:not(.bpp-menu-zwiniete) .top-bar .dropdown.menu > li.has-submenu > a,
+    html:not(.bpp-menu-zwiniete) .top-bar .dropdown.menu > li:has(> a[aria-haspopup]) > a {
       padding-right: 15px !important;
     }
   }
@@ -435,7 +442,8 @@ html.bpp-js-init .top-bar .dropdown.menu > li:has(> a[aria-haspopup]):not(.has-s
     z-index: -1;
     pointer-events: none;
     opacity: $cfg-tlo-widocznosc;
-    background-image: url("#{$cfg-tlo-obraz}");
+    // Adres pliku z danych uczelni ustawia bare.html (FD#746).
+    background-image: var(--bpp-grafika-w-tle, none);
     background-position: $cfg-tlo-pozycja;
     @if $cfg-tlo-tryb == "kafelki" {
       background-repeat: repeat;

@@ -1,3 +1,4 @@
+{% load static %}
 {# Własny, minimalny odpowiednik dal_admin_filters.AutocompleteFilter. #}
 {# Patrz JednostkaNadrzednaFilter w bpp/admin/filters.py (#438 Faza B, III-3a). #}
 {# Renderowany przez change_list.html wewnątrz .filter-group / .filter-options #}
@@ -25,14 +26,4 @@
     </div>
   {% endif %}
 </div>
-<script>
-    {# Select2 (jQuery) triggeruje 'change' przez jQuery event system - #}
-    {# addEventListener('change', ...) tego NIE złapie, stąd django.jQuery. #}
-    (function ($) {
-        $(function () {
-            $(document).on("change", "#id_parent", function () {
-                document.getElementById("jednostka-nadrzedna-filter-form").submit();
-            });
-        });
-    })(django.jQuery);
-</script>
+<script type="text/javascript" src="{% static 'bpp/js/admin-filtr-jednostka-nadrzedna.js' %}"></script>

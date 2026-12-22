@@ -1,4 +1,4 @@
-# BPP 202612.1431
+# BPP 202612.1432
 # Model: bpp.Autorzy   Schemat: bpp.djangoql_schema.RekordLLMSchema
 # Wygenerowano: manage.py opisz_schemat_djangoql_dla_llm
 # Plik generowany — nie edytuj ręcznie.
@@ -141,6 +141,7 @@ bpp.jednostka:
   patent_autor                 -> bpp.patent_autor?
   pbn_uid                      -> pbn_api.institution?  "Odpowiednik w PBN"
   pokazuj_opis                 bool
+  polon_uuid                   str?  "UUID jednostki w POL-on" — Identyfikator jednostki organizacyjnej w POL-on. Ustawia go porównanie struktury uczelni z POL-on (strona „POL-on”).
   poprzednie_nazwy             str
   praca_doktorska              -> bpp.praca_doktorska?
   praca_habilitacyjna          -> bpp.praca_habilitacyjna?

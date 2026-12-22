@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block extratitle %}
+    Struktura uczelni: podgląd zmian
+{% endblock %}
+
+{% block breadcrumbs %}
+    {{ block.super }}
+    {% include "polon_api/_okruszki.html" %}
+    <li><a href="{% url 'polon_api:struktura' %}">struktura uczelni</a></li>
+    <li class="current">podgląd zmian</li>
+{% endblock %}
+
+{% block content %}
+    <h1>Struktura uczelni: podgląd zmian</h1>
+    <p><strong>Podgląd</strong> — nic jeszcze nie zapisano.</p>
+
+    {% if bledy %}
+        <div class="callout alert">
+            <p><span class="fi-alert"></span> Tych zmian nie da się zapisać — popraw wybór:</p>
+            <ul>{% for b in bledy %}<li>{{ b }}</li>{% endfor %}</ul>
+        </div>
+    {% endif %}
+
+    {% if opisy %}
+        <h3>Zmiany w BPP ({{ opisy|length }})</h3>
+        <ol>{% for o in opisy %}<li>{{ o }}</li>{% endfor %}</ol>
+    {% endif %}
+
+    {% if opisy and not bledy %}
+        <div class="callout warning">
+            <p>Powiązanie zapisuje przy jednostce BPP jej identyfikator z POL-on;
+                dopisanie tworzy nową jednostkę (nazwa i jednostka nadrzędna jak
+                w POL-on, skrót do poprawienia w redagowaniu). Każda zmiana trafia
+                do historii jednostki.</p>
+        </div>
+        <form method="post" action="{% url 'polon_api:struktura_zapisz' %}">
+            {% csrf_token %}
+            {% for uuid, akcja in akcje %}
+                <input type="hidden" name="{{ PREFIKS }}{{ uuid }}" value="{{ akcja }}">
+            {% endfor %}
+            <button type="submit" class="button alert" id="id_submit">
+                <span class="fi-save"></span> Tak, zapisz zmiany do bazy danych</button>
+            <a href="{% url 'polon_api:struktura' %}" class="button secondary">Wróć do porównania (bez zapisu)</a>
+        </form>
+    {% else %}
+        <a href="{% url 'polon_api:struktura' %}" class="button secondary">
+            <span class="fi-arrow-left"></span> Wróć do porównania</a>
+    {% endif %}
+{% endblock %}

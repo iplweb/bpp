@@ -302,14 +302,14 @@ def test_browse_autor_habilitacyjna_doktorska(setup_autor_view, logged_in_client
 def test_browse_autor_no_edit_link(setup_autor_view, logged_in_client):
     a = baker.make(Autor)
     res = logged_in_client.get(reverse("bpp:browse_autor", args=(a.slug,)))
-    assert b"Otw\xc3\xb3rz do edycji" not in res.content  # "Otwórz do edycji" w UTF-8
+    assert "Edycja danych autora" not in res.content.decode()
 
 
 @pytest.mark.django_db
 def test_browse_autor_staff_has_edit_link(setup_autor_view, superuser_client):
     a = baker.make(Autor)
     res = superuser_client.get(reverse("bpp:browse_autor", args=(a.slug,)))
-    assert "Otwórz do edycji" in res.content.decode()
+    assert "Edycja danych autora" in res.content.decode()
 
 
 @pytest.fixture

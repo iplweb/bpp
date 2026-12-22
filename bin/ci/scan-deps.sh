@@ -358,6 +358,11 @@ if $RUN_PIPAUDIT; then
         # nie ma w zadnym wydaniu. Uzasadnienie w dependency-audit.yml.
         --ignore-vuln CVE-2026-106454
         --ignore-vuln GHSA-8pqf-f4m5-798g
+        # CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9: pillow ImageMath, dzielenie
+        # INT32_MIN przez -1 (MODERATE) — nie uzywamy ImageMath, fixu jeszcze
+        # nie ma. Uzasadnienie w dependency-audit.yml.
+        --ignore-vuln CVE-2026-137940
+        --ignore-vuln GHSA-rr9w-vmjp-9cg9
     )
     # NIE tłumimy stderr: pip-audit odpytuje serwis podatności PyPI dla
     # każdego z ~270 pakietów (stąd potrafi „wisieć" parę–kilkanaście s) i

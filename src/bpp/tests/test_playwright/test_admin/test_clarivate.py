@@ -7,6 +7,8 @@ import pytest
 from django.urls import reverse
 from playwright.sync_api import Page
 
+from django_bpp.playwright_util import przejdz_do_zakladki
+
 pytestmark = [pytest.mark.slow, pytest.mark.playwright]
 
 
@@ -43,6 +45,8 @@ def page_z_wydawnictwem(admin_page: Page, live_server, wydawnictwo_ciagle):
     admin_page.wait_for_load_state("domcontentloaded")
     # Disable onbeforeunload handler early
     admin_page.evaluate("window.onbeforeunload = function(e) {};")
+    # DOI, PubMed ID i liczba cytowań są w zakładce „Identyfikatory i linki”.
+    przejdz_do_zakladki(admin_page, "identyfikatory-i-linki")
     return admin_page
 
 

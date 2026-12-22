@@ -9,7 +9,9 @@ BEZ pozostałych skryptów docs-demo-*, a potem wygeneruj plik POL-on:
 
 Skrypt:
 
-- zakłada redaktora ``skrzetuski`` (is_staff + „wprowadzanie danych”),
+- zakłada redaktora ``skrzetuski`` (is_staff + „wprowadzanie danych”)
+  i superużytkownika ``zagloba`` (bez żadnego superużytkownika kreator
+  pierwszego uruchomienia przekierowuje każde logowanie na ``/setup/``),
 - generator rozdziela autorów na ponad 20 dyscyplin, więc tabela „Dyscypliny
   nieraportowane” miałaby ponad 20 wierszy z jedną osobą. Autorów spoza czterech
   dyscyplin pliku POL-on przypisuje po kolei do filozofii, biotechnologii
@@ -38,6 +40,18 @@ user.save()
 user.groups.add(Group.objects.get(name="wprowadzanie danych"))
 if not PasswordHistory.objects.filter(user=user).exists():
     PasswordHistory.objects.create(user=user, password=user.password)
+
+zagloba, _ = BppUser.objects.get_or_create(
+    username="zagloba",
+    defaults=dict(
+        email="zagloba@example.com", first_name="Onufry", last_name="Zagłoba"
+    ),
+)
+zagloba.set_password(zagloba.username)  # demo DB only: password == login
+zagloba.is_staff = zagloba.is_superuser = True
+zagloba.save()
+if not PasswordHistory.objects.filter(user=zagloba).exists():
+    PasswordHistory.objects.create(user=zagloba, password=zagloba.password)
 
 DUZE = [
     Dyscyplina_Naukowa.objects.get(nazwa=n)

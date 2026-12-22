@@ -18,13 +18,13 @@ def test_pasek_gorny_zalogowanego_po_angielsku(admin_client, uczelnia):
     tresc = _pobierz(admin_client, "/")
     for tekst in (
         "evaluation metrics",
-        "operations",
+        "integrations",
         "publication deduplicator",
         "Import publications",
         "log in as another user",
     ):
         assert tekst in tresc, tekst
-    for tekst in ("metryki ewaluacyjne", "deduplikator publikacji", "operacje<"):
+    for tekst in ("metryki ewaluacyjne", "deduplikator publikacji", "integracje<"):
         assert tekst not in tresc, tekst
 
 

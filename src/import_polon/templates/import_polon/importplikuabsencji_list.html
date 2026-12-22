@@ -2,16 +2,16 @@
 {% load i18n %}
 
 {% block extratitle %}
-    Import absencji
+    Import nieobecności z pliku XLS
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "import_polon:index-absencji" %}">{% translate "import absencji" %}</a></li>
+    <li><a href="{% url "import_polon:index-absencji" %}">{% translate "import nieobecności z pliku XLS" %}</a></li>
 {% endblock %}
 
 {% block content %}
-    <h1>Ostatnio importowane absencje:
+    <h1>Ostatnie importy nieobecności z pliku XLS:
     <a class="button success" id="add-new-file" href="{% url "import_polon:utworz-import-absencji" %}">
             <i class="fi-page-add"></i>
             utwórz nowy import

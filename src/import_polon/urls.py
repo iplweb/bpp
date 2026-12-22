@@ -22,6 +22,11 @@ urlpatterns = [
         views.ImportPolonResultsView.as_view(),
         name="importplikupolon-results",
     ),
+    path(
+        "dane/<uuid:pk>/cofnij/",
+        views.cofnij_import_polon,
+        name="importplikupolon-cofnij",
+    ),
     path("absencje/", views.PokazImportyAbsencji.as_view(), name="index-absencji"),
     path(
         "absencje/nowy/",
@@ -42,5 +47,10 @@ urlpatterns = [
         "absencje/<uuid:pk>/results/",
         views.ImportAbsencjiResultsView.as_view(),
         name="importplikuabsencji-results",
+    ),
+    path(
+        "absencje/<uuid:pk>/cofnij/",
+        views.cofnij_import_absencji,
+        name="importplikuabsencji-cofnij",
     ),
 ]

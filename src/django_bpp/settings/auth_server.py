@@ -35,8 +35,7 @@ from django_bpp.settings.production import (  # noqa: F401
     DATABASES,
     DEFAULT_AUTO_FIELD,
     # Redis settings
-    REDIS_HOST,
-    REDIS_PORT,
+    REDIS_URL,
     # Rollbar configuration
     ROLLBAR,
     # Critical shared settings (Django reads these from module namespace)
@@ -133,7 +132,7 @@ SESSION_ENGINE = "django.contrib.sessions.backends.cache"
 CACHES = {
     "default": {
         "BACKEND": "django_redis.cache.RedisCache",
-        "LOCATION": f"redis://{REDIS_HOST}:{REDIS_PORT}",
+        "LOCATION": REDIS_URL,
         "OPTIONS": {
             "DB": env("DJANGO_BPP_REDIS_DB_CACHE"),
             "CONNECTION_POOL_CLASS": "redis.BlockingConnectionPool",

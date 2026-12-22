@@ -75,7 +75,8 @@ def test_admin_laduje_skrypt_przed_innymi(admin_client, url):
         tresc = admin_client.get(url).content.decode()
     konfig = tresc.index('id="bpp-bledy-przegladarki"')
     skrypt = tresc.index("bpp/js/dist/bledy-przegladarki")
-    assert konfig < skrypt < tresc.index("grappelli = {}") < tresc.index("</head>")
+    globalne = tresc.index('id="grp-globals"')
+    assert konfig < skrypt < globalne < tresc.index("</head>")
     assert tresc.count("bpp/js/dist/bledy-przegladarki") == 1
     assert "tajny@serwer.example.com" not in tresc
 

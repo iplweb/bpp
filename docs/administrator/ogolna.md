@@ -13,9 +13,16 @@ Co pokazuje strona startowa modułu redagowania („Panel Sterowania”) i jakie
   czyli zmniejszoną ikonę strony wyświetlaną w pasku adresu przeglądarki oraz
   na urządzeniach przenośnych), a na zakładce „Wygląd”, w sekcji
   „Logo i nawigacja” — logo uczelni
-  („Logo na stronę WWW”, „Logo wektorowe (SVG)”),
+  („Logo na stronę WWW”, „Logo wektorowe (SVG)”), kadr i wygląd logo
+  na pasku menu, osobne logo na ciemny pasek oraz grafikę w tle stron
+  (patrz [Konfigurator wyglądu](konfigurator-wygladu.md#logo-uczelni-na-pasku-menu)),
 - na zakładce „Redakcja”, w sekcji „Opcje edycji”, ustawisz domyślną wartość pola „Afiliuje” dla
-  powiązań autorów z pracami (wydawnictwo ciągłe, zwarte, patent).
+  powiązań autorów z pracami (wydawnictwo ciągłe, zwarte, patent),
+- na zakładce „Redakcja”, w sekcji „Opcje edycji”, polem „Formularze edycji
+  publikacji podzielone na zakładki” włączysz albo wyłączysz zakładki
+  w formularzach edycji publikacji dla całej uczelni. Każdy użytkownik może to
+  zmienić dla siebie w profilu — patrz
+  [Zakładki formularza](../redaktor/wydawnictwa.md#zakladki-formularza).
 
 Sposoby logowania (konta BPP, LDAP/Active Directory, Keycloak, Microsoft,
 ORCID) i ich konfigurację opisuje strona [Metody logowania](metody-logowania.md).
@@ -538,14 +545,18 @@ typu „Profil w portalu uczelni”.
 
 #### Wersja angielska strony (przełącznik języka) {#wersja-angielska}
 
-Publiczna część serwisu ma wersję angielską. Przełącznik to **flaga** na
+Publiczna część serwisu ma wersję angielską. Przełącznik to przycisk na
 pasku górnym, obok przełącznika jasnego/ciemnego trybu (w menu na telefonie
-— w tym samym miejscu): na stronie polskiej widać flagę brytyjską, na
-angielskiej — polską; kliknięcie przełącza na język z flagi. Wybór
-zapamiętuje przeglądarka odwiedzającego (na rok), a po przełączeniu wraca on
-na tę samą stronę. Bez wyboru strona jest po polsku, także dla przeglądarek
-ustawionych na angielski. Przełącznik jest zawsze widoczny i nie wymaga
-konfiguracji.
+— w tym samym miejscu). Domyślnie to **flaga z kodem języka pod nią**: na
+stronie polskiej flaga brytyjska i „EN”, na angielskiej — polska i „PL”;
+kliknięcie przełącza na ten język. Wybór zapamiętuje przeglądarka
+odwiedzającego (na rok), a po przełączeniu wraca on na tę samą stronę. Bez
+wyboru strona jest po polsku, także dla przeglądarek ustawionych na
+angielski. Przełącznik jest zawsze widoczny i nie wymaga konfiguracji.
+Wygląd przycisku (m.in. sam kod w ramce, globus z kodem, „PL | EN”, nazwa
+języka słownie, lista rozwijana) i flagę języka angielskiego (brytyjska,
+amerykańska albo pół na pół) można zmienić w konfiguratorze wyglądu — patrz
+[Przełącznik języka](konfigurator-wygladu.md#przelacznik-jezyka).
 
 W wersji angielskiej nazwa systemu to **Bibliography of Staff Publications
 (BPP)**. Po angielsku są: menu górne i stopka, okno szybkiego wyszukiwania
@@ -558,7 +569,7 @@ raportów, strony błędów, panel i strona ułatwień dostępu, strona licencji
 logowaniu asystenta.
 
 Po zalogowaniu (poza panelem redagowania) po angielsku są też: menu górne
-z narzędziami (ewaluacja, PBN, operacje, redagowanie, konto), profil
+z narzędziami (ewaluacja, integracje, redagowanie, konto), profil
 użytkownika, zmiana hasła, raporty slotów, zgłaszanie publikacji, liczba N,
 kolejka eksportu do PBN, wydruk oświadczeń, rozbieżności, importy list
 i dyscyplin, deduplikator źródeł i publikacji. Duże narzędzia redakcyjne

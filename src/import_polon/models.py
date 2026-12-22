@@ -1,5 +1,8 @@
 import logging
 
+from django.conf import settings
+from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
+from django.contrib.contenttypes.models import ContentType
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import models
 from django.db.models import Count, Q
@@ -184,8 +187,143 @@ def _uruchom_import(parent, p, analyze):
         parent.usun_plik_jesli_byl_zaszyfrowany()
 
 
-class ImportPlikuAbsencji(_LiveopsResetMixin, LiveOperation):
-    plik = models.FileField(max_length=255, upload_to="protected/import_polon")
+class ZmianaZImportu(models.Model):
+    """Jedna zmiana rekordu BPP zapisana przez import — stan „przed” i „po”.
+
+    Podstawa przycisku „Cofnij ten import” (:mod:`import_polon.cofanie`).
+    Historia wersji (django-reversion) tu nie wystarcza: dyscypliny, absencje
+    i zatrudnienia autorów celowo NIE są wersjonowane (patrz
+    :mod:`bpp.wersjonowanie`), a przywrócenie całej wersji autora cofnęłoby
+    też zmiany zrobione po imporcie ręcznie. Tu zapisujemy wyłącznie pola,
+    które zmienił import, więc cofnięcie przywraca tylko je — i tylko wtedy,
+    gdy od importu nikt ich nie zmienił.
+
+    Wspólna dla importów dyscyplin (z pliku i z API), absencji (z pliku
+    i z API) i autorów z API — import wskazuje ``GenericForeignKey``.
+    """
+
+    class Operacja(models.TextChoices):
+        UTWORZONO = "utworzono", "utworzono"
+        ZMIENIONO = "zmieniono", "zmieniono"
+        USUNIETO = "usunieto", "usunięto"
+
+    class Wynik(models.TextChoices):
+        PRZYWROCONO = "przywrocono", "przywrócono"
+        KONFLIKT = "konflikt", "pominięto — zmieniono po imporcie"
+
+    import_typ = models.ForeignKey(
+        ContentType, on_delete=models.CASCADE, related_name="+"
+    )
+    import_id = models.UUIDField()
+    import_obj = GenericForeignKey("import_typ", "import_id")
+
+    obiekt_typ = models.ForeignKey(
+        ContentType, on_delete=models.CASCADE, related_name="+"
+    )
+    obiekt_id = models.PositiveBigIntegerField()
+
+    autor = models.ForeignKey(
+        Autor, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    opis = models.CharField("Co", max_length=255)
+    operacja = models.CharField(max_length=16, choices=Operacja.choices)
+    #: Wartości pól (``attname`` → wartość w JSON-ie): przy zmianie tylko pola
+    #: zmienione, przy utworzeniu/usunięciu — cały rekord. ``None`` = rekordu
+    #: nie było (``przed`` przy utworzeniu, ``po`` przy usunięciu).
+    przed = models.JSONField(null=True, blank=True, encoder=DjangoJSONEncoder)
+    po = models.JSONField(null=True, blank=True, encoder=DjangoJSONEncoder)
+    utworzono = models.DateTimeField(auto_now_add=True)
+
+    wynik_cofniecia = models.CharField(
+        max_length=16, choices=Wynik.choices, blank=True, default=""
+    )
+    uwagi_cofniecia = models.TextField(blank=True, default="")
+    cofnieto = models.DateTimeField(null=True, blank=True)
+    cofnal = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+
+    class Meta:
+        verbose_name = "zmiana zapisana przez import"
+        verbose_name_plural = "zmiany zapisane przez importy"
+        ordering = ("pk",)
+        indexes = [models.Index(fields=["import_typ", "import_id"])]
+
+    def __str__(self):
+        return f"{self.get_operacja_display()}: {self.opis}"
+
+
+def _relacja_zmian():
+    return GenericRelation(
+        ZmianaZImportu,
+        content_type_field="import_typ",
+        object_id_field="import_id",
+    )
+
+
+class CofanieImportuMixin:
+    """Stan cofania importu — dla szablonów i widoków (``zmiany_z_importu``
+    to ``GenericRelation`` do :class:`ZmianaZImportu` w każdym imporcie)."""
+
+    #: Nazwa adresu ekranu „Cofnij ten import” (argument: pk importu).
+    nazwa_url_cofniecia = None
+
+    @property
+    def url_cofniecia(self):
+        from django.urls import reverse
+
+        return reverse(self.nazwa_url_cofniecia, args=[self.pk])
+
+    @property
+    def liczba_zmian_do_cofniecia(self):
+        return self.zmiany_z_importu.filter(wynik_cofniecia="").count()
+
+    @property
+    def mozna_cofnac(self):
+        return (
+            self.finished_successfully
+            and self.zapisz_zmiany_do_bazy
+            and self.zmiany_z_importu.filter(wynik_cofniecia="").exists()
+        )
+
+    @property
+    def cofniecie(self):
+        """Podsumowanie wykonanego cofnięcia albo ``None``."""
+        cofniete = self.zmiany_z_importu.exclude(wynik_cofniecia="")
+        ostatnia = cofniete.select_related("cofnal").order_by("-cofnieto").first()
+        if ostatnia is None:
+            return None
+        W = ZmianaZImportu.Wynik
+        return {
+            "kiedy": ostatnia.cofnieto,
+            "kto": ostatnia.cofnal,
+            "przywrocono": cofniete.filter(wynik_cofniecia=W.PRZYWROCONO).count(),
+            "konfliktow": cofniete.filter(wynik_cofniecia=W.KONFLIKT).count(),
+        }
+
+
+class ImportPlikuAbsencji(CofanieImportuMixin, _LiveopsResetMixin, LiveOperation):
+    nazwa_url_cofniecia = "import_polon:importplikuabsencji-cofnij"
+
+    class Zrodlo(models.TextChoices):
+        PLIK = "plik", "plik XLSX/CSV z POL-on"
+        API = "polon_api", "API POL-on"
+
+    zrodlo = models.CharField(
+        "Źródło danych",
+        max_length=16,
+        choices=Zrodlo.choices,
+        default=Zrodlo.PLIK,
+        help_text="API POL-on: nieobecności pobrane wcześniej z API (aplikacja "
+        "„POL-on API”) zamiast pliku.",
+    )
+    plik = models.FileField(
+        max_length=255, upload_to="protected/import_polon", blank=True
+    )
     plik_byl_zaszyfrowany = models.BooleanField(
         default=False,
         editable=False,
@@ -195,11 +333,40 @@ class ImportPlikuAbsencji(_LiveopsResetMixin, LiveOperation):
         ),
     )
     zapisz_zmiany_do_bazy = models.BooleanField(default=False)
+    # Tylko import z API: uczelnia, której pracowników POL-on importujemy
+    # (import z pliku jest globalny — bez uczelni, jak dotąd).
+    uczelnia = models.ForeignKey(
+        "bpp.Uczelnia",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        help_text="Uczelnia, której nieobecności z POL-on importujemy (API).",
+    )
+    zmiany_z_importu = _relacja_zmian()
 
     def run(self, p):
+        if self.zrodlo == self.Zrodlo.API:
+            from polon_api.import_nieobecnosci import analyze_api_import_absencji
+
+            _uruchom_import(self, p, analyze_api_import_absencji)
+            return
+
         from .core.import_absencji import analyze_file_import_absencji
 
         _uruchom_import(self, p, analyze_file_import_absencji)
+
+    @property
+    def nazwa_pliku(self):
+        if self.zrodlo == self.Zrodlo.API:
+            return "API POL-on"
+        return super().nazwa_pliku
+
+    @property
+    def plik_dostepny(self):
+        # Import z API nie ma pliku — dane są w tabeli rekordów POL-on.
+        if self.zrodlo == self.Zrodlo.API:
+            return True
+        return super().plik_dostepny
 
     def get_details_set(self):
         return self.wierszimportuplikuabsencji_set.all()
@@ -213,6 +380,8 @@ class WierszImportuPlikuAbsencji(models.Model):
     autor = models.ForeignKey(Autor, on_delete=models.SET_NULL, null=True, blank=True)
     rok = models.PositiveSmallIntegerField(null=True, blank=True)
     ile_dni = models.PositiveSmallIntegerField(null=True, blank=True)
+    #: Liczba dni w BPP przed importem (``None`` — brak wpisu za ten rok).
+    ile_dni_w_bpp = models.PositiveSmallIntegerField(null=True, blank=True)
 
     wymaga_zmiany = models.BooleanField(default=None, null=True, blank=True)
     rezultat = models.TextField(blank=True, default="")
@@ -221,7 +390,9 @@ class WierszImportuPlikuAbsencji(models.Model):
         ordering = ("nr_wiersza",)
 
 
-class ImportPlikuPolon(_LiveopsResetMixin, LiveOperation):
+class ImportPlikuPolon(CofanieImportuMixin, _LiveopsResetMixin, LiveOperation):
+    nazwa_url_cofniecia = "import_polon:importplikupolon-cofnij"
+
     class Zrodlo(models.TextChoices):
         PLIK = "plik", "plik XLSX/CSV z POL-on"
         API = "polon_api", "API POL-on"
@@ -265,6 +436,7 @@ class ImportPlikuPolon(_LiveopsResetMixin, LiveOperation):
         on_delete=models.SET_NULL,
         help_text="Uczelnia, dla której wykonywany jest import (multi-hosted).",
     )
+    zmiany_z_importu = _relacja_zmian()
 
     def run(self, p):
         if self.zrodlo == self.Zrodlo.API:

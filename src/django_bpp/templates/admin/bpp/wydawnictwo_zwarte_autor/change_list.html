@@ -1,4 +1,4 @@
-{% extends "adminsortable2/change_list.html" %}{% load i18n admin_urls %}
+{% extends "adminsortable2/change_list.html" %}{% load i18n admin_urls static %}
 {% block object-tools-items %}
     {% if rekord %}
         <li><a href="{{ rekord_change_url }}">Edycja rekordu</a></li>
@@ -17,15 +17,7 @@
 
 {% block extrahead %}
     {{ block.super }}
-    <script type="text/javascript">
-        django.jQuery(document).ready(function () {
-            var wyniki = django.jQuery(".grp-results");
-            wyniki.last().remove();
-            if (wyniki.length > 1) {
-                wyniki[1].remove();
-            }
-        });
-    </script>
+    <script type="text/javascript" src="{% static 'bpp/js/admin-autorzy-rekordu-lista.js' %}"></script>
 {% endblock %}
 
 {% block content_title %}

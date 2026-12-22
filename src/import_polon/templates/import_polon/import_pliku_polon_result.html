@@ -3,7 +3,7 @@
 {# Liczniki liczymy z operation.get_details_set() — stare importy mają #}
 {# result_context=NULL, więc nie polegamy wyłącznie na kontekście wyniku. #}
 <div class="panel callout {% if operation.zapisz_zmiany_do_bazy %}success{% else %}secondary{% endif %}">
-    <h3><span class="fi-check"></span> Import z POLON zakończony</h3>
+    <h3><span class="fi-check"></span> Import z POL-on zakończony</h3>
     <p>Przetworzono wierszy: <strong>{{ operation.get_details_set.count }}</strong>.</p>
     {% if not operation.zapisz_zmiany_do_bazy %}
         <p>Import uruchomiono w trybie <strong>podglądu</strong> — zmiany NIE
@@ -20,6 +20,7 @@
                 <span class="fi-save"></span> Zapisz ten import do bazy danych
             </a>
         {% endif %}
+        {% include "import_polon/_przycisk_cofnij.html" with imp=operation %}
     </div>
     {% if not operation.zapisz_zmiany_do_bazy and operation.plik_byl_zaszyfrowany %}
         {% url 'import_polon:utworz-import' as nowy_import_url %}

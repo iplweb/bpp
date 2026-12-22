@@ -17,8 +17,8 @@ przenosisz punkty osobnym krokiem — patrz
 ## Zanim zaczniesz {#zanim-zaczniesz}
 
 **Uprawnienia.** Potrzebujesz konta w grupie **„wprowadzanie danych”** —
-nadaje ją administrator BPP. Bez niej w górnym menu nie ma pozycji
-**operacje**.
+nadaje ją administrator BPP. Bez niej w górnym menu **redagowanie**
+nie ma kolumny „Importy”.
 
 **Plik z wykazem.** Ministerstwo nauki publikuje wykaz czasopism
 naukowych w formie komunikatu na swojej stronie internetowej; do komunikatu
@@ -53,9 +53,10 @@ wydawcy albo pobiera z PBN (patrz [Nowy rok w BPP](nowy-rok.md)).
 
 ## Krok 1. Otwórz import {#krok-1-otworz-import}
 
-W górnym menu wybierz **operacje** → **import list ministerialnych**.
+W górnym menu wybierz **redagowanie** → **import list ministerialnych**
+(kolumna „Importy”).
 
-![Menu „operacje”, pozycja „import list ministerialnych”](../images/redaktor/import-list-ministerialnych/01-menu-operacje.png)
+![Menu „redagowanie”, pozycja „import list ministerialnych”](../images/redaktor/import-list-ministerialnych/01-menu-operacje.png)
 
 Pojawi się lista Twoich wcześniejszych importów (każdy z datą i informacją
 „zakończono pomyślnie” albo „zakończono z błędem”). Nowy import zaczynasz
@@ -94,7 +95,7 @@ duplikatów. Kliknij **„Zobacz pełne wyniki importu”**.
 ![Ramka „Import zakończony: Przetworzono wierszy: 8, w tym wykryto duplikatów: 1” i przycisk „Zobacz pełne wyniki importu”](../images/redaktor/import-list-ministerialnych/03-import-zakonczony.png)
 
 Stronę wyników możesz zamknąć i wrócić do niej później z listy importów
-(**operacje → import list ministerialnych**).
+(**redagowanie → import list ministerialnych**).
 
 ![Wyniki podglądu: ostrzeżenie „Zmiany nie zostały wprowadzone do bazy danych”, statystyki, filtry, tabela z czasopismem spoza BPP i duplikatem](../images/redaktor/import-list-ministerialnych/04-wyniki-podgladu.png)
 
@@ -205,7 +206,7 @@ dyscyplin. Praca ma własną kopię punktów, zapisaną w chwili wprowadzania
 
 Żeby przenieść nowe punkty czasopism na wpisane już artykuły:
 
-1. Menu **operacje** → **rozbieżności punktacji/kwartyli**, zakładka
+1. Menu **redagowanie** → **rozbieżności punktacji/kwartyli**, zakładka
    **Punkty MNiSW**.
 2. Ustaw **Rok od / Rok do** na rok wykazu. Lista pokazuje artykuły, w
    których punkty pracy różnią się od punktów czasopisma za rok pracy.
@@ -219,7 +220,7 @@ Szczegóły strony rozbieżności (ignorowanie rekordów, tryby z zerowymi
 wartościami, log zmian):
 [Impact Factor i punktacja — krok 4b](impact-factor-i-punktacja.md#krok-4b).
 
-Po zmianie dyscyplin czasopism warto zajrzeć też do **operacje →
+Po zmianie dyscyplin czasopism warto zajrzeć też do **redagowanie →
 rozbieżności dyscyplin źródeł** — lista prac, w których dyscyplina autora
 nie należy do dyscyplin czasopisma.
 

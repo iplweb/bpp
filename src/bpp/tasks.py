@@ -168,15 +168,56 @@ _POLA_CYTOWAN = (
 )
 
 
+#: Najdłuższy przyjmowany z WoS DOI (jak ``DOIField``).
+_MAKS_DLUGOSC_DOI = 2048
+
+
+def _liczba_z_wos(wartosc):
+    """Nieujemna liczba całkowita z odpowiedzi WoS (tam: napis) albo None."""
+    if isinstance(wartosc, bool):
+        return None
+    if isinstance(wartosc, int):
+        return wartosc if wartosc >= 0 else None
+    if isinstance(wartosc, str) and wartosc.strip().isascii():
+        wartosc = wartosc.strip()
+        if wartosc.isdigit():
+            return int(wartosc)
+    return None
+
+
+def _doi_z_wos(wartosc):
+    """DOI z odpowiedzi WoS albo None, gdy nie wygląda na DOI."""
+    if not isinstance(wartosc, str):
+        return None
+    wartosc = wartosc.strip()
+    if not wartosc.startswith("10.") or len(wartosc) > _MAKS_DLUGOSC_DOI:
+        return None
+    if any(znak.isspace() or not znak.isprintable() for znak in wartosc):
+        return None
+    return wartosc
+
+
+#: Odpowiedź WoS przychodzi z sieci: każdą wartość sprawdzamy, zanim trafi
+#: do bazy. Wartość, która nie przejdzie, jest pomijana (jak brak wartości).
+_WALIDATORY_WOS = {
+    "liczba_cytowan": _liczba_z_wos,
+    "pubmed_id": _liczba_z_wos,
+    "doi": _doi_z_wos,
+}
+
+
 def _zaktualizuj_pola_z_wos(obj, item):
     """Nadpisz pola `obj` wartościami z `item` (odpowiedź WoS).
 
-    Pole jest aktualizowane tylko gdy nowa wartość nie jest None ORAZ różni
-    się od bieżącej. Zwraca True, jeśli cokolwiek się zmieniło.
+    Pole jest aktualizowane tylko gdy nowa wartość przejdzie walidację, nie
+    jest None ORAZ różni się od bieżącej. Zwraca True, jeśli cokolwiek się
+    zmieniło.
     """
     changed = False
+    if not isinstance(item, dict):
+        return False
     for klucz, atrybut in _POLA_CYTOWAN:
-        wartosc = item.get(klucz)
+        wartosc = _WALIDATORY_WOS[atrybut](item.get(klucz))
         if wartosc is not None and getattr(obj, atrybut) != wartosc:
             setattr(obj, atrybut, wartosc)
             changed = True
@@ -193,6 +234,11 @@ def _pobierz_wyniki_wos(klass, clients):
     Korpus pobieramy RAZ na typ i puszczamy przez wszystkie skonfigurowane
     klienty WoS, scalając wyniki (liczba cytowań to metryka globalna, nie
     per-uczelnia). Pusty korpus → pusty słownik (bez odpytywania WoS).
+
+    Klucze odpowiedzi to identyfikatory, które sami wysłaliśmy (atrybut
+    ``name`` mapy w XML), ale przychodzą z serwera: przyjmujemy wyłącznie
+    te, które są w wysłanym korpusie. Inaczej zepsuty serwer (albo ktoś
+    pośrodku) mógłby nadpisać DOI i PMID dowolnych rekordów.
     """
     filtered = list(
         klass.objects.exclude(doi=None)
@@ -202,10 +248,19 @@ def _pobierz_wyniki_wos(klass, clients):
     if not filtered:
         return {}
 
+    wyslane = {str(rekord["id"]): rekord["id"] for rekord in filtered}
     wos_items = {}
     for client in clients:
         for grp in client.query_multiple(filtered):
-            wos_items.update(grp)
+            for klucz, pola in grp.items():
+                pk = wyslane.get(str(klucz))
+                if pk is None:
+                    logger.warning(
+                        "WoS AMR zwrócił nieznany identyfikator rekordu %r — pomijam",
+                        str(klucz)[:100],
+                    )
+                    continue
+                wos_items[pk] = pola
     return wos_items
 
 
