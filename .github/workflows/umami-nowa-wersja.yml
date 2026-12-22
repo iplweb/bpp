@@ -1,0 +1,38 @@
+name: Umami - czy jest nowa wersja
+
+# Obraz iplweb/bpp_umami budujemy sami (docker/umami/zbuduj.sh), więc żaden
+# Dependabot nie powie o nowym wydaniu, także o poprawce bezpieczeństwa.
+# Raz w tygodniu porównujemy wersję i zakładamy jedno zgłoszenie na wydanie.
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  sprawdz:
+    name: Porównaj wersję Umami
+    if: github.repository == 'iplweb/bpp'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write # założenie zgłoszenia o nowej wersji
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Porównaj i załóż zgłoszenie
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash docker/umami/sprawdz-wersje.sh --zgloszenie

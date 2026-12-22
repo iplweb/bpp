@@ -36,8 +36,9 @@ LIMIT_CZASU = (2, 8)
 
 NIE_DZIALA = "Umami nie odpowiada."
 ZLE_HASLO = (
-    "Umami odrzuciło hasło z ustawienia UMAMI_ADMIN_PASSWORD "
-    "(zmienione w panelu Umami?)."
+    "Umami nie przyjęło logowania. Zaraz po pierwszym uruchomieniu to normalne: "
+    "odczekaj minutę i spróbuj ponownie. Jeśli to nie pomoże, hasło w Umami jest "
+    "inne niż w ustawieniu UMAMI_ADMIN_PASSWORD."
 )
 BRAK_TOKENU = (
     "Umami nie wydało tokenu — prawdopodobnie na koncie „admin” włączono "
