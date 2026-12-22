@@ -74,7 +74,10 @@ def test_zalogowany_nie_jest_liczony(admin_client, uczelnia):
 
 @pytest.mark.django_db
 def test_strona_logowania_nie_jest_liczona(client, uczelnia):
-    assert SKRYPT not in _html(client, reverse("login_form"), follow=True)
+    # Bez ``follow``: przy logowaniu przez Microsoft to przekierowanie na zewnątrz.
+    res = client.get(reverse("login_form"))
+    assert res.status_code in (200, 302)
+    assert SKRYPT not in res.content.decode()
 
 
 @pytest.mark.django_db
