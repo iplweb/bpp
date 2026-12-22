@@ -561,7 +561,7 @@ requires-dist = [
     { name = "pathspec", specifier = ">=1.1.1" },
     { name = "pbn-client", specifier = ">=0.2.7,<0.3" },
     { name = "pillow", specifier = ">=13.0,<14" },
-    { name = "polish-inflection", specifier = ">=0.7.4,<0.8" },
+    { name = "polish-inflection", specifier = ">=0.7.5,<0.8" },
     { name = "polon2-client", specifier = ">=0.3.1,<0.4" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.10" },
     { name = "pygad", specifier = ">=3.9.2" },
@@ -4192,15 +4192,15 @@ wheels = [
 
 [[package]]
 name = "polish-inflection"
-version = "0.7.4"
+version = "0.7.5"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "marisa-trie" },
     { name = "polish-inflection-data" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/49/54/85507d30f087bec95ca6e9a63f9021d356b1d3519ba0f7101cd70b04b4ec/polish_inflection-0.7.4.tar.gz", hash = "sha256:1fa9a6139657b70fa3dbc843cb34640f5a2cc67c4e02057f0e3149e21e2f4252", size = 72607, upload-time = "2026-12-22T15:57:12.546Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/65/c0/4a9f8e5adeb3e25c2a27c064e4634a95b109d28ea73d40e1f18c08d5b534/polish_inflection-0.7.5.tar.gz", hash = "sha256:916d3e6cd3a9613dfc4557de3c37aa57a9cbdb5efd1a4de271d44a388e2ee69c", size = 73823, upload-time = "2026-12-22T19:00:34.343Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/a9/c5/ca8d1ef12e9521123dfe9a8fea72e32bdc81ca88da2834d92ade7afb8a7d/polish_inflection-0.7.4-py3-none-any.whl", hash = "sha256:9ad5704a714bc1ddf2ce8c18e43680ca12049fbeb3e77902b8857201f317e133", size = 36664, upload-time = "2026-12-22T15:57:11.118Z" },
+    { url = "https://files.pythonhosted.org/packages/4d/ae/28c5d52644749cfd1bf78b9c15a639cb481ce1fa30a9474eea891b3a2c06/polish_inflection-0.7.5-py3-none-any.whl", hash = "sha256:e3e9c63dc375a58ad41a49960b7fa13fd2fe8a429cd00dd311841844de87c4a8", size = 37276, upload-time = "2026-12-22T19:00:32.507Z" },
 ]
 
 [[package]]

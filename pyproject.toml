@@ -35,8 +35,8 @@ dependencies = [
     "django-pbn-client>=0.2,<0.3",
     "pbn-client>=0.2.7,<0.3",
     "django-polish-inflection>=0.1.1,<0.2",
-    # 0.7.4: biernik „typ”, „Rodzaj autora” (nie „typa”, „Rodzaja autora”)
-    "polish-inflection>=0.7.4,<0.8",
+    # 0.7.5: rodzaj_frazy (komunikaty admina), biernik „typ”, „nowego wydawcę”
+    "polish-inflection>=0.7.5,<0.8",
     # Klient API POL-on 2 wydzielony z polon_api (github.com/iplweb/polon2-client).
     "polon2-client>=0.3.1,<0.4",
     "django-axes>=9.1.0,<10",
