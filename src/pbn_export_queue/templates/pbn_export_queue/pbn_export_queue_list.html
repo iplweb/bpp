@@ -46,6 +46,7 @@
                         Czy na pewno chcesz ponownie wysłać wszystkie rekordy z błędami technicznymi ({{ liczba }})?
                     {% endblocktranslate %}
                     <button type="submit" class="button alert"
+                            data-ponow="techniczne"
                             data-confirm="{{ potwierdz_bledy }}">
                         <span class="fi-refresh"></span> {% blocktranslate trimmed with liczba=error_techniczny_count %}Wyślij ponownie błędy techniczne ({{ liczba }}){% endblocktranslate %}
                     </button>
@@ -60,6 +61,7 @@
                         Czy na pewno chcesz ponownie wysłać wszystkie rekordy oczekujące na autoryzację ({{ liczba }})?
                     {% endblocktranslate %}
                     <button type="submit" class="button warning"
+                            data-ponow="autoryzacja"
                             data-confirm="{{ potwierdz_oczekujace }}">
                         <span class="fi-clock"></span> {% blocktranslate trimmed with liczba=waiting_count %}Wyślij oczekujące ({{ liczba }}){% endblocktranslate %}
                     </button>
@@ -216,148 +218,12 @@
 
         <div id="export-queue-table"
              hx-get="{% url 'pbn_export_queue:export-queue-table' %}?{% if request.GET.zakonczono_pomyslnie %}zakonczono_pomyslnie={{ request.GET.zakonczono_pomyslnie }}&{% endif %}{% if request.GET.rodzaj_bledu %}rodzaj_bledu={{ request.GET.rodzaj_bledu }}&{% endif %}{% if search_query %}q={{ search_query|urlencode }}&{% endif %}{% if rok_od %}rok_od={{ rok_od }}&{% endif %}{% if rok_do %}rok_do={{ rok_do }}&{% endif %}sort={{ current_sort|default:'-ostatnia_aktualizacja' }}"
+             data-counts-url="{% url 'pbn_export_queue:export-queue-counts' %}"
              hx-swap="innerHTML">
             {% include 'pbn_export_queue/pbn_export_queue_table.html' %}
         </div>
 
-        <script>
-            document.addEventListener('DOMContentLoaded', function() {
-                var refreshToggle = document.getElementById('auto-refresh-toggle');
-                var tableDiv = document.getElementById('export-queue-table');
-                var progressContainer = document.getElementById('progress-container');
-                var progressBar = document.getElementById('progress-bar');
-                var refreshInterval = null;
-
-                // Load saved preference from localStorage
-                var savedPreference = localStorage.getItem('pbn_export_queue_auto_refresh');
-                if (savedPreference === 'true') {
-                    refreshToggle.checked = true;
-                    startAutoRefresh();
-                }
-
-                refreshToggle.addEventListener('change', function() {
-                    localStorage.setItem('pbn_export_queue_auto_refresh', refreshToggle.checked);
-                    if (refreshToggle.checked) {
-                        startAutoRefresh();
-                    } else {
-                        stopAutoRefresh();
-                    }
-                });
-
-                function startAutoRefresh() {
-                    // Show progress bar
-                    progressContainer.classList.add('active');
-
-                    // Reset animation
-                    progressBar.style.animation = 'none';
-                    void progressBar.offsetHeight; // Trigger reflow
-                    progressBar.style.animation = 'countdown 5s linear infinite';
-
-                    // Initial refresh
-                    refreshTable();
-                    refreshCounts();
-
-                    // Set up interval for continuous polling
-                    refreshInterval = setInterval(function() {
-                        refreshTable();
-                        refreshCounts();
-                        // Reset animation
-                        progressBar.style.animation = 'none';
-                        void progressBar.offsetHeight; // Trigger reflow
-                        progressBar.style.animation = 'countdown 5s linear infinite';
-                    }, 5000);
-                }
-
-                function stopAutoRefresh() {
-                    // Hide progress bar
-                    progressContainer.classList.remove('active');
-
-                    // Clear the interval
-                    if (refreshInterval) {
-                        clearInterval(refreshInterval);
-                        refreshInterval = null;
-                    }
-
-                    // Stop animation
-                    progressBar.style.animation = 'none';
-                }
-
-                function refreshTable() {
-                    // Get current URL with all parameters
-                    var url = tableDiv.getAttribute('hx-get');
-                    htmx.ajax('GET', url, {target: '#export-queue-table', swap: 'innerHTML'});
-                }
-
-                function refreshCounts() {
-                    // Fetch updated counts from the server
-                    fetch('{% url "pbn_export_queue:export-queue-counts" %}')
-                        .then(response => response.json())
-                        .then(data => {
-                            // Update all count displays
-                            updateButtonCount('all', data.total_count);
-                            updateButtonCount('true', data.success_count);
-                            updateButtonCount('false', data.error_count);
-                            updateButtonCount('none', data.pending_count);
-                            updateButtonCount('MERYT', data.error_merytoryczny_count);
-                            updateTechCounts(data.error_techniczny_count, data.error_techniczny_wpisy_count);
-
-                            // Update resend buttons counts
-                            updateResendButtonCount('error_tech', data.error_techniczny_count);
-                            updateResendButtonCount('waiting', data.waiting_count);
-                        })
-                        .catch(error => {
-                            console.error('Error fetching counts:', error);
-                        });
-                }
-
-                function updateButtonCount(filter, count) {
-                    var selector;
-                    if (filter === 'all') {
-                        selector = '.button-group a[href="?"]';
-                    } else if (filter === 'MERYT' || filter === 'TECH') {
-                        selector = '.button-group a[href^="?rodzaj_bledu=' + filter + '"]';
-                    } else {
-                        selector = '.button-group a[href^="?zakonczono_pomyslnie=' + filter + '"]';
-                    }
-                    var button = document.querySelector(selector);
-                    if (button) {
-                        // Find the count in parentheses and update it
-                        button.textContent = button.textContent.replace(/\(\d+\)/, '(' + count + ')');
-                    }
-                }
-
-                function updateTechCounts(rekordy, wpisy) {
-                    // Przycisk TECH ma dwa liczniki w osobnych spanach
-                    // (rekordy i wpisy), wiec nie podmieniamy calego tekstu.
-                    var rekordySpan = document.querySelector('.js-tech-rekordy');
-                    var wpisySpan = document.querySelector('.js-tech-wpisy');
-                    if (rekordySpan) {
-                        rekordySpan.textContent = rekordy;
-                    }
-                    if (wpisySpan) {
-                        wpisySpan.textContent = wpisy;
-                    }
-                }
-
-                function updateResendButtonCount(type, count) {
-                    if (type === 'error_tech') {
-                        var button = document.querySelector('button[type="submit"][onclick*="technicznymi"]');
-                        if (button) {
-                            button.textContent = button.textContent.replace(/\(\d+\)/, '(' + count + ')');
-                            // Show/hide button based on count
-                            button.parentElement.style.display = count > 0 ? 'inline' : 'none';
-                        }
-                    } else if (type === 'waiting') {
-                        var button = document.querySelector('button[type="submit"][onclick*="oczekujacych"]');
-                        if (button) {
-                            button.textContent = button.textContent.replace(/\(\d+\)/, '(' + count + ')');
-                            // Show/hide button based on count
-                            button.parentElement.style.display = count > 0 ? 'inline' : 'none';
-                        }
-                    }
-                }
-            });
-        </script>
+        <script src="{% static 'pbn_export_queue/js/lista.js' %}"></script>
     {% else %}
         <p class="alert-box alert">{% translate "Brak uprawnień do przeglądania kolejki eksportu." %}</p>
     {% endif %}

@@ -52,7 +52,8 @@
     </p>
 
     <h2>Pola formularza</h2>
-    <form action="#" onsubmit="return false;">
+    {# Tylko podgląd wyglądu pól: div, nie form — nic się nie wysyła. #}
+    <div>
         <div class="grid-x grid-margin-x">
             <div class="cell medium-4">
                 <label>{% translate "Tytuł pracy" %} <input type="text" placeholder="{% translate 'Wpisz tytuł…' %}"></label>
@@ -67,7 +68,7 @@
             </div>
         </div>
         <input type="submit" class="button" value="Szukaj">
-    </form>
+    </div>
 
     <h2>Karta</h2>
     <div class="card" style="max-width: 24rem;">

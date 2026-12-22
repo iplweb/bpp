@@ -8,6 +8,7 @@ mówią, że to publikacja w trybie ciągłym.
 """
 
 import pytest
+from django.contrib.staticfiles import finders
 from django.urls import reverse
 from model_bakery import baker
 
@@ -88,7 +89,12 @@ def test_fd742_formularz_ma_podpowiedz(admin_client):
     res = admin_client.get(
         reverse("admin:bpp_wydawnictwo_ciagle_change", args=(praca.pk,))
     )
-    assert "bpp-nr-zeszytu-tryb-ciagly" in res.content.decode()
+    # Podpowiedź wstawia plik JS (ostra CSP: bez skryptów inline).
+    assert "bpp/js/admin-nr-zeszytu-tryb-ciagly." in res.content.decode()
+    with open(
+        finders.find("bpp/js/admin-nr-zeszytu-tryb-ciagly.js"), encoding="utf-8"
+    ) as plik:
+        assert "bpp-nr-zeszytu-tryb-ciagly" in plik.read()
 
 
 @pytest.mark.parametrize(

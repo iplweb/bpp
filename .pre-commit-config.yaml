@@ -8,7 +8,7 @@ repos:
       # A lower pin here caused pre-commit to accept an I001 layout that
       # ruff 0.15.x (used by CI) rejected — the diff was invisible
       # locally until GitHub Actions failed.
-      rev: v0.17.7
+      rev: v0.17.8
       hooks:
         - id: ruff
           args: ["--fix", "--exit-non-zero-on-fix"]
@@ -134,6 +134,17 @@ repos:
         - id: xss-sinki
           name: "XSS: nowe wstawki danych jako HTML (JS, szablony, Python)"
           entry: python bin/ci/check-xss-sinki.py
+          language: python
+          files: \.(js|html|py)$
+
+        # Nowy JavaScript, który zablokuje ostra polityka CSP (bez
+        # 'unsafe-inline'/'unsafe-eval'): <script> bez src, on*=,
+        # javascript:, eval. Istniejące miejsca (głównie /admin/) są
+        # w bin/ci/csp-inline-baseline.json; świadomy wyjątek: komentarz
+        # `csp-ok: <powód>`. Opis: docs/deweloper/csp.md.
+        - id: csp-inline
+          name: "CSP: nowy JavaScript inline (script, on*=, javascript:, eval)"
+          entry: python bin/ci/check-csp-inline.py
           language: python
           files: \.(js|html|py)$
 

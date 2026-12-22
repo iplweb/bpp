@@ -174,6 +174,10 @@ def test_widok_admina(admin_client, admin_user, model):
             f"add (wyłączony) -> HTTP {res.status_code} dla {model!r}"
         )
         return
+    if res.status_code == 302:
+        # „Dodaj” prowadzi na własny formularz poza adminem (np. logowanie
+        # do POL-on) — ten formularz musi się otworzyć.
+        res = admin_client.get(res["Location"])
     assert res.status_code == 200, f"add failed for {model!r}"
 
 

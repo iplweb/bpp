@@ -25,6 +25,34 @@ $admin-pola-tekstowe: 'input[type="text"], input[type="url"], input[type="email"
   + 'input[type="tel"], .vTextField, .vURLField, .vFileBrowseField, textarea, '
   + '.vLargeTextField, .vXMLLargeTextField';
 
+// Pole z klawiaturą znaków (charmap-keypad.js): pole i przycisk 🌐 w jednym
+// wierszu, przycisk zawsze z prawej. Na każdej szerokości ekranu — pole
+// najwyżej tak szerokie, żeby przycisk zmieścił się obok.
+.bpp-charmap-pole {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 100%;
+
+  > .charmap {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  // Grappelli daje każdemu <button> w wierszu pola margines -25 px
+  // (nakładka na pole) — tu przycisk stoi obok pola, nie na nim.
+  > .keypad-trigger {
+    flex: none;
+    margin: 3px 0 0 !important;
+  }
+}
+
+// Przycisk „Więcej” szuflady dolnego paska (admin-szuflada-zapisu.js) —
+// potrzebny tylko na telefonie, patrz niżej.
+.grp-submit-row .bpp-szuflada-przelacznik {
+  display: none;
+}
+
 @media (max-width: $admin-waskie-max) {
   // Główny winowajca poziomego przewijania: moduły formularza po 960 px.
   .grp-change-form .grp-module:not(.grp-submit-row) {
@@ -143,6 +171,63 @@ $admin-pola-tekstowe: 'input[type="text"], input[type="url"], input[type="email"
 }
 
 @media (max-width: $admin-telefon-max) {
+  // Dolny pasek przycisków: zamiast kilku rzędów — „Zapisz” i „Więcej”,
+  // reszta w szufladzie (admin-szuflada-zapisu.js). Otwarta szuflada to
+  // lista przycisków jeden pod drugim, „Zapisz” i „Zwiń” zostają na dole,
+  // pod kciukiem. Przyciski pełnej wielkości.
+  .grp-submit-row.bpp-szuflada > ul {
+    justify-content: stretch;
+  }
+
+  .grp-submit-row.bpp-szuflada .bpp-szuflada-przelacznik {
+    display: block;
+  }
+
+  .grp-submit-row.bpp-szuflada > ul > .bpp-szuflada-glowny,
+  .grp-submit-row.bpp-szuflada > ul > .bpp-szuflada-przelacznik {
+    flex: 1 1 0;
+  }
+
+  .grp-submit-row.bpp-szuflada > ul > li > .grp-button,
+  .grp-submit-row.bpp-szuflada > ul > li > input {
+    width: 100%;
+    box-sizing: border-box;
+    text-align: center;
+  }
+
+  // Po kliknięciu (fokus myszą/palcem) przycisk wygląda jak pozostałe;
+  // biały wygląd fokusu grappelli zostaje dla klawiatury.
+  .grp-submit-row .bpp-szuflada-przelacznik > input:focus:not(:focus-visible) {
+    background: var(--grp-form-button-background-color);
+    color: var(--grp-font-color-inverted);
+    border-color: var(--grp-form-button-border-color);
+  }
+
+  .grp-submit-row.bpp-szuflada:not(.bpp-szuflada-otwarta)
+    > ul
+    > li:not(.bpp-szuflada-glowny, .bpp-szuflada-przelacznik) {
+    display: none !important;
+  }
+
+  .grp-submit-row.bpp-szuflada-otwarta > ul {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    max-height: 70vh;
+    overflow-y: auto;
+  }
+
+  .grp-submit-row.bpp-szuflada-otwarta > ul > li {
+    flex: none;
+  }
+
+  .grp-submit-row.bpp-szuflada-otwarta > ul > .bpp-szuflada-glowny {
+    order: 1;
+  }
+
+  .grp-submit-row.bpp-szuflada-otwarta > ul > .bpp-szuflada-przelacznik {
+    order: 2;
+  }
+
   // Wiersz formularza: etykieta nad polem, pole na całą szerokość.
   .grp-row .l-2c-fluid,
   .grp-row .l-2c-fluid:not(.grp-cell) {
@@ -219,6 +304,26 @@ $admin-pola-tekstowe: 'input[type="text"], input[type="url"], input[type="email"
     padding: 0 !important;
   }
 
+  // Menu „Dodaj … ▾” na liście rekordów (importer publikacji): na całą
+  // szerokość paska, zaraz pod przyciskiem — jak menu „PBN”/„Wzbogać”
+  // w formularzu i podmenu strony głównej (FD#626). Przy prawej krawędzi
+  // przycisku (380 px) wychodziło za lewą krawędź ekranu.
+  ul.grp-object-tools {
+    position: relative;
+  }
+
+  ul.grp-object-tools li.bpp-dodaj-split {
+    position: static !important;
+  }
+
+  ul.grp-object-tools li.bpp-dodaj-split .bpp-dodaj-menu {
+    top: auto !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+  }
+
   .grp-help {
     max-width: 100%;
   }
@@ -263,6 +368,47 @@ $admin-pola-tekstowe: 'input[type="text"], input[type="url"], input[type="email"
   // i dodawania po prawej.
   .grp-group > h2 {
     padding-right: 90px;
+  }
+
+  // Zakładki: jeden rząd przewijany palcem w bok zamiast kilku rzędów nad
+  // formularzem. Wybraną zakładkę na widok przesuwa
+  // admin-zakladki-przewijane.js; krawędź, za którą są jeszcze zakładki,
+  // jest wygaszona (klasy bpp-zakladki-dalej-*).
+  .grp-tabs.grp-tabs-enabled > .grp-tabs-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    > li {
+      flex: none;
+      scroll-snap-align: start;
+    }
+
+    &.bpp-zakladki-dalej-prawo {
+      mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+    }
+
+    &.bpp-zakladki-dalej-lewo {
+      mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent);
+    }
+
+    &.bpp-zakladki-dalej-lewo.bpp-zakladki-dalej-prawo {
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 32px,
+        #000 calc(100% - 32px),
+        transparent
+      );
+    }
   }
 
   // Zakładki: aktywna wyraźnie odróżniona także po zawinięciu (dolna

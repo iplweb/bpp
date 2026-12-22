@@ -1,5 +1,6 @@
 from braces.views._access import AccessMixin
 from django.http import Http404
+from django.shortcuts import redirect
 
 from bpp.models import OpcjaWyswietlaniaField, Uczelnia
 
@@ -52,3 +53,20 @@ class UczelniaSettingRequiredMixin(AccessMixin):
             raise NotImplementedError
 
         return super().dispatch(request, *args, **kwargs)
+
+
+class PrzekierujGdyPustaListaMixin:
+    """Pusta lista (np. importów użytkownika) przekierowuje od razu na
+    formularz nowego obiektu — ``url_gdy_pusta`` to nazwa adresu.
+
+    Dawniej robił to skrypt inline w szablonie (``location.href = …``),
+    który blokowałaby polityka CSP bez ``'unsafe-inline'``.
+    """
+
+    url_gdy_pusta = None
+
+    def get(self, request, *args, **kwargs):
+        odpowiedz = super().get(request, *args, **kwargs)
+        if not self.object_list.exists():
+            return redirect(self.url_gdy_pusta)
+        return odpowiedz

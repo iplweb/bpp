@@ -408,6 +408,31 @@ commitów, do PR-ów, ani do logów które trafią poza maszynę dewelopera.
 `.dev_helpers_*_port` zawierają tylko numery portów (nie sekrety) —
 można je cytować swobodnie.
 
+## CSP — żadnego JavaScriptu w HTML-u
+
+BPP przechodzi na **ostrą politykę CSP** (bez `'unsafe-inline'`
+i `'unsafe-eval'`). Strony publiczne i dla zalogowanych poza `/admin/` są
+już z nią zgodne — nie psuj tego. Pełny opis i wzorce:
+[docs/deweloper/csp.md](docs/deweloper/csp.md).
+
+- **Zakazane w szablonach, w HTML-u z Pythona i w JS:** `<script>` bez
+  `src`, atrybuty `on*=` (`onclick`, `onsubmit`…), `href="javascript:"`,
+  `eval`/`new Function`/`setTimeout("kod")`.
+- **Zamiast tego:** kod w `src/<app>/static/<app>/js/*.js`, dane z szablonu
+  przez `data-*` albo `{{ x|json_script:"id" }}`, zdarzenia przez
+  `addEventListener` albo `data-confirm` / `data-submit-on-change`
+  (`bpp/js/event-handlers.js`; `data-confirm` na przycisku, nie na
+  `<form>`). Fragment htmx: tylko znacznik, kod w pliku na `htmx:load`.
+- **Pilnuje tego** hook pre-commit `csp-inline`
+  (`bin/ci/check-csp-inline.py`, baseline `bin/ci/csp-inline-baseline.json`
+  — tylko maleje, nie dopisuj do niego nowych miejsc). Świadomy wyjątek:
+  komentarz `csp-ok: <powód>`; nonce tylko po uzgodnieniu z użytkownikiem.
+- **Testy:** `make csp` (strażnik + testy w Chromium pod wymuszaną ostrą
+  polityką; wymaga `make assets`), `make csp-admin` (raport z `/admin/`).
+  Nowa lub zmieniona strona z JS-em = test w
+  `src/integration_tests/test_csp_<modul>.py` (`_wymus_ostra_polityke`,
+  wzór `test_csp_pbn.py`).
+
 ## CSS/SCSS Rules
 
 Full details: [docs/deweloper/budowanie-css.md](docs/deweloper/budowanie-css.md)

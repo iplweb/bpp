@@ -212,8 +212,8 @@ do właściwej jednostki.
 - [Duplikaty autorów i źródeł](duplikaty.md) — scalanie dwóch rekordów
   tego samego autora lub czasopisma i przemapowanie publikacji na inne
   **źródło**.
-- **PBN → źródła skasowane w PBN** — przenosi publikacje ze źródła, które
-  PBN usunął, na aktualne źródło. Dotyczy czasopism, nie autorów; menu
-  PBN jest widoczne, gdy uczelnia ma włączoną integrację z PBN (zob.
+- **integracje → źródła skasowane w PBN** — przenosi publikacje ze źródła, które
+  PBN usunął, na aktualne źródło. Dotyczy czasopism, nie autorów; kolumny
+  PBN w tym menu są widoczne, gdy uczelnia ma włączoną integrację z PBN (zob.
   [PBN: wysyłanie prac, kolejka i
   porównanie](pbn-wysylka-i-synchronizacja.md)).

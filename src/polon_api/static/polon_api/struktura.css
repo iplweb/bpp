@@ -1,0 +1,11 @@
+/* Porównanie struktury uczelni z POL-on (polon_api/struktura.html). */
+.polon-struktura .polon-poziom-1 { padding-left: 1.5em; }
+.polon-struktura .polon-poziom-2 { padding-left: 3em; }
+.polon-struktura .polon-poziom-3 { padding-left: 4.5em; }
+.polon-struktura .polon-poziom-4,
+.polon-struktura .polon-poziom-5,
+.polon-struktura .polon-poziom-6,
+.polon-struktura .polon-poziom-7,
+.polon-struktura .polon-poziom-8,
+.polon-struktura .polon-poziom-9 { padding-left: 6em; }
+.polon-struktura select { margin-bottom: 0; min-width: 16em; }

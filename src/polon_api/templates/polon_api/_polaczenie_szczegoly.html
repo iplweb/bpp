@@ -1,0 +1,42 @@
+{# Pełny stan połączenia z POL-on i akcje (zaloguj, wyloguj) — krok 1 przed połączeniem i strona „połączenie”. #}
+<div class="callout {% if token and token.gotowe %}success{% elif token and token.zalogowany %}warning{% else %}secondary{% endif %}">
+    <p id="polon-status"><strong>{% if token %}{{ token.status }}{% else %}Niepołączone — zaloguj się do POL-on.{% endif %}</strong></p>
+    {% if not token %}
+        <p>Zaloguj się <strong>swoim</strong> kontem MCL OPI (login, hasło, kod OTP),
+            które ma w POL-on role podglądu w instytucji. BPP zapisze tylko
+            zaszyfrowany token odświeżania, ważny 30 dni od ostatniego użycia.</p>
+    {% else %}
+        <ul class="no-bullet">
+            <li>Środowisko: {{ token.get_srodowisko_display }}</li>
+            <li>Login w MCL OPI: {{ token.login|default:"—" }}</li>
+            <li>Instytucja w POL-on: {{ token.instytucja_nazwa|default:"—" }}{% if token.instytucja_uuid %} ({{ token.instytucja_uuid }}){% endif %}</li>
+            <li>Uczelnia w BPP: {{ token.uczelnia|default:"—" }}</li>
+            <li>Ostatnie logowanie: {{ token.zalogowano|default:"—" }}</li>
+            <li>Token ważny do: {{ token.refresh_wygasa|default:"—" }} (przedłuża się przy każdym pobraniu)</li>
+            {% if token.ostatni_blad %}<li><strong>Ostatni błąd:</strong> {{ token.ostatni_blad }}</li>{% endif %}
+        </ul>
+        {% if powiazanie %}
+            <p>Uczelnia {{ powiazanie.uczelnia }} jest sparowana z instytucją POL-on
+                „{{ powiazanie.instytucja_nazwa }}” ({{ powiazanie.srodowisko }}).</p>
+        {% endif %}
+    {% endif %}
+    {% if przepiecie %}
+        <a class="button warning" href="{% url 'polon_api:przepnij_instytucje' %}">
+            <span class="fi-shuffle"></span> Przepnij uczelnię na „{{ token.instytucja_nazwa }}” ({{ token.srodowisko }})…</a>
+    {% endif %}
+    <div class="button-group">
+        <a class="button" href="{% url 'polon_api:zaloguj' %}">
+            <span class="fi-key"></span> {% if token %}Zaloguj ponownie{% else %}Zaloguj do POL-on{% endif %}</a>
+        {% if token and token.zalogowany and not token.instytucja_uuid %}
+            <a class="button secondary" href="{% url 'polon_api:instytucja' %}">
+                <span class="fi-home"></span> Wybierz instytucję</a>
+        {% endif %}
+    </div>
+    {% if token %}
+        <form method="post" action="{% url 'polon_api:wyloguj' %}">
+            {% csrf_token %}
+            <button type="submit" class="button hollow secondary">
+                <span class="fi-power"></span> Wyloguj z POL-on</button>
+        </form>
+    {% endif %}
+</div>

@@ -1,8 +1,9 @@
 """Helper utilities for PBN importer."""
 
+import contextvars
 import copy
 import logging
-from datetime import date
+from contextlib import contextmanager
 
 from bpp.const import NAZWA_ZRODLA_ZASTEPCZEGO_PBN
 from bpp.models import (
@@ -17,6 +18,7 @@ from bpp.models import (
     Zrodlo,
 )
 from pbn_api.adapters.wydawnictwo import PBN_MIESIACE
+from pbn_api.daty import data_z_pbn
 from pbn_api.models import Journal
 from pbn_integrator.utils import zapisz_mongodb
 
@@ -509,8 +511,8 @@ def _importuj_openaccess_daty(ret, oa_json):
 
     reldate = oa_json.pop("releaseDate", None)
     if reldate:
-        reldate = reldate.split("T")[0]
-        ret.openaccess_data_opublikowania = date.fromisoformat(reldate)
+        # FD#741: ``2025-12-19T23:00:00Z`` to 20 grudnia czasu polskiego.
+        ret.openaccess_data_opublikowania = data_z_pbn(reldate)
         oa_json.pop("releaseDateYear", None)
         oa_json.pop("releaseDateMonth", None)
         return
@@ -545,6 +547,44 @@ def _importuj_openaccess_daty(ret, oa_json):
 
     ret.openaccess_rok_udostepnienia = int(rok)
     ret.openaccess_miesiac_udostepnienia = numer_miesiaca
+
+
+#: Opcjonalny „wybieracz wersji” dla importu — patrz ``importuj_z_wersji``.
+_wybieracz_wersji = contextvars.ContextVar("pbn_importer_wybieracz_wersji")
+
+
+@contextmanager
+def importuj_z_wersji(wybieracz):
+    """W bloku importer bierze dane z wersji wskazanej przez ``wybieracz``.
+
+    ``wybieracz(pbn_publication)`` zwraca element listy ``versions`` (słownik
+    z kluczem ``object``), z którego ma powstać rekord BPP, albo ``None`` —
+    wtedy zostaje wersja bieżąca (``current``). Działa także dla książki
+    nadrzędnej rozdziału importowanej „przy okazji”.
+
+    Po co: uczelnia przypina na swoim profilu w PBN konkretną wersję
+    publikacji; wersja bieżąca w repozytorium mogła zostać zmieniona przez
+    kogoś innego (FD#511). Poza blokiem importer działa jak dotąd.
+    """
+    token = _wybieracz_wersji.set(wybieracz)
+    try:
+        yield
+    finally:
+        _wybieracz_wersji.reset(token)
+
+
+def wersja_do_importu(pbn_publication):
+    """Wersja publikacji PBN, z której importer buduje rekord BPP.
+
+    Domyślnie wersja bieżąca; w bloku ``importuj_z_wersji`` — ta, którą
+    wskaże wybieracz (o ile wskaże).
+    """
+    wybieracz = _wybieracz_wersji.get(None)
+    if wybieracz is not None:
+        wersja = wybieracz(pbn_publication)
+        if wersja is not None:
+            return wersja
+    return pbn_publication.current_version
 
 
 def get_or_download_publication(mongoId, client):

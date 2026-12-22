@@ -74,6 +74,7 @@ from bpp.multiseek_registry import (
     JednostkaNadrzednaQueryObject,
     JednostkaQueryObject,
     NazwiskoIImieQueryObject,
+    RodzajWydawnictwaQueryObject,
     RokQueryObject,
     TypRekorduObject,
     WydawcaQueryObject,
@@ -336,6 +337,11 @@ class UczelniaView(
         context["liczniki"] = liczniki_do_szablonu(context.get("liczniki_policzone"))
         context["show_zglos_button"] = self.object.sprawdz_uprawnienie(
             "formularz_zglaszania_publikacji", self.request
+        )
+        context["show_zglos_osiagniecie_button"] = self.object.sprawdz_uprawnienie(
+            "formularz_zglaszania_osiagniec_artystycznych",
+            self.request,
+            "ignoruj_grupe",
         )
         context.update(kwargs)
         return super().get_context_data(**context)
@@ -2028,6 +2034,10 @@ class BuildSearch(RedirectView):
         charakter_ogolny_box = zrob_box_z_requestu(
             self.request.POST, "charakter_ogolny", CharakterOgolnyQueryObject
         )
+        # Liczniki strony głównej: „Artykuły”, „Książki i rozdziały”… (typ rekordu).
+        rodzaj_wydawnictwa_box = zrob_box_z_requestu(
+            self.request.POST, "rodzaj_wydawnictwa", RodzajWydawnictwaQueryObject
+        )
         lata_box = zrob_box_lat(self.request)
         jednostki_box = zrob_box_z_requestu(
             self.request.POST, "jednostka", JednostkaQueryObject
@@ -2089,6 +2099,7 @@ class BuildSearch(RedirectView):
             autorzy_box,
             *wspolautorzy_boxy,
             typy_box,
+            rodzaj_wydawnictwa_box,
             charakter_ogolny_box,
             charakter_box,
             jednostki_box,
@@ -2417,13 +2428,15 @@ def pelny_rekord_view(request, slug):
     from dspace_api.dublin_core import wiersze_dublin_core
 
     rekord = rekord_po_slugu(slug)
+    # Najpierw dostęp, potem przekierowanie: 301 na aktualny slug przed tym
+    # testem zdradzałby anonimowi tytuł ukrytego rekordu (nagłówek Location).
+    if rekord.status_korekty_id in ukryte_statusy_dla(request):
+        return HttpResponseForbidden("Brak uprawnień do rekordu")
     if rekord.slug != slug:
         # Dawny adres (sprzed zmiany tytułu) — jak zwykła strona rekordu.
         return HttpResponsePermanentRedirect(
             reverse("bpp:browse_praca_pelny_rekord", args=(rekord.slug,))
         )
-    if rekord.status_korekty_id in ukryte_statusy_dla(request):
-        return HttpResponseForbidden("Brak uprawnień do rekordu")
 
     uczelnia = Uczelnia.objects.get_for_request(request)
     return render(

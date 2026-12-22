@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from django.utils import timezone
 
 from bpp.models import (
+    Autor,
     Autor_Dyscyplina,
     Uczelnia,
     przebuduj_prace_autora_po_udanej_transakcji,
@@ -15,6 +16,7 @@ from bpp.wersjonowanie import zmiana_rekordu
 from bpp.zglaszanie_bledow import capture_exception
 from ewaluacja_common.models import Rodzaj_Autora
 from import_common.core import matchuj_autora, matchuj_dyscypline, normalize_date
+from import_polon.cofanie import migawka, zarejestruj
 from import_polon.models import ImportPlikuPolon, WierszImportuPlikuPolon
 from import_polon.utils import read_excel_or_csv_dataframe_guess_encoding
 
@@ -29,12 +31,22 @@ from import_polon.utils import read_excel_or_csv_dataframe_guess_encoding
 #
 # ``views.plik_polon`` filtruje wiersze po PREFIKSIE ``KOMUNIKAT_BEZ_ZMIAN``
 # i pozostaje poprawny, bo oba warianty się od niego zaczynają.
-KOMUNIKAT_BEZ_ZMIAN = "W BPP jest identycznie jak w XLSX"
+# „jak w POL-on”, nie „jak w XLSX”: dane przychodzą z pliku z POL-on albo
+# wprost z API POL-on (polon_api.import_dyscyplin) — ten sam komunikat.
+KOMUNIKAT_BEZ_ZMIAN = "W BPP jest identycznie jak w POL-on"
 KOMUNIKAT_BEZ_ZMIAN_BRAK_DYSCYPLIN = (
     f"{KOMUNIKAT_BEZ_ZMIAN} (brak danych o dyscyplinach)."
 )
+# Dawne brzmienie — zapisane w wierszach wcześniejszych importów; filtr
+# „tylko zmiany” ma je dalej pomijać.
+_DAWNY_KOMUNIKAT_BEZ_ZMIAN = "W BPP jest identycznie jak w XLSX"
 KOMUNIKATY_BEZ_ZMIAN = frozenset(
-    {KOMUNIKAT_BEZ_ZMIAN, KOMUNIKAT_BEZ_ZMIAN_BRAK_DYSCYPLIN}
+    {
+        KOMUNIKAT_BEZ_ZMIAN,
+        KOMUNIKAT_BEZ_ZMIAN_BRAK_DYSCYPLIN,
+        _DAWNY_KOMUNIKAT_BEZ_ZMIAN,
+        f"{_DAWNY_KOMUNIKAT_BEZ_ZMIAN} (brak danych o dyscyplinach).",
+    }
 )
 
 # Liczniki tworzące PODZIAŁ ZUPEŁNY I ROZŁĄCZNY wierszy pliku: każdy wiersz
@@ -180,7 +192,7 @@ def _match_disciplines(dyscyplina_naukowa_name, subdyscyplina_naukowa_name, bled
         dyscyplina_xlsx = matchuj_dyscypline(kod=None, nazwa=dyscyplina_naukowa_name)
         if dyscyplina_naukowa_name is not None and dyscyplina_xlsx is None:
             bledy.append(
-                "Nie udało się dopasować dyscypliny po stronie BPP do dyscypliny z XLSX"
+                "Nie udało się dopasować dyscypliny po stronie BPP do dyscypliny z POL-on"
             )
 
     subdyscyplina_xlsx = None
@@ -190,7 +202,7 @@ def _match_disciplines(dyscyplina_naukowa_name, subdyscyplina_naukowa_name, bled
         )
         if subdyscyplina_naukowa_name is not None and subdyscyplina_xlsx is None:
             bledy.append(
-                "Nie udało się dopasować subdyscypliny po stronie BPP do dyscypliny z XLSX"
+                "Nie udało się dopasować subdyscypliny po stronie BPP do dyscypliny z POL-on"
             )
 
     return dyscyplina_xlsx, subdyscyplina_xlsx
@@ -219,15 +231,23 @@ def _calculate_discipline_percentages(row, dyscyplina_xlsx, bledy):
     return procent_dyscypliny, procent_subdyscypliny
 
 
-def _process_wymiar_etatu(row, autor, bledy):
+def _process_wymiar_etatu(row, autor, bledy, ma_dyscypline=True):
     """
     Process and validate wymiar_etatu (employment fraction).
     Returns tuple: (wymiar_etatu, updated_bledy)
+
+    Wymiar jest potrzebny tylko do wpisu dyscypliny (``Autor_Dyscyplina``).
+    Osoba bez oświadczeń o dyscyplinach — w POL-on zwykle z uproszczonymi
+    warunkami zatrudnienia (np. inna osoba prowadząca zajęcia), które etatu
+    nie podają — nie ma czego importować, więc pusty wymiar nie jest błędem.
     """
     wymiar_etatu = row.get("WIELKOSC_ETATU_PREZENTACJA_DZIESIETNA")
-    if wymiar_etatu is None and autor is not None:
+    if wymiar_etatu is None and autor is not None and ma_dyscypline:
         bledy.append(
-            "Pole Wymiar etatu nie może być puste dla zidentyfikowanego autora."
+            "Pole Wymiar etatu nie może być puste dla zidentyfikowanego autora "
+            "z oświadczeniem o dyscyplinach — w POL-on brak wymiaru etatu na "
+            "ten dzień (uproszczone warunki zatrudnienia albo brak warunków); "
+            "uzupełnij warunki zatrudnienia w POL-on."
         )
 
     if wymiar_etatu is not None:
@@ -254,6 +274,10 @@ def _determine_rodzaj_autora_skrot(jest_w_n_xlsx, jest_badawczy_xlsx):
     return "Z"
 
 
+def _opis_dyscypliny(parent_model):
+    return f"dyscypliny za {parent_model.rok}"
+
+
 def _create_new_autor_dyscyplina(
     autor,
     parent_model,
@@ -274,7 +298,7 @@ def _create_new_autor_dyscyplina(
             rodzaj_autora_skrot = _determine_rodzaj_autora_skrot(
                 jest_w_n_xlsx, jest_badawczy_xlsx
             )
-            autor.autor_dyscyplina_set.create(
+            ad = autor.autor_dyscyplina_set.create(
                 rodzaj_autora=Rodzaj_Autora.objects.get(skrot=rodzaj_autora_skrot),
                 rok=parent_model.rok,
                 dyscyplina_naukowa=dyscyplina_xlsx,
@@ -285,7 +309,15 @@ def _create_new_autor_dyscyplina(
                 zatrudnienie_od=zatrudnienie_od,
                 zatrudnienie_do=zatrudnienie_do,
             )
-        ops.append("Brak wpisu dla tego roku, utworzono zgodnie z XLSX")
+            zarejestruj(
+                parent_model,
+                ad,
+                None,
+                migawka(ad),
+                opis=_opis_dyscypliny(parent_model),
+                autor=autor,
+            )
+        ops.append("Brak wpisu dla tego roku, utworzono zgodnie z POL-on")
     else:
         ops.append(KOMUNIKAT_BEZ_ZMIAN_BRAK_DYSCYPLIN)
     return ops
@@ -306,7 +338,7 @@ def _update_autor_dyscyplina_fields(
         if dyscyplina_xlsx is None:
             ops.append(
                 f"POTENCJALNY PROBLEM. Autor ma w systemie przypisaną dyscyplinę {ad.dyscyplina_naukowa}, "
-                "wg pliku XLS miałbym ją usunąć. Proszę zweryfikować manualnie. "
+                "wg danych z POL-on miałbym ją usunąć. Proszę zweryfikować manualnie. "
             )
         else:
             ops.append(
@@ -427,11 +459,24 @@ def _sync_autor_dyscyplina(
             jest_badawczy_xlsx,
         )
 
+    # Stan sprzed importu — do cofnięcia (``import_polon.cofanie``).
+    przed = migawka(ad)
+
     # Record exists - check for deletion
     if dyscyplina_xlsx is None and subdyscyplina_xlsx is None:
-        ops = ["Usuwam wpis dyscypliny dla autora (brak dyscyplin w XLS)"]
+        ops = ["Usuwam wpis dyscypliny dla autora (brak dyscyplin w POL-on)"]
         if parent_model.zapisz_zmiany_do_bazy:
+            pk = ad.pk
             ad.delete()
+            zarejestruj(
+                parent_model,
+                ad,
+                przed,
+                None,
+                pk=pk,
+                opis=_opis_dyscypliny(parent_model),
+                autor=autor,
+            )
             przebuduj_prace_autora_po_udanej_transakcji(
                 autor_id=ad.autor_id, rok=ad.rok
             )
@@ -459,6 +504,14 @@ def _sync_autor_dyscyplina(
             ad.zatrudnienie_od = zatrudnienie_od
             ad.zatrudnienie_do = zatrudnienie_do
             ad.save()
+            zarejestruj(
+                parent_model,
+                ad,
+                przed,
+                migawka(ad),
+                opis=_opis_dyscypliny(parent_model),
+                autor=autor,
+            )
 
             if rodzaj_autora_zmieniony:
                 przebuduj_prace_autora_po_udanej_transakcji(
@@ -477,10 +530,19 @@ def _update_autor_orcid(autor, orcid, parent_model):
     """
     ops = []
     if autor.orcid is None and orcid:
+        przed = migawka(autor, ["orcid"])
         autor.orcid = orcid
         ops.append("Ustawiam ORCID. ")
         if parent_model.zapisz_zmiany_do_bazy:
             autor.save()
+            zarejestruj(
+                parent_model,
+                autor,
+                przed,
+                migawka(autor, ["orcid"]),
+                opis="ORCID autora",
+                autor=autor,
+            )
     return ops
 
 
@@ -534,7 +596,35 @@ def analyze_file_import_polon(fn, parent_model: ImportPlikuPolon, p):
         p.log(error_msg)
         raise
 
-    records = data.to_dict("records")
+    return analyze_rows_import_polon(data.to_dict("records"), parent_model, p)
+
+
+def _dopasuj_autora(row):
+    """Autor dla wiersza: najpierw po identyfikatorze pracownika w POL-on
+    (kolumna ``POLON_ID`` — tylko w imporcie z API POL-on), potem jak
+    zawsze — ``matchuj_autora`` (ORCID, PBN, imię i nazwisko, tytuł)."""
+    polon_id = row.get("POLON_ID")
+    if polon_id:
+        autor = Autor.objects.filter(polon_id=polon_id).first()
+        if autor is not None:
+            return autor
+    return matchuj_autora(
+        imiona=(
+            (row.get("IMIE", "") or "") + " " + (row.get("DRUGIE", "") or "")
+        ).strip(),
+        nazwisko=row.get("NAZWISKO", ""),
+        pbn_uid_id=row.get("IDETYFIKATOR_OSOBY_PBN")
+        or row.get("IDENTYFIKATOR_OSOBY_PBN"),
+        orcid=row.get("ORCID", "") or "",
+        tytul_str=row.get(
+            "STOPIEN_TYTUL_AKTUALNY_NA_DZIEN_WYGENEROWANIA_RAPORTU", None
+        ),
+    )
+
+
+def analyze_rows_import_polon(records, parent_model: ImportPlikuPolon, p):
+    """Rdzeń importu: wiersze w formacie raportu XLSX z POL-on (z pliku albo
+    zbudowane z danych API POL-on, patrz :mod:`polon_api.import_dyscyplin`)."""
     total = len(records)
 
     # Liczniki do ``result_context`` — pokazywane na liście importów. Część z
@@ -574,18 +664,7 @@ def analyze_file_import_polon(fn, parent_model: ImportPlikuPolon, p):
 
         # Match author
         orcid = row.get("ORCID", "") or ""
-        autor = matchuj_autora(
-            imiona=(
-                (row.get("IMIE", "") or "") + " " + (row.get("DRUGIE", "") or "")
-            ).strip(),
-            nazwisko=row.get("NAZWISKO", ""),
-            pbn_uid_id=row.get("IDETYFIKATOR_OSOBY_PBN")
-            or row.get("IDENTYFIKATOR_OSOBY_PBN"),
-            orcid=orcid,
-            tytul_str=row.get(
-                "STOPIEN_TYTUL_AKTUALNY_NA_DZIEN_WYGENEROWANIA_RAPORTU", None
-            ),
-        )
+        autor = _dopasuj_autora(row)
 
         # Multi-hosted guard: nie dotykaj autora zatrudnionego w innej uczelni.
         # matchuj_autora dopasowuje globalnie, więc mógł trafić autora obcej
@@ -638,7 +717,14 @@ def analyze_file_import_polon(fn, parent_model: ImportPlikuPolon, p):
         )
 
         # Process employment details
-        wymiar_etatu = _process_wymiar_etatu(row, autor, bledy)
+        wymiar_etatu = _process_wymiar_etatu(
+            row,
+            autor,
+            bledy,
+            ma_dyscypline=bool(
+                dyscyplina_naukowa_name or subdyscyplina_naukowa_name or jest_w_n_xlsx
+            ),
+        )
         zatrudnienie_od = _normalize_zatrudnienie_date(row.get("ZATRUDNIENIE_OD"))
         zatrudnienie_do = _normalize_zatrudnienie_date(row.get("ZATRUDNIENIE_DO"))
 
@@ -685,8 +771,13 @@ def analyze_file_import_polon(fn, parent_model: ImportPlikuPolon, p):
                 # identycznie…", choć jest zmianą.
                 zmieniono = any(op not in KOMUNIKATY_BEZ_ZMIAN for op in ops)
                 zmiana.pomin = not zmieniono
+                zrodlo = (
+                    "z API POL-on"
+                    if parent_model.zrodlo == parent_model.Zrodlo.API
+                    else "POLON"
+                )
                 zmiana.komentarz = (
-                    f"Import POLON nr {parent_model.pk} (rok {parent_model.rok}, "
+                    f"Import {zrodlo} nr {parent_model.pk} (rok {parent_model.rok}, "
                     f"wiersz {n_row + 1}): {', '.join(ops)}"
                 )
             statystyki["ze_zmianami" if zmieniono else "bez_zmian"] += 1

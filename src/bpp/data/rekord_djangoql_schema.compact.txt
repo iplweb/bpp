@@ -1,4 +1,4 @@
-# BPP 202612.1431
+# BPP 202612.1432
 # Model: bpp.Rekord   Schemat: bpp.djangoql_schema.RekordLLMSchema
 # Wygenerowano: manage.py opisz_schemat_djangoql_dla_llm
 # Plik generowany — nie edytuj ręcznie.
@@ -454,6 +454,7 @@ bpp.autor:
   pokazuj_w_indeksie            bool  "Pokazuj w indeksie autorów" — Pokazuj autora na alfabetycznej liście autorów.
   pokazuj_w_rankingu            bool
   pokazuj_w_wyszukiwaniu        bool
+  polon_id                      str?  "Identyfikator pracownika w POL-on" — Identyfikator pracownika (employeeId) w API POL-on 2 — uzupełnia go import autorów z POL-on; służy do dopasowania autora przy kolejnych importach.
   poprzednie_nazwiska           str
   praca_doktorska               -> bpp.praca_doktorska?
   praca_habilitacyjna           -> bpp.praca_habilitacyjna?
@@ -515,6 +516,7 @@ bpp.jednostka:
   patent_autor                 -> bpp.patent_autor?
   pbn_uid                      -> pbn_api.institution?  "Odpowiednik w PBN"
   pokazuj_opis                 bool
+  polon_uuid                   str?  "UUID jednostki w POL-on" — Identyfikator jednostki organizacyjnej w POL-on. Ustawia go porównanie struktury uczelni z POL-on (strona „POL-on”).
   poprzednie_nazwy             str
   praca_doktorska              -> bpp.praca_doktorska?
   praca_habilitacyjna          -> bpp.praca_habilitacyjna?

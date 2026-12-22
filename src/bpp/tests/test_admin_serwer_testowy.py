@@ -29,3 +29,20 @@ def test_stopka_bez_przypisania_obrazka(client):
     with override_settings(DJANGO_BPP_ENABLE_TEST_CONFIGURATION=True):
         tresc = client.get("/").content.decode()
     assert "Freepik" not in tresc
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "adres", ["admin:index", "admin:bpp_autor_changelist", "admin:bpp_autor_add"]
+)
+def test_admin_serwer_testowy_w_tytule_karty(admin_client, adres):
+    """admin/base.html rozszerza szablon grappelli, który ma w <title> sam
+    blok — prefiks dokłada blok title z admin/base_site.html."""
+    with override_settings(DJANGO_BPP_ENABLE_TEST_CONFIGURATION=True):
+        tresc = admin_client.get(reverse(adres)).content.decode()
+    tytul = tresc[tresc.index("<title>") : tresc.index("</title>")]
+    assert "** SERWER TESTOWY **" in tytul
+
+    with override_settings(DJANGO_BPP_ENABLE_TEST_CONFIGURATION=False):
+        tresc = admin_client.get(reverse(adres)).content.decode()
+    assert "SERWER TESTOWY" not in tresc[: tresc.index("</title>")]

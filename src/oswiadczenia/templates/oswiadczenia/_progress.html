@@ -30,7 +30,7 @@
             <p><strong>Przetworzono:</strong> {{ task.processed_items }} oświadczeń</p>
             <p>{% translate "<em>Plik powinien pobrać się automatycznie w tle. Jeżeli tak się nie stało, skorzystaj z poniższego przycisku.</em>" %}</p>
             <a href="{% url 'oswiadczenia:download-result' task.pk %}" class="button success large"
-               id="download-link">
+               id="download-link" data-auto-download>
                 <span class="fi-download"></span>
                 {% if "single" in task.export_format %}
                     {% translate "Pobierz plik" %}
@@ -38,19 +38,7 @@
                     {% translate "Pobierz plik ZIP" %}
                 {% endif %}
             </a>
-            <script>
-                // Auto-download when task completes
-                (function() {
-                    var downloadLink = document.getElementById('download-link');
-                    if (downloadLink && !window.autoDownloadTriggered) {
-                        window.autoDownloadTriggered = true;
-                        // Small delay to ensure UI is visible first
-                        setTimeout(function() {
-                            window.location.href = downloadLink.href;
-                        }, 500);
-                    }
-                })();
-            </script>
+            {# Automatyczne pobranie: oswiadczenia/js/auto-pobieranie.js na stronie statusu #}
         {% else %}
             <p>{{ task.error_message }}</p>
         {% endif %}

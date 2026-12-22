@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+
+{% block extratitle %}
+    {{ tytul }}
+{% endblock %}
+
+{% block breadcrumbs %}
+    {{ block.super }}
+    {% include "polon_api/_okruszki.html" %}
+    <li class="current">{{ tytul }}</li>
+{% endblock %}
+
+{% block content %}
+    <h1>{{ tytul }}</h1>
+    <p>{{ opis }}</p>
+    <p>Uczelnia: <strong>{{ uczelnia }}</strong>. Import korzysta z danych
+        już pobranych z POL-on (przycisk „Pobierz dane z POL-on” na stronie
+        POL-on) — sam nie łączy się z API.</p>
+    {% if bez_szczegolow %}
+        <div class="callout warning">Dla uczelni {{ uczelnia }} nie pobrano
+            jeszcze szczegółów pracowników — najpierw
+            <a href="{% url 'polon_api:glowna' %}">pobierz dane z POL-on</a>.</div>
+    {% endif %}
+    <form method="post">
+        {% csrf_token %}
+        {% if form.fields %}{{ form|crispy }}{% endif %}
+        <button type="submit" class="button"><span class="fi-eye"></span> Przygotuj podgląd zmian</button>
+    </form>
+{% endblock %}

@@ -1,4 +1,4 @@
-{% load i18n user_in_group %}{% load przejscie_miedzy_uczelniami %}
+{% load i18n user_in_group static %}{% load przejscie_miedzy_uczelniami %}
 <nav role="navigation" aria-label="{% translate "Główna nawigacja" %}" class="sticky-header">
 <div class="title-bar" data-responsive-toggle="example-menu" data-hide-for="medium">
     {# Ikona z trzech pasków (nie ::after + box-shadow Foundation) — kolor i kształt ustawia motyw. #}
@@ -28,6 +28,15 @@
             <li>
                 {# Logo i napis może ukryć/podmienić motyw z konfiguratora wyglądu — stąd stała nazwa linku dla czytników ekranu. #}
                 <a href="/" class="bpp-strona-glowna" aria-label="{% translate "Strona główna" %}">
+                    {# Logo uczelni (wgrane i ustawione w module redagowania, Uczelnia) — ukryte; pokazuje je motyw z konfiguratora wyglądu (_logo-uczelni.scss). #}
+                    {% with logo_uczelni=uczelnia.logo_na_pasku_url %}
+                        {% if logo_uczelni %}
+                            <img src="{{ logo_uczelni }}" alt="" hidden class="bpp-logo-uczelni{{ uczelnia.logo_klasy_css }}">
+                            {% if uczelnia.logo_ciemne %}
+                                <img src="{{ uczelnia.logo_ciemne_url }}" alt="" hidden class="bpp-logo-uczelni bpp-logo-uczelni--tylko-ciemny{{ uczelnia.logo_ciemne_klasy_css }}">
+                            {% endif %}
+                        {% endif %}
+                    {% endwith %}
                     <img src="{% load static %}{% static 'images/bpp-icon.png' %}" alt="" class="bpp-logo">
                     <span class="bpp-napis">BPP</span>
                 </a>
@@ -133,22 +142,25 @@
 
             {% if not request.user.is_anonymous %}
 
-                {% if request.user.is_superuser or request.user|has_group:"wprowadzanie danych" %}
-                    {% if uczelnia.pbn_integracja %}
-                        <li class="has-submenu">
-                            <a href="#" data-toggle aria-haspopup="menu"><i class="fi-link" aria-hidden="true"></i> PBN</a>
-                            <div class="menu-columns-wrapper" data-submenu>
-                                {% if request.user|has_group:"wprowadzanie danych" or request.user.is_superuser %}
+                {# „integracje”: PBN (dwie kolumny) i POL-on; kolumna bez uprawnień znika. #}
+                {% if perms.polon_api.add_polontoken or request.user.is_superuser or request.user|has_group:"wprowadzanie danych" %}
+                    <li class="has-submenu">
+                        <a href="#" data-toggle aria-haspopup="menu"><i class="fi-link" aria-hidden="true"></i> {% translate "integracje" %}</a>
+                        <div class="menu-columns-wrapper menu-z-naglowkami" data-submenu>
+                            {% if uczelnia.pbn_integracja %}
+                                {% if request.user.is_superuser or request.user|has_group:"wprowadzanie danych" %}
                                     <ul class="menu vertical column-1">
+                                        <li class="menu-naglowek" role="presentation">{% translate "PBN — wymiana danych" %}</li>
                                         <li><a href="{% url "pbn_api:authorize" %}" data-action="set-pbn-authorize-next"><i class="fi-key"></i> {% translate "autoryzuj PBN API" %}</a></li>
                                         <li><a href="{% url "pbn_import:dashboard" %}"><i class="fi-burst-new"></i> {% translate "Import z PBN" %}</a></li>
                                         <li><a href="{% url "pbn_downloader_app:main" %}"><i class="fi-download"></i> {% translate "pobieranie danych z PBN" %}</a></li>
+                                        <li><a href="{% url "pbn_uzgadnianie:main" %}"><i class="fi-loop"></i> {% translate "uzgodnij z PBN" %}</a></li>
                                         <li><a href="{% url "pbn_wysylka_oswiadczen:main" %}"><i class="fi-upload"></i> {% translate "wysyłka oświadczeń do PBN" %}</a></li>
                                         <li><a href="{% url "pbn_export_queue:export-queue-list" %}"><i class="fi-list"></i> {% translate "kolejka eksportu do PBN" %}</a></li>
                                         <li><a href="{% url "importer_autorow_pbn:main" %}"><i class="fi-torsos-female-male"></i> {% translate "importer autorów PBN" %}</a></li>
-                                        <li><a href="{% url "deduplikator_autorow:duplicate_authors" %}"><i class="fi-filter"></i> {% translate "deduplikator autorów" %}</a></li>
                                     </ul>
                                     <ul class="menu vertical column-2">
+                                        <li class="menu-naglowek" role="presentation">{% translate "PBN — porównania" %}</li>
                                         <li><a href="{% url "komparator_pbn:main" %}"><i class="fi-arrows-compress"></i> {% translate "komparator PBN" %}</a></li>
                                         <li><a href="{% url "komparator_pbn_udzialy:list" %}"><i class="fi-alert"></i> {% translate "komparator udziałów PBN" %}</a></li>
                                         <li><a href="{% url "komparator_publikacji_pbn:comparison_list" %}"><i class="fi-page-search"></i> {% translate "komparator publikacji PBN" %}</a></li>
@@ -156,107 +168,82 @@
                                         <li><a href="{% url "przemapuj_zrodla_pbn:lista_skasowanych_zrodel" %}"><i class="fi-x-circle"></i> {% translate "źródła skasowane w PBN" %}</a></li>
                                     </ul>
                                 {% endif %}
-                            </div>
-                        </li>
-                    {% endif %}
-
-                    <li class="has-submenu">
-                        <a href="#" data-toggle aria-haspopup="menu"><i class="fi-wrench" aria-hidden="true"></i> {% translate "operacje" %}</a>
-                        <div class="menu-columns-wrapper" data-submenu>
-                            {% if request.user|has_group:"wprowadzanie danych" or request.user.is_superuser %}
-                                <ul class="menu vertical column-1">
-                                    <li><a href="{% url "integrator2:main" %}"><i class="fi-upload"></i> {% translate "import danych" %}</a></li>
-                                    <li><a href="{% url "import_pracownikow:index" %}"><i class="fi-torsos"></i> {% translate "import pracowników i jednostek" %}</a></li>
-                                    <li><a href="{% url "import_polon:index" %}"><i class="fi-database"></i> {% translate "import z POLON" %}</a></li>
-                                    <li><a href="{% url "import_polon:index-absencji" %}"><i class="fi-calendar"></i> {% translate "import absencji" %}</a></li>
-                                    <li><a href="{% url "import_list_ministerialnych:index" %}"><i class="fi-clipboard-notes"></i> {% translate "import list ministerialnych" %}</a></li>
-                                    <li><a href="{% url "import_list_if:index" %}"><i class="fi-graph-bar"></i> {% translate "import list IF" %}</a></li>
-                                    <li><a href="{% url "import_dyscyplin:index" %}"><i class="fi-folder"></i> {% translate "import dyscyplin" %}</a></li>
-                                </ul>
-                                <ul class="menu vertical column-2">
-                                    <li><a href="{% url "admin:rozbieznosci_dyscyplin_rozbieznosciview_changelist" %}?q-l=on&q=rok%3E%3D2022&pracuje_na_uczelni=tak">
-                                        <i class="fi-results-demographics"></i> {% translate "rozbieżności dyscyplin autorów" %}</a></li>
-                                    <li><a href="{% url "admin:rozbieznosci_dyscyplin_rozbieznoscizrodelview_changelist" %}?q-l=on&q=rok%3E%3D2022&pracuje_na_uczelni=tak">
-                                        <i class="fi-page-search"></i> {% translate "rozbieżności dyscyplin źródeł" %}</a></li>
-                                    <li><a href="{% url "rozbieznosci:index" metryka="if" %}"><i class="fi-graph-pie"></i> {% translate "rozbieżności punktacji/kwartyli" %}</a></li>
-                                    <hr>
-                                    <li><a href="{% url "deduplikator_autorow:duplicate_authors" %}">
-                                        <i class="fi-filter"></i> {% translate "deduplikator autorów" %}</a></li>
-                                    <li><a href="{% url "deduplikator_publikacji:duplicate_publications" %}">
-                                        <i class="fi-page-copy"></i> {% translate "deduplikator publikacji" %}</a></li>
-                                    <li><a href="{% url "deduplikator_zrodel:duplicate_sources" %}">
-                                        <i class="fi-page-multiple"></i> {% translate "deduplikator źródeł" %}</a></li>
-                                    <hr>
-                                    <li><a data-pobieranie href="{% url "bpp:xlsx-issn-chunks" %}"><i class="fi-download"></i> {% translate "eksport ISSNów" %}</a></li>
-                                    <li><a href="{% url "import_punktacji_zrodel:index" %}"><i class="fi-graph-bar"></i> {% translate "import punktacji źródeł" %}</a></li>
-                                </ul>
                             {% endif %}
+                            <ul class="menu vertical column-3">
+                                {# Bez dostępu do API zostaje sam nagłówek importów XLSX, nie pusty „POL-on”. #}
+                                {% if perms.polon_api.add_polontoken or perms.polon_api.view_polonrekord %}
+                                    <li class="menu-naglowek" role="presentation">POL-on</li>
+                                {% endif %}
+                                {# Operacje pobierające dane z API POL-on: uprawnienie „add” na tokenie (superużytkownik ma zawsze). #}
+                                {% if perms.polon_api.add_polontoken %}
+                                    <li><a href="{% url "polon_api:glowna" %}"><i class="fi-link"></i> {% translate "połączenie i pobieranie danych" %}</a></li>
+                                    <li><a href="{% url "polon_api:import_dyscyplin" %}"><i class="fi-results-demographics"></i> {% translate "import dyscyplin z POL-on" %}</a></li>
+                                    <li><a href="{% url "polon_api:import_autorow" %}"><i class="fi-torsos"></i> {% translate "import autorów" %}</a></li>
+                                    <li><a href="{% url "polon_api:import_nieobecnosci" %}"><i class="fi-calendar"></i> {% translate "import nieobecności" %}</a></li>
+                                {% endif %}
+                                {# Pobrane dane — po separatorze, o ile nad nim coś jest. #}
+                                {% if perms.polon_api.view_polonrekord %}
+                                    {% if perms.polon_api.add_polontoken %}
+                                        <li class="menu-separator" role="separator"></li>
+                                    {% endif %}
+                                    <li><a href="{% url "admin:polon_api_polonrekord_changelist" %}"><i class="fi-page-search"></i> {% translate "pobrane rekordy" %}</a></li>
+                                {% endif %}
+                                {% if request.user.is_superuser or request.user|has_group:"wprowadzanie danych" %}
+                                    <li class="menu-naglowek" role="presentation">{% translate "Import POL-on XLSX (przestarzałe)" %}</li>
+                                    <li><a href="{% url "import_polon:index" %}"><i class="fi-database"></i> {% translate "import dyscyplin z XLS" %}</a></li>
+                                    <li><a href="{% url "import_polon:index-absencji" %}"><i class="fi-calendar"></i> {% translate "import nieobecności z pliku XLS" %}</a></li>
+                                {% endif %}
+                            </ul>
                         </div>
                     </li>
                 {% endif %}
 
-                {% if request.user.is_staff %}
-                    <li>
-                        <a href="#" aria-haspopup="menu"><i class="fi-pencil" aria-hidden="true"></i> {% translate "redagowanie" %}</a>
-                        <ul class="menu vertical" role="menu">
-                            <li>
-                                <a target="_blank" href="{% url "admin:index" %}">
-                                    <i class="fi-pencil"></i> {% translate "redagowanie" %}
-                                </a>
-                            </li>
-                            <li>
-                                <a href="{% url "importer_publikacji:index" %}">
-                                    <i class="fi-page-add"></i> {% translate "Import publikacji" %}
-                                </a>
-                            </li>
-                            <hr/>
-                            <li>
-                                <a target="_blank" href="{% url "admin:bpp_autor_changelist" %}">
-                                    <i class="fi-torso"></i> {% translate "Autor" %}
-                                </a>
-                            </li>
-                            <li>
-                                <a target="_blank" href="{% url "admin:bpp_wydawnictwo_ciagle_changelist" %}">
-                                    <i class="fi-book"></i> {% translate "Wydawnictwo Ciągłe" %}
-                                </a>
-                            </li>
-                            <li>
-                                <a target="_blank" href="{% url "admin:bpp_wydawnictwo_zwarte_changelist" %}">
-                                    <i class="fi-book"></i> {% translate "Wydawnictwo Zwarte" %}
-                                </a>
-                            </li>
-                            <li>
-                                <a target="_blank" href="{% url "admin:bpp_zrodlo_changelist" %}">
-                                    <i class="fi-page-multiple"></i> {% translate "Źródło" %}
-                                </a>
-                            </li>
-                            <li>
-                                <a target="_blank" href="{% url "admin:zglos_publikacje_zgloszenie_publikacji_changelist" %}">
-                                    <i class="fi-upload"></i> {% translate "Zgłoszenia publikacji" %}
-                                </a>
-                            </li>
-                            {% if MOZE_KONFIGUROWAC_WYGLAD %}
-                                <hr/>
-                                <li>
-                                    <a href="{% url "bpp:konfigurator_wygladu" %}">
-                                        <i class="fi-paint-bucket"></i> {% translate "Konfigurator wyglądu" %}
-                                    </a>
-                                </li>
+                {# „redagowanie”: rekordy (panel), importy i porządki w danych — dawne „operacje”. #}
+                {% if request.user.is_staff or request.user.is_superuser or request.user|has_group:"wprowadzanie danych" %}
+                    <li class="has-submenu">
+                        <a href="#" data-toggle aria-haspopup="menu"><i class="fi-pencil" aria-hidden="true"></i> {% translate "redagowanie" %}</a>
+                        <div class="menu-columns-wrapper menu-z-naglowkami" data-submenu>
+                            {% if request.user.is_staff %}
+                                <ul class="menu vertical column-1">
+                                    <li class="menu-naglowek" role="presentation">{% translate "Rekordy" %}</li>
+                                    <li><a target="_blank" href="{% url "admin:index" %}"><i class="fi-pencil"></i> {% translate "panel redagowania" %}</a></li>
+                                    <li><a target="_blank" href="{% url "admin:bpp_autor_changelist" %}"><i class="fi-torso"></i> {% translate "Autor" %}</a></li>
+                                    <li><a target="_blank" href="{% url "admin:bpp_wydawnictwo_ciagle_changelist" %}"><i class="fi-book"></i> {% translate "Wydawnictwo Ciągłe" %}</a></li>
+                                    <li><a target="_blank" href="{% url "admin:bpp_wydawnictwo_zwarte_changelist" %}"><i class="fi-book"></i> {% translate "Wydawnictwo Zwarte" %}</a></li>
+                                    <li><a target="_blank" href="{% url "admin:bpp_zrodlo_changelist" %}"><i class="fi-page-multiple"></i> {% translate "Źródło" %}</a></li>
+                                    <li><a target="_blank" href="{% url "admin:zglos_publikacje_zgloszenie_publikacji_changelist" %}"><i class="fi-upload"></i> {% translate "Zgłoszenia publikacji" %}</a></li>
+                                    <li><a href="{% url "importer_publikacji:index" %}"><i class="fi-page-add"></i> {% translate "Import publikacji" %}</a></li>
+                                    {% if MOZE_KONFIGUROWAC_WYGLAD %}
+                                        <li><a href="{% url "bpp:konfigurator_wygladu" %}"><i class="fi-paint-bucket"></i> {% translate "Konfigurator wyglądu" %}</a></li>
+                                    {% endif %}
+                                    {% if request.user.is_superuser %}
+                                        <li><a target="_blank" href="{% url "admin:bpp_bppuser_changelist" %}"><i class="fi-torsos-all"></i> {% translate "Użytkownicy" %}</a></li>
+                                        <li><a target="_blank" href="{% url "admin:auth_group_changelist" %}"><i class="fi-results-demographics"></i> {% translate "Grupy" %}</a></li>
+                                    {% endif %}
+                                </ul>
                             {% endif %}
-                            {% if request.user.is_superuser %}
-                                <hr/>
-                                <li>
-                                    <a target="_blank" href="{% url "admin:bpp_bppuser_changelist" %}">
-                                        <i class="fi-torsos-all"></i> {% translate "Użytkownicy" %}
-                                    </a>
-                                </li>
-                                <li>
-                                    <a target="_blank" href="{% url "admin:auth_group_changelist" %}">
-                                        <i class="fi-results-demographics"></i> {% translate "Grupy" %}
-                                    </a>
-                                </li>
+                            {% if request.user|has_group:"wprowadzanie danych" or request.user.is_superuser %}
+                                <ul class="menu vertical column-2">
+                                    <li class="menu-naglowek" role="presentation">{% translate "Importy" %}</li>
+                                    <li><a href="{% url "integrator2:main" %}"><i class="fi-upload"></i> {% translate "import danych" %}</a></li>
+                                    <li><a href="{% url "import_pracownikow:index" %}"><i class="fi-torsos"></i> {% translate "import pracowników i jednostek" %}</a></li>
+                                    <li><a href="{% url "import_list_ministerialnych:index" %}"><i class="fi-clipboard-notes"></i> {% translate "import list ministerialnych" %}</a></li>
+                                    <li><a href="{% url "import_list_if:index" %}"><i class="fi-graph-bar"></i> {% translate "import list IF" %}</a></li>
+                                    <li><a href="{% url "import_dyscyplin:index" %}"><i class="fi-folder"></i> {% translate "import dyscyplin" %}</a></li>
+                                    <li><a href="{% url "import_punktacji_zrodel:index" %}"><i class="fi-graph-bar"></i> {% translate "import punktacji źródeł" %}</a></li>
+                                    <li><a data-pobieranie href="{% url "bpp:xlsx-issn-chunks" %}"><i class="fi-download"></i> {% translate "eksport ISSNów" %}</a></li>
+                                </ul>
+                                <ul class="menu vertical column-3">
+                                    <li class="menu-naglowek" role="presentation">{% translate "Porządki w danych" %}</li>
+                                    <li><a href="{% url "admin:rozbieznosci_dyscyplin_rozbieznosciview_changelist" %}?q-l=on&q=rok%3E%3D2022&pracuje_na_uczelni=tak"><i class="fi-results-demographics"></i> {% translate "rozbieżności dyscyplin autorów" %}</a></li>
+                                    <li><a href="{% url "admin:rozbieznosci_dyscyplin_rozbieznoscizrodelview_changelist" %}?q-l=on&q=rok%3E%3D2022&pracuje_na_uczelni=tak"><i class="fi-page-search"></i> {% translate "rozbieżności dyscyplin źródeł" %}</a></li>
+                                    <li><a href="{% url "rozbieznosci:index" metryka="if" %}"><i class="fi-graph-pie"></i> {% translate "rozbieżności punktacji/kwartyli" %}</a></li>
+                                    <li><a href="{% url "deduplikator_autorow:duplicate_authors" %}"><i class="fi-filter"></i> {% translate "deduplikator autorów" %}</a></li>
+                                    <li><a href="{% url "deduplikator_publikacji:duplicate_publications" %}"><i class="fi-page-copy"></i> {% translate "deduplikator publikacji" %}</a></li>
+                                    <li><a href="{% url "deduplikator_zrodel:duplicate_sources" %}"><i class="fi-page-multiple"></i> {% translate "deduplikator źródeł" %}</a></li>
+                                </ul>
                             {% endif %}
-                        </ul>
+                        </div>
                     </li>
                 {% endif %}
 
@@ -270,6 +257,19 @@
                                 <i class="fi-torso" aria-hidden="true"></i> {% translate "mój profil" %}
                             </a>
                         </li>
+                        {# FD 697: zgłoszenia osiągnięć artystycznych pracownika. #}
+                        {% if ZGLASZANIE_OSIAGNIEC_ARTYSTYCZNYCH %}
+                            <li>
+                                <a href="{% url "osiagniecia_artystyczne:zglos" %}">
+                                    <i class="fi-paint-bucket" aria-hidden="true"></i> zgłoś osiągnięcie artystyczne
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{% url "osiagniecia_artystyczne:moje" %}">
+                                    <i class="fi-list" aria-hidden="true"></i> moje osiągnięcia artystyczne
+                                </a>
+                            </li>
+                        {% endif %}
                         {% if not logged_in_via_external_auth %}
                             <li><a id="password-change-link" href="{% url "password_change" %}"><i class="fi-key"></i> {% translate "zmiana hasła" %}</a></li>
                         {% endif %}
@@ -352,6 +352,8 @@
     </div>
 </div>
 </nav>
+{# Pierwszy pomiar, czy pasek mieści się w wierszu — zanim zostanie narysowany (top-bar-zwijanie.js). #}
+<script src="{% static 'bpp/js/top-bar-zwijanie-teraz.js' %}"></script>
 
 <!-- Include Global Search Modal -->
 {% include 'global_search_modal.html' %}

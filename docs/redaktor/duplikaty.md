@@ -36,12 +36,11 @@ do kolejki eksportu do PBN. Jeśli uczelnia wysyła dane do PBN, przeczytaj
 
 ## Deduplikator autorów {#deduplikator-autorow}
 
-1. W górnym menu **operacje** kliknij **deduplikator autorów**. (Gdy
-   uczelnia ma włączoną integrację z PBN, ta sama pozycja jest też w menu
-   **PBN**.) Obok jest **deduplikator źródeł** — o nim
+1. W górnym menu **redagowanie** (kolumna „Porządki w danych”) kliknij
+   **deduplikator autorów**. Obok jest **deduplikator źródeł** — o nim
    [niżej](#deduplikator-zrodel).
 
-    ![Menu „operacje”: deduplikator autorów i deduplikator źródeł](../images/redaktor/duplikaty/01-menu-operacje.png)
+    ![Menu „redagowanie”: deduplikator autorów i deduplikator źródeł](../images/redaktor/duplikaty/01-menu-operacje.png)
 
 2. Deduplikator nie przeszukuje bazy na żywo — pokazuje wynik
    **skanowania**. Skanowanie uruchamia się samo co noc (o 3:00). Przy
@@ -317,7 +316,7 @@ można przemapować prac do "Jednostki Domyślnej".” oraz „Autor … nie ma
 
 ## Deduplikator źródeł {#deduplikator-zrodel}
 
-1. **operacje → deduplikator źródeł**, kliknij **„Skanuj bazę”**.
+1. **redagowanie → deduplikator źródeł**, kliknij **„Skanuj bazę”**.
    Otworzy się strona postępu; po zakończeniu kliknij **„Zobacz listę
    duplikatów”**.
 

@@ -71,6 +71,7 @@ def test_superuser_widzi_pelne_menu():
         "Panel",
         "WWW",
         "PBN API",
+        "POL-on API",
         "Dane systemowe",
         "Struktura",
         "Wprowadzanie danych",
@@ -85,7 +86,7 @@ def test_superuser_redaktor_zachowuje_importer_publikacji():
     u = baker.make("bpp.BppUser", is_superuser=True, is_staff=True)
     m = _menu_for(u)
     redaktor = _child(m, "Wprowadzanie danych")
-    assert len(redaktor.children) == 22
+    assert len(redaktor.children) == 25
     assert str(redaktor.children[-1].title) == "Importer publikacji"
 
 
@@ -129,7 +130,7 @@ def test_bez_grupy_zgloszen_znika_wlasnie_pozycja_zgloszen():
     assert _labels(m) == ["BPP", "Panel", "Wprowadzanie danych", "Mój profil"]
     redaktor = _child(m, "Wprowadzanie danych")
     etykiety = [str(c.title) for c in redaktor.children]
-    assert len(redaktor.children) == 21
+    assert len(redaktor.children) == 24
     assert "Zgłoszenia publikacji" not in etykiety
     assert etykiety[-1] == "Importer publikacji"
 
@@ -141,7 +142,7 @@ def test_grupa_zgloszenia_publikacji_nie_kasuje_elementu():
     u.groups.add(Group.objects.get_or_create(name="zgłoszenia publikacji")[0])
     m = _menu_for(u)
     redaktor = _child(m, "Wprowadzanie danych")
-    assert len(redaktor.children) == 22
+    assert len(redaktor.children) == 25
     assert str(redaktor.children[-1].title) == "Importer publikacji"
 
 
@@ -296,3 +297,49 @@ def test_odpowiedniki_dspace_w_wprowadzaniu_danych_nie_w_danych_systemowych():
     assert url in [u for _, u in REDAKTOR_MENU]
     assert url not in [u for _, u in SYSTEM_MENU]
     assert "/admin/dspace_api/mapowanie_dspace/" in [u for _, u in SYSTEM_MENU]
+
+
+def test_osiagniecia_artystyczne_w_menu_fd697():
+    """FD 697: osiągnięcia artystyczne (z rodzajami i typami, które redaktor
+    może dopisywać) w „Wprowadzaniu danych”, zasięgi i kraje POL-on
+    w „Danych systemowych”."""
+    from django_bpp.menu import REDAKTOR_MENU, SYSTEM_MENU_2
+
+    redaktor = [u for _, u in REDAKTOR_MENU]
+    assert "/admin/osiagniecia_artystyczne/osiagniecie_artystyczne/" in redaktor
+    assert "/admin/osiagniecia_artystyczne/rodzaj_osiagniecia/" in redaktor
+    assert "/admin/osiagniecia_artystyczne/typ_osiagniecia/" in redaktor
+    system = [u for _, u in SYSTEM_MENU_2]
+    assert "/admin/osiagniecia_artystyczne/zasieg_osiagniecia/" in system
+    assert "/admin/osiagniecia_artystyczne/kraj/" in system
+
+
+@pytest.mark.django_db
+def test_wprowadzanie_danych_w_dwoch_kolumnach():
+    u = baker.make("bpp.BppUser", is_superuser=True, is_staff=True)
+    redaktor = _child(_menu_for(u), "Wprowadzanie danych")
+    assert "has-columns" in redaktor.css_classes
+    kolumny = {c.css_classes[0] for c in redaktor.children}
+    assert kolumny == {"column-1", "column-2"}
+
+
+@pytest.mark.django_db
+def test_moj_profil_motywy_w_lewej_czcionki_w_prawej():
+    """Wszystkie motywy w lewej kolumnie, czcionki w prawej; nad czcionkami
+    tyle pustych pozycji, ile akcji użytkownika nad motywami, żeby obie
+    sekcje zaczynały się na tej samej wysokości."""
+    u = baker.make("bpp.BppUser", is_superuser=True, is_staff=True)
+    u.set_password("haslo" + "-testowe-1")
+    u.save()
+    profil = _child(_menu_for(u), "Mój profil")
+    lewa = [c for c in profil.children if "column-1" in c.css_classes]
+    prawa = [c for c in profil.children if "column-2" in c.css_classes]
+    assert all("font-selector-item" not in c.css_classes for c in lewa)
+    assert all("theme-selector-item" not in c.css_classes for c in prawa)
+    kreska_motywow = next(
+        i for i, c in enumerate(lewa) if "theme-separator" in c.css_classes
+    )
+    kreska_czcionek = next(
+        i for i, c in enumerate(prawa) if "font-separator" in c.css_classes
+    )
+    assert kreska_motywow == kreska_czcionek == 3  # nazwa, hasło, wyloguj

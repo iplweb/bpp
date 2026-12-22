@@ -34,8 +34,8 @@ autorów”**, a wydruk dla drugiej dyscypliny — gdy włączona jest opcja
 **„Drukuj alternatywne oświadczenia dla autorów”**. Obie są domyślnie
 włączone; zmienia je administrator.
 
-**PBN.** Menu **PBN** (a w nim wysyłka oświadczeń) widać tylko wtedy, gdy
-uczelnia ma włączoną integrację z PBN. Przed wysyłką trzeba się
+**PBN.** Kolumny PBN w menu **integracje** (a w nich wysyłkę oświadczeń)
+widać tylko wtedy, gdy uczelnia ma włączoną integrację z PBN. Przed wysyłką trzeba się
 [zalogować do PBN](pbn-wysylka-i-synchronizacja.md#autoryzacja).
 
 ## Oświadczenie w rekordzie pracy {#w-rekordzie}
@@ -175,11 +175,11 @@ z listą takich autorów) i nie rusza jej oświadczeń w PBN — zob.
 Pole „Zatrudniony” nie ma znaczenia — mimo że ramka „Kryteria
 wyboru publikacji” na stronie wysyłki tak sugeruje.
 
-1. Zaloguj się do PBN: menu **PBN** → **autoryzuj PBN API**
+1. Zaloguj się do PBN: menu **integracje** → **autoryzuj PBN API**
    ([szczegóły](pbn-wysylka-i-synchronizacja.md#autoryzacja)). Potem
    w tym samym menu kliknij **wysylka oswiadczen do PBN**.
 
-    ![Menu „PBN”: autoryzuj PBN API i wysyłka oświadczeń do PBN](../images/redaktor/oswiadczenia/07-menu-pbn.png)
+    ![Menu „integracje”: autoryzuj PBN API i wysyłka oświadczeń do PBN](../images/redaktor/oswiadczenia/07-menu-pbn.png)
 
 2. Na pasku **Okres ewaluacji** (pod ścieżką nawigacji) wybierz okres.
    W panelu **Parametry** wpisz zakres lat (**Rok od**, **Rok do**;
@@ -262,7 +262,7 @@ pełną listę otwiera adres `/pbn-wysylka-oswiadczen/logs/`.
 | Generowanie: *Brak oswiadczen do wygenerowania dla podanych filtrow.* | Filtry nie pasują do żadnej pozycji. | Zmień filtry (rok, autor, „Przypięta”). |
 | Generowanie: **„Błąd!”** *Wystąpił błąd podczas generowania plików* | Błąd po stronie serwera (np. przy PDF). | Spróbuj formatu HTML lub DOCX; przekaż treść błędu administratorowi. |
 | Strona generowania stoi na *Oczekuje na uruchomienie...* | Na serwerze nie działa obsługa zadań w tle. | Zgłoś administratorowi. |
-| *Nie jestes zalogowany w PBN. Prosze najpierw zalogowac sie do PBN.* | Brak autoryzacji w PBN. | Menu **PBN** → **autoryzuj PBN API**, potem ponownie „Wyślij wybrane rekordy”. |
+| *Nie jestes zalogowany w PBN. Prosze najpierw zalogowac sie do PBN.* | Brak autoryzacji w PBN. | Menu **integracje** → **autoryzuj PBN API**, potem ponownie „Wyślij wybrane rekordy”. |
 | *Twoj token PBN wygasl. Prosze zalogowac sie ponownie do PBN.* | Autoryzacja jest starsza niż 24 godziny. | Jak wyżej. |
 | *Zadanie wysylki jest juz uruchomione. Prosze poczekac na jego zakonczenie.* | Ktoś (może Ty) już wysyła oświadczenia. | Poczekaj na koniec — postęp jest w panelu „Status zadania”. |
 | *Nie udalo sie uruchomic zadania. Szczegoly zapisano w zadaniu i przekazano administratorowi.* | Serwer nie przyjął zadania. | Zgłoś administratorowi. |

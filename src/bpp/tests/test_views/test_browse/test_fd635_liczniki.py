@@ -509,3 +509,118 @@ def test_admin_pole_liczniki(admin_client, admin_user, rf, uczelnia):
     res = admin_client.get(reverse("admin:bpp_uczelnia_change", args=(uczelnia.pk,)))
     assert res.status_code == 200
     assert 'name="liczniki_strony_glownej"' in res.content.decode("utf-8")
+
+
+# --- linki do wyszukiwania precyzyjnego i animacja ---------------------------
+
+
+@pytest.mark.django_db
+def test_liczniki_publikacji_linkuja_do_wyszukiwania(client, uczelnia_z_licznikami):
+    """„Publikacje”, „Artykuły”, „Książki i rozdziały” prowadzą do formularza
+    wyszukiwania precyzyjnego: link wskazuje ukryty formularz POST do
+    ``BuildSearch`` z rodzajem wydawnictwa (pusty = cała baza)."""
+    content = _strona_glowna(client, uczelnia_z_licznikami)
+    multiseek = reverse("bpp-multiseek-index")
+    build_search = reverse("bpp:browse_build_search")
+    for klucz, rodzaj in (
+        (L.REKORDY, None),
+        (L.ARTYKULY, "wydawnictwo ciągłe"),
+        (L.KSIAZKI, "wydawnictwo zwarte"),
+    ):
+        id_formularza = f"liczniki-szukaj-{klucz}"
+        for klasa in (
+            "liczniki-karty__karta",
+            "liczniki-pasek__pozycja",
+            "liczniki-pigulki__pigulka",
+        ):
+            assert (
+                f'href="{multiseek}" data-liczniki-szukaj="{id_formularza}" '
+                f'class="{klasa}"'
+            ) in content
+        formularz = re.search(
+            rf'<form id="{id_formularza}" method="post" data-bez-blokady '
+            rf'action="{build_search}" hidden>(.*?)</form>',
+            content,
+            re.S,
+        )
+        assert formularz, klucz
+        if rodzaj:
+            assert f'name="rodzaj_wydawnictwa" value="{rodzaj}"' in formularz.group(1)
+        else:
+            assert "rodzaj_wydawnictwa" not in formularz.group(1)
+        assert "csrfmiddlewaretoken" not in formularz.group(1)
+    # Zdanie: liczby publikacji też są linkami do wyszukiwania.
+    assert f'data-liczniki-szukaj="liczniki-szukaj-{L.ARTYKULY}"><span' in content
+    # Brak prac doktorskich — brak też ich formularza.
+    assert f"liczniki-szukaj-{L.DOKTORATY}" not in content
+    assert "bpp/js/liczniki-strony-glownej." in content
+
+
+@pytest.mark.django_db
+def test_liczby_z_data_liczba_do_animacji(client, uczelnia_z_licznikami):
+    content = _strona_glowna(client, uczelnia_z_licznikami)
+    assert '<span class="liczniki__liczba" data-liczba="3">3</span>' in content
+    # Zakres lat nie jest liczbą do odliczania.
+    assert 'data-liczba="2018' not in content
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "rodzaj,oczekiwane",
+    [
+        (None, {"Artykuł 2018", "Artykuł 2021", "Książka 2020"}),
+        ("wydawnictwo ciągłe", {"Artykuł 2018", "Artykuł 2021"}),
+        ("wydawnictwo zwarte", {"Książka 2020"}),
+    ],
+)
+def test_klik_w_licznik_daje_tyle_wynikow_co_licznik(
+    client, uczelnia, autor_jan_kowalski, jednostka, zrodlo, rodzaj, oczekiwane
+):
+    """Wyszukiwanie z formularza licznika zwraca dokładnie te rekordy, które
+    licznik policzył (pole multiseeka „Rodzaj wydawnictwa”)."""
+    for rok in (2018, 2021):
+        _praca(
+            Wydawnictwo_Ciagle,
+            autor_jan_kowalski,
+            jednostka,
+            rok=rok,
+            zrodlo=zrodlo,
+            tytul_oryginalny=f"Artykuł {rok}",
+        )
+    _praca(
+        Wydawnictwo_Zwarte,
+        autor_jan_kowalski,
+        jednostka,
+        rok=2020,
+        tytul_oryginalny="Książka 2020",
+    )
+    denorms.flush()
+
+    dane = {"suggested-title": "Licznik"}
+    if rodzaj:
+        dane["rodzaj_wydawnictwa"] = rodzaj
+    res = client.post(reverse("bpp:browse_build_search"), dane)
+    assert res.status_code == 302
+    assert res["Location"].endswith(reverse("multiseek:index"))
+
+    tresc = client.get(reverse("multiseek:results")).content.decode("utf-8")
+    wszystkie = {"Artykuł 2018", "Artykuł 2021", "Książka 2020"}
+    assert {t for t in wszystkie if t in tresc} == oczekiwane
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("jezyk", ["pl", "en"])
+def test_pole_rodzaj_wydawnictwa_po_angielsku(jezyk):
+    from multiseek import logic
+
+    from bpp.models import Rekord
+    from bpp.multiseek_registry.fields import RodzajWydawnictwaQueryObject
+
+    pole = RodzajWydawnictwaQueryObject()
+    with translation.override(jezyk):
+        wartosc = str(pole.values[0])
+    assert pole.value_from_web(wartosc) == "wydawnictwo ciągłe"
+    # Zapytanie buduje się bez błędu dla każdej wartości i operatora.
+    for w in pole.values:
+        for op in (logic.EQUAL, logic.DIFFERENT):
+            Rekord.objects.filter(pole.real_query(str(w), op)).count()

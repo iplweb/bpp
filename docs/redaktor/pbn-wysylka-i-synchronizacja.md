@@ -28,10 +28,11 @@ w Twoim koncie BPP ustawić pole „przedstawiaj w PBN jako” — wtedy prace
 zlecone **w tle** idą kontem wskazanej osoby i to ona musi być
 zalogowana do PBN.
 
-![Menu „PBN”: autoryzacja, import i pobieranie danych, kolejka eksportu, komparatory](../images/redaktor/pbn-wysylka-i-synchronizacja/01-menu-pbn.png)
+![Menu „integracje”: autoryzacja, import i pobieranie danych, kolejka eksportu, komparatory](../images/redaktor/pbn-wysylka-i-synchronizacja/01-menu-pbn.png)
 
-Lewa kolumna menu to praca z danymi (autoryzacja, import, pobieranie,
-wysyłka, kolejka), prawa — narzędzia do porównywania BPP z PBN.
+Pierwsza kolumna menu **integracje** to praca z danymi PBN (autoryzacja,
+import, pobieranie, wysyłka, kolejka), druga — narzędzia do porównywania
+BPP z PBN, trzecia — POL-on.
 
 ## 1. Zaloguj się do PBN („autoryzuj PBN API”) {#autoryzacja}
 
@@ -39,7 +40,7 @@ BPP nie zna Twojego hasła do PBN. Zamiast tego raz na jakiś czas
 **autoryzujesz** BPP — PBN wydaje wtedy przepustkę (token), z którą BPP
 wysyła prace w Twoim imieniu.
 
-1. Menu **PBN** → **autoryzuj PBN API**.
+1. Menu **integracje** → **autoryzuj PBN API**.
 2. Zostaniesz przeniesiony na stronę logowania PBN. Zaloguj się swoim
    kontem PBN i potwierdź dostęp dla aplikacji BPP.
 3. PBN odeśle Cię z powrotem do BPP, na stronę, z której zaczynałeś.
@@ -118,7 +119,7 @@ Co zrobić — do wyboru:
    w PBN** — najprościej przyciskiem
    [„Pobierz z PBN”](autorzy.md#pobierz-z-pbn); przy wielu autorach
    zaznacz ich na liście autorów i użyj akcji **„Pobierz odpowiedniki
-   z PBN (w tle)”** albo **importera autorów PBN** z menu PBN, albo
+   z PBN (w tle)”** albo **importera autorów PBN** z menu **integracje**, albo
 2. wpisz autorowi **Identyfikator ORCID** — wtedy oświadczenie pójdzie
    z ORCID-em; PBN przypisze je do osoby, jeśli zna ten ORCID,
 3. jeżeli ta osoba **nie powinna** być oświadczana w tej pracy — w pracy,
@@ -324,7 +325,7 @@ trafia do bazy dopiero, gdy zapiszesz pracę. Gdy praca **ma już**
 odpowiednik w PBN, przycisku nie ma (wraca po wyczyszczeniu pola).
 
 Jeśli pod wynikiem jest dopisek o logowaniu do PBN — BPP przeszukało tylko
-dane już pobrane; zaloguj się do PBN (menu **PBN → autoryzuj**) i kliknij
+dane już pobrane; zaloguj się do PBN (menu **integracje → autoryzuj PBN API**) i kliknij
 jeszcze raz, żeby sprawdzić także serwer PBN. Dopisek **„Serwer PBN nie
 odpowiada”** znaczy to samo z innego powodu: BPP czeka na PBN najwyżej
 kilkadziesiąt sekund i pokazuje wynik z danych już pobranych — spróbuj
@@ -378,7 +379,7 @@ postępu, strona zlecenia pokaże **„Zlecenie zostało przerwane”** i przyci
 pozostałe prace.
 
 Żeby BPP mogło pytać serwer PBN, musisz być **zalogowany do PBN** (menu
-**PBN → autoryzuj**) w chwili zlecania. Bez tego zadanie przeszuka tylko
+**integracje → autoryzuj PBN API**) w chwili zlecania. Bez tego zadanie przeszuka tylko
 dane już pobrane do BPP, a raport to zaznaczy („tylko w lokalnej kopii
 danych z PBN”).
 
@@ -413,7 +414,7 @@ przebiega w tle.”** Prace pojawią się w kolejce eksportu po chwili.
 
 ## 4. Kolejka eksportu do PBN {#kolejka}
 
-Menu **PBN** → **kolejka eksportu do PBN** pokazuje każdą pracę wysyłaną
+Menu **integracje** → **kolejka eksportu do PBN** pokazuje każdą pracę wysyłaną
 w tle: kto ją zlecił, kiedy, ile było prób i jak się skończyło.
 
 ![Kolejka eksportu do PBN: przyciski zbiorczej ponownej wysyłki i filtry statusów](../images/redaktor/pbn-wysylka-i-synchronizacja/07-kolejka-lista.png)
@@ -496,7 +497,7 @@ pomylić.
 
 ### Import z PBN
 
-**PBN** → **Import z PBN**. Do wyboru są trzy gotowe zestawy:
+**integracje** → **Import z PBN**. Do wyboru są trzy gotowe zestawy:
 **Wszystko**, **Aktualizacja** (autorzy, publikacje, oświadczenia
 i opłaty) i **Tylko źródła** (źródła i ich punktacja). Bez aktywnej
 autoryzacji strona pokazuje „Brak aktywnej sesji PBN” z przyciskiem
@@ -512,7 +513,7 @@ autoryzacji strona pokazuje „Brak aktywnej sesji PBN” z przyciskiem
 
 ### Pobieranie danych z PBN
 
-**PBN** → **pobieranie danych z PBN** („PBN Downloader”). Trzy niezależne
+**integracje** → **pobieranie danych z PBN** („PBN Downloader”). Trzy niezależne
 przyciski: **Pobierz publikacje z PBN**, **Pobierz osoby z PBN**,
 **Pobierz zrodla z PBN**. Każde pobieranie może potrwać kilka minut;
 status (data, użytkownik, ewentualny błąd) widać pod przyciskiem.
@@ -525,7 +526,7 @@ Komparatory porównują BPP z **lokalną kopią** PBN — najpierw pobierz
 świeże dane, inaczej wyniki będą nieaktualne (strony same o tym
 ostrzegają).
 
-| Narzędzie (menu PBN) | Na co odpowiada |
+| Narzędzie (menu integracje) | Na co odpowiada |
 |---|---|
 | **komparator PBN** | przegląd za wybrany okres ewaluacji: ile prac **nigdy nie wysłano** do PBN, prace **w PBN nieistniejące w BPP**, prace i autorzy **skasowani w PBN**, a nadal powiązani w BPP, źródła skasowane w PBN, liczba rozbieżności dyscyplin; każdy kafelek ma przycisk **„Pokaż w module redagowania”** z gotową listą |
 | **komparator publikacji PBN** | prace powiązane z PBN, których **dane się różnią** (tytuł, rok, DOI, ISBN, ISSN, WWW, liczba autorów; dodatkowe pola do wyboru); tabela „Wartość w BPP / Wartość w PBN”, eksport do XLSX |
@@ -616,7 +617,7 @@ ten sam powód bywa poprzedzony nazwą błędu, np. `DOIorWWWMissing:`).
 
 | Komunikat (fragment) | Przyczyna | Co zrobić |
 |---|---|---|
-| „Najpierw wykonaj autoryzację w PBN API …” | nie jesteś zalogowany do PBN | **PBN** → **autoryzuj PBN API** |
+| „Najpierw wykonaj autoryzację w PBN API …” | nie jesteś zalogowany do PBN | **integracje** → **autoryzuj PBN API** |
 | „Brak dostępu z powodu nieprawidłowego tokena -- wymagana autoryzacja w PBN” / w kolejce „Użytkownik bez autoryzacji w PBN, spróbuję po zalogowaniu do PBN.” | autoryzacja wygasła | autoryzuj się ponownie; wpisy z kolejki ruszą same |
 | „Brak dostępu -- najprawdopodobniej użytkownik nie posiada odpowiednich uprawnień po stronie PBN/POLON” / w kolejce „Brak uprawnień …” | Twoje konto PBN nie ma uprawnień do publikacji instytucji | poproś osobę zarządzającą kontami PBN w uczelni o nadanie roli |
 | „Musi być DOI lub adres WWW” | praca nie ma DOI ani adresu WWW | uzupełnij DOI albo WWW |
@@ -641,7 +642,7 @@ ten sam powód bywa poprzedzony nazwą błędu, np. `DOIorWWWMissing:`).
 
 ## Co może pójść nie tak {#co-moze-pojsc-nie-tak}
 
-- **Nie ma menu „PBN”** — konto nie jest w grupie „wprowadzanie danych”
+- **Nie ma kolumn PBN w menu „integracje”** — konto nie jest w grupie „wprowadzanie danych”
   albo uczelnia nie ma włączonej integracji z PBN.
 - **Nie ma przycisków „Zapisz i wyślij do PBN”** — wyłączone
   „Włącz opcjonalną aktualizację przy edycji” w ustawieniach uczelni.

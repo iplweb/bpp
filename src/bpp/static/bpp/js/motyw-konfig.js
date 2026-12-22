@@ -36,10 +36,6 @@
     // Elementy graficzne (słupki wykresów, szare opisy na tle).
     var PROG_KONTRASTU_GRAFIKI = 3;
 
-    // Obrazek tła trafia do CSS-a jako data URL — limit trzyma wielkość
-    // zapisu (konfig + CSS w jednym żądaniu) daleko od limitów Django.
-    var MAKS_DLUGOSC_OBRAZU = 700 * 1024;
-
     // --- Czcionki --------------------------------------------------------------
 
     var ZAPAS = {
@@ -484,25 +480,18 @@
             domyslnie: "",
         },
         {
-            klucz: "logo_uczelni",
-            typ: "obraz",
+            // FD#746: samo logo (plik, kadr, kształt, wersja na ciemny pasek)
+            // ustawia się w module redagowania (Uczelnia) — tu tylko
+            // przełącznik, więc konfig nie wozi obrazka.
+            klucz: "logo_uczelni_na_pasku",
+            typ: "tak_nie",
             grupa: "Menu",
             etykieta: "Logo uczelni na pasku menu",
             opis:
-                "Małe logo przed napisem (zmniejszane do wysokości paska). Żeby " +
-                "pokazać je ZAMIAST logo BPP, ustaw wyżej „Logo BPP: ukryte”.",
-            wysokoscPx: 56,
-            szerokoscKlucz: "logo_uczelni_szerokosc",
-            maksDlugosc: 200 * 1024,
-            domyslnie: "",
-        },
-        {
-            klucz: "logo_uczelni_szerokosc",
-            typ: "liczba",
-            ukryte: true,
-            grupa: "Menu",
-            etykieta: "Szerokość logo uczelni (px przy wysokości 28 px)",
-            domyslnie: 0,
+                "Małe logo przed napisem (zmniejszane do wysokości paska). Logo, " +
+                "jego kadr i wygląd na ciemnym pasku ustawisz w danych uczelni. " +
+                "Żeby pokazać je ZAMIAST logo BPP, ustaw wyżej „Logo BPP: ukryte”.",
+            domyslnie: false,
         },
         {
             // Wariant pokazuje CSS (_przelacznik-jezyka.scss) — szablon ma
@@ -844,6 +833,19 @@
             domyslnie: "karty",
         },
         {
+            // Liczby odliczają od zera, gdy licznik pojawi się na ekranie
+            // (liczniki-strony-glownej.js czyta --liczniki-animacja z CSS).
+            klucz: "liczniki_animacja",
+            typ: "tak_nie",
+            grupa: "Strona główna i wykresy",
+            etykieta: "Animuj liczniki",
+            opis:
+                "Liczby na licznikach odliczają od zera, gdy pojawią się na " +
+                "ekranie. Przeglądarki z wyłączonymi animacjami pokazują od razu " +
+                "wynik.",
+            domyslnie: false,
+        },
+        {
             klucz: "importer_przyciski",
             typ: "wybor",
             grupa: "Importer publikacji",
@@ -861,15 +863,16 @@
             domyslnie: "obrys",
         },
         {
-            klucz: "tlo_obraz",
-            typ: "obraz",
+            // FD#746: sam obrazek wgrywa się w danych uczelni (bare.html
+            // podaje jego adres w --bpp-grafika-w-tle) — konfig go nie wozi.
+            klucz: "tlo_obraz_pokaz",
+            typ: "tak_nie",
             grupa: "Grafika w tle",
-            etykieta: "Obrazek",
+            etykieta: "Grafika w tle stron",
             opis:
-                "PNG, JPG, WebP, GIF albo SVG, do 10 MB. Duże zdjęcia są " +
-                "automatycznie zmniejszane (do 1200 px). Najlepiej wyglądają " +
-                "ornamenty i logo z przezroczystym tłem.",
-            domyslnie: "",
+                "Obrazek z danych uczelni (PNG, JPG, WebP, GIF albo SVG). " +
+                "Najlepiej wyglądają ornamenty i logo z przezroczystym tłem.",
+            domyslnie: false,
         },
         {
             klucz: "tlo_pozycja",
@@ -927,7 +930,7 @@
     }
 
     function maObraz(k) {
-        return !!k.tlo_obraz;
+        return !!k.tlo_obraz_pokaz;
     }
 
     function czyCzcionkaWeb(klucz) {
@@ -1334,7 +1337,6 @@
     // --- Kolory i kontrast (WCAG 2.x) ------------------------------------
 
     var RE_KOLOR = /^#[0-9a-fA-F]{6}$/;
-    var RE_OBRAZ = /^data:image\/(png|jpeg|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/;
 
     function hexNaRgb(hex) {
         return [1, 3, 5].map(function (i) {
@@ -1412,6 +1414,14 @@
         Object.keys(DOMYSLNE).forEach(function (k) {
             wynik[k] = konfig && konfig[k] !== undefined ? konfig[k] : DOMYSLNE[k];
         });
+        // Stary konfig z obrazkiem logo (sprzed FD#746) = logo włączone; sam
+        // obrazek przepada (logo bierze się z danych uczelni).
+        if (konfig && konfig.logo_uczelni_na_pasku === undefined && konfig.logo_uczelni) {
+            wynik.logo_uczelni_na_pasku = true;
+        }
+        if (konfig && konfig.tlo_obraz_pokaz === undefined && konfig.tlo_obraz) {
+            wynik.tlo_obraz_pokaz = true;
+        }
         SCHEMAT.forEach(function (p) {
             if (
                 (p.typ === "kolor" || p.typ === "kolor_auto") &&
@@ -1458,7 +1468,17 @@
     // wersje BPP — pomijamy je (normalizuj ich nie przepisuje), żeby te
     // motywy dało się przebudować po aktualizacji (odswiez_motywy).
     // UserWay: zastąpiony panelem ułatwień dostępu (panel_dostepnosci.html).
-    var WYCOFANE = ["userway", "kolor_userway", "cien_userway"];
+    // Logo uczelni i grafika w tle jako obrazki w konfigu (data URL):
+    // zastąpione przełącznikami logo_uczelni_na_pasku i tlo_obraz_pokaz
+    // (FD#746) — patrz normalizuj.
+    var WYCOFANE = [
+        "userway",
+        "kolor_userway",
+        "cien_userway",
+        "logo_uczelni",
+        "logo_uczelni_szerokosc",
+        "tlo_obraz",
+    ];
 
     function waliduj(konfig, opcje) {
         opcje = opcje || {};
@@ -1514,13 +1534,6 @@
             } else if (p.typ === "liczba") {
                 zle = typeof v !== "number" || !(v >= 0 && v <= 400);
                 opis = "oczekiwana liczba 0–400.";
-            } else if (p.typ === "obraz") {
-                zle = !(v === "" || (typeof v === "string" && RE_OBRAZ.test(v)));
-                opis = "oczekiwany obrazek PNG, JPG, WebP, GIF albo SVG.";
-                if (!zle && v.length > (p.maksDlugosc || MAKS_DLUGOSC_OBRAZU)) {
-                    zle = true;
-                    opis = "obrazek jest za duży.";
-                }
             } else if (p.typ === "tekst") {
                 zle = typeof v !== "string";
                 opis = "oczekiwany tekst.";
@@ -1898,7 +1911,7 @@
             '$cfg-przyciski-styl: "' + k.przyciski_styl + '";',
             "$cfg-teksty-przyciskow: " + mapaScss(w.tekstyPrzyciskow) + ";",
             "$cfg-tlo-szare: " + (k.tlo_strony === "szare" || k.tlo_strony === "wlasne") + ";",
-            "$cfg-tlo-obraz: " + (k.tlo_obraz ? str(k.tlo_obraz) : "null") + ";",
+            "$cfg-tlo-obraz: " + !!k.tlo_obraz_pokaz + ";",
             "$cfg-tlo-pozycja: " + TLO_POZYCJE[k.tlo_pozycja] + ";",
             '$cfg-tlo-tryb: "' + k.tlo_pozycja + '";',
             "$cfg-tlo-rozmiar: " + TLO_ROZMIARY[k.tlo_rozmiar] + ";",
@@ -1912,8 +1925,7 @@
             '$cfg-napis-menu: "' + k.napis_menu + '";',
             "$cfg-napis-menu-wlasny: " + str(k.napis_menu === "wlasny" ? k.napis_menu_wlasny : "") + ";",
             "$cfg-napis-wlasny: " + str(k.napis_w_pasku === "wlasny" ? k.napis_wlasny : "") + ";",
-            "$cfg-logo-uczelni: " + (k.logo_uczelni ? str(k.logo_uczelni) : "null") + ";",
-            "$cfg-logo-uczelni-szerokosc: " + Math.round(k.logo_uczelni_szerokosc || 28) + "px;",
+            "$cfg-logo-uczelni-na-pasku: " + !!k.logo_uczelni_na_pasku + ";",
             '$cfg-przelacznik-jezyka: "' + k.przelacznik_jezyka + '";',
             '$cfg-flaga-angielska: "' + k.flaga_angielska + '";',
             '$cfg-kafle-styl: "' + k.kafle_styl + '";',
@@ -1922,6 +1934,7 @@
             '$cfg-kafle-faktura: "' + k.kafle_faktura + '";',
             '$cfg-kafle-cien: "' + k.kafle_cien + '";',
             '$cfg-liczniki-styl: "' + k.liczniki_styl + '";',
+            "$cfg-liczniki-animacja: " + !!k.liczniki_animacja + ";",
             "$cfg-kafle-blask-kolor: " + (k.kafle_blask_kolor || "null") + ";",
             '$cfg-przyciski-napisy: "' + k.przyciski_napisy + '";',
             '$cfg-importer-przyciski: "' + k.importer_przyciski + '";',
@@ -2416,7 +2429,23 @@
         // Akcent (linki w stylach modułów) z koloru głównego motywu.
         var glowny = czytajKolor(k.kolor_glowny);
         if (glowny) pary.push("--bpp-akcent:" + piszKolor(naCiemny(glowny, "tekst") || glowny));
-        return (korzen || ":root") + "{" + pary.join(";") + "}";
+        return (korzen || ":root") + "{" + pary.join(";") + "}" + regulyLogoNaCiemnym(k, korzen);
+    }
+
+    // Logo uczelni w trybie ciemnym (pasek jest wtedy ciemny): te same reguły
+    // co mixin logo-uczelni-na-ciemnym w _logo-uczelni.scss.
+    var LOGO_NA_CIEMNYM = [
+        [".bpp-logo-uczelni--tylko-jasny", "display:none"],
+        [".bpp-logo-uczelni--tylko-ciemny", "display:inline-block"],
+        [".bpp-logo-uczelni--sylwetka", "filter:brightness(0) invert(1)"],
+        [".bpp-logo-uczelni--odwrocone", "filter:invert(1) hue-rotate(180deg)"],
+    ];
+
+    function regulyLogoNaCiemnym(k, korzen) {
+        if (!k.logo_uczelni_na_pasku) return "";
+        return LOGO_NA_CIEMNYM.map(function (r) {
+            return (korzen || ":root") + " .top-bar .bpp-strona-glowna " + r[0] + "{" + r[1] + "}";
+        }).join("");
     }
 
     // Skompilowany CSS motywu → CSS z trybem kolorów i tłem treści z konfiga.
@@ -2473,7 +2502,6 @@
         czyCzcionkaStalejSzerokosci: czyCzcionkaStalejSzerokosci,
         WLASNA: WLASNA,
         PROG_KONTRASTU: PROG_KONTRASTU,
-        MAKS_DLUGOSC_OBRAZU: MAKS_DLUGOSC_OBRAZU,
         kontrast: kontrast,
         tekstNaTle: tekstNaTle,
         przyciemnijDoKontrastu: przyciemnijDoKontrastu,

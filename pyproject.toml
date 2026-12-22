@@ -1,6 +1,6 @@
 [project]
 name = "bpp_iplweb"
-version = "202612.1432"
+version = "202612.1433"
 description = ""
 authors = [
     { name = "Michał Pasternak", email = "michal.dtz@gmail.com" }
@@ -33,8 +33,10 @@ dependencies = [
     "Django>=5.2.20,<5.3",
     # Reużywalne pakiety PBN wydzielone na PyPI (github.com/iplweb/*).
     "django-pbn-client>=0.2,<0.3",
-    "pbn-client>=0.2.5,<0.3",
+    "pbn-client>=0.2.7,<0.3",
     "django-polish-inflection>=0.1.1,<0.2",
+    # Klient API POL-on 2 wydzielony z polon_api (github.com/iplweb/polon2-client).
+    "polon2-client>=0.3.1,<0.4",
     "django-axes>=9.1.0,<10",
     "arrow>=1.3,<2",
     "numpy>=2.4.6",
@@ -44,7 +46,7 @@ dependencies = [
     "django-reversion>=6.5.2,<7",
     "django-reversion-compare>=0.19.2",
     "channels[daphne]>=4.3.2,<5",
-    "uvicorn[standard]>=0.56.0",
+    "uvicorn[standard]>=0.58.0",
     "channels-redis>=4,<5",
     # >=0.5.0 wnosi Report.set_order_by() — bez niego wybór sortowania w
     # formularzu raportów (FD467) nie ma jak nadpisać ColumnOrder tabeli.
@@ -99,7 +101,7 @@ dependencies = [
     "dspace-rest-client>=0.1.12,<0.1.16",
     "cryptography",
     "django-extensions>=3.2,<5",
-    "django-minify-html>=1.14,<2",
+    "django-minify-html>=1.15.1,<2",
     "Pillow>=13.0,<14",
     "django-grappelli>=5.0.2,<6",
     "django-multiseek==0.11.3",
@@ -121,7 +123,7 @@ dependencies = [
     "django-static-sitemaps>=5.0.0",
     "django-model-utils==5.0.0",
     "django-fsm-2>=4.3.0,<5",
-    "django-mptt>=0.22.0,<1",
+    "django-mptt>=0.23.0,<1",
     "wosclient==0.1.5",
     "MOAI-iplweb>=2.0.4",
     "django_redis_iplweb>=6.0.2,<6.1",
@@ -151,7 +153,7 @@ dependencies = [
     "crossrefapi>=1.7.0",
     # 2.8.0 zamyka PYSEC-2026-4175/4176/4177 (wszystkie z fixem, wiec
     # `pip-audit --gate on fixable` na nich pada).
-    "urllib3>=2.8.0,<3.0.0",
+    "urllib3>=2.8.1,<3.0.0",
     "pandas>=3.1.2",
     "django-tinymce>=5.0.0",
     "crispy-bootstrap5>=2026.9",
@@ -163,7 +165,7 @@ dependencies = [
     "twisted[http2,tls]>=26.10.0",
     "django-dbtemplates-iplweb>=4.4.1",
     "django-soft-delete>=1.0.23",
-    "tqdm>=4.70.1",
+    "tqdm>=4.70.2",
     "xhtml2pdf>=0.2.29",
     # isbnlib2 = utrzymywany fork isbnlib (ten sam modul `isbnlib`, bez
     # `pkg_resources`). Ciagnie go idutils (FD#480) - trzymanie obu
@@ -222,7 +224,7 @@ dependencies = [
     "django-oauth-toolkit==3.4.2",
     "django-altcha>=1.0.0",
     "idutils>=1.7.2",
-    "msoffcrypto-tool>=6.1.0",
+    "msoffcrypto-tool>=6.1.2",
     "sentry-relay>=0.10.4,<0.11",
 ]
 
@@ -288,7 +290,7 @@ include = [
 ]
 
 [tool.bumpver]
-current_version = "v202612.1432"
+current_version = "v202612.1433"
 version_pattern = "vYYYY0M.BUILD[-TAGNUM]"
 commit_message = "bump version {old_version} -> {new_version}"
 commit = true
@@ -494,10 +496,11 @@ default = true
 # polityki wheel-only powyżej (kod = nasz fork oficjalnego repo, commit znany).
 # WYCOFAĆ gdy upstream wyda release z #2156 → wróć na PyPI `>=4.5`. Tracking: #280.
 [tool.uv.sources]
-# TYMCZASOWO: zakładki formularza (grp_tabs) z forka — PR do upstreamu
-# sehmaschine/django-grappelli#1093, przeniesione na 5.0.2 (gałąź
-# changeform-tabs-5.0.2). USUŃ po wydaniu grappelli z zakładkami.
-django-grappelli = { git = "https://github.com/mpasternak/django-grappelli.git", rev = "3e157688c68f993db6b03b25db50f77d5fcba53d" }
+# TYMCZASOWO: grappelli z forka — zakładki formularza (grp_tabs, PR do
+# upstreamu sehmaschine/django-grappelli#1093) + admin bez skryptów inline
+# pod ostrą CSP (zgłoszenie #1019), oba na 5.0.2 (gałąź csp-tabs-5.0.2).
+# USUŃ po wydaniu grappelli z zakładkami i obsługą CSP.
+django-grappelli = { git = "https://github.com/mpasternak/django-grappelli.git", rev = "00129d9f909beb088d52b6d24400b7817631defa" }
 django-import-export = { git = "https://github.com/mpasternak/django-import-export.git", rev = "d6ee0d39194fee31437affbdc6fee5ce549b4b8f" }
 # TYMCZASOWO: django-pbn-client 0.2.2 (sync_dictionary D3 + with_deleted_marker
 # A2) nie jest jeszcze na PyPI. Pin do commita gałęzi feat/deleted-marker
@@ -678,7 +681,7 @@ dev = [
     "pytest-tqdm>=0.5.0",
     "pytest-rerunfailures>=16.7",
     "django-debug-toolbar>=9.0.0",
-    "model-bakery>=1.25.0",
+    "model-bakery>=1.25.1",
     "django-dynamic-fixture>=1.8.0",
     "django-webtest==1.9.16",
     "WebTest==3.0.0",
@@ -693,7 +696,7 @@ dev = [
     "werkzeug>=3.1.9", # Dependabot: transitive via pytest-httpserver, bump for safe_join() fixes
     "pytest-cov>=7.1.0",  # lokalnie do `make coverage-ai`; CI nie wola --cov
     "pytest-mock>=3.17.0",
-    "pytest-xdist>=2.3.0",
+    "pytest-xdist>=3.9.0",
     # gc.freeze() + gc.collect() co N testow (pytest.ini: gc_steward_*), zeby
     # workery xdist nie puchly od cykli referencji z test clienta.
     "pytest-gc-steward>=0.1.0",
@@ -702,12 +705,12 @@ dev = [
     "pytest-xdist-memory>=0.1.0",
     "pytest-split>=0.9.0",
     "pytest-timeout>=2.1.0",
-    "pyparsing>=3.3.3",
+    "pyparsing>=3.3.4",
     # Pinned exact, kept in sync with the `ruff-pre-commit` rev in
     # .pre-commit-config.yaml. CI lints via pre-commit (that rev is the
     # source of truth); this `==` pin only keeps ad-hoc `uv run ruff`
     # producing identical output. Bump both together, never one alone.
-    "ruff==0.17.7",
+    "ruff==0.17.8",
     "djlint>=1.54.8,<2",
     "pre-commit>=4.7.0",
     "twine>=7.0.0",
@@ -717,7 +720,7 @@ dev = [
     "pytest-playwright>=0.10.0",
     # pytest-env 1.3.0+ wymaga pytest>=9.0.2 — spelnione, bo jestesmy na
     # pytest 9.x. Usage bez zmian (env=DJANGO_ALLOW_ASYNC_UNSAFE=1 etc.).
-    "pytest-env>=1.10.0",
+    "pytest-env>=1.11.2",
     "nest-asyncio>=1.6.0",
     "testcontainers[postgres]>=4.15.0",
     # pytest-testcontainers + bridge: dawniej wewnetrzny `src/testcontainers_bpp/`.
@@ -743,7 +746,7 @@ dev = [
     # django-run-site: CLI orchestrator dev stack-u. Dawniej `manage.py run_site`
     # + helpery w `_run_site_helpers/`. Instalowany w dev-deps zeby `uv run run-site`
     # mialo dostep do CLI bez globalnego `uv tool install`. Konfiguracja: runsite.toml.
-    "django-run-site>=0.22.1",
+    "django-run-site>=0.23.0",
     # django-dev-helpers: autologin endpoint + dotfiles dla agentow LLM. Dawniej
     # `src/django_bpp/views_run_site_autologin.py`. Aktywuje sie tylko gdy run-site
     # ustawi DJANGO_DEV_HELPERS_ENABLED=1 — w produkcji no-op.
@@ -755,7 +758,7 @@ dev = [
 
 [tool.towncrier]
 package = "bpp"
-version = "202612.1432"
+version = "202612.1433"
 package_dir = "src"
 filename = "HISTORY.md"
 start_string = "<!-- towncrier release notes start -->\n"

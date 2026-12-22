@@ -30,6 +30,7 @@ from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from microsoft_auth.backends import MicrosoftAuthenticationBackend
+from microsoft_auth.client import MicrosoftClient
 from microsoft_auth.conf import CACHE_KEY_JWKS, CACHE_KEY_OPENID
 
 from bpp.auth.microsoft_conf import (
@@ -40,6 +41,33 @@ from bpp.auth.microsoft_conf import (
 )
 
 logger = logging.getLogger(__name__)
+
+#: Limit czasu (połączenie, odczyt) każdego żądania ``MicrosoftClient``
+#: (discovery, JWKS, wymiana kodu na token). Biblioteka nie podaje żadnego,
+#: a callback jest dostępny dla anonima — zawieszony serwer trzymałby worker.
+LIMIT_CZASU = (5, 15)
+
+
+def _zainstaluj_limit_czasu():
+    """Domyślny ``timeout`` dla żądań ``MicrosoftClient``.
+
+    ``MicrosoftClient`` to ``requests_oauthlib.OAuth2Session``, a ta przekazuje
+    ``timeout=None`` jawnie (``fetch_token``), więc podmieniamy ``None`` na
+    limit. Klasę tworzą biblioteka (backend) i widoki BPP — poprawka na klasie
+    obejmuje wszystkie miejsca naraz. Idempotentne."""
+    if getattr(MicrosoftClient.request, "_bpp_limit_czasu", False):
+        return
+
+    def request(self, method, url, *args, **kwargs):
+        if kwargs.get("timeout") is None:
+            kwargs["timeout"] = LIMIT_CZASU
+        return super(MicrosoftClient, self).request(method, url, *args, **kwargs)
+
+    request._bpp_limit_czasu = True
+    MicrosoftClient.request = request
+
+
+_zainstaluj_limit_czasu()
 
 #: Komunikat dla użytkownika, gdy konto Microsoft nie jest powiązane z BPP.
 KOMUNIKAT_NIEPOWIAZANE = (

@@ -1,2 +1,3 @@
 from .plik_absencji import *  # noqa
 from .plik_polon import *  # noqa
+from .cofanie import *  # noqa

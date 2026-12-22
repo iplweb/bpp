@@ -55,6 +55,21 @@ describe("start SDK", () => {
         expect(sentry.captureEvent).not.toHaveBeenCalled();
     });
 
+    test("zbyt stara przeglądarka (BPP-FRONTEND-5H/5I/5J) — bez init", async () => {
+        const oryginal = Element.prototype.replaceChildren;
+        delete Element.prototype.replaceChildren;
+        try {
+            const sentry = await uruchom(
+                "Mozilla/5.0 (Linux; Android 11; V2055A) AppleWebKit/537.36 " +
+                    "(KHTML, like Gecko) Chrome/91.0.4472.101 Mobile Safari/537.36",
+            );
+            expect(sentry.init).not.toHaveBeenCalled();
+            expect(sentry.captureEvent).not.toHaveBeenCalled();
+        } finally {
+            Element.prototype.replaceChildren = oryginal;
+        }
+    });
+
     test("zwykła przeglądarka — init i raport o braku jQuery", async () => {
         const sentry = await uruchom(
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +

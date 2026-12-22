@@ -1,0 +1,15 @@
+{# Przyciski akcji na autorach — ten sam pasek nad i pod tabelą autorów. #}
+{# Formularze są jeden raz pod tabelą; przyciski wskazują je atrybutem form. #}
+<div class="bpp-akcje-autorow">
+    {% if autorzy.brakujacy > limit_dodawania and moze_dodawac_autorow %}
+        {% if dol %}<span class="bpp-przygaszony">Brakuje {{ autorzy.brakujacy }} osób — więcej niż {{ limit_dodawania }} naraz nie da się dodać; dodawaj przyciskami „➕ Dodaj” albo zaimportuj pracę importerem publikacji.</span>{% endif %}
+    {% elif autorzy.brakujacy > 1 and moze_dodawac_autorow %}
+        <button type="submit" form="bpp-dodaj-autorow-form" class="grp-button grp-default">➕ Dodaj wszystkich brakujących ({{ autorzy.brakujacy }})</button>
+    {% endif %}
+    {% if autorzy.nadmiarowi > 1 %}
+        <button type="button" class="grp-button bpp-zaznacz-nadmiarowych" data-zaznacz="☑️ Zaznacz wszystkich nadmiarowych ({{ autorzy.nadmiarowi }})" data-odznacz="Odznacz wszystkich nadmiarowych">☑️ Zaznacz wszystkich nadmiarowych ({{ autorzy.nadmiarowi }})</button>
+    {% endif %}
+    {% if autorzy.nadmiarowi %}
+        <button type="submit" form="bpp-usun-autorow-form" class="grp-button grp-delete-link bpp-usun-autorow-przycisk">🗑️ Usuń zaznaczonych autorów z rekordu</button>
+    {% endif %}
+</div>

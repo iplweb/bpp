@@ -242,7 +242,7 @@ gotowe (niebieski, zielony…) mają w importerze neutralny obrys.
 | Ustawienie | Opis |
 |------------|------|
 | Logo BPP na pasku menu | szare (kolorowe po najechaniu; na ciemnym pasku zawsze kolorowe), zawsze pomarańczowe, w kolorze napisów paska, ukryte |
-| Logo uczelni na pasku menu | małe logo przed napisem, zmniejszane do wysokości paska; żeby pokazać je **zamiast** logo BPP, ustaw „Logo BPP na pasku menu: Ukryte” |
+| Logo uczelni na pasku menu | włącza małe logo uczelni przed napisem (zmniejszane do wysokości paska); samo logo ustawia się w danych uczelni, patrz niżej; żeby pokazać je **zamiast** logo BPP, ustaw „Logo BPP na pasku menu: Ukryte” |
 | Napis obok logo | „BPP”, własny skrót (do 20 znaków) albo bez napisu |
 | Ikona menu na telefonie | trzy paski, dwa paski, trzy paski różnej długości, trzy kropki |
 | Po otwarciu menu na telefonie | ikona zmienia się w „X” albo zostaje bez zmian |
@@ -255,7 +255,7 @@ gotowe (niebieski, zielony…) mają w importerze neutralny obrys.
 
 Kolor tekstu i linków na pasku ścieżki i w stopce dobiera się sam.
 
-#### Przełącznik języka
+#### Przełącznik języka {#przelacznik-jezyka}
 
 Przełącznik stoi na pasku menu obok przełącznika trybu jasny/ciemny i
 ikony ułatwień dostępu (na telefonie — na pasku z napisem „Menu”). Prowadzi
@@ -279,11 +279,53 @@ Motywy wbudowane i motywy sprzed tej opcji mają wygląd domyślny i flagę
 brytyjską. Kolor napisów i ramek przełącznika to kolor napisów paska menu,
 także w trybie ciemnym.
 
+#### Logo uczelni na pasku menu
+
+W konfiguratorze jest tylko przełącznik, miniatura obecnego logo
+i odnośnik **„Kliknij tutaj, żeby zmienić logo, jego kadr i wygląd w danych
+uczelni”** (otwiera się w nowej karcie). Logo nie jest częścią motywu, więc
+**Zastosuj**, **Zapisz** i przymiarka nie wysyłają pliku z logo.
+
+Logo wgrywa się i ustawia w funkcji Redagowanie ➡ Struktura ➡ Uczelnia,
+zakładka „Wygląd”, sekcja „Logo i nawigacja”:
+
+- na pasku jest **„Logo wektorowe (SVG)”**, a gdy go nie ma — **„Logo na
+  stronę WWW”** (PNG, JPG),
+- **Kadr** — zaznacz myszą fragment logo albo przesuń suwaki „Obetnij
+  z lewej / prawej / góry / dołu”; **Obetnij puste marginesy** zaznacza
+  samą treść logo. Logo SVG nie jest wycinane: BPP zawęża jego obszar widoku
+  (viewBox), więc zostaje ostre w każdym rozmiarze. Logo bitmapowe jest
+  wycinane i zapisywane jako PNG. Pliku SVG bez atrybutu viewBox i bez
+  wymiarów w pikselach nie da się przyciąć,
+- **Usuń białe tło** — białe tło przy krawędziach staje się przezroczyste
+  (w SVG: biały prostokąt pod całym rysunkiem),
+- **Kształt** — prostokąt, lekko albo mocno zaokrąglone rogi, koło
+  (kwadratowy środek logo),
+- **Logo na ciemnym pasku menu** — bez osobnego pliku: bez zmian, biała
+  sylwetka albo odwrócone kolory. Działa na ciemnym kolorze paska
+  i w trybie ciemnym,
+- **Logo na ciemny pasek menu** — osobny plik (np. biała wersja logo),
+  pokazywany na ciemnym pasku i w trybie ciemnym zamiast głównego logo.
+  Ma takie same ustawienia jak główne logo: własny kadr (z tym samym
+  edytorem), usuwanie białego tła i kształt.
+
+Pod ustawieniami głównego logo jest podgląd na jasnym i na ciemnym pasku,
+pod ustawieniami logo na ciemny pasek — podgląd na ciemnym pasku. Zmiany
+widać na stronie od razu po zapisaniu uczelni — bez ponownego **Zastosuj**.
+
+Motywy zapisane przed tą zmianą miały logo w ustawieniach motywu.
+Aktualizacja BPP przeniosła logo z zastosowanego motywu do danych uczelni
+(o ile uczelnia nie miała tam już swojego logo) i włączyła przełącznik.
+
 #### Grafika w tle
 
-Obrazek PNG, JPG, WebP, GIF albo SVG, do 10 MB i do 10 000 px na bok. Duże
-zdjęcia konfigurator sam zmniejsza (do 1200 px). Po wgraniu obrazka
-pojawiają się opcje:
+Sam obrazek wgrywa się w danych uczelni (Redagowanie ➡ Struktura ➡
+Uczelnia, zakładka „Wygląd”, sekcja „Logo i nawigacja”, pole **„Grafika
+w tle stron”**): PNG, JPG, WebP, GIF albo SVG, do 5 MB. Strona pobiera go
+jako zwykły plik, więc nie obciąża CSS-a motywu. W konfiguratorze jest
+przełącznik **„Grafika w tle stron”**, miniatura obecnego obrazka
+i odnośnik do danych uczelni. Po włączeniu przełącznika pojawiają się
+opcje:
 
 - **Położenie** — jeden z rogów, góra lub dół (środek), środek ekranu,
   powtarzany (kafelki) albo cały ekran,
@@ -295,12 +337,35 @@ z widocznością „słaba” albo „ledwo widoczna”, żeby nie przeszkadzał
 w czytaniu. Grafika nie jest drukowana. Żeby była widoczna także pod
 treścią, ustaw w kroku „Kolory” **Tło treści: Półprzezroczyste**.
 
+Pod polem z plikiem jest podgląd na uproszczonej, pomniejszonej makiecie
+strony (pasek menu z logo uczelni, nagłówek, kafle, wiersze treści,
+stopka) — w wersji jasnej i w trybie ciemnym. Nowy plik widać na makiecie
+od razu po wybraniu, jeszcze przed zapisem. Makieta używa położenia,
+wielkości i widoczności z zastosowanego motywu; gdy w motywie grafika
+w tle jest wyłączona, pokazuje ustawienia domyślne i podpowiada, żeby
+włączyć ją w konfiguratorze.
+
+Nowy obrazek widać na stronie od razu po zapisaniu uczelni. Grafikę w tle
+zapisaną dotąd w zastosowanym motywie aktualizacja BPP przeniosła do danych
+uczelni.
+
+#### Zmiana obrazków w danych uczelni przy otwartym konfiguratorze
+
+Odnośniki do danych uczelni otwierają się w nowej karcie. Po zapisaniu
+uczelni konfigurator w pierwszej karcie sam pobiera nowe logo, grafikę
+w tle i ikonę i odświeża miniatury oraz podgląd stron — bez przeładowania
+i bez utraty niezapisanych zmian. Robi to zaraz po zapisie (jeśli obie
+karty są w tej samej przeglądarce) i przy każdym powrocie na kartę
+konfiguratora. Przycisk **Odśwież obrazki z danych uczelni** (przy logo,
+grafice w tle i ikonie strony) robi to samo na żądanie.
+
 #### Ikona strony (favicon)
 
 Ikonka na karcie przeglądarki i w zakładkach: PNG (najlepiej kwadrat, co
-najmniej 64×64 px) albo ICO, do 1 MB. Konfigurator pokazuje ją na makiecie
-karty przeglądarki; **Cofnij zmianę ikony** wraca do poprzedniej. Nowa ikona
-zapisuje się razem z **Zastosuj**.
+najmniej 64×64 px) albo ICO, do 1 MB. Wgrywa się ją w danych uczelni (pole
+**„Ikona ulubionych (favicon)”**, na pierwszej zakładce) i działa od razu
+po zapisaniu uczelni, bez **Zastosuj**. Konfigurator pokazuje obecną ikonę
+na makiecie karty przeglądarki i ma odnośnik do tego pola.
 
 ### Ułatwienia dostępu
 

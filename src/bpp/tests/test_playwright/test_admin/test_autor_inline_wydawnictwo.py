@@ -3,7 +3,7 @@ from django.urls import reverse
 from playwright.sync_api import Page
 
 from bpp.models import Charakter_Formalny, Jezyk, Typ_KBN
-from django_bpp.playwright_util import set_select2_value
+from django_bpp.playwright_util import przejdz_do_zakladki, set_select2_value
 
 
 @pytest.mark.django_db(transaction=True)
@@ -53,6 +53,7 @@ def test_autor_inline_wydawnictwo_dyscyplina(
         admin_page.select_option("#id_typ_kbn", value=str(typ_kbn.pk))
 
     # Add autor inline
+    przejdz_do_zakladki(admin_page, "autorzy")
     admin_page.wait_for_selector(".grp-add-handler", state="visible", timeout=10000)
     add_buttons = admin_page.locator(".grp-add-handler").all()
     for button in add_buttons:

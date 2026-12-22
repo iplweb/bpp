@@ -187,6 +187,18 @@
             </label>
             {{ ustawienia_form.zwijaj_dlugie_listy_autorow }}
             <p class="help-text">{{ ustawienia_form.zwijaj_dlugie_listy_autorow.help_text }}</p>
+            {% if ustawienia_form.zakladki_w_formularzach %}
+                {% if ustawienia_form.zakladki_w_formularzach.errors %}
+                    <div class="callout alert" role="alert">
+                        {{ ustawienia_form.zakladki_w_formularzach.errors }}
+                    </div>
+                {% endif %}
+                <label for="{{ ustawienia_form.zakladki_w_formularzach.id_for_label }}">
+                    {{ ustawienia_form.zakladki_w_formularzach.label }}
+                </label>
+                {{ ustawienia_form.zakladki_w_formularzach }}
+                <p class="help-text">{{ ustawienia_form.zakladki_w_formularzach.help_text }}</p>
+            {% endif %}
             <button type="submit" class="button">
                 <span class="fi-save"></span> {% translate "Zapisz ustawienia" %}
             </button>

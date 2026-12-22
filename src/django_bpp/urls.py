@@ -207,6 +207,11 @@ urlpatterns = (
                 ("zglos_publikacje.urls", "zglos_publikacje"),
             ),
         ),
+        # FD 697: zgłaszanie i strony osiągnięć artystycznych.
+        path(
+            "osiagniecia_artystyczne/",
+            include("osiagniecia_artystyczne.urls"),
+        ),
         path(
             "orcid/",
             include("orcid_integration.urls"),
@@ -222,6 +227,10 @@ urlpatterns = (
         path(
             "pbn_import/",
             include("pbn_import.urls"),
+        ),
+        path(
+            "polon/",
+            include("polon_api.urls"),
         ),
         url(
             r"^import_pracownikow/",
@@ -302,6 +311,10 @@ urlpatterns = (
         path(
             "pbn_downloader_app/",
             include("pbn_downloader_app.urls", namespace="pbn_downloader_app"),
+        ),
+        path(
+            "uzgodnij-z-pbn/",
+            include("pbn_uzgadnianie.urls", namespace="pbn_uzgadnianie"),
         ),
         path(
             "pbn-wysylka-oswiadczen/",

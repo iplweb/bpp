@@ -7,7 +7,7 @@
  * zamykało. FD#626: stuknięcie pozycji przełącza klasę `over` (admin-menu.css
  * i motywy traktują ją tak samo jak `:hover`), a stuknięcie poza menu ją
  * zdejmuje. Zdarzenia myszy „dorobione” po dotyku są blokowane
- * (preventDefault na touchstart), więc `:hover` się nie przykleja. Pozycje
+ * (preventDefault na touchend), więc `:hover` się nie przykleja. Pozycje
  * z podmenu mają href="#", więc nie odbiera to żadnego linku.
  *
  * Mysz działa bez zmian — ten skrypt przełącza podmenu wyłącznie dotykiem.
@@ -15,6 +15,9 @@
  */
 (function () {
   "use strict";
+
+  // Przesunięcie palca o więcej niż tyle pikseli to przewijanie, nie stuknięcie.
+  var PROG_PRZESUNIECIA = 10;
 
   function init() {
     var menu = document.getElementById("navigation-menu");
@@ -38,9 +41,44 @@
       if (!link) {
         return;
       }
+      // Stuknięcie = touchend bez przesunięcia palca. Na telefonie pasek
+      // ikon przewija się palcem w bok (admin-menu.css) — touchstart nie może
+      // być blokowany, inaczej przesunięcie zaczęte na ikonie nie przewija.
+      // preventDefault na touchend blokuje dorobione zdarzenia myszy (i klik),
+      // więc `:hover` dalej się nie przykleja.
+      var start = null;
       link.addEventListener(
         "touchstart",
         function (e) {
+          var t = e.touches[0];
+          start = { x: t.clientX, y: t.clientY, przesuniety: false };
+        },
+        { passive: true },
+      );
+      link.addEventListener(
+        "touchmove",
+        function (e) {
+          if (!start) {
+            return;
+          }
+          var t = e.touches[0];
+          if (
+            Math.abs(t.clientX - start.x) > PROG_PRZESUNIECIA ||
+            Math.abs(t.clientY - start.y) > PROG_PRZESUNIECIA
+          ) {
+            start.przesuniety = true;
+          }
+        },
+        { passive: true },
+      );
+      link.addEventListener(
+        "touchend",
+        function (e) {
+          var stukniecie = start && !start.przesuniety;
+          start = null;
+          if (!stukniecie) {
+            return;
+          }
           e.preventDefault();
           zamknij(li);
           li.classList.toggle("over");

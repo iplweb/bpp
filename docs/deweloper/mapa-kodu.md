@@ -129,7 +129,11 @@ bpp/
 │   ├── import_*/                 # Data Import (~100k tokens total)
 │   │   ├── import_pracownikow/   # Employee import
 │   │   ├── import_dyscyplin/     # Discipline import
-│   │   └── import_polon/         # POLON system import
+│   │   └── import_polon/         # POLON system import (XLSX)
+│   │
+│   ├── polon_api/                # POL-on 2 raw data dump (per-user tokens, versioned records, admin, Celery);
+│   │                             # HTTP client = package polon2-client
+│   │                             # (github.com/iplweb/polon2-client)
 │   │
 │   └── [30+ supporting apps]     # Various features
 │
@@ -220,6 +224,7 @@ sequenceDiagram
 | `pbn_api/models/` | PBN entity mirrors (Scientist, Publication, Journal) |
 | `pbn_api/adapters/` | BPP → PBN JSON conversion |
 | `pbn_import/` | Step-based import orchestration with WebSocket progress |
+| `pbn_uzgadnianie/` | „Uzgodnij z PBN”: odświeżenie kopii profilu instytucji → utworzenie/powiązanie brakujących rekordów (importerem `pbn_integrator`) → raport różnic; podgląd = to samo w wycofywanej transakcji |
 | `pbn_export_queue/` | Background export queue with retry strategies |
 
 **Import Steps** (in order):
@@ -526,7 +531,7 @@ DJANGO_BPP_DB_NAME, DJANGO_BPP_DB_USER, DJANGO_BPP_DB_PASSWORD
 DJANGO_BPP_DB_HOST, DJANGO_BPP_DB_PORT
 DJANGO_BPP_DB_POOL (pula połączeń psycopg 3; tylko appserver), DJANGO_BPP_DB_POOL_MIN_SIZE/_MAX_SIZE/_TIMEOUT/_MAX_LIFETIME
 DJANGO_BPP_DB_POOL_RETRY_AFTER (domyślnie 30)  # wyczerpana pula -> 503 + Retry-After, bez zgłoszenia (django_bpp.pula_polaczen)
-DJANGO_BPP_REDIS_HOST, DJANGO_BPP_REDIS_PORT
+DJANGO_BPP_REDIS_HOST, DJANGO_BPP_REDIS_PORT, DJANGO_BPP_REDIS_PASSWORD
 DJANGO_BPP_REDIS_DB_BROKER, DJANGO_BPP_REDIS_DB_CELERY
 DJANGO_BPP_SECRET_KEY
 ROLLBAR_ACCESS_TOKEN (optional)         # Rollbar serwerowy (post_server_item) — sekretny

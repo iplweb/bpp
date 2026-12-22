@@ -2,21 +2,25 @@
 {% load render_table from django_tables2 %}
 
 {% block extratitle %}
-    Import absencji - szczegóły {{ object.nazwa_pliku }}
+    Import nieobecności - szczegóły {{ object.nazwa_pliku }}
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "import_polon:index-absencji" %}">{% translate "import absencji" %}</a></li>
+    {% if object.zrodlo == "polon_api" %}<li><a href="{% url "polon_api:glowna" %}">POL-on</a></li>{% else %}<li><a href="{% url "import_polon:index-absencji" %}">{% translate "import nieobecności z pliku XLS" %}</a></li>{% endif %}
     <li class="current">{% translate "import" %} {{ object.nazwa_pliku }}</li>
 {% endblock %}
 
 
+{# Szeroka strona: tabela do 1600 px, szersza sięga krawędzi okna (_szeroka-tabela.scss). #}
+{% block klasa_kontenera_tresci %} bpp-kontener-szeroki{% endblock %}
+
 {% block content %}
-    <h1>Import absencji {{ object.nazwa_pliku }}</h1>
+    <h1>Import nieobecności {{ object.nazwa_pliku }}</h1>
     {% if object.zapisz_zmiany_do_bazy %}
         <div class="panel callout success">
-            <h2>Zmiany wprowadzono do bazy dancyh</h2>
+            <h2>Zmiany wprowadzono do bazy danych</h2>
+            {% include "import_polon/_przycisk_cofnij.html" with imp=object %}
         </div>
     {% else %}
         <div class="panel callout warning">
@@ -38,39 +42,54 @@
     {% endif %}
 
     {% if object.finished_successfully %}
-
-        {% include "pagination.html" %}
-        <table>
+        <p>
+            {% if tylko_zmiany %}
+                Widać tylko wiersze ze zmianami. <a href="?">Pokaż wszystkie wiersze</a>
+            {% else %}
+                <a href="?tylko_zmiany=1">Pokaż tylko zmiany</a>
+            {% endif %}
+            · wierszy: {{ paginator.count }}
+        </p>
+        {% include "pagination/pagination_with_anchor.html" %}
+        <div class="bpp-tabela-szeroka"><table>
             <thead>
+            {# Wspólny nagłówek nad kolumnami: dane źródłowe | to, co w BPP. #}
+            <tr class="bpp-naglowek-grupy">
+                <th colspan="{% if z_api %}5{% else %}4{% endif %}" class="table-border-right">{% if z_api %}POL-on (API){% else %}XLSX z POL-on{% endif %}</th>
+                <th colspan="2" class="table-border-right">BPP</th>
+                <th rowspan="2">Rezultat importu</th>
+            </tr>
             <tr>
                 <th>Wiersz</th>
-                <th>Autor XLSX</th>
-                <th>Autor w BPP</th>
+                <th>Pracownik</th>
                 <th>Rok</th>
-                <th>Ilość dni</th>
-                <th>Rezultat</th>
+                <th{% if not z_api %} class="table-border-right"{% endif %}>Dni</th>
+                {% if z_api %}<th class="table-border-right">W innych instytucjach (nie importujemy)</th>{% endif %}
+                <th>Autor</th>
+                <th class="table-border-right">Dni {% if object.zapisz_zmiany_do_bazy %}przed importem{% else %}teraz{% endif %}</th>
             </tr>
-
             </thead>
             <tbody>
             {% for row in object_list %}
                 <tr>
                     <td>{{ row.nr_wiersza }}</td>
                     <td>{{ row.dane_z_xls.NAZWISKO }} {{ row.dane_z_xls.IMIE }}</td>
+                    <td>{{ row.rok|default:"" }}</td>
+                    <td{% if not z_api %} class="table-border-right"{% endif %}>{{ row.ile_dni|default_if_none:"" }}</td>
+                    {% if z_api %}<td class="table-border-right">{{ row.dane_z_xls.NIEOBECNOSCI_W_INNYCH_INSTYTUCJACH|default:"" }}</td>{% endif %}
                     <td>
                         {% if row.autor %}
                             <a href="{% url "bpp:browse_autor" row.autor.pk %}">{{ row.autor }}</a>
                         {% endif %}
                     </td>
-                    <td>{{ row.rok|default:"" }}</td>
-                    <td>{{ row.ile_dni|default:"" }}</td>
+                    <td class="table-border-right">{% if row.ile_dni_w_bpp is not None %}{{ row.ile_dni_w_bpp }}{% elif row.wymaga_zmiany %}brak wpisu{% endif %}</td>
                     <td>{{ row.rezultat|default:"" }}</td>
                 </tr>
+            {% empty %}
+                <tr><td colspan="8">Brak wierszy.</td></tr>
             {% endfor %}
             </tbody>
-        </table>
-
+        </table></div>
+        {% include "pagination/pagination_with_anchor.html" %}
     {% endif %}
-
-
 {% endblock %}

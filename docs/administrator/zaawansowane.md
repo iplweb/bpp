@@ -297,6 +297,10 @@ tylko Google Analytics, widget wsparcia
 Freshworks/Freshdesk i wysyłkę błędów do Rollbara. Gdy ustawisz
 `SENTRY_CLIENT_DSN`, BPP sam dopisze do `connect-src` serwer GlitchTip z tego
 DSN; do własnej polityki (`DJANGO_BPP_CSP_POLICY`) musisz go dopisać ręcznie.
+Do `connect-src` (domyślnej i własnej polityki, jeśli ma tę dyrektywę) BPP
+dopisuje też adres WebSocketów własnej domeny (`wss://<domena>`, przy HTTP
+`ws://`). Nowe przeglądarki zaliczają go do `'self'`, ale starsze Safari nie
+i blokowały kanał powiadomień.
 Domeny [znaczka Altmetric](altmetric.md) oraz
 [znaczków Dimensions, PlumX i scite](znaczki-metryk.md) BPP dopisuje tylko
 w odpowiedziach stron publikacji, na których dany znaczek jest wyświetlany.
@@ -310,6 +314,9 @@ patrz [Szybsze przechodzenie między stronami](ogolna.md#pobieranie-z-wyprzedzen
 to także skrypt inline — domyślnie dopuszcza go `'unsafe-inline'`. Jeżeli
 w swojej polityce usuniesz `'unsafe-inline'` z `script-src`, dopisz tam
 `'inline-speculation-rules'`, inaczej przeglądarka zignoruje reguły.
+Firefox i Safari tego słowa nie znają (nie obsługują reguł pobierania
+z wyprzedzeniem) i piszą w konsoli o „nieprawidłowym hoście” — to tylko
+ostrzeżenie, resztę polityki stosują normalnie.
 
 ### Raporty ostrej polityki (GlitchTip)
 
@@ -325,7 +332,9 @@ Ostra polityka to polityka obowiązująca (domyślna albo
 `DJANGO_BPP_CSP_POLICY`, z dodatkami typu Altmetric), w której:
 
 - `script-src` nie ma `'unsafe-inline'` ani `'unsafe-eval'`, za to ma
-  `'inline-speculation-rules'` (reguły pobierania z wyprzedzeniem),
+  `'inline-speculation-rules'` (reguły pobierania z wyprzedzeniem) — tylko
+  na stronach, które te reguły zawierają; panel `/admin/` ich nie ma, więc
+  Firefox nie ostrzega tam o nieznanym słowie,
 - `style-src` zostaje bez zmian, razem z `'unsafe-inline'`. Atrybuty
   `style="…"` są w wielu szablonach i bibliotekach, więc raporty o nich
   zagłuszyłyby raporty o skryptach. Wstrzyknięty styl jest też dużo mniej
@@ -354,7 +363,9 @@ trybie wymuszającym obowiązująca polityka jest w
 |---|---|---|
 | `DJANGO_BPP_CSP_OSTRA_RAPORTUJ` | `true` | `false` wyłącza ostrą politykę i jej raporty |
 | `DJANGO_BPP_CSP_RAPORT_PROCENT` | `5` | procent odpowiedzi z ostrą polityką (`0`–`100`, może być ułamek, np. `0.5`) |
-| `DJANGO_BPP_CSP_OSTRA_POMIJAJ_PREFIKSY` | `/admin/,/admin-dashboard/,/admin_tools/,/grappelli/,/api/` | ścieżki bez ostrej polityki, rozdzielone przecinkami |
+| `DJANGO_BPP_CSP_RAPORT_PROCENT_ADMIN` | `25` | to samo dla panelu administracyjnego (panel jest zgodny z ostrą polityką, raportów jest mało, więc odsetek jest wyższy — rzadko otwierane formularze też ją dostają; `0` wyłącza) |
+| `DJANGO_BPP_CSP_PREFIKSY_ADMINA` | `/admin/,/admin-dashboard/,/admin_tools/,/grappelli/` | ścieżki panelu administracyjnego, rozdzielone przecinkami |
+| `DJANGO_BPP_CSP_OSTRA_POMIJAJ_PREFIKSY` | `/api/` | ścieżki bez ostrej polityki, rozdzielone przecinkami |
 
 Zmiany w `.env` działają po restarcie serwera aplikacji.
 
@@ -413,11 +424,26 @@ polityki):
 | `<script type="speculationrules">` | każda strona | to nie kod; ostra polityka dopuszcza go przez `'inline-speculation-rules'` |
 | `<script type="application/ld+json">` i bloki `json_script` | m.in. rekordy, lata, komunikaty | bloki danych: przeglądarka ich nie wykonuje, CSP ich nie blokuje |
 
-Skryptów inline nie porządkowano jeszcze w narzędziach dla zalogowanych
-redaktorów: ewaluacja, importy, PBN, deduplikatory, raport slotów,
-oświadczenia, zapytania DjangoQL, konfigurator wyglądu, edycja profilu
-autora. Ostra polityka obejmuje także te ścieżki, więc to one będą głównym
-źródłem raportów. Panel administracyjny jest z ostrej polityki wyłączony.
+#### Narzędzia dla zalogowanych (poza panelem administracyjnym)
+
+Strony modułów dla zalogowanych redaktorów (ewaluacja, importy, PBN,
+deduplikatory, raport slotów, oświadczenia, zapytania DjangoQL, profil
+autora i inne spoza `/admin/`) sprawdza ten sam test,
+`test_strona_zalogowanych_bez_skryptow_inline`. Lista stron to
+`STRONY_ZALOGOWANE` w `src/integration_tests/xss/strony.py`. Strony, które
+mają jeszcze skrypty inline, są tam oznaczone `SKRYPTY_INLINE` (oczekiwany
+błąd, `strict=True`). Gdy strona zostanie wyczyszczona, test każe zdjąć
+oznaczenie, więc lista znanych naruszeń może się tylko kurczyć. Nową stronę
+modułu dopisz do tej listy.
+
+Wyczyszczone są już m.in. listy importów i raportów slotów (pusta lista
+przekierowuje na formularz po stronie serwera), potwierdzenia w
+deduplikatorze źródeł i przemapowaniu prac (`data-confirm`) i wydruki
+oświadczeń (`bpp/js/wydruk-automatyczny.js`). Ostra polityka obejmuje też
+pozostałe strony modułów. Panel administracyjny też jest z nią zgodny
+i dostaje ją częściej (`DJANGO_BPP_CSP_RAPORT_PROCENT_ADMIN`, domyślnie
+25%): każdy raport z adresem zaczynającym się od `/admin/` to miejsce do
+poprawienia przed wymuszeniem ostrej polityki.
 
 Żaden szablon, także w tych narzędziach i w panelu administracyjnym, nie
 używa już składni htmx, którą htmx wykonuje przez `Function()`, czyli dla

@@ -432,7 +432,8 @@ def test_blad_z_danymi_w_bazie_wymaga_potwierdzenia(klient):
     assert klient.get("/").url == URL
     body = klient.get(URL).content.decode("utf-8")
     assert "RuntimeError: brak miejsca" in body
-    assert "cleanup_demo_data --manifest /tmp/m.json" in body
+    # Polecenia serwera nie pokazujemy w przeglądarce (jest w logu workera).
+    assert "manage.py" not in body
 
     response = klient.post(URL, {"akcja": "dalej"})
     assert response.status_code == 302
