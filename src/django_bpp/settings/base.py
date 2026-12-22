@@ -133,6 +133,8 @@ env = environ.Env(
     ZGLOS_LIMIT_NA_GODZINE=(int, 5),
     ZGLOS_LIMIT_NA_GODZINE_ZALOGOWANI=(int, 10),
     ZGLOS_MAX_LACZNY_ROZMIAR_MB=(int, 50),
+    ZGLOS_LIMIT_PLIKOW_MB_NA_GODZINE=(int, 250),
+    ZGLOS_TMP_MAX_MB=(int, 2048),
     # Eksport publikacji autora (BibTeX/RIS) zlecany przez anonimów:
     # limit startów na IP na godzinę i limit zadań w kolejce (0 = brak).
     DJANGO_BPP_EKSPORT_AUTORA_LIMIT_ANON_IP_NA_GODZINE=(int, 10),
@@ -1032,12 +1034,12 @@ CELERYBEAT_SCHEDULE = {
     },
     # Retencja porzuconych plików tmp kreatora zgłoszeń publikacji (anonimowy
     # formularz — porzucone uploady zostałyby na wolumenie media bez ograniczeń;
-    # anty-DoS na dysk, bpp #551). Kasuje sieroty >24h z osobnego katalogu tmp,
-    # nie ruszając finalnych załączników. Worker montuje media (jak sąsiednie
-    # cleanup-*), więc kasowanie działa.
+    # anty-DoS na dysk, bpp #551). Kasuje sieroty starsze niż 6 h z osobnego
+    # katalogu tmp, nie ruszając finalnych załączników. Worker montuje media
+    # (jak sąsiednie cleanup-*), więc kasowanie działa.
     "wyczysc-zglos-tmp-pliki": {
         "task": "zglos_publikacje.tasks.wyczysc_zglos_tmp_pliki",
-        "schedule": timedelta(hours=6),
+        "schedule": timedelta(hours=1),
     },
     # UWAGA na kolizję harmonogramów: o 3:30 startuje `rebuild_kolejnosc`
     # zaplanowany przez OFELIĘ (repozytorium bpp-deploy,
@@ -1208,6 +1210,13 @@ ZGLOS_CAPTCHA_ENABLED = env("ZGLOS_CAPTCHA_ENABLED")
 ZGLOS_LIMIT_NA_GODZINE = env("ZGLOS_LIMIT_NA_GODZINE")
 ZGLOS_LIMIT_NA_GODZINE_ZALOGOWANI = env("ZGLOS_LIMIT_NA_GODZINE_ZALOGOWANI")
 ZGLOS_MAX_LACZNY_ROZMIAR_MB = env("ZGLOS_MAX_LACZNY_ROZMIAR_MB")
+# Pliki kroku 2 kreatora zgłoszeń trafiają na dysk od razu, zanim zgłoszenie
+# zostanie zakończone (i policzone do ZGLOS_LIMIT_NA_GODZINE). Bez tych limitów
+# anonim mógłby, porzucając kreator w kolejnych sesjach, zapełnić wolumen
+# media. Limit na klienta (IP anonima / konto) w MB na godzinę i łączny próg
+# katalogu plików tymczasowych w MB; 0 = brak limitu.
+ZGLOS_LIMIT_PLIKOW_MB_NA_GODZINE = env("ZGLOS_LIMIT_PLIKOW_MB_NA_GODZINE")
+ZGLOS_TMP_MAX_MB = env("ZGLOS_TMP_MAX_MB")
 # Eksport publikacji autora zlecany przez anonimów: limit nowych zadań na IP
 # klienta na godzinę oraz limit jednocześnie oczekujących/przetwarzanych
 # zadań anonimowych (0 = brak limitu). Zalogowanych i redakcji nie dotyczy.
@@ -1810,6 +1819,10 @@ if _OIDC_CONFIG:
     OIDC_CREATE_USER = True
     # Zapamiętaj id_token w sesji — potrzebny jako id_token_hint przy logout.
     OIDC_STORE_ID_TOKEN = True
+    # Limit czasu (połączenie, odczyt) żądań do IdP z callbacku (token,
+    # userinfo, JWKS). Callback jest dostępny dla anonima; domyślne None
+    # w mozilla-django-oidc pozwala zawieszonemu IdP trzymać worker bez końca.
+    OIDC_TIMEOUT = (5, 15)
 
     AUTHENTICATION_BACKENDS = list(AUTHENTICATION_BACKENDS) + [
         "oidc_integration.backends.BppOIDCBackend",

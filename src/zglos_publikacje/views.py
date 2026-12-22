@@ -49,7 +49,9 @@ from zglos_publikacje.forms import (
 )
 from zglos_publikacje.limity import (
     KOMUNIKAT_LIMIT_ZGLOSZEN,
+    katalog_tmp_przepelniony,
     limit_wyczerpany,
+    zarezerwuj_bajty,
     zarezerwuj_zgloszenie,
 )
 from zglos_publikacje.models import (
@@ -396,6 +398,13 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
             # pliki tymczasowe nie są zapisywane (process_step_files woła się
             # tylko dla ważnego formularza).
             kwargs["limit_przekroczony"] = limit_wyczerpany(self.request)
+            # Pliki kroku 2 idą na dysk przed zakończeniem zgłoszenia — limit
+            # bajtów na klienta i próg katalogu tmp (anty-DoS na dysk).
+            request = self.request
+            kwargs["rezerwuj_bajty"] = lambda n: zarezerwuj_bajty(request, n)
+            kwargs["tmp_przepelniony"] = (
+                self.request.method == "POST" and katalog_tmp_przepelniony()
+            )
             plik = self._plik_z_pdf()
             if plik:
                 kwargs["plik_z_pdf"] = plik["name"]

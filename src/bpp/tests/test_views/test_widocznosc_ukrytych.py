@@ -87,6 +87,42 @@ def test_bibtex_ukryty_rekord_dostepny_dla_redaktora(
     assert TOKEN in res.json()["bibtex"]
 
 
+# --- Pełny rekord ---------------------------------------------------------
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("rola", ["anonim", "zwykly"])
+def test_pelny_rekord_ukryty_stary_slug_bez_przekierowania(
+    client, django_user_model, rekord_ukryty, rola
+):
+    """Dawny slug ukrytego rekordu → 403, nie 301: nagłówek Location
+    zdradzałby bieżący slug, czyli tytuł rekordu."""
+    from bpp.models.cache import Rekord
+
+    rekord = Rekord.objects.get_original(rekord_ukryty)
+    _zaloguj(client, django_user_model, rola)
+    stary = "cokolwiek-" + rekord.slug.rsplit("-", 2)[-2] + "-" + str(rekord_ukryty.pk)
+    assert stary != rekord.slug
+    res = client.get(reverse("bpp:browse_praca_pelny_rekord", args=(stary,)))
+    assert res.status_code == 403
+    assert "Location" not in res
+    assert TOKEN.encode() not in res.content
+
+
+@pytest.mark.django_db
+def test_pelny_rekord_ukryty_stary_slug_redaktor_przekierowany(
+    client, django_user_model, rekord_ukryty
+):
+    from bpp.models.cache import Rekord
+
+    rekord = Rekord.objects.get_original(rekord_ukryty)
+    _zaloguj(client, django_user_model, "redaktor")
+    stary = "cokolwiek-" + rekord.slug.rsplit("-", 2)[-2] + "-" + str(rekord_ukryty.pk)
+    res = client.get(reverse("bpp:browse_praca_pelny_rekord", args=(stary,)))
+    assert res.status_code == 301
+    assert TOKEN in res["Location"]
+
+
 # --- AutorView ------------------------------------------------------------
 
 
