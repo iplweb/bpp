@@ -175,6 +175,9 @@ BPP_HASLA_SPRAWDZAJ_WYCIEKI = False
 SENTRY_DSN = ""
 SENTRY_CLIENT_DSN = ""
 
+# Testy nie liczą odsłon; testy licznika ustawiają identyfikator same.
+UMAMI_WEBSITE_ID = ""
+
 # Ostra polityka CSP jest losowana — w testach domyślnie nigdy (stabilne
 # nagłówki); testy ostrej polityki ustawiają procent same.
 BPP_CSP_RAPORT_PROCENT = 0

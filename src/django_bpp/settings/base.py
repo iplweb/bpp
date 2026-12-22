@@ -185,6 +185,13 @@ env = environ.Env(
     DJANGO_BPP_GOOGLE_ANALYTICS_PROPERTY_ID=(str, ""),
     DJANGO_BPP_GOOGLE_VERIFICATION_CODE=(str, "1111111111111111"),
     #
+    # Licznik odsłon Umami (bpp.context_processors.umami). Identyfikator strony
+    # wpisuje bpp-deploy; pusty = nic nie jest liczone.
+    #
+    DJANGO_BPP_UMAMI_ENABLED=(bool, True),
+    DJANGO_BPP_UMAMI_WEBSITE_ID=(str, ""),
+    DJANGO_BPP_UMAMI_SCRIPT_URL=(str, "/_licznik/s.js"),
+    #
     # Konfiguracja widoczności opcji "Oświadczenie KEN"
     #
     DJANGO_BPP_POKAZUJ_OSWIADCZENIE_KEN=(bool, False),
@@ -412,6 +419,7 @@ TEMPLATES = [
                 "bpp.context_processors.constance_config.constance_config",
                 "bpp.context_processors.global_nav.user",
                 "bpp.context_processors.google_analytics.google_analytics",
+                "bpp.context_processors.umami.umami",
                 "bpp.context_processors.rollbar.rollbar_client",
                 "bpp.context_processors.sentry.sentry_client",
                 "bpp.context_processors.pbn_token_aktualny.pbn_token_aktualny",
@@ -1344,6 +1352,11 @@ MEDIA_ROOT = env("DJANGO_BPP_MEDIA_ROOT")
 SENDFILE_ROOT = MEDIA_ROOT
 
 GOOGLE_ANALYTICS_PROPERTY_ID = env("DJANGO_BPP_GOOGLE_ANALYTICS_PROPERTY_ID")
+
+UMAMI_ENABLED = env("DJANGO_BPP_UMAMI_ENABLED")
+UMAMI_WEBSITE_ID = env("DJANGO_BPP_UMAMI_WEBSITE_ID").strip()
+# Skrypt wysyła odsłony na <katalog skryptu>/api/send.
+UMAMI_SCRIPT_URL = env("DJANGO_BPP_UMAMI_SCRIPT_URL")
 
 WEBMASTER_VERIFICATION = {"google": env("DJANGO_BPP_GOOGLE_VERIFICATION_CODE")}
 

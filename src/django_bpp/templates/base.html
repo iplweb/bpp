@@ -188,4 +188,9 @@
         {% endif %}
     {% endif %}
 
+    {# Poza zgodą na ciasteczka — licznik ich nie używa. #}
+    {% if UMAMI %}
+        {% include "umami.html" %}
+    {% endif %}
+
 {% endblock %}

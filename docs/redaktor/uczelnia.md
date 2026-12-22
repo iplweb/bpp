@@ -40,7 +40,7 @@ jest podzielony na **zakładki**, a każda zakładka na sekcje:
 | **PBN** | „PBN API” |
 | **DSpace** | „Repozytorium DSpace (eksport i linki)”, „Mapowanie pól BPP → DSpace” |
 | **Udostępnianie danych** | „REST API (/api/v1/)”, „Serwer MCP dla asystentów AI (/mcp)”, „OAI-PMH dla Primo (/oai/)”, „Eksport CERIF / OpenAIRE (/cerif-oai/)” |
-| **Integracje** | „Scopus”, „Clarivate Analytics API”, „ORCID”, „Integracje Google” |
+| **Integracje** | „Scopus”, „Clarivate Analytics API”, „ORCID”, „Integracje Google”, „Statystyki odwiedzin” |
 | **Adnotacje** | adnotacje i data ostatniej zmiany rekordu |
 
 Status korekty ukryty w kanale „multiwyszukiwarka” (zakładka **Wygląd**)
