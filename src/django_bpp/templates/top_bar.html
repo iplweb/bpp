@@ -170,7 +170,10 @@
                                 {% endif %}
                             {% endif %}
                             <ul class="menu vertical column-3">
-                                <li class="menu-naglowek" role="presentation">POL-on</li>
+                                {# Bez dostępu do API zostaje sam nagłówek importów XLSX, nie pusty „POL-on”. #}
+                                {% if perms.polon_api.add_polontoken or perms.polon_api.view_polonrekord %}
+                                    <li class="menu-naglowek" role="presentation">POL-on</li>
+                                {% endif %}
                                 {# Operacje pobierające dane z API POL-on: uprawnienie „add” na tokenie (superużytkownik ma zawsze). #}
                                 {% if perms.polon_api.add_polontoken %}
                                     <li><a href="{% url "polon_api:glowna" %}"><i class="fi-link"></i> {% translate "połączenie i pobieranie danych" %}</a></li>

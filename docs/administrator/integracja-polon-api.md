@@ -30,7 +30,7 @@ zmian przed zapisem** i z możliwością
 - [**import autorów**](#import-autorów) — identyfikator POL-on, ORCID,
   tytuł i dane bieżącego zatrudnienia autorów,
 - [**import nieobecności**](#import-nieobecności) — to samo, co import
-  absencji z pliku XLSX z POL-on, tylko bez pliku.
+  nieobecności z pliku XLSX z POL-on, tylko bez pliku.
 
 Projekty, patenty, osiągnięcia artystyczne i struktura uczelni na razie są
 tylko pobierane (podgląd w panelu) — nie zmieniają danych BPP.
@@ -308,7 +308,7 @@ rozszerza).
 **Import nieobecności** w kroku „Import do BPP” strony POL-on) →
 **Przygotuj podgląd zmian**. Import korzysta z pobranych
 szczegółów pracowników (najpierw **Pobierz dane z POL-on**) i otwiera się
-na tych samych ekranach, co import absencji z pliku XLSX (nazwa pliku
+na tych samych ekranach, co import nieobecności z pliku XLSX (nazwa pliku
 „API POL-on”). Lista wyników ma kolumny **POL-on** (pracownik, rok, dni,
 nieobecności w innych instytucjach) i **BPP** (autor, liczba dni w BPP
 przed importem) oraz rezultat; **Pokaż tylko zmiany** zostawia wiersze, które
@@ -332,13 +332,13 @@ import zmieni. **Zapisz ten import do bazy danych** zapisuje.
   pomijamy; niedopasowani pracownicy są na liście z komunikatem „Nie udało
   się dopasować autora”.
 
-Import absencji z pliku XLSX dopasowuje autorów tak samo (także po
+Import nieobecności z pliku XLSX dopasowuje autorów tak samo (także po
 drugim imieniu, identyfikatorze PBN i tytule, jeśli plik je ma).
 
 ## Cofnięcie importu
 
 Każdy z importów zapisanych do bazy — dyscyplin, autorów i nieobecności
-(z API, a także dyscyplin i absencji z plików XLSX) — można cofnąć
+(z API, a także dyscyplin i nieobecności z plików XLSX) — można cofnąć
 przyciskiem **Cofnij ten import** na wyniku importu. Przy zapisie BPP
 zapamiętuje dla każdej zmiany stan pól **przed** i **po** (tylko pól, które
 zmienił import). Ekran potwierdzenia pokazuje, co jest w BPP teraz i co

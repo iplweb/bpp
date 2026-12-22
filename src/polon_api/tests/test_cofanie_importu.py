@@ -136,8 +136,8 @@ def test_recznie_zmieniona_nieobecnosc_to_konflikt(polaczenie, admin_user):
     Autor_Absencja.objects.filter(autor=autor, rok=2024).delete()
 
     plan = {p.zmiana.opis: p for p in cofanie.plan(imp)}
-    assert "teraz „45”" in plan["absencja za 2023"].konflikt
-    assert plan["absencja za 2024"].konflikt == "rekord usunięto po imporcie"
+    assert "teraz „45”" in plan["nieobecności za 2023"].konflikt
+    assert plan["nieobecności za 2024"].konflikt == "rekord usunięto po imporcie"
 
     pozycje = cofanie.cofnij(imp, admin_user, "test")
     assert all(p.konflikt for p in pozycje)
@@ -329,7 +329,7 @@ def test_ekran_cofniecia_pokazuje_plan_i_cofa(admin_client, admin_user, polaczen
     url = imp.url_cofniecia
     tresc = admin_client.get(url).content.decode()
     assert "Tak, cofnij ten import" in tresc
-    assert "absencja za 2024" in tresc
+    assert "nieobecności za 2024" in tresc
     assert "usunę wpis" in tresc
 
     res = admin_client.post(url)

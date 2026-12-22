@@ -8,14 +8,16 @@ from model_bakery import baker
 
 from bpp.models.profile import BppUser
 
-NAGLOWEK = 'role="presentation">POL-on</li>'
+# Kolumna POL-on to jedyna z nagłówkiem importów XLSX (widzi go każdy,
+# kto widzi tę kolumnę).
+ZNACZNIK = "(przestarzałe)</li>"
 
 
 def _kolumna_polon(client):
     res = client.get("/")
     assert res.status_code == 200
     html = res.content.decode()
-    start = html.rindex("<li", 0, html.index(NAGLOWEK))
+    start = html.rindex("<ul", 0, html.index(ZNACZNIK))
     kolumna = html[start : html.index("</ul>", start)]
     # Etykiety pozycji, nagłówki i separatory w kolejności z menu.
     elementy = []
@@ -45,13 +47,12 @@ def test_menu_polon_kolejnosc_dla_superuzytkownika(admin_client, uczelnia):
 
 
 @pytest.mark.django_db
-def test_menu_polon_tylko_xlsx_bez_separatora(client, uczelnia):
+def test_menu_polon_tylko_xlsx_bez_separatora_i_naglowka(client, uczelnia):
     user = baker.make(BppUser)
     user.groups.add(Group.objects.get_or_create(name="wprowadzanie danych")[0])
     client.force_login(user)
 
     assert _kolumna_polon(client) == [
-        "POL-on",
         "Import POL-on XLSX (przestarzałe)",
         "import dyscyplin z XLS",
         "import nieobecności z pliku XLS",

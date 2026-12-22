@@ -55,7 +55,7 @@ def _process_absence_record(autor, rok: int, ile_dni: int, parent_model):
 
     Zwraca ``(rezultat, dni_w_bpp_przed, wymaga_zmiany)``."""
     zapisz = parent_model.zapisz_zmiany_do_bazy
-    opis = f"absencja za {rok}"
+    opis = f"nieobecności za {rok}"
     try:
         aa = Autor_Absencja.objects.get(autor=autor, rok=rok)
     except Autor_Absencja.DoesNotExist:
