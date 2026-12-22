@@ -187,6 +187,29 @@ def test_waski_tablet_menu_admina_zwiniete(
     expect(admin_page.locator(IKONA)).to_be_visible()
 
 
+def test_zwezenie_do_telefonu_nie_otwiera_menu(
+    channels_live_server, admin_page: Page, uczelnia
+):
+    """Zwinięte menu przy zwężeniu okna do telefonu zostaje zamknięte.
+
+    Przejście przez próg 640 px zdejmuje klasę zwinięcia; skrypt czyścił
+    wtedy `display` paska, który Foundation właśnie schował — menu
+    otwierało się samo, bez stuknięcia w ikonę.
+    """
+    _otworz(admin_page, channels_live_server.url, 800)
+    admin_page.wait_for_function(
+        "document.documentElement.classList.contains('bpp-menu-zwiniete')"
+    )
+    expect(admin_page.locator(MENU)).to_be_hidden()
+
+    admin_page.set_viewport_size({"width": 400, "height": 900})
+    admin_page.wait_for_function(
+        "!document.documentElement.classList.contains('bpp-menu-zwiniete')"
+    )
+    expect(admin_page.locator(IKONA)).to_be_visible()
+    expect(admin_page.locator(MENU)).to_be_hidden()
+
+
 def test_zwiniete_menu_nie_rozwija_sekcji_najechaniem(
     channels_live_server, admin_page: Page, uczelnia
 ):
