@@ -215,7 +215,7 @@ def test_BppTemplateAdmin_zapis_dobrej_templatki(admin_app):
     res.forms["template_form"]["content"] = "dobry content"
     res.forms["template_form"]["name"] = "nazwa.html"
     res = res.forms["template_form"].submit().maybe_follow()
-    res.mustcontain("został(a)(-ło) dodany(-na)(-ne) pomyślnie")
+    res.mustcontain("został dodany pomyślnie")
 
 
 @pytest.mark.django_db
