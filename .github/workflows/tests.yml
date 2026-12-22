@@ -535,7 +535,7 @@ jobs:
             @/ci-output/testy-sharda.txt
 
     - name: Zmierzone czasy testów
-      if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/dev' }}
+      if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/dev') || github.head_ref == 'ci-czasy-testow' }}
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: czasy-sharda-${{ matrix.shard }}
@@ -553,7 +553,7 @@ jobs:
     # gałęzi bazowej). Niczego nie commitujemy.
     name: Czasy testów
     needs: tests
-    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/dev' }}
+    if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/dev') || github.head_ref == 'ci-czasy-testow' }}
 
     runs-on: ubuntu-latest
     timeout-minutes: 5
