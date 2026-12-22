@@ -2428,13 +2428,15 @@ def pelny_rekord_view(request, slug):
     from dspace_api.dublin_core import wiersze_dublin_core
 
     rekord = rekord_po_slugu(slug)
+    # Najpierw dostęp, potem przekierowanie: 301 na aktualny slug przed tym
+    # testem zdradzałby anonimowi tytuł ukrytego rekordu (nagłówek Location).
+    if rekord.status_korekty_id in ukryte_statusy_dla(request):
+        return HttpResponseForbidden("Brak uprawnień do rekordu")
     if rekord.slug != slug:
         # Dawny adres (sprzed zmiany tytułu) — jak zwykła strona rekordu.
         return HttpResponsePermanentRedirect(
             reverse("bpp:browse_praca_pelny_rekord", args=(rekord.slug,))
         )
-    if rekord.status_korekty_id in ukryte_statusy_dla(request):
-        return HttpResponseForbidden("Brak uprawnień do rekordu")
 
     uczelnia = Uczelnia.objects.get_for_request(request)
     return render(

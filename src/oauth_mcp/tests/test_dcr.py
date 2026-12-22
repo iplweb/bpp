@@ -13,7 +13,10 @@ def test_dcr_dozwolony_redirect_201(client):
     resp = client.post(
         "/o/register/",
         data=json.dumps(
-            {"client_name": "Claude", "redirect_uris": ["https://claude.ai/cb"]}
+            {
+                "client_name": "Claude",
+                "redirect_uris": ["https://claude.ai/api/mcp/auth_callback"],
+            }
         ),
         content_type="application/json",
     )
@@ -114,7 +117,7 @@ def test_dcr_rate_limit_per_realny_klient_nie_per_nginx(client):
     # Uwaga reviewera #7: limiter musi liczyć REALNE IP klienta (proxy-aware),
     # nie REMOTE_ADDR = IP nginxa. W modelu bpp-deploy nginx dokleja realny
     # remote_addr na KOŃCU X-Forwarded-For → prawdziwym IP jest OSTATNI wpis.
-    payload = json.dumps({"redirect_uris": ["https://claude.ai/cb"]})
+    payload = json.dumps({"redirect_uris": ["https://claude.ai/api/mcp/auth_callback"]})
 
     def zarejestruj(realne_ip):
         # nginx: REMOTE_ADDR = jego własne IP; XFF = "<spoof klienta>, <realne>".
@@ -143,8 +146,47 @@ def test_dcr_client_name_nie_string_akceptowany(client):
     resp = client.post(
         "/o/register/",
         data=json.dumps(
-            {"client_name": 123, "redirect_uris": ["https://claude.ai/cb"]}
+            {
+                "client_name": 123,
+                "redirect_uris": ["https://claude.ai/api/mcp/auth_callback"],
+            }
         ),
         content_type="application/json",
     )
     assert resp.status_code == 201
+
+
+@pytest.mark.parametrize(
+    "uri",
+    [
+        "https://claude.ai/api/mcp/auth_callback",
+        "https://claude.com/api/mcp/auth_callback",
+    ],
+)
+def test_dcr_callback_claude_dozwolony(uri):
+    from oauth_mcp.views_dcr import dozwolony_redirect_uri
+
+    assert dozwolony_redirect_uri(uri)
+
+
+@pytest.mark.parametrize(
+    "uri",
+    [
+        # Dowolna inna ścieżka na domenach Claude mogłaby być stroną
+        # przekierowującą dalej — kod autoryzacji trafiłby do napastnika.
+        "https://claude.ai/redirect/https://evil.example/",
+        "https://claude.com/redirect/evil.example",
+        "https://claude.ai/api/mcp/auth_callback/x",
+        "https://claude.ai/api/mcp/auth_callback?next=https://evil.example/",
+        "https://cos.claude.ai/api/mcp/auth_callback",
+        "http://claude.ai/api/mcp/auth_callback",
+    ],
+)
+@pytest.mark.django_db
+def test_dcr_inna_sciezka_claude_400(client, uri):
+    resp = client.post(
+        "/o/register/",
+        data=json.dumps({"redirect_uris": [uri]}),
+        content_type="application/json",
+    )
+    assert resp.status_code == 400

@@ -501,6 +501,11 @@ COPY conftest.py pytest.ini Makefile pyproject.toml uv.lock docker-bake.hcl /src
 COPY docker/bpp_base/Dockerfile /src/docker/bpp_base/Dockerfile
 # test_gunicorn_conf.py laduje prawdziwy config appservera (limit_concurrency).
 COPY docker/appserver/gunicorn_conf.py /src/docker/appserver/gunicorn_conf.py
+# test_czekaj_na_zaleznosci.py sprawdza, że entrypointy czekają na bazę i Redisa.
+COPY docker/appserver/entrypoint-appserver.sh /src/docker/appserver/
+COPY docker/workerserver/entrypoint-workerserver.sh /src/docker/workerserver/
+COPY docker/denorm-queue/entrypoint-denorm-queue.sh /src/docker/denorm-queue/
+COPY docker/beatserver/entrypoint-beatserver.sh /src/docker/beatserver/
 # test_third_party_licenses.py uruchamia generator licencji.
 COPY bin/ci/third-party-licenses.py /src/bin/ci/third-party-licenses.py
 COPY .github/workflows/build-docker-images.yml \

@@ -1,0 +1,1 @@
+Rejestracja klienta MCP (asystent AI) przyjmuje jako adres powrotu dla Claude tylko jego oficjalny adres `https://claude.ai/api/mcp/auth_callback` (oraz odpowiednik na `claude.com`), a nie dowolną stronę w tych domenach.

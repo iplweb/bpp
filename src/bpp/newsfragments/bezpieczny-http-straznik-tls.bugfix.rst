@@ -1,0 +1,1 @@
+Łączny limit czasu pobierania danych z zewnętrznych serwerów (import WWW, DSpace, CrossRef i inne) działa także dla połączeń HTTPS: serwer wysyłający dane bardzo powoli jest rozłączany po 30 sekundach, a nie dopiero po kilkunastu minutach.

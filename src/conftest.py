@@ -32,6 +32,7 @@ from channels_live_server import (  # noqa: F401
     channels_live_server,
     channels_live_server_per_test,
 )
+from fixtures import live_server_zadania
 
 logger = logging.getLogger(__name__)
 
@@ -165,7 +166,15 @@ def _pelny_flush(db_name, inhibit_post_migrate):
                 raise
 
 
+# Teardown czeka na żądania live servera rozpoczęte w trakcie testu, zanim
+# ruszy bazę — szczegóły w ``fixtures/live_server_zadania.py``.
+live_server_zadania.zainstaluj()
+
+
 def _fixture_teardown(self):
+    # Najpierw niech live server skończy żądania rozpoczęte w trakcie testu.
+    live_server_zadania.poczekaj()
+
     # Allow TRUNCATE ... CASCADE and don't emit the post_migrate signal
     # when flushing only a subset of the apps.
     #
