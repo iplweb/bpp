@@ -24,7 +24,18 @@ ADNOTACJE_Z_DATAMI_ORAZ_PBN_FIELDSET = (
     "Adnotacje",
     {
         "classes": ("grp-collapse grp-closed",),
-        "fields": AdnotacjeZDatamiOrazPBNMixin.readonly_fields + ("adnotacje",),
+        "fields": AdnotacjeZDatamiOrazPBNMixin.readonly_fields
+        + ("adnotacje", "numer_odbitki"),
+    },
+)
+
+# Prace doktorskie i habilitacyjne.
+ADNOTACJE_Z_DATAMI_ORAZ_ODBITKA_FIELDSET = (
+    "Adnotacje",
+    {
+        "classes": ("grp-collapse grp-closed",),
+        "fields": AdnotacjeZDatamiMixin.readonly_fields
+        + ("adnotacje", "numer_odbitki"),
     },
 )
 
@@ -101,8 +112,6 @@ MODEL_Z_DANYMI_BADAWCZYMI = ("dane_badawcze",)
 
 MODEL_Z_LICZBA_CYTOWAN = ("liczba_cytowan",)
 
-MODEL_Z_MIEJSCEM_PRZECHOWYWANIA = ("numer_odbitki",)
-
 MODEL_Z_ROKIEM = ("rok",)
 
 MODEL_TYPOWANY = (
@@ -125,10 +134,6 @@ MODEL_PUNKTOWANY = MODEL_PUNKTOWANY_BAZA + ("weryfikacja_punktacji",)
 MODEL_PUNKTOWANY_Z_KWARTYLAMI_BAZA = MODEL_PUNKTOWANY_BAZA + (
     "kwartyl_w_scopus",
     "kwartyl_w_wos",
-)
-
-MODEL_PUNKTOWANY_Z_KWARTYLAMI = MODEL_PUNKTOWANY_Z_KWARTYLAMI_BAZA + (
-    "weryfikacja_punktacji",
 )
 
 MODEL_Z_INFORMACJA_Z = ("informacja_z",)
@@ -158,16 +163,22 @@ MODEL_PUNKTOWANY_WYDAWNICTWO_CIAGLE_FIELDSET = (
     "Punktacja",
     {
         "classes": ("",),
-        "fields": MODEL_Z_PBN_UID
-        + MODEL_PUNKTOWANY_Z_KWARTYLAMI
-        + ("uzupelnij_punktacje",),
+        "fields": MODEL_PUNKTOWANY_Z_KWARTYLAMI_BAZA
+        + MODEL_Z_LICZBA_CYTOWAN
+        + ("weryfikacja_punktacji", "uzupelnij_punktacje"),
     },
 )
 
-# Wydawnictwo zwarte: odpowiednik w PBN jako pierwsze pole punktacji.
-MODEL_PUNKTOWANY_WYDAWNICTWO_ZWARTE_FIELDSET = (
+# Wydawnictwa zwarte, prace doktorskie i habilitacyjne (patenty nie mają
+# liczby cytowań).
+MODEL_PUNKTOWANY_Z_LICZBA_CYTOWAN_FIELDSET = (
     "Punktacja",
-    {"classes": ("",), "fields": MODEL_Z_PBN_UID + MODEL_PUNKTOWANY},
+    {
+        "classes": ("",),
+        "fields": MODEL_PUNKTOWANY_BAZA
+        + MODEL_Z_LICZBA_CYTOWAN
+        + ("weryfikacja_punktacji",),
+    },
 )
 
 MODEL_OPCJONALNIE_NIE_EKSPORTOWANY_DO_API_FIELDSET = (
@@ -247,43 +258,34 @@ PRZED_PO_LISCIE_AUTOROW_FIELDSET = (
     },
 )
 
-EKSTRA_INFORMACJE_WYDAWNICTWO_CIAGLE_FIELDSET = (
-    "Identyfikatory i adresy WWW",
+# Zakładka „Identyfikatory i linki”: DOI przed odpowiednikiem w PBN, bo
+# przycisk „Pobierz z PBN” szuka po DOI (i po adresach WWW z sekcji niżej).
+IDENTYFIKATORY_WYDAWNICTWO_FIELDSET = (
+    "Identyfikatory",
     {
         "classes": ("grp-collapse",),
-        "fields": MODEL_Z_ISSN
-        + MODEL_Z_WWW
-        + MODEL_Z_PUBMEDID
-        + MODEL_Z_DOI
-        + MODEL_Z_DANYMI_BADAWCZYMI
-        + MODEL_Z_LICZBA_CYTOWAN
-        + MODEL_Z_MIEJSCEM_PRZECHOWYWANIA,
+        "fields": MODEL_Z_DOI + MODEL_Z_PBN_UID + MODEL_Z_PUBMEDID + MODEL_Z_ISSN,
     },
 )
 
-EKSTRA_INFORMACJE_WYDAWNICTWO_ZWARTE_FIELDSET = (
-    "Identyfikatory i adresy WWW",
+IDENTYFIKATORY_DOKTORSKA_HABILITACYJNA_FIELDSET = (
+    "Identyfikatory",
     {
         "classes": ("grp-collapse",),
-        "fields": MODEL_Z_ISSN
-        + MODEL_Z_WWW
-        + MODEL_Z_PUBMEDID
-        + MODEL_Z_DOI
-        + MODEL_Z_DANYMI_BADAWCZYMI
-        + MODEL_Z_LICZBA_CYTOWAN
-        + MODEL_Z_MIEJSCEM_PRZECHOWYWANIA,
+        "fields": MODEL_Z_DOI + MODEL_Z_PUBMEDID,
     },
 )
 
-EKSTRA_INFORMACJE_DOKTORSKA_HABILITACYJNA_FIELDSET = (
-    "Identyfikatory i adresy WWW",
+ADRESY_WWW_FIELDSET = (
+    "Adresy WWW",
     {
         "classes": ("grp-collapse",),
-        "fields": MODEL_Z_WWW
-        + MODEL_Z_PUBMEDID
-        + MODEL_Z_DOI
-        + MODEL_Z_DANYMI_BADAWCZYMI
-        + MODEL_Z_LICZBA_CYTOWAN
-        + MODEL_Z_MIEJSCEM_PRZECHOWYWANIA,
+        "fields": (
+            "public_www",
+            "public_dostep_dnia",
+            "www",
+            "dostep_dnia",
+        )
+        + MODEL_Z_DANYMI_BADAWCZYMI,
     },
 )

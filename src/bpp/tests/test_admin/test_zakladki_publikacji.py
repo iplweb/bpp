@@ -179,15 +179,37 @@ def test_profil_pokazuje_ustawienie_tylko_redaktorom(client, django_user_model):
 @pytest.mark.parametrize(
     "model", [Wydawnictwo_Ciagle, Wydawnictwo_Zwarte], ids=lambda m: m.__name__
 )
-def test_odpowiednik_pbn_pierwszym_polem_punktacji(model):
-    """„Odpowiednik w PBN” to pierwsze pole zakładki „Punktacja i ewaluacja”,
-    a nie część sekcji identyfikatorów i adresów WWW."""
+def test_uklad_identyfikatorow_wydawnictwa(model):
+    """DOI i zaraz po nim „Odpowiednik w PBN” („Pobierz z PBN” szuka po DOI),
+    a OpenAccess tuż pod adresami WWW."""
     model_admin = _admin(model)
     sekcje = dict(model_admin.fieldsets)
-    pozycje = dict(model_admin.grp_tabs)[z.ZAKLADKA_PUNKTACJA]
-    pierwsza = next(n for n, _ in model_admin.fieldsets if n in pozycje)
-    assert sekcje[pierwsza]["fields"][0] == "pbn_uid"
-    assert "pbn_uid" not in sekcje[z.EKSTRA]["fields"]
+    pozycje = dict(model_admin.grp_tabs)[z.ZAKLADKA_IDENTYFIKATORY]
+    assert pozycje[:3] == (z.IDENTYFIKATORY, z.ADRESY_WWW, z.OPENACCESS)
+    assert sekcje[z.IDENTYFIKATORY]["fields"] == (
+        "doi",
+        "pbn_uid",
+        "pubmed_id",
+        "pmc_id",
+        "issn",
+        "e_issn",
+    )
+
+
+@pytest.mark.parametrize(
+    "model",
+    [Wydawnictwo_Ciagle, Wydawnictwo_Zwarte, Praca_Doktorska, Praca_Habilitacyjna],
+    ids=lambda m: m.__name__,
+)
+def test_liczba_cytowan_w_punktacji_numer_odbitki_w_adnotacjach(model):
+    sekcje = dict(_admin(model).fieldsets)
+    assert "liczba_cytowan" in sekcje[z.PUNKTACJA]["fields"]
+    assert "numer_odbitki" in sekcje[z.ADNOTACJE]["fields"]
+    # Każde pole dokładnie raz — przy przenoszeniu nic nie ginie ani się nie
+    # powtarza.
+    pola = [p for opcje in sekcje.values() for p in opcje["fields"]]
+    assert len(pola) == len(set(pola))
+    assert {"www", "public_www", "dane_badawcze"} <= set(pola)
 
 
 def test_praca_doktorska_autor_i_promotor_w_zakladce_autorzy():
