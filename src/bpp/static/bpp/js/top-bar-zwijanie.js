@@ -59,10 +59,12 @@
     if (przelacznik) {
       przelacznik.options.hideFor = zwiniete() ? ZAWSZE : PROG;
       przelacznik._update();
-      if (!zwiniete()) {
+      if (!zwiniete() && !TELEFON.matches) {
         // jQuery.show() po wcześniejszym hide() wpisuje `display: block`,
         // a pasek jest flexem (Foundation .top-bar) — bez tego pigułka
         // spadała do drugiego wiersza i pomiar zawsze wychodził „za wąsko”.
+        // Na telefonie Foundation pasek właśnie schował (`display: none`) —
+        // wyczyszczenie stylu otworzyłoby menu bez stuknięcia w ikonę.
         var m = menu();
         if (m) {
           m.style.display = "";
