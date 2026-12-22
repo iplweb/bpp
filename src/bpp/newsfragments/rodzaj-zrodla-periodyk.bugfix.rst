@@ -1,1 +1,0 @@
-Dodawanie źródła z listy podpowiedzi („Utwórz…”) oraz import źródeł i publikacji z PBN działają także wtedy, gdy uczelnia zmieniła w słowniku „Rodzaje źródeł” nazwę „periodyk” (np. na „czasopismo”) albo „źródło nieindeksowane”. Wcześniej dodawanie źródła kończyło się błędem serwera.
