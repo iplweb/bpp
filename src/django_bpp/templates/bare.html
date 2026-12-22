@@ -3,7 +3,7 @@
 {#        "http://www.w3.org/TR/html4/loose.dtd">#}
 {# data-tryb-domyslny: tryb kolorów motywu bez wyboru odwiedzającego (jasny/ciemny/auto) — dla pigułki ☀ | ☾. #}
 {% get_current_language as LANGUAGE_CODE %}
-<html class="no-js" lang="{{ LANGUAGE_CODE }}" dir="ltr"{% if TRYB_KOLOROW_DOMYSLNY %} data-tryb-domyslny="{{ TRYB_KOLOROW_DOMYSLNY }}"{% endif %}>
+<html class="no-js" lang="{{ LANGUAGE_CODE }}" dir="ltr"{% if TRYB_KOLOROW_DOMYSLNY %} data-tryb-domyslny="{{ TRYB_KOLOROW_DOMYSLNY }}"{% endif %}{% if OKOLICZNOSC %} data-okolicznosc="{{ OKOLICZNOSC.rodzaj }}"{% if OKOLICZNOSC.szarosci %} data-okolicznosc-szarosci{% endif %}{% endif %}>
 <head>
     <meta http-equiv="X-UA-Compatible" content="IE=10">
     {% load static %}
@@ -127,6 +127,11 @@
         {# Panel ułatwień dostępu — ostatni: ustawienia czytelnika wygrywają z motywem i dostawcami. #}
         <link rel="stylesheet" type="text/css" href="{% static "scss/panel-dostepnosci.css" %}"/>
     {% endcompress %}
+
+    {# Nakładka okolicznościowa (żałoba, święta) — poza compress: w zwykły dzień arkusza nie ma. #}
+    {% if OKOLICZNOSC %}
+        <link rel="stylesheet" type="text/css" href="{% static "scss/okolicznosci.css" %}"/>
+    {% endif %}
 
     {# Nadpisanie @font-face Foundation Icons: vendorowy foundation-icons.css #}
     {# (z node_modules, nie wolno go edytować — nadpisze go make assets) nie #}

@@ -99,6 +99,11 @@ from bpp.views.eksport_autora import (
     PrzekierowanieEksportuAutoraView,
     StartEksportAutoraView,
 )
+from bpp.views.konfigurator_okolicznosci import (
+    konfigurator_okolicznosci_usun,
+    konfigurator_okolicznosci_wylacz,
+    konfigurator_okolicznosci_zapisz,
+)
 from bpp.views.konfigurator_wygladu import (
     konfigurator_wygladu,
     konfigurator_wygladu_demo,
@@ -344,6 +349,21 @@ urlpatterns = [
         "konfigurator-wygladu/obrazy-uczelni/",
         konfigurator_wygladu_obrazy_uczelni,
         name="konfigurator_wygladu_obrazy_uczelni",
+    ),
+    path(
+        "konfigurator-wygladu/okolicznosci/zapisz/",
+        konfigurator_okolicznosci_zapisz,
+        name="konfigurator_okolicznosci_zapisz",
+    ),
+    path(
+        "konfigurator-wygladu/okolicznosci/<int:pk>/wylacz/",
+        konfigurator_okolicznosci_wylacz,
+        name="konfigurator_okolicznosci_wylacz",
+    ),
+    path(
+        "konfigurator-wygladu/okolicznosci/<int:pk>/usun/",
+        konfigurator_okolicznosci_usun,
+        name="konfigurator_okolicznosci_usun",
     ),
     path(
         "konfigurator-wygladu/demo/",

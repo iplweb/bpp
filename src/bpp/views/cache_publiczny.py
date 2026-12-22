@@ -89,6 +89,7 @@ from django.db import transaction
 from django.http import HttpResponse, HttpResponseNotModified
 from django.utils.cache import patch_cache_control
 
+from bpp.okolicznosci import do_klucza_cache as okolicznosc_do_klucza_cache
 from django_bpp.csp import NAGLOWEK_DODATKOW
 from django_bpp.jezyk import jezyk_do_klucza_cache
 from django_bpp.minifikacja import ZMINIFIKOWANA, minifikuj_odpowiedz
@@ -299,7 +300,8 @@ def _stan_zgody(request):
 
 
 def _klucz(request):
-    """Klucz cache'a: generacja + HOST + zgoda + język + metoda + ścieżka.
+    """Klucz cache'a: generacja + HOST + zgoda + język + nakładka + metoda
+    + ścieżka.
 
     ``request.get_host()`` jest tu składnikiem KRYTYCZNYM — to on
     izoluje uczelnie od siebie (patrz docstring modułu). Nie usuwaj go
@@ -318,6 +320,9 @@ def _klucz(request):
             _stan_zgody(request),
             # Język; dla „en” z wersją tłumaczeń z panelu (FD 669).
             jezyk_do_klucza_cache(),
+            # Nakładka okolicznościowa pojawia się i znika o północy, bez
+            # zapisu w bazie — więc bez zmiany generacji.
+            okolicznosc_do_klucza_cache(request),
             request.method,
             request.get_full_path(),
         ]

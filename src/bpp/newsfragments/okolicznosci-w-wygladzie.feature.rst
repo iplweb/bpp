@@ -1,0 +1,1 @@
+Konfigurator wyglądu ma nowy krok „Okoliczności”: żałoba (strona czarno-biała, kir i komunikat), Boże Narodzenie, Nowy Rok, Wielkanoc oraz własne okazje z grafiką i komunikatem. Święta wystarczy włączyć raz — pojawiają się i znikają same co roku; żałoba i własne okazje znikają po podanym dniu. Domyślnie wszystko jest wyłączone.

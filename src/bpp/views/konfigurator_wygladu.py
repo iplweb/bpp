@@ -46,6 +46,7 @@ from bpp.motyw_kompilator import (
     skompiluj,
     wstepna_walidacja,
 )
+from bpp.views.konfigurator_okolicznosci import stan as stan_okolicznosci
 from django_bpp.version import VERSION
 
 
@@ -258,6 +259,7 @@ def konfigurator_wygladu(request):
         {
             "podglady": _podglady(),
             "adres_edycji_uczelni": _adres("admin:bpp_uczelnia_change", uczelnia.pk),
+            "okolicznosci": stan_okolicznosci(request, uczelnia),
             "stan_serwera": {
                 "mozna_zastosowac": request.user.is_superuser,
                 "kompilator_dostepny": kompilator_dostepny(),
