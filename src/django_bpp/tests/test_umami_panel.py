@@ -119,6 +119,7 @@ def test_wejscie_nie_pokazuje_tokenu_i_nie_ma_skryptu_w_html(superuzytkownik):
     js = superuzytkownik.get("/__external_auth/umami/wejscie.js")
     assert js["Content-Type"].startswith("text/javascript")
     assert 'setItem("umami.auth"' in js.content.decode()
+    assert '"pl-PL"' in js.content.decode()
 
 
 @pytest.mark.django_db
