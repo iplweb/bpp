@@ -255,9 +255,9 @@ disable-microsoft-auth: ## Wyłącz django_microsoft_auth
 
 ##@ Testy
 
-# pytest-split czyta `.test_durations` (commitowany), zeby CI dzielilo
-# suite na grupy o ~rownym CZASIE (a nie liczbie testow). Plik odswiezamy
-# lokalnie: gdy STORE_DURATIONS=1, oba przebiegi ponizej dopisuja swoje
+# CI dzieli suite na shardy o ~rownym CZASIE wg `.test_durations`
+# (bin/ci/podziel-testy.py); pytest-split sluzy juz tylko do ZAPISU czasow.
+# Plik odswiezamy lokalnie: gdy STORE_DURATIONS=1, oba przebiegi ponizej dopisuja swoje
 # czasy do `.test_durations`. pytest-split MERGE'uje (bez --clean-durations
 # zaden przebieg nie kasuje testow drugiego), wiec `not playwright` +
 # `playwright` skladaja sie na komplet. Domyslnie OFF — szybka iteracja

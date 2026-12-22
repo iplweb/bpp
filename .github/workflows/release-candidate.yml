@@ -11,13 +11,13 @@ name: Release candidate (kandydat → staging)
 # cała suita szła jednym `pytest -n auto` na JEDNYM runnerze (~4 rdzenie),
 # przez co RC ciągnął się kilkadziesiąt minut. Teraz `prepare` buduje obraz
 # test-runner RAZ i pushuje go do GHCR, a `tests` rozkłada suitę na 12
-# runnerów (pytest-split, balans po czasie z .test_durations) — ~150 s na
+# runnerów (podział po plikach, balans po czasie z .test_durations) — ~150 s na
 # najwolniejszy shard zamiast całości seryjnie.
 #
 # Kolejność (patrz `needs`/`if` niżej):
 #   prepare → bump RC (commit lokalny) + opcjonalny build&push test-runnera +
 #             PUSH gałęzi release/* (od razu, żeby `build` mógł ją checkoutować)
-#   tests   → matrix shard 0..11, pull obrazu, pytest-split (needs: prepare)
+#   tests   → matrix shard 0..11, pull obrazu, pytest (needs: prepare)
 #   build   → obrazy :staging + równoległy skan zależności; promocja czeka na
 #             zielone testy, skan zależności i Trivy obrazów
 #
@@ -362,7 +362,7 @@ jobs:
 
   tests:
     # Sharded suita (playwright + non-playwright + serial) pod `pytest -n auto`,
-    # rozbita duration-balanced przez pytest-split (.test_durations). Mirror
+    # podzielona po plikach (bin/ci/podziel-testy.py, .test_durations). Mirror
     # joba `tests` z tests.yml — pełny opis mechaniki splitu/DB tam. Tu obraz
     # jest już zbudowany przez `prepare` i wypchnięty do GHCR; każdy shard go
     # pullnie zamiast budować.
@@ -437,16 +437,14 @@ jobs:
         env:
           SHARD_ID: ${{ matrix.shard }}
         run: |
-          # pytest-split groups są 1-indexed; matrix shard jest 0-indexed.
-          # Map group = shard + 1.
-          GROUP=$((SHARD_ID + 1))
+          # Podział po plikach — opis w tests.yml, job `tests`.
+          python3 bin/ci/podziel-testy.py --shardy "$NUM_SHARDS" \
+            --shard "$SHARD_ID" > ci-output/testy-sharda.txt
           docker compose $COMPOSE_FILES run --rm \
             test-runner uv run pytest \
               -n auto \
-              --splits "$NUM_SHARDS" --group "$GROUP" \
-              --splitting-algorithm least_duration \
-              --durations-path .test_durations \
-              --timeout 300
+              --timeout 300 \
+              @/ci-output/testy-sharda.txt
 
       # Bez `docker compose down`: runner znika zaraz po jobie, a sprzątanie
       # kosztowało ok. 10 s na końcu każdego sharda.
