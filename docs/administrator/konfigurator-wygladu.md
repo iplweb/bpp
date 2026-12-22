@@ -393,6 +393,8 @@ i motyw uczelni się nie zmieniają. Po ostatnim dniu dodatek sam znika.
 
 Domyślnie wszystkie są wyłączone.
 
+![Krok „Okoliczności” z rozwiniętym Bożym Narodzeniem: „Włączaj co roku”, „Zapisz” i „Pokaż na podglądzie”; na podglądzie choinka w miejscu logo BPP](../images/administrator/konfigurator-wygladu/16-okolicznosci.png)
+
 - **Zapisz** przy okoliczności działa **od razu na stronie**, bez
   **Zastosuj**. Okoliczności nie są częścią motywu, więc nie ma ich
   w zapisanych motywach, historii ani w pliku.
@@ -403,6 +405,9 @@ Domyślnie wszystkie są wyłączone.
 - **Wyłącz teraz** (na górze kroku, gdy coś jest na stronie) zdejmuje
   okoliczność od razu. Święta wyłączone w ten sposób nie włączą się też
   w następnych latach.
+
+    ![Na górze kroku „Okoliczności” informacja, co jest teraz na stronie i do kiedy, z przyciskiem „Wyłącz teraz”](../images/administrator/konfigurator-wygladu/18-wylacz-teraz.png)
+
 - Naraz widać jedną okoliczność: najpierw żałobę, potem własną, na końcu
   święta.
 
@@ -414,6 +419,8 @@ z dostępem do modułu redagowania widzą tak stronę główną, a na pozostały
 mają kolory, kir i komunikat: w ich narzędziach kolor przycisków ma
 znaczenie. Jak stronę widzą odwiedzający, pokazuje podgląd **Anonim**. Okoliczności nie ma
 w module redagowania ani na wydrukach.
+
+![Strona główna podczas żałoby: bez koloru, kir na pasku menu w miejscu logo BPP i komunikat nad treścią](../images/administrator/konfigurator-wygladu/17-zaloba.png)
 
 ## Czytelność jest pilnowana automatycznie
 
