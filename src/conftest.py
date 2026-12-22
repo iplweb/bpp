@@ -1296,6 +1296,7 @@ def dyscyplina2(db, pbn_dyscyplina2):
 from fixtures.playwright_fixtures import (  # noqa
     admin_page,
     admin_page_per_test,
+    page,
     preauth_asgi_page,
     preauth_asgi_page_per_test,
     preauth_page,

@@ -273,6 +273,11 @@
     box-shadow: none;
     resize: none;
 }
+/* Lista select2 otwarta w górę wchodzi pod przyklejone menu (z-index 2000) */
+/* i jej pierwszych pozycji nie da się kliknąć. */
+body > .select2-container--open {
+    z-index: 2001;
+}
 #sessions-table .session-rekord {
     white-space: nowrap;
 }
