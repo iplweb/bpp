@@ -26,7 +26,10 @@ def test_zaloba_z_konfiguratora(channels_live_server, admin_page: Page, uczelnia
     # Podgląd działa przed włączeniem i nie zmienia strony.
     karta.get_by_role("button", name="Pokaż na podglądzie").click()
     ramka = page.frame_locator("iframe[data-podglad]").first
-    expect(ramka.locator('html[data-okolicznosc="zaloba"]')).to_be_attached()
+    # Podgląd czeka na zbudowanie motywu, a to w CI potrafi zająć 5 s.
+    expect(ramka.locator('html[data-okolicznosc="zaloba"]')).to_be_attached(
+        timeout=30000
+    )
     assert not OkolicznoscWygladu.objects.exists()
 
     # Koniec przed początkiem: błąd przy polu, nic nie zapisane.
