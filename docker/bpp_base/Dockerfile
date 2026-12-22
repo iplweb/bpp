@@ -508,6 +508,8 @@ COPY docker/denorm-queue/entrypoint-denorm-queue.sh /src/docker/denorm-queue/
 COPY docker/beatserver/entrypoint-beatserver.sh /src/docker/beatserver/
 # test_third_party_licenses.py uruchamia generator licencji.
 COPY bin/ci/third-party-licenses.py /src/bin/ci/third-party-licenses.py
+# test_podziel_testy.py sprawdza podział plików na shardy.
+COPY bin/ci/podziel-testy.py /src/bin/ci/podziel-testy.py
 COPY .github/workflows/build-docker-images.yml \
      .github/workflows/refresh-baseline.yml \
      .github/workflows/release-candidate.yml \
