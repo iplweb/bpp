@@ -2121,6 +2121,17 @@ DJANGO_BPP_SKROT_WYDZIALU_W_NAZWIE_JEDNOSTKI = env(
 # polish-inflection: słowo spoza słownika SGJP → passthrough (nie błąd renderu)
 POLISH_INFLECTION_STRICT = False
 
+# Nazwy, których polish-inflection nie odmieni: obce słowo i literówka
+# w nazwie z pakietu zewnętrznego. Błędy odmiany zwykłych polskich nazw
+# poprawiamy w polish-inflection, nie tutaj.
+_BIERNIK_WYJATKI = {
+    "Ignorowany Scientist (PBN)": "Ignorowanego Scientista (PBN)",
+    "Wartość domyslna dla pola formularza": "Wartość domyślną dla pola formularza",
+}
+POLISH_INFLECTION_PHRASE_OVERRIDES = {
+    (fraza, "biernik"): forma for fraza, forma in _BIERNIK_WYJATKI.items()
+}
+
 #
 # Po zalogowaniu się do PBN ustalamy, że token jest ważny [TYLE] godzin
 #
