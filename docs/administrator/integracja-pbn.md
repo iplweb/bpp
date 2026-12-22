@@ -24,7 +24,7 @@ znajdziesz na stronie [Konfiguracja integracji z serwisami PBN](konfiguracja-pbn
     - „Czy używać integracji z PBN?”: gdy zaznaczone, system będzie cyklicznie pobierał
       informacje z PBNu do bazy BPP; dane te można obejrzeć w module redagowania
       oraz użyć ich do ręcznego ustawiania odpowiedników PBN dla rekordów z BPP.
-      Na stronie głównej pojawia się też menu **PBN**
+      Na stronie głównej w menu **integracje** pojawiają się też kolumny PBN
     - „Włącz opcjonalną aktualizację przy edycji”: na stronach edycji wydawnictw
       pojawiają się przyciski „Zapisz i wyślij do PBN”. Rekord trafia do PBN
       wtedy, gdy redaktor kliknie taki przycisk. W przypadku niepowodzenia
@@ -34,7 +34,7 @@ znajdziesz na stronie [Konfiguracja integracji z serwisami PBN](konfiguracja-pbn
 6.  Dla integracji z PBN warto podać również konto użytkownika BPP które będzie używane
     do celów wgrywania danych na serwer - pod warunkiem, że ów użytkownik wcześniej
     zaloguje się do BPP i dokona autoryzacji swojego konta w PBN API
-    (menu **PBN** → **autoryzuj PBN API** na stronie głównej).
+    (menu **integracje** → **autoryzuj PBN API** na stronie głównej).
 
 7.  Rekordy publikacji aby były dodane do PBN muszą spełniać następujące warunki:
 
@@ -65,7 +65,7 @@ aplikację**, a PBN wydaje token użytkownika w ramach konkretnej aplikacji.
 Token wydany dla jednej uczelni nie działa dla drugiej. Dlatego BPP
 przechowuje token PBN **osobno dla każdej uczelni** na koncie użytkownika:
 
-- logowanie do PBN (menu **PBN** → **autoryzuj PBN API**) zapisuje token dla
+- logowanie do PBN (menu **integracje** → **autoryzuj PBN API**) zapisuje token dla
   uczelni, na której stronie (domenie) się odbyło. Kto pracuje dla kilku
   uczelni, loguje się do PBN na stronie każdej z nich osobno — kolejne
   logowanie nie unieważnia już poprzedniego;
@@ -115,7 +115,7 @@ rozstrzyga PBN przy pierwszym zapytaniu.
 
 Przed tą zmianą konto miało jeden token PBN. Starych tokenów nie
 przenosimy — po aktualizacji **każdy, kto pracuje z PBN, loguje się do PBN
-ponownie** (menu **PBN** → **autoryzuj PBN API**), na stronie każdej
+ponownie** (menu **integracje** → **autoryzuj PBN API**), na stronie każdej
 uczelni, dla której pracuje. Dotyczy to także konta do wgrywania danych
 z ustawień uczelni: do czasu jego zalogowania nocne zadania PBN nie mają
 czym się autoryzować, a prace czekają w kolejce eksportu.

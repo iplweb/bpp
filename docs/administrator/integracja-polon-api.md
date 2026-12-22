@@ -81,7 +81,8 @@ Do POL-on loguje się **każdy użytkownik BPP osobno, własnym kontem MCL**
 — podobnie jak do PBN. Token jest przypisany do konta w BPP; pobieranie,
 które zleca użytkownik, idzie jego tokenem, a w historii widać, czyim.
 
-1. W górnym menu wybierz **POL-on → połączenie i pobieranie danych**.
+1. W górnym menu wybierz **integracje → połączenie i pobieranie danych**
+   (kolumna POL-on).
    Dopóki nie ma połączenia, strona zaczyna się od kroku **Połącz się
    z POL-on** ze stanem („Niepołączone”, „Token wygasł albo został
    unieważniony — zaloguj się ponownie” itd.). Po połączeniu zostaje tylko
@@ -163,7 +164,7 @@ status zmienia się na ostrzeżenie.
 
 ## Pobieranie danych
 
-- Na stronie: **POL-on → połączenie i pobieranie danych → Pobierz dane
+- Na stronie: **integracje → połączenie i pobieranie danych → Pobierz dane
   z POL-on**. Pobieranie biegnie w tle Twoim tokenem; postęp widać na tej
   samej stronie — pasek ogólny i wiersz na każdy rodzaj danych (przy
   pracownikach „szczegóły pracowników: 38 z 220, koniec ok. 13:32”),
@@ -241,13 +242,13 @@ loguje się osobno i ma własną sesję — nie przeszkadza BPP.
 
 ## Import dyscyplin autorów
 
-**POL-on → import dyscyplin autorów** (albo przycisk w kroku 3 strony
+**integracje → import dyscyplin z POL-on** (albo przycisk w kroku 3 strony
 POL-on): podaj
 rok i kliknij **Przygotuj podgląd zmian**. Import dotyczy uczelni
 z Twojego połączenia z POL-on i korzysta z danych już pobranych (najpierw
 **Pobierz dane z POL-on**) — sam nie łączy się z API — i otwiera
-się na tych samych ekranach, co import z pliku XLSX (operacje →
-import z POLON, nazwa pliku „API POL-on”): lista wierszy z wynikiem, filtr
+się na tych samych ekranach, co import z pliku XLSX (integracje →
+import dyscyplin z XLS, nazwa pliku „API POL-on”): lista wierszy z wynikiem, filtr
 „tylko różnice”, lista autorów z dyscypliną w tym roku, których nie było
 w danych, a na końcu przycisk **Zapisz ten import do bazy danych**.
 Dopiero ten przycisk zmienia dane.
@@ -271,7 +272,7 @@ autorów), potem tak jak przy pliku XLSX (ORCID, imię i nazwisko, tytuł).
 
 ## Import autorów
 
-**POL-on → import autorów** (albo przycisk w kroku 3 strony POL-on) →
+**integracje → import autorów** (albo przycisk w kroku 3 strony POL-on) →
 **Przygotuj podgląd zmian**. Po przebiegu **Zobacz zmiany**
 pokazuje dla każdego pracownika, którego autora w BPP dopasowano, co się
 zmieni i uwagi (różnice, których BPP sam nie zmienia). **Zapisz zmiany

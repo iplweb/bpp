@@ -17,7 +17,8 @@ na tę samą publikację. Ty decydujesz, czy to naprawdę duplikat.
 
 **Dostęp.** Potrzebne jest konto w grupie **„wprowadzanie danych”**
 (albo konto superużytkownika). Bez tej grupy strona deduplikatora kończy
-się błędem 403, a w menu nie ma pozycji **operacje**. Grupę nadaje
+się błędem 403, a w menu **redagowanie** nie ma
+kolumny „Porządki w danych”. Grupę nadaje
 administrator BPP.
 
 **Skanowanie działa w tle.** Przeszukiwanie prac wykonuje serwer
@@ -26,10 +27,10 @@ jedno skanowanie w całym systemie.
 
 ## Krok 1. Otwórz deduplikator {#krok-1}
 
-W górnym menu najedź na **operacje** i kliknij **deduplikator
-publikacji**.
+W górnym menu najedź na **redagowanie** i w kolumnie „Porządki
+w danych” kliknij **deduplikator publikacji**.
 
-![Menu „operacje” z pozycją „deduplikator publikacji”](../images/redaktor/duplikaty-publikacji/01-menu-operacje.png)
+![Menu „redagowanie” z pozycją „deduplikator publikacji”](../images/redaktor/duplikaty-publikacji/01-menu-operacje.png)
 
 ## Krok 2. Ustaw zakres i uruchom skanowanie {#krok-2}
 

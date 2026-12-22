@@ -18,10 +18,10 @@ Wysyłanie prac **z BPP do PBN** opisuje osobna strona:
 
 ## Zanim zaczniesz {#zanim-zaczniesz}
 
-- Potrzebujesz grupy **„wprowadzanie danych”** — wtedy w górnym menu jest
-  pozycja **PBN**, a w niej **uzgodnij z PBN**.
-- Musisz być **zalogowana/zalogowany do PBN** (menu **PBN** → **autoryzuj
-  PBN API**). Bez ważnej autoryzacji strona pokaże czerwony komunikat
+- Potrzebujesz grupy **„wprowadzanie danych”** — wtedy w górnym menu
+  **integracje** jest pozycja **uzgodnij z PBN**.
+- Musisz być **zalogowana/zalogowany do PBN** (menu **integracje** →
+  **autoryzuj PBN API**). Bez ważnej autoryzacji strona pokaże czerwony komunikat
   i nie pozwoli uruchomić operacji.
 - Operacja dotyczy **prac z profilu Twojej instytucji w PBN**. Jeśli pracy
   na profilu nie ma (np. istnieje tylko w repozytorium PBN), najpierw dodaj
@@ -33,7 +33,7 @@ Strona prowadzi przez trzy kroki, jeden pod drugim. Następny krok jest
 dostępny dopiero po poprzednim. Strona na razie **tylko pokazuje różnice** —
 niczego nie zmienia ani w BPP, ani w PBN.
 
-Menu **PBN** → **uzgodnij z PBN**, potem:
+Menu **integracje** → **uzgodnij z PBN**, potem:
 
 1. **Wybierz lata.** Wpisz **Rok od** i **Rok do** (dla jednego roku ten sam
    rok w obu polach, np. `2026` i `2026`) i kliknij **Wybierz te lata**.

@@ -859,6 +859,9 @@ def open_top_menu(page: Page, icon: str) -> str:
     """Hover a top-bar dropdown ("szukaj" = fi-magnifying-glass, ...) and
     wait for its fade-in. Returns the selector of the menu's <li>."""
     li = TOP_MENU.format(icon=icon)
+    # The top bar is sticky: marked while the page is scrolled, the boxes
+    # land off by the scroll offset once shot() scrolls back home.
+    page.evaluate("window.scrollTo(0, 0)")
     page.hover(f"{li} > a")
     # plain dropdowns are a <ul>; "ewaluacja" is a two-column wrapper
     page.wait_for_selector(f"{li} > ul, {li} > .menu-columns-wrapper", state="visible")
@@ -2060,36 +2063,16 @@ def impact_factor_i_punktacja(page: Page, base: str, out: Path) -> None:
     red = new_session(page, base, DEMO_USER_REDAKTOR)
     rok = JCR_DEMO_ROK
 
-    # 1. "operacje" menu: the three entries used on this page
-    li = open_top_menu(red, "fi-wrench")
-    kol = f"{li} .column-2"
+    # 1. "redagowanie" menu: the three entries used on this page. Icons
+    # only: "import punktacji źródeł" and "eksport ISSNów" are neighbours
+    # (row boxes would overlap) and the full menu leaves no room for labels.
+    li = open_top_menu(red, "fi-pencil")
     mark(
         red,
         [
-            {
-                "sel": f"{kol} a",
-                "text": "eksport ISSNów",
-                "arrow": "left",
-                "label": "1. eksport ISSNów",
-                "dx": -10,
-                "dy": -7,
-            },
-            {
-                "sel": f"{kol} a",
-                "text": "import punktacji źródeł",
-                "arrow": "left",
-                "label": "2. import punktacji źródeł",
-                "dx": -10,
-                "dy": -13,
-            },
-            {
-                "sel": f"{kol} a",
-                "text": "rozbieżności punktacji/kwartyli",
-                "arrow": "left",
-                "label": "3. rozbieżności punktacji/kwartyli",
-                "dx": -10,
-                "dy": -50,
-            },
+            {"sel": f"{li} a[href*='xlsx-issn'] i"},
+            {"sel": f"{li} a[href*='import_punktacji_zrodel'] i"},
+            {"sel": f"{li} a[href*='/rozbieznosci/'] i"},
         ],
     )
     menu = page_box(red, f"{li} .menu-columns-wrapper")
@@ -3255,30 +3238,15 @@ def duplikaty(page: Page, base: str, out: Path) -> None:
     def card(autor: str) -> str:
         return f"[data-author-name='{autor}']"
 
-    # 1. "operacje" menu: author and source deduplicators
-    li = open_top_menu(d, "fi-wrench")
+    # 1. "redagowanie" menu: author and source deduplicators. Boxes only:
+    # an arrow from a label would cross the other menu columns.
+    li = open_top_menu(d, "fi-pencil")
     links = f"{li} .menu-columns-wrapper a"
     mark(
         d,
         [
-            {
-                # the menu reaches the right edge: labels left of it, on the
-                # page under the dropped-down menu
-                "sel": links,
-                "text": "deduplikator autorów",
-                "arrow": "left",
-                "label": "autorzy",
-                "dx": -330,
-                "dy": -20,
-            },
-            {
-                "sel": links,
-                "text": "deduplikator źródeł",
-                "arrow": "left",
-                "label": "źródła",
-                "dx": -330,
-                "dy": 20,
-            },
+            {"sel": links, "text": "deduplikator autorów"},
+            {"sel": links, "text": "deduplikator źródeł"},
         ],
     )
     shot(
@@ -3486,15 +3454,17 @@ def duplikaty(page: Page, base: str, out: Path) -> None:
         d,
         [
             {
+                # below, right of the green buttons: on the left of the
+                # button sits "Udostępnij"
                 "sel": ".jednostka-remap-button",
-                "arrow": "left",
+                "arrow": "below",
                 "label": "Przemapuj prace",
-                "dx": 0,
-                "dy": -60,
+                "dx": 20,
+                "dy": -55,
             }
         ],
     )
-    shot(d, out / "10-strona-autora.png", 0, bottom_of(d, ".author-header", 90))
+    shot(d, out / "10-strona-autora.png", 0, bottom_of(d, ".author-header", 110))
 
     # 11. Remap form: works sit in two units after the merge
     d.goto(f"{base}/przemapuj_prace_autora/autor/{wolodyjowski}/")
@@ -4150,12 +4120,12 @@ def import_list_ministerialnych(page: Page, base: str, out: Path) -> None:
     tmp = Path(tempfile.mkdtemp())
     plik = plik_wykazu_demo(tmp / f"wykaz-czasopism-{rok}.xlsx")
 
-    # 1. "operacje" menu
-    li = open_top_menu(red, "fi-wrench")
+    # 1. "redagowanie" menu, column "Importy"
+    li = open_top_menu(red, "fi-pencil")
     mark(
         red,
         [
-            {"sel": f"{li} .column-1 a", "text": "import list"},
+            {"sel": f"{li} .column-2 a", "text": "import list ministerialnych"},
         ],
     )
     menu = page_box(red, f"{li} .menu-columns-wrapper")
@@ -4395,10 +4365,10 @@ def rozbieznosci_dyscyplin(page: Page, base: str, out: Path) -> None:
     red = new_session(page, base, DEMO_USER_REDAKTOR)
     lista = f"{base}{LISTA_ROZBIEZNOSCI}"
 
-    # 1. operacje menu: both discrepancy reports
+    # 1. "redagowanie" menu: both discrepancy reports
     red.goto(f"{base}/")
     red.wait_for_load_state("networkidle")
-    li = open_top_menu(red, "fi-wrench")
+    li = open_top_menu(red, "fi-pencil")
     mark(
         red,
         [
@@ -6786,9 +6756,9 @@ def import_pracownikow(page: Page, base: str, out: Path) -> None:
         red.goto(url)  # drop the one-off flash message, same view each run
         red.wait_for_load_state("networkidle")
 
-    # 1. "operacje" menu
-    li = open_top_menu(red, "fi-wrench")
-    mark(red, [{"sel": f"{li} .column-1 a", "text": "import pracowników"}])
+    # 1. "redagowanie" menu, column "Importy"
+    li = open_top_menu(red, "fi-pencil")
+    mark(red, [{"sel": f"{li} .column-2 a", "text": "import pracowników"}])
     menu = page_box(red, f"{li} .menu-columns-wrapper")
     shot(red, out / "01-menu-operacje.png", 0, menu["y"] + menu["height"] + 30)
 
@@ -9338,20 +9308,11 @@ def duplikaty_publikacji(page: Page, base: str, out: Path) -> None:
     red.on("dialog", lambda dialog: dialog.accept())  # data-confirm prompts
     dedup = f"{base}/deduplikator-publikacji/duplicate-publications/"
 
-    # 1. "operacje" menu: deduplikator publikacji
-    li = open_top_menu(red, "fi-wrench")
+    # 1. "redagowanie" menu: deduplikator publikacji (box only, see duplikaty)
+    li = open_top_menu(red, "fi-pencil")
     mark(
         red,
-        [
-            {
-                "sel": f"{li} .menu-columns-wrapper a",
-                "text": "deduplikator publikacji",
-                "arrow": "left",
-                "label": "deduplikator publikacji",
-                "dx": -330,  # left of the menu
-                "dy": -20,
-            }
-        ],
+        [{"sel": f"{li} .menu-columns-wrapper a", "text": "deduplikator publikacji"}],
     )
     shot(
         red,
