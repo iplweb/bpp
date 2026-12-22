@@ -2,6 +2,7 @@
 
 from braces.views import GroupRequiredMixin, LoginRequiredMixin
 from dal import autocomplete
+from django import http
 from django.contrib.postgres.search import TrigramSimilarity
 from django.db.models.query_utils import Q
 from queryset_sequence import QuerySetSequence
@@ -25,7 +26,6 @@ from pbn_api.models import Publisher
 from .base import (
     NazwaMixin,
     NazwaTrigramMixin,
-    autocomplete_create_error,
     utworz_lub_istniejacy,
 )
 from .mixins import SanitizedAutocompleteMixin
@@ -338,11 +338,13 @@ class ZrodloAutocomplete(GroupRequiredMixin, PublicZrodloAutocomplete):
 
     def create_object(self, text):
         try:
-            rz = Rodzaj_Zrodla.objects.get(nazwa="periodyk")
+            rz = Rodzaj_Zrodla.periodyk()
         except Rodzaj_Zrodla.DoesNotExist:
-            return autocomplete_create_error(
-                "Nie można utworzyć źródła - brak zdefiniowanego"
-                " rodzaju źródła 'periodyk'"
+            return http.JsonResponse(
+                {
+                    "error": "Nie można utworzyć źródła: w słowniku „Rodzaje "
+                    "źródeł” brakuje rodzaju „periodyk”."
+                }
             )
 
         # Nazwa źródła nie jest unikalna; kolizja sluga znaczy, że równoległe

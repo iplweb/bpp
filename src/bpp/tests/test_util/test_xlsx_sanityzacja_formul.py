@@ -64,6 +64,20 @@ def test_sanitize_xlsx_cell_idempotentne():
     assert sanitize_xlsx_cell(once) == once
 
 
+@pytest.mark.parametrize(
+    "value,wynik",
+    [
+        ("Lublin, \x03Katedra", "Lublin, Katedra"),
+        ("\x00\x0b\x1f", ""),
+        ("wiersz 1\nwiersz 2\tkolumna", "wiersz 1\nwiersz 2\tkolumna"),
+        # Znak sterujący nie może ukryć formuły przed sanityzacją.
+        ("\x03" + FORMULA, "'" + FORMULA),
+    ],
+)
+def test_sanitize_xlsx_cell_usuwa_znaki_sterujace(value, wynik):
+    assert sanitize_xlsx_cell(value) == wynik
+
+
 def test_sanitize_xlsx_row():
     assert sanitize_xlsx_row([FORMULA, 1, None]) == ["'" + FORMULA, 1, None]
 

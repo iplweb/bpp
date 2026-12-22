@@ -21,7 +21,17 @@ FORMULA = '=HYPERLINK("http://x","y")'
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize(
+    "tytul,oczekiwany",
+    [
+        (FORMULA, "'" + FORMULA),
+        # BPP-67: znak sterujący w opisie blokował cały eksport.
+        ("Agrobiznes \x03w Polsce", "Agrobiznes w Polsce"),
+    ],
+)
 def test_eksport_xlsx_tytul_jako_tekst(
+    tytul,
+    oczekiwany,
     uczelnia,
     autor_jan_kowalski,
     client,
@@ -29,7 +39,7 @@ def test_eksport_xlsx_tytul_jako_tekst(
     wydawnictwo_ciagle,
     typ_odpowiedzialnosci_autor,
 ):
-    wydawnictwo_ciagle.tytul_oryginalny = FORMULA
+    wydawnictwo_ciagle.tytul_oryginalny = tytul
     wydawnictwo_ciagle.save()
     wydawnictwo_ciagle.dodaj_autora(autor_jan_kowalski, jednostka)
     rok = wydawnictwo_ciagle.rok
@@ -67,5 +77,5 @@ def test_eksport_xlsx_tytul_jako_tekst(
 
     ws = openpyxl.load_workbook(BytesIO(res.content)).worksheets[0]
     komorki = [c for row in ws.iter_rows(min_row=2) for c in row]
-    assert any(c.value == "'" + FORMULA for c in komorki)
+    assert any(c.value == oczekiwany for c in komorki)
     assert all(c.data_type != "f" for c in komorki)
