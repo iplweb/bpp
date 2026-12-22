@@ -362,6 +362,7 @@ dependencies = [
     { name = "pathspec" },
     { name = "pbn-client" },
     { name = "pillow" },
+    { name = "polish-inflection" },
     { name = "polon2-client" },
     { name = "psycopg", extra = ["binary", "pool"] },
     { name = "pygad" },
@@ -560,6 +561,7 @@ requires-dist = [
     { name = "pathspec", specifier = ">=1.1.1" },
     { name = "pbn-client", specifier = ">=0.2.7,<0.3" },
     { name = "pillow", specifier = ">=13.0,<14" },
+    { name = "polish-inflection", specifier = ">=0.7.4,<0.8" },
     { name = "polon2-client", specifier = ">=0.3.1,<0.4" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.10" },
     { name = "pygad", specifier = ">=3.9.2" },
@@ -4190,15 +4192,15 @@ wheels = [
 
 [[package]]
 name = "polish-inflection"
-version = "0.7.3"
+version = "0.7.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "marisa-trie" },
     { name = "polish-inflection-data" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/6d/21/53697694f0f813f5cc8c6a61c02b3d797edbe9337734d1dab749c690d2bd/polish_inflection-0.7.3.tar.gz", hash = "sha256:28aed6b2043e005298b1191f383c94a2d9eb29aa0210865d31f78b5baa96dc92", size = 70472, upload-time = "2026-07-03T20:21:01.566Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/49/54/85507d30f087bec95ca6e9a63f9021d356b1d3519ba0f7101cd70b04b4ec/polish_inflection-0.7.4.tar.gz", hash = "sha256:1fa9a6139657b70fa3dbc843cb34640f5a2cc67c4e02057f0e3149e21e2f4252", size = 72607, upload-time = "2026-12-22T15:57:12.546Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/82/84/cb9c75c14f2a5de0a6168559aaacc78a1e7647221d8065ff6e7d44f9723a/polish_inflection-0.7.3-py3-none-any.whl", hash = "sha256:6531289e502b5bb5f5cdbf5f9664a569a300ff52b7484788c2c0fe1a3324d865", size = 35688, upload-time = "2026-07-03T20:21:00.07Z" },
+    { url = "https://files.pythonhosted.org/packages/a9/c5/ca8d1ef12e9521123dfe9a8fea72e32bdc81ca88da2834d92ade7afb8a7d/polish_inflection-0.7.4-py3-none-any.whl", hash = "sha256:9ad5704a714bc1ddf2ce8c18e43680ca12049fbeb3e77902b8857201f317e133", size = 36664, upload-time = "2026-12-22T15:57:11.118Z" },
 ]
 
 [[package]]

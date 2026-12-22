@@ -47,7 +47,7 @@ sekcje na jednej stronie”) ma pierwszeństwo przed ustawieniem uczelni.
 
 Aby dodać autora do rekordu, podczas dodawania lub edycji rekordu przejdź
 na zakładkę **Autorzy** i kliknij
-„Dodaj kolejne(go)(-ną)(-ny) powiązanie autora z wyd. ciągłym” (w wydawnictwie
+„Dodaj powiązanie autora z wyd. ciągłym” (w wydawnictwie
 zwartym — „…z wyd. zwartym”, w patencie — „…z patentem”) pod listą autorów.
 
 W formularzu rekordu można w ten sposób wpisać do 25 autorów. Przy dłuższej

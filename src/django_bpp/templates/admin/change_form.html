@@ -1,5 +1,9 @@
 {% extends "admin/change_form.html" %}
-{% load i18n admin_urls static admin_modify compress grp_tags %}
+{% load i18n admin_urls static admin_modify compress grp_tags odmiana %}
+
+{# „Dodaj/Zmień wydawcę”, nie „wydawca” — w tytule karty i w nagłówku. #}
+{% block title %}{% include "admin/includes/prefiks_tytulu.html" %}{{ title|tytul_w_bierniku:opts }} - Bibliografia Publikacji Pracowników{% endblock %}
+{% block content_title %}{% if title %}<h1>{{ title|tytul_w_bierniku:opts }}</h1>{% endif %}{% endblock %}
 
 <!-- BREADCRUMBS -->
 {% block breadcrumbs %}
@@ -11,7 +15,7 @@
                 {% url opts|admin_urlname:'changelist' as changelist_url %}
                 <a href="{% add_preserved_filters changelist_url %}">{{ opts.verbose_name_plural|capfirst }}</a>{% else %}{{ opts.verbose_name_plural|capfirst }}
             {% endif %}</li>
-            <li>{% if add %}{% trans "Add" %} {{ opts.verbose_name }}{% else %}{{ original|truncatewords:"18" }}{% endif %}</li>
+            <li>{% if add %}{% trans "Add" %} {{ opts.verbose_name|odmien_fraze:"biernik" }}{% else %}{{ original|truncatewords:"18" }}{% endif %}</li>
         </ul>
     {% endif %}
 {% endblock %}
