@@ -147,7 +147,13 @@ def _zamek_bez_wersji_projektu(korzen):
     return json.dumps(zamek, sort_keys=True, default=str)
 
 
-def _pliki_z_gita(korzen, sciezka):
+def tresc_pliku(korzen, sciezka):
+    """To, co z COPY <ścieżka> wchodzi do skrótu: pliki z gita (tryb, treść)."""
+    if sciezka == "package.json":
+        # Wersję BPP podbija każde wydanie, a Grunt jej nie używa.
+        paczka = json.loads((korzen / sciezka).read_text())
+        paczka.pop("version", None)
+        return json.dumps(paczka, sort_keys=True)
     wynik = subprocess.run(
         ["git", "ls-files", "-s", "--", sciezka],
         cwd=korzen,
@@ -169,7 +175,7 @@ def skrot(korzen, etap, build_args):
         "build_args": sorted(build_args),
         "dockerignore": dockerignore.read_text() if dockerignore.exists() else "",
         "etapy": {n: etapy[n] for n in nazwy},
-        "pliki": {s: _pliki_z_gita(korzen, s) for s in sciezki},
+        "pliki": {s: tresc_pliku(korzen, s) for s in sciezki},
         "piny": {p: tresc_pinu(korzen, etapy[ETAP_PINOW], p) for p in piny},
     }
     dane = json.dumps(skladowe, sort_keys=True).encode()

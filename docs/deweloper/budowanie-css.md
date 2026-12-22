@@ -389,7 +389,7 @@ Grunt rusza na CI tylko wtedy, gdy zmieni się:
 
 - plik w katalogach SCSS/JS kopiowanych w etapie `test-assets-builder`
   (`docker/bpp_base/Dockerfile`),
-- `Gruntfile.js`, `package.json`, `yarn.lock` albo wersja paczki Pythona, z której
+- `Gruntfile.js`, `package.json` (poza numerem wersji BPP), `yarn.lock` albo wersja paczki Pythona, z której
   bierzemy pliki JS (lista w etapie `lock-pins`),
 - środowisko: wersje Pythona, Node'a i `uv`, `build.txt`, `.dockerignore`, treść
   etapów Dockerfile (bez komentarzy).

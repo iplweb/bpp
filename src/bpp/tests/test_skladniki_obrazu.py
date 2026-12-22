@@ -36,6 +36,7 @@ COPY --from=test-browser-builder /opt/playwright /opt/playwright
 FROM base AS test-assets-builder
 COPY --from=lock-pins /pins/assets.txt /tmp/
 # komentarz
+COPY package.json ./
 COPY src/scss/ \\
      src/scss/
 RUN npx grunt
@@ -72,6 +73,7 @@ def repo(tmp_path):
         "build.txt": "gcc\n",
         "pyproject.toml": "[project]\n",
         "uv.lock": _zamek(),
+        "package.json": '{"version": "1", "dependencies": {"sass": "1"}}',
         "src/scss/a.scss": "a {}\n",
         "src/kod.py": "x = 1\n",
     }.items():
@@ -105,6 +107,8 @@ WSZYSTKIE = {"assets", "venv", "przegladarka"}
         ("uv.lock", _zamek(inna="2"), {"venv"}),
         ("uv.lock", _zamek(js="2"), {"venv", "assets"}),
         ("uv.lock", _zamek(playwright="2"), {"venv", "przegladarka"}),
+        ("package.json", '{"version": "2", "dependencies": {"sass": "1"}}', set()),
+        ("package.json", '{"version": "1", "dependencies": {"sass": "2"}}', {"assets"}),
         ("src/scss/a.scss", "b {}\n", {"assets"}),
         ("src/scss/nowy.scss", "c {}\n", {"assets"}),
         ("build.txt", "gcc\nmake\n", WSZYSTKIE),
