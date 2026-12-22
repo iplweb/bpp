@@ -7,6 +7,17 @@ export PGPASSWORD="${DJANGO_BPP_DB_PASSWORD}"
 
 cd /app
 
+# Czekaj na zaleznosci (baza, Redis). Demon Dockera po restarcie hosta podnosi
+# kontenery naraz, bez kolejnosci z depends_on - wiec czekamy tutaj, po cichu,
+# zamiast konczyc sie tracebackiem i restartowac w kolko. Dziala tez bez DNS.
+# W tle + `wait`, zeby SIGTERM (docker stop) przerwal czekanie od razu: sh jako
+# PID 1 obsluguje trap dopiero po zakonczeniu polecenia pierwszoplanowego.
+# Patrz src/django_bpp/czekaj_na_zaleznosci.py (BPP_CZEKAJ_*).
+trap 'exit 143' TERM INT
+python src/django_bpp/czekaj_na_zaleznosci.py --redis --baza &
+wait $! || exit 1
+trap - TERM INT
+
 # Komunikat INFO „Serwer startuje” w GlitchTipie/Rollbarze. W tle i bez wpływu
 # na start. Pozostałe dwa („przyjmuje połączenia”, „wyłącza się”) wysyła
 # gunicorn_conf.py. Bez skonfigurowanego monitoringu nic nie wysyła.
