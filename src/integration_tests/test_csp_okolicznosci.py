@@ -13,11 +13,32 @@ from integration_tests.test_csp_ostra_w_przegladarce import (
     _wymus_ostra_polityke,
 )
 
+# Zamiast kompilatora motywów: od razu odsyła pusty CSS dla każdego wariantu.
+_ATRAPA_KOMPILATORA = """
+self.onmessage = function (e) {
+    var css = {};
+    e.data.warianty.forEach(function (w) { css[w[0]] = "/* atrapa */"; });
+    self.postMessage({ id: e.data.id, css: css });
+};
+"""
+
+
+def _otworz_konfigurator(page: Page, live_server):
+    """Konfigurator bez kompilowania motywu (3 MB Sassa i kilka sekund
+    procesora) — okoliczności od motywu nie zależą."""
+    page.route(
+        "**/motyw-kompilator-worker.js*",
+        lambda route: route.fulfill(
+            content_type="text/javascript", body=_ATRAPA_KOMPILATORA
+        ),
+    )
+    _otworz(page, live_server.url + reverse("bpp:konfigurator_wygladu"))
+
 
 def test_zaloba_z_konfiguratora(channels_live_server, admin_page: Page, uczelnia):
     page = admin_page
     bledy = _wymus_ostra_polityke(page)
-    _otworz(page, channels_live_server.url + reverse("bpp:konfigurator_wygladu"))
+    _otworz_konfigurator(page, channels_live_server)
 
     page.locator('.kroki [data-krok="okolicznosci"]').click()
     karta = page.locator('details[data-okolicznosc="zaloba"]')
@@ -26,9 +47,8 @@ def test_zaloba_z_konfiguratora(channels_live_server, admin_page: Page, uczelnia
     # Podgląd działa przed włączeniem i nie zmienia strony.
     karta.get_by_role("button", name="Pokaż na podglądzie").click()
     ramka = page.frame_locator("iframe[data-podglad]").first
-    # Podgląd czeka na zbudowanie motywu, a to w CI potrafi zająć 5 s.
     expect(ramka.locator('html[data-okolicznosc="zaloba"]')).to_be_attached(
-        timeout=30000
+        timeout=15000
     )
     assert not OkolicznoscWygladu.objects.exists()
 
@@ -58,7 +78,7 @@ def test_szukanie_opcji_znajduje_okolicznosci(
     channels_live_server, admin_page: Page, uczelnia
 ):
     page = admin_page
-    _otworz(page, channels_live_server.url + reverse("bpp:konfigurator_wygladu"))
+    _otworz_konfigurator(page, channels_live_server)
     szukaj = page.locator("#szukaj-opcji")
     karty = page.locator("details[data-okolicznosc]:visible")
     dodaj = page.locator("#okolicznosc-dodaj")
