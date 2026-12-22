@@ -21,7 +21,6 @@ SRC = Path(__file__).resolve().parents[1]
 SCENARIUSZ = """
 import os
 import sys
-from uuid import uuid4
 
 from django_bpp.settings import test as ustawienia
 from django_bpp.settings.production import CACHEOPS
@@ -75,7 +74,8 @@ def krok(nazwa):
 
 def post(url, **dane):
     odp = client.post(url, dane)
-    assert odp.status_code == 302, (url, odp.status_code)
+    bledy = odp.context["form"].errors if odp.status_code == 200 else None
+    assert odp.status_code == 302, (url, odp.status_code, bledy)
     return odp.url
 
 
@@ -86,12 +86,15 @@ def idz_do(url):
 
 
 pbn = reverse("bpp_setup_wizard:pbn")
+# Stałe, nie losowe: walidator czasem odrzuca uuid4().hex jako „powtórzenie
+# słowa”, gdy litery wypadną np. „cbbcbb”.
+haslo = "-".join(("zielony", "tramwaj", "czyta", "gazete", "83"))
 idz_do(krok("admin_user"))
 post(
     krok("admin_user"),
     username="e2eadmin",
     email="e2e@bpp.test",
-    **dict.fromkeys(("password1", "password2"), uuid4().hex),
+    **dict.fromkeys(("password1", "password2"), haslo),
 )
 idz_do(krok("dane_demo"))
 post(krok("dane_demo"), akcja="nie")

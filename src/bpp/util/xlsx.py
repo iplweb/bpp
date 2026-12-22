@@ -1,6 +1,7 @@
 import re
 
 import openpyxl.worksheet.worksheet
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.filters import AutoFilter
 from openpyxl.worksheet.table import Table, TableColumn, TableStyleInfo
@@ -83,11 +84,14 @@ def sanitize_xlsx_cell(value):
     Stringi zaczynające się od znaków interpretowanych jako formuła
     (=, +, -, @) lub separator (Tab/CR/LF) są poprzedzane apostrofem,
     co Excel traktuje jako wymuszenie typu „tekst" (apostrof nie jest
-    pokazywany w komórce). Pozostałe wartości (None, liczby, daty itd.)
-    są zwracane bez zmian.
+    pokazywany w komórce). Znaki sterujące, których XLSX nie dopuszcza
+    (np. \\x03 wklejony razem z opisem), są usuwane — inaczej openpyxl rzuca
+    ``IllegalCharacterError`` i jeden rekord blokuje cały eksport.
+    Pozostałe wartości (None, liczby, daty itd.) są zwracane bez zmian.
     """
     if not isinstance(value, str):
         return value
+    value = ILLEGAL_CHARACTERS_RE.sub("", value)
     if value.startswith(_XLSX_FORMULA_INJECTION_LEAD):
         if _XLSX_BEZPIECZNY_TEKST_RE.match(value):
             return value

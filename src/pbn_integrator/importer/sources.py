@@ -134,7 +134,7 @@ def importuj_zrodla(max_workers=None, disable_threading=False):
     integruj_zrodla()
 
     # Cache lookups ONCE (2 queries instead of N + N*M)
-    rodzaj_periodyk = Rodzaj_Zrodla.objects.get(nazwa="periodyk")
+    rodzaj_periodyk = Rodzaj_Zrodla.periodyk()
     dyscypliny_cache = {d.nazwa: d for d in Dyscyplina_Naukowa.objects.all()}
 
     # Filter already imported - supports re-entrancy.
