@@ -32,7 +32,9 @@
       var message = target.dataset.confirm;
       if (!confirm(message)) {
         e.preventDefault();
-        e.stopPropagation();
+        // „Immediate”: skrypty stron też słuchają kliknięć na document, a samo
+        // stopPropagation() nie zatrzymuje słuchaczy tego samego elementu.
+        e.stopImmediatePropagation();
       }
     }
   });

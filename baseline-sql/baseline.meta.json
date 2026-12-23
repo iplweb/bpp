@@ -1,5 +1,5 @@
 {
-  "git_sha": "12aee1500c7f957e5369c11508385369bd670737",
+  "git_sha": "4b0c6ab235b0c6952d72cd635f1ba7e074849f08",
   "last_migration": {
     "admin": "0003_logentry_add_action_flag_choices",
     "admin_dashboard": "0002_fd527_menu_typy_mnisw",
@@ -35,7 +35,7 @@
     "flexible_reports": "0016_table_base_model_reverse",
     "formdefaults": "0007_backfill_is_auto_snapshot",
     "historia_zmian": "0003_archiwum_plikow",
-    "import_dyscyplin": "0024_faza_b_ii2_repoint_wydzial",
+    "import_dyscyplin": "0025_potwierdz_zalegle_przekierowania",
     "import_list_if": "0005_liveops",
     "import_list_ministerialnych": "0009_alter_importlistministerialnych_options_and_more",
     "import_polon": "0023_fd695_osoby_spoza_polon",

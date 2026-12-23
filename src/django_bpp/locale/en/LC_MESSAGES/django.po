@@ -6480,6 +6480,10 @@ msgstr "Close the window"
 msgid "usuń plik"
 msgstr "delete file"
 
+#: import_dyscyplin/templates/import_dyscyplin/import_dyscyplin_detail.html:50
+msgid "Nie udało się przetworzyć pliku - wystąpił błąd."
+msgstr "The file could not be processed - an error occurred."
+
 #: import_dyscyplin/templates/import_dyscyplin/import_dyscyplin_detail.html:47
 msgid "Plik został dodany do systemu i będzie analizowany za chwilę."
 msgstr "The file has been added to the system and will be analysed shortly."
@@ -16665,6 +16669,12 @@ msgstr "The key has been added."
 #: dwuskladnikowe/views.py
 msgid "Nie udało się dodać klucza. Spróbuj jeszcze raz."
 msgstr "The key could not be added. Please try again."
+
+#: dwuskladnikowe/templates/dwuskladnikowe/panel.html
+#: dwuskladnikowe/views.py
+#, python-format
+msgid "Na koncie może być najwyżej %(maks)s kluczy. Usuń któryś, żeby dodać nowy."
+msgstr "An account can have at most %(maks)s keys. Remove one to add another."
 
 #: dwuskladnikowe/views.py
 msgid "Klucz został usunięty."

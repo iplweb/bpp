@@ -30,6 +30,8 @@ KROK_S = 30
 TOLERANCJA_KROKOW = 1
 
 LICZBA_KODOW = 10
+#: Na całym koncie, razem z kluczami dodanymi pod innymi adresami BPP.
+MAKS_KLUCZY = 20
 #: Bez znaków, które łatwo pomylić (0/o, 1/l/i).
 ALFABET_KODOW = "abcdefghjkmnpqrstuvwxyz23456789"
 #: 16 znaków ≈ 79 bitów: zwykły SHA-256 w bazie wystarcza.
@@ -59,6 +61,14 @@ class Stan:
     @property
     def wlaczone(self):
         return self.aplikacja is not None or bool(self.klucze)
+
+    @property
+    def komplet_kluczy(self):
+        return len(self.klucze) >= MAKS_KLUCZY
+
+    @property
+    def maks_kluczy(self):
+        return MAKS_KLUCZY
 
 
 def stan(user):

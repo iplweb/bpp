@@ -1543,11 +1543,21 @@ CHANNELS_BROADCAST_ENABLE_ANONYMOUS = True
 # (extraChannels=[operation.pk]). Skutkiem braku było: dane importują się,
 # ale pasek postępu stoi i strona nie przekierowuje po zakończeniu —
 # użytkownik musiał ręcznie odświeżać. Autoryzator przepuszcza kanał-stronę
-# operacji wyłącznie jej właścicielowi. Kanały liveop.* jadą tokenem
-# (subscription_token) i omijają ten autoryzator.
+# operacji (i kanał importu dyscyplin) wyłącznie jej właścicielowi.
+# Kanały liveop.* jadą tokenem (subscription_token) i omijają ten autoryzator.
 CHANNELS_BROADCAST_SUBSCRIPTION_AUTHORIZER = (
     "long_running.authorizers.authorize_operation_channel"
 )
+
+# Gniazdo otwiera każda strona, więc na zwykłej stronie ma się łączyć bez
+# zapytań do bazy (po restarcie wszystkie otwarte karty łączą się naraz).
+# Zaległe powiadomienia (Notification) BPP zapisuje tylko dla kanałów
+# konkretnych operacji i tylko dla nich ich szukamy — wynik operacji
+# zakończonej, zanim przeglądarka się podłączyła, nadal dochodzi.
+CHANNELS_BROADCAST_REPLAY_AUDIENCE_CHANNELS = False
+# Nazwa użytkownika w sesji (Redis) zamiast czytania konta z bazy. Strona
+# czekająca na operację nadal sprawdza konto w bazie.
+CHANNELS_BROADCAST_SESSION_IDENTITY = True
 
 
 # django-compressor nazywa każdy plik wyjściowy 12-znakowym hashem jego
@@ -2419,6 +2429,13 @@ LOGGING = {
         # Czasy odczytu PDF: GROBID i dociąganie danych z CrossRef/PBN
         # (importer publikacji, „Zgłoś publikację”) — jedna linia na plik.
         "odczyt_pdf": {
+            "handlers": ["console"],
+            "level": "INFO",
+            "propagate": False,
+        },
+        # Czekanie na połączenie z puli (appserver) — jedna linia na minutę,
+        # tylko gdy ktoś czekał.
+        "django_bpp.pomiar_puli": {
             "handlers": ["console"],
             "level": "INFO",
             "propagate": False,
