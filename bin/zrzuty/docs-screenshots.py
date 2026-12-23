@@ -4128,7 +4128,7 @@ def import_list_ministerialnych(page: Page, base: str, out: Path) -> None:
     mark(
         red,
         [
-            {"sel": f"{li} .column-2 a", "text": "import list ministerialnych"},
+            {"sel": f"{li} .column-1 a", "text": "import list ministerialnych"},
         ],
     )
     menu = page_box(red, f"{li} .menu-columns-wrapper")
@@ -6761,7 +6761,7 @@ def import_pracownikow(page: Page, base: str, out: Path) -> None:
 
     # 1. "redagowanie" menu, column "Importy"
     li = open_top_menu(red, "fi-pencil")
-    mark(red, [{"sel": f"{li} .column-2 a", "text": "import pracowników"}])
+    mark(red, [{"sel": f"{li} .column-1 a", "text": "import pracowników"}])
     menu = page_box(red, f"{li} .menu-columns-wrapper")
     shot(red, out / "01-menu-operacje.png", 0, menu["y"] + menu["height"] + 30)
 
