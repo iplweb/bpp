@@ -19,6 +19,7 @@ function czyPominac(event) {
             event,
             window.location.origin,
             window.location.href,
+            window.navigator.userAgent,
         );
     } catch (e) {
         // Błąd w samym filtrze NIE może wyciszyć raportu (jak w rollbar.html).
