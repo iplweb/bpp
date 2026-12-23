@@ -178,6 +178,8 @@ def stanowisko(warunek) -> str | None:
 class WarunkiNaDzien:
     #: czy w tym dniu obowiązują jakiekolwiek warunki zatrudnienia
     sa: bool = False
+    #: same uproszczone warunki (w POL-on m.in. inne osoby prowadzące zajęcia)
+    uproszczone: bool = False
     wymiar_etatu: Decimal | None = None
     #: grupa w nazewnictwie raportu XLSX (patrz :data:`GRUPY_STANOWISK`)
     grupa_stanowisk: str | None = None
@@ -201,6 +203,7 @@ def warunki_na_dzien(szczegoly, dzien: date, instytucja_uuid=None) -> WarunkiNaD
     glowny = max(zip(etaty, pasujace, strict=True), key=lambda p: p[0] or 0)[1]
     return WarunkiNaDzien(
         sa=True,
+        uproszczone=all(w.get("isSimple") is True for w in pasujace),
         wymiar_etatu=sum(znane) if znane else None,
         grupa_stanowisk=grupa_stanowisk(glowny),
         grupa_etykieta=_etykieta(

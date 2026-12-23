@@ -86,6 +86,12 @@ class WybierzInstytucjeForm(forms.Form):
         ]
 
 
+POMOC_UPROSZCZONE = (
+    "Tak POL-on zapisuje m.in. inne osoby prowadzące zajęcia. Kto ma też "
+    "zwykłe warunki zatrudnienia, nie jest pomijany."
+)
+
+
 class ImportDyscyplinForm(forms.Form):
     """Import dyscyplin autorów z danych POL-on (jak import POLON z pliku)."""
 
@@ -98,6 +104,14 @@ class ImportDyscyplinForm(forms.Form):
     )
     ukryj_niezmatchowanych_autorow = forms.BooleanField(
         label="Ukryj niedopasowanych autorów", required=False, initial=True
+    )
+    pomin_uproszczone = forms.BooleanField(
+        label="Pomiń osoby z uproszczonymi warunkami zatrudnienia",
+        required=False,
+        initial=True,
+        help_text=POMOC_UPROSZCZONE
+        + " Pomijana osoba, która ma dyscyplinę w POL-on albo w BPP, trafi "
+        "do „Do sprawdzenia”.",
     )
 
     def __init__(self, *args, pierwszy_rok=None, **kwargs):
@@ -146,4 +160,10 @@ class ImportAutorowForm(forms.Form):
         initial=True,
         help_text="Zastąp tytuł autora w BPP tytułem z POL-on, gdy się różnią "
         "(bez zaznaczenia uzupełniamy tylko brakujące tytuły).",
+    )
+    pomin_uproszczone = forms.BooleanField(
+        label="Pomiń osoby z uproszczonymi warunkami zatrudnienia",
+        required=False,
+        initial=True,
+        help_text=POMOC_UPROSZCZONE,
     )

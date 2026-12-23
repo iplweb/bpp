@@ -15,7 +15,11 @@ from liveops.views import CreateLiveOperationView, RestartView
 
 from bpp.views.mixins import PrzekierujGdyPustaListaMixin
 from import_polon.forms import NowyImportForm, WierszImportuPlikuPolonFilterForm
-from import_polon.models import ImportPlikuPolon, WierszImportuPlikuPolon
+from import_polon.models import (
+    DecyzjaSpozaPolon,
+    ImportPlikuPolon,
+    WierszImportuPlikuPolon,
+)
 from import_polon.zapis import zapisz_wybrane
 
 
@@ -323,6 +327,13 @@ class ImportPolonResultsView(BaseImportPlikuPolonMixin, ListView):
         # patrz ImportPlikuPolon.autorzy_niezmatchowani.
         return self.parent_object.autorzy_niezmatchowani()
 
+    @cached_property
+    def decyzje(self):
+        """``{pk autora: decyzja}`` — osoby spoza POL-on już załatwione."""
+        if not self.parent_object.dzialania_spoza_polon:
+            return {}
+        return {d.autor_id: d for d in self.parent_object.decyzje_spoza_polon()}
+
     def get_queryset(self):
         if self.widok == self.SPOZA:
             return self.parent_object.get_details_set().none()
@@ -391,7 +402,7 @@ class ImportPolonResultsView(BaseImportPlikuPolonMixin, ListView):
             (
                 self.SPOZA,
                 "Osoby z dyscypliną w BPP spoza " + ("POL-on" if z_api else "pliku"),
-                self.spoza_importu.count(),
+                self.spoza_importu.exclude(autor__in=self.decyzje).count(),
             )
         )
         wynik = []
@@ -442,5 +453,10 @@ class ImportPolonResultsView(BaseImportPlikuPolonMixin, ListView):
         )
         context["zakladki"] = self._zakladki()
         if self.widok == self.SPOZA:
-            context["spoza_importu"] = self._osoby_spoza_importu()
+            osoby = self._osoby_spoza_importu()
+            for ad in osoby:
+                ad.decyzja = self.decyzje.get(ad.autor_id)
+            context["spoza_importu"] = [ad for ad in osoby if ad.decyzja is None]
+            context["spoza_zalatwione"] = [ad for ad in osoby if ad.decyzja]
+            context["powody"] = DecyzjaSpozaPolon.Powod.choices
         return context

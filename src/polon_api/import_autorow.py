@@ -378,6 +378,19 @@ def _uzupelnij_tytul(autor, tytul_str, aktualizuj, pola, zmiany, uwagi):
     pola.append("tytul")
 
 
+def _tylko_uproszczone(rekord, dzien):
+    """Same uproszczone warunki i żadnego oświadczenia o dyscyplinach."""
+    szczegoly, inst = rekord.szczegoly or {}, rekord.instytucja_uuid
+    if not pracownik.warunki_na_dzien(szczegoly, dzien, inst).uproszczone:
+        return False
+    if {"oswiadczenia_dyscypliny", "oswiadczenia_n"} & set(
+        szczegoly.get("_bledy") or ()
+    ):
+        return False  # bez kompletu danych nie wiadomo, czy ma oświadczenie
+    dyscypliny = pracownik.dyscypliny_na_dzien(szczegoly, dzien, inst)
+    return not (dyscypliny.dyscyplina1 or dyscypliny.n)
+
+
 def przetworz_rekord(imp, rekord: PolonRekord, dzien):
     """Jeden pracownik → :class:`WierszImportuAutorowPolon` (zapisany)."""
     szczegoly = rekord.szczegoly or {}
@@ -389,6 +402,15 @@ def przetworz_rekord(imp, rekord: PolonRekord, dzien):
         parent=imp, rekord=rekord, polon_id=rekord.identyfikator, osoba=osoba[:512]
     )
     Status = WierszImportuAutorowPolon.Status
+
+    if imp.pomin_uproszczone and _tylko_uproszczone(rekord, dzien):
+        wiersz.status = Status.POMINIETY
+        wiersz.uwagi = [
+            "Uproszczone warunki zatrudnienia w POL-on (np. inna osoba "
+            "prowadząca zajęcia) — pominięto."
+        ]
+        wiersz.save()
+        return wiersz
 
     autor, sposob = dopasuj_autora(rekord, imie, drugie, nazwisko, orcid, tytul_str)
     wiersz.autor = autor

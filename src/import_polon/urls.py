@@ -33,6 +33,11 @@ urlpatterns = [
         name="importplikupolon-zapisz-zaznaczone",
     ),
     path(
+        "dane/<uuid:pk>/osoby-spoza-polon/",
+        views.OsobySpozaPolonView.as_view(),
+        name="importplikupolon-osoby-spoza",
+    ),
+    path(
         "dane/zapis/<uuid:pk>/cofnij/",
         views.cofnij_zapis_wybranych,
         name="zapis-cofnij",

@@ -15,6 +15,27 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    // Osoby spoza POL-on: przyciski działają dopiero po zaznaczeniu osób.
+    ['spoza-form', 'zalatwione-form'].forEach(function(id) {
+        const form = document.getElementById(id);
+        if (!form) {
+            return;
+        }
+        const odswiez = function() {
+            const ile = form.querySelectorAll('input[name="autor"]:checked').length;
+            form.querySelectorAll('[data-wymaga-zaznaczenia]').forEach(function(p) {
+                p.disabled = ile === 0;
+            });
+            const licznik = form.querySelector('#ile-spoza');
+            if (licznik) {
+                licznik.textContent = 'Zaznaczono osób: ' + ile;
+            }
+        };
+        form.addEventListener('change', odswiez);
+        window.addEventListener('pageshow', odswiez);
+        odswiez();
+    });
+
     // Zaznaczanie osób do zapisu (podgląd importu z API).
     const zapisForm = document.getElementById('zapis-form');
     if (zapisForm) {
