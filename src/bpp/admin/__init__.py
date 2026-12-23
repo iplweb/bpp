@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib import admin, messages
 from django.contrib.admin.sites import AlreadyRegistered
-from django.contrib.auth.forms import AdminUserCreationForm
+from django.contrib.auth.forms import AdminUserCreationForm, UserChangeForm
 from django.contrib.auth.models import Group
 from django.db.models import Count, F, Func, IntegerField, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Coalesce
@@ -455,6 +455,16 @@ class BppUserCreationForm(AdminUserCreationForm):
         )
 
 
+class BppUserChangeForm(UserChangeForm):
+    wylacz_2fa = forms.BooleanField(
+        label="Wyłącz logowanie dwuskładnikowe",
+        required=False,
+        help_text="Logowanie dwuskładnikowe jest włączone. Zaznacz i zapisz, żeby "
+        "je wyłączyć, np. gdy użytkownik stracił telefon lub klucz. Do zalogowania "
+        "wystarczy mu wtedy samo hasło.",
+    )
+
+
 def _stan_tokenu_pbn(wiersz):
     if wiersz.token:
         return "zapisany"
@@ -546,9 +556,10 @@ class BppUserAdmin(UserAdmin):
 
     list_filter = (*UserAdmin.list_filter, filters.KontaStaffBezUczelniFilter)
 
+    form = BppUserChangeForm
     add_form = BppUserCreationForm
 
-    actions = ["odblokuj_logowanie"]
+    actions = ["odblokuj_logowanie", "wylacz_2fa"]
 
     # change_form_template = 'loginas/change_form.html'
 
@@ -641,13 +652,71 @@ class BppUserAdmin(UserAdmin):
                 messages.WARNING,
             )
 
+    @admin.action(
+        description="Wyłącz logowanie dwuskładnikowe (utracony telefon lub klucz)",
+        permissions=["change"],
+    )
+    def wylacz_2fa(self, request, queryset):
+        from dwuskladnikowe.logika import wylacz
+
+        ile = 0
+        for user in queryset:
+            if self._moze_wylaczyc_2fa(request, user) and wylacz(user):
+                ile += 1
+                self.log_change(request, user, "Wyłączono logowanie dwuskładnikowe.")
+        if ile:
+            self.message_user(
+                request,
+                f"Wyłączono logowanie dwuskładnikowe. Liczba kont: {ile}.",
+                messages.SUCCESS,
+            )
+        else:
+            self.message_user(
+                request,
+                "Nic nie zmieniono: zaznaczone konta nie mają włączonego logowania "
+                "dwuskładnikowego albo nie możesz go wyłączyć (własne konto zmienia "
+                "się na stronie „Mój profil”, konta superużytkowników — tylko "
+                "superużytkownik).",
+                messages.WARNING,
+            )
+
+    def _moze_wylaczyc_2fa(self, request, user):
+        # Własne 2FA zmienia się w profilu, po potwierdzeniu drugim składnikiem.
+        # Konta superużytkowników obsługują wyłącznie superużytkownicy.
+        return (
+            self.has_change_permission(request, user)
+            and user.pk != request.user.pk
+            and (request.user.is_superuser or not user.is_superuser)
+        )
+
+    @admin.display(description="logowanie dwuskładnikowe")
+    def stan_2fa(self, obj):
+        from dwuskladnikowe.logika import ma_drugi_skladnik
+
+        return "włączone" if ma_drugi_skladnik(obj) else "wyłączone"
+
+    def _pole_wylacz_2fa(self, request, obj):
+        """Czy w formularzu konta jest pole „wyłącz” (inaczej sam stan)."""
+        from dwuskladnikowe.logika import ma_drugi_skladnik
+
+        return self._moze_wylaczyc_2fa(request, obj) and ma_drugi_skladnik(obj)
+
+    def get_fieldsets(self, request, obj=None):
+        fieldsets = super().get_fieldsets(request, obj)
+        if obj is None:
+            return fieldsets
+        pole = "wylacz_2fa" if self._pole_wylacz_2fa(request, obj) else "stan_2fa"
+        # Pod hasłem, w pierwszej sekcji.
+        (nazwa, opcje), *reszta = fieldsets
+        return [(nazwa, opcje | {"fields": (*opcje["fields"], pole)}), *reszta]
+
     # Pola, które zmienia wyłącznie superużytkownik. Dla pozostałych są tylko
     # do odczytu: nie trafiają do formularza, więc wartość przesłana POST-em
     # jest ignorowana, a dotychczasowa zostaje.
     POLA_TYLKO_DLA_SUPERUZYTKOWNIKA = ("is_staff", "is_superuser", "user_permissions")
 
     def get_readonly_fields(self, request, obj=None):
-        readonly = tuple(super().get_readonly_fields(request, obj))
+        readonly = (*super().get_readonly_fields(request, obj), "stan_2fa")
         if request.user.is_superuser:
             return readonly
         readonly += self.POLA_TYLKO_DLA_SUPERUZYTKOWNIKA
@@ -698,6 +767,13 @@ class BppUserAdmin(UserAdmin):
         ):
             obj.autor_potwierdzony = obj.autor_id is not None
         super().save_model(request, obj, form, change)
+        if form.cleaned_data.get("wylacz_2fa"):
+            from dwuskladnikowe.logika import wylacz
+
+            wylacz(obj)
+            self.message_user(
+                request, "Wyłączono logowanie dwuskładnikowe.", messages.SUCCESS
+            )
 
     def save_related(self, request, form, formsets, change):
         # Stan sprzed zapisu M2M: ``form.save_m2m()`` ustawi grupy i uczelnie
@@ -711,6 +787,10 @@ class BppUserAdmin(UserAdmin):
 
     def get_form(self, request, obj=None, **kwargs):
         form = super().get_form(request, obj, **kwargs)
+        if obj is None or not self._pole_wylacz_2fa(request, obj):
+            # Pole spoza modelu byłoby przyjmowane z POST-a także wtedy, gdy
+            # formularz go nie pokazuje.
+            form.base_fields.pop("wylacz_2fa", None)
         if request.user.is_superuser:
             return form
         self._ogranicz_przedstawiaj_w_pbn_jako(form, obj)

@@ -7,6 +7,7 @@ from django.views.generic import TemplateView
 
 from bpp.models import BppUser
 from bpp.permissions import autor_czeka_na_potwierdzenie
+from dwuskladnikowe.logika import stan
 
 
 class ProfilUstawieniaForm(forms.ModelForm):
@@ -104,6 +105,7 @@ class ProfilUzytkownikaView(LoginRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         user = self.request.user
         context.setdefault("ustawienia_form", ProfilUstawieniaForm(instance=user))
+        context["dwuskladnikowe"] = stan(user)
         context["oidc_identities"] = user.oidc_identities.all()
         context["orcid_identities"] = user.orcid_identities.all()
         autor = getattr(user, "autor", None)

@@ -520,6 +520,9 @@ FIRST_RUN_WIZARD_SKIP_PREFIXES = (
     # Endpointy dev-only django-dev-helpers (/__autologin__/, /__dev_reload__/)
     # — autologin jest z definicji anonimowy, nie może trafić na logowanie.
     "/__",
+    # Drugi krok logowania: użytkownik jest tu jeszcze anonimowy, więc kreator
+    # odesłałby go z powrotem na logowanie.
+    "/accounts/login/2fa/",
     # Licencje oprogramowania — publiczne także przed konfiguracją.
     "/licencje/",
 )
@@ -706,6 +709,7 @@ INSTALLED_APPS = [
     "pbn_integrator",
     "pbn_import",
     "orcid_integration",
+    "dwuskladnikowe",
     "komparator_pbn_udzialy",
     "komparator_publikacji_pbn",
     "admin_dashboard",
@@ -1459,7 +1463,7 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "oauth_mcp.authentication.StrictOAuth2Authentication",
         "rest_framework.authentication.SessionAuthentication",
-        "rest_framework.authentication.BasicAuthentication",
+        "api_v1.authentication.BasicAuthenticationBez2FA",
     ],
     # Globalny throttling pozostaje WYŁĄCZONY (mpasternak, 6.06.2020) — brak
     # DEFAULT_THROTTLE_CLASSES, więc większość endpointów nie jest limitowana.

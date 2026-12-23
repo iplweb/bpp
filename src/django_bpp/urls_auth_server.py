@@ -10,6 +10,7 @@ Endpointy:
 - /__external_auth/is_superuser/ - podzapytanie autoryzacyjne dla nginksa
   (z ``?umami=token`` także token do panelu Umami)
 - /__external_auth/login/        - formularz logowania (nginx: error_page 401)
+  (konto z 2FA: drugi krok na /accounts/login/2fa/ w głównej aplikacji)
 - /__external_auth/forbidden/    - "brak uprawnień" (nginx: error_page 403)
 - /__external_auth/logout/       - wylogowanie ze strony "brak uprawnień"
 - /__external_auth/umami/        - wejście do panelu Umami (nginx: /umami/login)
@@ -22,12 +23,18 @@ from django.urls import path
 from django_bpp import umami_panel
 from django_bpp.health import health_check
 from django_bpp.views import brak_uprawnien
+from dwuskladnikowe.logowanie import DrugiKrokMixin
+
+
+class LogowanieView(DrugiKrokMixin, LoginView):
+    template_name = "auth_server/login.html"
+
 
 urlpatterns = [
     path("__external_auth/is_superuser/", umami_panel.bramka, name="is_superuser"),
     path(
         "__external_auth/login/",
-        LoginView.as_view(template_name="auth_server/login.html"),
+        LogowanieView.as_view(),
         name="login",
     ),
     path("__external_auth/forbidden/", brak_uprawnien, name="forbidden"),

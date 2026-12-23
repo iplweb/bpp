@@ -1,0 +1,27 @@
+{% extends "dwuskladnikowe/_strona.html" %}
+{% load i18n %}
+
+{% block tresc %}
+    <h2>{% translate "Potwierdź, że to Ty" %}</h2>
+    {% if bez_hasla %}
+        <div class="callout">
+            <p>{% translate "Logujesz się przez zewnętrznego dostawcę, a Twoje konto nie ma hasła BPP. Drugi składnik włącza się wtedy u tego dostawcy, nie w BPP." %}</p>
+            <a href="{% url 'bpp:profil-uzytkownika' %}" class="button">{% translate "Wróć do profilu" %}</a>
+        </div>
+    {% elif ma_2fa %}
+        <p>{% translate "Zanim zmienisz ustawienia logowania dwuskładnikowego, użyj drugiego składnika." %}</p>
+        {% include "dwuskladnikowe/_skladnik.html" %}
+    {% else %}
+        <p>{% translate "Zanim włączysz logowanie dwuskładnikowe, podaj swoje hasło." %}</p>
+        {% if blad %}
+            <div class="callout alert" role="alert"><span class="fi-alert" aria-hidden="true"></span> {{ blad }}</div>
+        {% endif %}
+        <form method="post" action="{{ akcja }}" class="callout">
+            {% csrf_token %}
+            <label for="id_password">{% translate "Hasło" %}</label>
+            <input type="password" name="password" id="id_password"
+                   autocomplete="current-password" required autofocus>
+            <button type="submit" class="button">{% translate "Dalej" %}</button>
+        </form>
+    {% endif %}
+{% endblock %}

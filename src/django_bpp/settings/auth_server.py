@@ -75,6 +75,8 @@ INSTALLED_APPS = [
     # doesn't declare an explicit app_label"). Patrz traceback przy
     # /__external_auth/login/ → 500.
     "formdefaults",
+    # Czy konto ma 2FA. Drugi krok obsługuje główna aplikacja (wspólna sesja).
+    "dwuskladnikowe",
 ]
 
 # Minimal middleware (includes CSRF for login form)

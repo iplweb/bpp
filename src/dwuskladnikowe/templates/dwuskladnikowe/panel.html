@@ -1,0 +1,75 @@
+{% extends "dwuskladnikowe/_strona.html" %}
+{% load i18n %}
+
+{% block tresc %}
+    <h2><span class="fi-lock" aria-hidden="true"></span> {% translate "Logowanie dwuskładnikowe" %}</h2>
+    {% if stan.wlaczone %}
+        <div class="callout success">{% translate "Włączone. Po podaniu hasła BPP poprosi o kod z aplikacji, klucz sprzętowy albo kod zapasowy." %}</div>
+    {% else %}
+        <div class="callout">{% translate "Wyłączone. Dodaj aplikację w telefonie albo klucz sprzętowy — od tej chwili samo hasło nie wystarczy do zalogowania." %}</div>
+    {% endif %}
+
+    <h3>{% translate "Aplikacja w telefonie" %}</h3>
+    <div class="callout">
+        {% if stan.aplikacja %}
+            <p>{% translate "Sparowana:" %} {{ stan.aplikacja.utworzono|date:"j E Y, H:i" }}</p>
+            <a href="{% url 'dwuskladnikowe:aplikacja' %}" class="button">{% translate "Sparuj inny telefon" %}</a>
+            <form method="post" action="{% url 'dwuskladnikowe:aplikacja_usun' %}">
+                {% csrf_token %}
+                <button type="submit" class="button alert"
+                        data-confirm="{% translate "Odłączyć aplikację? Jej kody przestaną działać." %}">{% translate "Odłącz aplikację" %}</button>
+            </form>
+        {% else %}
+            <p>{% translate "Google Authenticator, Microsoft Authenticator, Aegis, 1Password lub inna aplikacja, która pokazuje 6-cyfrowe kody." %}</p>
+            <a href="{% url 'dwuskladnikowe:aplikacja' %}" class="button">{% translate "Sparuj aplikację" %}</a>
+        {% endif %}
+    </div>
+
+    <h3>{% translate "Klucze sprzętowe" %}</h3>
+    <div class="callout">
+        {% if stan.klucze %}
+            <table class="hover">
+                <thead>
+                    <tr>
+                        <th>{% translate "Nazwa" %}</th>
+                        <th>{% translate "Działa pod adresem" %}</th>
+                        <th>{% translate "Ostatnio użyty" %}</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for klucz in stan.klucze %}
+                        <tr>
+                            <td>{{ klucz.nazwa }}</td>
+                            <td>{{ klucz.rp_id }}</td>
+                            <td>{{ klucz.ostatnio_uzyty|date:"j E Y, H:i"|default:"—" }}</td>
+                            <td>
+                                <form method="post" action="{% url 'dwuskladnikowe:klucz_usun' klucz.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="button alert"
+                                            data-confirm="{% translate "Usunąć ten klucz?" %}">{% translate "Usuń" %}</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>{% translate "YubiKey lub inny klucz FIDO2 (USB, NFC)." %}</p>
+        {% endif %}
+        <a href="{% url 'dwuskladnikowe:klucz_dodaj' %}" class="button">{% translate "Dodaj klucz" %}</a>
+    </div>
+
+    {% if stan.wlaczone %}
+        <h3>{% translate "Kody zapasowe" %}</h3>
+        <div class="callout">
+            <p>{% translate "Na wypadek zgubienia telefonu lub klucza. Każdy działa raz. Niewykorzystane kody:" %} <strong>{{ stan.kodow }}</strong></p>
+            <form method="post" action="{% url 'dwuskladnikowe:kody_nowe' %}">
+                {% csrf_token %}
+                <button type="submit" class="button"
+                        data-confirm="{% translate "Wygenerować nowe kody? Dotychczasowe przestaną działać." %}">{% translate "Wygeneruj nowe kody" %}</button>
+            </form>
+        </div>
+    {% endif %}
+    <p><a href="{% url 'bpp:profil-uzytkownika' %}">{% translate "Wróć do profilu" %}</a></p>
+{% endblock %}

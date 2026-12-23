@@ -230,7 +230,9 @@ class HtmxLoginRedirectMiddleware(MiddlewareMixin):
 #: ``/health/`` odpytuje healthcheck kontenera appservera (bpp-deploy). Gdyby
 #: dostawał 503, kontener nie zostałby „healthy”, a wdrożenie czeka na
 #: „healthy”, zanim zdejmie blokadę — zakleszczenie.
-SCIEZKI_POZA_BLOKADA_COUNTDOWN = frozenset({"/health/"})
+#: Drugi krok logowania: ``/admin/`` jest otwarte także w trakcie przerwy, więc
+#: administrator z 2FA musi móc dokończyć logowanie.
+SCIEZKI_POZA_BLOKADA_COUNTDOWN = frozenset({"/health/", "/accounts/login/2fa/"})
 
 
 class CountdownBlockingMiddleware(_CountdownBlockingMiddleware):

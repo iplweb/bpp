@@ -17,10 +17,8 @@ instalacji z [bpp-deploy](https://iplweb.github.io/bpp-deploy/) — w pliku
 `.env` w katalogu konfiguracji). BPP czyta je **przy starcie**, więc po
 zmianie trzeba zrestartować kontenery aplikacji.
 
-BPP nie ma własnego drugiego składnika logowania (TOTP, klucze sprzętowe)
-ani obsługi SAML. Uwierzytelnianie wieloskładnikowe można uzyskać przez
-dostawcę tożsamości (Keycloak, Microsoft), jeżeli on je wymusza — patrz
-[zalecenia w opisie grup uprawnień](grupy-uprawnien.md#zalecenia).
+Do hasła można dołożyć drugi składnik: aplikację w telefonie albo klucz
+sprzętowy — patrz [Logowanie dwuskładnikowe](#2fa). BPP nie obsługuje SAML.
 
 ## Co widzi użytkownik
 
@@ -86,6 +84,50 @@ zablokuje konta ofiary na stałe.
 
 Z wiersza poleceń to samo robi `python src/manage.py axes_reset_username
 <login>`.
+
+## Logowanie dwuskładnikowe (2FA) {#2fa}
+
+Każdy użytkownik włącza je sam na stronie **„Mój profil”** — instrukcja:
+[Logowanie dwuskładnikowe](../uzytkownik/logowanie.md#2fa). Drugim
+składnikiem jest 6-cyfrowy kod z aplikacji (TOTP), klucz FIDO2 (np. YubiKey)
+albo jednorazowy kod zapasowy. BPP nie wymusza 2FA na nikim.
+
+| Sposób logowania | Czy pyta o drugi składnik |
+|---|---|
+| hasło BPP, LDAP / Active Directory | tak |
+| moduł redagowania (`/admin/`) | tak, na stronie w wyglądzie panelu |
+| narzędzia administracyjne (Grafana, Dozzle, Umami…) | tak, na stronie BPP |
+| ORCID | tak |
+| Microsoft, Keycloak (OIDC) | nie — drugi składnik ustawia uczelnia u dostawcy |
+| API z HTTP Basic (login i hasło) | odmowa: samo hasło nie wystarcza |
+| API z tokenem OAuth | nie — token wydano po pełnym logowaniu |
+
+!!! warning "Skrypty korzystające z API"
+    Konto, którym skrypt łączy się z API loginem i hasłem, przestanie działać
+    po włączeniu 2FA. Załóż dla skryptu osobne konto albo użyj tokenu OAuth.
+
+**Użytkownik stracił telefon, klucz i kody zapasowe.** Upewnij się, że to
+naprawdę on, a potem w **Administracja ➡ Użytkownicy** otwórz jego konto
+zaznacz pole **„Wyłącz logowanie dwuskładnikowe”** (pod hasłem) i zapisz.
+Przy koncie bez 2FA jest tam napis „wyłączone”; dla wielu kont naraz służy
+akcja na liście użytkowników. Własne 2FA wyłącza się na stronie „Mój profil”. Konto
+superużytkownika może odblokować tylko inny superużytkownik. Gdy innego nie ma, na serwerze:
+`python src/manage.py wylacz_2fa <login>`.
+
+**Dobrze wiedzieć:**
+
+- Po 5 błędnych kodach BPP robi przerwę: 1, 2, 4… minut, najwyżej godzinę.
+  Klucz sprzętowy działa także w jej trakcie.
+- Klucz sprzętowy działa tylko pod adresem, pod którym go dodano. Przy kilku
+  uczelniach na jednym serwerze trzeba go dodać osobno na każdej domenie; po
+  zmianie domeny BPP — dodać od nowa. Kody z aplikacji działają wszędzie.
+- Klucze wymagają https.
+- Sekrety aplikacji są szyfrowane kluczem `DJANGO_BPP_FIELD_ENCRYPTION_KEY`
+  ([szczegóły](zaawansowane.md)). **Utrata tego klucza unieważnia sparowane
+  aplikacje** — zostają kody zapasowe i klucze sprzętowe.
+- Reset hasła nie wyłącza 2FA.
+- Gdy główna aplikacja BPP nie działa, konto z 2FA nie zaloguje się do
+  Grafany ani innych narzędzi administracyjnych.
 
 ## LDAP / Active Directory {#ldap-active-directory}
 
