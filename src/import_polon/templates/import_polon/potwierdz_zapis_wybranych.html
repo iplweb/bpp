@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% load l10n %}
+
+{% block extratitle %}
+    Zapis zaznaczonych osób
+{% endblock %}
+
+{% block content %}
+    <h1>Zapisać zaznaczone osoby ({{ wiersze|length }})?</h1>
+
+    <div class="panel callout warning">
+        <p>Import dyscyplin z POL-on, rok <strong>{{ object.rok }}</strong>. BPP zapisze zmiany z listy poniżej
+            i nic więcej. Jeśli dane osoby w BPP zmieniły się od przygotowania podglądu, BPP ją pominie.
+            Zapis można potem cofnąć przyciskiem „Cofnij ten zapis”.</p>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="powrot" value="{{ powrot }}">
+        <table>
+            <thead><tr><th>Autor</th><th>Zmiany</th></tr></thead>
+            <tbody>
+            {% for row in wiersze %}
+                <tr>
+                    <td><input type="hidden" name="wiersz" value="{{ row.pk|unlocalize }}">{{ row.autor }}</td>
+                    <td>{% include "import_polon/_zmiany_wiersza.html" %}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        <button type="submit" name="potwierdzam" value="1" class="button alert" id="id_submit">
+            <span class="fi-save"></span> Tak, zapisz do bazy danych
+        </button>
+        <a href="{{ url_wynikow }}" class="button secondary">Wróć do podglądu (bez zapisu)</a>
+    </form>
+{% endblock %}

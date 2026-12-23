@@ -79,7 +79,7 @@
                         <tr>
                             <td>{{ imp.created_on }}</td>
                             <td>{{ imp.rok }}</td>
-                            <td>{% if imp.zapisz_zmiany_do_bazy %}zapis do bazy{% else %}podgląd{% endif %}</td>
+                            <td>{% if imp.zapisz_zmiany_do_bazy %}zapis do bazy{% elif imp.niecofniete_zapisy.exists %}zapisane wybrane osoby{% else %}podgląd{% endif %}</td>
                             <td>{{ imp.stan }}{% if imp.cofniecie %}, cofnięty{% endif %}</td>
                             <td><a href="{{ imp.get_absolute_url }}">otwórz</a></td>
                         </tr>

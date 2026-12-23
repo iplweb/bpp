@@ -170,6 +170,10 @@ zatrudniającą pracowników, a nie np. „Obcą jednostką”).
     **„Cofnij ten import”** (opis w sekcji
     [Cofnięcie importu](#cofniecie-importu)).
 
+    W imporcie z API POL-on nie ma tego przycisku: osoby do zapisania zaznacza
+    się na liście „Zmiany”
+    ([Integracja z API POL-on](../administrator/integracja-polon-api.md#import-dyscyplin-autorow)).
+
 9. Powtórz kroki 2–8 dla pozostałych lat. Gdy podgląd już raz przejrzałeś,
    kolejne lata możesz importować od razu z zaznaczonym **„Zapisz zmiany do
    bazy”**.
@@ -208,7 +212,8 @@ wynik: co przywrócono, a co pominięto i dlaczego.
 Import cofa się raz. Cofnąć może tylko osoba, która import uruchomiła.
 Nowe pozycje słowników dopisane przez import autorów (np. stanowisko)
 zostają. Nie da się cofnąć importów zapisanych przed wprowadzeniem tej
-funkcji ani importów usuniętych z listy (lista trzyma 10 ostatnich).
+funkcji ani importów usuniętych z listy. Lista trzyma 10 ostatnich importów
+oraz starsze importy dyscyplin, których zmiany można jeszcze cofnąć.
 
 ## Liczba N {#liczba-n}
 

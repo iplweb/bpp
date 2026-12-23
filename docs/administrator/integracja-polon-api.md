@@ -250,10 +250,31 @@ z Twojego połączenia z POL-on i korzysta z danych już pobranych (najpierw
 się na tych samych ekranach, co import z pliku XLSX (integracje →
 import dyscyplin z XLS, nazwa pliku „API POL-on”): zakładki „Zmiany”,
 „Do sprawdzenia”, „Pominięci”, „Bez zmian” i lista osób z dyscypliną w tym
-roku, których nie ma w POL-on, filtr rodzaju zmiany oraz przycisk
-**Zapisz ten import do bazy danych**. Nad zakładkami jest dzień stanu i data
-pobrania danych.
-Dopiero ten przycisk zmienia dane.
+roku, których nie ma w POL-on, oraz filtr rodzaju zmiany. Nad zakładkami jest
+dzień stanu i data pobrania danych. Sam podgląd niczego w BPP nie zmienia.
+
+**Zapis wybranych osób.** Inaczej niż przy pliku XLSX, z podglądu zapisujesz
+tylko te osoby, które zaznaczysz:
+
+1. W zakładce „Zmiany” zaznacz osoby w kolumnie **Zapisz**. Na stronie mieści
+   się 250 osób. Zapis obejmuje wszystkie zmiany zaznaczonej osoby.
+   **Zaznacz wszystkie widoczne** (pod tabelą) pomija osoby, którym import
+   usunąłby wpis dyscypliny albo zmienił rodzaj autora z N na inny — te trzeba
+   zaznaczyć samodzielnie. Zmiana filtra albo strony czyści zaznaczenie.
+2. Kliknij **Zapisz zaznaczone**. BPP pokaże listę osób i zmian; dopiero
+   **Tak, zapisz do bazy danych** zmienia dane.
+3. Zapisane osoby są na liście oznaczone datą zapisu. Pozostałe możesz zapisać
+   później z tego samego podglądu.
+
+BPP zapisuje dokładnie to, co pokazał podgląd, także gdy w międzyczasie
+pobrano nowsze dane z POL-on. Jeżeli dane osoby w BPP zmieniły się od
+przygotowania podglądu, BPP ją pomija i podaje powód na liście; przygotuj
+wtedy nowy podgląd. Każdy zapis można cofnąć osobno przyciskiem
+**Cofnij ten zapis** nad zakładkami; osoby przywrócone w całości można potem
+zapisać ponownie.
+
+Podglądu przygotowanego w wersji BPP bez zaznaczania osób może nie dać się
+zapisać — przygotuj go od nowa.
 
 Dane bierzemy według stanu **na 31 grudnia** wybranego roku, a dla roku
 bieżącego — na dziś (raport XLSX jest migawką na dzień wygenerowania).
@@ -406,6 +427,10 @@ możliwych wartości `status` — o aktywności rozstrzyga przede wszystkim
 data likwidacji.
 
 ## Cofnięcie importu
+
+Import dyscyplin z API cofa się zapisami: **Cofnij ten zapis** na liście
+wyników przywraca tylko osoby zapisane razem. Reszta tej sekcji dotyczy go tak
+samo.
 
 Każdy z importów zapisanych do bazy — dyscyplin, autorów i nieobecności
 (z API, a także dyscyplin i nieobecności z plików XLSX) — można cofnąć
