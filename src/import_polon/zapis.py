@@ -31,7 +31,12 @@ ZMIENIONO_W_BPP = (
 
 def _zapisz_wiersz(wiersz, imp, zapis):
     # Blokady: nikt nie zmieni autora ani wpisu między porównaniem a zapisem.
-    autor = Autor.objects.select_for_update(of=("self",)).get(pk=wiersz.autor_id)
+    autor = (
+        Autor.objects.select_for_update(of=("self",)).filter(pk=wiersz.autor_id).first()
+    )
+    if autor is None:
+        # ``Autor.objects`` nie widzi kosza, a wiersz dalej wskazuje autora.
+        raise _Pominieta("autora usunięto z BPP po przygotowaniu podglądu")
     list(autor.autor_dyscyplina_set.select_for_update().filter(rok=imp.rok))
     if autor_z_innej_uczelni(autor, imp.uczelnia):
         raise _Pominieta("autor jest teraz zatrudniony w innej uczelni")
@@ -57,8 +62,13 @@ def zapisz_wybrane(imp, user, pks):
         imp = ImportPlikuPolon.objects.select_for_update(of=("self",)).get(pk=imp.pk)
         if not imp.zapis_przez_zaznaczanie:
             return None, []
+        # Blokada wierszy: ponowny przebieg podglądu, który je kasuje, poczeka.
         wiersze = [
-            w for w in imp.get_details_set().filter(pk__in=pks) if w.mozna_zapisac
+            w
+            for w in imp.get_details_set()
+            .filter(pk__in=pks)
+            .select_for_update(of=("self",))
+            if w.mozna_zapisac
         ]
         zapis = ZapisWybranychOsob.objects.create(parent=imp)
         pominiete = []

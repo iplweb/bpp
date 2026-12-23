@@ -262,6 +262,8 @@ class ZapiszWybraneView(BaseImportPlikuPolonMixin, View):
         zapis, pominiete = zapisz_wybrane(imp, request.user, [w.pk for w in wiersze])
         if zapis is not None:
             messages.success(request, f"Zapisano osób: {zapis.liczba_osob}.")
+        elif not pominiete:
+            messages.info(request, "Nic nie zapisano: te osoby są już zapisane.")
         if pominiete:
             messages.warning(
                 request,

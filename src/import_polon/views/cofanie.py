@@ -59,6 +59,7 @@ def cofnij_zapis_wybranych(request, pk):
                 f"zapis wybranych osób z importu dyscyplin z API POL-on "
                 f"nr {imp.pk}, rok {imp.rok}"
             ),
+            co="zapis",
             url_wynikow=reverse("import_polon:importplikupolon-results", args=[imp.pk]),
         )
         if request.method == "POST":

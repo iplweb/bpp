@@ -195,7 +195,9 @@ zmienionego rekordu stan pól **przed** i **po** imporcie. Dzięki temu da się 
 cofnąć:
 
 1. Na wyniku importu (panel po zakończeniu albo strona wyników) kliknij
-   **„Cofnij ten import”**.
+   **„Cofnij ten import”**. Przy imporcie dyscyplin z API POL-on kliknij
+   **„Cofnij ten zapis”** na stronie wyników — każdy zapis wybranych osób cofa
+   się osobno.
 2. BPP pokaże tabelę: autor, czego dotyczy zmiana (np. „dyscypliny za 2025”,
    „nieobecności za 2024”, „dane autora”), co jest w BPP **teraz** i co będzie
    **po cofnięciu** (wpis utworzony przez import zostanie usunięty, usunięty —

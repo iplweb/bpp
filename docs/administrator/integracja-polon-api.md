@@ -266,8 +266,9 @@ tylko te osoby, które zaznaczysz:
 3. Zapisane osoby są na liście oznaczone datą zapisu. Pozostałe możesz zapisać
    później z tego samego podglądu.
 
-BPP zapisuje dokładnie to, co pokazał podgląd, także gdy w międzyczasie
-pobrano nowsze dane z POL-on. Jeżeli dane osoby w BPP zmieniły się od
+BPP zapisuje zmiany pokazane w podglądzie, także gdy w międzyczasie pobrano
+nowsze dane z POL-on. W zmienianych wpisach dyscyplin uaktualnia też daty
+zatrudnienia, których podgląd nie pokazuje. Jeżeli dane osoby w BPP zmieniły się od
 przygotowania podglądu, BPP ją pomija i podaje powód na liście; przygotuj
 wtedy nowy podgląd. Każdy zapis można cofnąć osobno przyciskiem
 **Cofnij ten zapis** nad zakładkami; osoby przywrócone w całości można potem

@@ -10,6 +10,7 @@ from model_bakery import baker
 from bpp.models import Autor, Autor_Dyscyplina
 from import_polon.models import ImportPlikuPolon
 from import_polon.views import PokazImporty
+from import_polon.zapis import zapisz_wybrane
 from polon_api.models import PolonRekord
 
 from .atrapy import szczegoly_pracownika
@@ -138,6 +139,26 @@ def test_zajety_orcid_nie_przerywa_zapisu_pozostalych(podglad, admin_client):
 
 
 @pytest.mark.django_db
+def test_autor_w_koszu_nie_przerywa_zapisu_pozostalych(podglad, admin_client):
+    imp, etatowy, nowacki = podglad
+    nowacki.delete()
+    assert _wiersz(imp, nowacki.pk).mozna_zapisac
+    _zapisz(admin_client, imp, nowacki.pk, etatowy)
+    assert "usunięto z BPP" in _wiersz(imp, nowacki.pk).powod_pominiecia
+    assert _stan(etatowy)["wymiar_etatu"] == Decimal("1.00")
+
+
+@pytest.mark.django_db
+def test_drugie_potwierdzenie_nic_nie_zapisuje(podglad, admin_user):
+    """Dwuklik: drugi POST zastaje osoby już zapisane."""
+    imp, etatowy, _ = podglad
+    pks = [_wiersz(imp, etatowy).pk]
+    assert zapisz_wybrane(imp, admin_user, pks)[0] is not None
+    assert zapisz_wybrane(imp, admin_user, pks) == (None, [])
+    assert imp.zapisy.count() == 1
+
+
+@pytest.mark.django_db
 def test_kazda_partie_cofa_sie_osobno(podglad, admin_client):
     imp, etatowy, nowacki = podglad
     przed = _stan(etatowy)
@@ -146,7 +167,8 @@ def test_kazda_partie_cofa_sie_osobno(podglad, admin_client):
     _zapisz(admin_client, imp, nowacki)
 
     assert admin_client.get(pierwszy.url_cofniecia).status_code == 200
-    admin_client.post(pierwszy.url_cofniecia)
+    html = admin_client.post(pierwszy.url_cofniecia, follow=True).content.decode()
+    assert "Cofnięto zapis" in html
 
     po = _stan(etatowy)
     assert (po["wymiar_etatu"], po["rodzaj_autora_id"]) == (
