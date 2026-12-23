@@ -121,6 +121,38 @@ def test_dodanie_klucza_wlacza_2fa_i_daje_kody(klucz, konto):
     assert stan.kodow == 10
 
 
+def test_limit_kluczy_na_koncie(ustawienia, konto):
+    def klucze(ile, domena):
+        for nr in range(ile):
+            KluczSprzetowy.objects.create(
+                user=konto,
+                nazwa="K",
+                rp_id=domena,
+                identyfikator=f"{domena}{nr}",
+                dane=b"",
+            )
+
+    # Liczą się klucze ze wszystkich adresów. Dwudziesty jeszcze wchodzi.
+    klucze(9, "inny.example.com")
+    klucze(10, "trzeci.example.com")
+    opcje = ustawienia.get(PANEL + "klucz/").context["opcje_klucza"]
+    _dodaj(ustawienia, AtrapaKlucza())
+    assert KluczSprzetowy.objects.count() == logika.MAKS_KLUCZY == 20
+
+    # Strona otwarta wcześniej też nie doda kolejnego.
+    odp = ustawienia.post(
+        PANEL + "klucz/", {"odpowiedz_klucza": AtrapaKlucza().zarejestruj(opcje)}
+    )
+    assert odp["Location"] == PANEL
+    assert KluczSprzetowy.objects.count() == 20
+    tresc = ustawienia.get(PANEL).content.decode()
+    assert "najwyżej 20 kluczy" in tresc
+    assert PANEL + 'klucz/"' not in tresc
+
+    ustawienia.post(PANEL + f"klucz/{KluczSprzetowy.objects.first().pk}/usun/")
+    assert PANEL + 'klucz/"' in ustawienia.get(PANEL).content.decode()
+
+
 def test_logowanie_kluczem(po_hasle, klucz):
     assert _zaloguj(po_hasle, klucz.podpisz(_opcje(po_hasle)))
     assert KluczSprzetowy.objects.get().ostatnio_uzyty

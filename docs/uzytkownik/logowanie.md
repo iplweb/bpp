@@ -80,6 +80,7 @@ stronę, na której dodasz aplikację albo klucz (kroki 2 i 3 poniżej).
    Każdy zastępuje telefon lub klucz przy jednym logowaniu.
 
 Najlepiej mieć i aplikację, i klucz — wtedy utrata jednego nie blokuje konta.
+Kluczy może być kilka, najwyżej 20 na koncie.
 
 **Logowanie:** po podaniu hasła BPP samo wybiera sposób:
 
