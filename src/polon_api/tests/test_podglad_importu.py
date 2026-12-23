@@ -1,76 +1,21 @@
 """Strona wyników importu dyscyplin: zakładki, rodzaje zmian, osoby spoza POL-on."""
 
-import uuid
 from datetime import date
 from decimal import Decimal
 
 import pytest
 from django.urls import reverse
-from django.utils import timezone
-from liveops.testing import MockProgress
 from model_bakery import baker
 
 from bpp.models import Autor, Autor_Dyscyplina, Autor_Jednostka
 from import_polon.core.import_polon import KLUCZE_PARTYCJI
 from import_polon.models import ImportPlikuPolon, RodzajZmiany, WierszImportuPlikuPolon
-from polon_api.models import PolonRekord, RodzajDanych
+from polon_api.models import PolonRekord
 
 from .atrapy import szczegoly_pracownika
 
-INSTYTUCJA = uuid.UUID("00000000-0000-4000-0000-000000000002")
 ROK = 2025
 Stan = WierszImportuPlikuPolon.Stan
-
-
-@pytest.fixture
-def slowniki(
-    dyscyplina1, dyscyplina2, rodzaj_autora_n, rodzaj_autora_b, rodzaj_autora_z
-):
-    return dyscyplina1, dyscyplina2
-
-
-@pytest.fixture
-def osoba(polon_token):
-    def zrob(ident, nazwisko, **kw):
-        teraz = timezone.now()
-        autor = baker.make(Autor, imiona="Jan", nazwisko=nazwisko, polon_id=ident)
-        kw.setdefault("orcid", None)
-        rekord = PolonRekord.objects.create(
-            uczelnia=polon_token.uczelnia,
-            instytucja_uuid=INSTYTUCJA,
-            rodzaj=RodzajDanych.PRACOWNIK,
-            identyfikator=ident,
-            dane={"employeeId": ident, "name": "Jan", "surname": nazwisko},
-            szczegoly=szczegoly_pracownika(**kw),
-            szczegoly_pobrano=teraz,
-            pierwsze_pobranie=teraz,
-            ostatnie_pobranie=teraz,
-        )
-        return autor, rekord
-
-    return zrob
-
-
-@pytest.fixture
-def uruchom(polon_token, admin_user):
-    def zrob(zapisz=False):
-        imp = baker.make(
-            ImportPlikuPolon,
-            owner=admin_user,
-            uczelnia=polon_token.uczelnia,
-            zrodlo=ImportPlikuPolon.Zrodlo.API,
-            rok=ROK,
-            ignoruj_miejsce_pracy=True,
-            ukryj_niezmatchowanych_autorow=False,
-            zapisz_zmiany_do_bazy=zapisz,
-        )
-        imp.run(MockProgress(imp))
-        imp.refresh_from_db()
-        imp.finished_successfully = True
-        imp.save(update_fields=["finished_successfully"])
-        return imp
-
-    return zrob
 
 
 def _url(imp):

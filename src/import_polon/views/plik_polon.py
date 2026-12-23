@@ -3,17 +3,20 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import transaction
 from django.db.models import Count, Q
-from django.http import HttpResponseRedirect
+from django.http import HttpResponseRedirect, QueryDict
 from django.shortcuts import get_object_or_404
+from django.template.response import TemplateResponse
+from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.utils.functional import cached_property
 from django.views.decorators.debug import sensitive_post_parameters
-from django.views.generic import DetailView, ListView
+from django.views.generic import DetailView, ListView, View
 from liveops.views import CreateLiveOperationView, RestartView
 
 from bpp.views.mixins import PrzekierujGdyPustaListaMixin
 from import_polon.forms import NowyImportForm, WierszImportuPlikuPolonFilterForm
 from import_polon.models import ImportPlikuPolon, WierszImportuPlikuPolon
+from import_polon.zapis import zapisz_wybrane
 
 
 class ZapiszDoBazyMixin(LoginRequiredMixin, DetailView):
@@ -107,7 +110,9 @@ class PokazImporty(PrzekierujGdyPustaListaMixin, BaseImportPlikuPolonMixin, List
             qset = qset.filter(Q(uczelnia=uczelnia) | Q(uczelnia__isnull=True))
 
         for elem in qset[self.max_previous_ops :]:
-            elem.delete()
+            # Z importem przepadłaby możliwość cofnięcia jego zmian.
+            if not elem.ma_zmiany_do_cofniecia:
+                elem.delete()
 
         return qset
 
@@ -191,14 +196,95 @@ class RestartImportView(_PkOwnerRestartMixin):
     model = ImportPlikuPolon
 
 
+def _url_wynikow(imp, parametry=""):
+    url = reverse("import_polon:importplikupolon-results", args=[imp.pk])
+    # Przez ``QueryDict`` — parametry przychodzą z formularza.
+    parametry = QueryDict(parametry).urlencode()
+    return url + (f"?{parametry}" if parametry else "")
+
+
 class ZapiszDoBazyImportView(BaseImportPlikuPolonMixin, ZapiszDoBazyMixin):
-    pass
+    def dispatch(self, request, *args, **kwargs):
+        # Import z API zapisuje się przez zaznaczenie osób na liście wyników.
+        imp = ImportPlikuPolon.objects.filter(
+            pk=kwargs["pk"],
+            owner_id=request.user.pk,
+            zrodlo=ImportPlikuPolon.Zrodlo.API,
+        ).first()
+        if imp is not None:
+            messages.info(request, "Zaznacz na liście osoby, które chcesz zapisać.")
+            return HttpResponseRedirect(_url_wynikow(imp))
+        return super().dispatch(request, *args, **kwargs)
+
+
+class ZapiszWybraneView(BaseImportPlikuPolonMixin, View):
+    """Zapis zaznaczonych osób z podglądu importu z API: pierwszy POST pokazuje
+    potwierdzenie z listą osób i zmian, drugi (``potwierdzam``) zapisuje."""
+
+    def _importu(self):
+        return get_object_or_404(
+            ImportPlikuPolon, pk=self.kwargs["pk"], owner=self.request.user
+        )
+
+    def get(self, request, *args, **kwargs):
+        return HttpResponseRedirect(_url_wynikow(self._importu()))
+
+    def post(self, request, *args, **kwargs):
+        imp = self._importu()
+        powrot = request.POST.get("powrot", "")
+        wyniki = HttpResponseRedirect(_url_wynikow(imp, powrot))
+        if not imp.zapis_przez_zaznaczanie:
+            messages.error(request, "Tego importu nie można zapisać w ten sposób.")
+            return wyniki
+        pks = {int(pk) for pk in request.POST.getlist("wiersz") if pk.isdecimal()}
+        wiersze = [
+            w
+            for w in imp.get_details_set()
+            .filter(pk__in=pks)
+            .select_related("autor", "autor__tytul")
+            if w.mozna_zapisac
+        ]
+        if not wiersze:
+            messages.warning(request, "Nie zaznaczono żadnej osoby do zapisania.")
+            return wyniki
+        if "potwierdzam" not in request.POST:
+            return TemplateResponse(
+                request,
+                "import_polon/potwierdz_zapis_wybranych.html",
+                {
+                    "object": imp,
+                    "wiersze": wiersze,
+                    "powrot": powrot,
+                    "url_wynikow": wyniki.url,
+                },
+            )
+
+        zapis, pominiete = zapisz_wybrane(imp, request.user, [w.pk for w in wiersze])
+        if zapis is not None:
+            messages.success(request, f"Zapisano osób: {zapis.liczba_osob}.")
+        elif not pominiete:
+            messages.info(request, "Nic nie zapisano: te osoby są już zapisane.")
+        if pominiete:
+            messages.warning(
+                request,
+                f"Pominięto osób: {len(pominiete)}. Powód jest przy każdej "
+                "z nich w kolumnie „Rezultat importu”.",
+            )
+        return wyniki
 
 
 class ImportPolonResultsView(BaseImportPlikuPolonMixin, ListView):
     # paginate_by OBOWIĄZKOWE: szablon renderuje stronicowanie, a bez tego
     # tysiące wierszy trafiłoby na jedną stronę (cicha utrata paginacji).
     paginate_by = 25
+
+    #: Zaznaczanie osób do zapisu: średnia uczelnia mieści się na jednej stronie.
+    na_stronie_przy_zaznaczaniu = 250
+
+    def get_paginate_by(self, queryset):
+        if self.parent_object.zapis_przez_zaznaczanie:
+            return self.na_stronie_przy_zaznaczaniu
+        return self.paginate_by
 
     @cached_property
     def parent_object(self):
@@ -242,7 +328,7 @@ class ImportPolonResultsView(BaseImportPlikuPolonMixin, ListView):
             return self.parent_object.get_details_set().none()
 
         queryset = self.parent_object.get_details_set().select_related(
-            "autor", "autor__tytul"
+            "autor", "autor__tytul", "zapis"
         )
         if self.widok != self.WSZYSTKIE:
             queryset = queryset.filter(stan=self.widok)
@@ -347,6 +433,13 @@ class ImportPolonResultsView(BaseImportPlikuPolonMixin, ListView):
             for pole in ("autor_wiersz", "dyscyplina", "grupa_stanowisk", "rodzaj")
         )
         context["widok"] = self.widok
+        context["zaznaczanie"] = (
+            self.parent_object.zapis_przez_zaznaczanie
+            and self.widok == WierszImportuPlikuPolon.Stan.ZMIANA
+        )
+        context["podglad_sprzed_zaznaczania"] = (
+            self.parent_object.zapis_przez_zaznaczanie and "" in self.liczniki_stanow
+        )
         context["zakladki"] = self._zakladki()
         if self.widok == self.SPOZA:
             context["spoza_importu"] = self._osoby_spoza_importu()

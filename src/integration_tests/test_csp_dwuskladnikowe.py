@@ -37,7 +37,7 @@ def adres(channels_live_server):
 def klucz_usb(page: Page):
     cdp = page.context.new_cdp_session(page)
     cdp.send("WebAuthn.enable")
-    cdp.send(
+    klucz = cdp.send(
         "WebAuthn.addVirtualAuthenticator",
         {
             "options": {
@@ -47,6 +47,15 @@ def klucz_usb(page: Page):
             }
         },
     )
+
+    def dotykany(tak):
+        """Czy ktoś dotyka klucza, gdy przeglądarka o to prosi."""
+        cdp.send(
+            "WebAuthn.setAutomaticPresenceSimulation",
+            {"authenticatorId": klucz["authenticatorId"], "enabled": tak},
+        )
+
+    return dotykany
 
 
 def _podaj_haslo(page, adres):
@@ -93,12 +102,9 @@ def test_aplikacja_klucz_i_logowanie_kluczem(page: Page, adres, konto, klucz_usb
     expect(page.locator("[data-klucz-blad]")).to_contain_text("już dodany")
     _sprawdz_brak_naruszen(page, bledy)
 
-    # Ponowne logowanie: hasło + dotknięcie klucza.
+    # Ponowne logowanie: hasło + dotknięcie klucza, bez klikania.
     page.context.clear_cookies()
     _podaj_haslo(page, adres)
-    expect(page.get_by_role("heading", name="Drugi krok logowania")).to_be_visible()
-    _sprawdz_brak_naruszen(page, bledy)
-    page.get_by_role("button", name="Użyj klucza sprzętowego").click()
     expect(page.get_by_role("heading", name="Mój profil")).to_be_visible()
     expect(page.get_by_text("klucze sprzętowe: 1")).to_be_visible()
     _sprawdz_brak_naruszen(page, bledy)
@@ -124,12 +130,10 @@ def test_admin_drugi_krok_i_pole_wylaczenia(
         page.fill("#id_username", "admin")
         page.fill("#id_password", "password")
         page.locator("input[type=submit]").click()
-        expect(page.locator("#id_kod")).to_be_visible()
 
     podaj_haslo()
     expect(page.locator("#id_kod")).to_be_focused()
     page.fill("#id_kod", logika.kod_totp(sekret, int(time.time()) // 30))
-    page.get_by_role("button", name="Potwierdź kod").click()
     expect(page.locator("#bppuser_form")).to_be_visible()
 
     # Klucz dodany w profilu działa też w drugim kroku panelu.
@@ -139,7 +143,6 @@ def test_admin_drugi_krok_i_pole_wylaczenia(
     expect(page.get_by_role("heading", name="Kody zapasowe")).to_be_visible()
     page.context.clear_cookies()
     podaj_haslo()
-    page.get_by_role("button", name="Użyj klucza sprzętowego").click()
     expect(page.locator("#bppuser_form")).to_be_visible()
 
     # Świeże wejście: formularz bez „action” wysyła się pod adres strony.
@@ -180,6 +183,90 @@ def test_wymuszone_2fa_kluczem_po_minifikacji(page: Page, adres, konto, klucz_us
 
     page.context.clear_cookies()
     podaj_haslo()
-    page.get_by_role("button", name="Użyj klucza sprzętowego").click()
     expect(page.get_by_role("heading", name="Mój profil")).to_be_visible()
     assert bledy == []
+
+
+@pytest.mark.parametrize("panel", [False, True])
+def test_klucz_i_aplikacja_przejscie_do_kodu(
+    page: Page, adres, konto, klucz_usb, panel
+):
+    """Konto z kluczem i aplikacją, klucza nie ma pod ręką: link rozwija pole
+    kodu. Po błędzie nic nie dzieje się samo, przycisk pyta o klucz od nowa."""
+    page.set_default_timeout(10_000)
+    bledy = _wymus_ostra_polityke(page)
+    konto.is_staff = konto.is_superuser = True
+    konto.save()
+    _podaj_haslo(page, adres)
+    page.get_by_role("link", name="Włącz logowanie dwuskładnikowe").click()
+    page.fill("#id_password", HASLO)
+    page.get_by_role("button", name="Dalej").click()
+    page.get_by_role("link", name="Dodaj klucz").click()
+    page.fill("#id_nazwa", "YubiKey")
+    page.get_by_role("button", name="Dodaj klucz").click()
+    expect(page.get_by_role("heading", name="Kody zapasowe")).to_be_visible()
+    sekret = logika.nowy_sekret()
+    logika.zapisz_aplikacje(konto, sekret, krok=0)
+    klucz_usb(False)
+
+    def do_drugiego_kroku():
+        # Przerwane wczytywanie poprzedniej strony dałoby „$ is not defined”.
+        page.wait_for_load_state("load")
+        page.context.clear_cookies()
+        if panel:
+            _otworz(page, adres + "/admin/bpp/bppuser/")
+            page.fill("#id_username", LOGIN)
+            page.fill("#id_password", HASLO)
+            page.locator("input[type=submit]").click()
+        else:
+            _podaj_haslo(page, adres)
+        expect(page.locator("#id_kod")).to_be_hidden()
+        page.wait_for_load_state("load")
+        page.get_by_text("Użyj kodu z aplikacji albo kodu zapasowego").click()
+        expect(page.locator("#id_kod")).to_be_focused()
+        expect(page.locator("[data-klucz-blad]")).to_be_hidden()
+
+    zalogowany = (
+        page.get_by_role("heading", name="Użytkownicy")
+        if panel
+        else page.get_by_role("heading", name="Mój profil")
+    )
+
+    # Zły kod wysyła się sam, ale poprawiony już nie. Klucz: przyciskiem.
+    do_drugiego_kroku()
+    dobry = logika.kod_totp(sekret, int(time.time()) // 30)
+    page.fill("#id_kod", f"{(int(dobry) + 1) % 10**6:06d}")
+    expect(page.get_by_text("Niepoprawny kod.")).to_be_visible()
+    expect(page.locator("#id_kod")).to_be_focused()
+    klucz_usb(True)
+    page.fill("#id_kod", "000000")
+    page.wait_for_timeout(500)
+    expect(page.locator("#id_kod")).to_have_value("000000")
+    expect(page.locator(".kod-kratka--pelna")).to_have_text(["0"] * 6)
+    _sprawdz_brak_naruszen(page, bledy)
+    page.get_by_role("button", name="Użyj klucza sprzętowego").click()
+    expect(zalogowany).to_be_visible()
+
+    # Dobry kod: bez klikania.
+    klucz_usb(False)
+    do_drugiego_kroku()
+    page.fill("#id_kod", logika.kod_totp(sekret, int(time.time()) // 30))
+    expect(zalogowany).to_be_visible()
+    _sprawdz_brak_naruszen(page, bledy)
+
+    # Kod zapasowy: wklejony w kratki sam zamienia je na zwykłe pole.
+    zapasowy = logika.nowe_kody(konto)[0]
+    do_drugiego_kroku()
+    page.keyboard.type("12a")
+    expect(page.locator(".kod-kratka")).to_have_count(0)
+    expect(page.locator("#id_kod")).to_have_value("12a")
+    page.get_by_role("button", name="Mam kod z aplikacji").click()
+    expect(page.locator(".kod-kratka")).to_have_count(6)
+    page.keyboard.type("1 2")
+    expect(page.locator("#id_kod")).to_have_value("12")
+    page.get_by_role("button", name="Mam kod zapasowy").click()
+    expect(page.get_by_label("Kod zapasowy")).to_be_focused()
+    page.fill("#id_kod", zapasowy)
+    page.get_by_role("button", name="Potwierdź kod").click()
+    expect(zalogowany).to_be_visible()
+    _sprawdz_brak_naruszen(page, bledy)

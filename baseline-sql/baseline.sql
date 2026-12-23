@@ -11853,6 +11853,8 @@ CREATE TABLE public.import_polon_wierszimportuplikupolon (
     rodzaje_zmian character varying(16)[] NOT NULL,
     stan character varying(16) NOT NULL,
     zmiany jsonb NOT NULL,
+    powod_pominiecia text NOT NULL,
+    zapis_id uuid,
     CONSTRAINT import_polon_wierszimportuplikupolon_nr_wiersza_check CHECK ((nr_wiersza >= 0))
 );
 
@@ -11868,6 +11870,19 @@ ALTER TABLE public.import_polon_wierszimportuplikupolon ALTER COLUMN id ADD GENE
     NO MINVALUE
     NO MAXVALUE
     CACHE 1
+);
+
+
+--
+-- Name: import_polon_zapiswybranychosob; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.import_polon_zapiswybranychosob (
+    id uuid NOT NULL,
+    utworzono timestamp with time zone NOT NULL,
+    liczba_osob integer NOT NULL,
+    parent_id uuid NOT NULL,
+    CONSTRAINT import_polon_zapiswybranychosob_liczba_osob_check CHECK ((liczba_osob >= 0))
 );
 
 
@@ -17435,6 +17450,10 @@ COPY public.auth_permission (id, name, content_type_id, codename) FROM stdin;
 1360	Can change wymóg logowania dwuskładnikowego	340	change_wymog2fa
 1361	Can delete wymóg logowania dwuskładnikowego	340	delete_wymog2fa
 1362	Can view wymóg logowania dwuskładnikowego	340	view_wymog2fa
+1363	Can add zapis wybranych osób z importu	341	add_zapiswybranychosob
+1364	Can change zapis wybranych osób z importu	341	change_zapiswybranychosob
+1365	Can delete zapis wybranych osób z importu	341	delete_zapiswybranychosob
+1366	Can view zapis wybranych osób z importu	341	view_zapiswybranychosob
 \.
 
 
@@ -19016,6 +19035,7 @@ COPY public.django_content_type (id, app_label, model) FROM stdin;
 338	dwuskladnikowe	kodzapasowy
 339	dwuskladnikowe	aplikacjatotp
 340	dwuskladnikowe	wymog2fa
+341	import_polon	zapiswybranychosob
 \.
 
 
@@ -19032,6 +19052,40 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+306	bpp	0217_grant	2000-01-01 00:00:00+00
+367	bpp	0274_jednostka_hier	2000-01-01 00:00:00+00
+1059	importer_publikacji	0017_multiple_works_import	2000-01-01 00:00:00+00
+991	bpp	0448_rodzajjednostki	2000-01-01 00:00:00+00
+1044	import_pracownikow	0011_row_nullable_diff	2000-01-01 00:00:00+00
+1045	import_pracownikow	0012_mapowanie_profile	2000-01-01 00:00:00+00
+1046	import_pracownikow	0013_confidence_kandydaci	2000-01-01 00:00:00+00
+1047	import_pracownikow	0014_utworz_nowego_odpiecie	2000-01-01 00:00:00+00
+1048	import_pracownikow	0015_przepnij_prace	2000-01-01 00:00:00+00
+13	auth	0006_require_contenttypes_0002	2000-01-01 00:00:00+00
+1049	import_punktacji_zrodel	0002_alter_importpunktacjizrodel_options_and_more	2000-01-01 00:00:00+00
+1051	importer_publikacji	0015_alter_importsession_status	2000-01-01 00:00:00+00
+1117	bpp	0476_jednostka_nie_eksportuj_przez_api	2000-01-01 00:00:00+00
+236	bpp	0154_auto_20190303_1029	2000-01-01 00:00:00+00
+1052	importer_publikacji	0016_alter_importsession_status	2000-01-01 00:00:00+00
+155	bpp	0074_django110	2000-01-01 00:00:00+00
+1302	bpp	0576_identyfikatory_autora_poprawki_adresow	2000-01-01 00:00:00+00
+873	przemapuj_prace_autora	0001_initial	2000-01-01 00:00:00+00
+810	integrator2	0003_django110_py3k	2000-01-01 00:00:00+00
+1207	pbn_downloader_app	0005_task_user_opcjonalny	2000-01-01 00:00:00+00
+256	bpp	0171_auto_20190806_2015	2000-01-01 00:00:00+00
+1053	pbn_api	0075_sentdata_fee_sent_sentdata_fee_uploaded_okay	2000-01-01 00:00:00+00
+1054	przemapuj_prace_autora	0003_przemapoaniepracautora_zrodlowy_import	2000-01-01 00:00:00+00
+1055	import_pracownikow	0016_importpracownikow_tworz_brakujace_jednostki_and_more	2000-01-01 00:00:00+00
+1056	import_pracownikow	0017_importpracownikow_tworz_brakujace_tytuly_and_more	2000-01-01 00:00:00+00
+1057	import_pracownikow	0018_importpracownikow_zakres_integracji	2000-01-01 00:00:00+00
+969	bpp	0416_merge_20260428_1806	2000-01-01 00:00:00+00
+1066	oauth2_provider	0006_alter_application_client_secret	2000-01-01 00:00:00+00
+1067	oauth2_provider	0007_application_post_logout_redirect_uris	2000-01-01 00:00:00+00
+80	bpp	0003_auto_20141023_1419	2000-01-01 00:00:00+00
+1068	oauth2_provider	0008_alter_accesstoken_token	2000-01-01 00:00:00+00
+1069	oauth2_provider	0009_add_hash_client_secret	2000-01-01 00:00:00+00
+1070	oauth2_provider	0010_application_allowed_origins	2000-01-01 00:00:00+00
+1071	oauth2_provider	0011_refreshtoken_token_family	2000-01-01 00:00:00+00
 1120	bpp	0478_uczelnia_oai_pmh_aktywny	2000-01-01 00:00:00+00
 169	bpp	0088_orcid	2000-01-01 00:00:00+00
 726	formdefaults	0004_unique_field_user	2000-01-01 00:00:00+00
@@ -19336,6 +19390,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 86	bpp	0009_auto_20141126_1804	2000-01-01 00:00:00+00
 88	bpp	0011_auto_20150212_2203	2000-01-01 00:00:00+00
 89	bpp	0012_auto_20150530_1733	2000-01-01 00:00:00+00
+219	bpp	0137_auto_20180613_0015	2000-01-01 00:00:00+00
 90	bpp	0013_wydzial_zezwalaj_na_ranking_autorow	2000-01-01 00:00:00+00
 91	bpp	0014_auto_20150530_1942	2000-01-01 00:00:00+00
 92	bpp	0015_auto_20150617_2247	2000-01-01 00:00:00+00
@@ -19447,7 +19502,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 845	pbn_export_queue	0002_initial	2000-01-01 00:00:00+00
 1038	rozbieznosci	0001_initial	2000-01-01 00:00:00+00
 218	bpp	0136_ranking_liczba_cytowan	2000-01-01 00:00:00+00
-219	bpp	0137_auto_20180613_0015	2000-01-01 00:00:00+00
 220	bpp	0138_uczelnia_pokazuj_liczbe_cytowan_w_rankingu	2000-01-01 00:00:00+00
 342	bpp	0249_dyscyplina_zrodla	2000-01-01 00:00:00+00
 221	bpp	0139_uczelnia_pokazuj_liczbe_cytowan_na_stronie_autora	2000-01-01 00:00:00+00
@@ -19753,6 +19807,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 586	deduplikator_autorow	0009_rename_ignoredauthor_ignoredscientist	2000-01-01 00:00:00+00
 587	deduplikator_autorow	0010_add_ignored_author	2000-01-01 00:00:00+00
 588	deduplikator_autorow	0011_scan_mode_phase_partial	2000-01-01 00:00:00+00
+1321	siteblog	0002_languages	2000-01-01 00:00:00+00
 694	ewaluacja_optymalizacja	0007_add_status_optymalizacji_bulk	2000-01-01 00:00:00+00
 589	deduplikator_autorow	0012_alter_duplicatecandidate_main_autor_and_more	2000-01-01 00:00:00+00
 591	deduplikator_publikacji	0002_remove_publicationduplicatecandidate_deduplikato_similar_17e420_idx_and_more	2000-01-01 00:00:00+00
@@ -19935,9 +19990,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 780	import_pracownikow	0001_initial	2000-01-01 00:00:00+00
 781	import_pracownikow	0002_importpracownikowrow	2000-01-01 00:00:00+00
 782	import_pracownikow	0003_auto_20210228_1916	2000-01-01 00:00:00+00
-1321	siteblog	0002_languages	2000-01-01 00:00:00+00
 1065	oauth2_provider	0005_auto_20211222_2352	2000-01-01 00:00:00+00
-306	bpp	0217_grant	2000-01-01 00:00:00+00
 783	import_pracownikow	0004_auto_20210307_1110	2000-01-01 00:00:00+00
 784	import_pracownikow	0005_auto_20210307_1204	2000-01-01 00:00:00+00
 785	import_pracownikow	0006_importpracownikowrow_tytul	2000-01-01 00:00:00+00
@@ -20050,7 +20103,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 479	bpp	0372_autor_dyscyplina_dni_absencji_and_more	2000-01-01 00:00:00+00
 480	bpp	0373_alter_praca_doktorska_jezyk_and_more	2000-01-01 00:00:00+00
 481	bpp	0374_remove_autor_dyscyplina_dni_absencji_and_more	2000-01-01 00:00:00+00
-367	bpp	0274_jednostka_hier	2000-01-01 00:00:00+00
 1140	bpp	0490_usun_unique_autor_kolejnosc	2000-01-01 00:00:00+00
 1141	importer_publikacji	0021_importsession_powrot_do_zgloszen	2000-01-01 00:00:00+00
 1142	bpp	0491_uczelnia_kreator_czeka_na_pbn	2000-01-01 00:00:00+00
@@ -20310,38 +20362,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1042	bpp	0467_seed_crossref_mapper_rows	2000-01-01 00:00:00+00
 1043	import_pracownikow	0010_liveops	2000-01-01 00:00:00+00
 1058	import_pracownikow	0019_alter_importpracownikow_stan	2000-01-01 00:00:00+00
-1059	importer_publikacji	0017_multiple_works_import	2000-01-01 00:00:00+00
-991	bpp	0448_rodzajjednostki	2000-01-01 00:00:00+00
-1044	import_pracownikow	0011_row_nullable_diff	2000-01-01 00:00:00+00
-1045	import_pracownikow	0012_mapowanie_profile	2000-01-01 00:00:00+00
-1046	import_pracownikow	0013_confidence_kandydaci	2000-01-01 00:00:00+00
-1047	import_pracownikow	0014_utworz_nowego_odpiecie	2000-01-01 00:00:00+00
-1048	import_pracownikow	0015_przepnij_prace	2000-01-01 00:00:00+00
-13	auth	0006_require_contenttypes_0002	2000-01-01 00:00:00+00
-1049	import_punktacji_zrodel	0002_alter_importpunktacjizrodel_options_and_more	2000-01-01 00:00:00+00
-1051	importer_publikacji	0015_alter_importsession_status	2000-01-01 00:00:00+00
-1117	bpp	0476_jednostka_nie_eksportuj_przez_api	2000-01-01 00:00:00+00
-236	bpp	0154_auto_20190303_1029	2000-01-01 00:00:00+00
-1052	importer_publikacji	0016_alter_importsession_status	2000-01-01 00:00:00+00
-155	bpp	0074_django110	2000-01-01 00:00:00+00
-1302	bpp	0576_identyfikatory_autora_poprawki_adresow	2000-01-01 00:00:00+00
-873	przemapuj_prace_autora	0001_initial	2000-01-01 00:00:00+00
-810	integrator2	0003_django110_py3k	2000-01-01 00:00:00+00
-1207	pbn_downloader_app	0005_task_user_opcjonalny	2000-01-01 00:00:00+00
-256	bpp	0171_auto_20190806_2015	2000-01-01 00:00:00+00
-1053	pbn_api	0075_sentdata_fee_sent_sentdata_fee_uploaded_okay	2000-01-01 00:00:00+00
-1054	przemapuj_prace_autora	0003_przemapoaniepracautora_zrodlowy_import	2000-01-01 00:00:00+00
-1055	import_pracownikow	0016_importpracownikow_tworz_brakujace_jednostki_and_more	2000-01-01 00:00:00+00
-1056	import_pracownikow	0017_importpracownikow_tworz_brakujace_tytuly_and_more	2000-01-01 00:00:00+00
-1057	import_pracownikow	0018_importpracownikow_zakres_integracji	2000-01-01 00:00:00+00
-969	bpp	0416_merge_20260428_1806	2000-01-01 00:00:00+00
-1066	oauth2_provider	0006_alter_application_client_secret	2000-01-01 00:00:00+00
-1067	oauth2_provider	0007_application_post_logout_redirect_uris	2000-01-01 00:00:00+00
-80	bpp	0003_auto_20141023_1419	2000-01-01 00:00:00+00
-1068	oauth2_provider	0008_alter_accesstoken_token	2000-01-01 00:00:00+00
-1069	oauth2_provider	0009_add_hash_client_secret	2000-01-01 00:00:00+00
-1070	oauth2_provider	0010_application_allowed_origins	2000-01-01 00:00:00+00
-1071	oauth2_provider	0011_refreshtoken_token_family	2000-01-01 00:00:00+00
 1112	bpp	0473_guard_autor_jednostka_okresy_bez_nakladan	2000-01-01 00:00:00+00
 1299	bpp	0574_uczelnia_dspace_uzywa_handle	2000-01-01 00:00:00+00
 66	pbn_api	0032_sent_data_pbn_uid	2000-01-01 00:00:00+00
@@ -20374,6 +20394,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1345	bpp	0597_wymog_2fa	2000-01-01 00:00:00+00
 1346	dwuskladnikowe	0002_wymog_2fa	2000-01-01 00:00:00+00
 1347	import_polon	0021_wiersz_stan_i_zmiany	2000-01-01 00:00:00+00
+1348	import_polon	0022_zapis_wybranych_osob	2000-01-01 00:00:00+00
 \.
 
 
@@ -21039,7 +21060,15 @@ COPY public.import_polon_wierszimportuplikuabsencji (id, dane_z_xls, nr_wiersza,
 -- Data for Name: import_polon_wierszimportuplikupolon; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.import_polon_wierszimportuplikupolon (id, autor_id, parent_id, dane_z_xls, nr_wiersza, dyscyplina_naukowa_id, subdyscyplina_naukowa_id, rezultat, rodzaje_zmian, stan, zmiany) FROM stdin;
+COPY public.import_polon_wierszimportuplikupolon (id, autor_id, parent_id, dane_z_xls, nr_wiersza, dyscyplina_naukowa_id, subdyscyplina_naukowa_id, rezultat, rodzaje_zmian, stan, zmiany, powod_pominiecia, zapis_id) FROM stdin;
+\.
+
+
+--
+-- Data for Name: import_polon_zapiswybranychosob; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public.import_polon_zapiswybranychosob (id, utworzono, liczba_osob, parent_id) FROM stdin;
 \.
 
 
@@ -22522,7 +22551,7 @@ SELECT pg_catalog.setval('public.auth_group_permissions_id_seq', 552, true);
 -- Name: auth_permission_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.auth_permission_id_seq', 1362, true);
+SELECT pg_catalog.setval('public.auth_permission_id_seq', 1366, true);
 
 
 --
@@ -23369,7 +23398,7 @@ SELECT pg_catalog.setval('public.django_celery_results_taskresult_id_seq', 1, fa
 -- Name: django_content_type_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_content_type_id_seq', 340, true);
+SELECT pg_catalog.setval('public.django_content_type_id_seq', 341, true);
 
 
 --
@@ -23383,7 +23412,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1347, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1348, true);
 
 
 --
@@ -27517,6 +27546,14 @@ ALTER TABLE ONLY public.import_polon_wierszimportuplikuabsencji
 
 ALTER TABLE ONLY public.import_polon_wierszimportuplikupolon
     ADD CONSTRAINT import_polon_wierszimportuplikupolon_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: import_polon_zapiswybranychosob import_polon_zapiswybranychosob_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.import_polon_zapiswybranychosob
+    ADD CONSTRAINT import_polon_zapiswybranychosob_pkey PRIMARY KEY (id);
 
 
 --
@@ -34754,6 +34791,20 @@ CREATE INDEX import_polon_wierszimportuplikupolon_autor_id_8ac56374 ON public.im
 --
 
 CREATE INDEX import_polon_wierszimportuplikupolon_parent_id_781904ac ON public.import_polon_wierszimportuplikupolon USING btree (parent_id);
+
+
+--
+-- Name: import_polon_wierszimportuplikupolon_zapis_id_dc91050d; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX import_polon_wierszimportuplikupolon_zapis_id_dc91050d ON public.import_polon_wierszimportuplikupolon USING btree (zapis_id);
+
+
+--
+-- Name: import_polon_zapiswybranychosob_parent_id_e87204f1; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX import_polon_zapiswybranychosob_parent_id_e87204f1 ON public.import_polon_zapiswybranychosob USING btree (parent_id);
 
 
 --
@@ -42232,6 +42283,22 @@ ALTER TABLE ONLY public.import_polon_wierszimportuplikuabsencji
 
 ALTER TABLE ONLY public.import_polon_wierszimportuplikupolon
     ADD CONSTRAINT import_polon_wierszi_subdyscyplina_naukow_8c64381d_fk_bpp_dyscy FOREIGN KEY (subdyscyplina_naukowa_id) REFERENCES public.bpp_dyscyplina_naukowa(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: import_polon_wierszimportuplikupolon import_polon_wierszi_zapis_id_dc91050d_fk_import_po; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.import_polon_wierszimportuplikupolon
+    ADD CONSTRAINT import_polon_wierszi_zapis_id_dc91050d_fk_import_po FOREIGN KEY (zapis_id) REFERENCES public.import_polon_zapiswybranychosob(id) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: import_polon_zapiswybranychosob import_polon_zapiswy_parent_id_e87204f1_fk_import_po; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.import_polon_zapiswybranychosob
+    ADD CONSTRAINT import_polon_zapiswy_parent_id_e87204f1_fk_import_po FOREIGN KEY (parent_id) REFERENCES public.import_polon_importplikupolon(id) DEFERRABLE INITIALLY DEFERRED;
 
 
 --

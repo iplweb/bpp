@@ -64,6 +64,9 @@
         .rodzaje-zmian input[type="checkbox"] {
             margin: 0 0.35rem 0 0;
         }
+        .compact-table input[type="checkbox"] {
+            margin: 0;
+        }
         .zmiana-przed {
             color: var(--bpp-tekst-przygaszony, #6c757d);
         }
@@ -185,6 +188,16 @@
             <h2>Zmiany wprowadzono do bazy danych</h2>
             {% include "import_polon/_przycisk_cofnij.html" with imp=object %}
         </div>
+    {% elif object.zapis_przez_zaznaczanie %}
+        <div class="panel callout warning">
+            <h2>To jest podgląd zmian.</h2>
+            {% if podglad_sprzed_zaznaczania %}
+                <p>Ten podgląd powstał przed aktualizacją BPP i nie można go zapisać. Przygotuj nowy podgląd.</p>
+            {% else %}
+                <p>Zaznacz na liście „Zmiany” osoby, które chcesz zapisać, i kliknij „Zapisz zaznaczone” pod tabelą.
+                    Pozostałych osób import nie zmieni; możesz je zapisać później.</p>
+            {% endif %}
+        </div>
     {% else %}
         <div class="panel callout warning">
             <h2>Zmiany nie zostały wprowadzone do bazy danych.</h2> Import został uruchomiony bez opcji zapisywania
@@ -212,6 +225,17 @@
                     (część osób wcześniej, najdawniej {{ d.najstarsze|date:"j E Y" }}){% endif %}{% endif %}{% endwith %}{% endif %}.
         </p>
     {% endif %}
+
+    {% for zapis in object.zapisy.all %}
+        <div class="panel callout {% if zapis.mozna_cofnac %}success{% else %}secondary{% endif %}">
+            <p>{{ zapis.utworzono|date:"j E Y, H:i" }}: zapisano osób: <strong>{{ zapis.liczba_osob }}</strong>.</p>
+            {% if zapis.mozna_cofnac %}
+                <a href="{{ zapis.url_cofniecia }}" class="button warning"><span class="fi-arrow-left"></span> Cofnij ten zapis</a>
+            {% elif zapis.cofniecie %}
+                <a href="{{ zapis.url_cofniecia }}" class="button secondary"><span class="fi-arrow-left"></span> Zapis cofnięty — szczegóły</a>
+            {% endif %}
+        </div>
+    {% endfor %}
 
     {% if object.finished_successfully %}
         <a name="zakladki"></a>
@@ -265,7 +289,22 @@
             <a name="pager"></a>
             {% include "pagination/pagination_with_anchor.html" %}
             {% if object_list %}
-                {% include "import_polon/_wiersze_importu.html" %}
+                {% if zaznaczanie %}
+                    <form method="post" id="zapis-form"
+                          action="{% url 'import_polon:importplikupolon-zapisz-zaznaczone' object.pk %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="powrot" value="{{ request.GET.urlencode }}">
+                        {% include "import_polon/_wiersze_importu.html" %}
+                        <p>„Zaznacz wszystkie widoczne” pomija usunięcia wpisu i zmiany rodzaju autora z N na inny:
+                            takie osoby zaznacz samodzielnie. Zmiana filtra albo strony czyści zaznaczenie.</p>
+                        <button type="button" class="button secondary" id="zaznacz-widoczne">Zaznacz wszystkie widoczne</button>
+                        <button type="submit" class="button alert" id="zapisz-zaznaczone">
+                            <span class="fi-save"></span> Zapisz zaznaczone <span id="ile-zaznaczonych"></span>
+                        </button>
+                    </form>
+                {% else %}
+                    {% include "import_polon/_wiersze_importu.html" %}
+                {% endif %}
             {% else %}
                 <p>{% if is_filtered %}Żaden wiersz nie pasuje do filtrów.{% else %}Brak osób w tej zakładce.{% endif %}</p>
             {% endif %}

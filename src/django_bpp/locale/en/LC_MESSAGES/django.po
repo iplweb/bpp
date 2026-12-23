@@ -16481,8 +16481,28 @@ msgid "Twój klucz sprzętowy dodano pod innym adresem BPP i tutaj nie zadziała
 msgstr "Your security key was added at a different BPP address and will not work here. Use an app code or a backup code."
 
 #: dwuskladnikowe/templates/dwuskladnikowe/_skladnik.html
+msgid "Użyj kodu z aplikacji albo kodu zapasowego"
+msgstr "Use an app code or a backup code"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/_skladnik.html
+msgid "Nie masz klucza? Użyj kodu zapasowego"
+msgstr "No key? Use a backup code"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/_skladnik.html
 msgid "Kod z aplikacji albo kod zapasowy"
 msgstr "App code or backup code"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/_pole_kodu.html
+msgid "Kod z aplikacji"
+msgstr "App code"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/_pole_kodu.html
+msgid "Mam kod z aplikacji"
+msgstr "I have an app code"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/_pole_kodu.html
+msgid "Mam kod zapasowy"
+msgstr "I have a backup code"
 
 #: dwuskladnikowe/templates/dwuskladnikowe/_skladnik.html
 msgid "Kod zapasowy"

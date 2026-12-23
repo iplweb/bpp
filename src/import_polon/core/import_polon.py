@@ -456,7 +456,12 @@ def _update_autor_dyscyplina_fields(
         )
         ad.procent_dyscypliny = procent_dyscypliny
 
-    if ad.procent_subdyscypliny != procent_subdyscypliny:
+    # Bez drugiej dyscypliny pusty procent i 0 znaczą to samo — to nie zmiana.
+    if ad.procent_subdyscypliny != procent_subdyscypliny and (
+        subdyscyplina_xlsx is not None
+        or ad.procent_subdyscypliny
+        or procent_subdyscypliny
+    ):
         ops.append(
             Operacja(
                 f"Zmieniam procent subdyscypliny z {_format_none(ad.procent_subdyscypliny)} "
@@ -726,6 +731,103 @@ def _dopasuj_autora(row):
     )
 
 
+def _dane_wiersza(row, autor):
+    """``(bledy, dane)`` — dane z wiersza do porównania z BPP; ``dane`` to
+    argumenty :func:`_sync_autor_dyscyplina`. Błędy wstrzymują zmiany."""
+    # Process disciplines
+    bledy = []
+    # Import z API: bez kompletu danych „nie ma dyscypliny” znaczy tylko
+    # „nie wiemy” — błąd wstrzymuje wszystkie zmiany u tej osoby.
+    if row.get("NIEPOBRANE"):
+        bledy.append(
+            f"Niepełne dane z POL-on (nie pobrano: {row['NIEPOBRANE']}) — "
+            "nic nie zmieniam; pobierz dane z POL-on ponownie"
+        )
+    dyscyplina_naukowa_name, subdyscyplina_naukowa_name, jest_w_n_xlsx = (
+        _process_disciplines_from_row(row)
+    )
+    jest_badawczy_xlsx = _determine_research_type(row)
+
+    # Match disciplines to database objects
+    dyscyplina_xlsx, subdyscyplina_xlsx = _match_disciplines(
+        dyscyplina_naukowa_name, subdyscyplina_naukowa_name, bledy
+    )
+
+    # Calculate percentages
+    procent_dyscypliny, procent_subdyscypliny = _calculate_discipline_percentages(
+        row, dyscyplina_xlsx, bledy
+    )
+
+    # Process employment details
+    wymiar_etatu = _process_wymiar_etatu(
+        row,
+        autor,
+        bledy,
+        # Przy niepełnych danych pusty etat to skutek pobrania — bez rady
+        # „uzupełnij warunki w POL-on”.
+        ma_dyscypline=not (row.get("NIEPOBRANE") or row.get("BRAK_WARUNKOW"))
+        and bool(
+            dyscyplina_naukowa_name or subdyscyplina_naukowa_name or jest_w_n_xlsx
+        ),
+    )
+    zatrudnienie_od = _normalize_zatrudnienie_date(row.get("ZATRUDNIENIE_OD"))
+    zatrudnienie_do = _normalize_zatrudnienie_date(row.get("ZATRUDNIENIE_DO"))
+
+    # Handle author not found
+    if autor is None:
+        bledy.append("Nie udało się dopasować autora")
+
+    return bledy, {
+        "dyscyplina_xlsx": dyscyplina_xlsx,
+        "subdyscyplina_xlsx": subdyscyplina_xlsx,
+        "procent_dyscypliny": procent_dyscypliny,
+        "procent_subdyscypliny": procent_subdyscypliny,
+        "wymiar_etatu": wymiar_etatu,
+        "zatrudnienie_od": zatrudnienie_od,
+        "zatrudnienie_do": zatrudnienie_do,
+        "jest_w_n_xlsx": jest_w_n_xlsx,
+        "jest_badawczy_xlsx": jest_badawczy_xlsx,
+    }
+
+
+def _zmien_autora(parent_model, autor, row, nr_wiersza, dane, nr_importu=None):
+    """Różnice między wierszem a BPP: ``(ops, zmieniono)``. Zapisuje je, gdy
+    ``parent_model.zapisz_zmiany_do_bazy`` — wtedy zmiany (do cofnięcia)
+    rejestruje na ``parent_model``: imporcie albo zapisie wybranych osób."""
+    # Historia autora w adminie (LogEntry + wersja) — tylko gdy import
+    # faktycznie zapisuje do bazy.
+    historia = (
+        zmiana_rekordu(None, autor, "")
+        if parent_model.zapisz_zmiany_do_bazy
+        else nullcontext(SimpleNamespace())
+    )
+    with historia as zmiana:
+        # Sync author discipline data
+        ops = _sync_autor_dyscyplina(autor, parent_model, **dane)
+
+        # Update ORCID if needed
+        orcid_ops = _update_autor_orcid(autor, row.get("ORCID", "") or "", parent_model)
+        ops.extend(orcid_ops)
+
+        # Klasyfikujemy po STRUKTURZE ``ops``, nie po sklejonym
+        # ``rezultat``. Parsowanie tekstu dałoby tu błąd: operacja ORCID
+        # doklejana jest PO sentinelu, więc wiersz zmieniający wyłącznie
+        # ORCID ma ``rezultat`` zaczynający się od „W BPP jest
+        # identycznie…", choć jest zmianą.
+        zmieniono = any(op not in KOMUNIKATY_BEZ_ZMIAN for op in ops)
+        zmiana.pomin = not zmieniono
+        zrodlo = (
+            "z API POL-on"
+            if parent_model.zrodlo == parent_model.Zrodlo.API
+            else "POLON"
+        )
+        zmiana.komentarz = (
+            f"Import {zrodlo} nr {nr_importu or parent_model.pk} (rok {parent_model.rok}, "
+            f"wiersz {nr_wiersza}): {', '.join(ops)}"
+        )
+    return ops, zmieniono
+
+
 def analyze_rows_import_polon(records, parent_model: ImportPlikuPolon, p):
     """Rdzeń importu: wiersze w formacie raportu XLSX z POL-on (z pliku albo
     zbudowane z danych API POL-on, patrz :mod:`polon_api.import_dyscyplin`)."""
@@ -768,7 +870,6 @@ def analyze_rows_import_polon(records, parent_model: ImportPlikuPolon, p):
                 continue
 
         # Match author
-        orcid = row.get("ORCID", "") or ""
         autor = _dopasuj_autora(row)
 
         # Multi-hosted guard: nie dotykaj autora zatrudnionego w innej uczelni.
@@ -805,48 +906,7 @@ def analyze_rows_import_polon(records, parent_model: ImportPlikuPolon, p):
         # „rozpoznany jako NASZ autor", a nie „gdziekolwiek trafiony".
         statystyki["dopasowanych"] += int(autor is not None)
 
-        # Process disciplines
-        bledy = []
-        # Import z API: bez kompletu danych „nie ma dyscypliny” znaczy tylko
-        # „nie wiemy” — błąd wstrzymuje wszystkie zmiany u tej osoby.
-        if row.get("NIEPOBRANE"):
-            bledy.append(
-                f"Niepełne dane z POL-on (nie pobrano: {row['NIEPOBRANE']}) — "
-                "nic nie zmieniam; pobierz dane z POL-on ponownie"
-            )
-        dyscyplina_naukowa_name, subdyscyplina_naukowa_name, jest_w_n_xlsx = (
-            _process_disciplines_from_row(row)
-        )
-        jest_badawczy_xlsx = _determine_research_type(row)
-
-        # Match disciplines to database objects
-        dyscyplina_xlsx, subdyscyplina_xlsx = _match_disciplines(
-            dyscyplina_naukowa_name, subdyscyplina_naukowa_name, bledy
-        )
-
-        # Calculate percentages
-        procent_dyscypliny, procent_subdyscypliny = _calculate_discipline_percentages(
-            row, dyscyplina_xlsx, bledy
-        )
-
-        # Process employment details
-        wymiar_etatu = _process_wymiar_etatu(
-            row,
-            autor,
-            bledy,
-            # Przy niepełnych danych pusty etat to skutek pobrania — bez rady
-            # „uzupełnij warunki w POL-on”.
-            ma_dyscypline=not (row.get("NIEPOBRANE") or row.get("BRAK_WARUNKOW"))
-            and bool(
-                dyscyplina_naukowa_name or subdyscyplina_naukowa_name or jest_w_n_xlsx
-            ),
-        )
-        zatrudnienie_od = _normalize_zatrudnienie_date(row.get("ZATRUDNIENIE_OD"))
-        zatrudnienie_do = _normalize_zatrudnienie_date(row.get("ZATRUDNIENIE_DO"))
-
-        # Handle author not found
-        if autor is None:
-            bledy.append("Nie udało się dopasować autora")
+        bledy, dane = _dane_wiersza(row, autor)
 
         # Generate result
         stan, zmiany, rodzaje_zmian = Stan.SPRAWDZ, [], []
@@ -859,49 +919,7 @@ def analyze_rows_import_polon(records, parent_model: ImportPlikuPolon, p):
             stan, rezultat = Stan.POMINIETY, KOMUNIKAT_BRAK_WARUNKOW
             statystyki["bez_warunkow"] += 1
         else:
-            # Historia autora w adminie (LogEntry + wersja) — tylko gdy import
-            # faktycznie zapisuje do bazy.
-            historia = (
-                zmiana_rekordu(None, autor, "")
-                if parent_model.zapisz_zmiany_do_bazy
-                else nullcontext(SimpleNamespace())
-            )
-            with historia as zmiana:
-                # Sync author discipline data
-                ops = _sync_autor_dyscyplina(
-                    autor,
-                    parent_model,
-                    dyscyplina_xlsx,
-                    subdyscyplina_xlsx,
-                    procent_dyscypliny,
-                    procent_subdyscypliny,
-                    wymiar_etatu,
-                    zatrudnienie_od,
-                    zatrudnienie_do,
-                    jest_w_n_xlsx,
-                    jest_badawczy_xlsx,
-                )
-
-                # Update ORCID if needed
-                orcid_ops = _update_autor_orcid(autor, orcid, parent_model)
-                ops.extend(orcid_ops)
-
-                # Klasyfikujemy po STRUKTURZE ``ops``, nie po sklejonym
-                # ``rezultat``. Parsowanie tekstu dałoby tu błąd: operacja ORCID
-                # doklejana jest PO sentinelu, więc wiersz zmieniający wyłącznie
-                # ORCID ma ``rezultat`` zaczynający się od „W BPP jest
-                # identycznie…", choć jest zmianą.
-                zmieniono = any(op not in KOMUNIKATY_BEZ_ZMIAN for op in ops)
-                zmiana.pomin = not zmieniono
-                zrodlo = (
-                    "z API POL-on"
-                    if parent_model.zrodlo == parent_model.Zrodlo.API
-                    else "POLON"
-                )
-                zmiana.komentarz = (
-                    f"Import {zrodlo} nr {parent_model.pk} (rok {parent_model.rok}, "
-                    f"wiersz {n_row + 1}): {', '.join(ops)}"
-                )
+            ops, zmieniono = _zmien_autora(parent_model, autor, row, n_row + 1, dane)
             statystyki["ze_zmianami" if zmieniono else "bez_zmian"] += 1
 
             rezultat = ", ".join(ops)
@@ -913,8 +931,8 @@ def analyze_rows_import_polon(records, parent_model: ImportPlikuPolon, p):
             dane_z_xls=row,
             nr_wiersza=n_row + 1,
             autor=autor,
-            dyscyplina_naukowa=dyscyplina_xlsx,
-            subdyscyplina_naukowa=subdyscyplina_xlsx,
+            dyscyplina_naukowa=dane["dyscyplina_xlsx"],
+            subdyscyplina_naukowa=dane["subdyscyplina_xlsx"],
             rezultat=rezultat,
             stan=stan,
             zmiany=zmiany,

@@ -33,7 +33,7 @@
                 {% csrf_token %}
                 <button type="submit" class="button alert" id="id_submit"
                         {% if not do_przywrocenia %}disabled{% endif %}>
-                    <span class="fi-arrow-left"></span> Tak, cofnij ten import</button>
+                    <span class="fi-arrow-left"></span> Tak, cofnij ten {{ co }}</button>
                 <a href="{{ imp.get_absolute_url }}" class="button secondary">Wróć bez cofania</a>
             </form>
         </div>
@@ -83,7 +83,7 @@
         </table></div>
     {% elif cofniecie %}
         <div class="callout {% if cofniecie.konfliktow %}warning{% else %}success{% endif %}">
-            <p>Import cofnięto {{ cofniecie.kiedy }}{% if cofniecie.kto %} ({{ cofniecie.kto }}){% endif %}:
+            <p>{{ co|capfirst }} cofnięto {{ cofniecie.kiedy }}{% if cofniecie.kto %} ({{ cofniecie.kto }}){% endif %}:
                 przywrócono <strong>{{ cofniecie.przywrocono }}</strong> zmian{% if cofniecie.konfliktow %},
                 pominięto <strong>{{ cofniecie.konfliktow }}</strong> zmienionych po imporcie{% endif %}.</p>
         </div>

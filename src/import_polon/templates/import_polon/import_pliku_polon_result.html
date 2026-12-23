@@ -7,14 +7,15 @@
     <p>Przetworzono wierszy: <strong>{{ operation.get_details_set.count }}</strong>.</p>
     {% if not operation.zapisz_zmiany_do_bazy %}
         <p>Import uruchomiono w trybie <strong>podglądu</strong> — zmiany NIE
-            zostały zapisane do bazy danych.</p>
+            zostały zapisane do bazy danych.{% if operation.zrodlo == "polon_api" %}
+            Osoby do zapisania zaznacz na liście wyników.{% endif %}</p>
     {% endif %}
     <div class="button-group">
         <a href="{% url 'import_polon:importplikupolon-results' operation.pk %}"
            class="button secondary">
             <span class="fi-list"></span> Zobacz wyniki
         </a>
-        {% if not operation.zapisz_zmiany_do_bazy and not operation.plik_byl_zaszyfrowany %}
+        {% if not operation.zapisz_zmiany_do_bazy and not operation.plik_byl_zaszyfrowany and operation.zrodlo != "polon_api" %}
             <a href="{% url 'import_polon:importplikupolon-zapisz-do-bazy' operation.pk %}"
                class="button alert">
                 <span class="fi-save"></span> Zapisz ten import do bazy danych

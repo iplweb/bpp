@@ -218,3 +218,50 @@ def test_wyniki_importu_polon_pod_ostra_polityka(
     page.get_by_role("link", name="Do sprawdzenia (0)").click()
     expect(page.get_by_text("Żaden wiersz nie pasuje do filtrów.")).to_be_visible()
     _sprawdz_brak_naruszen(page, bledy)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_zapis_zaznaczonych_z_api_polon_pod_ostra_polityka(
+    channels_live_server, admin_page: Page, admin_user, uczelnia
+):
+    """Licznik przy przycisku, „Zaznacz wszystkie widoczne” i potwierdzenie."""
+    imp = baker.make(
+        ImportPlikuPolon,
+        owner=admin_user,
+        rok=2025,
+        zrodlo=ImportPlikuPolon.Zrodlo.API,
+        finished_successfully=True,
+    )
+    for nr, (nazwisko, rodzaj) in enumerate(
+        [("Etatowy", "etat"), ("Nowacki", "nowy_wpis"), ("Usuwany", "usuniecie")], 1
+    ):
+        WierszImportuPlikuPolon.objects.create(
+            parent=imp,
+            nr_wiersza=nr,
+            autor=baker.make(Autor, nazwisko=nazwisko, imiona="Jan"),
+            dane_z_xls={"NAZWISKO": nazwisko, "IMIE": "Jan"},
+            stan=WierszImportuPlikuPolon.Stan.ZMIANA,
+            zmiany=[{"rodzaj": rodzaj, "pole": "Pole", "przed": "a", "po": "b"}],
+            rodzaje_zmian=[rodzaj],
+        )
+    page = admin_page
+    bledy = _wymus_ostra_polityke(page)
+    _otworz(
+        page,
+        channels_live_server.url
+        + reverse("import_polon:importplikupolon-results", args=(imp.pk,)),
+    )
+    zapisz = page.locator("#zapisz-zaznaczone")
+    expect(zapisz).to_be_disabled()
+    page.get_by_role("button", name="Zaznacz wszystkie widoczne").click()
+    expect(zapisz).to_contain_text("Zapisz zaznaczone (2)")
+    expect(page.get_by_label("Zapisz: Usuwany Jan")).not_to_be_checked()
+    page.get_by_label("Zapisz: Etatowy Jan").uncheck()
+    expect(zapisz).to_contain_text("(1)")
+    zapisz.click()
+    expect(
+        page.get_by_role("heading", name="Zapisać zaznaczone osoby (1)?")
+    ).to_be_visible()
+    expect(page.locator("table")).to_contain_text("Nowacki")
+    expect(page.locator("table")).not_to_contain_text("Etatowy")
+    _sprawdz_brak_naruszen(page, bledy)
