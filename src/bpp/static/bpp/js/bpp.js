@@ -57,7 +57,10 @@ window.bpp.scrollToVisible = function(element, opts) {
     var bc = document.getElementById(
         'breadcrumbs-wrapper'
     );
-    if (bc) offset += bc.offsetHeight;
+    // Na telefonie okruszki odjeżdżają z treścią — wtedy niczego nie zasłonią.
+    if (bc && window.getComputedStyle(bc).position === 'sticky') {
+        offset += bc.offsetHeight;
+    }
 
     // Dodatkowy pasek sticky wewnątrz treści. Jego `top` jest już liczony
     // od dołu belek powyżej (CSS: calc(var(--bpp-sticky-offset) + luz)),
@@ -77,6 +80,12 @@ window.bpp.scrollToVisible = function(element, opts) {
         if (barStyle.position === 'sticky' && celPonizej) {
             var barOffset = (parseFloat(barStyle.top) || 0)
                 + bar.offsetHeight + padding;
+            // Telefon: pasek menu jest schowany, ale wróci przy przewijaniu
+            // w górę i zepchnie ten pasek o swoją wysokość.
+            if (nav && document.documentElement.classList.contains(
+                'bpp-pasek-schowany')) {
+                barOffset += nav.offsetHeight;
+            }
             offset = Math.max(offset, barOffset);
         }
     }

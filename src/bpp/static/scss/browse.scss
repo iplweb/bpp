@@ -1,5 +1,7 @@
 @use "sass:color";
 
+@import "tryb-telefonu";
+
 // Browse pages styles
 // Common styles for browse pages like wydzial, jednostka, autorzy, zrodla
 
@@ -108,6 +110,19 @@ $wydzial-nav-gap: 8px;
   top: calc(var(--bpp-sticky-offset, 90px) + #{$wydzial-nav-gap});
   z-index: 2;
   margin: 15px 0 20px;
+
+  // Telefon: gdy pasek menu się schowa, pasek sekcji zajmuje jego miejsce.
+  @include bpp-ekran-telefonu {
+    transition: top 0.25s ease-out;
+
+    html.bpp-pasek-schowany & {
+      top: $wydzial-nav-gap;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
 
   &__bar {
     background: white;
