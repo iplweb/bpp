@@ -32,3 +32,14 @@ $bpp-telefon-max: 639px;
         }
     }
 }
+
+// Ekran telefonu w obu orientacjach: wąski (pionowo) albo niski i obsługiwany
+// palcem (poziomo — szerokość jak na tablecie, ale mało miejsca w pionie).
+// Pasek menu chowa się tu przy przewijaniu w dół. Ten sam warunek ma
+// pasek-gorny.js (EKRAN_TELEFONU) — zmieniaj oba naraz.
+@mixin bpp-ekran-telefonu {
+    @media screen and (max-width: $bpp-telefon-max),
+        screen and (max-height: 500px) and (pointer: coarse) {
+        @content;
+    }
+}

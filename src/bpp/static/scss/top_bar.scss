@@ -8,6 +8,11 @@
 @media screen and (max-width: 639px) {
     html, body {
         overflow-x: hidden;
+        // `hidden` na html i body naraz robi z body osobny kontener
+        // przewijania i psuje `position: sticky` (pasek menu odjeżdżał
+        // z treścią). `clip` ucina tak samo, bez tego skutku; `hidden`
+        // zostaje dla przeglądarek, które `clip` nie znają.
+        overflow-x: clip;
         width: 100%;
     }
 }
@@ -33,6 +38,23 @@ nav.sticky-header {
     // podmenu w pionie.
     // Pilnuje tego test src/integration_tests/test_strona_glowna_poziomy_scroll.py.
     overflow-x: clip;
+
+    // Telefon: pasek chowa się przy przewijaniu w dół i wraca przy ruchu
+    // w górę. Klasę na <html> ustawia pasek-gorny.js. Zapas 1rem chowa też
+    // cień paska. Tylko przesunięcie (bez visibility: hidden) — do pozycji
+    // paska dalej da się dojść klawiaturą, a fokus go pokazuje.
+    // Pilnuje tego test src/integration_tests/test_pasek_chowany_telefon.py.
+    @include bpp-ekran-telefonu {
+        transition: transform 0.25s ease-out;
+
+        html.bpp-pasek-schowany & {
+            transform: translateY(calc(-100% - 1rem));
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            transition: none;
+        }
+    }
 }
 
 // Wcięcie pozycji podmenu po najechaniu myszą. Tekst przesuwa się w prawo
