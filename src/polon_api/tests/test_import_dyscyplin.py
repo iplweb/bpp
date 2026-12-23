@@ -144,6 +144,7 @@ def test_podglad_i_zapis_dyscyplin_z_api(
         ("oswiadczenia_dyscypliny", "oswiadczenia_n"),
         ("oswiadczenia_n",),
         ("warunki_zatrudnienia",),
+        ("warunki_zatrudnienia_archiwalne",),
         ("zatrudnienia",),
     ],
 )
@@ -220,6 +221,22 @@ def test_kompletne_dane_bez_oswiadczen_nadal_usuwaja_wpis(
 def test_brak_archiwum_nie_szkodzi_gdy_sa_biezace_dane(polaczenie):
     rekord = _rekord(polaczenie)
     for klucz in list(rekord.szczegoly):
-        if klucz.endswith("_archiwalne"):
+        if klucz.endswith("_archiwalne") and not klucz.startswith("warunki"):
             del rekord.szczegoly[klucz]
     assert "NIEPOBRANE" not in wiersz_xlsx(rekord, date(2025, 12, 31))
+
+
+@pytest.mark.django_db
+def test_pusta_odpowiedz_to_nie_brak_oswiadczenia(polaczenie):
+    rekord = _rekord(polaczenie)
+    rekord.szczegoly["oswiadczenia_n"] = None
+    wiersz = wiersz_xlsx(rekord, date(2025, 12, 31))
+    assert wiersz["NIEPOBRANE"] == "oświadczenia o zaliczeniu do liczby N"
+
+
+@pytest.mark.django_db
+def test_spoza_n_bez_archiwum_oswiadczen_n_to_niepelne_dane(polaczenie):
+    rekord = _rekord(polaczenie, n=False)
+    assert "NIEPOBRANE" not in wiersz_xlsx(rekord, date(2025, 12, 31))
+    del rekord.szczegoly["oswiadczenia_n_archiwalne"]
+    assert "NIEPOBRANE" in wiersz_xlsx(rekord, date(2025, 12, 31))

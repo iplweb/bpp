@@ -728,7 +728,10 @@ def analyze_rows_import_polon(records, parent_model: ImportPlikuPolon, p):
             row,
             autor,
             bledy,
-            ma_dyscypline=bool(
+            # Przy niepełnych danych pusty etat to skutek pobrania — bez rady
+            # „uzupełnij warunki w POL-on”.
+            ma_dyscypline=not row.get("NIEPOBRANE")
+            and bool(
                 dyscyplina_naukowa_name or subdyscyplina_naukowa_name or jest_w_n_xlsx
             ),
         )

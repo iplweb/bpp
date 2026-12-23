@@ -46,14 +46,16 @@ OSWIADCZENIA = ("oswiadczenia_dyscypliny", "oswiadczenia_dyscypliny_archiwalne")
 OSWIADCZENIA_N = ("oswiadczenia_n", "oswiadczenia_n_archiwalne")
 
 
-def _niepobrane(szczegoly, zatrudnienie, warunki, dyscypliny) -> list[str]:
+def _niepobrane(szczegoly, zatrudnienie, dyscypliny) -> list[str]:
     """Czego NIE POBRANO z POL-on, a bez czego nie da się ustalić stanu
     pracownika — opisy dla użytkownika, pusta lista gdy dane są kompletne.
 
     Nieudane zapytanie (np. brak uprawnień) nie zostawia klucza
     w ``szczegoly``. Bez tego sprawdzenia „nie wiemy” wyglądałoby jak „nie ma”
-    i import usunąłby dyscyplinę albo zmienił rodzaj autora z N na Z. Gdy dane
-    na ten dzień znaleziono, brak drugiej części (np. archiwum) nie szkodzi.
+    i import usunąłby dyscyplinę albo zmienił rodzaj autora z N na Z. Gdy
+    zatrudnienie albo oświadczenie na ten dzień znaleziono, brak drugiej części
+    (np. archiwum) nie szkodzi. Warunki muszą być pobrane w całości: wymiar
+    etatu to suma umów, a część z nich może być w archiwum.
     """
     ma_dyscypline = bool(dyscypliny.dyscyplina1 or dyscypliny.n)
     sprawdzenia = (
@@ -64,13 +66,14 @@ def _niepobrane(szczegoly, zatrudnienie, warunki, dyscypliny) -> list[str]:
             "warunki zatrudnienia",
             WARUNKI,
             # Bez dyscypliny etat i grupa stanowisk nie są do niczego potrzebne.
-            warunki.wymiar_etatu is not None or not ma_dyscypline,
+            not ma_dyscypline,
         ),
     )
     return [
         opis
         for opis, klucze, znane in sprawdzenia
-        if not znane and any(klucz not in szczegoly for klucz in klucze)
+        if not znane
+        and any(not isinstance(szczegoly.get(k), (dict, list)) for k in klucze)
     ]
 
 
@@ -84,7 +87,7 @@ def wiersz_xlsx(rekord: PolonRekord, dzien: date, nazwa_instytucji="") -> dict |
     inst = rekord.instytucja_uuid
     warunki = pracownik.warunki_na_dzien(szczegoly, dzien, inst)
     dyscypliny = pracownik.dyscypliny_na_dzien(szczegoly, dzien, inst)
-    niepobrane = _niepobrane(szczegoly, zatrudnienie, warunki, dyscypliny)
+    niepobrane = _niepobrane(szczegoly, zatrudnienie, dyscypliny)
     if zatrudnienie is None:
         if "zatrudnienia" not in niepobrane:
             return None
