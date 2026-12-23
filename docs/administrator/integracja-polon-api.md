@@ -248,9 +248,11 @@ rok i kliknij **Przygotuj podgląd zmian**. Import dotyczy uczelni
 z Twojego połączenia z POL-on i korzysta z danych już pobranych (najpierw
 **Pobierz dane z POL-on**) — sam nie łączy się z API — i otwiera
 się na tych samych ekranach, co import z pliku XLSX (integracje →
-import dyscyplin z XLS, nazwa pliku „API POL-on”): lista wierszy z wynikiem, filtr
-„tylko różnice”, lista autorów z dyscypliną w tym roku, których nie było
-w danych, a na końcu przycisk **Zapisz ten import do bazy danych**.
+import dyscyplin z XLS, nazwa pliku „API POL-on”): zakładki „Zmiany”,
+„Do sprawdzenia”, „Pominięci”, „Bez zmian” i lista osób z dyscypliną w tym
+roku, których nie ma w POL-on, filtr rodzaju zmiany oraz przycisk
+**Zapisz ten import do bazy danych**. Nad zakładkami jest dzień stanu i data
+pobrania danych.
 Dopiero ten przycisk zmienia dane.
 
 Dane bierzemy według stanu **na 31 grudnia** wybranego roku, a dla roku
@@ -269,6 +271,12 @@ Uwzględniani są pracownicy zatrudnieni w tym dniu. Pola POL-on → BPP:
 
 Autora szukamy najpierw po **identyfikatorze POL-on** (ustawia go import
 autorów), potem tak jak przy pliku XLSX (ORCID, imię i nazwisko, tytuł).
+
+**Brak bieżących warunków zatrudnienia.** Gdy zatrudnienie trwa i osoba ma
+oświadczenie o dyscyplinach, ale POL-on nie ma na ten dzień żadnych warunków
+zatrudnienia (np. delegowanie albo urlop), osoba trafia do zakładki „Pominięci” i import nic u niej nie zmienia: bez
+warunków nie wiadomo, jaki ma etat i grupę stanowisk. Osobie bez żadnego
+oświadczenia import, jak zawsze, usuwa wpis dyscypliny za ten rok.
 
 **Niepełne dane.** Jeżeli przy pobieraniu nie udało się odczytać oświadczeń,
 zatrudnienia albo warunków zatrudnienia pracownika (np. Twoje konto w POL-on

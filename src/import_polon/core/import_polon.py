@@ -17,7 +17,11 @@ from bpp.zglaszanie_bledow import capture_exception
 from ewaluacja_common.models import Rodzaj_Autora
 from import_common.core import matchuj_autora, matchuj_dyscypline, normalize_date
 from import_polon.cofanie import migawka, zarejestruj
-from import_polon.models import ImportPlikuPolon, WierszImportuPlikuPolon
+from import_polon.models import (
+    ImportPlikuPolon,
+    RodzajZmiany,
+    WierszImportuPlikuPolon,
+)
 from import_polon.utils import read_excel_or_csv_dataframe_guess_encoding
 
 # Komunikaty oznaczające „w bazie jest już to samo, co w pliku".
@@ -59,10 +63,69 @@ KLUCZE_PARTYCJI = (
     "odrzuconych_zatrudnienie",
     "odrzuconych_obca_uczelnia",
     "ukrytych_niedopasowanych",
+    "bez_warunkow",
     "z_bledem",
     "ze_zmianami",
     "bez_zmian",
 )
+
+
+KOMUNIKAT_BRAK_WARUNKOW = (
+    "Zatrudnienie trwa, ale POL-on nie ma na ten dzień warunków zatrudnienia "
+    "(np. delegowanie albo urlop) — nic nie zmieniam."
+)
+
+Stan = WierszImportuPlikuPolon.Stan
+
+
+class Operacja(str):
+    """Opis operacji (tekst do kolumny „rezultat”) z jej rodzajem i wartościami
+    przed/po — żeby filtr i podgląd nie musiały czytać tekstu komunikatu."""
+
+    def __new__(cls, tekst, rodzaj, *zmiany):
+        obj = super().__new__(cls, tekst)
+        obj.rodzaj = rodzaj
+        #: krotki (pole, przed, po)
+        obj.zmiany = [
+            {
+                "rodzaj": str(rodzaj),
+                "pole": pole,
+                "przed": _tekst(przed),
+                "po": _tekst(po),
+            }
+            for pole, przed, po in zmiany
+        ]
+        return obj
+
+
+def _tekst(wartosc):
+    return "brak" if wartosc is None or wartosc == "" else str(wartosc)
+
+
+def _opis_wpisu(dyscyplina, procent, subdyscyplina, procent_sub, etat, rodzaj):
+    """Cały wpis dyscypliny w jednym zdaniu — przy utworzeniu i usunięciu."""
+    czesci = []
+    for nazwa, ile in ((dyscyplina, procent), (subdyscyplina, procent_sub)):
+        if nazwa is not None:
+            czesci.append(f"{nazwa} ({ile}%)" if ile is not None else str(nazwa))
+    czesci.append(f"etat {_tekst(etat)}")
+    czesci.append(f"rodzaj autora: {_tekst(rodzaj)}")
+    return ", ".join(czesci)
+
+
+def _klasyfikuj(ops):
+    """``(stan, zmiany, rodzaje)`` wiersza z listy operacji."""
+    zmiany, rodzaje = [], []
+    for op in ops:
+        if not isinstance(op, Operacja):
+            continue
+        zmiany.extend(op.zmiany)
+        if op.rodzaj not in rodzaje:
+            rodzaje.append(op.rodzaj)
+    rodzaje = [str(r) for r in rodzaje]
+    if not rodzaje:
+        return Stan.BEZ_ZMIAN, zmiany, rodzaje
+    return Stan.ZMIANA, zmiany, rodzaje
 
 
 def _normalize_zatrudnienie_date(value):
@@ -294,10 +357,10 @@ def _create_new_autor_dyscyplina(
     """Create new Autor_Dyscyplina record."""
     ops = []
     if dyscyplina_xlsx:
+        rodzaj_autora_skrot = _determine_rodzaj_autora_skrot(
+            jest_w_n_xlsx, jest_badawczy_xlsx
+        )
         if parent_model.zapisz_zmiany_do_bazy:
-            rodzaj_autora_skrot = _determine_rodzaj_autora_skrot(
-                jest_w_n_xlsx, jest_badawczy_xlsx
-            )
             ad = autor.autor_dyscyplina_set.create(
                 rodzaj_autora=Rodzaj_Autora.objects.get(skrot=rodzaj_autora_skrot),
                 rok=parent_model.rok,
@@ -317,7 +380,24 @@ def _create_new_autor_dyscyplina(
                 opis=_opis_dyscypliny(parent_model),
                 autor=autor,
             )
-        ops.append("Brak wpisu dla tego roku, utworzono zgodnie z POL-on")
+        ops.append(
+            Operacja(
+                "Brak wpisu dla tego roku, utworzono zgodnie z POL-on",
+                RodzajZmiany.NOWY_WPIS,
+                (
+                    f"Wpis za {parent_model.rok}",
+                    None,
+                    _opis_wpisu(
+                        dyscyplina_xlsx,
+                        procent_dyscypliny,
+                        subdyscyplina_xlsx,
+                        procent_subdyscypliny,
+                        wymiar_etatu,
+                        rodzaj_autora_skrot,
+                    ),
+                ),
+            )
+        )
     else:
         ops.append(KOMUNIKAT_BEZ_ZMIAN_BRAK_DYSCYPLIN)
     return ops
@@ -337,41 +417,68 @@ def _update_autor_dyscyplina_fields(
     if ad.dyscyplina_naukowa != dyscyplina_xlsx:
         if dyscyplina_xlsx is None:
             ops.append(
-                f"POTENCJALNY PROBLEM. Autor ma w systemie przypisaną dyscyplinę {ad.dyscyplina_naukowa}, "
-                "wg danych z POL-on miałbym ją usunąć. Proszę zweryfikować manualnie. "
+                Operacja(
+                    f"POTENCJALNY PROBLEM. Autor ma w systemie przypisaną dyscyplinę {ad.dyscyplina_naukowa}, "
+                    "wg danych z POL-on miałbym ją usunąć. Proszę zweryfikować manualnie. ",
+                    RodzajZmiany.RECZNIE,
+                )
             )
         else:
             ops.append(
-                f"Zmieniam dyscyplinę z {_format_none(ad.dyscyplina_naukowa, 'żadną')} "
-                f"na {_format_none(dyscyplina_xlsx, 'żadną')}"
+                Operacja(
+                    f"Zmieniam dyscyplinę z {_format_none(ad.dyscyplina_naukowa, 'żadną')} "
+                    f"na {_format_none(dyscyplina_xlsx, 'żadną')}",
+                    RodzajZmiany.DYSCYPLINA,
+                    ("Dyscyplina", ad.dyscyplina_naukowa, dyscyplina_xlsx),
+                )
             )
             ad.dyscyplina_naukowa = dyscyplina_xlsx
 
     if ad.subdyscyplina_naukowa != subdyscyplina_xlsx:
         ops.append(
-            f"Zmieniam subdyscyplinę z {_format_none(ad.subdyscyplina_naukowa, 'żadną')} "
-            f"na {_format_none(subdyscyplina_xlsx, 'żadną')}"
+            Operacja(
+                f"Zmieniam subdyscyplinę z {_format_none(ad.subdyscyplina_naukowa, 'żadną')} "
+                f"na {_format_none(subdyscyplina_xlsx, 'żadną')}",
+                RodzajZmiany.DYSCYPLINA,
+                ("Subdyscyplina", ad.subdyscyplina_naukowa, subdyscyplina_xlsx),
+            )
         )
         ad.subdyscyplina_naukowa = subdyscyplina_xlsx
 
     if ad.procent_dyscypliny != procent_dyscypliny:
         ops.append(
-            f"Zmieniam procent dyscypliny z {_format_none(ad.procent_dyscypliny)} "
-            f"na {_format_none(procent_dyscypliny)}"
+            Operacja(
+                f"Zmieniam procent dyscypliny z {_format_none(ad.procent_dyscypliny)} "
+                f"na {_format_none(procent_dyscypliny)}",
+                RodzajZmiany.PROCENT,
+                ("Procent dyscypliny", ad.procent_dyscypliny, procent_dyscypliny),
+            )
         )
         ad.procent_dyscypliny = procent_dyscypliny
 
     if ad.procent_subdyscypliny != procent_subdyscypliny:
         ops.append(
-            f"Zmieniam procent subdyscypliny z {_format_none(ad.procent_subdyscypliny)} "
-            f"na {_format_none(procent_subdyscypliny)}"
+            Operacja(
+                f"Zmieniam procent subdyscypliny z {_format_none(ad.procent_subdyscypliny)} "
+                f"na {_format_none(procent_subdyscypliny)}",
+                RodzajZmiany.PROCENT,
+                (
+                    "Procent subdyscypliny",
+                    ad.procent_subdyscypliny,
+                    procent_subdyscypliny,
+                ),
+            )
         )
         ad.procent_subdyscypliny = procent_subdyscypliny
 
     if ad.wymiar_etatu != wymiar_etatu:
         ops.append(
-            f"Zmieniam wymiar etatu z {_format_none(ad.wymiar_etatu)} "
-            f"na {_format_none(wymiar_etatu)}"
+            Operacja(
+                f"Zmieniam wymiar etatu z {_format_none(ad.wymiar_etatu)} "
+                f"na {_format_none(wymiar_etatu)}",
+                RodzajZmiany.ETAT,
+                ("Wymiar etatu", ad.wymiar_etatu, wymiar_etatu),
+            )
         )
         ad.wymiar_etatu = wymiar_etatu
 
@@ -380,49 +487,27 @@ def _update_autor_dyscyplina_fields(
 
 def _update_rodzaj_autora(ad, jest_w_n_xlsx, jest_badawczy_xlsx):
     """Update author type (rodzaj_autora). Returns (ops, rodzaj_autora_zmieniony)."""
-    ops = []
-    rodzaj_autora_zmieniony = False
+    obecny = ad.rodzaj_autora
+    nowy_skrot = _determine_rodzaj_autora_skrot(jest_w_n_xlsx, jest_badawczy_xlsx)
+    if obecny is not None:
+        if obecny.skrot == nowy_skrot:
+            return [], False
+        if not jest_w_n_xlsx:
+            if obecny.skrot == "N":
+                # Osoba wypadająca z N dostaje Z, także na stanowisku badawczym.
+                nowy_skrot = "Z"
+            elif obecny.skrot not in ("B", "Z"):
+                # Inne rodzaje (np. doktorant) zmienia tylko oświadczenie N.
+                return [], False
 
-    # Obsługa przypadku gdy rodzaj_autora jest None
-    if ad.rodzaj_autora is None:
-        if jest_w_n_xlsx:
-            nowy_rodzaj = "N"
-        elif jest_badawczy_xlsx:
-            nowy_rodzaj = "B"
-        else:
-            nowy_rodzaj = "Z"
-        ad.rodzaj_autora = Rodzaj_Autora.objects.get(skrot=nowy_rodzaj)
-        ops.append(f"Ustawiam rodzaj autora na {ad.rodzaj_autora}")
-        return ops, True
-
-    if jest_w_n_xlsx:
-        if ad.rodzaj_autora.skrot != "N":
-            ops.append(
-                f"Zmieniam rodzaj autora na {Rodzaj_Autora.objects.get(skrot='N')}"
-            )
-            ad.rodzaj_autora = Rodzaj_Autora.objects.get(skrot="N")
-            rodzaj_autora_zmieniony = True
-    else:
-        if ad.rodzaj_autora.skrot == "N":
-            ops.append(
-                f"Zmieniam rodzaj autora na {Rodzaj_Autora.objects.get(skrot='Z')}"
-            )
-            ad.rodzaj_autora = Rodzaj_Autora.objects.get(skrot="Z")
-            rodzaj_autora_zmieniony = True
-        elif jest_badawczy_xlsx and ad.rodzaj_autora.skrot == "Z":
-            ops.append(
-                f"Zmieniam rodzaj autora na {Rodzaj_Autora.objects.get(skrot='B')}"
-            )
-            ad.rodzaj_autora = Rodzaj_Autora.objects.get(skrot="B")
-            rodzaj_autora_zmieniony = True
-        elif not jest_badawczy_xlsx and ad.rodzaj_autora.skrot == "B":
-            ops.append(
-                f"Zmieniam rodzaj autora na {Rodzaj_Autora.objects.get(skrot='Z')}"
-            )
-            ad.rodzaj_autora = Rodzaj_Autora.objects.get(skrot="Z")
-            rodzaj_autora_zmieniony = True
-
-    return ops, rodzaj_autora_zmieniony
+    ad.rodzaj_autora = Rodzaj_Autora.objects.get(skrot=nowy_skrot)
+    czasownik = "Ustawiam" if obecny is None else "Zmieniam"
+    op = Operacja(
+        f"{czasownik} rodzaj autora na {ad.rodzaj_autora}",
+        RodzajZmiany.RODZAJ_AUTORA,
+        ("Rodzaj autora", obecny and obecny.skrot, nowy_skrot),
+    )
+    return [op], True
 
 
 def _sync_autor_dyscyplina(
@@ -464,7 +549,24 @@ def _sync_autor_dyscyplina(
 
     # Record exists - check for deletion
     if dyscyplina_xlsx is None and subdyscyplina_xlsx is None:
-        ops = ["Usuwam wpis dyscypliny dla autora (brak dyscyplin w POL-on)"]
+        ops = [
+            Operacja(
+                "Usuwam wpis dyscypliny dla autora (brak dyscyplin w POL-on)",
+                RodzajZmiany.USUNIECIE,
+                (
+                    f"Wpis za {parent_model.rok}",
+                    _opis_wpisu(
+                        ad.dyscyplina_naukowa,
+                        ad.procent_dyscypliny,
+                        ad.subdyscyplina_naukowa,
+                        ad.procent_subdyscypliny,
+                        ad.wymiar_etatu,
+                        ad.rodzaj_autora and ad.rodzaj_autora.skrot,
+                    ),
+                    None,
+                ),
+            )
+        ]
         if parent_model.zapisz_zmiany_do_bazy:
             pk = ad.pk
             ad.delete()
@@ -532,7 +634,9 @@ def _update_autor_orcid(autor, orcid, parent_model):
     if autor.orcid is None and orcid:
         przed = migawka(autor, ["orcid"])
         autor.orcid = orcid
-        ops.append("Ustawiam ORCID. ")
+        ops.append(
+            Operacja("Ustawiam ORCID. ", RodzajZmiany.ORCID, ("ORCID", None, orcid))
+        )
         if parent_model.zapisz_zmiany_do_bazy:
             autor.save()
             zarejestruj(
@@ -658,6 +762,7 @@ def analyze_rows_import_polon(records, parent_model: ImportPlikuPolon, p):
                     rezultat=_komunikat_odrzucenia_zatrudnienia(
                         zatrudnienie, parent_model.uczelnia
                     ),
+                    stan=Stan.POMINIETY,
                 )
                 statystyki["odrzuconych_zatrudnienie"] += 1
                 continue
@@ -684,6 +789,7 @@ def analyze_rows_import_polon(records, parent_model: ImportPlikuPolon, p):
                     f"('{parent_model.uczelnia.nazwa}') — pominięto, aby nie "
                     f"modyfikować danych obcej uczelni."
                 ),
+                stan=Stan.POMINIETY,
             )
             statystyki["odrzuconych_obca_uczelnia"] += 1
             continue
@@ -730,7 +836,7 @@ def analyze_rows_import_polon(records, parent_model: ImportPlikuPolon, p):
             bledy,
             # Przy niepełnych danych pusty etat to skutek pobrania — bez rady
             # „uzupełnij warunki w POL-on”.
-            ma_dyscypline=not row.get("NIEPOBRANE")
+            ma_dyscypline=not (row.get("NIEPOBRANE") or row.get("BRAK_WARUNKOW"))
             and bool(
                 dyscyplina_naukowa_name or subdyscyplina_naukowa_name or jest_w_n_xlsx
             ),
@@ -743,9 +849,15 @@ def analyze_rows_import_polon(records, parent_model: ImportPlikuPolon, p):
             bledy.append("Nie udało się dopasować autora")
 
         # Generate result
+        stan, zmiany, rodzaje_zmian = Stan.SPRAWDZ, [], []
         if bledy:
             rezultat = ". ".join(bledy)
             statystyki["z_bledem"] += 1
+        elif row.get("BRAK_WARUNKOW"):
+            # Bez warunków nie znamy etatu ani grupy stanowisk, a pusta grupa
+            # zmieniłaby rodzaj autora z B na Z — nie ruszamy niczego.
+            stan, rezultat = Stan.POMINIETY, KOMUNIKAT_BRAK_WARUNKOW
+            statystyki["bez_warunkow"] += 1
         else:
             # Historia autora w adminie (LogEntry + wersja) — tylko gdy import
             # faktycznie zapisuje do bazy.
@@ -793,6 +905,7 @@ def analyze_rows_import_polon(records, parent_model: ImportPlikuPolon, p):
             statystyki["ze_zmianami" if zmieniono else "bez_zmian"] += 1
 
             rezultat = ", ".join(ops)
+            stan, zmiany, rodzaje_zmian = _klasyfikuj(ops)
 
         # Create result record
         WierszImportuPlikuPolon.objects.create(
@@ -803,6 +916,9 @@ def analyze_rows_import_polon(records, parent_model: ImportPlikuPolon, p):
             dyscyplina_naukowa=dyscyplina_xlsx,
             subdyscyplina_naukowa=subdyscyplina_xlsx,
             rezultat=rezultat,
+            stan=stan,
+            zmiany=zmiany,
+            rodzaje_zmian=rodzaje_zmian,
         )
 
     return {"statystyki": _domknij_statystyki(parent_model, statystyki)}

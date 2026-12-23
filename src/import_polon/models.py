@@ -3,9 +3,11 @@ import logging
 from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
 from django.contrib.contenttypes.models import ContentType
+from django.contrib.postgres.fields import ArrayField
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import models
 from django.db.models import Count, Q
+from django.utils.dateparse import parse_date, parse_datetime
 from liveops.models import LiveOperation
 
 from bpp.fields import YearField
@@ -502,6 +504,24 @@ class ImportPlikuPolon(CofanieImportuMixin, _LiveopsResetMixin, LiveOperation):
             ),
         }
 
+    @property
+    def stan_danych_polon(self):
+        """Dzień stanu i daty pobrania danych z API POL-on — do nagłówka
+        wyników; ``None`` dla importu z pliku i importów sprzed tego pola."""
+        api = ((self.result_context or {}).get("statystyki") or {}).get("polon_api")
+        if not api or not api.get("dzien_stanu"):
+            return None
+        od, do = (
+            parse_datetime(api[klucz]) if api.get(klucz) else None
+            for klucz in ("pobrano_od", "pobrano_do")
+        )
+        return {
+            "dzien": parse_date(api["dzien_stanu"]),
+            "pobrano": do,
+            # Część osób pobrano dużo wcześniej niż resztę.
+            "najstarsze": od if od and (do - od).days >= 1 else None,
+        }
+
     def get_details_set(self):
         return WierszImportuPlikuPolon.objects.filter(parent=self)
 
@@ -537,7 +557,11 @@ class ImportPlikuPolon(CofanieImportuMixin, _LiveopsResetMixin, LiveOperation):
         return (
             qs.exclude(autor_id__in=matched_authors)
             .select_related(
-                "autor", "dyscyplina_naukowa", "subdyscyplina_naukowa", "rodzaj_autora"
+                "autor",
+                "autor__tytul",
+                "dyscyplina_naukowa",
+                "subdyscyplina_naukowa",
+                "rodzaj_autora",
             )
             .annotate(
                 liczba_prac=Count(
@@ -549,7 +573,26 @@ class ImportPlikuPolon(CofanieImportuMixin, _LiveopsResetMixin, LiveOperation):
         )
 
 
+class RodzajZmiany(models.TextChoices):
+    """Co import zmienia u autora — do filtra „Rodzaj zmiany”."""
+
+    NOWY_WPIS = "nowy_wpis", "nowy wpis"
+    DYSCYPLINA = "dyscyplina", "dyscyplina"
+    PROCENT = "procent", "procent dyscypliny"
+    ETAT = "etat", "wymiar etatu"
+    RODZAJ_AUTORA = "rodzaj_autora", "rodzaj autora (N/B/Z)"
+    USUNIECIE = "usuniecie", "usunięcie wpisu"
+    ORCID = "orcid", "ORCID"
+    RECZNIE = "recznie", "do ręcznej poprawki"
+
+
 class WierszImportuPlikuPolon(models.Model):
+    class Stan(models.TextChoices):
+        ZMIANA = "zmiana", "Zmiany"
+        SPRAWDZ = "sprawdz", "Do sprawdzenia"
+        BEZ_ZMIAN = "bez_zmian", "Bez zmian"
+        POMINIETY = "pominiety", "Pominięci"
+
     parent = models.ForeignKey(ImportPlikuPolon, on_delete=models.CASCADE)
     dane_z_xls = models.JSONField(null=True, blank=True, encoder=DjangoJSONEncoder)
     nr_wiersza = models.PositiveSmallIntegerField()
@@ -572,8 +615,24 @@ class WierszImportuPlikuPolon(models.Model):
 
     rezultat = models.TextField(blank=True, default="")
 
+    #: Puste w importach sprzed wprowadzenia pola.
+    stan = models.CharField(max_length=16, choices=Stan.choices, blank=True, default="")
+    #: Lista ``{"rodzaj", "pole", "przed", "po"}`` — wartości jako tekst do
+    #: pokazania („BPP teraz → po zapisie”).
+    zmiany = models.JSONField(blank=True, default=list)
+    rodzaje_zmian = ArrayField(
+        models.CharField(max_length=16, choices=RodzajZmiany.choices),
+        blank=True,
+        default=list,
+    )
+
     class Meta:
         ordering = ("nr_wiersza",)
+
+    @property
+    def rodzaje_zmian_etykiety(self):
+        etykiety = dict(RodzajZmiany.choices)
+        return [etykiety.get(r, r) for r in self.rodzaje_zmian]
 
 
 class ImportPolonOverride(models.Model):
