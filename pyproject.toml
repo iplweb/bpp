@@ -199,7 +199,8 @@ dependencies = [
     # 0.3.1 naprawia force_sync: nie łata już asyncio globalnie przez
     # nest_asyncio (łatka była nieodwracalna dla procesu i zatruwała kolejne
     # testy w workerze xdista — zakleszczenia i RuntimeError z asyncio.run).
-    "django-channels-broadcast>=0.3.1",
+    # 0.4.0: gniazdo zwykłej strony łączy się bez zapytań do bazy.
+    "django-channels-broadcast>=0.4.0",
     "django-countdown>=0.4.0",
     "django-formdefaults>=0.6.5",
     # django-pg-baseline: zewnetrzny pakiet zarzadzajacy baseline.sql + monkey-patch
