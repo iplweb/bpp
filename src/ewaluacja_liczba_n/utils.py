@@ -1,8 +1,10 @@
+from datetime import date
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import OuterRef, Q, Subquery
+from django.db.models import Exists, OuterRef, Q, Subquery
 from django.db.models.functions import ExtractYear
+from django.utils import timezone
 
 from .models import (
     IloscUdzialowDlaAutoraZaCalosc,
@@ -74,6 +76,28 @@ def wpisy_dyscyplin_pracownikow(uczelnia, rok_min, rok_max):
             )
         )
     )
+
+
+def udzialy_na_koniec_roku(uczelnia, rok):
+    """Udziały za ``rok`` bez osób, które odeszły przed jego końcem.
+
+    Rok odejścia liczy się do średniej, ale liczba N na koniec roku i próg 12
+    dotyczą stanu na 31 grudnia (w roku bieżącym: na dziś)."""
+    from bpp.models import Autor_Jednostka
+
+    dzien = min(date(rok, 12, 31), timezone.localdate())
+    zakonczone = Autor_Jednostka.objects.filter(
+        autor=OuterRef("autor_id"),
+        jednostka__uczelnia=uczelnia,
+        jednostka__skupia_pracownikow=True,
+    )
+    odszedl = (
+        Q(autor__aktualna_jednostka__isnull=True)
+        | Q(autor__aktualna_jednostka__skupia_pracownikow=False)
+    ) & Q(Exists(zakonczone.filter(zakonczyl_prace__lt=dzien)))
+    return IloscUdzialowDlaAutoraZaRok.objects.filter(
+        uczelnia=uczelnia, rok=rok
+    ).filter(~odszedl | Q(Exists(zakonczone.filter(zakonczyl_prace__gte=dzien))))
 
 
 @transaction.atomic
@@ -189,7 +213,7 @@ def oblicz_dyscypliny_nieraportowane(uczelnia, rok=None, okres=None):
         rok = (okres or domyslny_okres()).ostatni_rok_liczenia()
 
     sumy = (
-        IloscUdzialowDlaAutoraZaRok.objects.filter(uczelnia=uczelnia, rok=rok)
+        udzialy_na_koniec_roku(uczelnia, rok)
         .values("dyscyplina_naukowa_id")
         .annotate(suma=Sum("ilosc_udzialow"))
     )
@@ -434,9 +458,9 @@ def oblicz_liczbe_n_na_koniec_okresu(uczelnia, okres=None, rok=None):
     dyscyplina_stats = defaultdict(lambda: Decimal("0"))
 
     # Pobierz wszystkie udziały dla autorów w ostatnim roku dla tej uczelni
-    udzialy = IloscUdzialowDlaAutoraZaRok.objects.filter(
-        uczelnia=uczelnia, rok=rok
-    ).select_related("autor", "dyscyplina_naukowa")
+    udzialy = udzialy_na_koniec_roku(uczelnia, rok).select_related(
+        "autor", "dyscyplina_naukowa"
+    )
 
     # Dla każdego udziału sumuj nieważone udziały
     for udzial in udzialy:
