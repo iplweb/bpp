@@ -201,12 +201,25 @@
                 {% endif %}
 
                 {# „redagowanie”: rekordy (panel), importy i porządki w danych — dawne „operacje”. #}
+                {# Rekordy w środku: blok otwiera się wyśrodkowany, więc kursor trafia prosto na nie. #}
                 {% if request.user.is_staff or request.user.is_superuser or request.user|has_group:"wprowadzanie danych" %}
                     <li class="has-submenu">
                         <a href="#" data-toggle aria-haspopup="menu"><i class="fi-pencil" aria-hidden="true"></i> {% translate "redagowanie" %}</a>
                         <div class="menu-columns-wrapper menu-z-naglowkami" data-submenu>
-                            {% if request.user.is_staff %}
+                            {% if request.user|has_group:"wprowadzanie danych" or request.user.is_superuser %}
                                 <ul class="menu vertical column-1">
+                                    <li class="menu-naglowek" role="presentation">{% translate "Importy" %}</li>
+                                    <li><a href="{% url "integrator2:main" %}"><i class="fi-upload"></i> {% translate "import danych" %}</a></li>
+                                    <li><a href="{% url "import_pracownikow:index" %}"><i class="fi-torsos"></i> {% translate "import pracowników i jednostek" %}</a></li>
+                                    <li><a href="{% url "import_list_ministerialnych:index" %}"><i class="fi-clipboard-notes"></i> {% translate "import list ministerialnych" %}</a></li>
+                                    <li><a href="{% url "import_list_if:index" %}"><i class="fi-graph-bar"></i> {% translate "import list IF" %}</a></li>
+                                    <li><a href="{% url "import_dyscyplin:index" %}"><i class="fi-folder"></i> {% translate "import dyscyplin" %}</a></li>
+                                    <li><a href="{% url "import_punktacji_zrodel:index" %}"><i class="fi-graph-bar"></i> {% translate "import punktacji źródeł" %}</a></li>
+                                    <li><a data-pobieranie href="{% url "bpp:xlsx-issn-chunks" %}"><i class="fi-download"></i> {% translate "eksport ISSNów" %}</a></li>
+                                </ul>
+                            {% endif %}
+                            {% if request.user.is_staff %}
+                                <ul class="menu vertical column-2 menu-kolumna-glowna">
                                     <li class="menu-naglowek" role="presentation">{% translate "Rekordy" %}</li>
                                     <li><a target="_blank" href="{% url "admin:index" %}"><i class="fi-pencil"></i> {% translate "panel redagowania" %}</a></li>
                                     <li><a target="_blank" href="{% url "admin:bpp_autor_changelist" %}"><i class="fi-torso"></i> {% translate "Autor" %}</a></li>
@@ -225,16 +238,6 @@
                                 </ul>
                             {% endif %}
                             {% if request.user|has_group:"wprowadzanie danych" or request.user.is_superuser %}
-                                <ul class="menu vertical column-2">
-                                    <li class="menu-naglowek" role="presentation">{% translate "Importy" %}</li>
-                                    <li><a href="{% url "integrator2:main" %}"><i class="fi-upload"></i> {% translate "import danych" %}</a></li>
-                                    <li><a href="{% url "import_pracownikow:index" %}"><i class="fi-torsos"></i> {% translate "import pracowników i jednostek" %}</a></li>
-                                    <li><a href="{% url "import_list_ministerialnych:index" %}"><i class="fi-clipboard-notes"></i> {% translate "import list ministerialnych" %}</a></li>
-                                    <li><a href="{% url "import_list_if:index" %}"><i class="fi-graph-bar"></i> {% translate "import list IF" %}</a></li>
-                                    <li><a href="{% url "import_dyscyplin:index" %}"><i class="fi-folder"></i> {% translate "import dyscyplin" %}</a></li>
-                                    <li><a href="{% url "import_punktacji_zrodel:index" %}"><i class="fi-graph-bar"></i> {% translate "import punktacji źródeł" %}</a></li>
-                                    <li><a data-pobieranie href="{% url "bpp:xlsx-issn-chunks" %}"><i class="fi-download"></i> {% translate "eksport ISSNów" %}</a></li>
-                                </ul>
                                 <ul class="menu vertical column-3">
                                     <li class="menu-naglowek" role="presentation">{% translate "Porządki w danych" %}</li>
                                     <li><a href="{% url "admin:rozbieznosci_dyscyplin_rozbieznosciview_changelist" %}?q-l=on&q=rok%3E%3D2022&pracuje_na_uczelni=tak"><i class="fi-results-demographics"></i> {% translate "rozbieżności dyscyplin autorów" %}</a></li>

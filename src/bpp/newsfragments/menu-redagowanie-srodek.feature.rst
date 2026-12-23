@@ -1,0 +1,1 @@
+Menu „redagowanie” na górnym pasku: kolumna „Rekordy” (panel redagowania, autorzy, wydawnictwa, źródła) jest teraz w środku, prosto pod kursorem, a „Importy” po lewej stronie. Na telefonie „Rekordy” są nadal pierwsze.

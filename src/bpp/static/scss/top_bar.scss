@@ -359,8 +359,9 @@ $podmenu-cien: 0 4px 12px rgba(0, 0, 0, 0.15);
                 }
             }
 
-            // Kolumna środkowa, gdy jest trzecia (menu „integracje”).
-            &.column-2:has(~ ul.menu.vertical.column-3:has(li)) {
+            // Kolumna środkowa, gdy jest trzecia („redagowanie”, „integracje”).
+            // Bez `:has()` w `:has()` — przeglądarki odrzucają taką regułę.
+            &.column-2:has(~ ul.menu.vertical.column-3 > li) {
                 border-right: 1px solid rgba(0, 0, 0, 0.08);
                 border-radius: 0;
             }
@@ -695,6 +696,28 @@ $podmenu-cien: 0 4px 12px rgba(0, 0, 0, 0.15);
         }
 
         .menu-columns-wrapper ul.menu.vertical:has(li) ~ ul.menu.vertical:has(li) {
+            border-top: 1px solid rgba(0, 0, 0, 0.08);
+        }
+
+        // „redagowanie”: na szerokim ekranie „Rekordy” są w środku (pod
+        // kursorem), a jedna pod drugą — pierwsze, z kreską pod spodem.
+        .dropdown.menu > li.is-active > .menu-columns-wrapper:has(> .menu-kolumna-glowna),
+        .dropdown.menu > li.bpp-zwijanie > .menu-columns-wrapper:has(> .menu-kolumna-glowna) {
+            display: flex !important;  // `order` działa tylko we fleksie
+            flex-direction: column;
+        }
+
+        .menu-columns-wrapper ul.menu.vertical.menu-kolumna-glowna:has(li) {
+            order: -1;
+        }
+
+        .menu-columns-wrapper
+            ul.menu.vertical:has(li) ~ ul.menu.vertical.menu-kolumna-glowna:has(li) {
+            border-top: none;
+        }
+
+        .menu-columns-wrapper:has(> .menu-kolumna-glowna)
+            > ul.menu.vertical.column-1:has(li) {
             border-top: 1px solid rgba(0, 0, 0, 0.08);
         }
 

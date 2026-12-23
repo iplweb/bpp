@@ -368,6 +368,60 @@ def test_komputer_mysz_otwiera_i_chowa_menu_jak_dotad(
     admin_page.wait_for_url(f"**{cel}")
 
 
+def _kolumny_wg_polozenia(podmenu, os: str) -> list[str]:
+    """Nagłówki kolumn w kolejności widocznej na ekranie (os: "x" albo "y")."""
+    kolumny = [
+        (k.bounding_box()[os], k.locator(".menu-naglowek").text_content().strip())
+        for k in podmenu.locator("> ul").all()
+    ]
+    return [naglowek for _, naglowek in sorted(kolumny)]
+
+
+def test_komputer_rekordy_pod_kursorem_w_srodkowej_kolumnie(
+    channels_live_server, admin_page: Page, uczelnia
+):
+    """Blok „redagowanie” otwiera się wyśrodkowany pod swoją pozycją, więc
+    „Rekordy” (najczęściej używane) są w środku: kursor jedzie prosto w dół."""
+    admin_page.set_viewport_size({"width": 1440, "height": 900})
+    _otworz_strone(admin_page, channels_live_server.url)
+
+    pozycja = _pozycja(admin_page, "redagowanie")
+    podmenu = _podmenu(pozycja)
+    pozycja.locator("> a").hover()
+    _oczekuj_otwarte(podmenu)
+
+    assert _kolumny_wg_polozenia(podmenu, "x") == [
+        "Importy",
+        "Rekordy",
+        "Porządki w danych",
+    ]
+    rekordy = podmenu.locator("> ul.menu-kolumna-glowna")
+    link = pozycja.locator("> a").bounding_box()
+    srodek = link["x"] + link["width"] / 2
+    kolumna = rekordy.bounding_box()
+    assert kolumna["x"] < srodek < kolumna["x"] + kolumna["width"]
+    # Prosta linia między kolumnami, bez zaokrągleń w środku bloku.
+    expect(rekordy).to_have_css("border-radius", "0px")
+
+
+@pytest.mark.browser_context_args(**TELEFON)
+def test_telefon_rekordy_pierwsze_w_redagowaniu(
+    channels_live_server, admin_page: Page, uczelnia
+):
+    """Kolumny jedna pod drugą: „Rekordy” na górze, nie pod importami."""
+    _otworz_strone(admin_page, channels_live_server.url)
+
+    pozycja = _pozycja(admin_page, "redagowanie")
+    _stuknij(pozycja)
+    _oczekuj_otwarte(_podmenu(pozycja))
+
+    assert _kolumny_wg_polozenia(_podmenu(pozycja), "y") == [
+        "Rekordy",
+        "Importy",
+        "Porządki w danych",
+    ]
+
+
 def test_komputer_enter_otwiera_menu_wielokolumnowe(
     channels_live_server, admin_page: Page, uczelnia
 ):
