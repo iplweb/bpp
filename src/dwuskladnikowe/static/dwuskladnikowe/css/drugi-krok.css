@@ -1,0 +1,143 @@
+/* Rozwijany kod pod formularzem klucza (drugi krok logowania). */
+[data-kod-zamiast-klucza] {
+    /* Formularze grappelli pływają (float) — bez tego zasłaniają link. */
+    clear: both;
+    padding-top: 1rem;
+}
+
+[data-kod-zamiast-klucza] > summary {
+    cursor: pointer;
+    padding: 0.5rem 0;
+    margin-bottom: 0.5rem;
+    text-decoration: underline;
+}
+
+/* Sześć kratek na kod z aplikacji. Prawdziwe pole leży na nich, przezroczyste:
+   dzięki temu działa wklejanie, podpowiedź kodu w telefonie i czytnik ekranu.
+   Klasę --czynne dodaje kod.js; bez niego zostaje zwykłe pole. */
+.kod-pole {
+    --kod-akcent: var(--bpp-akcent, var(--bpp-akcent-jasny, var(--grp-link-color, #1779ba)));
+    --kod-ramka: color-mix(in srgb, currentColor 35%, transparent);
+}
+
+.kod-pole--blad {
+    --kod-ramka: #cc4b37;
+}
+
+.kod-pole--czynne {
+    position: relative;
+    max-width: 21rem;
+    margin: 0.5rem 0 1rem;
+}
+
+.kod-kratki {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) 0.5rem repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.kod-kratka {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    height: 3.5rem;
+    border: 2px solid var(--kod-ramka);
+    border-radius: 0.6rem;
+    /* Panel: białe jak inne pola (w ciemnym — ciemne). Strona: bez tła. */
+    background: var(--grp-form-field-background-color, transparent);
+    font-size: 1.75rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+/* Odstęp po trzeciej kratce: 123 456. */
+.kod-kratka:nth-child(4) {
+    grid-column: 5;
+}
+
+.kod-kratka--pelna {
+    border-color: var(--kod-akcent);
+    animation: kod-wskok 0.16s ease-out;
+}
+
+.kod-pole--czynne:focus-within .kod-kratka--teraz {
+    border-color: var(--kod-akcent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--kod-akcent) 30%, transparent);
+}
+
+.kod-pole--czynne:focus-within .kod-kratka--teraz:empty::after {
+    content: "";
+    width: 2px;
+    height: 1.75rem;
+    background: currentColor;
+    animation: kod-kursor 1.1s step-end infinite;
+}
+
+.kod-pole--czynne input[name="kod"],
+.kod-pole--czynne input[name="kod"]:focus {
+    position: absolute;
+    inset: 0;
+    width: 100% !important;
+    max-width: none;
+    height: 100% !important;
+    margin: 0;
+    padding: 0;
+    border: 0 !important;
+    outline: 0;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: transparent !important;
+    -webkit-text-fill-color: transparent;
+    caret-color: transparent;
+    font-size: 1rem; /* poniżej 16px iPhone powiększa stronę */
+    cursor: text;
+}
+
+.kod-pole--czynne input[name="kod"]::selection {
+    background: transparent;
+}
+
+/* Chrome maluje podpowiedziane pole na niebiesko i zakryłby kratki. */
+.kod-pole--czynne input[name="kod"]:autofill {
+    transition: background-color 99999s;
+}
+
+.kod-przelacz {
+    /* Grappelli robi z każdego <button> ikonę 25×25 px. */
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0.5rem 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.kod-przelacz,
+.kod-przelacz:hover,
+.kod-przelacz:focus {
+    box-shadow: none !important; /* motyw daje cień każdemu przyciskowi */
+    transform: none !important;
+}
+
+@keyframes kod-wskok {
+    from { transform: scale(0.85); }
+}
+
+@keyframes kod-kursor {
+    50% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .kod-kratka,
+    .kod-kratka--teraz:empty::after {
+        animation: none !important;
+        transition: none;
+    }
+}

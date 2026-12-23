@@ -1,5 +1,5 @@
 {% extends "dwuskladnikowe/_strona.html" %}
-{% load i18n %}
+{% load i18n static %}
 
 {% block tresc %}
     <h2>{% translate "Sparuj aplikację" %}</h2>
@@ -16,10 +16,10 @@
         <form method="post" action="{% url 'dwuskladnikowe:aplikacja' %}">
             {% csrf_token %}
             <label for="id_kod">{% translate "2. Wpisz 6-cyfrowy kod, który pokazuje aplikacja" %}</label>
-            <input type="text" name="kod" id="id_kod" required maxlength="10"
-                   inputmode="numeric" autocomplete="one-time-code" autofocus>
+            {% include "dwuskladnikowe/_pole_kodu.html" with kratki=True fokus=True %}
             <button type="submit" class="button">{% translate "Sparuj" %}</button>
         </form>
+        <script src="{% static 'dwuskladnikowe/js/kod.js' %}" defer></script>
     </div>
     <p><a href="{% url 'dwuskladnikowe:panel' %}">{% translate "Anuluj" %}</a></p>
 {% endblock %}
