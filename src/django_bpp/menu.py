@@ -247,6 +247,9 @@ ADMIN_MENU = [
     ("Dawne adresy stron", "/admin/bpp/staryslug/"),
 ]
 
+# Kto musi mieć logowanie dwuskładnikowe — ustawia tylko superużytkownik.
+WYMOG_2FA = ("Wymóg logowania dwuskładnikowego", "/admin/dwuskladnikowe/wymog2fa/")
+
 # Integracja z API POL-on 2 — tylko superużytkownik (dane osobowe pracowników).
 POLON_API_MENU = [
     ("Moje połączenie z POL-on", "/polon/"),
@@ -463,6 +466,7 @@ def _add_group_submenus(menu, user, groups, request):
 
     # Add Docker services to Administracja menu (superusers only)
     if user.is_superuser:
+        menu.children[-1].children.append(items.MenuItem(*WYMOG_2FA))
         uslugi = DOCKER_SERVICES_MENU + ([UMAMI_MENU] if _jest_panel_umami() else [])
         for label, url in uslugi:
             menu.children[-1].children.append(items.MenuItem(label, url))

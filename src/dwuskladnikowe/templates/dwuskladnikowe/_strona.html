@@ -13,6 +13,9 @@
 {% block content %}
 <div class="row">
     <div class="medium-8 medium-centered columns">
+        {% if request.brakuje_2fa %}
+            <div class="callout warning" role="status">{% translate "Administrator BPP wymaga na Twoim koncie logowania dwuskładnikowego. Dodaj aplikację w telefonie albo klucz sprzętowy — potem przejdziesz dalej." %}</div>
+        {% endif %}
         {% block tresc %}{% endblock %}
     </div>
 </div>

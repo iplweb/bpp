@@ -53,7 +53,8 @@ To pole nie daje innych uprawnień. Szczegóły:
   wystarczy „wprowadzanie danych”.
 - **Uwierzytelnianie wieloskładnikowe (MFA).** Osoby
   z uprawnieniami uprzywilejowanymi powinny włączyć na swoich kontach
-  [logowanie dwuskładnikowe](metody-logowania.md#2fa). BPP go nie wymusza.
+  [logowanie dwuskładnikowe](metody-logowania.md#2fa). Superużytkownik może
+  go [wymagać](metody-logowania.md#wymog-2fa).
   Przy logowaniu przez Microsoft 365 lub OIDC drugi składnik wymusza dostawca;
   logowanie hasłem BPP pozostaje wtedy dostępne, więc dla kont z hasłem i tak
   warto włączyć 2FA w BPP i stosować

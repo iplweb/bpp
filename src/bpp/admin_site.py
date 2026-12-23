@@ -37,10 +37,17 @@ class BppAdminSite(admin.AdminSite):
         ``AdminSite.login`` sam tworzy swój ``LoginView``, więc konto z 2FA
         zatrzymuje formularz (``self.login_form``) — wyjątkiem łapanym tutaj."""
         from dwuskladnikowe.formularz_admina import WymaganyDrugiKrok
-        from dwuskladnikowe.logowanie import rozpocznij_drugi_krok
+        from dwuskladnikowe.logowanie import (
+            potwierdz_po_hasle,
+            rozpocznij_drugi_krok,
+        )
 
         try:
-            return super().login(request, extra_context)
+            odpowiedz = super().login(request, extra_context)
+            if request.method == "POST" and odpowiedz.status_code == 302:
+                # Hasło właśnie przyjęte (błędne dałoby formularz, czyli 200).
+                potwierdz_po_hasle(request)
+            return odpowiedz
         except WymaganyDrugiKrok as e:
             dalej = request.POST.get("next") or request.GET.get("next") or ""
             if not url_has_allowed_host_and_scheme(

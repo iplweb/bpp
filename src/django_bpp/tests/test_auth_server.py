@@ -64,6 +64,7 @@ def test_is_superuser_superuser_gets_ok_with_headers(superuser):
     rf = RequestFactory()
     request = rf.get("/__external_auth/is_superuser/")
     request.user = superuser
+    request.session = {}
     response = is_superuser(request)
 
     assert response.status_code == 200

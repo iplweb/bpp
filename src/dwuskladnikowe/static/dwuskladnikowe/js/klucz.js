@@ -51,7 +51,8 @@
 
     document.querySelectorAll('form[data-klucz]').forEach(function (formularz) {
         var tryb = formularz.dataset.klucz;
-        var przycisk = formularz.querySelector('button[type="submit"]');
+        // Na produkcji minifikacja HTML usuwa z <button> domyślne type="submit".
+        var przycisk = formularz.querySelector('button:not([type]), [type="submit"]');
         var blad = formularz.querySelector('[data-klucz-blad]');
 
         // Brak API: stara przeglądarka albo strona bez https.
