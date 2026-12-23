@@ -469,6 +469,9 @@ MIDDLEWARE = [
     # redirect to a login page: anonymous HTMX requests get HX-Redirect to the
     # login page instead of a login form swapped into a fragment.
     "django_bpp.middleware.HtmxLoginRedirectMiddleware",
+    # Konto, które musi mieć 2FA, a jeszcze go nie ustawiło — tylko strony
+    # ustawień. Przed wszystkim, co pokazuje dane.
+    "dwuskladnikowe.middleware.Wymog2FAMiddleware",
     "bpp.middleware.SiteResolutionMiddleware",  # After auth - resolves Site/Uczelnia from hostname
     "bpp.middleware.UzytkownikHistoriiMiddleware",  # After auth - author of history entries
     "bpp.middleware.UzytkownikMonitoringuMiddleware",  # Po auth: kto w GlitchTipie
@@ -523,6 +526,8 @@ FIRST_RUN_WIZARD_SKIP_PREFIXES = (
     # Drugi krok logowania: użytkownik jest tu jeszcze anonimowy, więc kreator
     # odesłałby go z powrotem na logowanie.
     "/accounts/login/2fa/",
+    # Wymuszone ustawianie 2FA — inaczej dwa middleware odsyłałyby do siebie.
+    "/bpp/profil/2fa/",
     # Licencje oprogramowania — publiczne także przed konfiguracją.
     "/licencje/",
 )

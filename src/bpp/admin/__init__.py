@@ -554,12 +554,16 @@ class BppUserAdmin(UserAdmin):
 
     autocomplete_fields = ["autor", "jednostki_metryk"]
 
-    list_filter = (*UserAdmin.list_filter, filters.KontaStaffBezUczelniFilter)
+    list_filter = (
+        *UserAdmin.list_filter,
+        filters.KontaStaffBezUczelniFilter,
+        "wymagaj_2fa",
+    )
 
     form = BppUserChangeForm
     add_form = BppUserCreationForm
 
-    actions = ["odblokuj_logowanie", "wylacz_2fa"]
+    actions = ["odblokuj_logowanie", "wymagaj_2fa", "nie_wymagaj_2fa", "wylacz_2fa"]
 
     # change_form_template = 'loginas/change_form.html'
 
@@ -680,6 +684,40 @@ class BppUserAdmin(UserAdmin):
                 messages.WARNING,
             )
 
+    @admin.action(
+        description="Wymagaj logowania dwuskładnikowego",
+        permissions=["change"],
+    )
+    def wymagaj_2fa(self, request, queryset):
+        self._ustaw_wymog_2fa(request, queryset, True)
+
+    @admin.action(
+        description="Nie wymagaj logowania dwuskładnikowego",
+        permissions=["change"],
+    )
+    def nie_wymagaj_2fa(self, request, queryset):
+        self._ustaw_wymog_2fa(request, queryset, False)
+
+    def _ustaw_wymog_2fa(self, request, queryset, wartosc):
+        opis = (
+            "Włączono wymóg logowania dwuskładnikowego."
+            if wartosc
+            else "Zdjęto wymóg logowania dwuskładnikowego."
+        )
+        ile = 0
+        for user in queryset.exclude(wymagaj_2fa=wartosc):
+            # Konta superużytkowników zmienia tylko superużytkownik.
+            if self.has_change_permission(request, user):
+                user.wymagaj_2fa = wartosc
+                user.save(update_fields=["wymagaj_2fa"])
+                self.log_change(request, user, opis)
+                ile += 1
+        self.message_user(
+            request,
+            f"{opis} Liczba zmienionych kont: {ile}.",
+            messages.SUCCESS if ile else messages.WARNING,
+        )
+
     def _moze_wylaczyc_2fa(self, request, user):
         # Własne 2FA zmienia się w profilu, po potwierdzeniu drugim składnikiem.
         # Konta superużytkowników obsługują wyłącznie superużytkownicy.
@@ -708,7 +746,10 @@ class BppUserAdmin(UserAdmin):
         pole = "wylacz_2fa" if self._pole_wylacz_2fa(request, obj) else "stan_2fa"
         # Pod hasłem, w pierwszej sekcji.
         (nazwa, opcje), *reszta = fieldsets
-        return [(nazwa, opcje | {"fields": (*opcje["fields"], pole)}), *reszta]
+        return [
+            (nazwa, opcje | {"fields": (*opcje["fields"], pole, "wymagaj_2fa")}),
+            *reszta,
+        ]
 
     # Pola, które zmienia wyłącznie superużytkownik. Dla pozostałych są tylko
     # do odczytu: nie trafiają do formularza, więc wartość przesłana POST-em

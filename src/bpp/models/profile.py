@@ -148,6 +148,15 @@ class BppUser(AbstractUser, ModelZAdnotacjami):
         "jego metryki. Wybranie autora w tym formularzu potwierdza powiązanie.",
     )
 
+    wymagaj_2fa = models.BooleanField(
+        "Wymagaj logowania dwuskładnikowego",
+        default=False,
+        help_text="Przy najbliższym logowaniu użytkownik bez drugiego składnika "
+        "musi dodać aplikację w telefonie albo klucz sprzętowy. Nie dotyczy "
+        "logowania przez Microsoft i Keycloak. Wymóg dla wszystkich kont ustawia "
+        "superużytkownik: Administracja ➡ Wymóg logowania dwuskładnikowego.",
+    )
+
     def __str__(self):
         ret = ""
         if self.last_name:

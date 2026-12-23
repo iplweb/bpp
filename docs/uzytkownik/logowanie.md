@@ -63,6 +63,9 @@ z innych serwisów. Najłatwiej: kilka przypadkowych słów, np.
 Po włączeniu BPP oprócz hasła prosi o kod z telefonu albo klucz sprzętowy.
 Samo hasło, nawet wykradzione, nie wystarczy wtedy do zalogowania.
 
+Administrator może wymagać 2FA — wtedy po podaniu hasła BPP od razu otworzy
+stronę, na której dodasz aplikację albo klucz (kroki 2 i 3 poniżej).
+
 **Włączenie:**
 
 1. Otwórz **konto → mój profil** i w części **„Logowanie dwuskładnikowe”**

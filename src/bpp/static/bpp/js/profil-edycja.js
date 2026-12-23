@@ -85,7 +85,8 @@
         }
         // „Zapisano.” po poprzednim zapisie nie dotyczy tego, co trwa.
         form.querySelectorAll(".callout.success").forEach(function (k) { k.remove(); });
-        var przyciski = form.querySelectorAll("button[type=submit]");
+        // Na produkcji minifikacja HTML usuwa z <button> domyślne type="submit".
+        var przyciski = form.querySelectorAll('button:not([type]), [type="submit"]');
         przyciski.forEach(function (p) { p.disabled = true; });
         zapisz(dane)
             .catch(function (blad) {

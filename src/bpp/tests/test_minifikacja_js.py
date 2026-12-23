@@ -148,3 +148,33 @@ def test_szablony_po_minifikacji_bez_przypisan_logicznych():
             zle.append(str(plik))
     assert znalezione > 50
     assert not zle
+
+
+def test_skrypty_nie_szukaja_przycisku_tylko_po_type_submit():
+    """Minifikacja usuwa z ``<button>`` domyślne ``type="submit"``, więc sam
+    selektor po tym atrybucie działa w dev, a na produkcji nic nie znajduje
+    (tak nie działał klucz sprzętowy w 202612.1435rc1)."""
+    import re
+    from pathlib import Path
+
+    import bpp
+
+    html = minifikuj_html('<form><button type="submit">Zapisz</button></form>')
+    assert "submit" not in html
+
+    selektor = re.compile(
+        r"""(querySelector(All)?|closest|matches|find|\$)\(.*submit"""
+    )
+    zle = []
+    for plik in Path(bpp.__file__).parent.parent.glob("*/static/**/*.js"):
+        if plik.name.endswith(".min.js") or "dist" in plik.parts:
+            continue
+        for nr, linia in enumerate(plik.read_text(errors="replace").splitlines(), 1):
+            if (
+                selektor.search(linia)
+                and re.search(r"""type=\\?["']?submit""", linia)
+                and "button:not([type])" not in linia
+                and "input[type=submit]" not in linia
+            ):
+                zle.append(f"{plik}:{nr}: {linia.strip()[:120]}")
+    assert not zle, "\n".join(zle)

@@ -256,6 +256,7 @@ def aplikacja(request):
 @_ustawienia
 def aplikacja_usun(request):
     logika.usun_aplikacje(request.user)
+    logowanie.oznacz_wymog(request, request.user)
     messages.success(request, _("Aplikacja została odłączona."))
     return redirect(PANEL)
 
@@ -289,6 +290,7 @@ def klucz_dodaj(request):
 @_ustawienia
 def klucz_usun(request, pk):
     if logika.usun_klucz(request.user, pk):
+        logowanie.oznacz_wymog(request, request.user)
         messages.success(request, _("Klucz został usunięty."))
     return redirect(PANEL)
 
@@ -308,4 +310,6 @@ def kody(request):
     nowe = request.session.pop(SESJA_KODY, None)
     if not nowe:
         return redirect(PANEL)
-    return render(request, "dwuskladnikowe/kody.html", {"kody": nowe})
+    # Przy wymuszonym 2FA: z powrotem tam, dokąd użytkownik szedł.
+    dalej = request.session.pop(logowanie.SESJA_WYMOG_DALEJ, None) or reverse(PANEL)
+    return render(request, "dwuskladnikowe/kody.html", {"kody": nowe, "dalej": dalej})

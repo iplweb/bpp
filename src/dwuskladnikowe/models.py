@@ -2,6 +2,9 @@
 
 Konto „ma 2FA”, gdy ma aplikację albo co najmniej jeden klucz. Same kody
 zapasowe nie włączają 2FA. Cała logika: ``dwuskladnikowe.logika``.
+
+Kto MUSI mieć 2FA: :class:`Wymog2FA` (cała instalacja) albo pole
+``BppUser.wymagaj_2fa`` (jedno konto).
 """
 
 from django.conf import settings
@@ -99,3 +102,45 @@ class LicznikProb(models.Model):
 
     def __str__(self):
         return f"{self.user}: {self.nieudane}"
+
+
+class Wymog2FA(models.Model):
+    """Ustawienie całej instalacji: od kogo wymagamy 2FA. Jeden wiersz."""
+
+    class Kogo(models.TextChoices):
+        NIKT = "nikt", "nikogo (2FA jest dobrowolne)"
+        SUPERUZYTKOWNICY = "superuzytkownicy", "superużytkowników"
+        ZESPOL = "zespol", "wszystkich z dostępem do modułu redagowania"
+        WSZYSCY = "wszyscy", "wszystkich użytkowników"
+
+    kogo = models.CharField(
+        "wymagaj 2FA od",
+        max_length=20,
+        choices=Kogo.choices,
+        default=Kogo.NIKT,
+        help_text="Działa od najbliższego logowania: kto nie ma drugiego "
+        "składnika, po podaniu hasła musi dodać aplikację w telefonie albo klucz "
+        "sprzętowy, zanim przejdzie dalej. Nie dotyczy logowania przez Microsoft "
+        "i Keycloak. API przestaje przyjmować od tych kont login i hasło (HTTP "
+        "Basic) — skrypty muszą użyć tokenu OAuth. Pojedyncze konta można objąć "
+        "wymogiem w formularzu użytkownika.",
+    )
+
+    class Meta:
+        verbose_name = "wymóg logowania dwuskładnikowego"
+        verbose_name_plural = "wymóg logowania dwuskładnikowego"
+
+    def __str__(self):
+        return f"wymagaj 2FA od: {self.get_kogo_display()}"
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    def dotyczy(self, user):
+        return {
+            self.Kogo.NIKT: False,
+            self.Kogo.SUPERUZYTKOWNICY: user.is_superuser,
+            self.Kogo.ZESPOL: user.is_staff or user.is_superuser,
+            self.Kogo.WSZYSCY: True,
+        }[self.kogo]

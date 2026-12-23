@@ -184,7 +184,8 @@ $(document).ready(function() {
         // Po wysłaniu formularza HTMX, pokaż animację ładowania w przycisku i zamknij modal
         genForm.addEventListener('htmx:beforeRequest', function(evt) {
             console.log('Form beforeRequest - closing modal immediately');
-            const submitButton = this.querySelector('button[type="submit"]');
+            // Na produkcji minifikacja HTML usuwa z <button> domyślne type="submit".
+            const submitButton = this.querySelector('button:not([type]), [type="submit"]');
             if (submitButton) {
                 submitButton.disabled = true;
                 submitButton.innerHTML = '<span class="fi-loop"></span> Uruchamianie...';
@@ -205,7 +206,8 @@ $(document).ready(function() {
         // Po otrzymaniu odpowiedzi przywróć przycisk (dla przypadku ponownego otwarcia modalu)
         genForm.addEventListener('htmx:afterRequest', function(evt) {
             console.log('Form afterRequest');
-            const submitButton = this.querySelector('button[type="submit"]');
+            // Na produkcji minifikacja HTML usuwa z <button> domyślne type="submit".
+            const submitButton = this.querySelector('button:not([type]), [type="submit"]');
             if (submitButton) {
                 // Przywróć przycisk do stanu początkowego
                 submitButton.disabled = false;

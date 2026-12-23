@@ -90,7 +90,8 @@ Z wiersza poleceń to samo robi `python src/manage.py axes_reset_username
 Każdy użytkownik włącza je sam na stronie **„Mój profil”** — instrukcja:
 [Logowanie dwuskładnikowe](../uzytkownik/logowanie.md#2fa). Drugim
 składnikiem jest 6-cyfrowy kod z aplikacji (TOTP), klucz FIDO2 (np. YubiKey)
-albo jednorazowy kod zapasowy. BPP nie wymusza 2FA na nikim.
+albo jednorazowy kod zapasowy. Domyślnie 2FA jest dobrowolne, ale
+administrator może go [wymagać](#wymog-2fa).
 
 | Sposób logowania | Czy pyta o drugi składnik |
 |---|---|
@@ -113,6 +114,26 @@ Przy koncie bez 2FA jest tam napis „wyłączone”; dla wielu kont naraz słu�
 akcja na liście użytkowników. Własne 2FA wyłącza się na stronie „Mój profil”. Konto
 superużytkownika może odblokować tylko inny superużytkownik. Gdy innego nie ma, na serwerze:
 `python src/manage.py wylacz_2fa <login>`.
+
+### Wymaganie 2FA {#wymog-2fa}
+
+- **Cała instalacja** (ustawia superużytkownik): **Administracja ➡ Wymóg
+  logowania dwuskładnikowego**. Do wyboru: nikt, superużytkownicy, wszyscy
+  z dostępem do modułu redagowania albo wszyscy użytkownicy.
+- **Pojedyncze konto**: pole **„Wymagaj logowania dwuskładnikowego”**
+  w formularzu użytkownika. Dla wielu kont naraz: akcje **„Wymagaj…”**
+  i **„Nie wymagaj logowania dwuskładnikowego”** na liście użytkowników.
+
+Konto podlega wymogowi, gdy obejmuje je którekolwiek z tych ustawień. Kto nie ma
+drugiego składnika, po podaniu hasła trafia na stronę ustawiania 2FA i nie
+otworzy innych stron, dopóki nie doda aplikacji albo klucza.
+
+- Wymóg działa **od najbliższego logowania** — trwających sesji nie przerywa,
+  żeby nikt nie stracił niezapisanego formularza.
+- Nie dotyczy logowania przez Microsoft i Keycloak ani kont ORCID bez hasła BPP.
+- API przestaje przyjmować od objętych kont login i hasło (HTTP Basic), także
+  zanim ustawią 2FA. **Zanim wybierzesz „wszystkich”, sprawdź skrypty** —
+  powinny używać tokenu OAuth.
 
 **Dobrze wiedzieć:**
 

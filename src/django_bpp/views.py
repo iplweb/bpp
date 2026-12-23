@@ -23,7 +23,7 @@ from django_bpp.external_auth import (
     OIDC_BACKEND,
     ORCID_BACKEND,
 )
-from dwuskladnikowe.logowanie import DrugiKrokMixin
+from dwuskladnikowe.logowanie import ADRES_USTAWIEN, DrugiKrokMixin, brakuje_2fa
 
 logger = logging.getLogger(__name__)
 
@@ -268,8 +268,8 @@ def is_superuser(request):
 
     Returns:
     - 401 Unauthorized: user not authenticated (nginx -> formularz logowania)
-    - 403 Forbidden: user authenticated but not superuser (nginx -> strona
-      ``brak_uprawnien``)
+    - 403 Forbidden: user authenticated but not superuser, or has to set up
+      required 2FA first (nginx -> strona ``brak_uprawnien``)
     - 200 OK: user is superuser (with X-WEBAUTH-* headers)
     """
     if not request.user.is_authenticated:
@@ -277,6 +277,10 @@ def is_superuser(request):
 
     if not request.user.is_superuser:
         return HttpResponse("forbidden", status=403)
+
+    if brakuje_2fa(request):
+        # nginx -> ``brak_uprawnien``, a stamtąd do ustawiania 2FA.
+        return HttpResponse("2fa required", status=403)
 
     resp = HttpResponse("ok")
     resp["X-WEBAUTH-USER"] = request.user.get_username()
@@ -295,7 +299,12 @@ def brak_uprawnien(request):
     (``error_page 403``), więc adres w przeglądarce się nie zmienia, a status
     odpowiedzi pozostaje 403 — celowo, żeby nie udawać sukcesu przed
     klientami innymi niż przeglądarka.
+
+    Superużytkownik, który ma dopiero ustawić wymagane 2FA, trafia na stronę
+    ustawień w głównej aplikacji.
     """
+    if request.user.is_authenticated and brakuje_2fa(request):
+        return HttpResponseRedirect(ADRES_USTAWIEN)
     return render(request, "auth_server/forbidden.html", status=403)
 
 

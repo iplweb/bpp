@@ -16634,6 +16634,10 @@ msgstr "Incorrect code. Enter the current code from the app and check that your 
 msgid "Aplikacja została odłączona."
 msgstr "The app has been disconnected."
 
+#: dwuskladnikowe/templates/dwuskladnikowe/_strona.html
+msgid "Administrator BPP wymaga na Twoim koncie logowania dwuskładnikowego. Dodaj aplikację w telefonie albo klucz sprzętowy — potem przejdziesz dalej."
+msgstr "The BPP administrator requires two-factor authentication on your account. Add a phone app or a security key — then you can continue."
+
 #: dwuskladnikowe/views.py
 msgid "Klucz został dodany."
 msgstr "The key has been added."
