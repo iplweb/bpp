@@ -1,5 +1,5 @@
 {
-  "git_sha": "919afd4126cb29fb9a5028f9e880d666f7474190",
+  "git_sha": "ef40a12ccc36f7798388b94eea05a965be59c307",
   "last_migration": {
     "admin": "0003_logentry_add_action_flag_choices",
     "admin_dashboard": "0002_fd527_menu_typy_mnisw",
@@ -38,7 +38,7 @@
     "import_dyscyplin": "0024_faza_b_ii2_repoint_wydzial",
     "import_list_if": "0005_liveops",
     "import_list_ministerialnych": "0009_alter_importlistministerialnych_options_and_more",
-    "import_polon": "0021_wiersz_stan_i_zmiany",
+    "import_polon": "0022_zapis_wybranych_osob",
     "import_pracownikow": "0030_fd729_usun_odpiecia_innych_uczelni",
     "import_punktacji_zrodel": "0003_import_citescore_scopus",
     "importer_autorow_pbn": "0002_add_cache_models",
