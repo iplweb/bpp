@@ -12,6 +12,9 @@ from django.views import View
 
 from bpp.models import Uczelnia
 from django_bpp.csp import dopusc_wysylke_formularza
+from django_bpp.external_auth import ORCID_BACKEND
+from dwuskladnikowe.logika import ma_drugi_skladnik
+from dwuskladnikowe.logowanie import rozpocznij_drugi_krok
 
 from .client import OrcidClient
 from .models import ORCIDIdentity
@@ -218,11 +221,10 @@ def orcid_callback(request):
             },
         )
 
-    login(
-        request,
-        user,
-        backend="orcid_integration.backends.OrcidAuthenticationBackend",
-    )
-
     next_url = _safe_next_url(request.session.pop("orcid_next", "/"), request)
+    # ORCID to konto prywatne, którego uczelnia nie kontroluje — nie zwalnia
+    # z drugiego składnika ustawionego w BPP.
+    if ma_drugi_skladnik(user):
+        return rozpocznij_drugi_krok(request, user, next_url, backend=ORCID_BACKEND)
+    login(request, user, backend=ORCID_BACKEND)
     return redirect(next_url)

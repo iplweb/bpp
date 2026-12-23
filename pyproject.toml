@@ -228,6 +228,8 @@ dependencies = [
     "idutils>=1.7.2",
     "msoffcrypto-tool>=6.1.2",
     "sentry-relay>=0.10.4,<0.11",
+    "fido2>=2.3.0,<3",
+    "segno>=1.6.6,<2",
 ]
 
 [project.optional-dependencies]

@@ -16367,3 +16367,289 @@ msgstr "POL-on XLSX import (deprecated)"
 #: import_polon/templates/import_polon/importplikuabsencji_form.html
 msgid "import nieobecności z pliku XLS"
 msgstr "import absences from XLS file"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/aplikacja.html
+msgid "Sparuj aplikację"
+msgstr "Pair an app"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/aplikacja.html
+msgid "Po sparowaniu nowego telefonu kody z poprzedniego przestaną działać."
+msgstr "Once the new phone is paired, codes from the previous one will stop working."
+
+#: dwuskladnikowe/templates/dwuskladnikowe/aplikacja.html
+msgid "1. Zeskanuj kod QR w aplikacji uwierzytelniającej."
+msgstr "1. Scan the QR code in your authenticator app."
+
+#: dwuskladnikowe/templates/dwuskladnikowe/aplikacja.html
+msgid "Kod QR do sparowania aplikacji"
+msgstr "QR code for pairing the app"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/aplikacja.html
+msgid "Nie możesz zeskanować? Wpisz w aplikacji ten klucz:"
+msgstr "Can't scan it? Enter this key in the app:"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/aplikacja.html
+msgid "2. Wpisz 6-cyfrowy kod, który pokazuje aplikacja"
+msgstr "2. Enter the 6-digit code shown by the app"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/aplikacja.html
+msgid "Sparuj"
+msgstr "Pair"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/potwierdz.html
+msgid "Potwierdź, że to Ty"
+msgstr "Confirm it's you"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/potwierdz.html
+msgid "Logujesz się przez zewnętrznego dostawcę, a Twoje konto nie ma hasła BPP. Drugi składnik włącza się wtedy u tego dostawcy, nie w BPP."
+msgstr "You sign in through an external provider and your account has no BPP password. In that case two-factor authentication is set up with that provider, not in BPP."
+
+#: dwuskladnikowe/templates/dwuskladnikowe/potwierdz.html
+msgid "Wróć do profilu"
+msgstr "Back to profile"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/potwierdz.html
+msgid "Zanim zmienisz ustawienia logowania dwuskładnikowego, użyj drugiego składnika."
+msgstr "Use your second factor before changing two-factor settings."
+
+#: dwuskladnikowe/templates/dwuskladnikowe/potwierdz.html
+msgid "Zanim włączysz logowanie dwuskładnikowe, podaj swoje hasło."
+msgstr "Enter your password before turning on two-factor authentication."
+
+#: dwuskladnikowe/templates/dwuskladnikowe/klucz.html
+msgid "Dodaj klucz sprzętowy"
+msgstr "Add a security key"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/klucz.html
+msgid "Ta przeglądarka nie obsługuje kluczy sprzętowych albo strona nie jest otwarta przez https."
+msgstr "This browser does not support security keys, or the page was not opened over https."
+
+#: dwuskladnikowe/templates/dwuskladnikowe/klucz.html
+msgid "Ten klucz jest już dodany do Twojego konta."
+msgstr "This key has already been added to your account."
+
+#: dwuskladnikowe/templates/dwuskladnikowe/klucz.html
+msgid "Nie udało się odczytać klucza. Spróbuj jeszcze raz."
+msgstr "The key could not be read. Please try again."
+
+#: dwuskladnikowe/templates/dwuskladnikowe/klucz.html
+msgid "Nazwa klucza, np. „YubiKey przy kluczach do domu”"
+msgstr "Key name, e.g. “YubiKey on my keyring”"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/klucz.html
+msgid "Kliknij „Dodaj klucz”, włóż klucz do portu USB i dotknij go, gdy zacznie migać."
+msgstr "Click “Add key”, insert the key into a USB port and touch it when it starts blinking."
+
+#: dwuskladnikowe/templates/dwuskladnikowe/klucz.html
+msgid "Dodaj klucz"
+msgstr "Add key"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/kody.html
+msgid "Kody zapasowe"
+msgstr "Backup codes"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/kody.html
+msgid "Zapisz lub wydrukuj te kody teraz — nie pokażemy ich drugi raz. Każdy zastępuje telefon lub klucz przy jednym logowaniu. Nie trzymaj ich w tym samym miejscu co hasło."
+msgstr "Save or print these codes now — they will not be shown again. Each one replaces your phone or key for a single sign-in. Do not keep them in the same place as your password."
+
+#: dwuskladnikowe/templates/dwuskladnikowe/kody.html
+msgid "Kody zapisane, dalej"
+msgstr "I have saved the codes, continue"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/drugi_krok.html
+msgid "Drugi krok logowania"
+msgstr "Second sign-in step"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/drugi_krok.html
+msgid "Nie masz telefonu, klucza ani kodów zapasowych? Administrator BPP w Twojej uczelni może wyłączyć logowanie dwuskładnikowe na Twoim koncie."
+msgstr "No phone, key or backup codes? The BPP administrator at your university can turn off two-factor authentication on your account."
+
+#: dwuskladnikowe/templates/dwuskladnikowe/drugi_krok.html
+msgid "Wróć do logowania"
+msgstr "Back to sign-in"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/_skladnik.html
+msgid "Włóż klucz do portu USB albo przyłóż go do telefonu, a potem dotknij go, gdy zacznie migać."
+msgstr "Insert the key into a USB port or hold it against your phone, then touch it when it starts blinking."
+
+#: dwuskladnikowe/templates/dwuskladnikowe/_skladnik.html
+msgid "Użyj klucza sprzętowego"
+msgstr "Use a security key"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/_skladnik.html
+msgid "Twój klucz sprzętowy dodano pod innym adresem BPP i tutaj nie zadziała. Użyj kodu z aplikacji albo kodu zapasowego."
+msgstr "Your security key was added at a different BPP address and will not work here. Use an app code or a backup code."
+
+#: dwuskladnikowe/templates/dwuskladnikowe/_skladnik.html
+msgid "Kod z aplikacji albo kod zapasowy"
+msgstr "App code or backup code"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/_skladnik.html
+msgid "Kod zapasowy"
+msgstr "Backup code"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/_skladnik.html
+msgid "Potwierdź kod"
+msgstr "Confirm code"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/panel.html
+msgid "Logowanie dwuskładnikowe"
+msgstr "Two-factor authentication"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/panel.html
+msgid "Włączone. Po podaniu hasła BPP poprosi o kod z aplikacji, klucz sprzętowy albo kod zapasowy."
+msgstr "On. After your password, BPP will ask for an app code, a security key or a backup code."
+
+#: dwuskladnikowe/templates/dwuskladnikowe/panel.html
+msgid "Wyłączone. Dodaj aplikację w telefonie albo klucz sprzętowy — od tej chwili samo hasło nie wystarczy do zalogowania."
+msgstr "Off. Add a phone app or a security key — from then on, your password alone will not be enough to sign in."
+
+#: dwuskladnikowe/templates/dwuskladnikowe/panel.html
+msgid "Aplikacja w telefonie"
+msgstr "Phone app"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/panel.html
+msgid "Sparowana:"
+msgstr "Paired:"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/panel.html
+msgid "Sparuj inny telefon"
+msgstr "Pair a different phone"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/panel.html
+msgid "Odłączyć aplikację? Jej kody przestaną działać."
+msgstr "Disconnect the app? Its codes will stop working."
+
+#: dwuskladnikowe/templates/dwuskladnikowe/panel.html
+msgid "Odłącz aplikację"
+msgstr "Disconnect app"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/panel.html
+msgid "Google Authenticator, Microsoft Authenticator, Aegis, 1Password lub inna aplikacja, która pokazuje 6-cyfrowe kody."
+msgstr "Google Authenticator, Microsoft Authenticator, Aegis, 1Password or any other app that shows 6-digit codes."
+
+#: dwuskladnikowe/templates/dwuskladnikowe/panel.html
+msgid "Klucze sprzętowe"
+msgstr "Security keys"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/panel.html
+msgid "Działa pod adresem"
+msgstr "Works at"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/panel.html
+msgid "Ostatnio użyty"
+msgstr "Last used"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/panel.html
+msgid "Usunąć ten klucz?"
+msgstr "Remove this key?"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/panel.html
+msgid "YubiKey lub inny klucz FIDO2 (USB, NFC)."
+msgstr "YubiKey or another FIDO2 key (USB, NFC)."
+
+#: dwuskladnikowe/templates/dwuskladnikowe/panel.html
+msgid "Na wypadek zgubienia telefonu lub klucza. Każdy działa raz. Niewykorzystane kody:"
+msgstr "In case you lose your phone or key. Each works once. Unused codes:"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/panel.html
+msgid "Wygenerować nowe kody? Dotychczasowe przestaną działać."
+msgstr "Generate new codes? The current ones will stop working."
+
+#: dwuskladnikowe/templates/dwuskladnikowe/panel.html
+msgid "Wygeneruj nowe kody"
+msgstr "Generate new codes"
+
+#: bpp/templates/bpp/profil_uzytkownika.html
+msgid "Włączone."
+msgstr "On."
+
+#: bpp/templates/bpp/profil_uzytkownika.html
+msgid "Aplikacja w telefonie:"
+msgstr "Phone app:"
+
+#: bpp/templates/bpp/profil_uzytkownika.html
+msgid "klucze sprzętowe:"
+msgstr "security keys:"
+
+#: bpp/templates/bpp/profil_uzytkownika.html
+msgid "niewykorzystane kody zapasowe:"
+msgstr "unused backup codes:"
+
+#: bpp/templates/bpp/profil_uzytkownika.html
+msgid "Zmień ustawienia"
+msgstr "Change settings"
+
+#: bpp/templates/bpp/profil_uzytkownika.html
+msgid "Wyłączone. Po włączeniu, oprócz hasła, BPP poprosi o kod z aplikacji w telefonie albo o klucz sprzętowy (np. YubiKey)."
+msgstr "Off. When on, BPP will ask for a code from a phone app or a security key (e.g. YubiKey) in addition to your password."
+
+#: bpp/templates/bpp/profil_uzytkownika.html
+msgid "Włącz logowanie dwuskładnikowe"
+msgstr "Turn on two-factor authentication"
+
+#: dwuskladnikowe/views.py
+msgid "Klucz nie został przyjęty. Spróbuj jeszcze raz."
+msgstr "The key was not accepted. Please try again."
+
+#: dwuskladnikowe/views.py
+#, python-format
+msgid "Zbyt wiele błędnych kodów. Spróbuj ponownie za %(minut)s min albo użyj klucza sprzętowego."
+msgstr "Too many incorrect codes. Try again in %(minut)s min or use a security key."
+
+#: dwuskladnikowe/views.py
+msgid "Niepoprawny kod. Kod z aplikacji zmienia się co 30 sekund i działa tylko raz; sprawdź też, czy telefon ma dobrze ustawiony czas."
+msgstr "Incorrect code. App codes change every 30 seconds and work only once; also check that your phone's clock is correct."
+
+#: dwuskladnikowe/views.py
+#, python-format
+msgid "Zużyto kod zapasowy. Pozostało kodów: %(zostalo)s."
+msgstr "A backup code was used. Codes left: %(zostalo)s."
+
+#: dwuskladnikowe/views.py
+msgid "Wygeneruj nowe na stronie „Mój profil”."
+msgstr "Generate new ones on the “My profile” page."
+
+#: dwuskladnikowe/views.py
+msgid "Logowanie wygasło. Podaj nazwę użytkownika i hasło ponownie."
+msgstr "The sign-in attempt expired. Enter your username and password again."
+
+#: dwuskladnikowe/views.py
+msgid "Logowania dwuskładnikowego nie można zmieniać w trakcie logowania jako inny użytkownik."
+msgstr "Two-factor authentication cannot be changed while signed in as another user."
+
+#: dwuskladnikowe/views.py
+msgid "Niepoprawne hasło."
+msgstr "Incorrect password."
+
+#: dwuskladnikowe/views.py
+msgid "Aplikacja została sparowana."
+msgstr "The app has been paired."
+
+#: dwuskladnikowe/views.py
+msgid "Niepoprawny kod. Wpisz aktualny kod z aplikacji i sprawdź, czy telefon ma dobrze ustawiony czas."
+msgstr "Incorrect code. Enter the current code from the app and check that your phone's clock is correct."
+
+#: dwuskladnikowe/views.py
+msgid "Aplikacja została odłączona."
+msgstr "The app has been disconnected."
+
+#: dwuskladnikowe/views.py
+msgid "Klucz został dodany."
+msgstr "The key has been added."
+
+#: dwuskladnikowe/views.py
+msgid "Nie udało się dodać klucza. Spróbuj jeszcze raz."
+msgstr "The key could not be added. Please try again."
+
+#: dwuskladnikowe/views.py
+msgid "Klucz został usunięty."
+msgstr "The key has been removed."
+
+#: dwuskladnikowe/views.py
+msgid "Klucz"
+msgstr "Key"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/drugi_krok_admin.html
+msgid "Klucz sprzętowy"
+msgstr "Hardware key"

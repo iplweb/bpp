@@ -58,6 +58,33 @@ powtarzać poprzednich haseł ani pochodzić z list haseł, które wyciekły
 z innych serwisów. Najłatwiej: kilka przypadkowych słów, np.
 `kawa-rower-zegar-sosna`.
 
+## Logowanie dwuskładnikowe (2FA) {#2fa}
+
+Po włączeniu BPP oprócz hasła prosi o kod z telefonu albo klucz sprzętowy.
+Samo hasło, nawet wykradzione, nie wystarczy wtedy do zalogowania.
+
+**Włączenie:**
+
+1. Otwórz **konto → mój profil** i w części **„Logowanie dwuskładnikowe”**
+   kliknij **„Włącz logowanie dwuskładnikowe”**. Podaj hasło.
+2. Wybierz:
+    - **„Sparuj aplikację”** — zeskanuj kod QR w aplikacji (Google
+      Authenticator, Microsoft Authenticator, Aegis…) i przepisz kod, który
+      pokaże, albo
+    - **„Dodaj klucz”** — nazwij klucz (np. YubiKey), włóż go do portu USB
+      i dotknij, gdy zacznie migać.
+3. Zapisz lub wydrukuj **10 kodów zapasowych**. BPP pokazuje je tylko raz.
+   Każdy zastępuje telefon lub klucz przy jednym logowaniu.
+
+Najlepiej mieć i aplikację, i klucz — wtedy utrata jednego nie blokuje konta.
+
+**Zgubiony telefon lub klucz:** zaloguj się kodem zapasowym, a potem w profilu
+sparuj nowy telefon albo usuń zgubiony klucz. Nie masz też kodów? Napisz do
+administratora BPP — może wyłączyć 2FA na Twoim koncie.
+
+**Kod nie działa?** Każdy kod działa raz i zmienia się co 30 sekund. Jeśli
+kolejne też są odrzucane, włącz w telefonie automatyczne ustawianie czasu.
+
 ## „Konto tymczasowo zablokowane”
 
 Po **10 nieudanych próbach** logowania BPP blokuje logowanie na to konto

@@ -23,11 +23,12 @@ from django_bpp.external_auth import (
     OIDC_BACKEND,
     ORCID_BACKEND,
 )
+from dwuskladnikowe.logowanie import DrugiKrokMixin
 
 logger = logging.getLogger(__name__)
 
 
-class HTMXAwareLoginView(LoginView):
+class HTMXAwareLoginView(DrugiKrokMixin, LoginView):
     """BPP login form view.
 
     HTMX requests never get this form rendered into a fragment:

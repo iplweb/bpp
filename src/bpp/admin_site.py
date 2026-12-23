@@ -3,7 +3,8 @@ from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.http import Http404, HttpResponseRedirect
-from django.urls import path
+from django.urls import path, reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 
 User = get_user_model()
 
@@ -30,12 +31,49 @@ class BppAdminSite(admin.AdminSite):
 
         return super().index(request, extra_context=extra_context)
 
+    def login(self, request, extra_context=None):
+        """Logowanie do panelu z drugim składnikiem (``dwuskladnikowe``).
+
+        ``AdminSite.login`` sam tworzy swój ``LoginView``, więc konto z 2FA
+        zatrzymuje formularz (``self.login_form``) — wyjątkiem łapanym tutaj."""
+        from dwuskladnikowe.formularz_admina import WymaganyDrugiKrok
+        from dwuskladnikowe.logowanie import rozpocznij_drugi_krok
+
+        try:
+            return super().login(request, extra_context)
+        except WymaganyDrugiKrok as e:
+            dalej = request.POST.get("next") or request.GET.get("next") or ""
+            if not url_has_allowed_host_and_scheme(
+                dalej,
+                allowed_hosts={request.get_host()},
+                require_https=request.is_secure(),
+            ):
+                dalej = reverse("admin:index", current_app=self.name)
+            return rozpocznij_drugi_krok(
+                request,
+                e.user,
+                dalej,
+                adres=reverse("admin:login_2fa", current_app=self.name),
+            )
+
+    @property
+    def login_form(self):
+        # Leniwie: formularz importuje model użytkownika, a ta klasa powstaje
+        # przed załadowaniem modeli.
+        from dwuskladnikowe.formularz_admina import LogowanieAdminaForm
+
+        return LogowanieAdminaForm
+
     def get_urls(self):
         # „Pokaż na stronie” (``view_on_site``) przekierowuje na ścieżkę
         # względną na bieżącym hoście. Widok Django dokleja domenę z tabeli
         # Sites — na serwerze testowym z kopią bazy produkcyjnej prowadziło
         # to na produkcję. Nasza trasa stoi przed trasą Django o tej nazwie.
+        from dwuskladnikowe.views import drugi_krok
+
         return [
+            # Bez admin_view(): użytkownik jest tu jeszcze anonimowy.
+            path("login/2fa/", drugi_krok, {"panel_admina": True}, name="login_2fa"),
             path(
                 "r/<int:content_type_id>/<path:object_id>/",
                 self.admin_view(pokaz_na_stronie),

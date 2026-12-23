@@ -1,0 +1,34 @@
+{% load i18n static %}
+{# Formularze drugiego składnika: kod i (jeśli jest) klucz sprzętowy. #}
+{% if blad %}
+    <div class="callout alert" role="alert"><span class="fi-alert" aria-hidden="true"></span> {{ blad }}</div>
+{% endif %}
+
+{% if opcje_klucza %}
+    <form method="post" action="{{ akcja }}" class="callout" data-klucz="uzyj"
+          data-nieobslugiwane="{% translate "Ta przeglądarka nie obsługuje kluczy sprzętowych albo strona nie jest otwarta przez https." %}"
+          data-nieudane="{% translate "Nie udało się odczytać klucza. Spróbuj jeszcze raz." %}">
+        {% csrf_token %}
+        <input type="hidden" name="odpowiedz_klucza">
+        <p>{% translate "Włóż klucz do portu USB albo przyłóż go do telefonu, a potem dotknij go, gdy zacznie migać." %}</p>
+        <p class="callout alert" role="alert" data-klucz-blad hidden></p>
+        <button type="submit" class="button"><span class="fi-key" aria-hidden="true"></span> {% translate "Użyj klucza sprzętowego" %}</button>
+    </form>
+    {{ opcje_klucza|json_script:"opcje-klucza" }}
+    <script src="{% static 'dwuskladnikowe/js/klucz.js' %}" defer></script>
+{% elif klucz_z_innej_domeny %}
+    <div class="callout warning">
+        {% translate "Twój klucz sprzętowy dodano pod innym adresem BPP i tutaj nie zadziała. Użyj kodu z aplikacji albo kodu zapasowego." %}
+    </div>
+{% endif %}
+
+<form method="post" action="{{ akcja }}" class="callout">
+    {% csrf_token %}
+    <label for="id_kod">
+        {% if stan.aplikacja %}{% translate "Kod z aplikacji albo kod zapasowy" %}{% else %}{% translate "Kod zapasowy" %}{% endif %}
+    </label>
+    <input type="text" name="kod" id="id_kod" required maxlength="40"
+           autocomplete="one-time-code" autocapitalize="none" spellcheck="false"
+           {% if not opcje_klucza %}autofocus{% endif %}>
+    <button type="submit" class="button">{% translate "Potwierdź kod" %}</button>
+</form>

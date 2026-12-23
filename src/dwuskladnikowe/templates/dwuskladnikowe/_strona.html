@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Logowanie dwuskładnikowe" %}{% endblock %}
+
+{% block breadcrumbs %}
+    {{ block.super }}
+    <li><a href="/">{% translate "Strona główna" %}</a></li>
+    <li><a href="{% url 'bpp:profil-uzytkownika' %}">{% translate "Mój profil" %}</a></li>
+    <li class="current">{% translate "Logowanie dwuskładnikowe" %}</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="medium-8 medium-centered columns">
+        {% block tresc %}{% endblock %}
+    </div>
+</div>
+{% endblock %}
