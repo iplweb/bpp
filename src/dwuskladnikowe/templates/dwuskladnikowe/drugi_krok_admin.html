@@ -34,7 +34,6 @@
         </form>
         {{ opcje_klucza|json_script:"opcje-klucza" }}
         <script src="{% static 'dwuskladnikowe/js/klucz.js' %}" defer></script>
-        <link rel="stylesheet" href="{% static 'dwuskladnikowe/css/drugi-krok.css' %}">
         <details data-kod-zamiast-klucza{% if blad %} open{% endif %}>
             <summary>{% if stan.aplikacja %}{% translate "Użyj kodu z aplikacji albo kodu zapasowego" %}{% else %}{% translate "Nie masz klucza? Użyj kodu zapasowego" %}{% endif %}</summary>
     {% endif %}
@@ -52,9 +51,7 @@
                 {% endif %}
                 <div class="form-row grp-row">
                     <label for="id_kod" class="required">{% if stan.aplikacja %}{% translate "Kod z aplikacji albo kod zapasowy" %}{% else %}{% translate "Kod zapasowy" %}{% endif %}</label>
-                    <input type="text" name="kod" id="id_kod" required maxlength="40"
-                           autocomplete="one-time-code" autocapitalize="none" spellcheck="false"
-                           {% if blad or not opcje_klucza %}autofocus{% endif %}>
+                    {% if blad or not opcje_klucza %}{% include "dwuskladnikowe/_pole_kodu.html" with kratki=stan.aplikacja zapasowy=True fokus=True %}{% else %}{% include "dwuskladnikowe/_pole_kodu.html" with kratki=stan.aplikacja zapasowy=True %}{% endif %}
                 </div>
                 <div class="grp-row">
                     <p class="grp-description">{% translate "Nie masz telefonu, klucza ani kodów zapasowych? Administrator BPP w Twojej uczelni może wyłączyć logowanie dwuskładnikowe na Twoim koncie." %}</p>

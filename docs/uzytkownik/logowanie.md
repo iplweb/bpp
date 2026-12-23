@@ -86,7 +86,8 @@ Najlepiej mieć i aplikację, i klucz — wtedy utrata jednego nie blokuje konta
 - masz klucz — przeglądarka od razu o niego poprosi, wystarczy go dotknąć.
   Jeśli nie poprosi, kliknij **„Użyj klucza sprzętowego”**. Nie masz go pod
   ręką? Link pod spodem otwiera pole na kod z aplikacji albo kod zapasowy;
-- masz tylko aplikację — wpisz kod. Po szóstej cyfrze wyśle się sam.
+- masz tylko aplikację — wpisz kod w sześć kratek. Po szóstej cyfrze wyśle
+  się sam. Kod zapasowy wpiszesz po kliknięciu **„Mam kod zapasowy”**.
 
 **Zgubiony telefon lub klucz:** zaloguj się kodem zapasowym, a potem w profilu
 sparuj nowy telefon albo usuń zgubiony klucz. Nie masz też kodów? Napisz do

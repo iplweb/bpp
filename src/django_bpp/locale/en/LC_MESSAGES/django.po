@@ -16492,6 +16492,18 @@ msgstr "No key? Use a backup code"
 msgid "Kod z aplikacji albo kod zapasowy"
 msgstr "App code or backup code"
 
+#: dwuskladnikowe/templates/dwuskladnikowe/_pole_kodu.html
+msgid "Kod z aplikacji"
+msgstr "App code"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/_pole_kodu.html
+msgid "Mam kod z aplikacji"
+msgstr "I have an app code"
+
+#: dwuskladnikowe/templates/dwuskladnikowe/_pole_kodu.html
+msgid "Mam kod zapasowy"
+msgstr "I have a backup code"
+
 #: dwuskladnikowe/templates/dwuskladnikowe/_skladnik.html
 msgid "Kod zapasowy"
 msgstr "Backup code"

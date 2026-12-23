@@ -210,6 +210,8 @@ def test_klucz_i_aplikacja_przejscie_do_kodu(
     klucz_usb(False)
 
     def do_drugiego_kroku():
+        # Przerwane wczytywanie poprzedniej strony dałoby „$ is not defined”.
+        page.wait_for_load_state("load")
         page.context.clear_cookies()
         if panel:
             _otworz(page, adres + "/admin/bpp/bppuser/")
@@ -219,6 +221,7 @@ def test_klucz_i_aplikacja_przejscie_do_kodu(
         else:
             _podaj_haslo(page, adres)
         expect(page.locator("#id_kod")).to_be_hidden()
+        page.wait_for_load_state("load")
         page.get_by_text("Użyj kodu z aplikacji albo kodu zapasowego").click()
         expect(page.locator("#id_kod")).to_be_focused()
         expect(page.locator("[data-klucz-blad]")).to_be_hidden()
@@ -239,6 +242,7 @@ def test_klucz_i_aplikacja_przejscie_do_kodu(
     page.fill("#id_kod", "000000")
     page.wait_for_timeout(500)
     expect(page.locator("#id_kod")).to_have_value("000000")
+    expect(page.locator(".kod-kratka--pelna")).to_have_text(["0"] * 6)
     _sprawdz_brak_naruszen(page, bledy)
     page.get_by_role("button", name="Użyj klucza sprzętowego").click()
     expect(zalogowany).to_be_visible()
@@ -247,5 +251,22 @@ def test_klucz_i_aplikacja_przejscie_do_kodu(
     klucz_usb(False)
     do_drugiego_kroku()
     page.fill("#id_kod", logika.kod_totp(sekret, int(time.time()) // 30))
+    expect(zalogowany).to_be_visible()
+    _sprawdz_brak_naruszen(page, bledy)
+
+    # Kod zapasowy: wklejony w kratki sam zamienia je na zwykłe pole.
+    zapasowy = logika.nowe_kody(konto)[0]
+    do_drugiego_kroku()
+    page.keyboard.type("12a")
+    expect(page.locator(".kod-kratka")).to_have_count(0)
+    expect(page.locator("#id_kod")).to_have_value("12a")
+    page.get_by_role("button", name="Mam kod z aplikacji").click()
+    expect(page.locator(".kod-kratka")).to_have_count(6)
+    page.keyboard.type("1 2")
+    expect(page.locator("#id_kod")).to_have_value("12")
+    page.get_by_role("button", name="Mam kod zapasowy").click()
+    expect(page.get_by_label("Kod zapasowy")).to_be_focused()
+    page.fill("#id_kod", zapasowy)
+    page.get_by_role("button", name="Potwierdź kod").click()
     expect(zalogowany).to_be_visible()
     _sprawdz_brak_naruszen(page, bledy)
