@@ -1797,11 +1797,9 @@ def obsluga_zgloszen(page: Page, base: str, out: Path) -> None:
         red,
         [
             {
-                "sel": f"{li} > ul a",
+                # box only: a label would cover the "Importy" column
+                "sel": f"{li} .menu-columns-wrapper a",
                 "text": "Zgłoszenia publikacji",
-                "arrow": "left",
-                "label": "Zgłoszenia publikacji",
-                "dy": -60,
             },
         ],
     )
@@ -2817,12 +2815,12 @@ def importer_publikacji(page: Page, base: str, out: Path) -> None:
         red,
         [
             {
-                "sel": f"{li} > ul a",
+                "sel": f"{li} .menu-columns-wrapper a",
                 "text": "Import publikacji",
             }
         ],
     )
-    menu = page_box(red, f"{li} > ul")
+    menu = page_box(red, f"{li} > .menu-columns-wrapper")
     shot(red, out / "01-menu-redagowanie.png", 0, menu["y"] + menu["height"] + 30)
 
     # 2. the same from the admin: "Wprowadzanie danych" -> "Importer publikacji"
@@ -6450,15 +6448,12 @@ def panel_uczelnia_redaktor(page: Page, base: str, out: Path) -> None:
         adm,
         [
             {
-                "sel": f"{li} > ul a[href='/admin/']",
-                "arrow": "left",
-                "label": "moduł redagowania",
-                "dx": -30,
-                "dy": 60,
+                # box only: a label would cover the "Importy" column
+                "sel": f"{li} .menu-columns-wrapper a[href='/admin/']",
             }
         ],
     )
-    menu = page_box(adm, f"{li} > ul")
+    menu = page_box(adm, f"{li} > .menu-columns-wrapper")
     shot(adm, out / "02-menu-redagowanie.png", 0, menu["y"] + menu["height"] + 30)
 
     # 3. editing module: Struktura -> Uczelnia
@@ -9956,7 +9951,7 @@ def konfigurator_wygladu(page: Page, base: str, out: Path) -> None:
                 "arrow": "left",
                 "label": "Konfigurator wyglądu",
                 "dx": -40,
-                "dy": -60,
+                "dy": 30,
             }
         ],
     )
