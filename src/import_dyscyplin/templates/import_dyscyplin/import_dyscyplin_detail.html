@@ -43,7 +43,14 @@
     Utworzono: <strong>{{ object.created }}</strong>.
     Ostatnia zmiana: <strong>{{ object.modified }}</strong>. Stan: <strong>{{ object.stan }}</strong>.
 
-    {% if object.stan == "nowy" %}
+    {# Przekierowanie po zadaniu, a stan bez zmian: zadanie padło. Zlecenie go od razu #}
+    {# jeszcze raz dałoby pętlę zadanie → przekierowanie → zadanie. #}
+    {% if zadanie_nie_powiodlo_sie %}
+        <div class="callout alert">
+            <p>{% translate "Nie udało się przetworzyć pliku - wystąpił błąd." %}</p>
+            <a class="button" href="{% url "import_dyscyplin:detail" object.pk %}">{% translate "Spróbuj ponownie" %}</a>
+        </div>
+    {% elif object.stan == "nowy" %}
         <p>{% translate "Plik został dodany do systemu i będzie analizowany za chwilę." %}</p>
 
         {# szczegoly.js: otwiera okienko i zleca analizę pliku (POST). #}
@@ -55,7 +62,7 @@
     {% endif %}
 
 
-    {% if object.stan == "opcje importu określone" %}
+    {% if object.stan == "opcje importu określone" and not zadanie_nie_powiodlo_sie %}
         <p>{% translate "Opcje importu zostały określone - nastąpi analiza pliku." %} </p>
 
         {# szczegoly.js: otwiera okienko i zleca przetwarzanie (POST z web_page_uid). #}

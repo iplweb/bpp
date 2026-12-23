@@ -10,7 +10,13 @@
         // Stany „nowy” i „opcje importu określone”: okienko + zlecenie pracy.
         var start = document.querySelector("[data-import-start-url]");
         if (start) {
-            $("#modal1").foundation('open');
+            // Foundation wstaje w ready zarejestrowanym później
+            // (inicjalizacja-strony.js na końcu <body>); 'open' przed nim rzuca
+            // wyjątek i zadanie nie zostałoby zlecone. Zagnieżdżone ready
+            // odpala się po wszystkich dotychczasowych.
+            $(document).ready(function () {
+                $("#modal1").foundation('open');
+            });
             var zadanie = {
                 url: start.getAttribute("data-import-start-url"),
                 method: "POST",

@@ -14,15 +14,19 @@ from urllib.parse import urlencode
 
 import pytest
 from channels.testing import WebsocketCommunicator
+from channels_broadcast.core import convert_obj_to_channel_name
 from channels_broadcast.models import Notification
 from channels_broadcast.security import issue_subscription_token
 from django.conf import settings as ustawienia
+from django.contrib.auth.models import Group
 from django.db.backends.base.base import BaseDatabaseWrapper
 from django.db.backends.utils import CursorWrapper
 from django.test import Client
 from model_bakery import baker
 
+from bpp.const import GR_WPROWADZANIE_DANYCH
 from bpp.models import BppUser
+from import_dyscyplin.models import Import_Dyscyplin
 from import_list_if.models import ImportListIf
 from importer_autorow_pbn.models import MatchCacheRebuildOperation
 
@@ -135,6 +139,23 @@ def test_cudza_operacja_nie_dochodzi(operacja):
     _, komunikat = _polacz(_zaloguj(baker.make(BppUser)), [str(operacja.pk)])
 
     assert komunikat is None
+
+
+@pytest.mark.django_db(transaction=True)
+def test_import_dyscyplin_wynik_dochodzi_tylko_do_wlasciciela():
+    """Zwykły redaktor (nie superużytkownik): grupa musi być sprawdzona na
+    prawdziwym koncie, nie na samym identyfikatorze z sesji."""
+    wlasciciel, inny = baker.make(BppUser, _quantity=2)
+    grupa = Group.objects.get_or_create(name=GR_WPROWADZANIE_DANYCH)[0]
+    grupa.user_set.add(wlasciciel, inny)
+    kanal = convert_obj_to_channel_name(baker.make(Import_Dyscyplin, owner=wlasciciel))
+    Notification.objects.create(channel_name=kanal, values={"url": ".."})
+
+    _, komunikat = _polacz(_zaloguj(inny), [kanal])
+    assert komunikat is None
+
+    _, komunikat = _polacz(_zaloguj(wlasciciel), [kanal])
+    assert komunikat["url"] == ".."
 
 
 @pytest.mark.django_db(transaction=True)

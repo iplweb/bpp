@@ -6480,6 +6480,10 @@ msgstr "Close the window"
 msgid "usuń plik"
 msgstr "delete file"
 
+#: import_dyscyplin/templates/import_dyscyplin/import_dyscyplin_detail.html:50
+msgid "Nie udało się przetworzyć pliku - wystąpił błąd."
+msgstr "The file could not be processed - an error occurred."
+
 #: import_dyscyplin/templates/import_dyscyplin/import_dyscyplin_detail.html:47
 msgid "Plik został dodany do systemu i będzie analizowany za chwilę."
 msgstr "The file has been added to the system and will be analysed shortly."

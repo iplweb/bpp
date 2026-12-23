@@ -1543,8 +1543,8 @@ CHANNELS_BROADCAST_ENABLE_ANONYMOUS = True
 # (extraChannels=[operation.pk]). Skutkiem braku było: dane importują się,
 # ale pasek postępu stoi i strona nie przekierowuje po zakończeniu —
 # użytkownik musiał ręcznie odświeżać. Autoryzator przepuszcza kanał-stronę
-# operacji wyłącznie jej właścicielowi. Kanały liveop.* jadą tokenem
-# (subscription_token) i omijają ten autoryzator.
+# operacji (i kanał importu dyscyplin) wyłącznie jej właścicielowi.
+# Kanały liveop.* jadą tokenem (subscription_token) i omijają ten autoryzator.
 CHANNELS_BROADCAST_SUBSCRIPTION_AUTHORIZER = (
     "long_running.authorizers.authorize_operation_channel"
 )
