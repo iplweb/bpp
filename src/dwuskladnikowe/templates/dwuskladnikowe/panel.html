@@ -57,7 +57,11 @@
         {% else %}
             <p>{% translate "YubiKey lub inny klucz FIDO2 (USB, NFC)." %}</p>
         {% endif %}
-        <a href="{% url 'dwuskladnikowe:klucz_dodaj' %}" class="button">{% translate "Dodaj klucz" %}</a>
+        {% if stan.komplet_kluczy %}
+            <p>{% blocktranslate with maks=stan.maks_kluczy %}Na koncie może być najwyżej {{ maks }} kluczy. Usuń któryś, żeby dodać nowy.{% endblocktranslate %}</p>
+        {% else %}
+            <a href="{% url 'dwuskladnikowe:klucz_dodaj' %}" class="button">{% translate "Dodaj klucz" %}</a>
+        {% endif %}
     </div>
 
     {% if stan.wlaczone %}

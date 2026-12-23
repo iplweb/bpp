@@ -16670,6 +16670,12 @@ msgstr "The key has been added."
 msgid "Nie udało się dodać klucza. Spróbuj jeszcze raz."
 msgstr "The key could not be added. Please try again."
 
+#: dwuskladnikowe/templates/dwuskladnikowe/panel.html
+#: dwuskladnikowe/views.py
+#, python-format
+msgid "Na koncie może być najwyżej %(maks)s kluczy. Usuń któryś, żeby dodać nowy."
+msgstr "An account can have at most %(maks)s keys. Remove one to add another."
+
 #: dwuskladnikowe/views.py
 msgid "Klucz został usunięty."
 msgstr "The key has been removed."

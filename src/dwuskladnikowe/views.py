@@ -263,6 +263,16 @@ def aplikacja_usun(request):
 
 @_ustawienia
 def klucz_dodaj(request):
+    if logika.stan(request.user).komplet_kluczy:
+        messages.error(
+            request,
+            _(
+                "Na koncie może być najwyżej %(maks)s kluczy. Usuń któryś, "
+                "żeby dodać nowy."
+            )
+            % {"maks": logika.MAKS_KLUCZY},
+        )
+        return redirect(PANEL)
     blad = None
     nazwa = request.POST.get("nazwa", "").strip()[:100]
     if request.method == "POST":
