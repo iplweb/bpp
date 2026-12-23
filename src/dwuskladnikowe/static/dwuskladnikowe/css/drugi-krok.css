@@ -44,6 +44,8 @@
     height: 3.5rem;
     border: 2px solid var(--kod-ramka);
     border-radius: 0.6rem;
+    /* Panel: białe jak inne pola (w ciemnym — ciemne). Strona: bez tła. */
+    background: var(--grp-form-field-background-color, transparent);
     font-size: 1.75rem;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
