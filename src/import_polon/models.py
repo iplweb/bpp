@@ -427,6 +427,10 @@ class ImportPlikuPolon(CofanieImportuMixin, _LiveopsResetMixin, LiveOperation):
         verbose_name="Ignoruj miejsce pracy",
         help_text="Pomiń walidację pola ZATRUDNIENIE (czy zaczyna się od nazwy uczelni)",
     )
+    # Tylko import z API — plik XLSX nie mówi, czy warunki są uproszczone.
+    pomin_uproszczone = models.BooleanField(
+        "Pomiń osoby z uproszczonymi warunkami zatrudnienia", default=False
+    )
     # Multi-hosted: uczelnia, DLA której robiony jest import. Ustawiana z
     # requestu (domena→Site→Uczelnia) przy tworzeniu importu. Zawęża walidację
     # ZATRUDNIENIE, dopasowanie autora i raport niezmatchowanych do jednej
@@ -534,6 +538,19 @@ class ImportPlikuPolon(CofanieImportuMixin, _LiveopsResetMixin, LiveOperation):
         )
 
     @property
+    def dzialania_spoza_polon(self):
+        """Czy na liście osób spoza POL-on można coś zrobić: tylko import
+        z API, w którym znamy uczelnię."""
+        return (
+            self.zrodlo == self.Zrodlo.API
+            and self.finished_successfully
+            and self.uczelnia_id is not None
+        )
+
+    def decyzje_spoza_polon(self):
+        return DecyzjaSpozaPolon.objects.filter(uczelnia=self.uczelnia, rok=self.rok)
+
+    @property
     def niecofniete_zapisy(self):
         """Zapisy wybranych osób, które da się jeszcze cofnąć."""
         zmiany = ZmianaZImportu.objects.filter(
@@ -605,6 +622,10 @@ class ZapisWybranychOsob(CofanieImportuMixin, models.Model):
     i cofanie traktują ją jak zapisany import: ma własne ``zmiany_z_importu``,
     więc każdą partię cofa się osobno."""
 
+    class Rodzaj(models.TextChoices):
+        DYSCYPLINY = "dyscypliny", "zapis dyscyplin"
+        ZATRUDNIENIA = "zatrudnienia", "zakończenie zatrudnienia"
+
     nazwa_url_cofniecia = "import_polon:zapis-cofnij"
     zapisz_zmiany_do_bazy = True
     finished_successfully = True
@@ -616,6 +637,9 @@ class ZapisWybranychOsob(CofanieImportuMixin, models.Model):
     )
     utworzono = models.DateTimeField(auto_now_add=True)
     liczba_osob = models.PositiveIntegerField(default=0)
+    rodzaj = models.CharField(
+        max_length=16, choices=Rodzaj.choices, default=Rodzaj.DYSCYPLINY
+    )
     zmiany_z_importu = _relacja_zmian()
 
     class Meta:
@@ -647,6 +671,50 @@ class ZapisWybranychOsob(CofanieImportuMixin, models.Model):
             wynik_cofniecia=ZmianaZImportu.Wynik.KONFLIKT, autor__isnull=False
         )
         self.wiersze.exclude(autor__in=konflikty.values("autor")).update(zapis=None)
+
+
+class DecyzjaSpozaPolon(models.Model):
+    """Osoba z dyscypliną w BPP za dany rok, której nie ma w POL-on, a którą
+    redaktor już załatwił — kolejne importy nie pokazują jej na liście „do
+    załatwienia”. Sam wpis niczego w danych autora nie zmienia."""
+
+    class Decyzja(models.TextChoices):
+        BEZ_ZMIAN = "bez_zmian", "zostaje bez zmian"
+        ZAKONCZONO = "zakonczono", "zakończono zatrudnienie"
+
+    class Powod(models.TextChoices):
+        SMIERC = "smierc", "śmierć"
+        EMERYTURA = "emerytura", "emerytura"
+        ZWOLNIENIE = "zwolnienie", "koniec umowy lub zwolnienie"
+        INNY = "inny", "inny"
+
+    autor = models.ForeignKey(Autor, on_delete=models.CASCADE, related_name="+")
+    uczelnia = models.ForeignKey(
+        "bpp.Uczelnia", on_delete=models.CASCADE, related_name="+"
+    )
+    rok = YearField()
+    decyzja = models.CharField(max_length=16, choices=Decyzja.choices)
+    powod = models.CharField("Powód", max_length=16, choices=Powod.choices)
+    kto = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="+",
+    )
+    utworzono = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "decyzja o osobie spoza POL-on"
+        verbose_name_plural = "decyzje o osobach spoza POL-on"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["autor", "uczelnia", "rok"],
+                name="import_polon_decyzja_spoza_polon_unikalna",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.autor}, {self.rok}: {self.get_decyzja_display()}"
 
 
 class RodzajZmiany(models.TextChoices):

@@ -68,6 +68,25 @@ def rozstrzygnij_okres(okres=None, rok_min=None, rok_max=None):
     return okres, rok_min, rok_max
 
 
+def jednostka_metryki(autor, uczelnia=None):
+    """Aktualna jednostka autora, a dla osoby, która odeszła — ostatnia
+    prawdziwa jednostka, w której pracowała (w ``uczelnia``, gdy podana)."""
+    jednostka = autor.aktualna_jednostka
+    if jednostka is not None and jednostka.skupia_pracownikow:
+        return jednostka
+    zakonczone = autor.autor_jednostka_set.filter(
+        jednostka__skupia_pracownikow=True, zakonczyl_prace__isnull=False
+    )
+    if uczelnia is not None:
+        zakonczone = zakonczone.filter(jednostka__uczelnia=uczelnia)
+    ostatnie = (
+        zakonczone.select_related("jednostka__uczelnia")
+        .order_by("-zakonczyl_prace", "-pk")
+        .first()
+    )
+    return ostatnie.jednostka if ostatnie is not None else jednostka
+
+
 def oblicz_metryki_dla_autora(
     autor,
     dyscyplina,
@@ -115,7 +134,7 @@ def oblicz_metryki_dla_autora(
             )
 
     # Pobierz główną jednostkę autora
-    jednostka = autor.aktualna_jednostka
+    jednostka = jednostka_metryki(autor, uczelnia)
 
     # Pobierz rodzaj autora dla najnowszego roku
     from bpp.models import Autor_Dyscyplina
@@ -302,7 +321,7 @@ def przelicz_metryki_dla_publikacji(publikacja, rok_min=None, rok_max=None, okre
 
     # Przelicz metryki dla wszystkich par (autor, dyscyplina)
     for autor, dyscyplina in autorzy_do_przeliczenia:
-        jednostka = autor.aktualna_jednostka
+        jednostka = jednostka_metryki(autor)
         if jednostka is None or not jednostka.skupia_pracownikow:
             continue  # reguła R2: brak home-uczelni → brak metryki
         uczelnia = jednostka.uczelnia
@@ -567,7 +586,7 @@ def _process_single_author(
                 return "skipped", msg
 
             # Pobierz główną jednostkę autora
-            jednostka = autor.aktualna_jednostka
+            jednostka = jednostka_metryki(autor, uczelnia)
 
             # Oblicz dane metryk
             metrics_data = _calculate_metrics_data(

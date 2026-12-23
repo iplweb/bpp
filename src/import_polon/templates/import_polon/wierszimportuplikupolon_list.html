@@ -228,7 +228,7 @@
 
     {% for zapis in object.zapisy.all %}
         <div class="panel callout {% if zapis.mozna_cofnac %}success{% else %}secondary{% endif %}">
-            <p>{{ zapis.utworzono|date:"j E Y, H:i" }}: zapisano osób: <strong>{{ zapis.liczba_osob }}</strong>.</p>
+            <p>{{ zapis.utworzono|date:"j E Y, H:i" }}: {% if zapis.rodzaj == "zatrudnienia" %}zakończono zatrudnienie osób{% else %}zapisano osób{% endif %}: <strong>{{ zapis.liczba_osob }}</strong>.</p>
             {% if zapis.mozna_cofnac %}
                 <a href="{{ zapis.url_cofniecia }}" class="button warning"><span class="fi-arrow-left"></span> Cofnij ten zapis</a>
             {% elif zapis.cofniecie %}

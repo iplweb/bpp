@@ -64,11 +64,22 @@ KLUCZE_PARTYCJI = (
     "odrzuconych_obca_uczelnia",
     "ukrytych_niedopasowanych",
     "bez_warunkow",
+    "uproszczonych",
     "z_bledem",
     "ze_zmianami",
     "bez_zmian",
 )
 
+
+KOMUNIKAT_UPROSZCZONE = (
+    "Uproszczone warunki zatrudnienia w POL-on (np. inna osoba prowadząca "
+    "zajęcia) — pominięto, nic nie zmieniam."
+)
+
+KOMUNIKAT_UPROSZCZONE_Z_DYSCYPLINA = (
+    "Osoba ma w POL-on tylko uproszczone warunki zatrudnienia, ale ma "
+    "dyscyplinę ({gdzie}) — nic nie zmieniam, sprawdź ręcznie."
+)
 
 KOMUNIKAT_BRAK_WARUNKOW = (
     "Zatrudnienie trwa, ale POL-on nie ma na ten dzień warunków zatrudnienia "
@@ -828,6 +839,33 @@ def _zmien_autora(parent_model, autor, row, nr_wiersza, dane, nr_importu=None):
     return ops, zmieniono
 
 
+def _ocen_uproszczone(row, autor, parent_model):
+    """``(stan, rezultat)`` dla osoby, która ma w POL-on tylko uproszczone
+    warunki zatrudnienia, a import ma takie pomijać; ``None`` — zwykła ścieżka.
+
+    Pomijamy także osoby bez autora w BPP, zanim „ukryj niedopasowanych” je
+    schowa: w zakładce „Pominięci” ma być widać wszystkich."""
+    if (
+        not parent_model.pomin_uproszczone
+        or not row.get("UPROSZCZONE_WARUNKI")
+        or row.get("NIEPOBRANE")
+    ):
+        return None
+    gdzie = []
+    if "tak" in (row.get("OSWIADCZENIE_O_DYSCYPLINACH"), row.get("OSWIADCZENIE_N")):
+        gdzie.append("oświadczenie w POL-on")
+    if (
+        autor is not None
+        and autor.autor_dyscyplina_set.filter(rok=parent_model.rok).exists()
+    ):
+        gdzie.append(f"wpis w BPP za {parent_model.rok}")
+    if gdzie:
+        return Stan.SPRAWDZ, KOMUNIKAT_UPROSZCZONE_Z_DYSCYPLINA.format(
+            gdzie=", ".join(gdzie)
+        )
+    return Stan.POMINIETY, KOMUNIKAT_UPROSZCZONE
+
+
 def analyze_rows_import_polon(records, parent_model: ImportPlikuPolon, p):
     """Rdzeń importu: wiersze w formacie raportu XLSX z POL-on (z pliku albo
     zbudowane z danych API POL-on, patrz :mod:`polon_api.import_dyscyplin`)."""
@@ -893,6 +931,21 @@ def analyze_rows_import_polon(records, parent_model: ImportPlikuPolon, p):
                 stan=Stan.POMINIETY,
             )
             statystyki["odrzuconych_obca_uczelnia"] += 1
+            continue
+
+        uproszczone = _ocen_uproszczone(row, autor, parent_model)
+        if uproszczone is not None:
+            stan, rezultat = uproszczone
+            WierszImportuPlikuPolon.objects.create(
+                parent=parent_model,
+                dane_z_xls=row,
+                nr_wiersza=n_row + 1,
+                autor=autor,
+                rezultat=rezultat,
+                stan=stan,
+            )
+            statystyki["dopasowanych"] += int(autor is not None)
+            statystyki["uproszczonych" if stan == Stan.POMINIETY else "z_bledem"] += 1
             continue
 
         # Skip unmatched authors if configured

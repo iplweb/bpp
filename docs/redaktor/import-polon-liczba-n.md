@@ -42,7 +42,8 @@ uczelni, najpierw:
 
 Kolejność ma znaczenie: liczba N bierze pod uwagę tylko osoby, których
 **aktualna jednostka** w BPP należy do uczelni (i jest jednostką
-zatrudniającą pracowników, a nie np. „Obcą jednostką”).
+zatrudniającą pracowników, a nie np. „Obcą jednostką”), oraz tych, którzy
+odeszli — [za lata, w których pracowali](liczba-n-faq.md#osoby-ktore-odeszly).
 
 ## Import z POL-on krok po kroku {#import-krok-po-kroku}
 
@@ -145,6 +146,9 @@ zatrudniającą pracowników, a nie np. „Obcą jednostką”).
    zatrudnieniu.
 
     ![Lista osób z dyscypliną w BPP, których nie było w pliku](../images/redaktor/import-polon-liczba-n/07-osoby-spoza-pliku.png)
+
+    Przy imporcie z API możesz te osoby załatwić od razu na liście (opis:
+    [Osoby spoza POL-on](../administrator/integracja-polon-api.md#osoby-spoza-polon)).
 
     **Import ich nie rusza** — także przy zapisie do bazy. Sprawdź każdą
     osobę: jeśli rzeczywiście nie powinna mieć dyscypliny w tym roku, usuń

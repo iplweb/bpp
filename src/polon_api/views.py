@@ -655,6 +655,7 @@ def import_dyscyplin(request):
             ukryj_niezmatchowanych_autorow=form.cleaned_data[
                 "ukryj_niezmatchowanych_autorow"
             ],
+            pomin_uproszczone=form.cleaned_data["pomin_uproszczone"],
             # Wszyscy pracownicy z API są z instytucji uczelni.
             ignoruj_miejsce_pracy=True,
             zapisz_zmiany_do_bazy=False,
@@ -716,6 +717,7 @@ def import_autorow(request):
             owner=request.user,
             uczelnia=uczelnia,
             aktualizuj_tytuly=form.cleaned_data["aktualizuj_tytuly"],
+            pomin_uproszczone=form.cleaned_data["pomin_uproszczone"],
         )
         transaction.on_commit(imp.enqueue)
         return HttpResponseRedirect(imp.get_absolute_url())

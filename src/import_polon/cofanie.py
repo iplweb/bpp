@@ -145,6 +145,8 @@ def _pokaz(model, nazwa, wartosc):
     if pole.is_relation:
         cel = pole.related_model._base_manager.filter(pk=wartosc).first()
         return str(cel) if cel is not None else f"#{wartosc}"
+    if pole.choices:
+        return str(dict(pole.flatchoices).get(wartosc, wartosc))
     if isinstance(wartosc, datetime):
         wartosc = timezone.localtime(wartosc) if timezone.is_aware(wartosc) else wartosc
         if wartosc.time() == time(0, 0):

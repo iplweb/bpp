@@ -265,3 +265,43 @@ def test_zapis_zaznaczonych_z_api_polon_pod_ostra_polityka(
     expect(page.locator("table")).to_contain_text("Nowacki")
     expect(page.locator("table")).not_to_contain_text("Etatowy")
     _sprawdz_brak_naruszen(page, bledy)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_osoby_spoza_polon_pod_ostra_polityka(
+    channels_live_server, admin_page: Page, admin_user, uczelnia
+):
+    """Przyciski działają dopiero po zaznaczeniu osoby; „zostaw bez zmian”."""
+    imp = baker.make(
+        ImportPlikuPolon,
+        owner=admin_user,
+        uczelnia=uczelnia,
+        rok=2025,
+        zrodlo=ImportPlikuPolon.Zrodlo.API,
+        finished_successfully=True,
+    )
+    autor = baker.make(Autor, nazwisko="Odeszły", imiona="Jan")
+    baker.make(
+        "bpp.Autor_Jednostka",
+        autor=autor,
+        jednostka=baker.make(
+            "bpp.Jednostka", uczelnia=uczelnia, skupia_pracownikow=True
+        ),
+    )
+    baker.make("bpp.Autor_Dyscyplina", autor=autor, rok=2025)
+    page = admin_page
+    bledy = _wymus_ostra_polityke(page)
+    _otworz(
+        page,
+        channels_live_server.url
+        + reverse("import_polon:importplikupolon-results", args=(imp.pk,))
+        + "?widok=spoza",
+    )
+    zostaw = page.get_by_role("button", name="Sprawdzone, zostaw bez zmian")
+    expect(zostaw).to_be_disabled()
+    page.get_by_label("Zaznacz: Odeszły Jan").check()
+    expect(page.get_by_text("Zaznaczono osób: 1")).to_be_visible()
+    page.locator("select[name=powod]").select_option("emerytura")
+    zostaw.click()
+    expect(page.locator("#osoby-zalatwione")).to_contain_text("Odeszły")
+    _sprawdz_brak_naruszen(page, bledy)
