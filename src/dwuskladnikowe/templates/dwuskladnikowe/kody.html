@@ -11,5 +11,5 @@
             {% for kod in kody %}<li><code>{{ kod }}</code></li>{% endfor %}
         </ul>
     </div>
-    <a href="{% url 'dwuskladnikowe:panel' %}" class="button">{% translate "Kody zapisane, dalej" %}</a>
+    <a href="{{ dalej }}" class="button">{% translate "Kody zapisane, dalej" %}</a>
 {% endblock %}

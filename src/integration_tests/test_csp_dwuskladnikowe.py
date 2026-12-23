@@ -13,6 +13,7 @@ from integration_tests.test_csp_ostra_w_przegladarce import (
     _sprawdz_brak_naruszen,
     _wymus_ostra_polityke,
 )
+from integration_tests.test_minifikacja_stron import _minifikuj_dokumenty
 
 LOGIN = "kmicic"
 HASLO = "wrzos-kaktus-" + "lipa-7"
@@ -151,3 +152,34 @@ def test_admin_drugi_krok_i_pole_wylaczenia(
     expect(page.locator("#id_wylacz_2fa")).to_have_count(0)
     assert not logika.ma_drugi_skladnik(konto)
     _sprawdz_brak_naruszen(page, bledy)
+
+
+def test_wymuszone_2fa_kluczem_po_minifikacji(page: Page, adres, konto, klucz_usb):
+    """Administrator wymaga 2FA; użytkownik dodaje klucz i loguje się nim.
+
+    Strony są zminifikowane jak na produkcji: znika tam ``type="submit"``
+    przycisków, na czym wykładał się ``klucz.js``."""
+    page.set_default_timeout(10_000)
+    bledy, _rozmiary = _minifikuj_dokumenty(page)
+    konto.wymagaj_2fa = True
+    konto.save()
+
+    def podaj_haslo():
+        page.goto(adres + "/accounts/login/?next=/bpp/profil/")
+        page.fill("#id_username", LOGIN)
+        page.fill("#id_password", HASLO)
+        page.click("#id_submit")
+
+    podaj_haslo()
+    expect(page.get_by_text("Administrator BPP wymaga")).to_be_visible()
+    page.get_by_role("link", name="Dodaj klucz").click()
+    page.fill("#id_nazwa", "YubiKey")
+    page.get_by_role("button", name="Dodaj klucz").click()
+    page.get_by_role("link", name="Kody zapisane, dalej").click()
+    expect(page.get_by_role("heading", name="Mój profil")).to_be_visible()
+
+    page.context.clear_cookies()
+    podaj_haslo()
+    page.get_by_role("button", name="Użyj klucza sprzętowego").click()
+    expect(page.get_by_role("heading", name="Mój profil")).to_be_visible()
+    assert bledy == []

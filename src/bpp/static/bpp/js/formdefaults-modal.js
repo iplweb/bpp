@@ -171,7 +171,8 @@
         if (!host || form.dataset.fdZapisywanie) {
             return;
         }
-        var przycisk = form.querySelector("[type=submit]");
+        // Na produkcji minifikacja HTML usuwa z <button> domyślne type="submit".
+        var przycisk = form.querySelector('button:not([type]), [type="submit"]');
         var dane = new FormData(form);
         zablokuj(form, przycisk);
         ustawStatus(host, ZAPISYWANIE, null);

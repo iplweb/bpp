@@ -19,6 +19,7 @@ from dwuskladnikowe.models import (
     KluczSprzetowy,
     KodZapasowy,
     LicznikProb,
+    Wymog2FA,
 )
 
 logger = logging.getLogger(__name__)
@@ -73,6 +74,14 @@ def ma_drugi_skladnik(user):
         AplikacjaTOTP.objects.filter(user=user).exists()
         or KluczSprzetowy.objects.filter(user=user).exists()
     )
+
+
+def wymagane_2fa(user):
+    """Czy administrator wymaga od konta 2FA (niezależnie od tego, czy je ma)."""
+    if user.wymagaj_2fa:
+        return True
+    wymog = Wymog2FA.objects.first()
+    return wymog is not None and wymog.dotyczy(user)
 
 
 # --- TOTP ----------------------------------------------------------------------

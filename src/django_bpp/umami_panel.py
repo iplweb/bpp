@@ -21,6 +21,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
 from django_bpp.views import is_superuser
+from dwuskladnikowe.logowanie import ADRES_USTAWIEN, brakuje_2fa
 
 logger = logging.getLogger(__name__)
 
@@ -126,6 +127,8 @@ def wejscie(request):
         return redirect("/__external_auth/login/?next=/umami/login")
     if not request.user.is_superuser:
         return render(request, "auth_server/forbidden.html", status=403)
+    if brakuje_2fa(request):
+        return redirect(ADRES_USTAWIEN)
 
     # „Wyloguj” w Umami kończy na tej stronie. Bez tego warunku użytkownik
     # wróciłby od razu do panelu.

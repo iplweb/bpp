@@ -88,6 +88,7 @@ MODELE_Z_HISTORIA = frozenset(
         "dspace_api.mapowanie_dspace",
         "dspace_api.odpowiednik_dspace",
         "dspace_api.regula_kolekcji_dspace",
+        "dwuskladnikowe.wymog2fa",
         "ewaluacja_common.okresewaluacji",
         "ewaluacja_common.rodzaj_autora",
         "ewaluacja_liczba_n.dyscyplinanieraportowana",
