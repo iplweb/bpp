@@ -1,11 +1,11 @@
-"""Przełącznik języka na stronie logowania z parametrem ``next``.
+"""Przełącznik języka i menu „zaloguj” na stronie logowania z ``next``.
 
-Odnośnik przełącznika zawiera wtedy ``next`` w ``next`` — blokada łańcuchów
-przekierowań (``MaliciousRequestBlockingMiddleware``) odpowiadała na niego
-pustym HTTP 444.
+Adres bieżącej strony wstawiony do odnośnika daje wtedy ``next`` w ``next``,
+a na to blokada łańcuchów przekierowań (``MaliciousRequestBlockingMiddleware``)
+odpowiadała pustym HTTP 444.
 """
 
-from urllib.parse import quote
+from urllib.parse import parse_qs, quote, urlsplit
 
 import pytest
 from bs4 import BeautifulSoup
@@ -80,3 +80,70 @@ def test_obcy_adres_w_zagniezdzonym_next_nie_dziala_po_zalogowaniu(
 
     assert odpowiedz.status_code == 302
     assert "zly.example.com" not in odpowiedz["Location"]
+
+
+# --- Odnośniki „zaloguj” w menu górnym -----------------------------------------
+
+
+def _odnosniki_logowania(client, adres):
+    """Odnośniki logowania z menu górnego: ``{ścieżka: parametr next}``."""
+    odpowiedz = client.get(adres)
+    assert odpowiedz.status_code == 200
+    strona = BeautifulSoup(odpowiedz.content, "html.parser")
+    odnosniki = {}
+    for odnosnik in strona.select("#example-menu a[href*='?next=']"):
+        adres = urlsplit(odnosnik["href"])
+        odnosniki[adres.path] = parse_qs(adres.query)["next"]
+    return odnosniki
+
+
+@pytest.mark.django_db
+def test_menu_na_stronie_logowania_przekazuje_dalej_next(client, uczelnia):
+    # Cel z własnymi parametrami — kodowanie nie może ich zgubić.
+    cel = "/bpp/autorzy/?litera=A&q=x"
+    adres = f"{reverse('login_form')}?next={quote(cel)}"
+
+    odnosniki = _odnosniki_logowania(client, adres)
+
+    assert {reverse("login_form"), reverse("admin:login")} <= set(odnosniki)
+    for sciezka, nexty in odnosniki.items():
+        assert nexty == [cel]
+        assert client.get(f"{sciezka}?next={quote(cel)}").status_code in (200, 302)
+
+
+@pytest.mark.django_db
+def test_menu_na_stronie_logowania_pomija_obcy_next(client, uczelnia):
+    adres = f"{reverse('login_form')}?next={quote('https://zly.example.com/')}"
+
+    odnosniki = _odnosniki_logowania(client, adres)
+
+    assert odnosniki
+    assert all(nexty == ["/"] for nexty in odnosniki.values())
+
+
+@pytest.mark.django_db
+def test_menu_poza_logowaniem_wraca_na_biezaca_strone(client, uczelnia):
+    adres = "/bpp/autorzy/?litera=A"
+
+    odnosniki = _odnosniki_logowania(client, adres)
+
+    assert odnosniki
+    assert all(nexty == [adres] for nexty in odnosniki.values())
+
+
+@pytest.mark.django_db
+def test_logowanie_z_menu_na_stronie_logowania_prowadzi_do_celu(
+    client, uczelnia, django_user_model
+):
+    haslo = "taj" + "ne1"
+    django_user_model.objects.create_user("jan", password=haslo)
+    odnosniki = _odnosniki_logowania(client, f"{reverse('login_form')}?next={CEL}")
+    [cel] = odnosniki[reverse("login_form")]
+
+    odpowiedz = client.post(
+        f"{reverse('login_form')}?next={quote(cel)}",
+        {"username": "jan", "password": haslo, "next": cel},
+    )
+
+    assert odpowiedz.status_code == 302
+    assert odpowiedz["Location"] == CEL
