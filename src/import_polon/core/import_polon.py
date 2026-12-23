@@ -701,6 +701,13 @@ def analyze_rows_import_polon(records, parent_model: ImportPlikuPolon, p):
 
         # Process disciplines
         bledy = []
+        # Import z API: bez kompletu danych „nie ma dyscypliny” znaczy tylko
+        # „nie wiemy” — błąd wstrzymuje wszystkie zmiany u tej osoby.
+        if row.get("NIEPOBRANE"):
+            bledy.append(
+                f"Niepełne dane z POL-on (nie pobrano: {row['NIEPOBRANE']}) — "
+                "nic nie zmieniam; pobierz dane z POL-on ponownie"
+            )
         dyscyplina_naukowa_name, subdyscyplina_naukowa_name, jest_w_n_xlsx = (
             _process_disciplines_from_row(row)
         )

@@ -135,3 +135,91 @@ def test_podglad_i_zapis_dyscyplin_z_api(
     ponownie = _import(polaczenie, admin_user, zapisz=True)
     w = ponownie.get_details_set().get(autor=autor)
     assert w.rezultat.startswith("W BPP jest identycznie")
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "klucze",
+    [
+        ("oswiadczenia_dyscypliny", "oswiadczenia_n"),
+        ("oswiadczenia_n",),
+        ("warunki_zatrudnienia",),
+        ("zatrudnienia",),
+    ],
+)
+@pytest.mark.parametrize("z_bledem", [True, False])
+def test_niepelne_pobranie_nie_zmienia_dyscyplin(
+    klucze,
+    z_bledem,
+    polaczenie,
+    admin_user,
+    dyscyplina1,
+    dyscyplina2,
+    rodzaj_autora_n,
+    rodzaj_autora_b,
+    rodzaj_autora_z,
+):
+    """„Nie pobrano” to nie „nie ma”: wpis w BPP zostaje bez zmian.
+
+    ``z_bledem=False``: po pierwszym braku uprawnień pobieranie pomija dany
+    rodzaj szczegółów u kolejnych osób, bez wpisu w ``_bledy``."""
+    autor = baker.make(Autor, imiona="Jan", nazwisko="Nowak", polon_id="e1")
+    # Druga osoba ma komplet danych — import za ten rok w ogóle rusza.
+    _rekord(
+        polaczenie,
+        "e2",
+        dane={"employeeId": "e2", "name": "Nikt", "surname": "Nieznany"},
+        orcid=None,
+    )
+    rekord = _rekord(polaczenie)
+    _import(polaczenie, admin_user, zapisz=True)
+    przed = Autor_Dyscyplina.objects.filter(autor=autor).values().get()
+    assert przed["rodzaj_autora_id"] == rodzaj_autora_n.pk
+
+    for klucz in klucze:
+        del rekord.szczegoly[klucz]
+    if z_bledem:
+        rekord.szczegoly["_bledy"] = dict.fromkeys(klucze, "HTTP 403")
+    rekord.save()
+    imp = _import(polaczenie, admin_user, zapisz=True)
+
+    assert Autor_Dyscyplina.objects.filter(autor=autor).values().get() == przed
+    w = imp.get_details_set().get(autor=autor)
+    assert "Niepełne dane z POL-on" in w.rezultat
+    # Osoba jest w wynikach, więc nie trafia na listę „nie ma w POL-on”.
+    assert not imp.autorzy_niezmatchowani().filter(autor=autor).exists()
+
+
+@pytest.mark.django_db
+def test_kompletne_dane_bez_oswiadczen_nadal_usuwaja_wpis(
+    polaczenie,
+    admin_user,
+    dyscyplina1,
+    dyscyplina2,
+    rodzaj_autora_n,
+    rodzaj_autora_b,
+    rodzaj_autora_z,
+):
+    autor = baker.make(Autor, imiona="Jan", nazwisko="Nowak", polon_id="e1")
+    _rekord(
+        polaczenie,
+        "e2",
+        dane={"employeeId": "e2", "name": "Nikt", "surname": "Nieznany"},
+        orcid=None,
+    )
+    rekord = _rekord(polaczenie)
+    _import(polaczenie, admin_user, zapisz=True)
+    rekord.szczegoly["oswiadczenia_dyscypliny"] = {}
+    rekord.szczegoly["oswiadczenia_n"] = {}
+    rekord.save()
+    _import(polaczenie, admin_user, zapisz=True)
+    assert not Autor_Dyscyplina.objects.filter(autor=autor).exists()
+
+
+@pytest.mark.django_db
+def test_brak_archiwum_nie_szkodzi_gdy_sa_biezace_dane(polaczenie):
+    rekord = _rekord(polaczenie)
+    for klucz in list(rekord.szczegoly):
+        if klucz.endswith("_archiwalne"):
+            del rekord.szczegoly[klucz]
+    assert "NIEPOBRANE" not in wiersz_xlsx(rekord, date(2025, 12, 31))
