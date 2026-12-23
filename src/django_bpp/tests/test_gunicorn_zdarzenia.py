@@ -41,6 +41,24 @@ def zglos(komunikat):
         f.write(komunikat + "\\n")
 """
 
+ATRAPA_POMIARU = """
+import os
+
+def _zapisz(co):
+    with open(os.environ["PLIK_POMIARU"], "a") as f:
+        f.write(f"{co}:{os.getpid()}\\n")
+
+class Pomiar:
+    def zatrzymaj(self):
+        _zapisz("stop")
+
+def uruchom():
+    if os.environ.get("ZEPSUTY_POMIAR"):
+        raise RuntimeError("zepsuty pomiar")
+    _zapisz("start")
+    return Pomiar()
+"""
+
 
 def _wolny_port():
     with socket.socket() as s:
@@ -72,6 +90,10 @@ def serwer(tmp_path):
     pakiet.mkdir()
     (pakiet / "__init__.py").write_text("")
     (pakiet / "zdarzenia_serwera.py").write_text(ATRAPA)
+    pakiet = tmp_path / "django_bpp"
+    pakiet.mkdir()
+    (pakiet / "__init__.py").write_text("")
+    (pakiet / "pomiar_puli.py").write_text(ATRAPA_POMIARU)
     plik = tmp_path / "zdarzenia.txt"
     procesy = []
 
@@ -93,6 +115,7 @@ def serwer(tmp_path):
                 **os.environ,
                 "PYTHONPATH": str(tmp_path),
                 "PLIK_ZDARZEN": str(plik),
+                "PLIK_POMIARU": str(tmp_path / "pomiar.txt"),
                 **env,
             },  # fmt: skip
         )
@@ -139,3 +162,31 @@ def test_recykling_workera_nic_nie_zglasza(serwer):
     proces.send_signal(signal.SIGTERM)
     proces.wait(timeout=20)
     assert zdarzenia() == ["przyjmuje", "wylacza"]
+
+
+def test_pomiar_puli_w_kazdym_workerze(serwer, tmp_path):
+    """Także w workerach po recyklingu; każdy dostaje sygnał końca."""
+    uruchom, _ = serwer
+    proces, port = uruchom(GUNICORN_MAX_REQUESTS="2", GUNICORN_MAX_REQUESTS_JITTER="0")
+    pidy = set()
+
+    def recykling():
+        if pid := _pid_workera(port):
+            pidy.add(pid)
+        return len(pidy) == 2
+
+    _czekaj(recykling)
+    proces.send_signal(signal.SIGTERM)
+    proces.wait(timeout=20)
+    wpisy = (tmp_path / "pomiar.txt").read_text().split()
+    assert {f"start:{pid}" for pid in pidy} <= set(wpisy)
+    assert {f"stop:{pid}" for pid in pidy} <= set(wpisy)
+    assert len(wpisy) == len(set(wpisy))
+
+
+def test_zepsuty_pomiar_puli_nie_zatrzymuje_serwera(serwer):
+    uruchom, zdarzenia = serwer
+    proces, _ = uruchom(ZEPSUTY_POMIAR="1")
+    _czekaj(lambda: zdarzenia() == ["przyjmuje"])
+    proces.send_signal(signal.SIGTERM)
+    assert proces.wait(timeout=20) == 0

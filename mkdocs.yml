@@ -188,6 +188,7 @@ nav:
       - WeasyPrint na macOS: deweloper/weasyprint-macos.md
       - Channels broadcast (flake): deweloper/testy-channels-broadcast.md
       - JIT PostgreSQL: deweloper/postgresql-jit.md
+      - Czekanie na połączenie z bazą (pula): deweloper/pula-polaczen.md
   - Bezpieczeństwo:
       - Polityka bezpieczeństwa: bezpieczenstwo/polityka.md
       - Praktyki bezpieczeństwa: bezpieczenstwo/praktyki.md
