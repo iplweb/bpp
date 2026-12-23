@@ -270,6 +270,14 @@ Uwzględniani są pracownicy zatrudnieni w tym dniu. Pola POL-on → BPP:
 Autora szukamy najpierw po **identyfikatorze POL-on** (ustawia go import
 autorów), potem tak jak przy pliku XLSX (ORCID, imię i nazwisko, tytuł).
 
+**Niepełne dane.** Jeżeli przy pobieraniu nie udało się odczytać oświadczeń,
+zatrudnienia albo warunków zatrudnienia pracownika (np. Twoje konto w POL-on
+nie ma do nich uprawnień), a bez nich nie da się ustalić stanu na ten dzień,
+wiersz ma komunikat „Niepełne dane z POL-on (nie pobrano: …)”. Import nie
+zmienia wtedy niczego u tej osoby — nie usuwa dyscypliny i nie zmienia rodzaju
+autora. Uzupełnij uprawnienia w POL-on, pobierz dane jeszcze raz i przygotuj
+nowy podgląd.
+
 ## Import autorów
 
 **integracje → import autorów** (albo przycisk w kroku 3 strony POL-on) →

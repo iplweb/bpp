@@ -38,17 +38,61 @@ def _nazwy_n(dyscypliny):
     return [nazwa for nazwa, _ in dyscypliny.n]
 
 
+#: Szczegóły pracownika, z których import bierze dane:
+#: klucze w :attr:`PolonRekord.szczegoly` (bieżące i archiwalne).
+ZATRUDNIENIA = ("zatrudnienia", "zatrudnienia_archiwalne")
+WARUNKI = ("warunki_zatrudnienia", "warunki_zatrudnienia_archiwalne")
+OSWIADCZENIA = ("oswiadczenia_dyscypliny", "oswiadczenia_dyscypliny_archiwalne")
+OSWIADCZENIA_N = ("oswiadczenia_n", "oswiadczenia_n_archiwalne")
+
+
+def _niepobrane(szczegoly, zatrudnienie, dyscypliny) -> list[str]:
+    """Czego NIE POBRANO z POL-on, a bez czego nie da się ustalić stanu
+    pracownika — opisy dla użytkownika, pusta lista gdy dane są kompletne.
+
+    Nieudane zapytanie (np. brak uprawnień) nie zostawia klucza
+    w ``szczegoly``. Bez tego sprawdzenia „nie wiemy” wyglądałoby jak „nie ma”
+    i import usunąłby dyscyplinę albo zmienił rodzaj autora z N na Z. Gdy
+    zatrudnienie albo oświadczenie na ten dzień znaleziono, brak drugiej części
+    (np. archiwum) nie szkodzi. Warunki muszą być pobrane w całości: wymiar
+    etatu to suma umów, a część z nich może być w archiwum.
+    """
+    ma_dyscypline = bool(dyscypliny.dyscyplina1 or dyscypliny.n)
+    sprawdzenia = (
+        ("zatrudnienia", ZATRUDNIENIA, zatrudnienie is not None),
+        ("oświadczenia o dyscyplinach", OSWIADCZENIA, bool(dyscypliny.dyscyplina1)),
+        ("oświadczenia o zaliczeniu do liczby N", OSWIADCZENIA_N, bool(dyscypliny.n)),
+        (
+            "warunki zatrudnienia",
+            WARUNKI,
+            # Bez dyscypliny etat i grupa stanowisk nie są do niczego potrzebne.
+            not ma_dyscypline,
+        ),
+    )
+    return [
+        opis
+        for opis, klucze, znane in sprawdzenia
+        if not znane
+        and any(not isinstance(szczegoly.get(k), (dict, list)) for k in klucze)
+    ]
+
+
 def wiersz_xlsx(rekord: PolonRekord, dzien: date, nazwa_instytucji="") -> dict | None:
     """Wiersz w formacie raportu XLSX z POL-on dla pracownika zatrudnionego
-    w ``dzien``; ``None``, gdy w tym dniu nie był zatrudniony."""
+    w ``dzien``; ``None``, gdy w tym dniu nie był zatrudniony. Gdy części danych
+    nie pobrano, wiersz ma ``NIEPOBRANE`` — rdzeń importu pokaże błąd i niczego
+    nie zmieni."""
     szczegoly = rekord.szczegoly or {}
     zatrudnienie = pracownik.zatrudnienie_na_dzien(szczegoly, dzien)
-    if zatrudnienie is None:
-        return None
     inst = rekord.instytucja_uuid
-    imie, drugie, nazwisko = pracownik.imiona_nazwisko(rekord.dane or {}, szczegoly)
     warunki = pracownik.warunki_na_dzien(szczegoly, dzien, inst)
     dyscypliny = pracownik.dyscypliny_na_dzien(szczegoly, dzien, inst)
+    niepobrane = _niepobrane(szczegoly, zatrudnienie, dyscypliny)
+    if zatrudnienie is None:
+        if "zatrudnienia" not in niepobrane:
+            return None
+        zatrudnienie = (None, None)
+    imie, drugie, nazwisko = pracownik.imiona_nazwisko(rekord.dane or {}, szczegoly)
 
     wiersz = {
         "POLON_ID": rekord.identyfikator,
@@ -84,6 +128,8 @@ def wiersz_xlsx(rekord: PolonRekord, dzien: date, nazwa_instytucji="") -> dict |
         nazwy = _nazwy_n(dyscypliny)
         wiersz["DYSCYPLINA_N"] = nazwy[0] if nazwy else None
         wiersz["DYSCYPLINA_N_KOLEJNA"] = nazwy[1] if len(nazwy) > 1 else None
+    if niepobrane:
+        wiersz["NIEPOBRANE"] = ", ".join(niepobrane)
     if szczegoly.get("_bledy"):
         wiersz["BLEDY_POBIERANIA"] = "; ".join(
             f"{k}: {v}" for k, v in szczegoly["_bledy"].items()
