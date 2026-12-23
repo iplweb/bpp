@@ -42,7 +42,8 @@ uczelni, najpierw:
 
 Kolejność ma znaczenie: liczba N bierze pod uwagę tylko osoby, których
 **aktualna jednostka** w BPP należy do uczelni (i jest jednostką
-zatrudniającą pracowników, a nie np. „Obcą jednostką”).
+zatrudniającą pracowników, a nie np. „Obcą jednostką”), oraz tych, którzy
+odeszli — [za lata, w których pracowali](liczba-n-faq.md#osoby-ktore-odeszly).
 
 ## Import z POL-on krok po kroku {#import-krok-po-kroku}
 

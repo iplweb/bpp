@@ -315,7 +315,8 @@ przy przeliczaniu, albo gdy dane zmieniono po ostatnim przeliczeniu.
 
 **Dlaczego jednostka w metrykach jest inna niż w pracach?**
 Kolumna pokazuje **aktualną** jednostkę autora z dnia przeliczenia, filtr
-„Jednostka” też.
+„Jednostka” też. Przy osobie, która odeszła z uczelni, jest to jej ostatnia
+jednostka.
 
 **Zmieniłem dane — dlaczego metryki są stare?**
 Metryki to zdjęcie z chwili przeliczenia (data w ramce statusu i „Data
