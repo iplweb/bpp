@@ -1599,21 +1599,15 @@ def import_polon_liczba_n(page: Page, base: str, out: Path) -> None:
         "#op-result a", has_text="Zapisz ten import"
     ).get_attribute("href")
 
-    # 4. results: preview warning, people missing from the file, filters
+    # 4. results: preview warning, tabs, filters
     red.goto(wyniki)
     red.wait_for_load_state("networkidle")
     mark(
         red,
         [
             {"sel": ".callout.warning h2"},
-            {
-                "sel": "#toggle-unmatched",
-                "arrow": "right",
-                "label": "osoby spoza pliku",
-                "dx": 40,
-                "dy": -20,
-            },
-            {"sel": ".filter-checkbox-label"},
+            {"sel": "ul.tabs"},
+            {"sel": ".rodzaje-zmian"},
         ],
     )
     shot(red, out / "04-wyniki-podglad.png", 0, bottom_of(red, "#filter-form", 30))
@@ -1637,46 +1631,25 @@ def import_polon_liczba_n(page: Page, base: str, out: Path) -> None:
             },
         )
 
-    # 5. only the differences
-    red.check("input[name=pokaz_tylko_roznice]")
-    red.wait_for_load_state("networkidle")
+    # 5. the "Zmiany" tab (default): only the differences
     red.wait_for_selector(f"{tabela_sel} tbody tr")
     mark(red, [{"sel": "th", "text": "Rezultat importu"}])
     tabela = page_box(red, tabela_sel)
     szeroki(out / "05-tylko-roznice.png", tabela, 700)
 
-    # 6. the four broken rows of the demo file, gathered from all pages of the
-    # results; rows without an error are dropped only to keep the picture
-    # short - every row shown is real.
-    red.goto(wyniki)
+    # 6. the broken rows of the demo file
+    red.goto(f"{wyniki}?widok=sprawdz")
     red.wait_for_load_state("networkidle")
-    red.evaluate(
-        """async (sel) => {
-        const tbody = document.querySelector(sel + ' tbody');
-        for (let p = 2; ; p++) {
-          const r = await fetch('?page=' + p);
-          if (!r.ok) break;
-          const d = new DOMParser().parseFromString(await r.text(), 'text/html');
-          tbody.append(...d.querySelectorAll(sel + ' tbody tr'));
-        }
-        const bledy = /REKORD ZIGNOROWANY|Nie udało|nie może być puste/;
-        for (const tr of [...tbody.rows])
-          if (!bledy.test(tr.lastElementChild.textContent)) tr.remove();
-        }""",
-        tabela_sel,
-    )
     mark(red, [{"sel": "th", "text": "Rezultat importu"}])
     tabela = page_box(red, tabela_sel)
     szeroki(out / "06-wiersze-z-bledami.png", tabela, tabela["height"] + 40)
     red.set_viewport_size(VIEWPORT)
 
     # 7. authors with a discipline in BPP who are not in the file
-    red.goto(wyniki)
+    red.goto(f"{wyniki}?widok=spoza")
     red.wait_for_load_state("networkidle")
-    red.click("#toggle-unmatched")
-    red.wait_for_timeout(300)
-    panel = page_box(red, ".callout.secondary", "nie byli w pliku z POL-on")
-    shot(red, out / "07-osoby-spoza-pliku.png", panel["y"] - 10, 520)
+    tabs = page_box(red, "ul.tabs")
+    shot(red, out / "07-osoby-spoza-pliku.png", tabs["y"] - 10, 520)
 
     # 8. confirm saving
     red.goto(base + zapisz_url)

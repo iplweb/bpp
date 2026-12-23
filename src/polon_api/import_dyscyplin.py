@@ -18,6 +18,8 @@ from datetime import date
 
 from django.utils import timezone
 
+from bpp.models import Autor_Jednostka
+
 from . import pracownik
 from .models import PolonRekord, RodzajDanych
 
@@ -130,6 +132,9 @@ def wiersz_xlsx(rekord: PolonRekord, dzien: date, nazwa_instytucji="") -> dict |
         wiersz["DYSCYPLINA_N_KOLEJNA"] = nazwy[1] if len(nazwy) > 1 else None
     if niepobrane:
         wiersz["NIEPOBRANE"] = ", ".join(niepobrane)
+    elif not warunki.sa and (dyscypliny.dyscyplina1 or dyscypliny.n):
+        # Np. delegowanie: zatrudnienie trwa, warunki się skończyły.
+        wiersz["BRAK_WARUNKOW"] = True
     if szczegoly.get("_bledy"):
         wiersz["BLEDY_POBIERANIA"] = "; ".join(
             f"{k}: {v}" for k, v in szczegoly["_bledy"].items()
@@ -178,18 +183,80 @@ def wiersze_dla_uczelni(uczelnia, rok: int) -> tuple[list[dict], dict]:
 
     wiersze = []
     statystyki = {"pracownikow_w_polon": 0, "bez_szczegolow": 0, "niezatrudnionych": 0}
+    pobrano = []
     for rekord in rekordy.iterator():
         statystyki["pracownikow_w_polon"] += 1
         if not rekord.szczegoly_pobrano:
             statystyki["bez_szczegolow"] += 1
             continue
+        pobrano.append(rekord.szczegoly_pobrano)
         wiersz = wiersz_xlsx(rekord, dzien, nazwa)
         if wiersz is None:
             statystyki["niezatrudnionych"] += 1
             continue
         wiersze.append(wiersz)
+    # Teksty ISO: statystyki trafiają do JSON-a w wyniku importu.
+    statystyki["dzien_stanu"] = dzien.isoformat()
+    if pobrano:
+        statystyki["pobrano_od"] = min(pobrano).isoformat()
+        statystyki["pobrano_do"] = max(pobrano).isoformat()
     wiersze.sort(key=lambda w: (w["NAZWISKO"].lower(), w["IMIE"].lower()))
     return wiersze, statystyki
+
+
+def zatrudnienie_osob_spoza_importu(uczelnia, autorzy) -> dict:
+    """``{pk autora: opis}`` — co wiadomo o zatrudnieniu autorów, których nie
+    ma w wierszach importu. Najpierw dane z POL-on (dopasowanie po
+    identyfikatorze POL-on albo ORCID), a gdy ich nie ma — zatrudnienie w BPP.
+
+    POL-on oddaje na liście tylko obecnych pracowników, więc o większości osób,
+    które odeszły, wie jedynie BPP."""
+    z_polon = {}
+    for rekord in _rekordy_pracownikow(uczelnia).iterator():
+        szczegoly = rekord.szczegoly or {}
+        # ``None``: jest na liście, ale nie pobrano danych o zatrudnieniu.
+        okres = pracownik.ostatnie_zatrudnienie(szczegoly)
+        z_polon["id", rekord.identyfikator] = okres
+        if orcid := pracownik.orcid(szczegoly):
+            z_polon["orcid", orcid] = okres
+
+    w_bpp = {}
+    for aj in Autor_Jednostka.objects.filter(
+        autor__in=autorzy,
+        jednostka__uczelnia=uczelnia,
+        jednostka__skupia_pracownikow=True,
+    ):
+        w_bpp.setdefault(aj.autor_id, []).append(aj.zakonczyl_prace)
+
+    wynik = {}
+    for autor in autorzy:
+        klucz = next(
+            (
+                k
+                for k in (("id", autor.polon_id), ("orcid", autor.orcid))
+                if k in z_polon
+            ),
+            None,
+        )
+        if klucz and z_polon[klucz] is None:
+            opis = (
+                "Jest na liście pracowników w POL-on, ale nie pobrano danych "
+                "o zatrudnieniu — pobierz dane z POL-on ponownie"
+            )
+        elif klucz:
+            od, do = z_polon[klucz]
+            opis = f"POL-on: zatrudnienie od {od or '?'}" + (f" do {do}" if do else "")
+        else:
+            opis = "Nie rozpoznano wśród pracowników pobranych z POL-on; "
+            konce = w_bpp.get(autor.pk, [])
+            if not konce:
+                opis += "BPP nie zna zatrudnienia w uczelni"
+            elif None in konce:
+                opis += "w BPP zatrudnienie bez daty końca"
+            else:
+                opis += f"w BPP zatrudnienie do {max(konce)}"
+        wynik[autor.pk] = opis
+    return wynik
 
 
 def analyze_api_import_polon(fn, parent_model, p):

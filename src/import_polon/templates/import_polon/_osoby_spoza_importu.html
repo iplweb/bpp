@@ -1,0 +1,51 @@
+{# Autorzy z dyscypliną w BPP na rok importu, których nie ma w danych z POL-on. #}
+{% if object.zrodlo == "polon_api" %}
+    <p>
+        Te osoby mają w BPP dyscyplinę na rok {{ object.rok }}, ale import nie
+        znalazł ich wśród osób zatrudnionych według POL-on{% if object.stan_danych_polon %} {{ object.stan_danych_polon.dzien|date:"j E Y" }}{% endif %}.
+        Zwykle odeszły z uczelni, ale może też brakować ich danych z POL-on
+        albo BPP nie rozpoznał osoby.
+        <strong>Import niczego u nich nie zmienia.</strong>
+        Osoba, która odeszła w ciągu roku, może mieć dyscyplinę za ten rok słusznie.
+    </p>
+{% else %}
+    <p>
+        Te osoby mają w BPP dyscyplinę na rok {{ object.rok }}, ale nie było ich
+        w importowanym pliku z POL-on.
+        <strong>Import niczego u nich nie zmienia.</strong>
+    </p>
+{% endif %}
+{% if spoza_importu %}
+    <div class="bpp-tabela-szeroka"><table class="compact-table" id="osoby-spoza-importu">
+        <thead>
+            <tr>
+                <th>Autor</th>
+                {% if object.zrodlo == "polon_api" %}<th>Zatrudnienie</th>{% endif %}
+                <th>Liczba prac w {{ object.rok }}</th>
+                <th>Dyscyplina</th>
+                <th>Subdyscyplina</th>
+                <th>Rodzaj autora</th>
+                <th>Wymiar etatu</th>
+                <th>Procent dyscypliny</th>
+                <th>Procent subdyscypliny</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for ad in spoza_importu %}
+                <tr>
+                    <td><a href="{% url "bpp:browse_autor" ad.autor.pk %}">{{ ad.autor }}</a></td>
+                    {% if object.zrodlo == "polon_api" %}<td>{{ ad.zatrudnienie_opis|default:"" }}</td>{% endif %}
+                    <td>{{ ad.liczba_prac }}</td>
+                    <td>{{ ad.dyscyplina_naukowa|default:"" }}</td>
+                    <td>{{ ad.subdyscyplina_naukowa|default:"" }}</td>
+                    <td>{{ ad.rodzaj_autora|default:"" }}</td>
+                    <td>{{ ad.wymiar_etatu|default:"" }}</td>
+                    <td>{{ ad.procent_dyscypliny|default:"" }}</td>
+                    <td>{{ ad.procent_subdyscypliny|default:"" }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table></div>
+{% else %}
+    <p>Nie ma takich osób.</p>
+{% endif %}

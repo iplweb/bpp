@@ -1,0 +1,59 @@
+{# Tabela wierszy importu dyscyplin: dane z POL-on i różnice względem BPP. #}
+<div class="bpp-tabela-szeroka"><table class="compact-table">
+    <thead>
+        <tr class="bpp-naglowek-grupy">
+            <th colspan="8" class="table-border-right">{% if object.zrodlo == "polon_api" %}POL-on (API){% else %}XLSX z POL-on{% endif %}</th>
+            <th colspan="2">BPP</th>
+        </tr>
+        <tr>
+            <th>Wiersz</th>
+            <th>Osoba</th>
+            <th>Dyscyplina</th>
+            <th>Subdyscyplina</th>
+            <th>Procent dyscypliny</th>
+            <th>Wymiar etatu</th>
+            <th>Oświadczenie N</th>
+            <th class="table-border-right">Grupa stanowisk</th>
+            <th>Autor</th>
+            <th>Rezultat importu</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in object_list %}
+            {% with d=row.dane_z_xls %}
+                <tr>
+                    <td>{{ row.nr_wiersza }}</td>
+                    <td>{{ d.NAZWISKO }} {{ d.IMIE }} {{ d.STOPIEN_TYTUL_AKTUALNY_NA_DZIEN_WYGENEROWANIA_RAPORTU|default:"" }}</td>
+                    <td>{% firstof d.DYSCYPLINA_N d.OSWIADCZONA_DYSCYPLINA_PIERWSZA "" %}</td>
+                    <td>{% if d.DYSCYPLINA_N %}{{ d.DYSCYPLINA_N_KOLEJNA|default:"" }}{% else %}{{ d.OSWIADCZONA_DYSCYPLINA_DRUGA|default:"" }}{% endif %}</td>
+                    <td>{{ d.PROCENTOWY_UDZIAL_PIERWSZA_DYSCYPLINA|default:"" }}</td>
+                    <td>{{ d.WIELKOSC_ETATU_PREZENTACJA_DZIESIETNA|default:"" }}</td>
+                    <td>{{ d.OSWIADCZENIE_N|default:"" }}</td>
+                    <td class="table-border-right">{{ d.GRUPA_STANOWISK|default:"" }}</td>
+                    <td>
+                        {% if row.autor %}
+                            <a href="{% url "bpp:browse_autor" row.autor.pk %}">{{ row.autor }}</a>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if row.zmiany %}
+                            {% for etykieta in row.rodzaje_zmian_etykiety %}
+                                <span class="label{% if etykieta == "usunięcie wpisu" %} alert{% else %} secondary{% endif %}">{{ etykieta }}</span>
+                            {% endfor %}
+                            {% for z in row.zmiany %}
+                                <div>
+                                    {{ z.pole }}:
+                                    <span class="zmiana-przed">{{ z.przed }}</span> →
+                                    <span class="zmiana-po">{{ z.po }}</span>
+                                </div>
+                            {% endfor %}
+                            {% if "recznie" in row.rodzaje_zmian %}<div>{{ row.rezultat }}</div>{% endif %}
+                        {% else %}
+                            {{ row.rezultat|default:"" }}
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endwith %}
+        {% endfor %}
+    </tbody>
+</table></div>
