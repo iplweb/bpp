@@ -1,11 +1,12 @@
 {% load i18n static %}
-{# Formularze drugiego składnika: kod i (jeśli jest) klucz sprzętowy. #}
+{# Formularze drugiego składnika. Konto z kluczem: przeglądarka od razu prosi #}
+{# o klucz, a kod jest zwinięty pod spodem. Po błędzie nic nie dzieje się samo. #}
 {% if blad %}
     <div class="callout alert" role="alert"><span class="fi-alert" aria-hidden="true"></span> {{ blad }}</div>
 {% endif %}
 
 {% if opcje_klucza %}
-    <form method="post" action="{{ akcja }}" class="callout" data-klucz="uzyj"
+    <form method="post" action="{{ akcja }}" class="callout" data-klucz="uzyj"{% if not blad %} data-klucz-od-razu{% endif %}
           data-nieobslugiwane="{% translate "Ta przeglądarka nie obsługuje kluczy sprzętowych albo strona nie jest otwarta przez https." %}"
           data-nieudane="{% translate "Nie udało się odczytać klucza. Spróbuj jeszcze raz." %}">
         {% csrf_token %}
@@ -22,13 +23,20 @@
     </div>
 {% endif %}
 
-<form method="post" action="{{ akcja }}" class="callout">
+{% if opcje_klucza %}
+<link rel="stylesheet" href="{% static 'dwuskladnikowe/css/drugi-krok.css' %}">
+<details data-kod-zamiast-klucza{% if blad %} open{% endif %}>
+    <summary>{% if stan.aplikacja %}{% translate "Użyj kodu z aplikacji albo kodu zapasowego" %}{% else %}{% translate "Nie masz klucza? Użyj kodu zapasowego" %}{% endif %}</summary>
+{% endif %}
+<form method="post" action="{{ akcja }}" class="callout"{% if stan.aplikacja and not blad %} data-kod-wyslij-sam{% endif %}>
     {% csrf_token %}
     <label for="id_kod">
         {% if stan.aplikacja %}{% translate "Kod z aplikacji albo kod zapasowy" %}{% else %}{% translate "Kod zapasowy" %}{% endif %}
     </label>
     <input type="text" name="kod" id="id_kod" required maxlength="40"
            autocomplete="one-time-code" autocapitalize="none" spellcheck="false"
-           {% if not opcje_klucza %}autofocus{% endif %}>
+           {% if blad or not opcje_klucza %}autofocus{% endif %}>
     <button type="submit" class="button">{% translate "Potwierdź kod" %}</button>
 </form>
+{% if opcje_klucza %}</details>{% endif %}
+<script src="{% static 'dwuskladnikowe/js/kod.js' %}" defer></script>

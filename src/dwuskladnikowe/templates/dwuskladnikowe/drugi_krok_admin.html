@@ -12,7 +12,7 @@
 {% block content %}
 <div class="g-d-c g-d-10 g-centered">
     {% if opcje_klucza %}
-        <form method="post" action="{{ akcja }}" data-klucz="uzyj"
+        <form method="post" action="{{ akcja }}" data-klucz="uzyj"{% if not blad %} data-klucz-od-razu{% endif %}
               data-nieobslugiwane="{% translate "Ta przeglądarka nie obsługuje kluczy sprzętowych albo strona nie jest otwarta przez https." %}"
               data-nieudane="{% translate "Nie udało się odczytać klucza. Spróbuj jeszcze raz." %}">
             {% csrf_token %}
@@ -34,9 +34,12 @@
         </form>
         {{ opcje_klucza|json_script:"opcje-klucza" }}
         <script src="{% static 'dwuskladnikowe/js/klucz.js' %}" defer></script>
+        <link rel="stylesheet" href="{% static 'dwuskladnikowe/css/drugi-krok.css' %}">
+        <details data-kod-zamiast-klucza{% if blad %} open{% endif %}>
+            <summary>{% if stan.aplikacja %}{% translate "Użyj kodu z aplikacji albo kodu zapasowego" %}{% else %}{% translate "Nie masz klucza? Użyj kodu zapasowego" %}{% endif %}</summary>
     {% endif %}
 
-    <form method="post" action="{{ akcja }}">
+    <form method="post" action="{{ akcja }}"{% if stan.aplikacja and not blad %} data-kod-wyslij-sam{% endif %}>
         {% csrf_token %}
         <fieldset class="grp-module grp-module-login">
             <h1>{% if not opcje_klucza %}<span class="grp-admin-title">{% if grappelli_admin_title %}{{ grappelli_admin_title }}{% else %}{% get_admin_title %}{% endif %}</span> {% endif %}<span class="grp-current-page">{% translate "Drugi krok logowania" %}</span></h1>
@@ -51,7 +54,7 @@
                     <label for="id_kod" class="required">{% if stan.aplikacja %}{% translate "Kod z aplikacji albo kod zapasowy" %}{% else %}{% translate "Kod zapasowy" %}{% endif %}</label>
                     <input type="text" name="kod" id="id_kod" required maxlength="40"
                            autocomplete="one-time-code" autocapitalize="none" spellcheck="false"
-                           {% if not opcje_klucza %}autofocus{% endif %}>
+                           {% if blad or not opcje_klucza %}autofocus{% endif %}>
                 </div>
                 <div class="grp-row">
                     <p class="grp-description">{% translate "Nie masz telefonu, klucza ani kodów zapasowych? Administrator BPP w Twojej uczelni może wyłączyć logowanie dwuskładnikowe na Twoim koncie." %}</p>
@@ -65,5 +68,7 @@
             </ul>
         </div>
     </form>
+    {% if opcje_klucza %}</details>{% endif %}
+    <script src="{% static 'dwuskladnikowe/js/kod.js' %}" defer></script>
 </div>
 {% endblock %}

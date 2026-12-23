@@ -1,0 +1,13 @@
+/* Rozwijany kod pod formularzem klucza (drugi krok logowania). */
+[data-kod-zamiast-klucza] {
+    /* Formularze grappelli pływają (float) — bez tego zasłaniają link. */
+    clear: both;
+    padding-top: 1rem;
+}
+
+[data-kod-zamiast-klucza] > summary {
+    cursor: pointer;
+    padding: 0.5rem 0;
+    margin-bottom: 0.5rem;
+    text-decoration: underline;
+}
