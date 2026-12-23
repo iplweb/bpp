@@ -453,7 +453,7 @@ def test_property_statystyki_bez_kontekstu():
     assert ImportPlikuPolon(result_context={"total": 5}).statystyki is None
 
 
-# --- spójność licznika „zmian" z filtrem „pokaż tylko różnice" ---------------
+# --- spójność licznika „zmian" z zakładką „Zmiany” ---------------
 
 
 @pytest.mark.django_db
@@ -464,8 +464,8 @@ def test_filtr_roznic_pokazuje_wiersz_zmieniajacy_sam_orcid(
 
     Wiersz ustawiający wyłącznie ORCID jest zmianą (liczy go ``ze_zmianami``),
     ale jego ``rezultat`` zaczyna się od sentinela. Dawny filtr prefiksowy
-    ukrywał go — lista pokazywałaby „zmian: 1", a strona wyników po włączeniu
-    „pokaż tylko różnice" świeciłaby pustką.
+    ukrywał go — lista pokazywałaby „zmian: 1", a strona wyników w zakładce
+    „Zmiany” świeciłaby pustką.
     """
     client, user = klient_wprowadzajacy
     baker.make(Autor, imiona="Jan", nazwisko="Kowalski", orcid=None)
@@ -480,7 +480,7 @@ def test_filtr_roznic_pokazuje_wiersz_zmieniajacy_sam_orcid(
     assert statystyki["ze_zmianami"] == 1, "warunek wstępny testu"
 
     url = reverse("import_polon:importplikupolon-results", kwargs={"pk": imp.pk})
-    response = client.get(url, {"pokaz_tylko_roznice": "1"})
+    response = client.get(url, {"widok": "zmiana"})
 
     assert len(response.context["object_list"]) == 1
 
@@ -501,7 +501,7 @@ def test_filtr_roznic_ukrywa_wiersz_bez_zmian(tmp_path, uczelnia, klient_wprowad
     assert statystyki["bez_zmian"] == 1, "warunek wstępny testu"
 
     url = reverse("import_polon:importplikupolon-results", kwargs={"pk": imp.pk})
-    response = client.get(url, {"pokaz_tylko_roznice": "1"})
+    response = client.get(url, {"widok": "zmiana"})
 
     assert len(response.context["object_list"]) == 0
 
