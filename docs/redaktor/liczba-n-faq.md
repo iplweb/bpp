@@ -128,6 +128,10 @@ jeśli osoba ma za ten rok dyscyplinę i rodzaj autora N. BPP bierze daty
 **„Rozpoczął pracę”** i **„Zakończył pracę”** z zatrudnień autora
 w jednostkach uczelni, które mają zaznaczone „Skupia pracowników”.
 
+Rok odejścia wchodzi tylko do **średniej**. Do **„Liczba N - koniec”** i progu
+12 liczą się osoby, które pracowały 31 grudnia ostatniego roku okresu
+(w okresie, który trwa — dzisiaj).
+
 Kto nadal pracuje, liczy się za wszystkie lata, za które ma dyscyplinę.
 Za pracującego BPP uważa autora, którego aktualna jednostka:
 
