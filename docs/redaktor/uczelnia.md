@@ -8,7 +8,7 @@
     ![Menu „zaloguj” na górnej belce strony](../images/redaktor/uczelnia/01-zaloguj.png)
 
 2. Po zalogowaniu na górnej belce pojawi się menu **„redagowanie”**. Wybierz
-   z niego pozycję **„redagowanie”** — moduł redagowania otworzy się w nowej
+   z niego pozycję **„panel redagowania”** — moduł redagowania otworzy się w nowej
    karcie przeglądarki.
 
     ![Menu „redagowanie” z pozycją otwierającą moduł redagowania](../images/redaktor/uczelnia/02-menu-redagowanie.png)
