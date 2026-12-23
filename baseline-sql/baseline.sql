@@ -19090,6 +19090,39 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+76	taggit	0001_initial	2000-01-01 00:00:00+00
+1277	bpp	0562_staryslug	2000-01-01 00:00:00+00
+547	bpp	0431_search_index_gin	2000-01-01 00:00:00+00
+717	flexible_reports	0009_auto_20171025_0558	2000-01-01 00:00:00+00
+980	bpp	0427_cpd_index_rekord_uczelnia_dyscyplina	2000-01-01 00:00:00+00
+982	bpp	0429_merge_20260604_1952	2000-01-01 00:00:00+00
+983	bpp	0430_wydawnictwo_ciagle_tytul_wydawnictwo_zwarte_tytul	2000-01-01 00:00:00+00
+984	bpp	0431_merge_20260612_1504	2000-01-01 00:00:00+00
+1159	bpp	0499_autoreksporttask_zlecone_anonimowo	2000-01-01 00:00:00+00
+985	bpp	0432_merge_0431_merge_20260612_1504_0431_search_index_gin	2000-01-01 00:00:00+00
+987	bpp	0444_alter_uczelnia_wyszukiwanie_rekordy_na_strone_anonim_and_more	2000-01-01 00:00:00+00
+1309	bpp	0579_uczelnia_indeks_autorow_ukryj_bylych_pracownikow	2000-01-01 00:00:00+00
+1310	bpp	0580_pbn_token_per_uczelnia	2000-01-01 00:00:00+00
+554	constance	0001_initial	2000-01-01 00:00:00+00
+1161	bpp	0501_autor_usun_pokazuj	2000-01-01 00:00:00+00
+1119	bpp	0477_uczelnia_oai_identyfikator_repozytorium	2000-01-01 00:00:00+00
+992	bpp	0449_seed_rodzajjednostki	2000-01-01 00:00:00+00
+994	bpp	0451_backfill_jednostka_rodzaj	2000-01-01 00:00:00+00
+995	bpp	0452_jednostka_pola_faza_a	2000-01-01 00:00:00+00
+1002	bpp	0444_charakter_formalny_ukryty_charakter_pbn_ukryty_and_more	2000-01-01 00:00:00+00
+1008	bpp	0464_rodzajjednostki_autor_moze_afiliowac	2000-01-01 00:00:00+00
+1009	bpp	0454_merge_20260706_0727	2000-01-01 00:00:00+00
+1010	bpp	0444_deferred_podstawowe_miejsce_pracy	2000-01-01 00:00:00+00
+1011	bpp	0445_merge_20260621_0640	2000-01-01 00:00:00+00
+1012	bpp	0465_merge_20260707_0736	2000-01-01 00:00:00+00
+1013	deduplikator_zrodel	0002_scanzrodelforduplicates_sourceduplicatecandidate	2000-01-01 00:00:00+00
+1014	denorm	0018_alter_dirtyinstance_content_type_and_more	2000-01-01 00:00:00+00
+1015	denorm	0019_conditional_notify_during_flush	2000-01-01 00:00:00+00
+1016	ewaluacja_liczba_n	0009_iloscudzialow_uczelnia	2000-01-01 00:00:00+00
+1018	ewaluacja_metryki	0006_metrykaautora_uczelnia	2000-01-01 00:00:00+00
+1019	ewaluacja_metryki	0007_statusgenerowania_uczelnia	2000-01-01 00:00:00+00
+1020	ewaluacja_metryki	0008_metrykaautora_uczelnia_notnull	2000-01-01 00:00:00+00
+198	bpp	0117_auto_20180221_2327	2000-01-01 00:00:00+00
 20	axes	0001_initial	2000-01-01 00:00:00+00
 584	deduplikator_autorow	0007_add_duplicate_scan_models	2000-01-01 00:00:00+00
 79	bpp	0002_auto_20141020_1738	2000-01-01 00:00:00+00
@@ -19229,7 +19262,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 819	pbn_api	0071_alter_institution_addresspostalcode_and_more	2000-01-01 00:00:00+00
 1262	dspace_api	0005_fd658_odpowiedniki_dspace	2000-01-01 00:00:00+00
 1263	bpp	0550_kadr_portretowy_help_text	2000-01-01 00:00:00+00
-76	taggit	0001_initial	2000-01-01 00:00:00+00
 233	bpp	0151_snip	2000-01-01 00:00:00+00
 506	bpp	0399_fix_refresh_cache_upsert	2000-01-01 00:00:00+00
 963	bpp	0443_drop_pl_PL_collation	2000-01-01 00:00:00+00
@@ -19295,7 +19327,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1274	bpp	0559_maskuj_sekrety_w_easyaudit	2000-01-01 00:00:00+00
 1275	bpp	0560_bppuser_autor_potwierdzony	2000-01-01 00:00:00+00
 1276	bpp	0561_bppuser_autor_potwierdzony_opis	2000-01-01 00:00:00+00
-1277	bpp	0562_staryslug	2000-01-01 00:00:00+00
 1287	dspace_api	0010_mapowanie_pola_dspace_dyscypliny	2000-01-01 00:00:00+00
 1284	bpp	0567_dane_badawcze	2000-01-01 00:00:00+00
 143	bpp	0063_autor_aktualny	2000-01-01 00:00:00+00
@@ -19608,7 +19639,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 252	bpp	0167_dyscyplina_change_trigger_fix	2000-01-01 00:00:00+00
 254	bpp	0169_dyscyplina_change_trigger_cacher	2000-01-01 00:00:00+00
 255	bpp	0170_wydawnictwo_wydawca	2000-01-01 00:00:00+00
-547	bpp	0431_search_index_gin	2000-01-01 00:00:00+00
 1328	import_polon	0019_importplikupolon_zrodlo	2000-01-01 00:00:00+00
 765	import_polon	0001_initial	2000-01-01 00:00:00+00
 844	pbn_export_queue	0001_rename_table	2000-01-01 00:00:00+00
@@ -19997,7 +20027,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1135	bpp	0487_api_v1_przelaczniki	2000-01-01 00:00:00+00
 808	integrator2	0001_initial	2000-01-01 00:00:00+00
 716	flexible_reports	0008_auto_20171025_0553	2000-01-01 00:00:00+00
-717	flexible_reports	0009_auto_20171025_0558	2000-01-01 00:00:00+00
 718	flexible_reports	0010_auto_20171026_0340	2000-01-01 00:00:00+00
 805	importer_publikacji	0007_merge_20260421_1248	2000-01-01 00:00:00+00
 646	easyaudit	0013_auto_20190723_0126	2000-01-01 00:00:00+00
@@ -20367,35 +20396,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1103	import_list_if	0005_liveops	2000-01-01 00:00:00+00
 978	bpp	0425_per_uczelnia_cache_view	2000-01-01 00:00:00+00
 979	bpp	0426_cache_punktacja_autora_view_uczelnia	2000-01-01 00:00:00+00
-980	bpp	0427_cpd_index_rekord_uczelnia_dyscyplina	2000-01-01 00:00:00+00
-982	bpp	0429_merge_20260604_1952	2000-01-01 00:00:00+00
-983	bpp	0430_wydawnictwo_ciagle_tytul_wydawnictwo_zwarte_tytul	2000-01-01 00:00:00+00
-984	bpp	0431_merge_20260612_1504	2000-01-01 00:00:00+00
-1159	bpp	0499_autoreksporttask_zlecone_anonimowo	2000-01-01 00:00:00+00
-985	bpp	0432_merge_0431_merge_20260612_1504_0431_search_index_gin	2000-01-01 00:00:00+00
-987	bpp	0444_alter_uczelnia_wyszukiwanie_rekordy_na_strone_anonim_and_more	2000-01-01 00:00:00+00
-1309	bpp	0579_uczelnia_indeks_autorow_ukryj_bylych_pracownikow	2000-01-01 00:00:00+00
-1310	bpp	0580_pbn_token_per_uczelnia	2000-01-01 00:00:00+00
-554	constance	0001_initial	2000-01-01 00:00:00+00
-1161	bpp	0501_autor_usun_pokazuj	2000-01-01 00:00:00+00
-1119	bpp	0477_uczelnia_oai_identyfikator_repozytorium	2000-01-01 00:00:00+00
-992	bpp	0449_seed_rodzajjednostki	2000-01-01 00:00:00+00
-994	bpp	0451_backfill_jednostka_rodzaj	2000-01-01 00:00:00+00
-995	bpp	0452_jednostka_pola_faza_a	2000-01-01 00:00:00+00
-1002	bpp	0444_charakter_formalny_ukryty_charakter_pbn_ukryty_and_more	2000-01-01 00:00:00+00
-1008	bpp	0464_rodzajjednostki_autor_moze_afiliowac	2000-01-01 00:00:00+00
-1009	bpp	0454_merge_20260706_0727	2000-01-01 00:00:00+00
-1010	bpp	0444_deferred_podstawowe_miejsce_pracy	2000-01-01 00:00:00+00
-1011	bpp	0445_merge_20260621_0640	2000-01-01 00:00:00+00
-1012	bpp	0465_merge_20260707_0736	2000-01-01 00:00:00+00
-1013	deduplikator_zrodel	0002_scanzrodelforduplicates_sourceduplicatecandidate	2000-01-01 00:00:00+00
-1014	denorm	0018_alter_dirtyinstance_content_type_and_more	2000-01-01 00:00:00+00
-1015	denorm	0019_conditional_notify_during_flush	2000-01-01 00:00:00+00
-1016	ewaluacja_liczba_n	0009_iloscudzialow_uczelnia	2000-01-01 00:00:00+00
-1018	ewaluacja_metryki	0006_metrykaautora_uczelnia	2000-01-01 00:00:00+00
-1019	ewaluacja_metryki	0007_statusgenerowania_uczelnia	2000-01-01 00:00:00+00
-1020	ewaluacja_metryki	0008_metrykaautora_uczelnia_notnull	2000-01-01 00:00:00+00
-198	bpp	0117_auto_20180221_2327	2000-01-01 00:00:00+00
 1021	ewaluacja_metryki	0009_merge_20260604_1952	2000-01-01 00:00:00+00
 1231	bpp_setup_wizard	0001_initial	2000-01-01 00:00:00+00
 1043	import_pracownikow	0010_liveops	2000-01-01 00:00:00+00
@@ -20435,6 +20435,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1348	import_polon	0022_zapis_wybranych_osob	2000-01-01 00:00:00+00
 1349	import_polon	0023_fd695_osoby_spoza_polon	2000-01-01 00:00:00+00
 1350	polon_api	0005_fd695_osoby_spoza_polon	2000-01-01 00:00:00+00
+1351	import_dyscyplin	0025_potwierdz_zalegle_przekierowania	2000-01-01 00:00:00+00
 \.
 
 
@@ -23460,7 +23461,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1350, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1351, true);
 
 
 --
