@@ -75,8 +75,8 @@ BPP liczy osobę do N tylko wtedy, gdy **wszystkie** te warunki są spełnione:
 2. **Rodzaj autora w tym wierszu to „N - pracownik naukowy w liczbie N”.**
    Rodzaje D (doktorant), B (pracownik badawczy spoza N), Z (inny
    zatrudniony) i puste pole („brak danych”) **nie wchodzą** do liczby N.
-3. **Jego aktualna jednostka należy do uczelni i ma zaznaczone „Skupia
-   pracowników”** — więcej w pytaniu [o osoby, które
+3. **Pracuje w uczelni** — jego aktualna jednostka należy do uczelni i ma
+   zaznaczone „Skupia pracowników” — albo pracował w niej w tym roku. Więcej w pytaniu [o osoby, które
    odeszły](#osoby-ktore-odeszly).
 4. **Ma wpisany wymiar etatu** — bez etatu BPP nie policzy udziału.
 
@@ -121,10 +121,15 @@ Doktorant, którego **aktualna jednostka** nie ma zaznaczonego „Skupia
 pracowników” (np. jednostka „Doktoranci”), w ogóle nie pojawia się na
 listach udziałów (patrz [następne pytanie](#osoby-ktore-odeszly)).
 
-## Osoba odeszła w 2024 — dlaczego zniknęła też z lat 2022–2023? {#osoby-ktore-odeszly}
+## Osoba odeszła w 2024 — za które lata się liczy? {#osoby-ktore-odeszly}
 
-BPP sprawdza **aktualną** jednostkę autora, nie jednostkę z danego roku.
-Liczy tylko autorów, których aktualna jednostka:
+Za lata, w których pracowała: tu do 2024 włącznie. Rok odejścia liczy się,
+jeśli osoba ma za ten rok dyscyplinę i rodzaj autora N. BPP bierze daty
+**„Rozpoczął pracę”** i **„Zakończył pracę”** z zatrudnień autora
+w jednostkach uczelni, które mają zaznaczone „Skupia pracowników”.
+
+Kto nadal pracuje, liczy się za wszystkie lata, za które ma dyscyplinę.
+Za pracującego BPP uważa autora, którego aktualna jednostka:
 
 - należy do Twojej uczelni i
 - ma zaznaczone pole **„Skupia pracowników”** (odznacza się je dla jednostek
@@ -132,9 +137,13 @@ Liczy tylko autorów, których aktualna jednostka:
   jednostek).
 
 Kto po imporcie pracowników trafił do obcej jednostki albo do jednostki
-bez „Skupia pracowników”, wypada z liczby N **we wszystkich latach
-2022–2025**, także w tych, w których jeszcze pracował. SEDN liczy takie osoby
-w latach zatrudnienia, więc średnia w BPP wychodzi wtedy niższa.
+bez „Skupia pracowników”, a jego dawne zatrudnienie **nie ma daty
+zakończenia** albo zniknęło z BPP, może wypaść z liczby N we wszystkich
+latach. Uzupełnij wtedy zatrudnienie z datami i oblicz liczbę N jeszcze raz.
+
+Wersje BPP sprzed grudnia 2026 pomijały osoby, które odeszły, we wszystkich
+latach okresu. Po aktualizacji wynik zmieni się dopiero po kliknięciu
+**„Oblicz liczbę N”**.
 
 Gdzie sprawdzić: na liście udziałów za rok tej osoby w ogóle nie ma, choć
 w redagowaniu autora ma dyscypliny i rodzaj N. Aktualną jednostkę widać na
@@ -152,7 +161,7 @@ Czego BPP **nie** robi, a co może dać różnicę:
 
 - **Nie dzieli roku na części.** Daty zatrudnienia od–do z pliku są
   zapisywane, ale liczenie liczby N ich nie używa: kto ma przypisanie na
-  dany rok, liczy się za cały rok z wymiarem etatu z pliku.
+  dany rok i w tym roku pracował, liczy się za cały rok z wymiarem etatu z pliku.
 - **Nie odejmuje nieobecności.** Absencje wczytane do BPP nie zmieniają
   liczby N.
 - **Nie sumuje kilku wierszy tej samej osoby.** Jeśli osoba występuje

@@ -9,10 +9,13 @@ from django.views import View
 from django.views.generic import TemplateView
 
 from bpp.const import GR_WPROWADZANIE_DANYCH
-from bpp.models import Autor_Dyscyplina, Uczelnia
+from bpp.models import Uczelnia
 from ewaluacja_common.models import Rodzaj_Autora
 from ewaluacja_common.okres import okres_dla_request
-from ewaluacja_liczba_n.utils import oblicz_dyscypliny_nieraportowane
+from ewaluacja_liczba_n.utils import (
+    oblicz_dyscypliny_nieraportowane,
+    wpisy_dyscyplin_pracownikow,
+)
 
 
 class WeryfikujBazeView(GroupRequiredMixin, TemplateView):
@@ -26,12 +29,7 @@ class WeryfikujBazeView(GroupRequiredMixin, TemplateView):
 
         uczelnia = Uczelnia.objects.get_for_request(self.request)
         okres = okres_dla_request(self.request)
-        ad_qs = Autor_Dyscyplina.objects.filter(
-            rok__gte=okres.rok_od,
-            rok__lte=okres.rok_do,
-            autor__aktualna_jednostka__uczelnia=uczelnia,
-            autor__aktualna_jednostka__skupia_pracownikow=True,
-        )
+        ad_qs = wpisy_dyscyplin_pracownikow(uczelnia, okres.rok_od, okres.rok_do)
 
         # 1. Total by rodzaj_pracownika for the selected period
         context["rodzaje_pracownika"] = (
@@ -253,12 +251,7 @@ class UstawWymiarEtatuView(GroupRequiredMixin, View):
         uczelnia = Uczelnia.objects.get_for_request(request)
         okres = okres_dla_request(request)
         updated = (
-            Autor_Dyscyplina.objects.filter(
-                rok__gte=okres.rok_od,
-                rok__lte=okres.rok_do,
-                autor__aktualna_jednostka__uczelnia=uczelnia,
-                autor__aktualna_jednostka__skupia_pracownikow=True,
-            )
+            wpisy_dyscyplin_pracownikow(uczelnia, okres.rok_od, okres.rok_do)
             .filter(Q(wymiar_etatu__isnull=True) | Q(wymiar_etatu=0))
             .update(wymiar_etatu=Decimal("1.0"))
         )
@@ -280,12 +273,7 @@ class UstawProcentDyscyplinyNSlotyView(GroupRequiredMixin, View):
         okres = okres_dla_request(request)
         # Only update records without subdyscyplina (single discipline)
         updated = (
-            Autor_Dyscyplina.objects.filter(
-                rok__gte=okres.rok_od,
-                rok__lte=okres.rok_do,
-                autor__aktualna_jednostka__uczelnia=uczelnia,
-                autor__aktualna_jednostka__skupia_pracownikow=True,
-            )
+            wpisy_dyscyplin_pracownikow(uczelnia, okres.rok_od, okres.rok_do)
             .filter(Q(rodzaj_autora__jest_w_n=True) | Q(rodzaj_autora__licz_sloty=True))
             .filter(subdyscyplina_naukowa__isnull=True)
             .filter(
@@ -312,12 +300,7 @@ class UstawProcentDyscyplinyDowolnyView(GroupRequiredMixin, View):
         okres = okres_dla_request(request)
         # Only update records without subdyscyplina (single discipline)
         updated = (
-            Autor_Dyscyplina.objects.filter(
-                rok__gte=okres.rok_od,
-                rok__lte=okres.rok_do,
-                autor__aktualna_jednostka__uczelnia=uczelnia,
-                autor__aktualna_jednostka__skupia_pracownikow=True,
-            )
+            wpisy_dyscyplin_pracownikow(uczelnia, okres.rok_od, okres.rok_do)
             .filter(subdyscyplina_naukowa__isnull=True)
             .filter(
                 Q(procent_dyscypliny__isnull=True) | Q(procent_dyscypliny=Decimal("0"))
@@ -361,12 +344,7 @@ class UstawRodzajAutoraView(GroupRequiredMixin, View):
         okres = okres_dla_request(request)
         # Update records without rodzaj_autora or with unknown rodzaj_autora
         updated = (
-            Autor_Dyscyplina.objects.filter(
-                rok__gte=okres.rok_od,
-                rok__lte=okres.rok_do,
-                autor__aktualna_jednostka__uczelnia=uczelnia,
-                autor__aktualna_jednostka__skupia_pracownikow=True,
-            )
+            wpisy_dyscyplin_pracownikow(uczelnia, okres.rok_od, okres.rok_do)
             .exclude(rodzaj_autora__in=known_rodzaje_ids)
             .update(rodzaj_autora=rodzaj)
         )

@@ -1,6 +1,8 @@
 from decimal import Decimal
 
 from django.db import transaction
+from django.db.models import OuterRef, Q, Subquery
+from django.db.models.functions import ExtractYear
 
 from .models import (
     IloscUdzialowDlaAutoraZaCalosc,
@@ -26,6 +28,52 @@ def ustal_okres(okres=None, rok_min=None, rok_max=None):
     if rok_max is None:
         rok_max = okres.rok_do
     return okres, rok_min, rok_max
+
+
+def wpisy_dyscyplin_pracownikow(uczelnia, rok_min, rok_max):
+    """``Autor_Dyscyplina`` z podanych lat, które liczą się w ``uczelnia``.
+
+    Obecny pracownik (aktualna jednostka w uczelni) — wszystkie lata. Osoba,
+    która odeszła i nigdzie teraz nie pracuje — tylko lata, w których trwało
+    jej zatrudnienie; gdy w danym roku miała kilka zakończonych zatrudnień,
+    decyduje ostatnie. Bez tego zakończenie zatrudnienia zabierałoby ją
+    z liczby N także za lata, w których pracowała."""
+    from bpp.models import Autor_Dyscyplina, Autor_Jednostka
+
+    ostatnia_uczelnia = (
+        Autor_Jednostka.objects.filter(
+            autor=OuterRef("autor_id"),
+            jednostka__skupia_pracownikow=True,
+            zakonczyl_prace__isnull=False,
+        )
+        .annotate(
+            rok_od=ExtractYear("rozpoczal_prace"),
+            rok_do=ExtractYear("zakonczyl_prace"),
+        )
+        .filter(
+            Q(rok_od__isnull=True) | Q(rok_od__lte=OuterRef("rok")),
+            rok_do__gte=OuterRef("rok"),
+        )
+        .order_by("-zakonczyl_prace", "-pk")
+        .values("jednostka__uczelnia")[:1]
+    )
+    return (
+        Autor_Dyscyplina.objects.filter(rok__gte=rok_min, rok__lte=rok_max)
+        .alias(ostatnia_uczelnia=Subquery(ostatnia_uczelnia))
+        .filter(
+            Q(
+                autor__aktualna_jednostka__uczelnia=uczelnia,
+                autor__aktualna_jednostka__skupia_pracownikow=True,
+            )
+            | (
+                (
+                    Q(autor__aktualna_jednostka__isnull=True)
+                    | Q(autor__aktualna_jednostka__skupia_pracownikow=False)
+                )
+                & Q(ostatnia_uczelnia=uczelnia.pk)
+            )
+        )
+    )
 
 
 @transaction.atomic
@@ -418,8 +466,6 @@ def oblicz_liczby_n_dla_okresu(uczelnia, okres=None, rok_min=None, rok_max=None)
     roku). Zamiast okresu można podać ``rok_min``/``rok_max`` — wtedy okres to
     ten, który zawiera ``rok_min``. Dane innych okresów i innych uczelni
     (w tym sankcje) zostają nietknięte."""
-    from bpp.models.dyscyplina_naukowa import Autor_Dyscyplina
-
     okres, rok_min, rok_max = ustal_okres(okres, rok_min, rok_max)
 
     warunek_lat = dict(rok__gte=rok_min, rok__lte=rok_max)
@@ -431,16 +477,10 @@ def oblicz_liczby_n_dla_okresu(uczelnia, okres=None, rok_min=None, rok_max=None)
 
     wymiary_etatu = []
 
-    # Iteruj tylko autorów należących do tej uczelni z aktywną jednostką
-    # skupiającą pracowników; aktualna_jednostka=None → wykluczone przez
-    # __uczelnia lookup
-    for ad in Autor_Dyscyplina.objects.filter(
-        autor__aktualna_jednostka__uczelnia=uczelnia,
-        autor__aktualna_jednostka__skupia_pracownikow=True,
+    for ad in wpisy_dyscyplin_pracownikow(uczelnia, rok_min, rok_max).filter(
         # Autor w koszu nie liczy się do N (decyzja właściciela) — przy
         # PRZELICZENIU; kosz/przywrócenie autora wymaga przeliczenia N.
         autor__deleted_at__isnull=True,
-        **warunek_lat,
     ):
         if ad.wymiar_etatu is not None:
             wymiary_etatu.append(ad.wymiar_etatu)
