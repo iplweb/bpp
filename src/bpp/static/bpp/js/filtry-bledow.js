@@ -166,11 +166,48 @@
         );
     }
 
-    function czyPominacSentry(event, origin, href) {
+    // Chrome na iOS wstrzykuje w stronę skrypt Tłumacza Google, a WebKit
+    // przypisuje jego ramkom adres strony i numery linii, których nasz HTML
+    // nie ma. BPP-FRONTEND-2E i -5L: nieskończona rekurencja Ak ↔ Ck w kodzie
+    // statystyk tłumacza (translate_http … m=el_main, linia 236; wszystkie
+    // pozycje ze stosu zgadzają się z plikiem Google z 23.12.2026). Strony
+    // poza /admin/ nie mają skryptów inline (docs/deweloper/csp.md), więc stos
+    // w całości „w stronie” nie jest nasz. Celowo wąsko: tylko ten błąd i tylko
+    // ta przeglądarka; nazw funkcji nie sprawdzamy, bo Google je zmienia.
+    function czyRekurencjaChromeIOS(wyjatki, origin, href, userAgent) {
+        if (!href || !/\bCriOS\//.test(userAgent || "")) {
+            return false;
+        }
+        var strona = href.split("#")[0];
+        if (strona.indexOf(origin + "/admin/") === 0) {
+            return false;
+        }
+        return wyjatki.every(function (wyjatek) {
+            var ramki = wyjatek && wyjatek.stacktrace && wyjatek.stacktrace.frames;
+            return (
+                Array.isArray(ramki) &&
+                ramki.length > 0 &&
+                wyjatek.type === "RangeError" &&
+                /^Maximum call stack size exceeded/.test(wyjatek.value || "") &&
+                ramki.every(function (ramka) {
+                    return (
+                        !!ramka &&
+                        typeof ramka.filename === "string" &&
+                        ramka.filename.split("#")[0] === strona
+                    );
+                })
+            );
+        });
+    }
+
+    function czyPominacSentry(event, origin, href, userAgent) {
         var wyjatki = event && event.exception && event.exception.values;
         // Brak wyjątku = komunikat wysłany świadomie (captureMessage).
         if (!Array.isArray(wyjatki) || !wyjatki.length || !origin) {
             return false;
+        }
+        if (czyRekurencjaChromeIOS(wyjatki, origin, href, userAgent)) {
+            return true;
         }
 
         var sciezki = [];
