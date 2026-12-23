@@ -2423,6 +2423,13 @@ LOGGING = {
             "level": "INFO",
             "propagate": False,
         },
+        # Czekanie na połączenie z puli (appserver) — jedna linia na minutę,
+        # tylko gdy ktoś czekał.
+        "django_bpp.pomiar_puli": {
+            "handlers": ["console"],
+            "level": "INFO",
+            "propagate": False,
+        },
         # OIDC (Keycloak). Domyślnie WARNING — zwykła praca milczy. Diagnostyka
         # claimów realmu (`_log_claims_debug` w backends.py zrzuca KAŻDY klucz
         # i wartość) wymaga opt-in: ustaw DJANGO_BPP_OIDC_DEBUG_CLAIMS=1 i zaloguj

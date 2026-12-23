@@ -35,3 +35,5 @@ repozytorium. Poniższe strony rozwijają wybrane tematy:
 - [WeasyPrint na macOS](weasyprint-macos.md) — konfiguracja PDF lokalnie.
 - [Testy: Channels broadcast (flake)](testy-channels-broadcast.md) —
   diagnostyka niestabilnego testu.
+- [Czekanie na połączenie z bazą (pula)](pula-polaczen.md) — jak czytać linię
+  w logu appservera i ostrzeżenie w GlitchTipie.
