@@ -300,6 +300,14 @@ zatrudnienia (np. delegowanie albo urlop), osoba trafia do zakładki „Pominię
 warunków nie wiadomo, jaki ma etat i grupę stanowisk. Osobie bez żadnego
 oświadczenia import, jak zawsze, usuwa wpis dyscypliny za ten rok.
 
+**Uproszczone warunki zatrudnienia.** Tak POL-on zapisuje m.in. inne osoby
+prowadzące zajęcia. Domyślnie import je pomija (opcja **Pomiń osoby
+z uproszczonymi warunkami zatrudnienia** w formularzu) i pokazuje w zakładce
+„Pominięci”. Osoba, która ma też zwykłe warunki, nie jest pomijana. Pomijana
+osoba, która ma oświadczenie o dyscyplinach w POL-on albo dyscyplinę w BPP za
+ten rok, trafia do „Do sprawdzenia” — import nic u niej nie zmienia. Import
+autorów ma tę samą opcję; pomija osoby bez oświadczenia o dyscyplinach.
+
 **Niepełne dane.** Jeżeli przy pobieraniu nie udało się odczytać oświadczeń,
 zatrudnienia albo warunków zatrudnienia pracownika (np. Twoje konto w POL-on
 nie ma do nich uprawnień), a bez nich nie da się ustalić stanu na ten dzień,
@@ -307,6 +315,23 @@ wiersz ma komunikat „Niepełne dane z POL-on (nie pobrano: …)”. Import nie
 zmienia wtedy niczego u tej osoby — nie usuwa dyscypliny i nie zmienia rodzaju
 autora. Uzupełnij uprawnienia w POL-on, pobierz dane jeszcze raz i przygotuj
 nowy podgląd.
+
+### Osoby spoza POL-on {#osoby-spoza-polon}
+
+Zakładka **Osoby z dyscypliną w BPP spoza POL-on** pokazuje osoby, które mają
+w BPP dyscyplinę za rok importu, a których nie ma wśród zatrudnionych
+w POL-on. Zaznacz je, wybierz **Powód** i kliknij pod tabelą:
+
+- **Sprawdzone, zostaw bez zmian** — dane osoby się nie zmieniają. Znika ona
+  z listy, także w następnych importach za ten rok. Na listę wraca przyciskiem
+  **Przywróć na listę do załatwienia**.
+- **Zakończ zatrudnienie…** — BPP poprosi o ostatni dzień pracy każdej osoby
+  i wpisze go do wszystkich jej trwających zatrudnień w uczelni. Dyscypliny
+  i sloty zostają. Do liczby N osoba liczy się dalej za lata, w których
+  pracowała. Zmianę cofa **Cofnij ten zapis** nad zakładkami.
+
+Załatwione osoby są w tabeli **Załatwione** pod listą, z powodem, datą
+i nazwą użytkownika.
 
 ## Import autorów
 

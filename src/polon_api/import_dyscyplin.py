@@ -135,6 +135,8 @@ def wiersz_xlsx(rekord: PolonRekord, dzien: date, nazwa_instytucji="") -> dict |
     elif not warunki.sa and (dyscypliny.dyscyplina1 or dyscypliny.n):
         # Np. delegowanie: zatrudnienie trwa, warunki się skończyły.
         wiersz["BRAK_WARUNKOW"] = True
+    elif warunki.uproszczone:
+        wiersz["UPROSZCZONE_WARUNKI"] = True
     if szczegoly.get("_bledy"):
         wiersz["BLEDY_POBIERANIA"] = "; ".join(
             f"{k}: {v}" for k, v in szczegoly["_bledy"].items()

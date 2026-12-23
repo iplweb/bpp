@@ -1,0 +1,52 @@
+{% extends "base.html" %}{% load l10n %}
+
+{% block extratitle %}
+    Zakończenie zatrudnienia
+{% endblock %}
+
+{% block content %}
+    <h1>Zakończyć zatrudnienie ({{ osoby|length }})?</h1>
+
+    <div class="panel callout warning">
+        <p>Podaj ostatni dzień pracy każdej osoby. Powód: <strong>{{ powod_opis }}</strong>.</p>
+        <ul>
+            <li>Osoba nie będzie już miała w BPP aktualnej jednostki.</li>
+            <li>Przy następnym obliczaniu liczby N policzą się tylko lata, w których pracowała.</li>
+            <li>Dyscypliny i sloty zostają bez zmian. Rok odejścia też liczy się do liczby N,
+                dopóki osoba ma za ten rok dyscyplinę i rodzaj autora N.</li>
+            <li>Zmianę można cofnąć przyciskiem „Cofnij ten zapis”.</li>
+        </ul>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="akcja" value="zakoncz">
+        <input type="hidden" name="powod" value="{{ powod }}">
+        <table>
+            <thead><tr><th>Autor</th><th>Trwające zatrudnienie w BPP</th><th>Ostatni dzień pracy</th></tr></thead>
+            <tbody>
+                {% for o in osoby %}
+                    <tr>
+                        <td><input type="hidden" name="autor" value="{{ o.autor_id|unlocalize }}">{{ o.autor }}</td>
+                        <td>{% for aj in o.zatrudnienia %}
+                            <div>{{ aj.jednostka }}{% if aj.rozpoczal_prace %}, od {{ aj.rozpoczal_prace|date:"Y-m-d" }}{% endif %}</div>
+                        {% endfor %}</td>
+                        <td>
+                            <input type="date" name="data-{{ o.autor_id|unlocalize }}" value="{{ o.data }}" required
+                                   max="{% now "Y-m-d" %}" aria-label="Ostatni dzień pracy: {{ o.autor }}">
+                            {% if o.blad %}<span class="form-error is-visible">{{ o.blad }}</span>{% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% if bez_zatrudnienia %}
+            <p>Nie mają w BPP trwającego zatrudnienia w uczelni, więc nic się u nich nie zmieni:
+                {% for o in bez_zatrudnienia %}{{ o.autor }}{% if not forloop.last %}; {% endif %}{% endfor %}</p>
+        {% endif %}
+        <button type="submit" name="potwierdzam" value="1" class="button alert" id="id_submit">
+            <span class="fi-save"></span> Tak, zakończ zatrudnienie
+        </button>
+        <a href="{{ url_wynikow }}" class="button secondary">Wróć do listy (bez zapisu)</a>
+    </form>
+{% endblock %}
