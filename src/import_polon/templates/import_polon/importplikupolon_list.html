@@ -120,7 +120,7 @@
                                 <span class="label alert"><i class="fi-x"></i> błąd</span>
                             {% endif %}
                             <span class="meta">
-                                {% if object.zapisz_zmiany_do_bazy %}zapisany do bazy{% else %}podgląd{% endif %}
+                                {% if object.zapisz_zmiany_do_bazy %}zapisany do bazy{% elif object.niecofniete_zapisy.exists %}zapisane wybrane osoby{% else %}podgląd{% endif %}
                             </span>
                         </td>
 

@@ -170,6 +170,10 @@ zatrudniającą pracowników, a nie np. „Obcą jednostką”).
     **„Cofnij ten import”** (opis w sekcji
     [Cofnięcie importu](#cofniecie-importu)).
 
+    W imporcie z API POL-on nie ma tego przycisku: osoby do zapisania zaznacza
+    się na liście „Zmiany”
+    ([Integracja z API POL-on](../administrator/integracja-polon-api.md#import-dyscyplin-autorow)).
+
 9. Powtórz kroki 2–8 dla pozostałych lat. Gdy podgląd już raz przejrzałeś,
    kolejne lata możesz importować od razu z zaznaczonym **„Zapisz zmiany do
    bazy”**.
@@ -191,7 +195,9 @@ zmienionego rekordu stan pól **przed** i **po** imporcie. Dzięki temu da się 
 cofnąć:
 
 1. Na wyniku importu (panel po zakończeniu albo strona wyników) kliknij
-   **„Cofnij ten import”**.
+   **„Cofnij ten import”**. Przy imporcie dyscyplin z API POL-on kliknij
+   **„Cofnij ten zapis”** na stronie wyników — każdy zapis wybranych osób cofa
+   się osobno.
 2. BPP pokaże tabelę: autor, czego dotyczy zmiana (np. „dyscypliny za 2025”,
    „nieobecności za 2024”, „dane autora”), co jest w BPP **teraz** i co będzie
    **po cofnięciu** (wpis utworzony przez import zostanie usunięty, usunięty —
@@ -208,7 +214,8 @@ wynik: co przywrócono, a co pominięto i dlaczego.
 Import cofa się raz. Cofnąć może tylko osoba, która import uruchomiła.
 Nowe pozycje słowników dopisane przez import autorów (np. stanowisko)
 zostają. Nie da się cofnąć importów zapisanych przed wprowadzeniem tej
-funkcji ani importów usuniętych z listy (lista trzyma 10 ostatnich).
+funkcji ani importów usuniętych z listy. Lista trzyma 10 ostatnich importów
+oraz starsze importy dyscyplin, których zmiany można jeszcze cofnąć.
 
 ## Liczba N {#liczba-n}
 

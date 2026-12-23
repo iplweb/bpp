@@ -14,4 +14,29 @@ document.addEventListener('DOMContentLoaded', function() {
             this.form.submit();
         });
     }
+
+    // Zaznaczanie osób do zapisu (podgląd importu z API).
+    const zapisForm = document.getElementById('zapis-form');
+    if (zapisForm) {
+        const przycisk = document.getElementById('zapisz-zaznaczone');
+        const licznik = document.getElementById('ile-zaznaczonych');
+        const pola = Array.from(zapisForm.querySelectorAll('input[name="wiersz"]'));
+        const odswiez = function() {
+            const ile = pola.filter(function(p) { return p.checked; }).length;
+            licznik.textContent = '(' + ile + ')';
+            przycisk.disabled = ile === 0;
+        };
+        zapisForm.addEventListener('change', odswiez);
+        document.getElementById('zaznacz-widoczne').addEventListener('click', function() {
+            pola.forEach(function(p) {
+                if (!('tylkoRecznie' in p.dataset)) {
+                    p.checked = true;
+                }
+            });
+            odswiez();
+        });
+        // Po „Wstecz” przeglądarka przywraca zaznaczenie bez zdarzenia change.
+        window.addEventListener('pageshow', odswiez);
+        odswiez();
+    }
 });

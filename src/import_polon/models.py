@@ -1,4 +1,5 @@
 import logging
+import uuid
 
 from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
@@ -522,6 +523,32 @@ class ImportPlikuPolon(CofanieImportuMixin, _LiveopsResetMixin, LiveOperation):
             "najstarsze": od if od and (do - od).days >= 1 else None,
         }
 
+    @property
+    def zapis_przez_zaznaczanie(self):
+        """Z API zapisuje się wybrane osoby (:mod:`import_polon.zapis`),
+        z pliku — cały import."""
+        return (
+            self.zrodlo == self.Zrodlo.API
+            and self.finished_successfully
+            and not self.zapisz_zmiany_do_bazy
+        )
+
+    @property
+    def niecofniete_zapisy(self):
+        """Zapisy wybranych osób, które da się jeszcze cofnąć."""
+        zmiany = ZmianaZImportu.objects.filter(
+            import_typ=ContentType.objects.get_for_model(ZapisWybranychOsob),
+            wynik_cofniecia="",
+        )
+        return self.zapisy.filter(pk__in=zmiany.values("import_id"))
+
+    @property
+    def ma_zmiany_do_cofniecia(self):
+        return (
+            self.zmiany_z_importu.filter(wynik_cofniecia="").exists()
+            or self.niecofniete_zapisy.exists()
+        )
+
     def get_details_set(self):
         return WierszImportuPlikuPolon.objects.filter(parent=self)
 
@@ -571,6 +598,55 @@ class ImportPlikuPolon(CofanieImportuMixin, _LiveopsResetMixin, LiveOperation):
             )
             .order_by("autor__nazwisko", "autor__imiona")
         )
+
+
+class ZapisWybranychOsob(CofanieImportuMixin, models.Model):
+    """Jedna partia osób zapisana z podglądu importu z API. Rdzeń importu
+    i cofanie traktują ją jak zapisany import: ma własne ``zmiany_z_importu``,
+    więc każdą partię cofa się osobno."""
+
+    nazwa_url_cofniecia = "import_polon:zapis-cofnij"
+    zapisz_zmiany_do_bazy = True
+    finished_successfully = True
+    Zrodlo = ImportPlikuPolon.Zrodlo
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    parent = models.ForeignKey(
+        ImportPlikuPolon, on_delete=models.CASCADE, related_name="zapisy"
+    )
+    utworzono = models.DateTimeField(auto_now_add=True)
+    liczba_osob = models.PositiveIntegerField(default=0)
+    zmiany_z_importu = _relacja_zmian()
+
+    class Meta:
+        verbose_name = "zapis wybranych osób z importu"
+        verbose_name_plural = "zapisy wybranych osób z importów"
+        ordering = ("-utworzono",)
+
+    def __str__(self):
+        return f"zapis z {self.utworzono:%Y-%m-%d %H:%M}, osób: {self.liczba_osob}"
+
+    def get_absolute_url(self):
+        return self.parent.get_absolute_url()
+
+    @property
+    def rok(self):
+        return self.parent.rok
+
+    @property
+    def zrodlo(self):
+        return self.parent.zrodlo
+
+    @property
+    def owner_id(self):
+        return self.parent.owner_id
+
+    def zwolnij_przywrocone(self):
+        """Po cofnięciu: osoby przywrócone w całości można zapisać ponownie."""
+        konflikty = self.zmiany_z_importu.filter(
+            wynik_cofniecia=ZmianaZImportu.Wynik.KONFLIKT, autor__isnull=False
+        )
+        self.wiersze.exclude(autor__in=konflikty.values("autor")).update(zapis=None)
 
 
 class RodzajZmiany(models.TextChoices):
@@ -626,8 +702,37 @@ class WierszImportuPlikuPolon(models.Model):
         default=list,
     )
 
+    #: Partia, w której zapisano tę osobę (tylko import z API).
+    zapis = models.ForeignKey(
+        ZapisWybranychOsob,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="wiersze",
+    )
+    #: Dlaczego ostatnia próba zapisu pominęła tę osobę.
+    powod_pominiecia = models.TextField(blank=True, default="")
+
     class Meta:
         ordering = ("nr_wiersza",)
+
+    @property
+    def mozna_zapisac(self):
+        return (
+            self.stan == self.Stan.ZMIANA
+            and self.zapis_id is None
+            and self.autor_id is not None
+            and self.rodzaje_zmian != [RodzajZmiany.RECZNIE]
+        )
+
+    @property
+    def tylko_recznie(self):
+        """Usunięcia wpisu i wyjścia z N nie zaznacza „Zaznacz wszystkie
+        widoczne” — zabierają osobie sloty."""
+        return RodzajZmiany.USUNIECIE in self.rodzaje_zmian or any(
+            z["rodzaj"] == RodzajZmiany.RODZAJ_AUTORA and z["przed"] == "N"
+            for z in self.zmiany
+        )
 
     @property
     def rodzaje_zmian_etykiety(self):
