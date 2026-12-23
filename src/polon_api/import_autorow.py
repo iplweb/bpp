@@ -383,6 +383,10 @@ def _tylko_uproszczone(rekord, dzien):
     szczegoly, inst = rekord.szczegoly or {}, rekord.instytucja_uuid
     if not pracownik.warunki_na_dzien(szczegoly, dzien, inst).uproszczone:
         return False
+    if {"oswiadczenia_dyscypliny", "oswiadczenia_n"} & set(
+        szczegoly.get("_bledy") or ()
+    ):
+        return False  # bez kompletu danych nie wiadomo, czy ma oświadczenie
     dyscypliny = pracownik.dyscypliny_na_dzien(szczegoly, dzien, inst)
     return not (dyscypliny.dyscyplina1 or dyscypliny.n)
 

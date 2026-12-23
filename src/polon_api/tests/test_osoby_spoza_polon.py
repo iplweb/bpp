@@ -173,6 +173,13 @@ def test_import_autorow_pomija_uproszczone(
     imp.run(MockProgress(imp))
     assert imp.wiersze.get().status == stan
 
+    # Niepobrane oświadczenia to nie „brak oświadczeń”.
+    rekord.szczegoly["_bledy"] = {"oswiadczenia_dyscypliny": "HTTP 403"}
+    rekord.save()
+    imp.on_restart()
+    imp.run(MockProgress(imp))
+    assert imp.wiersze.get().status != "pominiety"
+
 
 # --- osoby spoza POL-on ----------------------------------------------------
 
