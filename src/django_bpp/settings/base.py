@@ -1549,6 +1549,16 @@ CHANNELS_BROADCAST_SUBSCRIPTION_AUTHORIZER = (
     "long_running.authorizers.authorize_operation_channel"
 )
 
+# Gniazdo otwiera każda strona, więc na zwykłej stronie ma się łączyć bez
+# zapytań do bazy (po restarcie wszystkie otwarte karty łączą się naraz).
+# Zaległe powiadomienia (Notification) BPP zapisuje tylko dla kanałów
+# konkretnych operacji i tylko dla nich ich szukamy — wynik operacji
+# zakończonej, zanim przeglądarka się podłączyła, nadal dochodzi.
+CHANNELS_BROADCAST_REPLAY_AUDIENCE_CHANNELS = False
+# Nazwa użytkownika w sesji (Redis) zamiast czytania konta z bazy. Strona
+# czekająca na operację nadal sprawdza konto w bazie.
+CHANNELS_BROADCAST_SESSION_IDENTITY = True
+
 
 # django-compressor nazywa każdy plik wyjściowy 12-znakowym hashem jego
 # TREŚCI (compressor.base.Compressor.get_filepath →
