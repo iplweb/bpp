@@ -14,6 +14,7 @@ from queryset_sequence import QuerySetSequence
 
 from bpp.const import GR_WPROWADZANIE_DANYCH
 from bpp.models import Uczelnia
+from bpp.permissions import group_required
 from bpp.util import sanitize_xlsx_row, zaloguj_polkniety_wyjatek
 from bpp.zglaszanie_bledow import capture_exception
 from ewaluacja_common.okres import okres_dla_request
@@ -37,31 +38,6 @@ def lata_z_okresu(request, dane):
         return min(max(wartosc, okres.rok_od), okres.rok_do)
 
     return rok("rok_od", okres.rok_od), rok("rok_do", okres.rok_do)
-
-
-def group_required(group_name):
-    """Custom decorator requiring user to be in specified group or be superuser."""
-
-    def decorator(view_func):
-        def _wrapped_view(request, *args, **kwargs):
-            if not request.user.is_authenticated:
-                from django.contrib.auth.views import redirect_to_login
-
-                return redirect_to_login(request.get_full_path())
-
-            if (
-                request.user.is_superuser
-                or request.user.groups.filter(name=group_name).exists()
-            ):
-                return view_func(request, *args, **kwargs)
-            else:
-                from django.core.exceptions import PermissionDenied
-
-                raise PermissionDenied("Nie masz uprawnien do dostepu do tej strony")
-
-        return _wrapped_view
-
-    return decorator
 
 
 @method_decorator(group_required(GR_WPROWADZANIE_DANYCH), name="dispatch")

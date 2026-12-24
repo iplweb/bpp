@@ -13,10 +13,10 @@ from django.shortcuts import redirect
 from django.utils.translation import gettext as _
 
 from bpp.const import GR_WPROWADZANIE_DANYCH
+from bpp.permissions import group_required
 from bpp.zglaszanie_bledow import capture_exception
 
 from ..utils import export_duplicates_to_xlsx
-from .helpers import group_required
 
 
 @group_required(GR_WPROWADZANIE_DANYCH)

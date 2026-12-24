@@ -106,6 +106,31 @@ def wprowadzanie_danych_wymagane(view_func):
     return _wrapped
 
 
+def group_required(group_name):
+    """Dekorator widoku: wymaga członkostwa w grupie ``group_name``.
+
+    Anonim → przekierowanie na logowanie (z powrotem przez ``next``),
+    zalogowany bez grupy → 403 (``PermissionDenied``), superuser przechodzi
+    zawsze. Dla widoków klasowych:
+    ``@method_decorator(group_required(...), name="dispatch")``.
+    """
+
+    def decorator(view_func):
+        @wraps(view_func)
+        @login_required
+        def _wrapped(request, *args, **kwargs):
+            if (
+                not request.user.is_superuser
+                and not request.user.groups.filter(name=group_name).exists()
+            ):
+                raise PermissionDenied("Nie masz uprawnień do dostępu do tej strony")
+            return view_func(request, *args, **kwargs)
+
+        return _wrapped
+
+    return decorator
+
+
 def wymagaj_wprowadzania_danych_dla_urlpatterns(urlpatterns):
     """Owija (rekurencyjnie, in-place) każdy wzorzec URL dekoratorem
     :func:`wprowadzanie_danych_wymagane`.

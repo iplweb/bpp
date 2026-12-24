@@ -11,10 +11,11 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
 from bpp.const import GR_WPROWADZANIE_DANYCH
+from bpp.permissions import group_required
 from pbn_downloader_app.freshness import is_pbn_people_data_fresh
 
 from ..models import DuplicateScanRun
-from .helpers import get_running_scan, group_required, okres_pk_dla_skanu
+from .helpers import get_running_scan, okres_pk_dla_skanu
 
 
 @group_required(GR_WPROWADZANIE_DANYCH)

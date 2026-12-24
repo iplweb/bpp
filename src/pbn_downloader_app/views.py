@@ -8,6 +8,7 @@ from django.views.generic.base import TemplateView
 
 from bpp.const import GR_WPROWADZANIE_DANYCH
 from bpp.models import Uczelnia
+from bpp.permissions import group_required
 from pbn_downloader_app.models import (
     PbnDownloadTask,
     PbnInstitutionPeopleTask,
@@ -20,32 +21,6 @@ from pbn_downloader_app.tasks import (
 )
 
 logger = logging.getLogger(__name__)
-
-
-# Custom group required decorator
-
-
-def group_required(group_name):
-    def decorator(view_func):
-        def _wrapped_view(request, *args, **kwargs):
-            if not request.user.is_authenticated:
-                from django.contrib.auth.views import redirect_to_login
-
-                return redirect_to_login(request.get_full_path())
-
-            if (
-                request.user.is_superuser
-                or request.user.groups.filter(name=group_name).exists()
-            ):
-                return view_func(request, *args, **kwargs)
-            else:
-                from django.core.exceptions import PermissionDenied
-
-                raise PermissionDenied("Nie masz uprawnień do dostępu do tej strony")
-
-        return _wrapped_view
-
-    return decorator
 
 
 @method_decorator(group_required(GR_WPROWADZANIE_DANYCH), name="dispatch")
