@@ -16,6 +16,12 @@ not escape values (RIS has no escaping mechanism); we only strip embedded
 newlines, which would otherwise break the line-based structure.
 """
 
+import logging
+
+from bpp.util import zaloguj_polkniety_wyjatek
+
+logger = logging.getLogger(__name__)
+
 
 def _ris_line(tag: str, value) -> str:
     """Format a single RIS line, stripping newlines from the value."""
@@ -41,6 +47,11 @@ def format_authors_ris(wydawnictwo) -> list:
                 full_name = f"{autor_obj.autor.nazwisko} {autor_obj.autor.imiona}"
                 authors.append(full_name)
     except Exception:
+        zaloguj_polkniety_wyjatek(
+            f"Formatowanie autorów do RIS "
+            f"(wydawnictwo pk={getattr(wydawnictwo, 'pk', None)})",
+            logger=logger,
+        )
         # Fallback to cached authors if available (same pattern as bibtex).
         if (
             hasattr(wydawnictwo, "opis_bibliograficzny_autorzy_cache")

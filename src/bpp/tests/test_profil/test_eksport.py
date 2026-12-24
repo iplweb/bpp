@@ -5,11 +5,13 @@ adresy ``eksport.bib``/``eksport.ris`` tylko przekierowują na stronę startu
 eksportu w tle.
 """
 
+from unittest.mock import Mock
+
 import pytest
 from django.urls import reverse
 from model_bakery import baker
 
-from bpp.export.ris import export_to_ris
+from bpp.export.ris import export_to_ris, format_authors_ris
 from bpp.models import Autor, AutorEksportTask, Wydawnictwo_Zwarte
 
 pytestmark = pytest.mark.django_db
@@ -96,3 +98,15 @@ def test_eksport_pusty_autor_nie_wybucha(autor_jan_nowak):
         generuj_eksport_autora(str(task.pk))
         task.refresh_from_db()
         assert task.status == "completed"
+
+
+def test_ris_blad_autorow_logowany_i_autorzy_z_cache(caplog):
+    """Błąd listy autorów trafia do logu, a eksport bierze autorów z cache."""
+    praca = Mock(pk=17, opis_bibliograficzny_autorzy_cache=["Kowalski Jan"])
+    praca.autorzy_dla_opisu.side_effect = RuntimeError("awaria")
+
+    assert format_authors_ris(praca) == ["Kowalski Jan"]
+
+    (wpis,) = [r for r in caplog.records if r.name == "bpp.export.ris"]
+    assert "pk=17" in wpis.getMessage()
+    assert wpis.exc_info[0] is RuntimeError
