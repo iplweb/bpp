@@ -25,6 +25,7 @@ PRZYKLADY = [
             "prace mające więcej niż 10 autorów",
             "publikacje bez DOI z lat 2021–2022",
             "prace bez odpowiednika w PBN z 2024 roku",
+            "prace dodane do bazy w tym miesiącu",
         ],
     ),
     (
