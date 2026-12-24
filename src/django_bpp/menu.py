@@ -111,6 +111,14 @@ SYSTEM_MENU_2 = [
     ("Rodzaje praw patentowych", "/admin/bpp/rodzaj_prawa_patentowego/"),
     # FD 697: słowniki POL-on osiągnięć artystycznych.
     (
+        "Osiągnięcia artystyczne: rodzaje",
+        "/admin/osiagniecia_artystyczne/rodzaj_osiagniecia/",
+    ),
+    (
+        "Osiągnięcia artystyczne: typy",
+        "/admin/osiagniecia_artystyczne/typ_osiagniecia/",
+    ),
+    (
         "Osiągnięcia artystyczne: zasięgi",
         "/admin/osiagniecia_artystyczne/zasieg_osiagniecia/",
     ),
@@ -199,15 +207,6 @@ REDAKTOR_MENU_1 = [
     ("Projekty", "/admin/bpp/projekt/"),
     # FD 697: także zgłoszenia osiągnięć od pracowników (status „zgłoszone”).
     ("Osiągnięcia artystyczne", OSIAGNIECIA_ARTYSTYCZNE_URL),
-    # Redaktor dopisuje rodzaje i typy spoza słownika POL-on.
-    (
-        "Osiągnięcia artystyczne: rodzaje",
-        "/admin/osiagniecia_artystyczne/rodzaj_osiagniecia/",
-    ),
-    (
-        "Osiągnięcia artystyczne: typy",
-        "/admin/osiagniecia_artystyczne/typ_osiagniecia/",
-    ),
 ]
 
 # Druga kolumna „Wprowadzania danych”: dyscypliny, odpowiedniki, zgłoszenia.

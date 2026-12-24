@@ -45,30 +45,23 @@ class Projekt_AutorFormSet(forms.BaseInlineFormSet):
             raise forms.ValidationError("Projekt może mieć tylko jednego kierownika.")
 
 
-class Projekt_AutorInline(admin.TabularInline):
+class Projekt_AutorInline(admin.StackedInline):
     model = Projekt_Autor
     formset = Projekt_AutorFormSet
-    extra = 0
+    extra = 1
     autocomplete_fields = ["autor"]
 
 
 class FinansowanieForm(forms.ModelForm):
-    """Pola węższe niż domyślne 278 px grappelli — siedem kolumn ma się zmieścić
-    na ekranie bez przewijania w bok."""
-
     class Meta:
-        widgets = {
-            "nazwa_programu": AdminTextInputWidget(attrs={"style": "width: 200px"}),
-            "numer_umowy": AdminTextInputWidget(attrs={"style": "width: 150px"}),
-            "waluta": AdminTextInputWidget(attrs={"style": "width: 50px"}),
-            "grant_doi": AdminTextInputWidget(attrs={"style": "width: 170px"}),
-        }
+        # Waluta to trzyliterowy kod — bez pola na szerokość całego formularza.
+        widgets = {"waluta": AdminTextInputWidget(attrs={"style": "width: 50px"})}
 
 
-class FinansowanieInline(admin.TabularInline):
+class FinansowanieInline(admin.StackedInline):
     model = Finansowanie
     form = FinansowanieForm
-    extra = 0
+    extra = 1
     autocomplete_fields = ["instytucja"]
     fields = [
         "typ",
