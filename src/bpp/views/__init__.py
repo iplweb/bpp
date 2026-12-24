@@ -37,7 +37,7 @@ def root(request):
     if uczelnia is None:
         return shortcuts.render(request, "browse/brak_uczelni.html")
 
-    # Użyj wspólnej funkcji z browse.py aby uniknąć duplikacji kodu
+    # Użyj wspólnej funkcji z bpp.views.browse aby uniknąć duplikacji kodu
     from bpp.liczniki_strony_glownej import liczniki_do_szablonu
     from bpp.views.browse import get_uczelnia_context_data
 
