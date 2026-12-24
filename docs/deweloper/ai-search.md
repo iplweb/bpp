@@ -115,7 +115,7 @@ koszt tokenów input) nie rósł niekontrolowanie wraz z bazą.
 
 ## Wiele uczelni
 
-Uczelnia → zakładka „Wyszukiwanie AI” (tylko superużytkownik) ma trzy tryby:
+Uczelnia → zakładka „AI” (tylko superużytkownik) ma trzy tryby:
 
 - **według konfiguracji serwera** (domyślny): zmienne `BPP_AI_*`;
 - **własny klucz uczelni**: gotowy model z listy (Mistral 5 Flash, DeepSeek

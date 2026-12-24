@@ -162,7 +162,13 @@ class UstawieniaAIInline(admin.StackedInline):
             uczelnia=obj, zestaw=UstawieniaAI.Zestaw.INNY
         ).exists()
         otwarty = request.method == "POST" or uzywany
-        klasy = ("grp-collapse", "grp-open" if otwarty else "grp-closed")
+        # Bez ostatniej klasy admin-otworz-wypelnione.js otwierałby sekcję zawsze
+        # („Rodzaj API” ma wartość domyślną).
+        klasy = (
+            "grp-collapse",
+            "grp-open" if otwarty else "grp-closed",
+            "grp-never-open-automatically",
+        )
         return [podstawowe, (nazwa, {**opcje, "classes": klasy})]
 
     inline_classes = ("grp-collapse grp-open",)

@@ -49,12 +49,17 @@ def test_formularz_uczelni_ma_zakladki(admin_client, uczelnia):
         "ewaluacja",
         "pbn",
         "pol-on",
-        "wyszukiwanie-ai",
+        "ai",
         "dspace",
         "udostepnianie-danych",
         "integracje",
         "adnotacje",
     ]
+    assert (
+        tresc.index('id="grp-tabpanel-ai"')
+        < tresc.index('name="mcp_wlaczone"')
+        < tresc.index('id="grp-tabpanel-dspace"')
+    )
     # Pole trafia do panelu swojej zakładki.
     assert (
         tresc.index('id="grp-tabpanel-pbn"')
@@ -86,7 +91,7 @@ def test_grupy_w_zakladkach_uczelni_sa_rozwiniete(admin_client, uczelnia):
         k for k in grupy if "grp-closed" in k.split() and "grp-empty-form" not in k
     ]
     assert grupy
-    # Jedyny wyjątek: „Inny model” w zakładce „Wyszukiwanie AI”.
+    # Jedyny wyjątek: „Inny model” w zakładce „AI”.
     assert len(zwiniete) == tresc.count(">Inny model<")
 
 

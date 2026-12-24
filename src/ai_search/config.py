@@ -43,7 +43,7 @@ def _missing(backend: str) -> str:
     if biezace.wlasny_klucz and not biezace.api_key and backend != "openai":
         return (
             "Uczelnia ma wybrany własny klucz AI, ale klucza nie podano — "
-            "uzupełnij go w redagowaniu: Uczelnia → zakładka „Wyszukiwanie AI”."
+            "uzupełnij go w redagowaniu: Uczelnia → zakładka „AI”."
         )
     if backend not in BACKENDS:
         return (
@@ -81,7 +81,7 @@ def configuration_state() -> ConfigState:
     elif biezace.wylaczone_przez_uczelnie:
         reason = (
             "Wyszukiwanie AI jest wyłączone w ustawieniach uczelni "
-            "(redagowanie: Uczelnia → zakładka „Wyszukiwanie AI”)."
+            "(redagowanie: Uczelnia → zakładka „AI”)."
         )
     else:
         reason = (

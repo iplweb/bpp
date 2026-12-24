@@ -6,5 +6,5 @@ przetwarzane w Unii Europejskiej, a jedno kosztuje poniżej grosza. Koszty
 ogranicza limit dzienny i miesięczny, który działa u każdego płatnego
 dostawcy. Każda uczelnia
 może mieć własnego dostawcę, klucz i limity (redagowanie: Uczelnia → zakładka
-„Wyszukiwanie AI”), a dziennik zapisuje pytania, odpowiedzi modelu i ich koszt.
+„AI”, razem z wyłącznikiem serwera MCP dla asystentów AI), a dziennik zapisuje pytania, odpowiedzi modelu i ich koszt.
 Można też użyć modelu DeepSeek, Claude albo modelu na własnym serwerze.

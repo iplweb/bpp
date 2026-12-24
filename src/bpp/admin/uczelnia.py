@@ -841,7 +841,9 @@ class UczelniaAdmin(
         ("PBN", ("PBN API",)),
         # Para z instytucją w API POL-on 2 (zmiana = usunięcie pary).
         ("POL-on", (PolonInstytucjaInline,)),
-        ("Wyszukiwanie AI", (UstawieniaAIInline,)),
+        # Wyszukiwanie AI (tylko superużytkownik) i dostęp asystentów AI do
+        # danych — uczelnia, która nie chce AI, ma oba wyłączniki obok siebie.
+        ("AI", (UstawieniaAIInline, "Serwer MCP dla asystentów AI (/mcp)")),
         # Konfiguracja DSpace z mapowaniem pól — osobna zakładka, bo
         # tabela mapowania jest duża i ginęła między innymi integracjami.
         (
@@ -856,7 +858,6 @@ class UczelniaAdmin(
             "Udostępnianie danych",
             (
                 "REST API (/api/v1/)",
-                "Serwer MCP dla asystentów AI (/mcp)",
                 "OAI-PMH dla Primo (/oai/)",
                 "Eksport CERIF / OpenAIRE (/cerif-oai/)",
             ),
