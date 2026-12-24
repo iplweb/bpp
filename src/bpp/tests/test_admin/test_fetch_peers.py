@@ -54,8 +54,8 @@ def test_fetch_peers_przezywa_lancuch_querysetu(rf, admin_user):
     """
     queryset = _queryset_admina(AutorAdmin, Autor, rf, admin_user)
 
-    assert queryset.filter(pokazuj=True)._fetch_mode is FETCH_PEERS
+    assert queryset.filter(pokazuj_w_wyszukiwaniu=True)._fetch_mode is FETCH_PEERS
     assert queryset.order_by("nazwisko")._fetch_mode is FETCH_PEERS
-    assert queryset.filter(pokazuj=True).order_by("nazwisko")[:10]._fetch_mode is (
-        FETCH_PEERS
-    )
+    assert queryset.filter(pokazuj_w_wyszukiwaniu=True).order_by("nazwisko")[
+        :10
+    ]._fetch_mode is (FETCH_PEERS)

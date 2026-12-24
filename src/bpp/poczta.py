@@ -160,11 +160,14 @@ def mail_admins_uczelni(uczelnia, subject, message, fail_silently=False):
     """``django.core.mail.mail_admins`` z nadawcą i serwerem uczelni."""
     if not settings.ADMINS:
         return
+    wlasne_polaczenie = polaczenie(uczelnia, fail_silently=fail_silently)
     wiadomosc = mail.EmailMultiAlternatives(
         f"{settings.EMAIL_SUBJECT_PREFIX}{subject}",
         message,
         nadawca_serwera(uczelnia),
         _adresy(settings.ADMINS),
-        connection=polaczenie(uczelnia, fail_silently=fail_silently),
+        connection=wlasne_polaczenie,
     )
-    wiadomosc.send(fail_silently=fail_silently)
+    # Django 6.1: ``fail_silently`` razem z ``connection`` to TypeError —
+    # połączenie uczelni dostało tę flagę już przy tworzeniu.
+    wiadomosc.send(fail_silently=fail_silently and wlasne_polaczenie is None)

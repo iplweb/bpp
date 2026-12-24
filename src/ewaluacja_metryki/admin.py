@@ -113,11 +113,17 @@ class StatusGenerowaniaAdmin(admin.ModelAdmin):
 
     def status_display(self, obj):
         if obj.w_trakcie:
-            return format_html('<span class="admin-status--orange">W trakcie</span>')
+            return format_html(
+                '<span class="admin-status--orange">{}</span>', "W trakcie"
+            )
         elif obj.data_zakonczenia:
-            return format_html('<span class="admin-status--green">Zakończone</span>')
+            return format_html(
+                '<span class="admin-status--green">{}</span>', "Zakończone"
+            )
         else:
-            return format_html('<span class="admin-status--gray">Brak danych</span>')
+            return format_html(
+                '<span class="admin-status--gray">{}</span>', "Brak danych"
+            )
 
     status_display.short_description = "Status"
 
