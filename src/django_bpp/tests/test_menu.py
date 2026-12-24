@@ -358,3 +358,18 @@ def test_projekty_we_wprowadzaniu_danych_grantodawcy_w_danych_systemowych():
     assert redaktor["Projekty"] == "/admin/bpp/projekt/"
     assert systemowe["Instytucje finansujące"] == "/admin/bpp/instytucja_finansujaca/"
     assert "Instytucje finansujące" not in redaktor
+
+
+@pytest.mark.django_db
+def test_dane_systemowe_w_trzech_rownych_kolumnach():
+    u = baker.make("bpp.BppUser", is_superuser=True, is_staff=True)
+    systemowe = _child(_menu_for(u), "Dane systemowe")
+    assert "has-3-columns" in systemowe.css_classes
+
+    kolumny = [c.css_classes[0] for c in systemowe.children]
+    ile = [kolumny.count(f"column-{nr}") for nr in (1, 2, 3)]
+    wszystkie = menu_module.SYSTEM_MENU + menu_module.SYSTEM_MENU_2
+    assert sum(ile) == len(wszystkie)
+    assert max(ile) - min(ile) <= 1
+    # Podział nie zmienia kolejności pozycji.
+    assert [c.url for c in systemowe.children] == [url for _, url in wszystkie]

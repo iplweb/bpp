@@ -91,7 +91,7 @@ SYSTEM_MENU = [
     ("Granty", "/admin/bpp/grant/"),
     ("Grupy pracownicze", "/admin/bpp/grupa_pracownicza/"),
     (
-        "Import POLON - wymuszenia grup stanowisk",
+        "Import POL-on: grupy stanowisk",
         "/admin/import_polon/importpolonoverride/",
     ),
     ("Instytucje finansujące", "/admin/bpp/instytucja_finansujaca/"),
@@ -298,29 +298,33 @@ def submenu(label, tuples, icon_class=None):
     return menu_item
 
 
-def submenu_multicolumn(label, column1_tuples, column2_tuples, icon_class=None):
-    """Create a two-column submenu"""
+def submenu_multicolumn(label, *kolumny, icon_class=None):
+    """Podmenu w dwóch albo trzech kolumnach (szerokości: ``admin-menu.css``)."""
     children = []
+    for nr, pozycje in enumerate(kolumny, start=1):
+        for item_label, link in pozycje:
+            menu_item = items.MenuItem(item_label, link)
+            menu_item.css_classes = [f"column-{nr}"]
+            children.append(menu_item)
 
-    # Add column 1 items first (they will appear in the left column)
-    for item_label, link in column1_tuples:
-        menu_item = items.MenuItem(item_label, link)
-        menu_item.css_classes = ["column-1"]
-        children.append(menu_item)
-
-    # Add column 2 items second (they will appear in the right column)
-    for item_label, link in column2_tuples:
-        menu_item = items.MenuItem(item_label, link)
-        menu_item.css_classes = ["column-2"]
-        children.append(menu_item)
-
-    # Create parent menu item with children
     parent = items.MenuItem(label, children=children)
-    css_classes = ["has-columns"]
+    parent.css_classes = ["has-columns"]
+    if len(kolumny) == 3:
+        parent.css_classes.append("has-3-columns")
     if icon_class:
-        css_classes.append(icon_class)
-    parent.css_classes = css_classes
+        parent.css_classes.append(icon_class)
     return parent
+
+
+def _podziel_na_kolumny(pozycje, ile):
+    """Podziel listę na ``ile`` kolejnych części równej długości (±1)."""
+    dlugosc, reszta = divmod(len(pozycje), ile)
+    kolumny, start = [], 0
+    for nr in range(ile):
+        koniec = start + dlugosc + (nr < reszta)
+        kolumny.append(pozycje[start:koniec])
+        start = koniec
+    return kolumny
 
 
 # First 5 theme options for column 1
@@ -412,7 +416,7 @@ def _menu_redaktora(user, groups):
         "Wprowadzanie danych",
         [p for p in redaktor_menu if p in REDAKTOR_MENU_1],
         [p for p in redaktor_menu if p in REDAKTOR_MENU_2],
-        "menu-icon-edit",
+        icon_class="menu-icon-edit",
     )
 
 
@@ -436,12 +440,13 @@ def _add_group_submenus(menu, user, groups, request):
     # — tylko superużytkownik.
     menu.children += _menu_polon_api(user)
 
-    # Combine "Dane" and "systemowe" into single 2-column menu
     widzi_dane_systemowe = user.is_superuser or "dane systemowe" in groups
     if widzi_dane_systemowe:
         menu.children += [
             submenu_multicolumn(
-                "Dane systemowe", SYSTEM_MENU, SYSTEM_MENU_2, "menu-icon-settings"
+                "Dane systemowe",
+                *_podziel_na_kolumny(SYSTEM_MENU + SYSTEM_MENU_2, 3),
+                icon_class="menu-icon-settings",
             ),
         ]
     elif GR_EKSPORT_DSPACE in groups:
