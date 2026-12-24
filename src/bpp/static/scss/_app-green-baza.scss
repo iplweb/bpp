@@ -29,6 +29,13 @@ input[type=radio] {
   accent-color: green;
 }
 
+// WCAG 1.4.3: linki w „Poradach BPP” leżą na tym samym pasku co okruszki
+// ($breadcrumbs-item-color w _settings_green.scss). :where() trzyma
+// specyficzność zwykłego „a”, żeby wygrywał z tym tryb ciemny.
+:where(#tip-text) a {
+  color: #006e00;
+}
+
 // Theme-specific overrides for browse.scss
 .modern-header {
   h1, h2 {
