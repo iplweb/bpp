@@ -26,6 +26,7 @@ import hashlib
 import json
 import logging
 from dataclasses import dataclass, field
+from typing import Union
 
 import anthropic
 from django.conf import settings
@@ -33,6 +34,7 @@ from django.core.exceptions import ImproperlyConfigured
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from ai_search import ustawienia
+from ai_search.funkcje import FUNKCJE, wszystkie_pola_wymagane
 
 logger = logging.getLogger(__name__)
 
@@ -40,9 +42,18 @@ logger = logging.getLogger(__name__)
 class DSLQuery(BaseModel):
     """Ustrukturyzowana odpowiedź modelu (``output_format`` / JSON schema)."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", json_schema_extra=wszystkie_pola_wymagane)
     query: str | None
     error: str | None
+    #: Gotowa strona BPP zamiast zapytania. Pominięte pole = brak funkcji.
+    funkcja: Union[tuple(f.parametry for f in FUNKCJE.values())] | None = None  # noqa: UP007
+
+
+#: Kształt odpowiedzi dla modeli, które nie przyjmują JSON schema.
+OPIS_JSON = (
+    'Odpowiedz obiektem JSON: {"query": string|null, "error": string|null, '
+    '"funkcja": object|null}.'
+)
 
 
 @dataclass
@@ -251,11 +262,7 @@ class DeepSeekBackend(CloudBackend):
 
     @staticmethod
     def _flatten_system(system) -> str:
-        return (
-            OpenAICompatibleBackend._flatten_system(system)
-            + "\nOdpowiedz obiektem JSON: "
-            '{"query": string|null, "error": string|null}.'
-        )
+        return OpenAICompatibleBackend._flatten_system(system) + "\n" + OPIS_JSON
 
     def _extra_params(self, system_text: str) -> dict:
         # Rozumowanie jest domyślnie włączone i zjadłoby max_tokens.

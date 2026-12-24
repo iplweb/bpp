@@ -16746,9 +16746,11 @@ msgstr "Search in your own words (AI)"
 
 #: ai_search/templates/ai_search/zapytanie_ai.html
 msgid ""
-"Zadaj pytanie po polsku — zamienimy je na zapytanie i pokażemy wyniki."
+"Zadaj pytanie po polsku — zamienimy je na zapytanie i pokażemy wyniki. Na "
+"pytanie o najlepszych autorów otworzymy ranking autorów."
 msgstr ""
-"Ask a question in Polish — we will turn it into a query and show the results."
+"Ask a question in Polish — we will turn it into a query and show the results. "
+"If you ask about the best authors, we will open the author ranking."
 
 #: ai_search/templates/ai_search/zapytanie_ai.html
 msgid "Zanim zapytasz"
@@ -16756,8 +16758,8 @@ msgstr "Before you ask"
 
 #: ai_search/templates/ai_search/zapytanie_ai.html
 #, python-format
-msgid "Odpowiada model AI: <strong>%(model)s</strong>. Może się pomylić — sprawdź wygenerowane zapytanie nad wynikami."
-msgstr "Your question is answered by the AI model <strong>%(model)s</strong>. It can make mistakes — check the generated query above the results."
+msgid "Odpowiada model AI: <strong>%(model)s</strong>. Może się pomylić — sprawdź wygenerowane zapytanie nad wynikami, a w rankingu autorów lata, jednostkę i kolejność."
+msgstr "Your question is answered by the AI model <strong>%(model)s</strong>. It can make mistakes — check the generated query above the results or, in the author ranking, the years, unit and order."
 
 #: ai_search/templates/ai_search/zapytanie_ai.html
 msgid "Razem z pytaniem wysyłamy opis budowy bazy (nazwy pól i wartości list, np. języki, konferencje, tytuły książek). Nie wysyłamy Twojego loginu ani wyników wyszukiwania."
@@ -16889,3 +16891,45 @@ msgstr "in your own words"
 #: django_bpp/templates/top_bar.html
 msgid "(konfiguracja)"
 msgstr "(setup)"
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "Pasuje kilka jednostek, wybierz jedną:"
+msgstr "Several units match, choose one:"
+
+#: ai_search/funkcje.py
+msgid "suma punktów MNiSW"
+msgstr "total ministerial (MNiSW) points"
+
+#: ai_search/funkcje.py
+msgid "suma Impact Factor"
+msgstr "total Impact Factor"
+
+#: ai_search/funkcje.py
+#, python-format
+msgid "Nie mogę otworzyć rankingu autorów za lata %(od)s–%(do)s. Podaj lata od %(pierwszy)s do %(ostatni)s, wcześniejszy rok jako pierwszy."
+msgstr "Cannot open the author ranking for %(od)s–%(do)s. Give years from %(pierwszy)s to %(ostatni)s, the earlier year first."
+
+#: ai_search/funkcje.py
+#, python-format
+msgid "Ranking autorów. Kolejność: %(wedlug)s. Lata: %(lata)s."
+msgstr "Author ranking. Order: %(wedlug)s. Years: %(lata)s."
+
+#: ai_search/funkcje.py
+#, python-format
+msgid "Jednostka: %(nazwa)s."
+msgstr "Unit: %(nazwa)s."
+
+#: ai_search/funkcje.py
+#, python-format
+msgid "W rankingu autorów nie ma jednostki pasującej do „%(nazwa)s”. Sprawdź nazwę i zapytaj jeszcze raz."
+msgstr "The author ranking has no unit matching “%(nazwa)s”. Check the name and ask again."
+
+#: ai_search/funkcje.py
+#, python-format
+msgid "Do nazwy „%(nazwa)s” pasuje zbyt wiele jednostek. Podaj dokładniejszą nazwę."
+msgstr "Too many units match “%(nazwa)s”. Give a more specific name."
+
+#: ai_search/funkcje.py
+#, python-format
+msgid "Na to pytanie odpowiada strona „%(strona)s”, ale nie masz do niej dostępu. O dostęp poproś administratora BPP."
+msgstr "The “%(strona)s” page answers this question, but you do not have access to it. Ask the BPP administrator for access."

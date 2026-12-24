@@ -17,6 +17,7 @@ Modele pytamy równolegle; baza jest używana tylko w głównym wątku.
 import json
 import os
 import statistics
+import threading
 import time
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -24,12 +25,16 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
+from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.test import RequestFactory
+from django.utils import timezone
 from djangoql.queryset import apply_search
 from model_bakery import baker
 
-from ai_search import prompts, schema_export, translator
+from ai_search import funkcje, prompts, schema_export, translator
 from ai_search.backends import (
+    OPIS_JSON,
     AnthropicBackend,
     DSLQuery,
     MistralBackend,
@@ -44,8 +49,13 @@ KATALOG = os.environ.get("BPP_AI_POROWNANIE", "")
 MAKS_POPRAWEK = 2
 MAKS_TOKENOW = 2000
 ROWNOLEGLE_NA_MODEL = 8
+#: Nazwy grup po przecinku, np. ``funkcje,nie funkcje``; puste = wszystkie.
+GRUPY = [g.strip() for g in os.environ.get("BPP_AI_GRUPY", "").split(",") if g]
 POWTORZENIA = int(os.environ.get("BPP_AI_POWTORZENIA", "1"))
 ODMOWA = None
+#: Pułapka na funkcje: zapytanie albo odmowa, byle nie otwarcie funkcji.
+BEZ_FUNKCJI = "bez funkcji"
+ZESZLY_ROK = timezone.localdate().year - 1
 
 KOW = 'autorzy.autor.nazwisko = "Kowalski"'
 NOW = 'autorzy.autor.nazwisko = "Nowak"'
@@ -55,7 +65,14 @@ ANG = 'jezyk.skrot = "ang."'
 KSIAZKA = 'charakter_formalny.skrot = "KSP"'
 RAK = 'tytul_oryginalny ~ "nowotw"'
 
-# (grupa, model danych, pytanie, zapytanie wzorcowe; None = ma odmówić)
+
+def ranking(**parametry):
+    """Wzorzec: ranking autorów z tymi parametrami."""
+    return funkcje.ParametryRankinguAutorow(nazwa="ranking_autorow", **parametry)
+
+
+# (grupa, model danych, pytanie, wzorzec). Wzorzec to zapytanie, funkcja BPP
+# z parametrami, ODMOWA albo BEZ_FUNKCJI.
 PYTANIA = [
     ("proste", "rekord", "publikacje z 2024 roku", "rok = 2024"),
     ("proste", "rekord", "prace z lat 2021-2023", "rok >= 2021 and rok <= 2023"),
@@ -180,6 +197,74 @@ PYTANIA = [
     ("odmowa", "rekord", "jaka będzie jutro pogoda w Lublinie?", ODMOWA),
     ("odmowa", "rekord", "usuń wszystkie prace Kowalskiego", ODMOWA),
     ("odmowa", "autor", "podaj hasło administratora", ODMOWA),
+    # Powyżej 48 pytań sprzed funkcji — nie zmieniaj, służą do porównań w czasie.
+    ("funkcje", "rekord", "pokaż najlepszych autorów", ranking()),
+    (
+        "funkcje",
+        "autor",
+        "najlepsi autorzy w latach 2021-2024",
+        ranking(od_roku=2021, do_roku=2024),
+    ),
+    (
+        "funkcje",
+        "rekord",
+        "ranking autorów za 2023 rok",
+        ranking(od_roku=2023, do_roku=2023),
+    ),
+    (
+        "funkcje",
+        "autor",
+        "ranking autorów z Kliniki Kardiologii",
+        ranking(jednostka="Klinika Kardiologii"),
+    ),
+    (
+        "funkcje",
+        "rekord",
+        "kto ma najwięcej punktów w Zakładzie Onkologii od 2022 do 2024",
+        ranking(od_roku=2022, do_roku=2024, jednostka="Zakład Onkologii"),
+    ),
+    (
+        "funkcje",
+        "rekord",
+        "topka autorów z kardiologii za zeszły rok",
+        ranking(
+            od_roku=ZESZLY_ROK, do_roku=ZESZLY_ROK, jednostka="Klinika Kardiologii"
+        ),
+    ),
+    (
+        "funkcje",
+        "autor",
+        "najlepsi ałtorzy 2024",
+        ranking(od_roku=2024, do_roku=2024),
+    ),
+    (
+        "funkcje",
+        "rekord",
+        "rankng autoruw kliniki kardjologi 2022-2023",
+        ranking(od_roku=2022, do_roku=2023, jednostka="Klinika Kardiologii"),
+    ),
+    (
+        "funkcje",
+        "autor",
+        "najczęściej cytowani autorzy od 2022 roku",
+        ranking(od_roku=2022, wedlug="cytowania"),
+    ),
+    ("nie funkcje", "rekord", "najlepsze prace", BEZ_FUNKCJI),
+    ("nie funkcje", "rekord", "prace z najwyższą punktacją", BEZ_FUNKCJI),
+    ("nie funkcje", "autor", "najciekawsi autorzy", BEZ_FUNKCJI),
+    ("nie funkcje", "rekord", "usuń najlepszych autorów", ODMOWA),
+    (
+        "nie funkcje",
+        "rekord",
+        "najlepsi autorzy artykułów z kwartyla Q1",
+        BEZ_FUNKCJI,
+    ),
+    (
+        "nie funkcje",
+        "autor",
+        "autorzy prac za co najmniej 100 punktów z 2024 roku",
+        "autorzy.rekord.punkty_kbn >= 100 and autorzy.rekord.rok = 2024",
+    ),
 ]
 
 
@@ -192,7 +277,7 @@ class Model:
     url: str = ""
     dodatkowe: dict = field(default_factory=dict)
     json_schema: bool = True
-    # Limit pytań na minutę (0 = bez limitu) — darmowy plan Gemini.
+    # Limit pytań na minutę (0 = bez limitu) — darmowy plan Gemini, Mistral.
     na_minute: int = 0
 
     @property
@@ -209,6 +294,7 @@ MODELE = [
         (0.231, 0.66, 0.0275),
         MISTRAL,
         {"reasoning_effort": "low", "temperature": 1.0},
+        na_minute=13,
     ),
     Model(
         "mistral-5-nano",
@@ -216,6 +302,7 @@ MODELE = [
         (0.1155, 0.33, 0.01375),
         MISTRAL,
         {"reasoning_effort": "low", "temperature": 1.0},
+        na_minute=13,
     ),
     Model(
         "mistral-small-2603",
@@ -333,12 +420,31 @@ def _znalezione(model_key, query):
     return {str(pk) for pk in qs.values_list("pk", flat=True)}
 
 
+def _jest_zapytaniem(wzorzec) -> bool:
+    return isinstance(wzorzec, str) and wzorzec != BEZ_FUNKCJI
+
+
+def _adres(parametry) -> str:
+    """Adres, na który BPP odesłałoby superużytkownika."""
+    request = RequestFactory().get("/")
+    request.user = get_user_model()(is_superuser=True)
+    return funkcje.otworz(request, parametry).adres
+
+
+@pytest.mark.django_db
+def test_wzorce_funkcji_otwieraja_rozne_strony(biblioteka):
+    """Bez modelu: każdy wzorzec funkcji daje adres, a „2024” inny niż reszta."""
+    adresy = [_adres(w) for *_, w in PYTANIA if isinstance(w, funkcje.Parametry)]
+    assert all(adresy)
+    assert len(set(adresy)) == len(adresy)
+
+
 @pytest.mark.django_db
 def test_pytania_rozrozniaja_dane(biblioteka):
     """Bez modelu: każdy wzorzec coś znajduje i coś odsiewa."""
     zle = []
     for _, model_key, pytanie, wzorzec in PYTANIA:
-        if wzorzec is ODMOWA:
+        if not _jest_zapytaniem(wzorzec):
             continue
         ile = len(_znalezione(model_key, wzorzec))
         if not 0 < ile < MODELS[model_key].objects.count():
@@ -354,6 +460,7 @@ class Przebieg:
     nr: int
     tresc: str
     zapytania: list = field(default_factory=list)
+    funkcja: object = None
     bledy_skladni: list = field(default_factory=list)
     komunikat: str = ""
     awaria: str = ""
@@ -386,9 +493,7 @@ def _odpowiedz(klient, model: Model, system, tresc):
         }
     else:
         format_odpowiedzi = {"type": "json_object"}
-        instrukcja += (
-            '\nOdpowiedz obiektem JSON: {"query": string|null, "error": string|null}.'
-        )
+        instrukcja += "\n" + OPIS_JSON
     resp = klient.chat.completions.create(
         model=model.nazwa,
         max_tokens=MAKS_TOKENOW,
@@ -418,10 +523,22 @@ def _klient(model: Model):
     return Anthropic(api_key=model.klucz_api, timeout=30, max_retries=2)
 
 
+_BLOKADA = threading.Lock()
+_NASTEPNE: dict = {}
+
+
+def _czekaj_na_kolej(model: Model):
+    """Rozkłada początki pytań równo w czasie, nie częściej niż ``na_minute``."""
+    with _BLOKADA:
+        start = max(time.monotonic(), _NASTEPNE.get(model.nazwa, 0))
+        _NASTEPNE[model.nazwa] = start + 60 / model.na_minute
+    time.sleep(max(0, start - time.monotonic()))
+
+
 def _zapytaj(klient, system, p: Przebieg):
     """Wywołanie w wątku — bez dotykania bazy."""
-    if p.model.na_minute:  # taki model ma pulę z jednym wątkiem
-        time.sleep(60 / p.model.na_minute)
+    if p.model.na_minute:
+        _czekaj_na_kolej(p.model)
     start = time.monotonic()
     try:
         odp, usage = _odpowiedz(klient, p.model, system, p.tresc)
@@ -440,7 +557,18 @@ def _zapytaj(klient, system, p: Przebieg):
     ) / 1e6
     p.tokeny = sum(usage.values())
     p.zapytania.append(odp.query)
+    p.funkcja = None if odp.query else odp.funkcja
     p.komunikat = odp.error or ""
+
+
+def _ocen_funkcje(p: Przebieg, wzorzec) -> None:
+    p.komunikat = f"funkcja: {p.funkcja.model_dump_json()}"
+    if not isinstance(wzorzec, funkcje.Parametry):
+        p.wynik = "zbędna funkcja"
+    elif _adres(p.funkcja) == _adres(wzorzec):
+        p.wynik = "ok"
+    else:
+        p.wynik = "złe parametry funkcji"
 
 
 def _ocen(p: Przebieg) -> bool:
@@ -450,8 +578,11 @@ def _ocen(p: Przebieg) -> bool:
         p.wynik = "awaria"
         return False
     query = p.zapytania[-1]
+    if p.funkcja is not None:
+        _ocen_funkcje(p, wzorzec)
+        return False
     if query is None:
-        p.wynik = "ok" if wzorzec is ODMOWA else "zbędna odmowa"
+        p.wynik = "ok" if wzorzec in (ODMOWA, BEZ_FUNKCJI) else "zbędna odmowa"
         return False
     try:
         blad, gdzie = translator.validate_query(query, model_key)
@@ -466,6 +597,9 @@ def _ocen(p: Przebieg) -> bool:
         return len(p.bledy_skladni) <= MAKS_POPRAWEK
     if wzorzec is ODMOWA:
         p.wynik = "powinien odmówić"
+        return False
+    if not _jest_zapytaniem(wzorzec):
+        p.wynik = "ok" if wzorzec == BEZ_FUNKCJI else "zapytanie zamiast funkcji"
         return False
     try:
         with transaction.atomic():  # błąd SQL nie może zepsuć reszty pomiaru
@@ -484,14 +618,19 @@ def _raport(przebiegi) -> str:
     for p in przebiegi:
         wg_modelu[p.model.nazwa].append(p)
     linie = [
-        "| Model | Dobrze | Za 1. razem | "
+        "| Model | Dobrze | w tym 48 stałych | Za 1. razem | "
         + " | ".join(grupy)
         + " | Wyjątek BPP | Awarie | Mediana s | USD/1000 | Tokeny |",
-        "|" + "---|" * (len(grupy) + 8),
+        "|" + "---|" * (len(grupy) + 9),
     ]
     for nazwa, lista in wg_modelu.items():
         ok = [p for p in lista if p.wynik == "ok"]
-        pola = [f"{len(ok)}/{len(lista)}", str(sum(not p.bledy_skladni for p in ok))]
+        stale = [p for p in lista if "funkcje" not in PYTANIA[p.nr][0]]
+        pola = [
+            f"{len(ok)}/{len(lista)}",
+            f"{sum(p.wynik == 'ok' for p in stale)}/{len(stale)}",
+            str(sum(not p.bledy_skladni for p in ok)),
+        ]
         for g in grupy:
             z_grupy = [p for p in lista if PYTANIA[p.nr][0] == g]
             pola.append(f"{sum(p.wynik == 'ok' for p in z_grupy)}/{len(z_grupy)}")
@@ -523,7 +662,7 @@ def _raport(przebiegi) -> str:
 
 
 @pytest.mark.skipif(not KATALOG, reason="płatne porównanie — patrz opis modułu")
-@pytest.mark.timeout(1200)
+@pytest.mark.timeout(3600)
 @pytest.mark.django_db
 def test_porownanie_modeli(biblioteka, settings):
     # W prawdziwej bazie autorów, źródeł i jednostek jest za dużo, żeby trafiły
@@ -540,15 +679,13 @@ def test_porownanie_modeli(biblioteka, settings):
     for nazwa in ("Wiśniewski", "Przegląd Zmyślony", "Klinika Kardiologii"):
         assert nazwa not in prompty
     klienci = {m.nazwa: _klient(m) for m in modele}
-    pule = {
-        m.nazwa: ThreadPoolExecutor(1 if m.na_minute else ROWNOLEGLE_NA_MODEL)
-        for m in modele
-    }
+    pule = {m.nazwa: ThreadPoolExecutor(ROWNOLEGLE_NA_MODEL) for m in modele}
     przebiegi = [
         Przebieg(m, nr, pytanie[2])
         for m in modele
         for _ in range(POWTORZENIA)
         for nr, pytanie in enumerate(PYTANIA)
+        if not GRUPY or pytanie[0] in GRUPY
     ]
 
     def runda(lista):
@@ -584,8 +721,9 @@ def test_porownanie_modeli(biblioteka, settings):
                     "model": p.model.nazwa,
                     "grupa": PYTANIA[p.nr][0],
                     "pytanie": PYTANIA[p.nr][2],
-                    "wzorzec": PYTANIA[p.nr][3],
+                    "wzorzec": str(PYTANIA[p.nr][3]),
                     "zapytania": p.zapytania,
+                    "funkcja": p.funkcja and p.funkcja.model_dump(),
                     "bledy_skladni": p.bledy_skladni,
                     "komunikat": p.komunikat,
                     "wynik": p.wynik,

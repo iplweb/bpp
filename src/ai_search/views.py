@@ -3,6 +3,7 @@ from decimal import Decimal
 from urllib.parse import urlencode
 
 import rollbar
+from django.contrib import messages
 from django.http import HttpResponseRedirect
 from django.shortcuts import render
 from django.urls import reverse
@@ -10,7 +11,16 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.generic import FormView
 
-from ai_search import backends, budget, config, fx, pricing, translator, ustawienia
+from ai_search import (
+    backends,
+    budget,
+    config,
+    funkcje,
+    fx,
+    pricing,
+    translator,
+    ustawienia,
+)
 from ai_search.forms import AISearchForm
 from ai_search.informacja import informacja
 from ai_search.models import AISearchQuery
@@ -22,7 +32,8 @@ logger = logging.getLogger(__name__)
 
 class ZapytanieAIView(WprowadzanieDanychOrSuperuserMixin, FormView):
     """Formularz „zapytaj po polsku" — tłumaczy pytanie na DjangoQL przez
-    LLM i przekierowuje do istniejącego edytora zapytań z gotowym DSL-em."""
+    LLM i przekierowuje do istniejącego edytora zapytań z gotowym DSL-em albo
+    otwiera gotową stronę BPP (``ai_search.funkcje``), np. ranking autorów."""
 
     raise_exception = False  # niezalogowany -> formularz logowania
     template_name = "ai_search/zapytanie_ai.html"
@@ -94,7 +105,7 @@ class ZapytanieAIView(WprowadzanieDanychOrSuperuserMixin, FormView):
                 )
             )
 
-        self._log(result, model_key, pytanie)
+        wpis = self._log(result, model_key, pytanie)
 
         if result.budget_blocked:
             # Budżet wyczerpał się W TRAKCIE bounded-retry, po co najmniej
@@ -110,11 +121,27 @@ class ZapytanieAIView(WprowadzanieDanychOrSuperuserMixin, FormView):
             params = urlencode({"model": model_key, "query": result.query})
             return HttpResponseRedirect(f"{reverse('bpp:zapytanie')}?{params}")
 
+        if result.funkcja is not None:
+            return self._otworz_funkcje(form, result.funkcja, wpis)
+
         return self.render_to_response(
             self.get_context_data(
                 form=form,
                 blad=result.error or _("Nie udało się przetłumaczyć pytania."),
             )
+        )
+
+    def _otworz_funkcje(self, form, parametry, wpis):
+        """Wpis w dzienniku już jest (koszt poniesiony); tu dopisujemy wynik."""
+        cel = funkcje.otworz(self.request, parametry)
+        wpis.success = not cel.blad
+        wpis.error = cel.blad or None
+        wpis.save(update_fields=["success", "error"])
+        if cel.adres:
+            messages.info(self.request, cel.opis)
+            return HttpResponseRedirect(cel.adres)
+        return self.render_to_response(
+            self.get_context_data(form=form, blad=cel.blad, cel=cel)
         )
 
     def _log(self, result, model_key, pytanie):
@@ -125,7 +152,7 @@ class ZapytanieAIView(WprowadzanieDanychOrSuperuserMixin, FormView):
                 result.usage, pricing.active_prices(), timezone.localdate()
             )
         biezace = ustawienia.biezace()
-        AISearchQuery.objects.create(
+        return AISearchQuery.objects.create(
             uczelnia_id=biezace.uczelnia_id,
             dostawca=backends.active_backend_name(),
             wlasny_klucz=biezace.wlasny_klucz,
@@ -134,6 +161,10 @@ class ZapytanieAIView(WprowadzanieDanychOrSuperuserMixin, FormView):
             model=backends.active_model(),
             pytanie=pytanie,
             wygenerowany_query=result.query or "",
+            funkcja=result.funkcja.nazwa if result.funkcja else "",
+            parametry_funkcji=(
+                result.funkcja.model_dump(exclude={"nazwa"}) if result.funkcja else {}
+            ),
             wybrany_model_danych=model_key,
             input_tokens=result.usage.get("input_tokens", 0),
             output_tokens=result.usage.get("output_tokens", 0),

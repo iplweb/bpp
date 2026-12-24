@@ -75,6 +75,28 @@ Co warto wiedzieć o Mistralu (stan na 24.12.2026):
 | `BPP_AI_FX_FALLBACK` | `4.5` | Kurs awaryjny, gdy NBP i cache/Redis zawiodą (patrz też `ai_search.models.FxRate` — trwały fallback ostatniego znanego kursu). |
 | `BPP_AI_MAX_FK_OPTIONS` | `100` | Powyżej tego progu `describe_schema_for_llm` nie wypisuje pojedynczych wartości `suggest_options` dla pola FK/wyboru (schemat rośnie liniowo z liczbą opcji). |
 
+## Funkcje: gotowe strony zamiast zapytania
+
+DjangoQL nie sumuje i nie układa rankingów, więc na część pytań lepiej odpowiada
+gotowa strona BPP. Model może wtedy zwrócić `funkcja` zamiast `query`. Na razie
+jest jedna: **ranking autorów** („pokaż najlepszych autorów”, „kto ma najwięcej
+cytowań w Klinice Kardiologii od 2021 do 2023”).
+
+- Funkcje są w rejestrze `ai_search.funkcje.FUNKCJE`. Z niego powstają sekcja
+  promptu, dozwolony format odpowiedzi i obsługa w widoku. Nowa funkcja to klasa
+  parametrów, funkcja budująca adres i jeden wpis.
+- Model podaje tylko nazwę funkcji i parametry (lata, nazwę jednostki,
+  kolejność). Nieznana funkcja albo parametr to błąd. Lata sprawdza BPP,
+  jednostkę też odszukuje samo: gdy pasuje kilka, użytkownik wybiera z listy, a
+  gdy żadna, widzi komunikat.
+- „Najlepsi” znaczy: największa suma punktów MNiSW. Bez podanych lat obowiązuje
+  rok domyślny z formularza rankingu. Komunikat nad rankingiem mówi, według
+  czego i za jakie lata go ułożono.
+- Dostęp jest ten sam, co do strony (`Uczelnia.pokazuj_ranking_autorow`). Kto go
+  nie ma, dostaje wyjaśnienie przy formularzu.
+- Warunek, na który funkcja nie ma parametru (np. „z kwartyla Q1”), kończy się
+  odmową, a nie rankingiem bez tego warunku.
+
 ## Dane wysyłane do dostawcy modelu
 
 Do modelu trafia (jako część system prompta, patrz `ai_search.prompts` +
@@ -136,8 +158,8 @@ widok (`ustawienia.dla_uczelni`).
 
 ## Dziennik
 
-Admin → „zapytania AI”: uczelnia, użytkownik, pytanie, wynikowe zapytanie,
-dostawca i model, czyj klucz, tokeny, koszt w USD i PLN. Pole „odpowiedzi
+Admin → „zapytania AI”: uczelnia, użytkownik, pytanie, wynikowe zapytanie albo
+wybrana funkcja z parametrami, dostawca i model, czyj klucz, tokeny, koszt w USD i PLN. Pole „odpowiedzi
 modelu” ma dosłowne odpowiedzi ze wszystkich prób, także odrzucone przez BPP
 (z powodem). Awaria usługi też zostawia wpis, z kosztem prób, które zdążyły się
 udać; tokenów próby zakończonej błędem dostawca nie podaje. Pytanie zatrzymane

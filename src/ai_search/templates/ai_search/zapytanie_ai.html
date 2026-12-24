@@ -8,10 +8,20 @@
       <span class="fi-lightbulb" aria-hidden="true"></span>
       {% translate "Szukaj własnymi słowami (AI)" %}
     </h1>
-    <p>{% translate "Zadaj pytanie po polsku — zamienimy je na zapytanie i pokażemy wyniki." %}</p>
+    <p>{% translate "Zadaj pytanie po polsku — zamienimy je na zapytanie i pokażemy wyniki. Na pytanie o najlepszych autorów otworzymy ranking autorów." %}</p>
 
     {% if blad %}
       <div class="callout alert" role="alert">{{ blad }}</div>
+    {% endif %}
+    {% if cel.wybor %}
+      <div class="callout primary" role="status" data-ai-wybor>
+        <p>{{ cel.opis }} <strong>{% translate "Pasuje kilka jednostek, wybierz jedną:" %}</strong></p>
+        <ul>
+          {% for nazwa, adres in cel.wybor %}
+            <li><a href="{{ adres }}">{{ nazwa }}</a></li>
+          {% endfor %}
+        </ul>
+      </div>
     {% endif %}
     {% if wygenerowany_query %}
       <div class="callout secondary">
@@ -22,7 +32,7 @@
     <div class="callout {% if informacja.poza_ue %}warning{% else %}secondary{% endif %}" role="note" data-ai-informacja>
       <p><strong>{% translate "Zanim zapytasz" %}</strong></p>
       <ul>
-        <li>{% blocktranslate trimmed with model=informacja.model %}Odpowiada model AI: <strong>{{ model }}</strong>. Może się pomylić — sprawdź wygenerowane zapytanie nad wynikami.{% endblocktranslate %}</li>
+        <li>{% blocktranslate trimmed with model=informacja.model %}Odpowiada model AI: <strong>{{ model }}</strong>. Może się pomylić — sprawdź wygenerowane zapytanie nad wynikami, a w rankingu autorów lata, jednostkę i kolejność.{% endblocktranslate %}</li>
         <li>{{ informacja.dokad }}</li>
         <li>{% translate "Razem z pytaniem wysyłamy opis budowy bazy (nazwy pól i wartości list, np. języki, konferencje, tytuły książek). Nie wysyłamy Twojego loginu ani wyników wyszukiwania." %}</li>
         <li>{% translate "Zapisujemy pytanie, odpowiedź modelu, koszt, datę i Twój login. Ten dziennik widzą administratorzy BPP." %}</li>

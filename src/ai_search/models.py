@@ -37,6 +37,14 @@ class AISearchQuery(models.Model):
         help_text="Wszystkie odpowiedzi w kolejności prób, także odrzucone "
         "przez BPP (z powodem odrzucenia).",
     )
+    funkcja = models.CharField(
+        "wybrana funkcja",
+        max_length=50,
+        blank=True,
+        default="",
+        help_text="Strona BPP otwarta zamiast zapytania, np. ranking autorów.",
+    )
+    parametry_funkcji = models.JSONField("parametry funkcji", default=dict, blank=True)
     wybrany_model_danych = models.CharField(max_length=32)
     input_tokens = models.IntegerField(default=0)
     output_tokens = models.IntegerField(default=0)
