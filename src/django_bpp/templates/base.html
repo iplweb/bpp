@@ -18,6 +18,11 @@
     {% load session_security_tags %}
     {% load l10n %}
 
+    {# WCAG 2.1.4: modul preferencji skrotow jednoznakowych. Musi ladowac #}
+    {# sie bezwarunkowo — skrot "/" i przelacznik w stopce dzialaja tez #}
+    {# na stronach publicznych (np. browse/uczelnia.html) dla anonimowych. #}
+    <script src="{% static 'bpp/js/skroty-klawiszowe.js' %}"></script>
+
     {% if request.user.is_authenticated %}
         {# django-formdefaults: popup do edycji wartości domyślnych formularzy #}
         <link rel="stylesheet" type="text/css" href="{% static 'formdefaults/modal.css' %}"/>
@@ -49,7 +54,7 @@
             </form>
         </div>
     {% endif %}
-    {# Skrót „/” do wyszukiwania + położenie okruszków (adjustBreadcrumbsPosition). #}
+    {# Położenie okruszków (adjustBreadcrumbsPosition), chowanie paska na telefonie. #}
     <script src="{% static 'bpp/js/pasek-gorny.js' %}"></script>
     {% load notifications %}
     {# inline display:none (a nie tylko reguła w SCSS) jest celowy: gdy CSS #}
