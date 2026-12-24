@@ -4,7 +4,7 @@ Jedno miejsce z regułami „które zgłoszenie domyka ta sesja importu" —
 używane przez zadanie Celery (auto-wiązanie + zapis zwrotny), przez widok
 wyboru kandydata, przez walidację jawnego wyboru (ukryte pole ``zgloszenie``
 w ``FetchForm``) oraz przez prefill dyscyplin. Reguły siedzą tutaj, żeby
-``views/wizard.py``, ``tasks.py`` i pozostałe widoki ich nie powielały.
+``views/wizard/``, ``tasks.py`` i pozostałe widoki ich nie powielały.
 
 Zasady (spec ``docs/superpowers/specs/2026-07-22-zgloszenie-zaimportowane-\
 przez-importer-design.md``):

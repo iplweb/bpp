@@ -17,7 +17,8 @@ podzielony na cztery pod-moduły wg odpowiedzialności:
                           z autorami i streszczeniami;
 * :mod:`.wizard`        — class-based views urls.py (Index, Fetch, Verify,
                           Source, Authors, Review, Create, Done, Cancel,
-                          AuthorMatch, …).
+                          AuthorMatch, …);
+                          pakiet podzielony na moduły wg kroków.
 
 Symbole prywatne (z prefixem ``_``) są re-eksportowane, bo używają ich
 istniejące testy (``importer_publikacji.tests.*``) i tylko w ten sposób

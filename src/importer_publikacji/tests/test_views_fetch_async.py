@@ -25,8 +25,12 @@ def test_fetch_view_post_creates_session_with_fetching_status(authed_client):
     client, user = authed_client
 
     with (
-        patch("importer_publikacji.views.wizard.fetch_session_task") as mock_task,
-        patch("importer_publikacji.views.wizard.get_provider") as mock_provider,
+        patch(
+            "importer_publikacji.views.wizard.pobieranie.fetch_session_task"
+        ) as mock_task,
+        patch(
+            "importer_publikacji.views.wizard.pobieranie.get_provider"
+        ) as mock_provider,
     ):
         mock_provider.return_value.input_mode = "identifier"
         mock_provider.return_value.validate_identifier.return_value = "10.1234/x"
@@ -53,7 +57,9 @@ def test_fetch_view_post_creates_session_with_fetching_status(authed_client):
 def test_fetch_view_post_invalid_identifier_returns_form_error(authed_client):
     client, _ = authed_client
 
-    with patch("importer_publikacji.views.wizard.get_provider") as mock_provider:
+    with patch(
+        "importer_publikacji.views.wizard.pobieranie.get_provider"
+    ) as mock_provider:
         mock_provider.return_value.input_mode = "identifier"
         mock_provider.return_value.validate_identifier.return_value = None
 
@@ -72,8 +78,12 @@ def test_fetch_view_post_does_not_call_provider_fetch_inline(authed_client):
     client, _ = authed_client
 
     with (
-        patch("importer_publikacji.views.wizard.fetch_session_task") as mock_task,
-        patch("importer_publikacji.views.wizard.get_provider") as mock_provider,
+        patch(
+            "importer_publikacji.views.wizard.pobieranie.fetch_session_task"
+        ) as mock_task,
+        patch(
+            "importer_publikacji.views.wizard.pobieranie.get_provider"
+        ) as mock_provider,
     ):
         mock_provider.return_value.input_mode = "identifier"
         mock_provider.return_value.validate_identifier.return_value = "10.1234/x"
@@ -102,8 +112,12 @@ def test_fetch_view_post_redirects_to_in_flight_session(authed_client):
     )
 
     with (
-        patch("importer_publikacji.views.wizard.fetch_session_task") as mock_task,
-        patch("importer_publikacji.views.wizard.get_provider") as mock_provider,
+        patch(
+            "importer_publikacji.views.wizard.pobieranie.fetch_session_task"
+        ) as mock_task,
+        patch(
+            "importer_publikacji.views.wizard.pobieranie.get_provider"
+        ) as mock_provider,
     ):
         from importer_publikacji.providers import InputMode
 
@@ -140,8 +154,12 @@ def test_fetch_view_post_accepts_long_text_identifier(authed_client):
     assert len(long_bibtex) > 255
 
     with (
-        patch("importer_publikacji.views.wizard.fetch_session_task") as mock_task,
-        patch("importer_publikacji.views.wizard.get_provider") as mock_provider,
+        patch(
+            "importer_publikacji.views.wizard.pobieranie.fetch_session_task"
+        ) as mock_task,
+        patch(
+            "importer_publikacji.views.wizard.pobieranie.get_provider"
+        ) as mock_provider,
     ):
         from importer_publikacji.providers import InputMode
 

@@ -100,7 +100,9 @@ def test_fetch_brak_pliku(grobid_wlaczony):
 
 @pytest.mark.django_db
 def test_widok_fetch_zapisuje_plik_i_startuje_sesje(grobid_wlaczony, importer_client):
-    with patch("importer_publikacji.views.wizard.fetch_session_task") as task:
+    with patch(
+        "importer_publikacji.views.wizard.pobieranie.fetch_session_task"
+    ) as task:
         res = importer_client.post(
             reverse("importer_publikacji:fetch"),
             {"provider": NAZWA, "plik": _pdf("Artykuł.pdf")},
