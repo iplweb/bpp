@@ -14,6 +14,18 @@ strip_nonalpha_regex = re.compile(r"\W+")
 strip_extra_spaces_regex = re.compile(r"\s\s+")
 
 
+# Znaki, których XML 1.0 nie dopuszcza w żadnej postaci (nawet jako encje);
+# lxml rzuca na nich ``ValueError``.
+ZNAKI_NIEDOZWOLONE_W_XML = re.compile(
+    r"[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]"
+)
+
+
+def usun_znaki_niedozwolone_w_xml(s):
+    """Usuń znaki sterujące itp., np. wklejone do tytułu z PDF-a."""
+    return ZNAKI_NIEDOZWOLONE_W_XML.sub("", s)
+
+
 def strip_nonalphanumeric(s):
     """Usuń nie-alfanumeryczne znaki z ciągu znaków"""
     if s is None:

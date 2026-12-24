@@ -16,6 +16,7 @@ w tle, polecenie CLI) i wtedy używają ustawień ogólnych.
 """
 
 import logging
+from email.utils import parseaddr
 
 from django.conf import settings
 from django.core import mail
@@ -69,6 +70,21 @@ def nadawca(uczelnia):
     return _ustawienia_uczelni(uczelnia).get(
         "DEFAULT_FROM_EMAIL", settings.DEFAULT_FROM_EMAIL
     )
+
+
+def adres_administratora_oai(uczelnia):
+    """Publiczny adres administratora dla ``Identify`` (OAI-PMH go wymaga).
+
+    Wspólny dla ``/oai/`` i ``/cerif-oai/``. Sam adres, bez nazwy nadawcy:
+    schemat OAI-PMH nie dopuszcza postaci ``BPP <bpp@example.org>``.
+    """
+    kandydaci = [
+        getattr(settings, "CERIF_EXPORT_ADMIN_EMAIL", ""),
+        *(adres for _, adres in settings.ADMINS),
+        # FD#672: nadawca tej uczelni (``DEFAULT_FROM_EMAIL_<SKROT>``), gdy jest.
+        nadawca(uczelnia),
+    ]
+    return next(filter(None, (parseaddr(k)[1] for k in kandydaci)), "")
 
 
 def nadawca_serwera(uczelnia):

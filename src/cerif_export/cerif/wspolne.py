@@ -30,6 +30,7 @@ from urllib.parse import urlsplit
 
 from lxml import etree
 
+from bpp.util.text import usun_znaki_niedozwolone_w_xml
 from cerif_export import const, identyfikatory
 
 NS = const.NS_CERIF
@@ -128,6 +129,8 @@ def tekst(wartosc):
     if not isinstance(wartosc, str):
         wartosc = str(wartosc)
     wartosc = html.unescape(_ZNACZNIK_HTML.sub(" ", wartosc))
+    # Po ``unescape``, bo encja też może kodować znak sterujący.
+    wartosc = usun_znaki_niedozwolone_w_xml(wartosc)
     wartosc = _BIALE_ZNAKI.sub(" ", wartosc).strip()
     return wartosc or None
 
