@@ -16874,8 +16874,8 @@ msgstr ""
 "The monthly AI cost limit has been reached. Use “search by query”."
 
 #: django_bpp/templates/top_bar.html
-msgid "własnymi słowami"
-msgstr "in your own words"
+msgid "własnymi słowami (AI)"
+msgstr "in your own words (AI)"
 
 #: django_bpp/templates/top_bar.html
 msgid "(konfiguracja)"
@@ -16940,5 +16940,5 @@ msgid "O co można zapytać"
 msgstr "What you can ask"
 
 #: ai_search/templates/ai_search/zapytanie_ai.html
-msgid "Kliknij przykład, żeby wstawić go do formularza, i zmień go po swojemu. Literówki nie przeszkadzają."
-msgstr "Click an example to put it in the form, then change it as you like. Typos are fine."
+msgid "Kliknij przykład, żeby wstawić go do formularza, i wpisz własne nazwiska, jednostki i lata. Literówki nie przeszkadzają."
+msgstr "Click an example to put it in the form, then use your own names, units and years. Typos are fine."
