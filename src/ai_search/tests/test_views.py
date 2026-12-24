@@ -3,6 +3,7 @@ from unittest import mock
 
 import pytest
 from django.urls import reverse
+from pytest_django.asserts import assertRedirects
 
 from ai_search import translator
 from ai_search.models import AISearchQuery
@@ -32,7 +33,20 @@ def _ai_configured(settings):
 def test_anonymous_denied(client, settings):
     settings.BPP_AI_SEARCH_ENABLED = True
     r = client.get(reverse("ai_search:index"))
-    assert r.status_code in (302, 403)
+    # po zalogowaniu wraca na formularz AI
+    assertRedirects(
+        r,
+        f"{reverse('login_form')}?next={reverse('ai_search:index')}",
+        fetch_redirect_response=False,
+    )
+
+
+@pytest.mark.django_db
+def test_logged_in_without_rights_gets_403(client, settings, django_user_model):
+    """Zalogowanego bez uprawnień nie odsyłamy na logowanie (pętla)."""
+    settings.BPP_AI_SEARCH_ENABLED = True
+    client.force_login(django_user_model.objects.create_user("bez-praw"))
+    assert client.get(reverse("ai_search:index")).status_code == 403
 
 
 @pytest.mark.django_db

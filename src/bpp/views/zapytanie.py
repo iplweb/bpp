@@ -520,7 +520,13 @@ def user_can_use_query_editor(user):
 
 class WprowadzanieDanychOrSuperuserMixin(LoginRequiredMixin, UserPassesTestMixin):
     """Dostep dla superuserow lub uzytkownikow w grupie 'wprowadzanie danych'
-    bedacych jednoczesnie w staffie."""
+    bedacych jednoczesnie w staffie.
+
+    Domyślnie 403 także dla niezalogowanych — tak ma być w endpointach JSON,
+    bo ``fetch`` poszedłby za przekierowaniem i dostał HTML formularza
+    logowania. Zwykłe strony ustawiają ``raise_exception = False``: wtedy
+    niezalogowany trafia na logowanie, a zalogowany bez uprawnień nadal
+    dostaje 403."""
 
     raise_exception = True
 
@@ -565,6 +571,7 @@ class ZapytanieForm(forms.Form):
 
 
 class ZapytanieView(WprowadzanieDanychOrSuperuserMixin, FormView):
+    raise_exception = False  # niezalogowany -> formularz logowania
     template_name = "bpp/zapytanie.html"
     form_class = ZapytanieForm
     paginate_by = 25

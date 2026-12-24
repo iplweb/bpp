@@ -38,8 +38,11 @@ def wprowadzanie_client(client, wprowadzanie_user):
 
 @pytest.mark.django_db
 def test_zapytanie_view_anonymous_redirected(client):
-    response = client.get(reverse(URL))
-    assert response.status_code in (302, 403)
+    adres = reverse(URL) + "?query=rok"
+    response = client.get(adres)
+    assert response.status_code == 302
+    assert response["Location"].startswith(reverse("login_form") + "?next=")
+    assert "zapytanie" in response["Location"]
 
 
 @pytest.mark.django_db

@@ -22,6 +22,7 @@ class ZapytanieAIView(WprowadzanieDanychOrSuperuserMixin, FormView):
     """Formularz „zapytaj po polsku" — tłumaczy pytanie na DjangoQL przez
     LLM i przekierowuje do istniejącego edytora zapytań z gotowym DSL-em."""
 
+    raise_exception = False  # niezalogowany -> formularz logowania
     template_name = "ai_search/zapytanie_ai.html"
     form_class = AISearchForm
 

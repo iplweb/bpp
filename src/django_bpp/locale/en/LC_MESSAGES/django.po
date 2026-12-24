@@ -1032,6 +1032,14 @@ msgstr "Error 403"
 msgid "Brak uprawnień"
 msgstr "Access denied"
 
+#: src/bpp/templates/403.html
+msgid ""
+"Ta strona jest dostępna tylko dla zalogowanych użytkowników z odpowiednimi "
+"uprawnieniami. Zaloguj się, aby ją zobaczyć."
+msgstr ""
+"This page is available only to logged-in users with the appropriate "
+"permissions. Log in to view it."
+
 #: bpp/templates/403.html:21
 msgid ""
 "Nie masz uprawnień do wyświetlenia tej strony. Jeśli uważasz, że powinieneś mieć "
