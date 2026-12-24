@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block extratitle %}{% translate "Szukaj własnymi słowami (AI)" %}{% endblock %}
+{% block content %}
+<div class="row">
+  <div class="columns">
+    <h1>
+      <span class="fi-lightbulb" aria-hidden="true"></span>
+      {% translate "Szukaj własnymi słowami (AI)" %}
+    </h1>
+    <p>{% translate "Zadaj pytanie po polsku — zamienimy je na zapytanie i pokażemy wyniki. Na pytanie o najlepszych autorów otworzymy ranking autorów." %}</p>
+
+    {% if blad %}
+      <div class="callout alert" role="alert">{{ blad }}</div>
+    {% endif %}
+    {% if cel.wybor %}
+      <div class="callout primary" role="status" data-ai-wybor>
+        <p>{{ cel.opis }} <strong>{% translate "Pasuje kilka jednostek, wybierz jedną:" %}</strong></p>
+        <ul>
+          {% for nazwa, adres in cel.wybor %}
+            <li><a href="{{ adres }}">{{ nazwa }}</a></li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+    {% if wygenerowany_query %}
+      <div class="callout secondary">
+        {% translate "Wygenerowane zapytanie:" %} <code>{{ wygenerowany_query }}</code>
+      </div>
+    {% endif %}
+
+    <div class="callout {% if informacja.poza_ue %}warning{% else %}secondary{% endif %}" role="note" data-ai-informacja>
+      <p><strong>{% translate "Zanim zapytasz" %}</strong></p>
+      <ul>
+        <li>{% blocktranslate trimmed with model=informacja.model %}Odpowiada model AI: <strong>{{ model }}</strong>. Może się pomylić — sprawdź wygenerowane zapytanie nad wynikami, a w rankingu autorów lata, jednostkę i kolejność.{% endblocktranslate %}</li>
+        <li>{{ informacja.dokad }}</li>
+        <li>{% translate "Razem z pytaniem wysyłamy opis budowy bazy (nazwy pól i wartości list, np. języki, konferencje, tytuły książek). Nie wysyłamy Twojego loginu ani wyników wyszukiwania." %}</li>
+        <li>{% translate "Zapisujemy pytanie, odpowiedź modelu, koszt, datę i Twój login. Ten dziennik widzą administratorzy BPP." %}</li>
+        <li>{% translate "Nie wpisuj danych poufnych, np. numeru PESEL ani informacji o zdrowiu." %}</li>
+      </ul>
+    </div>
+
+    <h2 class="h4">{% translate "O co można zapytać" %}</h2>
+    <p>{% translate "Kliknij przykład, żeby wstawić go do formularza, i wpisz własne nazwiska, jednostki i lata. Literówki nie przeszkadzają." %}</p>
+    <div class="row" data-ai-przyklady>
+      {% for naglowek, model, pytania in przyklady %}
+        <div class="medium-4 columns{% if forloop.last %} end{% endif %}">
+          <h3 class="h6"><strong>{{ naglowek }}</strong></h3>
+          <ul>
+            {% for pytanie in pytania %}
+              <li><a href="?model={{ model }}&amp;pytanie={{ pytanie|urlencode:"" }}">{{ pytanie }}</a></li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endfor %}
+    </div>
+
+    <form method="post" action="{% url "ai_search:index" %}" data-ai-search-form>
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit" class="button">
+        <span class="fi-magnifying-glass" aria-hidden="true"></span>
+        {% translate "Szukaj" %}
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

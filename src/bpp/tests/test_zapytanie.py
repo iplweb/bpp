@@ -38,8 +38,11 @@ def wprowadzanie_client(client, wprowadzanie_user):
 
 @pytest.mark.django_db
 def test_zapytanie_view_anonymous_redirected(client):
-    response = client.get(reverse(URL))
-    assert response.status_code in (302, 403)
+    adres = reverse(URL) + "?query=rok"
+    response = client.get(adres)
+    assert response.status_code == 302
+    assert response["Location"].startswith(reverse("login_form") + "?next=")
+    assert "zapytanie" in response["Location"]
 
 
 @pytest.mark.django_db
@@ -107,7 +110,7 @@ def test_zapytanie_view_ikony_modeli(superuser_client):
 @pytest.mark.django_db
 def test_zapytanie_view_polskie_znaki(superuser_client):
     html = superuser_client.get(reverse(URL)).content.decode("utf-8")
-    for tekst in ("Podgląd technologiczny", "Wyjaśnij liczby", "Historia zapytań"):
+    for tekst in ("Wyszukiwanie rekordów", "Wyjaśnij liczby", "Historia zapytań"):
         assert tekst in html
     for tekst in ("Podglad", "Wyjasnij", "Wyczysc"):
         assert tekst not in html
@@ -783,3 +786,18 @@ def test_zapytanie_strona_pokazuje_przyklady_obu_okresow(superuser_client):
     assert "w okresie 2022–2025, min. 70 pkt" in tresc
     assert "w okresie 2026–2030, min. 70 pkt" in tresc
     assert "rok in (2026, 2027, 2028, 2029, 2030)" in tresc
+
+
+@pytest.mark.django_db
+def test_zapytanie_bez_oznaczenia_beta(superuser_client):
+    """Strona nie jest już „beta” / „podglądem technologicznym”, a kolorem
+    wypełniony jest tylko przycisk „Szukaj” — reszta jest obrysowana."""
+    tresc = superuser_client.get(reverse(URL)).content.decode("utf-8")
+    assert "beta-badge" not in tresc
+    assert "Podgląd technologiczny" not in tresc
+
+    strona = tresc[tresc.index('zapytanie-strona">') :]
+    formularz = strona[: strona.index("</form>")]
+    przyciski = re.findall(r'class="(button [^"]*)"', formularz)
+    assert len(przyciski) == 6  # Rekord, Autor, Szukaj + trzy pomocnicze
+    assert [p for p in przyciski if "hollow" not in p] == ["button primary"]

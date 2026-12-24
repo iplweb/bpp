@@ -286,6 +286,10 @@ urlpatterns = (
             include(("nowe_raporty.urls", "nowe_raporty"), namespace="nowe_raporty"),
         ),
         path("raport_slotow/", include("raport_slotow.urls")),
+        path(
+            "ai-search/",
+            include(("ai_search.urls", "ai_search"), namespace="ai_search"),
+        ),
         url(r"^bpp/", include(("bpp.urls", "bpp"), namespace="bpp")),
         # ``siteblog.Article.get_absolute_url()`` reversuje
         # ``siteblog:article-detail``; artykuły pokazujemy na stronie uczelni,

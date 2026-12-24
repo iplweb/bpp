@@ -3,6 +3,7 @@ from taggit.serializers import TagListSerializerField
 
 from api_v1.serializers.util import (
     AbsoluteUrlSerializerMixin,
+    ListaSlowSerializerField,
     Wydawnictwo_AutorSerializerMixin,
     WydawnictwoSerializerMixin,
 )
@@ -39,6 +40,7 @@ class PatentSerializer(
     serializers.HyperlinkedModelSerializer,
 ):
     slowa_kluczowe = TagListSerializerField()
+    slowa_kluczowe_eng = ListaSlowSerializerField()
 
     # FK -> bpp.Rodzaj_Prawa_Patentowego (ModelZNazwa; __str__ zwraca nazwa).
     # Goły ``RelatedField`` jest abstrakcyjny (brak to_representation) i wywala
@@ -100,6 +102,7 @@ class PatentSerializer(
             "szczegoly",
             "uwagi",
             "slowa_kluczowe",
+            "slowa_kluczowe_eng",
             "strony",
             "tom",
             #

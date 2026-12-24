@@ -1,0 +1,7 @@
+// Przykładowe pytania nad formularzem „własnymi słowami (AI)”.
+[data-ai-przyklady] li a {
+    // WCAG 2.5.8 (Target Size Minimum): cel dotykowy nie mniejszy niż 24 px.
+    display: inline-block;
+    min-height: 24px;
+    padding: 2px 0;
+}

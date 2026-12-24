@@ -67,6 +67,7 @@ from bpp.views.autocomplete.pbn_api import (
     PublisherPBNAutocomplete,
     ScientistAutocomplete,
 )
+from bpp.views.autocomplete.slowa_kluczowe import SlowaKluczoweEngPodpowiedzi
 from bpp.views.browse import (
     AutorView,
     AutorzyView,
@@ -654,6 +655,11 @@ urlpatterns = [
         r"^zewnetrzna-baza-danych-autocomplete/$",
         Zewnetrzna_Baza_DanychAutocomplete.as_view(),
         name="zewnetrzna-baza-danych-autocomplete",
+    ),
+    url(
+        r"^slowa-kluczowe-eng-podpowiedzi/$",
+        SlowaKluczoweEngPodpowiedzi.as_view(),
+        name="slowa-kluczowe-eng-podpowiedzi",
     ),
     url(
         r"^dyscyplina-autocomplete/$",

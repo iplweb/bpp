@@ -11,6 +11,8 @@
 {% endblock %}
 
 {% block content %}
+    {# "as": serwer logowania (auth_server) nie ma tego adresu. #}
+    {% url "login_form" as adres_logowania %}
     <div class="grid-container" style="min-height: 50vh; display: flex; align-items: center;">
         <div class="grid-x grid-padding-x align-center" style="width: 100%;">
             <div class="cell large-6 medium-8 small-12 text-center">
@@ -18,11 +20,23 @@
                     <span class="fi-lock" style="font-size: 4em; color: #ffae00; display: block; margin-bottom: 1rem;"></span>
                     <h1 style="font-size: 2.5rem; margin-bottom: 1rem;">{% translate "Brak uprawnień" %}</h1>
                     <p style="font-size: 1.1rem; color: var(--bpp-tekst-przygaszony, #666); margin-bottom: 2rem; line-height: 1.6;">
+                        {% if user.is_anonymous and adres_logowania %}
+                        {% blocktranslate trimmed %}
+                        Ta strona jest dostępna tylko dla zalogowanych użytkowników z odpowiednimi
+                        uprawnieniami. Zaloguj się, aby ją zobaczyć.
+                        {% endblocktranslate %}
+                        {% else %}
                         {% blocktranslate trimmed %}
                         Nie masz uprawnień do wyświetlenia tej strony. Jeśli uważasz, że powinieneś mieć dostęp,
                         skontaktuj się z administratorem systemu.
                         {% endblocktranslate %}
+                        {% endif %}
                     </p>
+                    {% if user.is_anonymous and adres_logowania %}
+                    <a href="{{ adres_logowania }}{% if request.method == "GET" %}?next={{ request.get_full_path|urlencode }}{% endif %}" class="button">
+                        <span class="fi-lock" aria-hidden="true"></span> {% translate "Zaloguj się" %}
+                    </a>
+                    {% endif %}
                     <a href="/" class="button secondary">
                         <span class="fi-home"></span> {% translate "Wróć do strony głównej" %}
                     </a>

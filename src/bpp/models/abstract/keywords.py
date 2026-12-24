@@ -2,9 +2,10 @@
 Modele abstrakcyjne związane ze słowami kluczowymi.
 """
 
-from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from taggit.managers import TaggableManager
+
+from bpp.slowa_kluczowe import ListaSlowField
 
 
 class ModelZeSlowamiKluczowymi(models.Model):
@@ -17,7 +18,7 @@ class ModelZeSlowamiKluczowymi(models.Model):
         blank=True,
     )
 
-    slowa_kluczowe_eng = ArrayField(
+    slowa_kluczowe_eng = ListaSlowField(
         base_field=models.CharField(max_length=255, blank=True),
         verbose_name="Słowa kluczowe -- język angielski",
         help_text="Lista słów kluczowych -- język angielski",

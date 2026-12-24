@@ -7,6 +7,8 @@
 - ``bpp.W201``: logowanie Microsoft bez konkretnego katalogu (tenanta).
 - ``bpp.W301``: uczelnia bez ustawionej obcej jednostki (FD#640).
 - ``bpp.W401``: model ``managed = False`` bez tabeli/widoku w bazie.
+- ``bpp.W501``: ``run-site`` nie przebudował motywów z konfiguratora wyglądu
+  (tylko lokalnie, ``DEBUG``).
 
 Wszystkie są ostrzeżeniami (Warning) — nie blokują startu, ``migrate`` ani
 buildu. Checki zaglądające do bazy mają tag ``Tags.database`` i działają
@@ -17,6 +19,7 @@ tylko, gdy Django przekaże listę baz (``migrate``,
 
 import logging
 
+from django.conf import settings
 from django.core import checks
 from django.core.exceptions import ImproperlyConfigured
 from django.db import DatabaseError, connections, transaction
@@ -261,3 +264,35 @@ def microsoft_tenant_check(app_configs, **kwargs):
     if not tresc:
         return []
     return [checks.Warning(tresc, hint=TENANT_HINT, id=W_TENANT_ID)]
+
+
+W501_ID = "bpp.W501"
+
+
+@checks.register()
+def nieodswiezone_motywy_check(app_configs, **kwargs):
+    """Pokaż w logu runservera, że hook ``run-site`` nie przebudował motywów.
+
+    Sam hook nie może tego wypisać — patrz
+    ``django_bpp.runsite_hooks.PLIK_BLEDU_MOTYWOW``.
+    """
+    if not settings.DEBUG:
+        return []
+
+    from django_bpp.runsite_hooks import PLIK_BLEDU_MOTYWOW
+
+    try:
+        blad = PLIK_BLEDU_MOTYWOW.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return []  # ostatni start run-site przebudował motywy (albo go nie było)
+
+    return [
+        checks.Warning(
+            "run-site nie przebudował motywów z konfiguratora wyglądu — strona "
+            f"może mieć stary wygląd. {blad}",
+            hint="Uruchom `make assets`, a potem `uv run bin/run-site-manage.py "
+            "odswiez_motywy --wszystkie` (pokaże pełny błąd). Ostrzeżenie "
+            "zniknie po następnym udanym starcie run-site.",
+            id=W501_ID,
+        )
+    ]

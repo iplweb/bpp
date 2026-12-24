@@ -880,45 +880,9 @@ $podmenu-cien: 0 4px 12px rgba(0, 0, 0, 0.15);
         vertical-align: middle;
     }
 
-    // Submenu icons with more spacing
-    .menu.vertical .fi-magnifying-glass,
-    .menu.vertical .fi-page-search,
-    .menu.vertical .fi-foundation,
-    .menu.vertical .fi-results-demographics,
-    .menu.vertical .fi-torsos-all,
-    .menu.vertical .fi-book,
-    .menu.vertical .fi-map,
-    .menu.vertical .fi-trophy,
-    .menu.vertical .fi-list-number,
-    .menu.vertical .fi-target-two,
-    .menu.vertical .fi-camera,
-    .menu.vertical .fi-print,
-    .menu.vertical .fi-torso,
-    .menu.vertical .fi-clipboard-notes,
-    .menu.vertical .fi-clipboard-pencil,
-    .menu.vertical .fi-shield,
-    .menu.vertical .fi-page-multiple,
-    .menu.vertical .fi-key,
-    .menu.vertical .fi-burst-new,
-    .menu.vertical .fi-download,
-    .menu.vertical .fi-arrows-compress,
-    .menu.vertical .fi-alert,
-    .menu.vertical .fi-filter,
-    .menu.vertical .fi-torsos-female-male,
-    .menu.vertical .fi-upload,
-    .menu.vertical .fi-torsos,
-    .menu.vertical .fi-database,
-    .menu.vertical .fi-calendar,
-    .menu.vertical .fi-folder,
-    .menu.vertical .fi-graph-bar,
-    .menu.vertical .fi-home,
-    .menu.vertical .fi-cloud,
-    .menu.vertical .fi-pencil,
-    .menu.vertical .fi-torso-business,
-    .menu.vertical .fi-graph-pie,
-    .menu.vertical .fi-x-circle,
-    // Raporty z DefinicjaRaportu: ikona wybierana w adminie, dowolna z fontu.
-    .menu.vertical .ikona-raportu {
+    // Ikony w podmenu: każda z fontu, bez listy klas — ikona, której brakowało
+    // na liście, wychodziła mniejsza i krzywo ustawiona.
+    .menu.vertical [class^="fi-"] {
         @include podmenu-ikona;
     }
 }

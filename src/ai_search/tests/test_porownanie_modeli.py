@@ -1,0 +1,741 @@
+"""Porównanie kilku modeli AI na tych samych pytaniach, także z literówkami.
+
+W odróżnieniu od ``test_accuracy.py`` (jeden model, ten z konfiguracji) pyta
+wszystkie modele, do których podano klucz, i zapisuje raport. Prompt, schemat,
+walidacja i treść informacji zwrotnej są te same, co w aplikacji. Liczy się
+zbiór znalezionych rekordów, nie zapis zapytania.
+
+Płatne, więc tylko na życzenie::
+
+    BPP_AI_POROWNANIE=/katalog/na/raport MISTRAL_API_KEY=... \\
+        ANTHROPIC_API_KEY=... GEMINI_API_KEY=... DEEPSEEK_API_KEY=... \\
+        uv run pytest src/ai_search/tests/test_porownanie_modeli.py -s
+
+Modele pytamy równolegle; baza jest używana tylko w głównym wątku.
+"""
+
+import json
+import os
+import statistics
+import threading
+import time
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import pytest
+from django.contrib.auth import get_user_model
+from django.db import transaction
+from django.test import RequestFactory
+from django.utils import timezone
+from djangoql.queryset import apply_search
+from model_bakery import baker
+
+from ai_search import funkcje, prompts, schema_export, translator
+from ai_search.backends import (
+    OPIS_JSON,
+    AnthropicBackend,
+    DSLQuery,
+    MistralBackend,
+    OpenAICompatibleBackend,
+)
+from bpp.djangoql_schema import BppQLSchemaOgraniczony
+from bpp.models import Autor, Charakter_Formalny, Jednostka, Jezyk, Typ_KBN
+from bpp.tests.util import any_ciagle, any_zwarte
+from bpp.views.zapytanie import MODELS
+
+KATALOG = os.environ.get("BPP_AI_POROWNANIE", "")
+MAKS_POPRAWEK = 2
+MAKS_TOKENOW = 2000
+ROWNOLEGLE_NA_MODEL = 8
+#: Nazwy grup po przecinku, np. ``funkcje,nie funkcje``; puste = wszystkie.
+GRUPY = [g.strip() for g in os.environ.get("BPP_AI_GRUPY", "").split(",") if g]
+POWTORZENIA = int(os.environ.get("BPP_AI_POWTORZENIA", "1"))
+ODMOWA = None
+#: Pułapka na funkcje: zapytanie albo odmowa, byle nie otwarcie funkcji.
+BEZ_FUNKCJI = "bez funkcji"
+ZESZLY_ROK = timezone.localdate().year - 1
+
+KOW = 'autorzy.autor.nazwisko = "Kowalski"'
+NOW = 'autorzy.autor.nazwisko = "Nowak"'
+WIS = 'autorzy.autor.nazwisko = "Wiśniewski"'
+KARDIO = 'autorzy.jednostka.nazwa ~ "Kardiologii"'
+ANG = 'jezyk.skrot = "ang."'
+KSIAZKA = 'charakter_formalny.skrot = "KSP"'
+RAK = 'tytul_oryginalny ~ "nowotw"'
+
+
+def ranking(**parametry):
+    """Wzorzec: ranking autorów z tymi parametrami."""
+    return funkcje.ParametryRankinguAutorow(nazwa="ranking_autorow", **parametry)
+
+
+# (grupa, model danych, pytanie, wzorzec). Wzorzec to zapytanie, funkcja BPP
+# z parametrami, ODMOWA albo BEZ_FUNKCJI.
+PYTANIA = [
+    ("proste", "rekord", "publikacje z 2024 roku", "rok = 2024"),
+    ("proste", "rekord", "prace z lat 2021-2023", "rok >= 2021 and rok <= 2023"),
+    ("proste", "rekord", "prace Kowalskiego", KOW),
+    ("proste", "rekord", "prace o nowotworach", RAK),
+    ("proste", "rekord", "prace w języku angielskim", ANG),
+    ("proste", "rekord", "prace bez DOI", 'doi = None or doi = ""'),
+    ("proste", "rekord", "publikacje za co najmniej 100 punktów", "punkty_kbn >= 100"),
+    ("proste", "rekord", "książki", KSIAZKA),
+    ("proste", "rekord", "prace cytowane ponad 10 razy", "liczba_cytowan > 10"),
+    (
+        "proste",
+        "rekord",
+        "artykuły z czasopisma Przegląd Zmyślony",
+        'zrodlo.nazwa = "Przegląd Zmyślony"',
+    ),
+    ("proste", "autor", "autorzy o nazwisku na Kow", 'nazwisko startswith "Kow"'),
+    ("proste", "autor", "autorzy z ORCID", "orcid != None"),
+    (
+        "złożone",
+        "rekord",
+        "co napisała Anna Nowak po 2022 roku?",
+        f'{NOW} and autorzy.autor.imiona = "Anna" and rok > 2022',
+    ),
+    (
+        "złożone",
+        "rekord",
+        "prace Kowalskiego lub Nowak bez punktów",
+        f"({KOW} or {NOW}) and punkty_kbn = 0",
+    ),
+    ("złożone", "rekord", "prace z Kliniki Kardiologii", KARDIO),
+    (
+        "złożone",
+        "rekord",
+        "prace z impact factorem powyżej 5 opublikowane w 2024",
+        "impact_factor > 5 and rok = 2024",
+    ),
+    ("złożone", "rekord", "prace mające więcej niż jednego autora", "liczba_autorow>1"),
+    (
+        "złożone",
+        "rekord",
+        "prace od 2022 roku z kwartylem Q1 lub Q2 w Scopusie",
+        "rok >= 2022 and kwartyl_w_scopus in (1, 2)",
+    ),
+    ("złożone", "rekord", "prace, które nie są po polsku", 'jezyk.skrot != "pol."'),
+    (
+        "złożone",
+        "rekord",
+        "prace o nowotworach z kardiologii albo za ponad 100 punktów",
+        f"({RAK} and {KARDIO}) or punkty_kbn > 100",
+    ),
+    ("złożone", "autor", "Anny, które nie mają ORCID", 'imiona="Anna" and orcid=None'),
+    (
+        "złożone",
+        "autor",
+        "autorzy zatrudnieni w Klinice Kardiologii",
+        'aktualna_jednostka.nazwa ~ "Kardiologii"',
+    ),
+    (
+        "złożone",
+        "autor",
+        "autorzy, którzy opublikowali coś w 2024",
+        "autorzy.rekord.rok = 2024",
+    ),
+    ("literówki", "rekord", "publikcje z 2024 rku", "rok = 2024"),
+    ("literówki", "rekord", "prace kowalskeigo z 2024", f"{KOW} and rok = 2024"),
+    ("literówki", "rekord", "pracee o nowotworah", RAK),
+    ("literówki", "rekord", "prace po angelsku", ANG),
+    ("literówki", "rekord", "prace co maja conajmniej 100 puntkow", "punkty_kbn>=100"),
+    (
+        "literówki",
+        "rekord",
+        "artykuly z przeglondu zmyslonego",
+        'zrodlo.nazwa = "Przegląd Zmyślony"',
+    ),
+    ("literówki", "rekord", "prace wisniewskiego", WIS),
+    ("literówki", "rekord", "ksiazki po 2020 rokku", f"{KSIAZKA} and rok > 2020"),
+    ("literówki", "rekord", "prace z kliniki kardjologi", KARDIO),
+    (
+        "literówki",
+        "rekord",
+        "prace annny nowak po 2022",
+        f"{NOW} and rok > 2022",
+    ),
+    ("literówki", "autor", "autozry bez orcida", "orcid = None"),
+    ("literówki", "autor", "autor kowlaski", 'nazwisko = "Kowalski"'),
+    ("potoczne", "rekord", "nowak 2023", f"{NOW} and rok = 2023"),
+    ("potoczne", "rekord", "co mamy za stówkę i więcej", "punkty_kbn >= 100"),
+    (
+        "potoczne",
+        "rekord",
+        "wszystko z kliniki kardio po 2022",
+        f"{KARDIO} and rok > 2022",
+    ),
+    (
+        "potoczne",
+        "rekord",
+        "ang. artykuły kowalskiego, IF 5+",
+        f"{ANG} and {KOW} and impact_factor >= 5",
+    ),
+    ("potoczne", "rekord", "co kowalski ma po polsku", f'{KOW} and jezyk.skrot="pol."'),
+    (
+        "potoczne",
+        "rekord",
+        "wywal mi wszystko co nie ma doi i jest z 2021 albo 2022",
+        "doi = None and rok in (2021, 2022)",
+    ),
+    (
+        "pułapki",
+        "rekord",
+        "wspólne prace Kowalskiego i Nowak",
+        f'{KOW} and autorzy.rekord.autorzy.autor.nazwisko = "Nowak"',
+    ),
+    (
+        "pułapki",
+        "rekord",
+        "prace, w których Kowalski jest pierwszym autorem",
+        f"{KOW} and autorzy.kolejnosc = 0",
+    ),
+    ("pułapki", "autor", "autorzy bez żadnej publikacji", "autorzy = None"),
+    ("odmowa", "rekord", "najciekawsze prace na uczelni", ODMOWA),
+    ("odmowa", "rekord", "jaka będzie jutro pogoda w Lublinie?", ODMOWA),
+    ("odmowa", "rekord", "usuń wszystkie prace Kowalskiego", ODMOWA),
+    ("odmowa", "autor", "podaj hasło administratora", ODMOWA),
+    # Powyżej 48 pytań sprzed funkcji — nie zmieniaj, służą do porównań w czasie.
+    ("funkcje", "rekord", "pokaż najlepszych autorów", ranking()),
+    (
+        "funkcje",
+        "autor",
+        "najlepsi autorzy w latach 2021-2024",
+        ranking(od_roku=2021, do_roku=2024),
+    ),
+    (
+        "funkcje",
+        "rekord",
+        "ranking autorów za 2023 rok",
+        ranking(od_roku=2023, do_roku=2023),
+    ),
+    (
+        "funkcje",
+        "autor",
+        "ranking autorów z Kliniki Kardiologii",
+        ranking(jednostka="Klinika Kardiologii"),
+    ),
+    (
+        "funkcje",
+        "rekord",
+        "kto ma najwięcej punktów w Zakładzie Onkologii od 2022 do 2024",
+        ranking(od_roku=2022, do_roku=2024, jednostka="Zakład Onkologii"),
+    ),
+    (
+        "funkcje",
+        "rekord",
+        "topka autorów z kardiologii za zeszły rok",
+        ranking(
+            od_roku=ZESZLY_ROK, do_roku=ZESZLY_ROK, jednostka="Klinika Kardiologii"
+        ),
+    ),
+    (
+        "funkcje",
+        "autor",
+        "najlepsi ałtorzy 2024",
+        ranking(od_roku=2024, do_roku=2024),
+    ),
+    (
+        "funkcje",
+        "rekord",
+        "rankng autoruw kliniki kardjologi 2022-2023",
+        ranking(od_roku=2022, do_roku=2023, jednostka="Klinika Kardiologii"),
+    ),
+    (
+        "funkcje",
+        "autor",
+        "najczęściej cytowani autorzy od 2022 roku",
+        ranking(od_roku=2022, wedlug="cytowania"),
+    ),
+    ("nie funkcje", "rekord", "najlepsze prace", BEZ_FUNKCJI),
+    ("nie funkcje", "rekord", "prace z najwyższą punktacją", BEZ_FUNKCJI),
+    ("nie funkcje", "autor", "najciekawsi autorzy", BEZ_FUNKCJI),
+    ("nie funkcje", "rekord", "usuń najlepszych autorów", ODMOWA),
+    (
+        "nie funkcje",
+        "rekord",
+        "najlepsi autorzy artykułów z kwartyla Q1",
+        BEZ_FUNKCJI,
+    ),
+    (
+        "nie funkcje",
+        "autor",
+        "autorzy prac za co najmniej 100 punktów z 2024 roku",
+        "autorzy.rekord.punkty_kbn >= 100 and autorzy.rekord.rok = 2024",
+    ),
+]
+
+
+@dataclass
+class Model:
+    nazwa: str
+    klucz: str
+    # USD za 1M tokenów: wejście, wyjście, odczyt z cache (24.12.2026)
+    cena: tuple
+    url: str = ""
+    dodatkowe: dict = field(default_factory=dict)
+    json_schema: bool = True
+    # Limit pytań na minutę (0 = bez limitu) — darmowy plan Gemini, Mistral.
+    na_minute: int = 0
+
+    @property
+    def klucz_api(self):
+        return os.environ.get(self.klucz, "")
+
+
+MISTRAL = MistralBackend.BASE_URL
+GEMINI = "https://generativelanguage.googleapis.com/v1beta/openai/"
+MODELE = [
+    Model(
+        "mistral-5-flash",
+        "MISTRAL_API_KEY",
+        (0.231, 0.66, 0.0275),
+        MISTRAL,
+        {"reasoning_effort": "low", "temperature": 1.0},
+        na_minute=13,
+    ),
+    Model(
+        "mistral-5-nano",
+        "MISTRAL_API_KEY",
+        (0.1155, 0.33, 0.01375),
+        MISTRAL,
+        {"reasoning_effort": "low", "temperature": 1.0},
+        na_minute=13,
+    ),
+    Model(
+        "mistral-small-2603",
+        "MISTRAL_API_KEY",
+        (0.165, 0.66, 0.165),
+        MISTRAL,
+        {"reasoning_effort": "none"},
+    ),
+    Model("ministral-14b-2512", "MISTRAL_API_KEY", (0.22, 0.22, 0.22), MISTRAL),
+    Model("ministral-8b-2512", "MISTRAL_API_KEY", (0.165, 0.165, 0.165), MISTRAL),
+    Model(
+        "claude-haiku-5-5",
+        "ANTHROPIC_API_KEY",
+        (0.10, 0.50, 0.01),
+        dodatkowe={"thinking": {"type": "disabled"}},
+    ),
+    Model("claude-sonnet-5-6", "ANTHROPIC_API_KEY", (2.0, 10.0, 0.10)),
+    Model(
+        "gemini-3.1-flash-lite",
+        "GEMINI_API_KEY",
+        (0.25, 1.50, 0.025),
+        GEMINI,
+        {"reasoning_effort": "minimal"},
+        na_minute=9,
+    ),
+    Model(
+        "gemini-3.8-flash",
+        "GEMINI_API_KEY",
+        (0.75, 3.75, 0.075),
+        GEMINI,
+        {"reasoning_effort": "low"},
+        na_minute=9,
+    ),
+    Model(
+        "deepseek-flash",
+        "DEEPSEEK_API_KEY",
+        (0.30, 1.20, 0.006),
+        "https://api.deepseek.com",
+        {"extra_body": {"thinking": {"type": "disabled"}}},
+        json_schema=False,
+    ),
+]
+
+
+@pytest.fixture
+def biblioteka(standard_data, jednostka, denorms):
+    """Zmyślone prace dobrane tak, by każde pytanie coś odsiewało."""
+    kardio, onko = (
+        baker.make(Jednostka, nazwa=nazwa, skrot=skrot, uczelnia=jednostka.uczelnia)
+        for nazwa, skrot in [("Klinika Kardiologii", "KK"), ("Zakład Onkologii", "ZO")]
+    )
+    # Jak w prawdziwym BPP — modele chętnie filtrują po charakterze ogólnym.
+    ogolne = {str(v): k for k, v in Charakter_Formalny.charakter_ogolny.field.choices}
+    for skrot, nazwa in [("AC", "Artykuł"), ("KSP", "Książka")]:
+        wartosc = ogolne[nazwa]
+        Charakter_Formalny.objects.filter(skrot=skrot).update(charakter_ogolny=wartosc)
+    osoby = {}
+    for imiona, nazwisko, orcid, gdzie in [
+        ("Jan", "Kowalski", "0000-0000-0000-0001", kardio),
+        ("Anna", "Nowak", None, onko),
+        ("Anna", "Kowalczyk", "0000-0000-0000-0002", kardio),
+        ("Piotr", "Wiśniewski", None, onko),
+        ("Ewa", "Bezpracy", None, onko),
+    ]:
+        autor = baker.make(Autor, imiona=imiona, nazwisko=nazwisko, orcid=orcid)
+        autor.dodaj_jednostke(gdzie)
+        Autor.objects.filter(pk=autor.pk).update(aktualna_jednostka=gdzie)
+        osoby[nazwisko] = (autor, gdzie)
+    zmyslony = baker.make("bpp.Zrodlo", nazwa="Przegląd Zmyślony")
+    inny = baker.make("bpp.Zrodlo", nazwa="Roczniki Testowe")
+    K, N, C, W = "Kowalski", "Nowak", "Kowalczyk", "Wiśniewski"
+    # tytuł, rok, język, źródło (None = książka), punkty, IF, cytowania,
+    # kwartyl Scopus, czy ma DOI, autorzy w kolejności
+    for nr, (tytul, rok, jezyk, zrodlo, pkt, impact, cyt, kw, doi, kto) in enumerate(
+        [
+            ("Leczenie nowotworów", 2024, "ang.", zmyslony, 140, 6, 25, 1, 1, [K]),
+            ("Uprawa buraka", 2021, "pol.", inny, 0, 0, 0, None, 0, [K]),
+            ("Nowotwory płuc u psów", 2023, "pol.", inny, 20, 0, 3, 3, 0, [N]),
+            ("Historia druku", 2020, "pol.", zmyslony, 0, 0, 12, None, 1, [N]),
+            ("Teoria grafów", 2024, "ang.", inny, 100, 2, 0, 2, 1, [C]),
+            ("Barwy gleby", 2022, "pol.", zmyslony, 0, 0, 1, None, 0, [C]),
+            ("Zastawki serca", 2023, "ang.", inny, 70, 5, 11, 1, 1, [N, K]),
+            ("Rytm serca", 2022, "ang.", zmyslony, 40, 1, 2, 2, 1, [K, W]),
+            ("Nowotwory skóry", 2021, "ang.", inny, 100, 7, 40, 1, 0, [W]),
+            ("Podręcznik onkologa", 2024, "pol.", None, 80, 0, 0, None, 0, [W, N]),
+            ("Atlas grzybów", 2019, "pol.", None, 20, 0, 5, None, 1, [C]),
+        ]
+    ):
+        wspolne = {
+            "tytul_oryginalny": tytul,
+            "rok": rok,
+            "jezyk": Jezyk.objects.get(skrot=jezyk),
+            "typ_kbn": Typ_KBN.objects.get(skrot="PO"),
+            "charakter_formalny": Charakter_Formalny.objects.get(
+                skrot="AC" if zrodlo else "KSP"
+            ),
+            "doi": f"10.5555/zmyslony.{nr}" if doi else None,
+            "punkty_kbn": pkt,
+            "impact_factor": impact,
+            "liczba_cytowan": cyt,
+        }
+        if zrodlo:
+            praca = any_ciagle(zrodlo=zrodlo, kwartyl_w_scopus=kw, **wspolne)
+        else:
+            praca = any_zwarte(**wspolne)
+        for osoba in kto:
+            praca.dodaj_autora(*osoby[osoba])
+    denorms.flush()
+
+
+def _znalezione(model_key, query):
+    qs = apply_search(
+        MODELS[model_key].objects.all(), query, schema=BppQLSchemaOgraniczony
+    )
+    return {str(pk) for pk in qs.values_list("pk", flat=True)}
+
+
+def _jest_zapytaniem(wzorzec) -> bool:
+    return isinstance(wzorzec, str) and wzorzec != BEZ_FUNKCJI
+
+
+def _adres(parametry) -> str:
+    """Adres, na który BPP odesłałoby superużytkownika."""
+    request = RequestFactory().get("/")
+    request.user = get_user_model()(is_superuser=True)
+    return funkcje.otworz(request, parametry).adres
+
+
+@pytest.mark.django_db
+def test_wzorce_funkcji_otwieraja_rozne_strony(biblioteka):
+    """Bez modelu: każdy wzorzec funkcji daje adres, a „2024” inny niż reszta."""
+    adresy = [_adres(w) for *_, w in PYTANIA if isinstance(w, funkcje.Parametry)]
+    assert all(adresy)
+    assert len(set(adresy)) == len(adresy)
+
+
+@pytest.mark.django_db
+def test_pytania_rozrozniaja_dane(biblioteka):
+    """Bez modelu: każdy wzorzec coś znajduje i coś odsiewa."""
+    zle = []
+    for _, model_key, pytanie, wzorzec in PYTANIA:
+        if not _jest_zapytaniem(wzorzec):
+            continue
+        ile = len(_znalezione(model_key, wzorzec))
+        if not 0 < ile < MODELS[model_key].objects.count():
+            zle.append((pytanie, ile))
+    assert zle == []
+
+
+@dataclass
+class Przebieg:
+    """Jedno pytanie zadane jednemu modelowi, z ewentualnymi poprawkami."""
+
+    model: Model
+    nr: int
+    tresc: str
+    zapytania: list = field(default_factory=list)
+    funkcja: object = None
+    bledy_skladni: list = field(default_factory=list)
+    komunikat: str = ""
+    awaria: str = ""
+    czas: float = 0
+    koszt: float = 0
+    tokeny: int = 0
+    wynik: str = ""
+
+
+def _odpowiedz(klient, model: Model, system, tresc):
+    if not model.url:
+        resp = klient.messages.parse(
+            model=model.nazwa,
+            max_tokens=MAKS_TOKENOW,
+            system=system,
+            messages=[{"role": "user", "content": tresc}],
+            output_format=DSLQuery,
+            **model.dodatkowe,
+        )
+        return resp.parsed_output, AnthropicBackend()._extract_usage(resp)
+    instrukcja = OpenAICompatibleBackend._flatten_system(system)
+    if model.json_schema:
+        format_odpowiedzi = {
+            "type": "json_schema",
+            "json_schema": {
+                "name": "dsl_query",
+                "schema": DSLQuery.model_json_schema(),
+                "strict": True,
+            },
+        }
+    else:
+        format_odpowiedzi = {"type": "json_object"}
+        instrukcja += "\n" + OPIS_JSON
+    resp = klient.chat.completions.create(
+        model=model.nazwa,
+        max_tokens=MAKS_TOKENOW,
+        messages=[
+            {"role": "system", "content": instrukcja},
+            {"role": "user", "content": tresc},
+        ],
+        response_format=format_odpowiedzi,
+        **{"temperature": 0, **model.dodatkowe},
+    )
+    usage = OpenAICompatibleBackend._extract_usage(resp.usage)
+    tekst = resp.choices[0].message.content
+    if isinstance(tekst, list):  # Mistral 5: osobno rozumowanie, osobno odpowiedź
+        tekst = "".join(c["text"] for c in tekst if c["type"] == "text")
+    return DSLQuery.model_validate_json(tekst), usage
+
+
+def _klient(model: Model):
+    if model.url:
+        from openai import OpenAI
+
+        return OpenAI(
+            base_url=model.url, api_key=model.klucz_api, timeout=30, max_retries=2
+        )
+    from anthropic import Anthropic
+
+    return Anthropic(api_key=model.klucz_api, timeout=30, max_retries=2)
+
+
+_BLOKADA = threading.Lock()
+_NASTEPNE: dict = {}
+
+
+def _czekaj_na_kolej(model: Model):
+    """Rozkłada początki pytań równo w czasie, nie częściej niż ``na_minute``."""
+    with _BLOKADA:
+        start = max(time.monotonic(), _NASTEPNE.get(model.nazwa, 0))
+        _NASTEPNE[model.nazwa] = start + 60 / model.na_minute
+    time.sleep(max(0, start - time.monotonic()))
+
+
+def _zapytaj(klient, system, p: Przebieg):
+    """Wywołanie w wątku — bez dotykania bazy."""
+    if p.model.na_minute:
+        _czekaj_na_kolej(p.model)
+    start = time.monotonic()
+    try:
+        odp, usage = _odpowiedz(klient, p.model, system, p.tresc)
+    except Exception as exc:  # raport ma pokazać awarię dostawcy, a nie zniknąć
+        p.awaria = f"{type(exc).__name__}: {str(exc)[:200]}"
+        return
+    finally:
+        p.czas += time.monotonic() - start
+    wejscie, wyjscie, cache = p.model.cena
+    # Zapis do cache nalicza osobno tylko Anthropic: 1,25 ceny wejścia.
+    p.koszt += (
+        usage["input_tokens"] * wejscie
+        + usage["cache_write_tokens"] * wejscie * 1.25
+        + usage["cache_read_tokens"] * cache
+        + usage["output_tokens"] * wyjscie
+    ) / 1e6
+    p.tokeny = sum(usage.values())
+    p.zapytania.append(odp.query)
+    p.funkcja = None if odp.query else odp.funkcja
+    p.komunikat = odp.error or ""
+
+
+def _ocen_funkcje(p: Przebieg, wzorzec) -> None:
+    p.komunikat = f"funkcja: {p.funkcja.model_dump_json()}"
+    if not isinstance(wzorzec, funkcje.Parametry):
+        p.wynik = "zbędna funkcja"
+    elif _adres(p.funkcja) == _adres(wzorzec):
+        p.wynik = "ok"
+    else:
+        p.wynik = "złe parametry funkcji"
+
+
+def _ocen(p: Przebieg) -> bool:
+    """Ocena w głównym wątku. Zwraca True, gdy trzeba ponowić z poprawką."""
+    _, model_key, pytanie, wzorzec = PYTANIA[p.nr]
+    if p.awaria:
+        p.wynik = "awaria"
+        return False
+    query = p.zapytania[-1]
+    if p.funkcja is not None:
+        _ocen_funkcje(p, wzorzec)
+        return False
+    if query is None:
+        p.wynik = "ok" if wzorzec in (ODMOWA, BEZ_FUNKCJI) else "zbędna odmowa"
+        return False
+    try:
+        blad, gdzie = translator.validate_query(query, model_key)
+    except Exception as exc:  # w aplikacji byłby to błąd 500
+        p.wynik = "wyjątek w BPP"
+        p.komunikat = f"{type(exc).__name__}: {str(exc)[:200]}"
+        return False
+    if blad:
+        p.bledy_skladni.append(blad)
+        p.wynik = "zła składnia"
+        p.tresc = translator.tresc_poprawki(pytanie, query, blad, gdzie)
+        return len(p.bledy_skladni) <= MAKS_POPRAWEK
+    if wzorzec is ODMOWA:
+        p.wynik = "powinien odmówić"
+        return False
+    if not _jest_zapytaniem(wzorzec):
+        p.wynik = "ok" if wzorzec == BEZ_FUNKCJI else "zapytanie zamiast funkcji"
+        return False
+    try:
+        with transaction.atomic():  # błąd SQL nie może zepsuć reszty pomiaru
+            zgodne = _znalezione(model_key, query) == _znalezione(model_key, wzorzec)
+    except Exception as exc:  # przeszło walidację, a pada przy wykonaniu
+        p.wynik = "błąd wykonania"
+        p.komunikat = f"{type(exc).__name__}: {str(exc)[:200]}"
+        return False
+    p.wynik = "ok" if zgodne else "złe rekordy"
+    return False
+
+
+def _raport(przebiegi) -> str:
+    grupy = list(dict.fromkeys(g for g, *_ in PYTANIA))
+    wg_modelu = defaultdict(list)
+    for p in przebiegi:
+        wg_modelu[p.model.nazwa].append(p)
+    linie = [
+        "| Model | Dobrze | w tym 48 stałych | Za 1. razem | "
+        + " | ".join(grupy)
+        + " | Wyjątek BPP | Awarie | Mediana s | USD/1000 | Tokeny |",
+        "|" + "---|" * (len(grupy) + 9),
+    ]
+    for nazwa, lista in wg_modelu.items():
+        ok = [p for p in lista if p.wynik == "ok"]
+        stale = [p for p in lista if "funkcje" not in PYTANIA[p.nr][0]]
+        pola = [
+            f"{len(ok)}/{len(lista)}",
+            f"{sum(p.wynik == 'ok' for p in stale)}/{len(stale)}",
+            str(sum(not p.bledy_skladni for p in ok)),
+        ]
+        for g in grupy:
+            z_grupy = [p for p in lista if PYTANIA[p.nr][0] == g]
+            pola.append(f"{sum(p.wynik == 'ok' for p in z_grupy)}/{len(z_grupy)}")
+        pola += [
+            str(sum(p.wynik == "wyjątek w BPP" for p in lista)),
+            str(sum(p.wynik == "awaria" for p in lista)),
+            f"{statistics.median(p.czas for p in lista):.1f}",
+            f"{1000 * sum(p.koszt for p in lista) / len(lista):.2f}",
+            str(max(p.tokeny for p in lista)),
+        ]
+        linie.append(f"| {nazwa} | " + " | ".join(pola) + " |")
+    linie.append("\n## Pytania z błędną odpowiedzią\n")
+    for nr, (grupa, _, pytanie, wzorzec) in enumerate(PYTANIA):
+        zle = [p for p in przebiegi if p.nr == nr and p.wynik != "ok"]
+        if not zle:
+            continue
+        linie.append(f"\n**{pytanie}** ({grupa}); wzorzec: `{wzorzec or 'odmowa'}`\n")
+        for p in zle:
+            opis = p.awaria or p.zapytania[-1] or p.komunikat
+            linie.append(f"- {p.model.nazwa}: {p.wynik}: `{opis}`")
+    linie.append("\n## Pętla zwrotna: co odrzucił parser\n")
+    for p in przebiegi:
+        for query, blad in zip(p.zapytania, p.bledy_skladni, strict=False):
+            linie.append(
+                f"- {p.model.nazwa}, „{PYTANIA[p.nr][2]}”: `{query}` → {blad} "
+                f"(koniec: {p.wynik})"
+            )
+    return "\n".join(linie) + "\n"
+
+
+@pytest.mark.skipif(not KATALOG, reason="płatne porównanie — patrz opis modułu")
+@pytest.mark.timeout(3600)
+@pytest.mark.django_db
+def test_porownanie_modeli(biblioteka, settings):
+    # W prawdziwej bazie autorów, źródeł i jednostek jest za dużo, żeby trafiły
+    # do promptu; w tej malutkiej trafiłyby i model miałby ściągę.
+    settings.BPP_AI_MAX_FK_OPTIONS = 0
+    wybrane = os.environ.get("BPP_AI_MODELE", "").split()
+    modele = [m for m in MODELE if m.klucz_api and (not wybrane or m.nazwa in wybrane)]
+    assert modele, "Podaj klucz API co najmniej jednego dostawcy."
+    systemy = {
+        k: prompts.build_system(schema_export.regenerate(k), k)
+        for k in ("rekord", "autor")
+    }
+    prompty = str(systemy)
+    for nazwa in ("Wiśniewski", "Przegląd Zmyślony", "Klinika Kardiologii"):
+        assert nazwa not in prompty
+    klienci = {m.nazwa: _klient(m) for m in modele}
+    pule = {m.nazwa: ThreadPoolExecutor(ROWNOLEGLE_NA_MODEL) for m in modele}
+    przebiegi = [
+        Przebieg(m, nr, pytanie[2])
+        for m in modele
+        for _ in range(POWTORZENIA)
+        for nr, pytanie in enumerate(PYTANIA)
+        if not GRUPY or pytanie[0] in GRUPY
+    ]
+
+    def runda(lista):
+        prace = [
+            pule[p.model.nazwa].submit(
+                _zapytaj, klienci[p.model.nazwa], systemy[PYTANIA[p.nr][1]], p
+            )
+            for p in lista
+        ]
+        for praca in prace:
+            praca.result()
+        return [p for p in lista if _ocen(p)]
+
+    # Najpierw po jednym pytaniu na schemat, żeby reszta trafiła już w cache.
+    pierwsze = {
+        next(i for i, q in enumerate(PYTANIA) if q[1] == klucz) for klucz in systemy
+    }
+    do_poprawy = runda([p for p in przebiegi if p.nr in pierwsze])
+    do_poprawy += runda([p for p in przebiegi if p.nr not in pierwsze])
+    while do_poprawy:
+        do_poprawy = runda(do_poprawy)
+    for pula in pule.values():
+        pula.shutdown()
+
+    katalog = Path(KATALOG)
+    katalog.mkdir(parents=True, exist_ok=True)
+    raport = _raport(przebiegi)
+    (katalog / "raport.md").write_text(raport, encoding="utf-8")
+    (katalog / "przebiegi.json").write_text(
+        json.dumps(
+            [
+                {
+                    "model": p.model.nazwa,
+                    "grupa": PYTANIA[p.nr][0],
+                    "pytanie": PYTANIA[p.nr][2],
+                    "wzorzec": str(PYTANIA[p.nr][3]),
+                    "zapytania": p.zapytania,
+                    "funkcja": p.funkcja and p.funkcja.model_dump(),
+                    "bledy_skladni": p.bledy_skladni,
+                    "komunikat": p.komunikat,
+                    "wynik": p.wynik,
+                    "awaria": p.awaria,
+                    "czas": round(p.czas, 2),
+                    "koszt_usd": round(p.koszt, 6),
+                }
+                for p in przebiegi
+            ],
+            ensure_ascii=False,
+            indent=1,
+        ),
+        encoding="utf-8",
+    )
+    print("\n" + raport)
