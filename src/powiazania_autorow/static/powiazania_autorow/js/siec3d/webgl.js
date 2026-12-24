@@ -22,6 +22,11 @@ const KONTEKSTY = ["webgl2", "webgl"];
 //
 // `dok` wstrzykiwany zamiast globalnego `document` — dzięki temu funkcja jest
 // testowalna i nie zakłada środowiska przeglądarki w momencie importu.
+// Tłumaczenia (FD 669): katalog daje bundle BPP (window.gettext).
+export function t(tekst) {
+    return window.gettext ? window.gettext(tekst) : tekst;
+}
+
 export function czyWebglDostepny(dok) {
     let canvas;
     try {
@@ -95,21 +100,21 @@ export function pokazBrakWebgl(el, opcje) {
 
     box.appendChild(akapit(
         dok,
-        "Widok 3D jest niedostępny w tej przeglądarce.",
+        t("Widok 3D jest niedostępny w tej przeglądarce."),
         "margin: 0 0 8px; font-size: 17px; font-weight: bold; color: #fff;"
     ));
     box.appendChild(akapit(
         dok,
-        "Rysowanie sieci w 3D wymaga WebGL-a, którego nie udało się tutaj"
+        t("Rysowanie sieci w 3D wymaga WebGL-a, którego nie udało się tutaj"
         + " uruchomić. Najczęstsze przyczyny to wyłączona akceleracja"
-        + " sprzętowa, praca przez zdalny pulpit albo starsza karta graficzna.",
+        + " sprzętowa, praca przez zdalny pulpit albo starsza karta graficzna."),
         "margin: 0 0 16px; max-width: 460px; color: #b9c3d6;"
     ));
 
     if (opts.url2d) {
         const a = dok.createElement("a");
         a.href = opts.url2d;
-        a.textContent = "Przejdź do widoku 2D";
+        a.textContent = t("Przejdź do widoku 2D");
         a.className = "button small";
         a.style.cssText = "margin: 0;";
         box.appendChild(a);

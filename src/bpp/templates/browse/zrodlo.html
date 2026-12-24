@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load user_in_group %}
 
 {% block extratitle %}
@@ -7,7 +8,7 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "bpp:browse_zrodla" %}">Źródła</a></li>
+    <li><a href="{% url "bpp:browse_zrodla" %}">{% translate "Źródła" %}</a></li>
     <li class="current">{{ zrodlo.nazwa }}</li>
 {% endblock %}
 
@@ -15,10 +16,11 @@
     <!-- Modern Header Section -->
     <div class="source-header">
         <div class="grid-x grid-margin-x align-middle">
-            <div class="cell auto">
+            {# Telefon: nazwa i przyciski jeden pod drugim. #}
+            <div class="cell small-12 medium-auto">
                 <h1>{{ zrodlo.nazwa }}</h1>
             </div>
-            <div class="cell shrink">
+            <div class="cell small-12 medium-shrink">
                 {% include "browse/go_to_admin_change.html" with url="admin:bpp_zrodlo_change" pk=zrodlo.pk group="wprowadzanie danych" %}
                 {% include "browse/go_to_admin_list.html" with url="admin:bpp_zrodlo_add" group="wprowadzanie danych" text="Dodaj nowy rekord" %}
                 {% if has_publications and user.is_authenticated %}
@@ -29,7 +31,7 @@
                                 <a href="{% url 'przemapuj_zrodlo:przemapuj' zrodlo.slug %}"
                                    class="jednostka-edit-button"
                                    title="Przemapuj publikacje z tego źródła do innego źródła">
-                                    <span class="fi fi-arrow-right"></span>Przemapuj prace
+                                    <span class="fi fi-arrow-right"></span>{% translate "Przemapuj prace" %}
                                 </a>
                             </div>
                         {% endif %}
@@ -39,6 +41,9 @@
         </div>
     </div>
 
+    {# Ile punktów daje artykuł w bieżącej ewaluacji (bpp.punkty_ewaluacji). #}
+    {% include "browse/_okresy_ewaluacji.html" with szablon="browse/_punkty_ewaluacji_zrodla.html" %}
+
     <!-- Banner for sources without publications -->
     {% if not has_publications %}
     <div class="callout warning">
@@ -47,97 +52,67 @@
                 <span class="fi-alert" style="font-size: 1.5rem; margin-right: 0.5rem;"></span>
             </div>
             <div class="cell auto">
-                <p style="margin: 0;"><strong>Brak publikacji</strong></p>
-                <p style="margin: 0;">To źródło nie zawiera jeszcze żadnych prac. Możesz dodać pierwszą publikację korzystając z przycisku "Dodaj nowy rekord" powyżej.</p>
+                <p style="margin: 0;"><strong>{% translate "Brak publikacji" %}</strong></p>
+                <p style="margin: 0;">{% blocktranslate trimmed %}To źródło nie zawiera jeszcze żadnych prac. Możesz dodać pierwszą publikację korzystając z przycisku "Dodaj nowy rekord" powyżej.{% endblocktranslate %}</p>
             </div>
         </div>
     </div>
     {% endif %}
 
-    <!-- Quick Actions -->
-    <div class="source-quick-actions">
-        <form method="post" action="{% url "bpp:browse_build_search" %}" style="display: inline;">
-            {# Brak {% csrf_token %} celowo — BuildSearch jest @csrf_exempt #}
-            {# (zapis tylko do własnej sesji), by strona weszła do cache. #}
-            <input type="hidden" name="zrodlo" value="{{ zrodlo.pk }}"/>
-            <input type="hidden" name="suggested-title" value="{{ zrodlo }}"/>
-            <button type="submit" class="button button-show-all">
-                <i class="fi-list-bullet"></i>Pokaż wszystkie publikacje
-            </button>
-        </form>
+    {# „Pokaż wszystkie publikacje (N)” jako przycisk dzielony z menu — jak na #}
+    {# stronie autora i jednostki (browse/_menu_prac.html). #}
+    <div class="autor-page__quick-actions">
+        <div class="przycisk-prac">
+            <form method="post" data-bez-blokady action="{% url "bpp:browse_build_search" %}" class="autor-page__quick-actions-form">
+                {# Brak {% csrf_token %} celowo — token dosyła token-wyszukiwania.js #}
+                {# (pobiera go przy wysyłce), by strona weszła do cache. #}
+                <input type="hidden" name="zrodlo" value="{{ zrodlo.pk }}"/>
+                <input type="hidden" name="suggested-title" value="{{ zrodlo }}"/>
+                {# cel=wyniki: od razu lista wyników, bez formularza multiseek. #}
+                <input type="hidden" name="cel" value="wyniki"/>
+                <button type="submit"
+                        class="button primary large autor-page__show-all-btn{% if liczby_prac.ma_menu %} przycisk-prac__glowny{% endif %}">
+                    <i class="fi-list-bullet autor-page__icon--mr-lg"></i>{% translate "Pokaż wszystkie publikacje" %}{% if liczby_prac.wszystkie %} ({{ liczby_prac.wszystkie }}){% endif %}
+                </button>
+            </form>
+            {% if liczby_prac.ma_menu %}
+                {% include "browse/_menu_prac.html" with liczby=liczby_prac pola=pola_prac tytul=zrodlo klasa="button primary large autor-page__show-all-btn" kotwica="wyszukaj-publikacje" only %}
+            {% endif %}
+        </div>
     </div>
+
+    {# Wykresy w latach (wspólne ze stroną autora); klik w rok → wyszukiwanie #}
+    {# z tego roku. Dane i pola formularza: wykresy_lat.wykresy_zrodla. #}
+    {% if wykresy %}
+        <div class="bpp-wykresy-lat">
+            {% include "browse/autor_sekcje/wykresy.html" with dane=wykresy %}
+        </div>
+    {% endif %}
 
     <!-- Main Content Layout -->
     <div class="grid-x grid-margin-x">
         <!-- Left Column - Search Form -->
         <div class="cell {% if zrodlo.pbn_uid_id or zrodlo.issn or zrodlo.e_issn or zrodlo.dyscypliny_aktualna_ewaluacja.exists %}large-8{% else %}large-12{% endif %} medium-12">
-            <!-- Modern Search Form -->
-            <div class="search-container">
-        <div class="search-header">
-            <h3>
-                <i class="fi-magnifying-glass"></i>Wyszukaj w źródle
-            </h3>
-            <p>
-                Znajdź publikacje w źródle "{{ zrodlo.nazwa }}"
-            </p>
-        </div>
+            {# Wyszukiwarka w stylu strony autora (wspólne częściowe szablony). #}
+            <div class="search-container autor-page__search-container" id="wyszukaj-publikacje">
+                {% include "browse/_wyszukiwarka_naglowek.html" with tytul=_("Wyszukaj w źródle") podtytul=_("Bez zaznaczonych filtrów wyszukiwanie pokaże wszystkie prace w tym źródle. Zaznacz typy lub lata, żeby zawęzić wyniki.") %}
 
-        <form method="post" action="{% url "bpp:browse_build_search" %}" class="browserForm">
-            {# Brak {% csrf_token %} celowo — BuildSearch jest @csrf_exempt. #}
-            <input type="hidden" name="suggested-title" value="{{ zrodlo }}"/>
-            <input type="hidden" name="zrodlo" value="{{ zrodlo.pk }}"/>
+                <form method="post" data-bez-blokady
+                      action="{% url "bpp:browse_build_search" %}"
+                      class="browserForm autor-page__search-form">
+                    {# Brak {% csrf_token %} celowo — token dosyła token-wyszukiwania.js. #}
+                    <input type="hidden" name="zrodlo" value="{{ zrodlo.pk }}"/>
 
-            <!-- Years Selection Card -->
-            <div class="card">
-                <div class="card-section">
-                    <h6>
-                        <i class="fi-calendar"></i>Opracowane w latach:
-                    </h6>
-                    <div class="grid-x grid-margin-x">
-                        {% for rok in zrodlo.prace_w_latach reversed %}
-                            <div class="cell small-6 medium-4 large-2">
-                                <input type="checkbox" name="rok"
-                                       id="rok_{{ rok }}" value="{{ rok }}"/>
-                                <label for="rok_{{ rok }}">
-                                    {{ rok }}
-                                </label>
-                            </div>
-                        {% endfor %}
-                    </div>
-                </div>
-            </div>
+                    {% include "browse/_filtr_typy.html" %}
 
-            <!-- Report Title Card -->
-            <div class="card">
-                <div class="card-section">
-                    <h6>
-                        <i class="fi-page-edit"></i>Tytuł raportu:
-                    </h6>
-                    <div class="grid-x grid-margin-x align-middle">
-                        <div class="cell auto">
-                            {# WCAG 1.3.1: pole musi miec dostepna nazwe. Tekst obok #}
-                            {# jest podpowiedzia, nie etykieta — bez `for`/`id` #}
-                            {# czytnik ekranu oglasza samo "edit text". #}
-                            <label for="id_suggested_title" class="show-for-sr">
-                                Tytuł wyszukiwania
-                            </label>
-                            <input type="text" id="id_suggested_title"
-                                   name="suggested-title" value="{{ zrodlo }}"/>
-                        </div>
-                    </div>
-                    <small class="form-hint">
-                        Tytuł wyszukiwania możesz zmienić, klikając go dwukrotnie.
-                    </small>
-                </div>
-            </div>
+                    {% with lata=zrodlo.prace_w_latach %}
+                    {% if lata %}
+                        {% include "browse/_filtr_lata.html" %}
+                    {% endif %}
+                    {% endwith %}
 
-            <!-- Search Button -->
-            <div class="search-button-wrapper">
-                <button type="submit" class="button button-search">
-                    <i class="fi-magnifying-glass"></i>Szukaj publikacji
-                </button>
-            </div>
-        </form>
+                    {% include "browse/_wyszukiwarka_stopka.html" with tytul_wynikow=zrodlo %}
+                </form>
             </div>
         </div>
 
@@ -148,7 +123,7 @@
             {% if zrodlo.pbn_uid_id or zrodlo.issn or zrodlo.e_issn %}
                 <div class="callout external-ids-panel">
                     <h6>
-                        <i class="fi-link"></i>Identyfikatory zewnętrzne
+                        <i class="fi-link"></i>{% translate "Identyfikatory zewnętrzne" %}
                     </h6>
                     <div class="grid-x grid-margin-x">
                         {% if zrodlo.pbn_uid_id %}
@@ -162,7 +137,7 @@
                                 </a>
                                 {% if zrodlo.pbn_uid.status == "DELETED" %}
                                     <div class="deleted-notice">
-                                        ❌ Usunięty z PBN
+                                        ❌ {% translate "Usunięty z PBN" %}
                                     </div>
                                 {% endif %}
                             </div>
@@ -173,8 +148,8 @@
                             <div class="callout id-badge">
                                 <div class="id-label">MNiSW ID</div>
                                 <div>{{ zrodlo.pbn_uid.mniswId }}</div>
-                                <small style="font-size: 0.875rem; color: #666; margin-top: 0.25rem; display: block;">
-                                    Czasopismo z oficjalnej listy Ministerstwa
+                                <small style="font-size: 0.875rem; color: var(--bpp-tekst-przygaszony, #666); margin-top: 0.25rem; display: block;">
+                                    {% translate "Czasopismo z oficjalnej listy Ministerstwa" %}
                                 </small>
                             </div>
                         </div>
@@ -203,7 +178,7 @@
             {% if zrodlo.dyscypliny_aktualna_ewaluacja.exists %}
                 <div class="callout secondary disciplines-panel">
                     <h6>
-                        <i class="fi-book"></i>Dyscypliny naukowe w ewaluacji
+                        <i class="fi-book"></i>{% translate "Dyscypliny naukowe w ewaluacji" %}
                     </h6>
                     <ul class="accordion" data-accordion data-allow-all-closed="false">
                         {% regroup zrodlo.dyscypliny_aktualna_ewaluacja by rok as disciplines_by_year %}
@@ -213,7 +188,7 @@
                             <li class="accordion-item{% if forloop.first %} is-active{% endif %}" data-accordion-item>
                                 <a href="#" class="accordion-title">
                                     <i class="fi-calendar"></i>
-                                    Rok {{ year_group.grouper }}
+                                    {% blocktranslate with rok=year_group.grouper %}Rok {{ rok }}{% endblocktranslate %}
                                     <span class="count-badge">
                                         {{ year_group.list|length }}
                                     </span>
@@ -235,5 +210,8 @@
         </div>
         {% endif %}
     </div>
+
+    {# Najczęściej publikujący autorzy i jednostki (bpp.sekcje_zrodla_wydawcy). #}
+    {% include "browse/_sekcje_top.html" with pole="zrodlo" wartosc=zrodlo.pk kontekst=zrodlo.nazwa %}
 
 {% endblock %}

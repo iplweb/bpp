@@ -22,6 +22,22 @@ strony_regex = re.compile(
     flags=re.IGNORECASE,
 )
 
+# Całe pole to numer artykułu „e” + cyfry, np. „e01726178” (importer
+# z Crossrefu wpisuje tak „article-number”). Bez tego wzorca
+# alt_strony_regex wyciąga same cyfry i gubi literę (FD#742).
+# Celowo wąsko: zakresy („e79-e82”, „S12-S19”) i zapisy typu „s12”, „p12”
+# to strony i idą zwykłą ścieżką (recenzja FD#742).
+# Bez \s* na brzegach: spacje i kropkę na końcu obcina wez_zakres_stron
+# (str.strip), bo sąsiednie \s*\.?\s* dawało wzorzec o czasie
+# wielomianowym na długich ciągach spacji (alert CodeQL).
+numer_artykulu_regex = re.compile(r"(?P<poczatek>e\d+)", flags=re.IGNORECASE)
+
+# Całe pole to zakres stron z literami, np. „e79-e82”, „S12-S19” — to strony
+# (nie numer artykułu), ale alt_strony_regex zgubiłby litery i koniec.
+strony_z_litera_regex = re.compile(
+    r"(?P<poczatek>[a-z]{1,3}\d+)-(?P<koniec>[a-z]{1,3}\d+)", flags=re.IGNORECASE
+)
+
 alt_strony_regex = re.compile(
     r"(?P<poczatek>\d+)(-(?P<koniec>\d+)|)(\s*s.|)", flags=re.IGNORECASE
 )

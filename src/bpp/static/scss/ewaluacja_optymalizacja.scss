@@ -1,5 +1,7 @@
 // Ewaluacja optymalizacja styles
 
+@import "tryb-telefonu";
+
 // Spinning animation for throbber
 @keyframes spin {
   from {
@@ -166,6 +168,11 @@ table tbody tr {
   background: transparent;
   padding: 0.5rem 0;
   z-index: 5;
+
+  // Telefon: za mało miejsca na kolejny przyklejony pasek.
+  @include bpp-ekran-telefonu {
+    position: static;
+  }
 
   // Panel ma białe tło, bez zewnętrznej ramki
   .callout {

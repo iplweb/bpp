@@ -1,11 +1,14 @@
+{% load i18n %}
 {# Sekcja kandydatów w modalu edycji autora — renderowana przez #}
 {# AuthorCandidatesModalView (GET) i wstrzykiwana do modala przez JS. #}
 {# Kontekst: candidates = lista ImportedAuthor_Candidate, author = #}
 {# ImportedAuthor (do podświetlenia obecnie wybranego). #}
 {% if candidates %}
     <p style="margin:0.5rem 0 0.25rem;font-weight:bold">
-        Znalezieni kandydaci ({{ candidates|length }}) —
-        kliknij, aby wybrać:
+        {% blocktranslate trimmed with liczba=candidates|length %}
+            Znalezieni kandydaci ({{ liczba }}) —
+            kliknij, aby wybrać:
+        {% endblocktranslate %}
     </p>
     <ul class="no-bullet modal-candidates-list">
         {% for c in candidates %}
@@ -32,14 +35,20 @@
                     </span>
                     {% if c.publikacji_count %}
                         <span class="label secondary">
-                            {{ c.publikacji_count }} publ.
+                            {% blocktranslate trimmed with liczba=c.publikacji_count %}
+                                {{ liczba }} publ.
+                            {% endblocktranslate %}
                         </span>
                     {% endif %}
                     {% if c.autor.orcid %}
                         <span class="label success">ORCID</span>
                     {% endif %}
                     {% if c.autor.pbn_uid_id %}
-                        <span class="label success">PBN</span>
+                        {% if author.pbn_uid and author.pbn_uid != c.autor.pbn_uid_id %}
+                            <span class="label alert">{% translate "inny PBN UID" %}</span>
+                        {% else %}
+                            <span class="label success">PBN</span>
+                        {% endif %}
                     {% endif %}
                 </button>
             </li>

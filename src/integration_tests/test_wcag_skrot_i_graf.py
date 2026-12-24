@@ -12,7 +12,7 @@ który idzie tą samą drogą), a stopka i modal wyszukiwarki renderują się na
 niej tak samo.
 
 Wyjątkiem jest ``test_baner_skrotu_na_stronie_uczelni_slucha_preferencji``:
-strona uczelni ma WŁASNY, inline'owy skrypt reklamujący skrót, którego nie
+strona uczelni ma WŁASNY skrypt (search-banner.js) reklamujący skrót, którego nie
 ma nigdzie indziej, więc tam trzeba zapłacić za seed ``Uczelnia``. Bez tego
 testu odwrócenie guardu (``|| !bppSkrotyWlaczone()``) przechodziło całą
 suitę: testy szablonowe sprawdzają regexem obecność, nie semantykę.
@@ -31,7 +31,7 @@ from powiazania_autorow.models import AuthorConnection
 
 
 def _url_autora(channels_live_server):
-    autor = baker.make(Autor, imiona="Jan", nazwisko="Kowalski", pokazuj=True)
+    autor = baker.make(Autor, imiona="Jan", nazwisko="Kowalski")
     return f"{channels_live_server.url}{reverse('bpp:browse_autor', args=[autor.slug])}"
 
 
@@ -43,8 +43,8 @@ def _url_grafu(channels_live_server):
     # albo klik trafiały czasem w kontener tuż przed jego ukryciem, więc
     # cy.pan()/cy.zoom() się nie zmieniało (~20-30% flaky, znalezisko z
     # code review — patrz raport).
-    autor = baker.make(Autor, imiona="Jan", nazwisko="Kowalski", pokazuj=True)
-    wspolautor = baker.make(Autor, imiona="Anna", nazwisko="Nowak", pokazuj=True)
+    autor = baker.make(Autor, imiona="Jan", nazwisko="Kowalski")
+    wspolautor = baker.make(Autor, imiona="Anna", nazwisko="Nowak")
     baker.make(
         AuthorConnection,
         primary_author=autor,
@@ -316,7 +316,7 @@ def _url_grafu_bez_powiazan(channels_live_server):
     ``renderujSiec()``. To nie jest przypadek egzotyczny: ``AuthorConnection``
     liczy się raz na dobę, więc każdy świeżo dodany autor trafia tu zawsze.
     """
-    autor = baker.make(Autor, imiona="Samotny", nazwisko="Badacz", pokazuj=True)
+    autor = baker.make(Autor, imiona="Samotny", nazwisko="Badacz")
     return (
         f"{channels_live_server.url}"
         f"{reverse('bpp:browse_autor_powiazania', args=[autor.pk])}"
@@ -407,7 +407,7 @@ def _url_uczelni(channels_live_server):
 def test_baner_skrotu_na_stronie_uczelni_slucha_preferencji(
     channels_live_server, page: Page, transactional_db
 ):
-    # Strona uczelni ma WŁASNY, inline'owy skrypt reklamujący skrót `/`.
+    # Strona uczelni ma WŁASNY skrypt (search-banner.js) reklamujący skrót `/`.
     # Testy szablonowe sprawdzają go regexem po źródle, więc przepuszczają
     # odwróconą logikę (`|| !bppSkrotyWlaczone()`): guard nadal tam jest,
     # nadal ma `typeof`, nadal nazywa się `skrotyWl` — a baner reklamuje

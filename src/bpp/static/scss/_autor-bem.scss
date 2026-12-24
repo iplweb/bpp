@@ -15,10 +15,22 @@
     gap: 0.5rem;
   }
 
+  // Marker strony schowanej (pokazuj_strone_autora=False) — widzi go
+  // tylko redakcja, reszta dostaje 404.
+  &__ukryta-strona {
+    margin-top: 0.75rem;
+
+    .fi-lock {
+      margin-right: 0.35rem;
+    }
+  }
+
   // Quick actions section — przyciski "Pokaż wszystkie prace" oraz
   // "Zobacz sieć powiązań" obok siebie, wyśrodkowane, z odstępem.
   // Flex + gap daje odstęp w poziomie ORAZ pionie (gdy zawiną się na
   // wąskim ekranie) — czego samo margin-left nie zapewniało.
+  // Jeden rząd: „Pokaż wszystkie prace” (przycisk dzielony ze strzałką ▾
+  // rozwijającą zakresy lat) i „Zobacz sieć powiązań”.
   &__quick-actions {
     display: flex;
     flex-wrap: wrap;
@@ -28,8 +40,10 @@
     margin-bottom: 30px;
   }
 
+  // Formularze przycisków prac (wszystkie / okresy) nie tworzą własnego
+  // pudełka — przycisk jest bezpośrednim elementem flexa rodzica.
   &__quick-actions-form {
-    display: inline;
+    display: contents;
   }
 
   // Show all works button
@@ -41,6 +55,7 @@
     border-radius: 6px;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
     transition: all 0.2s ease;
+    margin: 0;
 
     &:hover,
     &:focus {
@@ -54,44 +69,103 @@
     gap: 10px;
   }
 
-  // Identifier card (callout)
-  &__id-card {
-    background: #f8f9fa;
-    border: 1px solid #e9ecef;
-    border-radius: 6px;
-    padding: 12px;
-    margin: 0;
-    text-align: center;
-    min-width: 120px;
+  #identyfikatory-autora {
+    scroll-margin-top: 8rem;
   }
 
-  &__id-card--wide {
-    min-width: 160px;
+  &__id-list {
+    list-style: none;
+    margin: 0;
+  }
+
+  // Sam BPP ID (autor bez innych identyfikatorów) — drobny tekst zamiast
+  // sekcji z nagłówkiem.
+  &__bpp-id {
+    font-size: 0.75rem;
+    color: #636b73;
+    margin: 0.5rem 0 0;
+  }
+
+  &__id-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+    align-items: center;
+    gap: 0.5rem;
+    border-bottom: 1px solid #e9ecef;
+    padding: 0.25rem 0.5rem;
+    cursor: copy;
+    overflow-wrap: anywhere;
+
+    &:hover {
+      background: rgba($anchor-color, 0.06);
+    }
+  }
+
+  &__id-row--skopiowano {
+    background: rgba(#2e7d32, 0.12);
+  }
+
+  &__id-polon {
+    font-weight: normal;
+    font-size: 0.75rem;
+    color: #2e7d32;
+    white-space: nowrap;
+  }
+
+  &__id-kopiuj {
+    position: relative;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    color: #68706f;
+    font-size: 0.85rem;
+    cursor: copy;
+
+    // Bez globalnego cienia/podskoku przycisków (_form-buttons.scss).
+    &:hover,
+    &:focus,
+    &:active {
+      color: #2c3e50;
+      box-shadow: none !important;
+      transform: none !important;
+    }
+  }
+
+  // Komunikat „Skopiowano” — obok ikony, znika po chwili.
+  &__id-kopiuj-status {
+    position: absolute;
+    right: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+    white-space: nowrap;
+    font-size: 0.7rem;
+    color: #2e7d32;
+    background: var(--tc-pow-2, #fff);
+
+    &:empty {
+      display: none;
+    }
   }
 
   &__id-label {
     color: #2c3e50;
     font-weight: 600;
     font-size: 0.85rem;
-    margin-bottom: 4px;
   }
 
   &__id-link {
-    color: #3498db;
+    color: $anchor-color;
     text-decoration: none;
-    font-family: monospace;
     font-size: 0.9rem;
   }
 
   &__id-value {
     color: #68706f;
-    font-family: monospace;
     font-size: 0.9rem;
   }
 
   // Metrics button
   &__metrics-btn {
-    background: #3498db;
+    background: $primary-color;
     border: none;
     padding: 10px 16px;
     font-size: 0.9rem;
@@ -100,7 +174,7 @@
 
     &:hover,
     &:focus {
-      background-color: #2980b9;
+      background-color: $anchor-color-hover;
       transform: translateY(-2px);
     }
   }
@@ -110,17 +184,25 @@
     background: white;
     border-radius: 8px;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-    padding: 30px;
+    padding: 1.5rem 1.75rem;
+    // Wejście wprost z #wyszukaj-publikacje-autora: nie chowaj pod sticky belką.
+    scroll-margin-top: 8rem;
     margin-bottom: 30px;
   }
 
   &__search-header {
-    margin-bottom: 25px;
+    margin-bottom: 1.25rem;
   }
 
   &__search-title {
     color: #2c3e50;
     margin-bottom: 5px;
+
+    // Fokus ustawia skrypt po skoku z „Pokaż wszystkie prace” (dla czytników
+    // ekranu i klawiatury) — obwódka wokół nagłówka byłaby tu tylko szumem.
+    &:focus {
+      outline: none;
+    }
   }
 
   &__search-subtitle {
@@ -129,25 +211,151 @@
     font-size: 0.9rem;
   }
 
-  // Search card
-  &__search-card {
-    margin-bottom: 20px;
-    border: 1px solid #e9ecef;
+  // Formularz wyszukiwania: kolejne filtry (fieldsety) jeden pod drugim,
+  // każdy z tytułem w jednej linii z ikoną.
+  &__filtr {
+    margin: 0 0 1.25rem;
   }
 
-  &__search-card-title {
+  &__filtr-tytul {
+    display: block;
+    margin-bottom: 0.5rem;
     color: #2c3e50;
-    margin-bottom: 15px;
+    font-size: 0.9rem;
     font-weight: 600;
   }
 
-  // Checkbox items
-  &__checkbox-item {
-    margin-bottom: 8px;
+  // „Chipy”: <label> z ukrytym (ale fokusowalnym) checkboxem i <span>-em,
+  // który jest widoczną pigułką i pokazuje stan zaznaczenia.
+  &__chipy {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
   }
 
-  &__checkbox-item--year {
-    margin-bottom: 10px;
+  // Podpowiedź nad latami (widoczna tylko z JS — patrz zakres-lat.js).
+  &__lata-podpowiedz {
+    margin: -0.2rem 0 0.5rem;
+    font-size: 0.8rem;
+    color: #666;
+
+    kbd {
+      padding: 0 0.3rem;
+      border: 1px solid #ccc;
+      border-radius: 3px;
+      background: #f7f7f7;
+      font-size: 0.75rem;
+    }
+
+    // WCAG 1.4.1: link w zdaniu nie może różnić się od tekstu samym kolorem.
+    a {
+      margin-left: 0.4rem;
+      text-decoration: underline;
+    }
+  }
+
+  // Lata: równa siatka — rok pod rokiem, bez poszarpanych rzędów.
+  &__chipy--lata {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
+  }
+
+  &__chip {
+    position: relative;
+    margin: 0;
+
+    // [type] podbija specyficzność ponad globalne input[type=checkbox]
+    // (position: relative), które inaczej wygrywa kolejnością w CSS.
+    input[type="checkbox"] {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1px;
+      height: 1px;
+      margin: 0;
+      opacity: 0;
+    }
+
+    span {
+      display: block;
+      padding: 0.3rem 0.85rem;
+      border: 1px solid #ced4da;
+      border-radius: 999px;
+      background: #fff;
+      color: #2c3e50;
+      font-size: 0.875rem;
+      line-height: 1.4;
+      text-align: center;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    &:hover span {
+      border-color: $primary-color;
+    }
+
+    input:checked + span {
+      background: $primary-color;
+      border-color: $primary-color;
+      color: #fff;
+    }
+
+    // Zakres lat (zakres-lat.js): środek zakresu jaśniejszy, końce pełnym
+    // kolorem — jak zaznaczone daty w kalendarzu rezerwacji.
+    &.autor-page__chip--w-zakresie input:checked + span {
+      background: rgba($primary-color, 0.18);
+      border-color: rgba($primary-color, 0.35);
+      color: $primary-color;
+    }
+
+    // Wybrany początek zakresu (czeka na drugi klik) i podgląd pod myszą.
+    &.autor-page__chip--poczatek span {
+      box-shadow: 0 0 0 2px rgba($primary-color, 0.45);
+    }
+
+    &.autor-page__chip--podglad input:not(:checked) + span {
+      background: rgba($primary-color, 0.1);
+      border-style: dashed;
+      border-color: $primary-color;
+    }
+
+    input:focus-visible + span {
+      outline: 2px solid $anchor-color;
+      outline-offset: 2px;
+    }
+  }
+
+  // Jednostki (u autora) / autorzy (u jednostki): lista w kolumnach
+  // (na szerokim ekranie dwie).
+  &__jednostki,
+  &__kolumny {
+    margin: 0;
+    columns: 2 22rem;
+    column-gap: 2rem;
+
+    > li {
+      break-inside: avoid;
+    }
+  }
+
+  // Checkbox items
+  // Jednostka w wyszukiwarce: checkbox obok nazwy, długa nazwa zawija się
+  // POD sobą (wcięta), a nie pod checkboxem.
+  &__checkbox-item {
+    margin-bottom: 8px;
+    display: flex;
+    align-items: baseline;
+
+    .autor-page__checkbox {
+      flex: 0 0 auto;
+    }
+
+    .autor-page__checkbox-label {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
   }
 
   &__checkbox {
@@ -161,7 +369,7 @@
 
   &__unit-link {
     margin-left: 5px;
-    color: #3498db;
+    color: $anchor-color;
     text-decoration: none;
   }
 
@@ -169,32 +377,52 @@
     font-size: 0.9rem;
   }
 
-  // Report title input
-  &__title-input {
-    margin-bottom: 0;
-    border: 1px solid #e9ecef;
-    border-radius: 4px;
+  // Zwijana grupa filtra (<details>), np. „Byli pracownicy” u jednostki.
+  &__zwijane-tytul {
+    cursor: pointer;
+
+    // Znacznik rozwinięcia przeglądarki zostaje (dostępność), tylko
+    // wyrównany z ikoną.
+    i {
+      margin-left: 0.25rem;
+    }
   }
 
-  &__title-hint {
-    color: #68706f;
-    font-style: italic;
+  &__zwijane[open] > summary {
+    margin-bottom: 0.75rem;
   }
 
-  // Search button section
-  &__search-button-section {
+  &__zwijane-liczba {
+    color: #777;
+    font-weight: normal;
+    font-size: 0.85em;
+  }
+
+  // Stopka formularza: tytuł wyników (rozciągnięty) + przycisk „Szukaj”.
+  &__search-stopka {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    gap: 0.75rem;
-    margin-top: 25px;
-    padding-top: 20px;
+    align-items: flex-end;
+    gap: 0.75rem 1rem;
+    margin-top: 0.5rem;
+    padding-top: 1.25rem;
     border-top: 1px solid #e9ecef;
   }
 
+  &__title-pole {
+    flex: 1 1 18rem;
+    margin: 0;
+  }
+
+  &__title-input {
+    margin-bottom: 0;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+  }
+
   &__search-btn {
-    background: #3498db;
+    margin-bottom: 0;
+    background: $primary-color;
     border: none;
     padding: 15px 30px;
     font-size: 1.1rem;
@@ -204,7 +432,7 @@
 
     &:hover,
     &:focus {
-      background-color: #2980b9;
+      background-color: $anchor-color-hover;
       box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
     }
   }
@@ -238,5 +466,887 @@
 
   &__icon--white {
     color: white;
+  }
+
+  // Wizytówka: kontener pływającego zdjęcia. NIE ustanawia BFC (brak
+  // overflow:hidden) — dzięki temu pływające zdjęcie „wystaje" poza wizytówkę
+  // i opływa je biogram (sekcja zaraz pod spodem). Float domyka karta
+  // (flow-root) + `clear` na pozostałych sekcjach (patrz &__karta).
+  &__wizytowka {
+    margin-bottom: 0;
+  }
+
+  // --- Profil: zdjęcie/awatar (klikalne → powiększenie w modalu) ---
+  // Pływa w lewo — biogram opływa je z prawej i od dołu.
+  &__avatar-link {
+    position: relative;
+    float: left;
+    margin: 0 1rem 0.5rem 0;
+    cursor: zoom-in;
+    line-height: 0;
+
+    &:hover .autor-page__avatar-zoom,
+    &:focus .autor-page__avatar-zoom {
+      opacity: 1;
+    }
+  }
+
+  // Kwadrat albo portret 3:4 (kadr wybrany w edytorze zdjęcia) — wysokość
+  // wg zdjęcia; wyższe od portretu (wgrane z pominięciem edytora) przycina
+  // object-fit.
+  &__avatar {
+    width: 100%;
+    max-width: 220px;
+    height: auto;
+    max-height: calc(220px * 4 / 3);
+    object-fit: cover;
+    border-radius: 8px;
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.25);
+  }
+
+  // Lupa w rogu miniatury — podpowiedź, że da się powiększyć.
+  &__avatar-zoom {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    background: rgba(44, 62, 80, 0.78);
+    border-radius: 50%;
+    opacity: 0;
+    transition: opacity 0.15s ease-in-out;
+    line-height: 1;
+  }
+
+  // Pełne zdjęcie w modalu Reveal.
+  &__avatar-pelne {
+    display: block;
+    max-width: 100%;
+    max-height: 88vh;
+    width: auto;
+    height: auto;
+    margin: 0 auto;
+    border-radius: 12px;
+    box-shadow: 0 6px 28px rgba(0, 0, 0, 0.45);
+  }
+
+  // --- Profil: linki do raportu autora ---
+  &__raport-links {
+    margin: 1rem 0;
+  }
+
+  &__raport-links-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  // --- Profil: sekcje treści ---
+  &__sekcja {
+    margin-bottom: 1rem;
+  }
+
+  &__lista-prac {
+    line-height: 1.7;
+
+    li {
+      margin-bottom: 0.6rem;
+    }
+  }
+
+  // Pozycja listy prac — cała klikalna przez nakładkę „stretched link"
+  &__praca {
+    position: relative;
+    padding: 0.4rem 0.5rem;
+    border-radius: 4px;
+    transition: background-color 0.12s ease-in-out;
+
+    &:hover,
+    &:focus-within {
+      background-color: #f0f4f8;
+    }
+  }
+
+  // Pusty link pokrywający całą pozycję (nawigacja do szczegółów)
+  &__praca-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  // Skracanie długich opisów bibliograficznych (~3 linie)
+  &__praca-opis {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+
+    // wewnętrzne linki (DOI itp.) ponad nakładką → klikalne samodzielnie
+    a {
+      position: relative;
+      z-index: 2;
+    }
+  }
+
+  &__biogram-tresc {
+    line-height: 1.6;
+  }
+
+  // Tabele statystyk (charakter / dyscypliny / źródła / punkty)
+  &__staty {
+    width: 100%;
+
+    td,
+    th {
+      padding: 4px 12px;
+    }
+
+    td:last-child,
+    th:last-child {
+      text-align: right;
+    }
+  }
+
+  // Podsumowanie dorobku — trzy kafelki z dużą liczbą i podpisem.
+  // CSS grid zamiast grid-margin-x Foundation: bez ujemnych marginesów
+  // i height:100%, na których Firefox pod Linuksem (szersze fonty)
+  // wypychał kafle poza kolumnę. minmax(0, 1fr) + min-width: 0 — kafel
+  // nigdy nie rośnie ponad swoją kolumnę, za długa liczba się zawinie.
+  &__podsumowanie {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    gap: 0.75rem;
+  }
+
+  &__podsumowanie-kafel {
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+    text-align: center;
+    // Treść wyśrodkowana w pionie — kafle w rzędzie mają równą wysokość,
+    // a podpisy bywają różnej długości (zawijają się).
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  &__podsumowanie-wartosc {
+    font-size: 1.75rem;
+    font-weight: bold;
+    line-height: 1.2;
+  }
+
+  &__podsumowanie-etykieta {
+    font-size: 0.875rem;
+  }
+
+  // Pole wykresu: oś Y (HTML) obok obszaru kreślenia (SVG / słupki)
+  &__wykres-pole {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  // Oś Y: etykieta maks u góry, 0 u dołu (HTML, bez dystorsji SVG)
+  &__wykres-osY {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-size: 0.7rem;
+    color: #555;
+    text-align: right;
+    flex: 0 0 auto;
+    min-width: 1.5rem;
+
+    // Wariant liniowy: oś ma wysokość SVG (patrz --wykres-wys-linii).
+    height: var(--wykres-wys-linii, 220px);
+  }
+
+  // Oś Y dla wariantu słupkowego: pole słupków + miejsce na liczbę/rok.
+  &__wykres-osY--slupki {
+    height: auto;
+    justify-content: flex-start;
+    padding-top: 10px;
+
+    // „0” wyśrodkowane na linii bazowej: nad wierszem lat (--wykres-wys-roku),
+    // cofnięte o pół wysokości własnej linii tekstu.
+    span:last-child {
+      margin-top: auto;
+      line-height: 1;
+      padding-bottom: calc(var(--wykres-wys-roku, 1.4rem) - 0.35rem);
+    }
+  }
+
+  // Linia siatki w SVG (wariant liniowy). Lekka szarość, bez dystorsji.
+  &__wykres-siatka {
+    stroke: #d0d0d0;
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  // Wykres słupkowy publikacji w latach
+  &__wykres-lata {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    padding-top: 10px;
+  }
+
+  // Słupki z górną linią siatki na wysokości maks (najwyższego słupka).
+  &__wykres-lata--siatka {
+    position: relative;
+    flex: 1 1 auto;
+
+    // Linia bazowa (oś X, poziom 0) tuż nad wierszem lat — bez niej słupki
+    // „0” (min. 2 px) i niskie wyglądają, jakby wisiały w powietrzu.
+    // currentColor: kolor tekstu karty, więc działa w jasnym i ciemnym
+    // trybie oraz w motywach z konfiguratora bez osobnych reguł.
+    &::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: var(--wykres-wys-roku, 1.4rem);
+      border-top: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+      pointer-events: none;
+    }
+  }
+
+  // Górna linia siatki dla słupków: pozioma kreska na poziomie maks.
+  &__wykres-siatka--slupki {
+    position: absolute;
+    left: 0;
+    right: 0;
+    // 10px padding-top + ~0.85rem liczby; linia na szczycie obszaru słupków.
+    top: calc(10px + 0.85rem);
+    height: 0;
+    border-top: 1px solid #d0d0d0;
+    pointer-events: none;
+  }
+
+  // Słupek to <button> (klik → multiseek z pracami z danego roku); zdejmujemy
+  // wygląd przycisku i globalny podskok/cień z `button:hover`.
+  &__slupek {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    // Słupki dzielą szerokość pola po równo — wykres wypełnia całą kolumnę.
+    flex: 1 1 0;
+    min-width: 0;
+    background: none;
+    border: none;
+    border-radius: 3px;
+    padding: 0;
+    margin: 0;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    // Szerokość słupka decyduje, czy rok zmieści się w czterech cyfrach
+    // (patrz &__slupek-rok-krotki).
+    container-type: inline-size;
+
+    &:hover,
+    &:focus-visible {
+      background: rgba(41, 128, 185, 0.1);
+      box-shadow: none !important;
+      transform: none !important;
+    }
+
+    &:hover .autor-page__slupek-bar,
+    &:focus-visible .autor-page__slupek-bar {
+      background: #2980b9;
+    }
+  }
+
+  &__slupek-bar {
+    display: block;
+    // --udzial (0–100) ze szablonu; wysokość pola z --wykres-wys-slupkow.
+    height: calc(var(--wykres-wys-slupkow, 120px) * var(--udzial, 0) / 100);
+    width: 60%;
+    max-width: 48px;
+    min-height: 2px;
+    background: #2c3e50;
+    border-radius: 2px 2px 0 0;
+  }
+
+  // Wiersz lat pod linią bazową: stała wysokość (--wykres-wys-roku), z której
+  // liczą się też linia bazowa i „0” na osi Y; odstęp od słupka to padding.
+  &__slupek-rok {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: var(--wykres-wys-roku, 1.4rem);
+    padding-top: 0.4rem;
+    font-size: 0.7rem;
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  &__slupek-rok-krotki {
+    display: none;
+  }
+
+  // Za wąski słupek na „2024” (wiele lat w wąskiej karcie, telefon) —
+  // skrót „’24” zamiast obracania etykiety.
+  @container (max-width: 1.9rem) {
+    &__slupek-rok-pelny {
+      display: none;
+    }
+
+    &__slupek-rok-krotki {
+      display: inline;
+    }
+  }
+
+  &__slupek-liczba {
+    display: block;
+    font-size: 0.7rem;
+    color: #555;
+  }
+
+  // Lista współautorów
+  &__wspolautorzy {
+    list-style: none;
+    margin-left: 0;
+    columns: 2;
+    column-gap: 2.5rem;
+
+    @media screen and (max-width: 39.99875em) {
+      columns: 1;
+    }
+  }
+
+  // Wiersz: [nazwisko / tytuł] ........ [ludzik (liczba)]
+  // Długi tytuł nie może wypchnąć ludzika z liczbą do osobnej linii.
+  &__wspolautor {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+    break-inside: avoid;
+  }
+
+  &__wspolautor-osoba {
+    min-width: 0;
+    line-height: 1.25;
+  }
+
+  &__wspolautor-nazwisko,
+  &__wspolautor-tytul {
+    display: block;
+  }
+
+  &__wspolautor-tytul {
+    font-size: 0.8em;
+    color: #777;
+  }
+
+  &__wspolautor-meta {
+    flex-shrink: 0;
+    white-space: nowrap;
+    line-height: 1.25;
+    padding-top: 0.15em;
+  }
+
+  // Ludzik obok nazwiska współautora — link do jego strony.
+  &__wspolautor-strona {
+    margin-left: 0.2rem;
+    color: #777;
+
+    &:hover,
+    &:focus {
+      color: $anchor-color-hover;
+    }
+  }
+
+  &__wspolautor-liczba {
+    color: #777;
+    font-size: 0.85em;
+  }
+
+  // --- Układ w pasy (grid robi Foundation w HTML) ---
+  // Pas = sekcja na całą szerokość albo para sekcji obok siebie.
+  &__pasy {
+    margin-top: 0.5rem;
+  }
+
+  &__pas {
+    margin-bottom: 1rem;
+  }
+
+  // Karta sekcji. W parze komórki gridu mają równą wysokość (flex stretch),
+  // a karta wypełnia komórkę — luz pod krótszą sekcją zostaje WEWNĄTRZ karty
+  // i wygląda na zamierzony, zamiast tworzyć dziurę w układzie strony.
+  // flow-root: pływające zdjęcie nie wycieka poza kartę.
+  &__karta {
+    display: flow-root;
+    height: 100%;
+    padding: 1.5rem 1.75rem;
+    background: #fff;
+    border: 1px solid #e3e6ea;
+    border-radius: 6px;
+
+    // Separatory między sekcjami są zbędne na końcu karty (ramka domyka).
+    > .shaded-hr-div-small:last-child {
+      display: none;
+    }
+
+    // Tylko biogram opływa pływające zdjęcie; reszta sekcji w karcie
+    // (np. opis) zaczyna się pod nim.
+    > .author-info-section,
+    > .shaded-hr-div-small {
+      clear: both;
+    }
+
+    > .autor-page__wizytowka,
+    > .autor-page__biogram-sekcja {
+      clear: none;
+    }
+  }
+
+  // Sekcje bez karty (wyszukiwarka, kafle) — bez końcowego separatora.
+  &__pas-cela > .shaded-hr-div-small:last-child {
+    display: none;
+  }
+
+  // Wykresy w latach: siatka auto-fit — obok siebie, gdy jest miejsce (pas
+  // na całą szerokość), jeden pod drugim w połówce pary i na małych ekranach.
+  &__wykresy {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 1rem 1.5rem;
+
+    .shaded-hr-div-small {
+      display: none;
+    }
+  }
+
+  &__wykresy-pozycja {
+    min-width: 0;
+  }
+
+
+  // W połówce pary (wykresy dobrane do samotnej sekcji) — zawsze jeden pod
+  // drugim; obok siebie słupki z podpisami lat nie mieszczą się i wyjeżdżają.
+  // Niższe, bo trzy wykresy jeden pod drugim — inaczej para byłaby dużo
+  // wyższa niż sąsiednia karta.
+  &__pas-cela--polowka &__wykresy {
+    grid-template-columns: minmax(0, 1fr);
+    --wykres-wys-linii: 130px;
+    --wykres-wys-slupkow: 70px;
+  }
+
+  // --- Statystyki wg charakteru: wiersz jako link budujący wyszukiwanie ---
+  &__staty-form {
+    display: inline;
+    margin: 0;
+  }
+
+  // Wiersz statystyk to <button> POST-ujący wyszukiwanie, ale ma wyglądać
+  // i zachowywać się jak ZWYKŁY link serwisu: kolor motywu (anchor), brak
+  // ramki/cienia/outline (żadnej „kwadratowej ramki" na hover/focus),
+  // podkreślenie dopiero na hover/focus — dokładnie jak <a> Foundation.
+  &__staty-link {
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+    color: $anchor-color;
+    cursor: pointer;
+    text-align: left;
+    font: inherit;
+    text-decoration: none;
+    box-shadow: none;
+
+    // Globalne `button:hover` (_form-buttons.scss) dokłada cień i podskok
+    // z !important — tu <button> udaje link, więc je wyłączamy.
+    &:hover,
+    &:focus,
+    &:focus-visible,
+    &:active {
+      color: $anchor-color-hover;
+      text-decoration: underline;
+      outline: none;
+      box-shadow: none !important;
+      transform: none !important;
+    }
+  }
+
+  // --- „Rozwiń” długiej tabeli statystyk (checkbox + label, bez JS) ---
+  // Checkbox stoi PRZED tabelą i etykietą (rodzeństwo), więc `~` sięga obu.
+  &__rozwin-przelacznik {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &__rozwin-wiersz,
+  &__rozwin-zwin {
+    display: none;
+  }
+
+  &__rozwin-przelacznik:checked ~ table &__rozwin-wiersz {
+    display: table-row;
+  }
+
+  &__rozwin-przelacznik:checked ~ label &__rozwin-zwin {
+    display: inline;
+  }
+
+  &__rozwin-przelacznik:checked ~ label &__rozwin-pokaz {
+    display: none;
+  }
+
+  &__rozwin-etykieta {
+    display: inline-block;
+    margin-top: 0.25rem;
+    color: $anchor-color;
+    cursor: pointer;
+    font-size: 0.9rem;
+
+    &:hover {
+      color: $anchor-color-hover;
+      text-decoration: underline;
+    }
+  }
+
+  &__rozwin-przelacznik:focus-visible ~ &__rozwin-etykieta {
+    outline: 2px solid $anchor-color;
+    outline-offset: 2px;
+  }
+
+  // --- Wykres liniowy (SVG) dla długich serii ---
+  &__wykres-svg {
+    width: 100%;
+    height: var(--wykres-wys-linii, 220px);
+    overflow: visible;
+  }
+
+  // Obszar kreślenia wariantu liniowego: SVG + nakładka z przyciskami lat.
+  &__wykres-obszar {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  &__wykres-form {
+    display: none;
+  }
+
+  // Kolumny-przyciski wyśrodkowane na punktach: punkt i leży na i/ostatni
+  // szerokości, więc nakładka wystaje o pół kolumny (50% / ostatni) z boków.
+  &__wykres-klik {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(-50% / var(--ostatni, 1));
+    right: calc(-50% / var(--ostatni, 1));
+    display: flex;
+  }
+
+  &__wykres-kolumna {
+    flex: 1 1 0;
+    min-width: 0;
+    background: none;
+    border: none;
+    border-radius: 3px;
+    padding: 0;
+    margin: 0;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: rgba(41, 128, 185, 0.12);
+      box-shadow: none !important;
+      transform: none !important;
+    }
+  }
+
+  // Linia bazowa wariantu liniowego (poziom 0), jak ::after słupków.
+  &__wykres-baza {
+    stroke: currentColor;
+    stroke-opacity: 0.45;
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  &__wykres-linia {
+    stroke: #2c3e50;
+    stroke-width: 3;
+    vector-effect: non-scaling-stroke;
+  }
+
+  &__wykres-punkt {
+    fill: #2980b9;
+  }
+
+  &__wykres-osX {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.7rem;
+    color: #555;
+    margin-top: 2px;
+  }
+
+  // --- Historia zatrudnienia (lewa kolumna) ---
+  &__historia-lista {
+    list-style: none;
+    margin-left: 0;
+  }
+
+  &__historia-pozycja {
+    margin-bottom: 0.4rem;
+    line-height: 1.4;
+  }
+
+  &__historia-okres {
+    color: #555;
+    font-size: 0.85em;
+    margin-left: 0.25rem;
+  }
+
+  &__historia-funkcja {
+    color: #777;
+    font-size: 0.85em;
+  }
+}
+
+// Modal powiększenia zdjęcia autora — pokazujemy SAMO zdjęcie, bez białego
+// marginesu/tła Foundation Reveal. Selektor dwuklasowy (.reveal.<modal>) bije
+// bazowe `.reveal` niezależnie od kolejności importów (Foundation ładuje się
+// po `_autor-bem`). Okno dopasowane do obrazu, zaokrąglenie daje samo zdjęcie.
+.reveal.autor-page__avatar-modal {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  width: auto;
+  max-width: 92vw;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+// Edytor wyróżnionych prac (profil autora): numer pozycji w środku karty,
+// nie jako marker <ol> wystający poza lewą krawędź panelu. Licznik CSS, bo
+// JS przestawia <li> (w górę/w dół) — numeracja nadąża bez przeliczania.
+#wpa-lista {
+  counter-reset: wpa;
+  list-style: none;
+  margin-left: 0;
+
+  // Globalna reguła stawia `list-style: decimal` na samym <li> — `no-bullet`
+  // na <ol> tego nie gasi.
+  > li {
+    counter-increment: wpa;
+    list-style: none;
+  }
+
+  .wpa-nr::before {
+    content: counter(wpa) ".";
+    font-weight: bold;
+  }
+}
+
+// Pas wykresów w latach na stronach jednostki i źródła (ten sam szablon co
+// u autora) — oddech przed formularzem wyszukiwania pod spodem.
+.bpp-wykresy-lat {
+  margin-bottom: 1.5rem;
+}
+
+// Strona wydawcy (browse/wydawca.html) — reszta układu ze strony źródła.
+.wydawca__podsumowanie {
+  margin: 0.25rem 0 0;
+  color: #666;
+}
+
+.wydawca__poziomy-tabela {
+  margin: 0;
+
+  td {
+    padding: 0.25rem 0.5rem;
+  }
+}
+
+// Znaczek aktualnego poziomu wydawcy w nagłówku (najnowszy rok wykazu).
+.wydawca__poziom {
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+  border-radius: 999px;
+
+  .fi-star {
+    margin-right: 0.25rem;
+  }
+}
+
+.wydawca__poziom--2 {
+  background: #b8860b;
+}
+
+// Ramka „Ewaluacja 2022–2025” na stronach źródła i wydawcy: ile punktów
+// daje publikacja jednego autora (bpp.punkty_ewaluacji).
+// Poprzednie okresy ewaluacji na stronie źródła/wydawcy — zwinięte.
+.punkty-ewaluacji__poprzedni {
+  margin-bottom: 1rem;
+
+  > summary {
+    cursor: pointer;
+    font-size: 0.9rem;
+    opacity: 0.8;
+    margin-bottom: 0.5rem;
+  }
+}
+
+.callout.punkty-ewaluacji {
+  border-left: 4px solid #b8860b;
+  background: #fffaf0;
+  margin: 1rem 0;
+}
+
+.punkty-ewaluacji__naglowek {
+  font-weight: 600;
+  color: #555;
+  margin-bottom: 0.25rem;
+}
+
+.punkty-ewaluacji__glowne {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.punkty-ewaluacji__liczba {
+  font-size: 1.25rem;
+  color: #8a5a00;
+  white-space: nowrap;
+}
+
+.punkty-ewaluacji__lata {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  font-size: 0.9rem;
+  color: #555;
+
+  span {
+    font-weight: 600;
+  }
+}
+
+.punkty-ewaluacji__przypis {
+  margin: 0.5rem 0 0;
+  font-size: 0.8rem;
+  color: #777;
+}
+
+// Sekcje „Najczęściej publikujący autorzy” / „Jednostki” pod wyszukiwarką
+// na stronach źródła i wydawcy.
+.bpp-sekcje-top {
+  margin-top: 1.5rem;
+}
+
+// Sekcja „Osiągnięcia naukowe” (RAD-on): wskaźnik pobierania danych.
+.radon-osiagniecia__ladowanie {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  opacity: 0.75;
+
+  .spinner {
+    margin: 0;
+  }
+}
+
+// Podpis źródła ma sens dopiero, gdy dane już są.
+.radon-osiagniecia[data-radon-laduje] .radon-osiagniecia__zrodlo {
+  display: none;
+}
+
+// Sekcja RAD-on stoi w karcie (FD#712). Gdy RAD-on nie ma danych,
+// radon-profil.js ukrywa samą sekcję — bez tego zostałaby pusta ramka.
+.autor-page__karta:has(> .radon-osiagniecia[hidden]) {
+  display: none;
+}
+
+// Treść biogramu (FD 659) — na stronie autora i w podglądzie na żywo na
+// stronie „Mój profil”. Tekst wyjustowany, z dzieleniem wyrazów (szablony
+// dają `lang="pl"`, bez tego przeglądarka nie dzieli). Nagłówki z edytora
+// są pogrubione i mniejsze od nagłówka sekcji „Biogram”. Selektory z dwiema
+// klasami, żeby wygrać z `.author-info-section h3` (nagłówek sekcji)
+// i resetem nagłówków Foundation (`$header-font-weight: normal`).
+.autor-page__biogram-sekcja .autor-page__biogram-tresc,
+#biogram-podglad.autor-page__biogram-tresc {
+  p,
+  li,
+  blockquote,
+  dd {
+    text-align: justify;
+    hyphens: auto;
+  }
+
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-weight: bold;
+    line-height: 1.3;
+    margin: 1rem 0 0.5rem;
+    text-align: left;
+  }
+
+  > :first-child {
+    margin-top: 0;
+  }
+
+  h2 {
+    font-size: 1.25rem;
+  }
+
+  h3 {
+    font-size: 1.125rem;
+  }
+
+  h4,
+  h5,
+  h6 {
+    font-size: 1rem;
+  }
+
+  strong,
+  b {
+    font-weight: bold;
+  }
+}
+
+// Karta afiliacji bez pary (na cały pas): podsekcje w kolumnach, żeby krótka
+// treść (jednostka + jeden identyfikator) nie zostawiała pustej prawej
+// połowy. W połówce pary kolumna jest jedna (za wąsko na dwie).
+.autor-page__pas-cela:not(.autor-page__pas-cela--polowka) .autor-page__afiliacja {
+  columns: 18rem 3;
+  column-gap: 2.5rem;
+
+  .author-info-section {
+    break-inside: avoid;
+  }
+
+  // Sam BPP ID (drobny tekst) pod kolumnami, nie jako osobna kolumna.
+  .autor-page__bpp-id {
+    column-span: all;
+  }
+
+  // Separatory między podsekcjami przelewają się na szczyt kolejnej
+  // kolumny jako wiszące kreski; kolumny same oddzielają treść.
+  .shaded-hr-div-small {
+    display: none;
   }
 }

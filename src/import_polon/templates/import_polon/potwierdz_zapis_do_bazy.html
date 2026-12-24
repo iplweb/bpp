@@ -1,18 +1,27 @@
 {% extends "base.html" %}
 
 {% block extratitle %}
-    Zapis importu do bazy danych - {{ object.plik.name }}
+    Zapis importu do bazy danych - {{ object.nazwa_pliku }}
 {% endblock %}
 
 {% block content %}
     <h1>Zapisać import do bazy danych?</h1>
 
+    {% if object.blokada_ponownego_przebiegu %}
+    <div class="panel callout alert">
+        <p>{{ object.komunikat_braku_pliku }}</p>
+    </div>
+    <a href="{{ object.get_absolute_url }}" class="button secondary">Wróć</a>
+    {% else %}
+
     <div class="panel callout warning">
-        <p>Zaraz zapiszesz do bazy danych wynik importu z pliku
-            <strong>{{ object.plik.name }}</strong>.</p>
+        <p>Zaraz zapiszesz do bazy danych wynik importu z
+            <strong>{{ object.nazwa_pliku }}</strong>.</p>
         <p>Import zostanie uruchomiony <strong>ponownie</strong>, tym razem
             <strong>ze zmianami zapisywanymi do bazy danych</strong>.
-            Ta operacja modyfikuje bazę danych i w praktyce jest nieodwracalna.</p>
+            Ta operacja modyfikuje bazę danych. Zapisany import można potem
+            cofnąć przyciskiem „Cofnij ten import” — z wyjątkiem rekordów,
+            które ktoś zmieni po imporcie.</p>
     </div>
 
     <form method="post" action=".">
@@ -20,6 +29,7 @@
         <button type="submit" class="button alert" id="id_submit">
             <span class="fi-save"></span> Tak, zapisz do bazy danych
         </button>
-        <a href="{{ object.get_absolute_url }}" class="button secondary">Anuluj</a>
+        <a href="{{ object.get_absolute_url }}" class="button secondary">Wróć do podglądu (bez zapisu)</a>
     </form>
+    {% endif %}
 {% endblock %}

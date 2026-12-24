@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 
 {% block extra_css %}
@@ -9,8 +10,8 @@
 {% block title %}Deduplikator Publikacji{% endblock %}
 
 {% block breadcrumbs %}
-    <li><a href="/">Strona główna</a></li>
-    <li><a href="{% url "deduplikator_publikacji:duplicate_publications" %}">Deduplikator publikacji</a></li>
+    <li><a href="/">{% translate "Strona główna" %}</a></li>
+    <li><a href="{% url "deduplikator_publikacji:duplicate_publications" %}">{% translate "Deduplikator publikacji" %}</a></li>
 {% endblock %}
 
 {% block content %}
@@ -49,47 +50,13 @@
                 {% csrf_token %}
                 <button type="submit" class="button alert small"
                         data-confirm="Czy na pewno chcesz anulować skanowanie?">
-                    <span class="fi-x"></span> Anuluj skanowanie
+                    <span class="fi-x"></span> {% translate "Anuluj skanowanie" %}
                 </button>
             </form>
-            <script>
-                (function() {
-                    var scanId = {{ running_scan.pk }};
-                    var refreshInterval = setInterval(function() {
-                        fetch('{% url "deduplikator_publikacji:scan_status" running_scan.pk %}')
-                            .then(function(response) { return response.json(); })
-                            .then(function(data) {
-                                if (data.finished) {
-                                    clearInterval(refreshInterval);
-                                    location.reload();
-                                } else {
-                                    document.getElementById('scan-progress-bar').style.width = data.progress_percent + '%';
-                                    document.getElementById('scan-progress-text').textContent =
-                                        data.progress_percent + '% (' + data.publications_scanned + '/' + data.total_publications_to_scan + ' publikacji)';
-                                    document.getElementById('scan-duplicates-text').textContent =
-                                        'Znaleziono duplikatów: ' + data.duplicates_found;
-                                    var etaContent = document.getElementById('scan-eta-content');
-                                    if (etaContent && data.eta_seconds !== null) {
-                                        var etaMinutes = Math.floor(data.eta_seconds / 60);
-                                        var etaSecondsRest = data.eta_seconds % 60;
-                                        var etaStr = '';
-                                        if (etaMinutes > 0) {
-                                            etaStr = etaMinutes + ' min ' + etaSecondsRest + ' s';
-                                        } else {
-                                            etaStr = etaSecondsRest + ' s';
-                                        }
-                                        etaContent.textContent = 'Pozostało: ~' + etaStr + ' (zakończenie ok. ' + data.eta_time + ')';
-                                    } else if (etaContent) {
-                                        etaContent.textContent = 'ETA: obliczanie...';
-                                    }
-                                }
-                            })
-                            .catch(function(err) {
-                                console.error('Error fetching scan status:', err);
-                            });
-                    }, 3000);
-                })();
-            </script>
+            {# Postęp odświeża deduplikator_publikacji/js/skan-postep.js. #}
+            <div id="skan-postep" hidden
+                 data-url-statusu="{% url "deduplikator_publikacji:scan_status" running_scan.pk %}"></div>
+            <script src="{% static 'deduplikator_publikacji/js/skan-postep.js' %}" defer></script>
         </div>
         {% elif completed_scan %}
         <div class="panel">
@@ -111,18 +78,18 @@
 
         <!-- Panel: Ustawienia skanowania -->
         <div class="panel">
-            <h4><span class="fi-magnifying-glass"></span> Skanowanie duplikatów</h4>
+            <h4><span class="fi-magnifying-glass"></span> {% translate "Skanowanie duplikatów" %}</h4>
             <form method="post" action="{% url 'deduplikator_publikacji:start_scan' %}">
                 {% csrf_token %}
                 <div class="row">
                     <div class="medium-2 columns">
-                        <label for="year_from">Rok od:
+                        <label for="year_from">{% translate "Rok od:" %}
                             <input type="number" id="year_from" name="year_from"
                                    value="{{ year_from }}" min="2000" max="2030">
                         </label>
                     </div>
                     <div class="medium-2 columns">
-                        <label for="year_to">Rok do:
+                        <label for="year_to">{% translate "Rok do:" %}
                             <input type="number" id="year_to" name="year_to"
                                    value="{{ year_to }}" min="2000" max="2030">
                         </label>
@@ -144,7 +111,7 @@
                             </label>
                             <label>
                                 <input type="checkbox" name="ignore_zrodlo" {% if ignore_zrodlo %}checked{% endif %}>
-                                Ignoruj źródło
+                                {% translate "Ignoruj źródło" %}
                             </label>
                         </div>
                     </div>
@@ -152,9 +119,9 @@
                         <label>&nbsp;</label>
                         <button type="submit" class="button primary expanded"
                                 {% if running_scan %}disabled{% endif %}
-                                data-confirm="{% if completed_scan %}Czy na pewno chcesz uruchomić nowe skanowanie? Poprzednie wyniki zostaną zastąpione.{% endif %}">
+                                {% if completed_scan %}data-confirm="Czy na pewno chcesz uruchomić nowe skanowanie? Poprzednie wyniki zostaną zastąpione."{% endif %}>
                             <span class="fi-magnifying-glass"></span>
-                            {% if running_scan %}Skanowanie w toku...{% else %}Uruchom skanowanie{% endif %}
+                            {% if running_scan %}Skanowanie w toku...{% else %}{% translate "Uruchom skanowanie" %}{% endif %}
                         </button>
                     </div>
                 </div>
@@ -169,25 +136,23 @@
         <!-- Zawartość główna -->
         {% if no_scan_available and not running_scan %}
             <div class="callout warning">
-                <p>Brak wyników skanowania. Uruchom skanowanie powyżej,
-                   aby znaleźć potencjalne duplikaty publikacji.</p>
+                <p>{% translate "Brak wyników skanowania. Uruchom skanowanie powyżej, aby znaleźć potencjalne duplikaty publikacji." %}</p>
             </div>
         {% elif running_scan %}
             <div class="callout primary">
-                <p><span class="fi-loop"></span> Skanowanie publikacji jest w toku. Proszę czekać...</p>
+                <p><span class="fi-loop"></span> {% translate "Skanowanie publikacji jest w toku. Proszę czekać..." %}</p>
             </div>
         {% elif pending_candidates_count == 0 %}
             <div class="callout success">
-                <p><span class="fi-check"></span> Brak duplikatów do sprawdzenia.
-                   Wszystkie zostały już przetworzone lub nie znaleziono żadnych.</p>
+                <p><span class="fi-check"></span> {% translate "Brak duplikatów do sprawdzenia. Wszystkie zostały już przetworzone lub nie znaleziono żadnych." %}</p>
             </div>
         {% else %}
             <!-- Tabela duplikatów -->
             <table class="deduplikator-publikacji__table">
                 <thead>
                     <tr>
-                        <th>Podobieństwo</th>
-                        <th>Oryginał</th>
+                        <th>{% translate "Podobieństwo" %}</th>
+                        <th>{% translate "Oryginał" %}</th>
                         <th>Potencjalny duplikat</th>
                         <th>Powody</th>
                         <th>Akcje</th>
@@ -201,12 +166,12 @@
                                 {% if candidate.similarity_score >= 0.95 %}deduplikator-publikacji__similarity-badge--high
                                 {% elif candidate.similarity_score >= 0.85 %}deduplikator-publikacji__similarity-badge--medium
                                 {% else %}deduplikator-publikacji__similarity-badge--low{% endif %}">
-                                {{ candidate.similarity_score|floatformat:0 }}%
+                                {% widthratio candidate.similarity_score 1 100 %}%
                             </span>
                         </td>
                         <td>
                             <div class="deduplikator-publikacji__pub-info">
-                                <span class="deduplikator-publikacji__pub-type">{{ candidate.original_type }}</span>
+                                <span class="deduplikator-publikacji__pub-type">{{ candidate.original_content_type.name|capfirst }}</span>
                                 <a href="{% url 'bpp:browse_rekord' candidate.original_content_type.pk candidate.original_object_id %}"
                                    target="_blank" title="{{ candidate.original_title }}">
                                     {{ candidate.original_title|truncatechars:80 }}
@@ -218,7 +183,7 @@
                         </td>
                         <td>
                             <div class="deduplikator-publikacji__pub-info">
-                                <span class="deduplikator-publikacji__pub-type">{{ candidate.duplicate_type }}</span>
+                                <span class="deduplikator-publikacji__pub-type">{{ candidate.duplicate_content_type.name|capfirst }}</span>
                                 <a href="{% url 'bpp:browse_rekord' candidate.duplicate_content_type.pk candidate.duplicate_object_id %}"
                                    target="_blank" title="{{ candidate.duplicate_title }}">
                                     {{ candidate.duplicate_title|truncatechars:80 }}
@@ -238,7 +203,7 @@
                                 {% csrf_token %}
                                 <input type="hidden" name="candidate_id" value="{{ candidate.pk }}">
                                 <button type="submit" class="button small success"
-                                        title="Potwierdź jako duplikat">
+                                        title="{% translate 'Potwierdź jako duplikat' %}">
                                     <span class="fi-check"></span>
                                 </button>
                             </form>
@@ -246,7 +211,7 @@
                                 {% csrf_token %}
                                 <input type="hidden" name="candidate_id" value="{{ candidate.pk }}">
                                 <button type="submit" class="button small alert"
-                                        title="Nie jest duplikatem">
+                                        title="{% translate 'Nie jest duplikatem' %}">
                                     <span class="fi-x"></span>
                                 </button>
                             </form>
@@ -270,7 +235,7 @@
 
                     {% for num in page_obj.paginator.page_range %}
                         {% if page_obj.number == num %}
-                            <li class="current"><span class="show-for-sr">Jesteś na stronie </span>{{ num }}</li>
+                            <li class="current"><span class="show-for-sr">{% translate "Jesteś na stronie" %} </span>{{ num }}</li>
                         {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
                             <li><a href="?page={{ num }}" aria-label="Strona {{ num }}">{{ num }}</a></li>
                         {% elif num == 1 or num == page_obj.paginator.num_pages %}
@@ -282,10 +247,10 @@
 
                     {% if page_obj.has_next %}
                         <li class="pagination-next">
-                            <a href="?page={{ page_obj.next_page_number }}" aria-label="Następna strona">Następna</a>
+                            <a href="?page={{ page_obj.next_page_number }}" aria-label="Następna strona">{% translate "Następna" %}</a>
                         </li>
                     {% else %}
-                        <li class="pagination-next disabled">Następna</li>
+                        <li class="pagination-next disabled">{% translate "Następna" %}</li>
                     {% endif %}
                 </ul>
             </nav>

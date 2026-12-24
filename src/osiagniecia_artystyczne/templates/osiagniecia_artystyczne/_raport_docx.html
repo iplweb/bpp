@@ -1,0 +1,5 @@
+<h2>Osiągnięcia artystyczne</h2>
+<table>
+<tr><th>Lp.</th><th>Tytuł</th><th>Autorzy</th><th>Rodzaj / typ</th><th>Rok realizacji</th><th>Rok upublicznienia</th><th>Zasięg</th><th>Nagrody</th></tr>
+{% for o in osiagniecia_artystyczne %}<tr><td>{{ forloop.counter }}</td><td>{{ o.tytul }}</td><td>{% for a in o.autorzy_set.all %}{{ a.autor }}{% if not forloop.last %}, {% endif %}{% endfor %}</td><td>{{ o.typ|default:o.rodzaj }}</td><td>{{ o.rok_realizacji|default:"" }}</td><td>{{ o.rok_upublicznienia|default:"" }}</td><td>{{ o.zasieg|default:"" }}</td><td>{% for n in o.nagrody.all %}{{ n.nazwa_konkursu }}{% if n.rok %} ({{ n.rok }}){% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}</td></tr>
+{% endfor %}</table>

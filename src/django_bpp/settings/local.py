@@ -20,28 +20,51 @@ setenv_default("DJANGO_BPP_SECRET_KEY", "0xdeadbeef 2")
 # run-site bez env → losowy klucz (widget działa, nic forgeable w repo); dev
 # docker compose ładuje .env.docker → setenv_default NIE nadpisze placeholdera.
 setenv_default("ALTCHA_HMAC_KEY", secrets.token_hex(32))
-# Staly dev-owy klucz Fernet dla EncryptedTextField (credentiale DSpace itd.).
-# Bez niego zapis pola EncryptedTextField wywala ImproperlyConfigured
-# (src/bpp/fields.py). Stala wartosc (nie generowana co restart), zeby
-# rekordy zaszyfrowane wczesniej dalo sie odszyfrowac po restarcie. Dev-only:
-# local.py nie laduje sie w produkcji — tam klucz przychodzi z prawdziwego
-# env/.env. Override: ustaw DSPACE_CREDENTIALS_KEY w srodowisku przed startem.
+# Staly dev-owy klucz Fernet dla EncryptedTextField (sekrety integracji).
+# Bez klucza pola EncryptedTextField zapisuja sie jawnie
+# (src/bpp/fields.py). Ustawiany pod dawna nazwa DSPACE_CREDENTIALS_KEY
+# (fallback dla DJANGO_BPP_FIELD_ENCRYPTION_KEY). Stala wartosc (nie
+# generowana co restart), zeby rekordy zaszyfrowane wczesniej dalo sie
+# odszyfrowac po restarcie. Dev-only: local.py nie laduje sie w produkcji —
+# tam klucz przychodzi z prawdziwego env/.env. Override: ustaw
+# DSPACE_CREDENTIALS_KEY w srodowisku przed startem.
 setenv_default("DSPACE_CREDENTIALS_KEY", "beRCn4RUNneKiOizMZEEZDjeZVwdOJ6m2etsvwC3wfs=")
+# Lokalna instancja NIGDY nie wysyla do PBN sama z siebie (kopia bazy klienta
+# + prawdziwy token = prawdziwa wysylka z maszyny dewelopera). Reczna wysylka
+# rekordu dziala. Testy automatow kolejki na zywo: ustaw
+# DJANGO_BPP_PBN_WSTRZYMAJ_AUTOMATY=0 przed startem.
+setenv_default("DJANGO_BPP_PBN_WSTRZYMAJ_AUTOMATY", "1")
 
 from .base import *  # noqa
 from .base import (  # noqa
+    CONSTANCE_CONFIG,
     DATABASES,
     DJANGO_BPP_HOSTNAMES,
     INSTALLED_APPS,
     MIDDLEWARE,
-    REDIS_HOST,
-    REDIS_PORT,
+    REDIS_URL,
     TEMPLATES,
     env,
 )
 
 # DEBUG = False
 DEBUG = True
+
+# Przelacznik „odblokuj automaty wysylki do PBN" dla lokalnej instancji
+# (strona kolejki eksportu, `run-site run --pbn-automaty wlacz`). Stan lezy
+# w bazie (constance), bo czytaja go osobne procesy: web i worker Celery.
+# Klucz istnieje TYLKO tutaj — w ustawieniach produkcyjnych go nie ma, wiec
+# na produkcji przelacznika nie da sie ani zobaczyc, ani ustawic. Patrz
+# `pbn_export_queue/bezpiecznik.py`.
+CONSTANCE_CONFIG = {
+    **CONSTANCE_CONFIG,
+    "PBN_AUTOMATY_ODBLOKOWANE_LOKALNIE": (
+        False,
+        "Lokalna instancja: automaty wysylki do PBN odblokowane "
+        "(kolejka, watchdog, kosz). Przelaczaj ze strony kolejki eksportu.",
+        bool,
+    ),
+}
 
 SENDFILE_BACKEND = "django_sendfile.backends.simple"
 
@@ -93,7 +116,7 @@ CACHES = {
     },
     "constance_cache": {
         "BACKEND": "django_redis.cache.RedisCache",
-        "LOCATION": f"redis://{REDIS_HOST}:{REDIS_PORT}/8",  # DB 8 for constance
+        "LOCATION": f"{REDIS_URL}/8",  # DB 8 for constance
         "OPTIONS": {
             "CONNECTION_POOL_CLASS": "redis.BlockingConnectionPool",
             "CONNECTION_POOL_CLASS_KWARGS": {

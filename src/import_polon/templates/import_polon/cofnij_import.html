@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block extratitle %}
+    {{ tytul }}
+{% endblock %}
+
+{% block breadcrumbs %}
+    {{ block.super }}
+    <li><a href="{{ imp.get_absolute_url }}">import</a></li>
+    <li class="current">cofnięcie</li>
+{% endblock %}
+
+{# Szeroka strona: tabela do 1600 px, szersza sięga krawędzi okna (_szeroka-tabela.scss). #}
+{% block klasa_kontenera_tresci %} bpp-kontener-szeroki{% endblock %}
+
+{% block content %}
+    <h1>{{ tytul }}</h1>
+    <p><a href="{{ imp.get_absolute_url }}">Przebieg importu</a> ·
+        <a href="{{ url_wynikow }}">wyniki importu</a></p>
+
+    {% if pozycje %}
+        <div class="callout warning">
+            <p>Cofnięcie przywróci w BPP stan sprzed importu:
+                <strong>{{ do_przywrocenia }}</strong> zmian.
+                {% if konfliktow %}
+                    <strong>{{ konfliktow }}</strong> zmian zostanie pominiętych — te
+                    rekordy zmieniono po imporcie (ręcznie albo innym importem);
+                    tych zmian cofnięcie nie nadpisze.
+                {% endif %}</p>
+            <p>Przywracane są wyłącznie pola, które zmienił ten import. Każde
+                cofnięcie trafia do historii zmian autora.</p>
+            <form method="post">
+                {% csrf_token %}
+                <button type="submit" class="button alert" id="id_submit"
+                        {% if not do_przywrocenia %}disabled{% endif %}>
+                    <span class="fi-arrow-left"></span> Tak, cofnij ten {{ co }}</button>
+                <a href="{{ imp.get_absolute_url }}" class="button secondary">Wróć bez cofania</a>
+            </form>
+        </div>
+
+        <div class="bpp-tabela-szeroka"><table>
+            <thead>
+                <tr class="bpp-naglowek-grupy">
+                    <th colspan="3" class="table-border-right">Zmiana z importu</th>
+                    <th colspan="3" class="table-border-right">BPP</th>
+                    <th rowspan="2">Cofnięcie</th>
+                </tr>
+                <tr>
+                    <th>Autor</th><th>Co</th><th class="table-border-right">Import</th>
+                    <th>Pole</th><th>Teraz</th><th class="table-border-right">Po cofnięciu</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for p in pozycje %}
+                {% if p.do_przywrocenia and p.pola %}
+                    {# Jeden wiersz na pole — nazwy pól zawijają się, więc listy w komórkach by się rozjeżdżały. #}
+                    {% for pole, teraz, potem in p.pola %}
+                        <tr>
+                            {% if forloop.first %}
+                                <td rowspan="{{ p.pola|length }}">{% if p.zmiana.autor %}<a href="{% url 'bpp:browse_autor' p.zmiana.autor.pk %}">{{ p.zmiana.autor }}</a>{% else %}—{% endif %}</td>
+                                <td rowspan="{{ p.pola|length }}">{{ p.zmiana.opis }}</td>
+                                <td rowspan="{{ p.pola|length }}" class="table-border-right">{{ p.zmiana.get_operacja_display }}</td>
+                            {% endif %}
+                            <td>{{ pole }}</td>
+                            <td>{{ teraz }}</td>
+                            <td class="table-border-right">{{ potem }}</td>
+                            {% if forloop.first %}
+                                <td rowspan="{{ p.pola|length }}">{% if p.zmiana.operacja == "utworzono" %}usunę wpis{% elif p.zmiana.operacja == "usunieto" %}odtworzę wpis{% else %}przywrócę{% endif %}</td>
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td>{% if p.zmiana.autor %}<a href="{% url 'bpp:browse_autor' p.zmiana.autor.pk %}">{{ p.zmiana.autor }}</a>{% else %}—{% endif %}</td>
+                        <td>{{ p.zmiana.opis }}</td>
+                        <td class="table-border-right">{{ p.zmiana.get_operacja_display }}</td>
+                        <td colspan="3" class="table-border-right">{{ p.konflikt }}</td>
+                        <td>{% if p.konflikt %}<span class="label warning">konflikt — pominę</span>{% else %}przywrócę{% endif %}</td>
+                    </tr>
+                {% endif %}
+            {% endfor %}
+            </tbody>
+        </table></div>
+    {% elif cofniecie %}
+        <div class="callout {% if cofniecie.konfliktow %}warning{% else %}success{% endif %}">
+            <p>{{ co|capfirst }} cofnięto {{ cofniecie.kiedy }}{% if cofniecie.kto %} ({{ cofniecie.kto }}){% endif %}:
+                przywrócono <strong>{{ cofniecie.przywrocono }}</strong> zmian{% if cofniecie.konfliktow %},
+                pominięto <strong>{{ cofniecie.konfliktow }}</strong> zmienionych po imporcie{% endif %}.</p>
+        </div>
+    {% else %}
+        <div class="callout secondary">
+            <p>Ten import nie ma zmian do cofnięcia (podgląd bez zapisu, import
+                bez zmian albo zapisany przed wprowadzeniem cofania).</p>
+        </div>
+    {% endif %}
+
+    {% if wykonane %}
+        <h3>Wynik cofnięcia</h3>
+        <div class="bpp-tabela-szeroka"><table>
+            <thead>
+                <tr><th>Autor</th><th>Co</th><th>Import</th><th>Wynik</th><th>Uwagi</th></tr>
+            </thead>
+            <tbody>
+            {% for z in wykonane %}
+                <tr>
+                    <td>{% if z.autor %}<a href="{% url 'bpp:browse_autor' z.autor.pk %}">{{ z.autor }}</a>{% else %}—{% endif %}</td>
+                    <td>{{ z.opis }}</td>
+                    <td>{{ z.get_operacja_display }}</td>
+                    <td>{% if z.wynik_cofniecia == KONFLIKT %}<span class="label warning">{{ z.get_wynik_cofniecia_display }}</span>{% else %}{{ z.get_wynik_cofniecia_display }}{% endif %}</td>
+                    <td>{{ z.uwagi_cofniecia }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table></div>
+    {% endif %}
+{% endblock %}

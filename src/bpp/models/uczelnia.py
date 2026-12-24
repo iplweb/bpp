@@ -2,37 +2,74 @@
 Struktura uczelni.
 """
 
-from typing import TYPE_CHECKING, Union
+from decimal import Decimal
+from typing import Union
 
-from autoslug import AutoSlugField
-from django.core.exceptions import (
-    ImproperlyConfigured,
-    ObjectDoesNotExist,
-    ValidationError,
-)
+from django.contrib.postgres.fields import ArrayField
+from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
-from django.db import models
-from django.db.models import SET_NULL, Max, URLField
+from django.db import models, transaction
+from django.db.models import Max, URLField
+from django.db.models.signals import post_save
+from django.dispatch import receiver
 from django.urls.base import reverse
-from model_utils import Choices
 from tinymce.models import HTMLField
 
-from bpp.fields import EncryptedTextField
+from bpp.liczniki_strony_glownej import LICZNIKI_CHOICES
 from bpp.models import ModelZAdnotacjami, NazwaISkrot
-from bpp.models.abstract import ModelZPBN_ID, NazwaWDopelniaczu
-from bpp.util.ror import waliduj as waliduj_ror
-from pbn_api.exceptions import WillNotExportError
+from bpp.models.abstract import ModelZPBN_ID, NazwaAngielska, NazwaWDopelniaczu
+from bpp.models.soft_delete import BppSoftDeleteManager, BppSoftDeleteSlownikMixin
+from bpp.util.pamiec_zadania import zapamietaj
 
 from .. import const
-from ..const import GR_RAPORTY_WYSWIETLANIE
-from ..util import year_last_month
-from .fields import OpcjaWyswietlaniaField
+from ..util import safe_opis_html, sanityzuj_jesli_html, year_last_month
+from .uczelnia_mixins import (  # noqa: F401 — część nazw to stary adres importu
+    KSZTALTY_LOGO,
+    GrupaApiV1,
+    TypZnaczkaAltmetric,
+    UczelniaDomenaMixin,
+    UczelniaIntegracjeMixin,
+    UczelniaPrezentacjaMixin,
+    UczelniaStrukturaMixin,
+    UczelniaWygladMixin,
+    WygladPlumX,
+)
 
-if TYPE_CHECKING:
-    import pbn_api  # noqa
+# Orientacja kartki wydruku — wartości to słowa kluczowe CSS ``@page size``
+# i jednocześnie wartości parametru ``orientacja`` eksportu DOCX. Pusta
+# wartość = bez ``size`` w ``@page``: orientację wybiera się w oknie drukowania
+# przeglądarki (zachowanie sprzed FD#444).
+ORIENTACJA_WYDRUKU_PRZEGLADARKA = ""
+ORIENTACJA_WYDRUKU_PIONOWA = "portrait"
+ORIENTACJA_WYDRUKU_POZIOMA = "landscape"
+ORIENTACJE_WYDRUKU = (ORIENTACJA_WYDRUKU_PIONOWA, ORIENTACJA_WYDRUKU_POZIOMA)
+ORIENTACJA_WYDRUKU_CHOICES = [
+    (ORIENTACJA_WYDRUKU_PRZEGLADARKA, "wybór w oknie drukowania"),
+    (ORIENTACJA_WYDRUKU_PIONOWA, "pionowa (portret)"),
+    (ORIENTACJA_WYDRUKU_POZIOMA, "pozioma (pejzaż)"),
+]
+
+WYDRUK_MARGINES_HELP_TEXT = (
+    "Margines kartki na wydrukach stron serwisu (także PDF zapisany "
+    "z przeglądarki) i w eksporcie DOCX wyników wyszukiwania. Podaj liczbę "
+    "z jednostką, np. 2cm, 15mm, 0.5cm (kropka, nie przecinek). Mniejszy "
+    "margines = szerszy tekst na kartce; 0.5cm odpowiada wyglądowi wydruków "
+    "sprzed września 2026."
+)
 
 
-class UczelniaManager(models.Manager):
+def ustaw_uczelnie_zadania(request, uczelnia):
+    """Zapamiętaj uczelnię ustaloną dla żądania: na ``request`` (dla
+    ``get_for_request``) i w pamięci żądania (dla odczytów bez dostępu do
+    requestu, np. ``Jednostka.__str__``) — bez osobnych zapytań."""
+    request._uczelnia = uczelnia
+    # ``getattr`` — testy podstawiają tu atrapy bez ``pk``.
+    pk = getattr(uczelnia, "pk", None)
+    if pk is not None:
+        zapamietaj(("uczelnia", pk), lambda: uczelnia)
+
+
+class UczelniaManager(BppSoftDeleteManager):
     # Multi-hosted: NIE MA „uczelni domyślnej". Realne stany systemu to:
     # brak uczelni (pusta baza / setup_wizard), jedna uczelnia (zwykle) albo
     # wiele uczelni (1 instalacja, kilka uczelni). Uczelnię ustala się z
@@ -112,9 +149,14 @@ class UczelniaManager(models.Manager):
         if site is None:
             return None
         try:
-            return site.uczelnia
+            uczelnia = site.uczelnia
         except ObjectDoesNotExist:
             return None
+        # Odwrotny OneToOne idzie przez ``_base_manager`` (widzi kosz) —
+        # uczelnia w koszu nie obsługuje swojej domeny.
+        if uczelnia.deleted_at is not None:
+            return None
+        return uczelnia
 
     def uczelnia_dla_site(self, site):
         """Uczelnia dla Site, a gdy się nie da — jedyna-albo-None.
@@ -138,7 +180,7 @@ class UczelniaManager(models.Manager):
         #    przekazują None (warstwa modelu/CBV) — też obsłużone.
         uczelnia = self.uczelnia_dla_site(self._site_dla_requestu(request))
         if request is not None:
-            request._uczelnia = uczelnia  # cache na czas requestu
+            ustaw_uczelnie_zadania(request, uczelnia)
         return uczelnia
 
     def get_for_pbn_background(self, uczelnia_id) -> "Uczelnia":
@@ -202,513 +244,78 @@ def do_roku_default(request=None):
     raise NotImplementedError
 
 
-class GrupaApiV1(models.TextChoices):
-    """Grupy endpointów ``/api/v1/`` — po jednej na przełącznik na ``Uczelnia``.
+class Uczelnia(
+    UczelniaDomenaMixin,
+    UczelniaWygladMixin,
+    UczelniaStrukturaMixin,
+    UczelniaPrezentacjaMixin,
+    UczelniaIntegracjeMixin,
+    BppSoftDeleteSlownikMixin,
+    ModelZAdnotacjami,
+    ModelZPBN_ID,
+    NazwaISkrot,
+    NazwaAngielska,
+    NazwaWDopelniaczu,
+):
+    """Uczelnia (tenant). Kosz: tylko uczelnia bez jednostek
+    i bez użytkowników z dostępem do niej; konfiguracja, dane wyliczane
+    i logi zostają przy niej (``pomijane_relacje_kosza``).
 
-    Wartość enuma jest jednocześnie sufiksem nazwy pola: ``api_v1_<value>``.
-    Kontrakt pilnuje ``test_kazda_grupa_ma_pole_na_uczelni`` — bez niego
-    literówka wyszłaby dopiero na produkcji, przy pierwszym żądaniu do danej
-    grupy.
+    Uczelnia w koszu NIE obsługuje swojej domeny (``get_for_site``), ale
+    dalej trzyma ``site`` (OneToOne NOT NULL) — żeby podpiąć domenę pod inną
+    uczelnię, trzeba ją najpierw usunąć trwale z kosza.
     """
 
-    DANE_BIBLIOGRAFICZNE = "dane_bibliograficzne", "dane bibliograficzne"
-    WYSZUKIWANIE = "wyszukiwanie", "wyszukiwanie"
-    KAFELKI = "kafelki", "kafelki do osadzania"
-    NARZEDZIA_REDAKTORSKIE = "narzedzia_redaktorskie", "narzędzia redaktorskie"
-
-
-class Uczelnia(ModelZAdnotacjami, ModelZPBN_ID, NazwaISkrot, NazwaWDopelniaczu):
-    site = models.OneToOneField(
-        "sites.Site",
-        verbose_name="Strona (domena)",
-        on_delete=models.PROTECT,
-        related_name="uczelnia",
-        help_text="Powiązanie z obiektem Site (domena internetowa tej uczelni).",
+    pomijane_relacje_kosza = frozenset(
+        {
+            "import_pracownikow.ImportPracownikow.uczelnia",
+            "import_pracownikow.ProfilMapowania.uczelnia",
+            "bpp.Cache_Punktacja_Dyscypliny.uczelnia",
+            "bpp.Ukryj_Status_Korekty.uczelnia",
+            "pbn_api.OsobaZInstytucji.uczelnia",
+            "pbn_api.OswiadczenieInstytucji.uczelnia",
+            "pbn_api.PublikacjaInstytucji.uczelnia",
+            "pbn_api.PublikacjaInstytucji_V2.uczelnia",
+            "pbn_api.SentData.uczelnia",
+            "cerif_export.OdpietaPrzynaleznosc.uczelnia",
+            "dspace_api.Mapowanie_DSpace.uczelnia",
+            "dspace_api.Mapowanie_Pola_DSpace.uczelnia",
+            "dspace_api.Regula_Kolekcji_DSpace.uczelnia",
+            "dspace_api.Przeliczenie_Kolekcji_DSpace.uczelnia",
+            "dspace_api.Rejestr_Pol_DSpace.uczelnia",
+            "dspace_api.SentToDSpace.uczelnia",
+            "dspace_api.Odpowiednik_DSpace.uczelnia",
+            "dspace_api.Dopasowanie_DSpace.uczelnia",
+            "pbn_export_queue.PBN_Export_Queue.uczelnia",
+            # Tokeny PBN użytkowników: po przywróceniu z kosza nadal ważne,
+            # twarde usunięcie uczelni kasuje je kaskadowo.
+            "bpp.PBNTokenUzytkownika.uczelnia",
+            "nowe_raporty.DefinicjaRaportu_uczelnie.uczelnia",
+            # FD#706: zakres indeksu autorów — konfiguracja przy uczelni
+            # (także wpisy innych uczelni wskazujące na tę).
+            "bpp.Uczelnia_indeks_autorow_uczelnie.from_uczelnia",
+            "bpp.Uczelnia_indeks_autorow_uczelnie.to_uczelnia",
+            "bpp.Uczelnia_indeks_autorow_obce_uczelnie.from_uczelnia",
+            "bpp.Uczelnia_indeks_autorow_obce_uczelnie.to_uczelnia",
+            "ewaluacja_liczba_n.LiczbaNDlaUczelni.uczelnia",
+            "ewaluacja_liczba_n.IloscUdzialowDlaAutoraZaRok.uczelnia",
+            "ewaluacja_liczba_n.IloscUdzialowDlaAutoraZaCalosc.uczelnia",
+            "ewaluacja_liczba_n.DyscyplinaNieRaportowana.uczelnia",
+            "ewaluacja_metryki.MetrykaAutora.uczelnia",
+            "ewaluacja_metryki.StatusGenerowania.uczelnia",
+            "ewaluacja_optymalizacja.DisciplineSwapOpportunity.uczelnia",
+            "ewaluacja_optymalizacja.OptimizationRun.uczelnia",
+            "ewaluacja_optymalizacja.StatusOptymalizacjiBulk.uczelnia",
+            "ewaluacja_optymalizacja.StatusPrzegladarkaRecalc.uczelnia",
+            "ewaluacja_optymalizacja.UnpinningOpportunity.uczelnia",
+            "import_polon.ImportPlikuPolon.uczelnia",
+            "importer_publikacji.ImportSession.uczelnia",
+            "importer_publikacji.MultipleWorksImport.uczelnia",
+        }
     )
 
-    oai_pmh_aktywny = models.BooleanField(
-        "Udostępniaj endpoint OAI-PMH",
-        default=True,
-        help_text="Gdy wyłączone, adres /oai/ tej uczelni odpowiada błędem "
-        "404. Nie wpływa na pozostałe uczelnie w tej instalacji.",
-    )
-
-    oai_identyfikator_repozytorium = models.CharField(
-        "Identyfikator repozytorium OAI-PMH",
-        max_length=255,
-        blank=True,
-        default="",
-        help_text="Środkowy człon identyfikatorów wystawianych przez endpoint "
-        "/oai/ (postać: oai:IDENTYFIKATOR:model/id). Puste = domena z pola "
-        "„Strona (domena)”. Raz opublikowanego identyfikatora nie należy "
-        "zmieniać — harvestery (OpenAIRE, Primo, BASE) używają go jako "
-        "trwałej części klucza rekordu.",
-    )
-
-    theme_name = models.CharField(
-        "Motyw kolorystyczny",
-        max_length=50,
-        default="app-green",
-        # Dozwolone wartości pochodzą z settings.BPP_THEMES, walidowane w
-        # UczelniaAdminForm — celowo BEZ `choices=` na poziomie modelu, żeby
-        # zmiana listy motywów nie generowała migracji.
-    )
-
-    slug = AutoSlugField(populate_from="skrot", unique=True)
-    logo_www = models.ImageField(
-        "Logo na stronę WWW",
-        upload_to="logo",
-        help_text="""Plik w formacie bitmapowym, np. JPEG lub PNG,
-        w rozdzielczości maks. 100x100""",
-        blank=True,
-        null=True,
-    )
-    logo_svg = models.FileField(
-        "Logo wektorowe (SVG)", upload_to="logo_svg", blank=True, null=True
-    )
-    favicon_ico = models.FileField(
-        "Ikona ulubionych (favicon)", upload_to="favicon", blank=True, null=True
-    )
-
-    tytul_strony_glownej = models.TextField(
-        "Tytuł strony głównej",
-        default="Bibliografia Publikacji Pracowników",
-        help_text="HTML z tytułem strony głównej. Możesz użyć tagów HTML do formatowania.",
-    )
-
-    pbn_uid = models.ForeignKey(
-        "pbn_api.Institution",
-        verbose_name="Odpowiednik w PBN",
-        on_delete=SET_NULL,
-        null=True,
-        blank=True,
-    )
-
-    obca_jednostka = models.ForeignKey(
-        "bpp.Jednostka",
-        SET_NULL,
-        null=True,
-        blank=True,
-        help_text="""
-    Jednostka skupiająca autorów nieindeksowanych, nie będących pracownikami uczelni. Procedury importujące
-    dane z zewnętrznych systemów informatycznych będą przypisywać do tej jednostki osoby, które zakończyły
-    pracę na uczelni. """,
-        related_name="obca_jednostka",
-    )
-
-    ilosc_jednostek_na_strone = models.PositiveIntegerField(
-        default=150,
-        validators=[MinValueValidator(1), MaxValueValidator(10000)],
-        help_text="""Ilość jednostek wyświetlanych na podstronie prezentacji
-        danych dla użytkownika końcowego (strona główna -> przeglądaj -> jednostki)""",
-    )
-
-    pokazuj_tylko_jednostki_nadrzedne = models.BooleanField(
-        default=False,
-        help_text="""Pokazuj tylko jednostki nadrzędne na stronie prezentacji
-        danych dla użytkownika końcowego""",
-    )
-
-    ranking_autorow_rozbij_domyslnie = models.BooleanField(
-        'Zaznacz domyślnie "Rozbij punktację na jednostki i wydziały" dla rankingu autorów',
-        default=False,
-    )
-
-    pokazuj_punktacje_wewnetrzna = models.BooleanField(
-        "Pokazuj punktację wewnętrzną na stronie rekordu", default=True
-    )
-    pokazuj_index_copernicus = models.BooleanField(
-        "Pokazuj Index Copernicus na stronie rekordu", default=True
-    )
-    pokazuj_punktacja_snip = models.BooleanField(
-        "Pokazuj punktację SNIP na stronie rekordu", default=True
-    )
-    zwijaj_dlugie_listy_autorow = models.BooleanField(
-        "Zwijaj długie listy autorów na stronie rekordu",
-        default=True,
-        help_text="Gdy lista autorów publikacji przekracza 25 nazwisk, "
-        "domyślnie zwijaj ją na stronie rekordu (widoczni pierwsi autorzy "
-        "oraz autorzy z naszej uczelni; resztę użytkownik rozwija "
-        "przyciskiem). Ustawienie domyślne dla całej uczelni — zalogowany "
-        "użytkownik może je nadpisać we własnym profilu.",
-    )
-    pokazuj_status_korekty = OpcjaWyswietlaniaField(
-        "Pokazuj status korekty na stronie rekordu",
-    )
-
-    pokazuj_ranking_autorow = OpcjaWyswietlaniaField(
-        "Pokazuj ranking autorów",
-    )
-
-    ranking_autorow_bez_kol_naukowych = models.BooleanField(
-        "Ranking autorów bez kół naukowych", default=True
-    )
-
-    pokazuj_praca_recenzowana = OpcjaWyswietlaniaField(
-        'Pokazuj opcję "Praca recenzowana"'
-    )
-
-    pokazuj_formularz_zglaszania_publikacji = OpcjaWyswietlaniaField(
-        "Pokazuj opcję 'Zgłoś nową publikację'",
-        help_text="Czy pokazywać formularz zgłaszania publikacji?",
-    )
-
-    wymagaj_logowania_zglos_publikacje = models.BooleanField(
-        "Wymagaj zalogowania użytkownika dla formularza zgłaszania publikacji",
-        default=False,
-        help_text="Jeśli zaznaczone, użytkownik musi się zalogować przed zgłoszeniem publikacji, "
-        "niezależnie od ustawienia widoczności przycisku 'Zgłoś nową publikację'. "
-        "Niezalogowani użytkownicy zostaną przekierowani na stronę logowania.",
-    )
-
-    domyslnie_afiliuje = models.BooleanField(
-        "Domyślnie zaznaczaj, że autor afiliuje",
-        help_text="""Przy powiązaniach autor + wydawnictwo, zaznaczaj domyślnie,
-        że autor afiliuje do jednostki, która jest wpisywana.""",
-        default=True,
-    )
-
-    nowy_autor_z_formularza_pokazuj = models.BooleanField(
-        "Nowy autor tworzony przez autocomplete jest widoczny",
-        help_text="""Gdy zaznaczone, autorzy tworzeni automatycznie przez formularze z rozwijaną listą wyboru
-        (autocomplete) będą mieli ustawione pole 'pokazuj' na PRAWDA, co oznacza że będą widoczni na stronach
-        jednostek oraz w rankingach. Gdy odznaczone (domyślnie), nowi autorzy będą ukryci.""",
-        default=False,
-    )
-
-    pokazuj_liczbe_cytowan_w_rankingu = OpcjaWyswietlaniaField(
-        "Pokazuj liczbę cytowań w rankingu"
-    )
-
-    pokazuj_liczbe_cytowan_na_stronie_autora = OpcjaWyswietlaniaField(
-        "Pokazuj liczbę cytowań na podstronie autora",
-        help_text="""Liczba cytowań będzie wyświetlana, gdy większa od 0""",
-    )
-
-    pokazuj_tabele_slotow_na_stronie_rekordu = OpcjaWyswietlaniaField(
-        "Pokazuj tabelę slotów na stronie rekordu",
-        default=OpcjaWyswietlaniaField.POKAZUJ_ZALOGOWANYM,
-    )
-
-    pokazuj_raport_slotow_autor = OpcjaWyswietlaniaField(
-        "Pokazuj raport slotów - autor",
-        default=OpcjaWyswietlaniaField.POKAZUJ_ZALOGOWANYM,
-    )
-
-    pokazuj_raport_slotow_zerowy = OpcjaWyswietlaniaField(
-        "Pokazuj raport slotów zerowy",
-        default=OpcjaWyswietlaniaField.POKAZUJ_ZALOGOWANYM,
-    )
-
-    pokazuj_raport_slotow_uczelnia = OpcjaWyswietlaniaField(
-        "Pokazuj raport slotów - uczelnia",
-        default=OpcjaWyswietlaniaField.POKAZUJ_ZALOGOWANYM,
-    )
-
-    wymagaj_informacji_o_oplatach = models.BooleanField(
-        "Wymagaj informacji o opłatach (legacy)",
-        default=True,
-        help_text=(
-            "LEGACY: używaj pól wymagaj_oplatach_* poniżej."
-            " To pole zachowane dla kompatybilności."
-        ),
-    )
-
-    wymagaj_oplatach_artykul = models.BooleanField(
-        "Wymagaj informacji o opłatach: artykuł",
-        default=True,
-        help_text=(
-            "Gdy zaznaczone, formularz zgłaszania publikacji"
-            " będzie pytać o opłaty za artykuły naukowe."
-        ),
-    )
-    wymagaj_oplatach_monografia = models.BooleanField(
-        "Wymagaj informacji o opłatach: monografia",
-        default=True,
-        help_text=(
-            "Gdy zaznaczone, formularz zgłaszania publikacji"
-            " będzie pytać o opłaty za monografie."
-        ),
-    )
-    wymagaj_oplatach_rozdzial = models.BooleanField(
-        "Wymagaj informacji o opłatach: rozdział",
-        default=False,
-        help_text=(
-            "Gdy zaznaczone, formularz zgłaszania publikacji"
-            " będzie pytać o opłaty za rozdziały."
-        ),
-    )
-    wymagaj_oplatach_inne = models.BooleanField(
-        "Wymagaj informacji o opłatach: inne",
-        default=False,
-        help_text=(
-            "Gdy zaznaczone, formularz zgłaszania publikacji"
-            " będzie pytać o opłaty za pozostałe publikacje."
-        ),
-    )
-
-    wydruk_logo = models.BooleanField("Pokazuj logo na wydrukach", default=False)
-
-    wydruk_logo_szerokosc = models.SmallIntegerField(
-        "Szerokość logo na wydrukach",
-        default=250,
-        help_text="Podaj wartość w pikselach. Wysokość zostanie przeskalowana"
-        " proporcjonalnie. ",
-    )
-
-    wydruk_parametry_zapytania = models.BooleanField(
-        "Pokazuj parametry zapytania na wydrukach", default=True
-    )
-
-    wyszukiwanie_rekordy_na_strone_anonim = models.SmallIntegerField(
-        "Ilość rekordów na stronę - anonim",
-        default=2000,
-        help_text="Ilość rekordów w wyszukiwaniu powyżej której znika opcja"
-        '"Pokaż wszystkie" i "Drukuj" dla użytkownika anonimowego. '
-        "Nie jest zalecane ustawianie powyżej 2000. ",
-    )
-
-    wyszukiwanie_rekordy_na_strone_zalogowany = models.SmallIntegerField(
-        "Ilość rekordów na stronę - zalogowany",
-        default=10000,
-        help_text="Ilość rekordów w wyszukiwaniu powyżej której znika opcja"
-        '"Pokaż wszystkie" i "Drukuj" dla użytkownika zalogowanego. '
-        "Nie jest zalecane ustawianie powyżej 10000. ",
-    )
-
-    podpowiadaj_dyscypliny = models.BooleanField(
-        default=True,
-        help_text="""W sytuacji gdy to pole ma wartość "PRAWDA", system będzie podpowiadał dyscyplinę
-        naukową dla powiązania rekordu wydawnictwa i autora w sytuacji, gdy autor ma na dany rok
-        określoną tylko jedną dyscyplinę. W sytuacji przypisania dla autora dwóch dyscyplin na dany rok,
-        pożądaną dyscyplinę będzie trzeba wybrać ręcznie, niezależnie od ustawienia tego pola. """,
-    )
-
-    sortuj_jednostki_alfabetycznie = models.BooleanField(
-        default=True,
-        help_text="""Jeżeli ustawione na 'FAŁSZ', sortowanie jednostek będzie odbywało się ręcznie
-        tzn za pomocą ustalonej przez administratora systemu kolejności. """,
-    )
-
-    clarivate_username = models.CharField(
-        verbose_name="Nazwa użytkownika", blank=True, default="", max_length=50
-    )
-
-    clarivate_password = models.CharField(
-        verbose_name="Hasło", blank=True, default="", max_length=50
-    )
-
-    orcid_client_id = models.CharField(
-        "ORCID Client ID", max_length=128, blank=True, default=""
-    )
-    orcid_client_secret = models.CharField(
-        "ORCID Client Secret", max_length=128, blank=True, default=""
-    )
-    orcid_sandbox = models.BooleanField(
-        "Używaj ORCID Sandbox",
-        default=True,
-        help_text="Sandbox do testów (sandbox.orcid.org)."
-        " Odznacz dla produkcji (orcid.org).",
-    )
-    orcid_tylko_dla_pracownikow = models.BooleanField(
-        "ORCID tylko dla pracowników",
-        default=False,
-        help_text="Gdy zaznaczone, logowanie przez ORCID będzie dostępne"
-        " wyłącznie dla użytkowników z uprawnieniem 'w zespole'"
-        " (is_staff) lub superużytkowników.",
-    )
-
-    DO_ROKU = Choices(
-        (
-            const.DO_STYCZNIA_POPRZEDNI_POTEM_OBECNY,
-            "do stycznia poprzedni, potem obecny",
-        ),
-        (const.NAJWIEKSZY_REKORD, "najwiekszy rok rekordu w bazie"),
-    )
-
-    metoda_do_roku_formularze = models.CharField(
-        "Data w polu 'do roku' w formularzach",
-        choices=DO_ROKU,
-        default=const.DO_STYCZNIA_POPRZEDNI_POTEM_OBECNY,
-        max_length=30,
-        help_text="Decyduje o sposobie wyświetlania maksymalnej daty 'Do roku' w formularzach. ",
-    )
-
-    pbn_integracja = models.BooleanField(
-        default=False,
-        verbose_name="Czy używać integracji z PBN?",
-        help_text="Wymaga prawidłowo wypełnionych pól 'Adres API w PBN', 'Nazwa aplikacji w PBN', "
-        "'Token aplikacji w PBN' oraz łączności między serwerem BPP a serwerem PBN. ",
-    )
-
-    pbn_aktualizuj_na_biezaco = models.BooleanField(
-        default=False,
-        verbose_name="Włącz opcjonalną aktualizację przy edycji",
-        help_text="""Aktualizuj rekordy w PBN przy zapisie rekordu, gdy redaktor kliknie odpowiedni przycisk.
-        Wybranie tej opcji spowoduje, ze na podstronach modułu redagowania dla wydawnictw pojawią się
-        przyciski 'Zapisz i wyślij do PBN'. """,
-    )
-
-    pbn_wysylaj_bez_oswiadczen = models.BooleanField(
-        default=False,
-        verbose_name="Wysyłaj prace bez oświadczeń",
-        help_text="Umożliwiaj wysyłanie prac bez oświadczeń do PBN. Domyślnie wyłączone.",
-    )
-
-    pbn_api_root = models.URLField(
-        "Adres API w PBN", default="https://pbn-micro-alpha.opi.org.pl"
-    )
-    pbn_app_name = models.CharField(
-        "Nazwa aplikacji w PBN", blank=True, default="", max_length=128
-    )
-    pbn_app_token = models.CharField(
-        "Token aplikacji w PBN", blank=True, default="", max_length=128
-    )
-    dspace_aktywny = models.BooleanField(
-        "Włącz eksport do DSpace",
-        default=False,
-        help_text="Gdy włączone, rekordy afiliowane do tej uczelni można "
-        "wysyłać do jej instalacji DSpace.",
-    )
-    dspace_api_endpoint = models.URLField(
-        "Adres API DSpace",
-        blank=True,
-        default="",
-        help_text="np. https://repozytorium.uczelnia.pl/server/api",
-    )
-    dspace_api_username = models.CharField(
-        "Użytkownik API DSpace", max_length=255, blank=True, default=""
-    )
-    dspace_api_password = EncryptedTextField("Hasło API DSpace", blank=True, default="")
-    dspace_domyslny_jezyk_dc = models.CharField(
-        "Domyślny język dc.language.iso",
-        max_length=8,
-        blank=True,
-        default="pl",
-    )
-
-    ror_id = models.CharField(
-        "Identyfikator ROR",
-        max_length=64,
-        blank=True,
-        default="",
-        validators=[waliduj_ror],
-        help_text="Identyfikator w Research Organization Registry (ROR), np. https://ror.org/016f61126 — ma wbudowaną sumę kontrolną, więc literówka zostanie odrzucona. Używany w eksporcie "
-        "CERIF/OpenAIRE jako identyfikator zewnętrzny instytucji; gdy pusty, "
-        "nie zostanie wyeksportowany.",
-    )
-
-    api_v1_wlaczone = models.BooleanField(
-        "Włącz REST API (/api/v1/)",
-        default=True,
-        help_text="Gdy odznaczone, publiczne REST API tej uczelni "
-        "(/api/v1/) przestaje odpowiadać. NIE dotyczy kafelków do "
-        "osadzania — te mają własny przełącznik niżej i działają "
-        "niezależnie, żeby wyłączenie API nie psuło widgetów wklejonych "
-        "na stronach WWW jednostek.",
-    )
-
-    api_v1_tylko_zalogowani = models.BooleanField(
-        "REST API tylko dla zalogowanych",
-        default=False,
-        help_text="Gdy zaznaczone, niezalogowany klient dostaje 401 zamiast "
-        "danych. Nie dotyczy kafelków do osadzania — te z założenia wiszą "
-        "na publicznych stronach.",
-    )
-
-    api_v1_dane_bibliograficzne = models.BooleanField(
-        "Udostępniaj dane bibliograficzne",
-        default=True,
-        help_text="Słowniki, struktura uczelni, autorzy, rekordy publikacji, "
-        "źródła i wydawcy.",
-    )
-
-    api_v1_wyszukiwanie = models.BooleanField(
-        "Udostępniaj wyszukiwanie",
-        default=True,
-        help_text="Endpoint /api/v1/szukaj/ — pełnotekstowe wyszukiwanie po "
-        "wszystkich publikacjach. Kosztowny, objęty osobnym limitem zapytań.",
-    )
-
-    api_v1_kafelki = models.BooleanField(
-        "Udostępniaj kafelki do osadzania",
-        default=True,
-        help_text="Endpointy /api/v1/recent_author_publications/ i "
-        "/api/v1/recent_unit_publications/, z których korzysta widget "
-        "bpp-publikacje.js. UWAGA: odznaczenie zgasi listy publikacji "
-        "wklejone na stronach WWW jednostek i wydziałów.",
-    )
-
-    api_v1_narzedzia_redaktorskie = models.BooleanField(
-        "Udostępniaj narzędzia redaktorskie",
-        default=True,
-        help_text="Zapytania DjangoQL (/api/v1/zapytanie/) i raport slotów "
-        "uczelni. Wymagają konta redaktora także wtedy, gdy to pole jest "
-        "zaznaczone — decyduje ono wyłącznie o tym, czy endpointy w ogóle "
-        "istnieją.",
-    )
-
-    eksport_cerif_wlaczony = models.BooleanField(
-        "Włącz eksport CERIF/OpenAIRE",
-        default=True,
-        help_text="Gdy odznaczone, endpoint OAI-PMH z danymi w formacie "
-        "CERIF-XML (OpenAIRE CRIS Guidelines) przestaje odpowiadać dla tej "
-        "uczelni.",
-    )
-    eksport_cerif_osoby = models.BooleanField(
-        "Eksportuj dane osób do CERIF/OpenAIRE",
-        default=True,
-        help_text="Gdy odznaczone, zestaw „openaire_cris_persons” pozostaje "
-        "pusty, a autorzy pojawiają się wyłącznie jako encje osadzone "
-        "w opisie publikacji: samo imię i nazwisko, bez własnych rekordów, "
-        "bez ORCID-ów, bez afiliacji i bez historii zatrudnienia. Zestaw "
-        "musi istnieć nawet pusty — wymagają tego wytyczne OpenAIRE.",
-    )
-    eksport_cerif_kwoty = models.BooleanField(
-        verbose_name="Eksport CERIF: kwoty finansowania",
-        default=False,
-        help_text="Czy w eksporcie CERIF-XML wystawiać kwoty finansowania "
-        "projektów. Domyślnie wyłączone — kwoty zostają w bazie "
-        "do użytku wewnętrznego.",
-    )
-    pbn_kasuj_dyscypliny_selektywnie = models.BooleanField(
-        "Kasuj oświadczenia selektywnie (per osoba)",
-        default=True,
-        help_text=(
-            "Gdy zaznaczone: ``sync_publication`` usuwa oświadczenia "
-            "selektywnie per-osoba (DELETE ``/publications/{id}`` z "
-            "``{personId, role}``) i wysyła tylko brakujące. Gdy "
-            "odznaczone: usuwa wszystkie oświadczenia publikacji jednym "
-            "DELETE (``{all: True}``), a następnie wysyła wszystkie "
-            "lokalne jako batch. Wariant selektywny zachowuje metadata "
-            "PBN (``addedTimestamp`` itd.) dla identycznych rekordów."
-        ),
-    )
-    pbn_api_nie_wysylaj_prac_bez_pk = models.BooleanField(
-        "Nie wysyłaj do PBN prac z PK=0", default=False
-    )
-
-    pbn_api_afiliacja_zawsze_na_uczelnie = models.BooleanField(
-        "Wysyłaj zawsze PBN UID uczelni jako afiliację",
-        default=True,
-        help_text="Jeżeli praca jest w jednostce z wypełnionym PBN UID bądź w jednostce "
-        "innej-niż-obca, zatrudniającej-pracowników, to zaznaczenie tej opcji spowoduje, ze  zamiast PBN "
-        "UID tej jednostki zostanie użyty PBN UID uczelni, co efektywnie "
-        "spowoduje, że afiliacje w PBN będą na uczelnię, nie zaś na konkretną jednostkę. ",
-    )
-
-    pbn_api_user = models.ForeignKey(
-        "bpp.BppUser",
-        on_delete=SET_NULL,
-        verbose_name="Użytkownik BPP dla PBN API",
-        help_text="Użytkownik po stronie BPP który bedzie odpowiedzialny za operacje "
-        "przeprowadzane w tle przez procesy działające na serwerze i pobierające dane z PBN np w nocy. Jeżeli ten "
-        "użytkownik dokona autoryzacji w PBN za pomocą przeglądarki, to możliwe będzie również aktualizowanie "
-        "(wgrywanie) rekordów przez niego na serwer PBN. ",
-        blank=True,
-        null=True,
-    )
-
+    # Nowe pola dodawaj tutaj, na końcu listy, albo — gdy dotyczą tematu
+    # któregoś mixinu — w ``uczelnia_mixins/``.
     przydzielaj_1_slot_gdy_udzial_mniejszy = models.BooleanField(
         "Przydzielaj 1 slot gdy udziały za 4 lata mniejsze",
         default=False,
@@ -729,11 +336,50 @@ class Uczelnia(ModelZAdnotacjami, ModelZPBN_ID, NazwaISkrot, NazwaWDopelniaczu):
         default=DeklaracjaDostepnosciChoices.NIE_POKAZUJ,
     )
 
-    pokazuj_autorow_obcych_w_przegladaniu_danych = models.BooleanField(
-        "Pokazuj autorów obcych w przeglądaniu danych",
+    # FD#706: zakres indeksu autorów (Przeglądanie ➡ Autorzy) — wprost,
+    # z listą uczelni, bo na serwerze z kilkoma uczelniami (federacja)
+    # „autor obcy” jednej uczelni bywa pracownikiem drugiej.
+    indeks_autorow_uczelnie = models.ManyToManyField(
+        "self",
+        symmetrical=False,
+        related_name="+",
+        blank=True,
+        verbose_name="W indeksie autorów pokazuj pracowników jednostek uczelni",
+        help_text="""Autor jest pokazywany, gdy jest lub był przypisany do
+        jednostki zaznaczonej uczelni (nie liczy się jej jednostka obca) albo
+        ma ją jako jednostkę aktualną. Nowa uczelnia ma tu zaznaczoną siebie.""",
+    )
+    indeks_autorow_obce_uczelnie = models.ManyToManyField(
+        "self",
+        symmetrical=False,
+        related_name="+",
+        blank=True,
+        verbose_name="W indeksie autorów pokazuj autorów z jednostek obcych uczelni",
+        help_text="""Autorzy przypisani do jednostki obcej zaznaczonej
+        uczelni (pole „Obca jednostka”) — zwykle współautorzy spoza
+        uczelni, którym BPP dopina jednostkę obcą przy zapisie pracy.""",
+    )
+    pokazuj_autorow_bez_jednostki_w_przegladaniu_danych = models.BooleanField(
+        "Pokazuj w indeksie autorów osoby bez przypisania do żadnej jednostki",
+        default=True,
+    )
+    indeks_autorow_ukryj_bylych_pracownikow = models.BooleanField(
+        "Ukryj w indeksie autorów byłych pracowników",
         default=False,
-        help_text="""Autor obcy to taki, który ma afiliację wyłącznie na
-        obcą jednostkę i obca jednostka jest jego jednostką aktualną""",
+        help_text="""Pracownik jest pokazywany tylko wtedy, gdy ma aktualną
+        jednostkę w zaznaczonej uczelni albo trwające (niezakończone)
+        przypisanie do jej jednostki. Osoba, której wszystkie przypisania do
+        jednostek uczelni są zakończone, znika z indeksu. Nie dotyczy osób bez
+        żadnego przypisania (decyduje o nich opcja „Pokazuj w indeksie autorów
+        osoby bez przypisania do żadnej jednostki”) ani autorów z jednostek
+        obcych.""",
+    )
+    pokazuj_skrot_uczelni_przy_autorach = models.BooleanField(
+        "Pokazuj skrót uczelni przy autorach",
+        default=False,
+        help_text="""W indeksie autorów i w podpowiedziach wyszukiwarki
+        w górnym pasku: skrót uczelni aktualnej jednostki autora, np.
+        „Jan Kowalski (UAFM)”. Przydatne na serwerze z kilkoma uczelniami.""",
     )
 
     pokazuj_autorow_bez_prac_w_przegladaniu_danych = models.BooleanField(
@@ -748,6 +394,32 @@ class Uczelnia(ModelZAdnotacjami, ModelZPBN_ID, NazwaISkrot, NazwaWDopelniaczu):
 
     pokazuj_jednostki_na_pierwszej_stronie = models.BooleanField(default=False)
     pokazuj_wydzialy_na_pierwszej_stronie = models.BooleanField(default=True)
+    kafel_wydzialy_zamiast_jednostek = models.BooleanField(
+        verbose_name="Kafel „Wydziały” zamiast „Jednostki” na stronie głównej",
+        default=False,
+        help_text="Zaznacz, aby w sekcji „Przeglądaj bazę publikacji” na "
+        "stronie głównej kafel „Jednostki” zastąpić kafelkiem prowadzącym do "
+        "indeksu wydziałów (jednostek najwyższego poziomu tej uczelni). "
+        "Nazwa kafla to nazwa wydziału w liczbie mnogiej, wg nazewnictwa "
+        "ustawionego w systemie. Działa niezależnie od opcji „Używaj "
+        "wydziałów”.",
+    )
+
+    # FD#635: pusta lista (domyślnie) = brak paska liczników na stronie
+    # głównej. Kolejność na stronie wynika z ``LICZNIKI_CHOICES``, nie
+    # z kolejności zapisu.
+    liczniki_strony_glownej = ArrayField(
+        models.CharField(max_length=32, choices=LICZNIKI_CHOICES),
+        verbose_name="Liczniki na stronie głównej",
+        default=list,
+        blank=True,
+        help_text="Zaznaczone liczniki pojawią się na stronie głównej nad "
+        "sekcją „Przeglądaj bazę publikacji”. Ich wygląd (karty, pasek, "
+        "zdanie, liczby w kafelkach…) ustawia się w konfiguratorze wyglądu, "
+        "krok „Kształt”. Liczby dotyczą tylko tej uczelni i pomijają rekordy "
+        "o statusach korekty ukrytych w podglądzie. Odświeżają się najpóźniej "
+        "po godzinie. Nic nie zaznaczone = liczniki ukryte.",
+    )
 
     pokazuj_siec_powiazan = models.BooleanField(
         verbose_name="Pokazuj sieć powiązań autorów",
@@ -755,6 +427,18 @@ class Uczelnia(ModelZAdnotacjami, ModelZPBN_ID, NazwaISkrot, NazwaWDopelniaczu):
         help_text="Czy na stronie autora udostępniać interaktywną sieć "
         "współautorstwa. Ustawienie domyślne dla całej uczelni — pojedynczy "
         "autor może je nadpisać własnym polem 'Pokazuj sieć powiązań'.",
+    )
+
+    przyspieszaj_nawigacje = models.BooleanField(
+        verbose_name="Przyspieszaj przechodzenie między stronami "
+        "(pobieranie z wyprzedzeniem)",
+        default=True,
+        help_text="Gdy odwiedzający zatrzyma kursor na linku do innej strony "
+        "bazy (autor, publikacja, jednostka, źródło), przeglądarka pobiera ją "
+        "zawczasu, więc po kliknięciu otwiera się szybciej. Nie dotyczy "
+        "eksportów, wydruków, raportów ani modułu redagowania. Wyłącz, jeżeli "
+        "serwer jest mocno obciążony — każde takie pobranie to dodatkowe "
+        "zapytanie do serwera.",
     )
 
     uzywaj_wydzialow = models.BooleanField(
@@ -795,6 +479,14 @@ class Uczelnia(ModelZAdnotacjami, ModelZPBN_ID, NazwaISkrot, NazwaWDopelniaczu):
         default="",
         help_text="Np. UA-XXXXXXXX-X lub G-XXXXXXXXXX",
     )
+    licz_odslony = models.BooleanField(
+        "Licz odsłony stron publicznych",
+        default=True,
+        help_text="Zlicza odsłony stron publicznych przez niezalogowanych "
+        "(program Umami na serwerze BPP). Bez ciasteczek, bez zapisywania "
+        "adresów IP i bez wysyłania danych na zewnątrz. Odznacz, żeby "
+        "wyłączyć zliczanie dla tej uczelni.",
+    )
     google_verification_code = models.CharField(
         "Kod weryfikacyjny Google Search Console",
         max_length=100,
@@ -813,22 +505,76 @@ class Uczelnia(ModelZAdnotacjami, ModelZPBN_ID, NazwaISkrot, NazwaWDopelniaczu):
         "Margines górny wydruku",
         max_length=10,
         default="2cm",
+        help_text=WYDRUK_MARGINES_HELP_TEXT,
     )
     wydruk_margines_dol = models.CharField(
         "Margines dolny wydruku",
         max_length=10,
         default="2cm",
+        help_text=WYDRUK_MARGINES_HELP_TEXT,
     )
     wydruk_margines_lewo = models.CharField(
         "Margines lewy wydruku",
         max_length=10,
         default="2cm",
+        help_text=WYDRUK_MARGINES_HELP_TEXT,
     )
     wydruk_margines_prawo = models.CharField(
         "Margines prawy wydruku",
         max_length=10,
         default="2cm",
+        help_text=WYDRUK_MARGINES_HELP_TEXT,
     )
+    # FD#444: wydruk wyników wyszukiwania (raport z „Wyszukiwania") ma
+    # własną wielkość czcionki i orientację kartki. Domyślne 9 pt to rozmiar,
+    # w jakim raport drukował się przed przebudową stylów wydruku (wrzesień
+    # 2026) — po niej tekst w tabeli miał 10,5 pt i łamał się w wąskich
+    # kolumnach.
+    wydruk_wyszukiwania_czcionka = models.DecimalField(
+        "Wielkość czcionki wydruku wyników wyszukiwania (pt)",
+        max_digits=3,
+        decimal_places=1,
+        default=Decimal("9.0"),
+        validators=[
+            MinValueValidator(Decimal("6.0")),
+            MaxValueValidator(Decimal("16.0")),
+        ],
+        help_text="Wielkość tekstu raportu z wyszukiwania (lista i tabela) na "
+        "wydruku i w PDF-ie zapisanym z przeglądarki, w punktach "
+        "typograficznych. Mniejsza czcionka mieści więcej tekstu w wierszu "
+        "tabeli. Dozwolone 6–16; dotychczasowy wygląd raportu: 9.",
+    )
+    wydruk_wyszukiwania_orientacja = models.CharField(
+        "Orientacja kartki wydruku wyników wyszukiwania",
+        max_length=10,
+        choices=ORIENTACJA_WYDRUKU_CHOICES,
+        default=ORIENTACJA_WYDRUKU_PRZEGLADARKA,
+        blank=True,
+        help_text="Pozioma (pejzaż) daje szerszy wiersz tabeli. Przy "
+        "ustawieniu „wybór w oknie drukowania” orientację wybiera osoba "
+        "drukująca. Ustawienie dotyczy też domyślnej orientacji eksportu "
+        "DOCX; w menu eksportu można zawsze wybrać wersję pionową albo "
+        "poziomą.",
+    )
+
+    def css_wydruku_wyszukiwania(self):
+        """Reguły ``@media print`` dla raportu z wyszukiwania (FD#444).
+
+        Zwraca czysty CSS (bez znacznika ``<style>``). Liczba formatowana
+        z kropką niezależnie od lokalizacji — szablon z ``USE_L10N`` wstawiłby
+        przecinek („9,0pt”), którego przeglądarka nie rozumie.
+        """
+        rozmiar = format(Decimal(self.wydruk_wyszukiwania_czcionka).normalize(), "f")
+        reguly = []
+        orientacja = self.wydruk_wyszukiwania_orientacja
+        if orientacja in ORIENTACJE_WYDRUKU:
+            reguly.append(f"@page {{ size: A4 {orientacja}; }}")
+        reguly.append(
+            ".multiseek-results-body, .multiseek-results-body p, "
+            ".multiseek-results-body td, .multiseek-results-body li "
+            f"{{ font-size: {rozmiar}pt !important; }}"
+        )
+        return f"@media print {{ {' '.join(reguly)} }}"
 
     objects = UczelniaManager()
 
@@ -840,40 +586,72 @@ class Uczelnia(ModelZAdnotacjami, ModelZPBN_ID, NazwaISkrot, NazwaWDopelniaczu):
     def get_absolute_url(self):
         return reverse("bpp:browse_uczelnia", args=(self.slug,))
 
-    def wydzialy(self):
-        """Widoczne jednostki najwyższego poziomu -- do pokazania na WWW w
-        sekcji "Wybierz wydział".
+    def __str__(self):
+        # FD 669: w angielskiej wersji strony nazwa angielska (gdy wpisana).
+        return self.nazwa_wyswietlana
 
-        Faza B (#438): model ``Wydzial`` nie jest już renderowany na WWW
-        jako osobna strona -- struktura organizacyjna to teraz drzewo
-        ``Jednostka``. Zwracamy widoczne korzenie (``parent=None``); to ta
-        sama definicja co ``jednostki()`` poniżej -- różnica jest wyłącznie
-        w etykiecie/konfiguracji sekcji na stronie głównej (per-uczelnia).
-        """
-        from .jednostka import Jednostka
+    def _waliduj_adresy_i_pliki(self):
+        from bpp.util.bezpieczny_url import czy_bezpieczny_link
+        from bpp.util.pliki_uczelni import (
+            waliduj_favicon,
+            waliduj_logo,
+            waliduj_svg,
+        )
 
-        return Jednostka.objects.filter(uczelnia=self, widoczna=True, parent=None)
+        if self.deklaracja_dostepnosci_url and not czy_bezpieczny_link(
+            self.deklaracja_dostepnosci_url
+        ):
+            raise ValidationError(
+                {
+                    "deklaracja_dostepnosci_url": "Adres musi zaczynać się "
+                    "od http:// lub https://."
+                }
+            )
 
-    def jednostki(self):
-        from .jednostka import Jednostka
+        for pole in ("logo_kadr", "logo_ciemne_kadr"):
+            if getattr(self, pole):
+                from bpp.util.logo_pasek import parsuj_kadr
 
-        return Jednostka.objects.filter(uczelnia=self, widoczna=True, parent=None)
+                try:
+                    parsuj_kadr(getattr(self, pole))
+                except ValidationError as e:
+                    raise ValidationError({pole: e.messages}) from e
 
-    def ma_jednostki_glowne_z_podjednostkami(self):
-        """Czy w tej uczelni istnieje jednostka-korzeń mająca podjednostki?
-
-        #438: włącza w multiseeku pole „Jednostka nadrzędna" (filtr po
-        poddrzewie korzenia) dla uczelni, która NIE używa wydziałów, ale ma
-        strukturę drzewa jednostek. Denorm ``Jednostka.wydzial`` wskazuje
-        KORZEŃ poddrzewa i jest NULL dla samych korzeni, więc dowolny wiersz z
-        ``wydzial != NULL`` to potomek — czyli jakiś korzeń MA podjednostki.
-        Jeden indeksowany ``.exists()`` (FK ``wydzial`` jest zaindeksowany).
-        """
-        from .jednostka import Jednostka
-
-        return Jednostka.objects.filter(uczelnia=self, wydzial__isnull=False).exists()
+        # Sprawdzamy tylko świeżo wgrane pliki (jeszcze niezapisane).
+        for pole, walidator in (
+            ("logo_svg", waliduj_svg),
+            ("logo_ciemne", waliduj_logo),
+            ("tlo_obraz", waliduj_logo),
+            ("favicon_ico", waliduj_favicon),
+        ):
+            plik = getattr(self, pole)
+            if plik and not getattr(plik, "_committed", True):
+                try:
+                    walidator(plik)
+                except ValidationError as e:
+                    raise ValidationError({pole: e.messages}) from e
 
     def clean(self):
+        # Te pola są renderowane na publicznych stronach; ``save()`` woła
+        # ``clean()``, więc sanityzacja obejmuje też zapis poza formularzem.
+        self.tytul_strony_glownej = sanityzuj_jesli_html(
+            self.tytul_strony_glownej, safe_opis_html
+        )
+        self.deklaracja_dostepnosci_tekst = sanityzuj_jesli_html(
+            self.deklaracja_dostepnosci_tekst, safe_opis_html
+        )
+        self.komunikat_strony_glownej = sanityzuj_jesli_html(
+            self.komunikat_strony_glownej, safe_opis_html
+        )
+        self.tytul_strony_glownej_en = sanityzuj_jesli_html(
+            self.tytul_strony_glownej_en, safe_opis_html
+        )
+        self.komunikat_strony_glownej_en = sanityzuj_jesli_html(
+            self.komunikat_strony_glownej_en, safe_opis_html
+        )
+
+        self._waliduj_adresy_i_pliki()
+        self._waliduj_dspace_adres_ip()
         if self.obca_jednostka is not None:
             if self.obca_jednostka.skupia_pracownikow:
                 raise ValidationError(
@@ -915,157 +693,27 @@ class Uczelnia(ModelZAdnotacjami, ModelZPBN_ID, NazwaISkrot, NazwaWDopelniaczu):
                 }
             )
 
+        self._waliduj_adresy_integracji()
+
     def save(self, *args, **kw):
         self.clean()
-        return super().save(*args, **kw)
-
-    def wosclient(self):
-        """
-        :rtype: wosclient.wosclient.WoSClient
-        """
-        if not self.clarivate_username:
-            raise ImproperlyConfigured("Brak użytkownika API w konfiguracji serwera")
-
-        if not self.clarivate_password:
-            raise ImproperlyConfigured("Brak hasła do API w konfiguracji serwera")
-
-        from wosclient.wosclient import WoSClient
-
-        return WoSClient(self.clarivate_username, self.clarivate_password)
-
-    def pbn_client(self, pbn_user_token=None) -> "pbn_api.client.BppPBNClient":
-        """
-        Zwraca klienta PBNu związanego z TĄ uczelnią (``BppPBNClient``).
-
-        Klient zna ``self`` jako swoją ``uczelnia`` — orchestracja czyta z niej
-        flagi zamiast zgadywać ``get_default()`` (kluczowe dla multi-hosted).
-        """
-        from django.conf import settings
-        from pbn_client.conf import settings as pbn_defaults
-
-        from pbn_api import client
-        from pbn_api.reporting import rollbar_reporter
-
-        class UczelniaTransport(client.RequestsTransport):
-            def authorize(self, base_url, app_id, token):
-                if not pbn_user_token:
-                    raise WillNotExportError(
-                        "Najpierw wykonaj autoryzację w PBN API za pomocą menu dostępnego "
-                        "na głównej stronie (operacje -> autoryzuj w PBN)"
-                    )
-                self.access_token = pbn_user_token
-                return True
-
-        if not self.pbn_app_name:
-            raise ImproperlyConfigured("Brak nazwy aplikacji dla API PBN")
-
-        if not self.pbn_app_token:
-            raise ImproperlyConfigured("Brak tokena aplikacji dla API PBN")
-
-        transport = UczelniaTransport(
-            self.pbn_app_name,
-            self.pbn_app_token,
-            self.pbn_api_root,
-            pbn_user_token,
-            timeout=getattr(
-                settings,
-                "PBN_CLIENT_HTTP_TIMEOUT",
-                pbn_defaults.PBN_CLIENT_HTTP_TIMEOUT,
-            ),
-            reporter=rollbar_reporter,
-        )
-        return client.BppPBNClient(transport, uczelnia=self)
-
-    @property
-    def orcid_base_url(self):
-        if self.orcid_sandbox:
-            return "https://sandbox.orcid.org"
-        return "https://orcid.org"
-
-    @property
-    def orcid_api_url(self):
-        if self.orcid_sandbox:
-            return "https://pub.sandbox.orcid.org/v3.0"
-        return "https://pub.orcid.org/v3.0"
-
-    @property
-    def orcid_enabled(self):
-        return bool(self.orcid_client_id and self.orcid_client_secret)
-
-    def oai_repository_identifier(self) -> str:
-        """Środkowy człon identyfikatorów OAI-PMH tej uczelni.
-
-        Domyślnie domena serwisu, ale jawne ustawienie
-        ``oai_identyfikator_repozytorium`` pozwala zachować dotychczasowe
-        identyfikatory po zmianie domeny (są one trwałym kluczem rekordu po
-        stronie harvesterów).
-
-        Używane zarówno przez feed ``oai_dc`` dla Primo, jak i przez eksport
-        CERIF — obie warstwy muszą wydawać identyfikatory z tego samego
-        namespace'u.
-        """
-        return self.oai_identyfikator_repozytorium.strip() or self.site.domain
-
-    def api_v1_grupa_wlaczona(self, grupa: GrupaApiV1) -> bool:
-        """Czy dana grupa endpointów ``/api/v1/`` jest włączona.
-
-        Nazwa pola wyprowadzana z wartości enuma — jedno miejsce zamiast
-        czterech gałęzi ``if``.
-        """
-        return getattr(self, f"api_v1_{grupa.value}")
-
-    def ukryte_statusy(self, dla_funkcji: str) -> list[int]:
-        """
-        :param dla_funkcji: nazwa kanału (pola :class:`Ukryj_Status_Korekty`):
-            "multiwyszukiwarka", "podglad", "raporty", "rankingi", "sloty",
-            "api" (REST API JSON oraz OAI-PMH dla Primo) albo "cerif"
-            (eksport CERIF/OpenAIRE)
-        :return: lista numerów PK obiektów :class:`bpp.models.system.Status_Korekty`
-        """
-        return self.ukryj_status_korekty_set.filter(**{dla_funkcji: True}).values_list(
-            "status_korekty", flat=True
-        )
-
-    def _sprawdz_uprawnienie_zalogowany(self, request, ignoruj_grupe):
-        """Helper method to check permissions for logged-in users."""
-        if request.user.is_anonymous:
-            return False
-
-        if request.user.is_superuser:
-            return True
-
-        if str(ignoruj_grupe) != "ignoruj_grupe":
-            return request.user.groups.filter(name=GR_RAPORTY_WYSWIETLANIE).exists()
-
-        return True
-
-    def sprawdz_uprawnienie(self, attr, request, ignoruj_grupe=None):
-        res = getattr(self, f"pokazuj_{attr}")
-
-        if res == OpcjaWyswietlaniaField.POKAZUJ_ZAWSZE:
-            return True
-
-        if res == OpcjaWyswietlaniaField.POKAZUJ_ZALOGOWANYM:
-            return self._sprawdz_uprawnienie_zalogowany(request, ignoruj_grupe)
-
-        if res == OpcjaWyswietlaniaField.POKAZUJ_GDY_W_ZESPOLE:
-            return not request.user.is_anonymous and request.user.is_staff
-
-        if res == OpcjaWyswietlaniaField.POKAZUJ_NIGDY:
-            return False
-
-        raise NotImplementedError()
-
-    def autorzy_z_uczelni(self):
-        # Zwróc listę wszystkich autorów, którzy są przypisani do
-        # nie-obcych jednostek
-        from bpp.models.autor import Autor
-
-        return Autor.objects.filter(
-            autor_jednostka__jednostka__skupia_pracownikow=True,
-            autor_jednostka__jednostka__uczelnia=self,
-            autor_jednostka__jednostka__pk__gte=0,
-        ).distinct()
+        poprzedni_favicon = self._poprzedni_favicon(kw.get("update_fields"))
+        zmieniono_aplikacje = self._zmieniono_aplikacje_pbn(kw.get("update_fields"))
+        if not zmieniono_aplikacje:
+            wynik = super().save(*args, **kw)
+        else:
+            with transaction.atomic():
+                wynik = super().save(*args, **kw)
+                # Tokeny wydane przez poprzednią aplikację PBN — do kosza, w tej
+                # samej transakcji co zmiana konfiguracji.
+                self.tokeny_pbn_uzytkownikow.all().delete()
+        self._odswiez_logo_paska(kw.get("update_fields"))
+        # FD#746: ikonę wgrywa się w danych uczelni (dawniej konfigurator).
+        if poprzedni_favicon is not None and poprzedni_favicon != (
+            self.favicon_ico.name or ""
+        ):
+            self._synchronizuj_favicon()
+        return wynik
 
 
 class Ukryj_Status_Korekty(models.Model):
@@ -1127,3 +775,15 @@ class Ukryj_Status_Korekty(models.Model):
         if res.endswith(", "):
             res = res[:-2] + ". "
         return res
+
+
+@receiver(post_save, sender=Uczelnia)
+def _nowa_uczelnia_w_swoim_indeksie_autorow(sender, instance, created, raw, **kw):
+    """Nowa uczelnia pokazuje w indeksie autorów swoich pracowników (FD#706).
+
+    Pole M2M nie ma wartości domyślnej, a pusta lista ukryłaby wszystkich
+    autorów — dlatego dopisujemy uczelnię do jej własnej listy przy utworzeniu.
+    Przy ładowaniu fikstur (``raw``) nie ruszamy danych.
+    """
+    if created and not raw:
+        instance.indeks_autorow_uczelnie.add(instance)

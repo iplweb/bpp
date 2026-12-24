@@ -6,6 +6,10 @@ from django.http.response import (
 )
 from django.urls.base import reverse
 
+from bpp.rekord_usuniety import RekordUsuniety
+from bpp.views.autocomplete.ustawienia import PREFIKS as PREFIKS_USTAWIENIA
+from bpp.views.autocomplete.ustawienia import url_ustawienia
+
 lookup_map_user = {
     "bpp.autor": ("bpp:browse_autor", lambda x: (None, {"slug": x.slug})),
     "bpp.jednostka": ("bpp:browse_jednostka", lambda x: (None, {"slug": x.slug})),
@@ -54,6 +58,26 @@ def _handle_model_navigation(param):
     return HttpResponseRedirect(url)
 
 
+def _handle_ustawienie_navigation(param):
+    """Ustawienie Uczelni z szybkiego wyszukiwania (ustawienie:uczelnia:pk:pole)."""
+    url = url_ustawienia(param)
+    if url is None:
+        return HttpResponseBadRequest()
+    return HttpResponseRedirect(url)
+
+
+def _handle_pseudo_object_navigation(param):
+    """Wyniki wyszukiwania, które nie są rekordami z bazy (aplikacje, modele,
+    ustawienia). ``None``, gdy ``param`` wskazuje zwykły obiekt."""
+    if param.startswith(PREFIKS_USTAWIENIA):
+        return _handle_ustawienie_navigation(param)
+    if param.startswith("app:"):
+        return _handle_app_navigation(param)
+    if param.startswith("model:"):
+        return _handle_model_navigation(param)
+    return None
+
+
 def _resolve_lookup_url(lookup_map, klass, source):
     """Resolve URL and args function from lookup map."""
     try:
@@ -61,6 +85,17 @@ def _resolve_lookup_url(lookup_map, klass, source):
     except (TypeError, KeyError):
         raise KeyError(f"dodaj wpis do mapy lookup ({source}, {klass.model})") from None
     return url, f
+
+
+def _obiekt_spoza_kosza(klass, object_id):
+    """``get_object_for_this_type`` pyta ``_base_manager`` (widzi kosz) —
+    przekierowanie zdradziłoby slug rekordu z kosza. Zamiast tego 410:
+    ten sam wynik, który dałaby docelowa strona publiczna rekordu z kosza,
+    tylko bez przekierowania niosącego slug (``bpp.rekord_usuniety``)."""
+    obiekt = klass.get_object_for_this_type(pk=object_id)
+    if getattr(obiekt, "deleted_at", None) is not None:
+        raise RekordUsuniety(type(obiekt))
+    return obiekt
 
 
 def global_nav_redir(request, param):
@@ -71,13 +106,9 @@ def global_nav_redir(request, param):
     if source not in ("user", "admin"):
         return HttpResponseBadRequest()
 
-    if param.startswith("app:"):
-        return _handle_app_navigation(param)
-
-    if param.startswith("model:"):
-        response = _handle_model_navigation(param)
-        if response:
-            return response
+    response = _handle_pseudo_object_navigation(param)
+    if response:
+        return response
 
     # Original handling for content types
     try:
@@ -99,7 +130,7 @@ def global_nav_redir(request, param):
             for x in object_id.replace("(", "").replace(")", "").split(",")
         ]
 
-    object = klass.get_object_for_this_type(pk=object_id)
+    object = _obiekt_spoza_kosza(klass, object_id)
 
     url, f = _resolve_lookup_url(lookup_map, klass, source)
     args, kwargs = f(object)

@@ -51,6 +51,16 @@ class PbnWysylkaOswiadczenTask(models.Model):
     resume_mode = models.BooleanField(
         default=False, help_text="True = kontynuuj, False = od nowa"
     )
+    # Na profil której uczelni szły oświadczenia. Przy kilku uczelniach każda
+    # wysyła oświadczenia swoich autorów, więc wznowienie pomija tylko prace
+    # wysłane z TEJ uczelni. NULL = zadanie sprzed tego pola.
+    uczelnia = models.ForeignKey(
+        "bpp.Uczelnia",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
 
     # Error and task tracking
     error_message = models.TextField(blank=True, default="")

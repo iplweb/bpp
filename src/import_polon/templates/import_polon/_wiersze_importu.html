@@ -1,0 +1,55 @@
+{% load l10n %}{# Tabela wierszy importu dyscyplin: dane z POL-on i różnice względem BPP. #}
+<div class="bpp-tabela-szeroka"><table class="compact-table">
+    <thead>
+        <tr class="bpp-naglowek-grupy">
+            {% if zaznaczanie %}<th rowspan="2">Zapisz</th>{% endif %}
+            <th colspan="8" class="table-border-right">{% if object.zrodlo == "polon_api" %}POL-on (API){% else %}XLSX z POL-on{% endif %}</th>
+            <th colspan="2">BPP</th>
+        </tr>
+        <tr>
+            <th>Wiersz</th>
+            <th>Osoba</th>
+            <th>Dyscyplina</th>
+            <th>Subdyscyplina</th>
+            <th>Procent dyscypliny</th>
+            <th>Wymiar etatu</th>
+            <th>Oświadczenie N</th>
+            <th class="table-border-right">Grupa stanowisk</th>
+            <th>Autor</th>
+            <th>Rezultat importu</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in object_list %}
+            {% with d=row.dane_z_xls %}
+                <tr>
+                    {% if zaznaczanie %}
+                        <td>{% if row.mozna_zapisac %}<input type="checkbox" name="wiersz" value="{{ row.pk|unlocalize }}"
+                                   aria-label="Zapisz: {{ d.NAZWISKO }} {{ d.IMIE }}"{% if row.tylko_recznie %} data-tylko-recznie{% endif %}>{% endif %}</td>
+                    {% endif %}
+                    <td>{{ row.nr_wiersza }}</td>
+                    <td>{{ d.NAZWISKO }} {{ d.IMIE }} {{ d.STOPIEN_TYTUL_AKTUALNY_NA_DZIEN_WYGENEROWANIA_RAPORTU|default:"" }}</td>
+                    <td>{% firstof d.DYSCYPLINA_N d.OSWIADCZONA_DYSCYPLINA_PIERWSZA "" %}</td>
+                    <td>{% if d.DYSCYPLINA_N %}{{ d.DYSCYPLINA_N_KOLEJNA|default:"" }}{% else %}{{ d.OSWIADCZONA_DYSCYPLINA_DRUGA|default:"" }}{% endif %}</td>
+                    <td>{{ d.PROCENTOWY_UDZIAL_PIERWSZA_DYSCYPLINA|default:"" }}</td>
+                    <td>{{ d.WIELKOSC_ETATU_PREZENTACJA_DZIESIETNA|default:"" }}</td>
+                    <td>{{ d.OSWIADCZENIE_N|default:"" }}</td>
+                    <td class="table-border-right">{{ d.GRUPA_STANOWISK|default:"" }}</td>
+                    <td>
+                        {% if row.autor %}
+                            <a href="{% url "bpp:browse_autor" row.autor.pk %}">{{ row.autor }}</a>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% include "import_polon/_zmiany_wiersza.html" %}
+                        {% if row.zapis %}
+                            <div><span class="label success">zapisano {{ row.zapis.utworzono|date:"j E Y, H:i" }}</span></div>
+                        {% elif row.powod_pominiecia %}
+                            <div><span class="label warning">nie zapisano</span> {{ row.powod_pominiecia }}</div>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endwith %}
+        {% endfor %}
+    </tbody>
+</table></div>

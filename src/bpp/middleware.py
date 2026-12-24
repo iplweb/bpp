@@ -1,8 +1,12 @@
 import json
 import logging
+import re
+from urllib.parse import unquote_plus
 
 from django.http import HttpResponse
+from django.urls import reverse
 from django.utils.deprecation import MiddlewareMixin
+from django.utils.html import format_html
 from rollbar.contrib.django.middleware import RollbarNotifierMiddleware
 
 logger = logging.getLogger("django.request")
@@ -20,7 +24,8 @@ class MaliciousRequestBlockingMiddleware(MiddlewareMixin):
     - Common CMS admin panel probes (WordPress, phpMyAdmin, etc.)
     - Paths exceeding 1024 characters
     - Full URLs (path + query string) exceeding 8192 characters
-    - Nested ``?next=`` redirect chains produced by scanner bots
+    - Nested ``?next=`` redirect chains produced by scanner bots (the language
+      switcher may carry a single nested ``next``)
 
     Returns HTTP 444 (No Response) for blocked requests.
     """
@@ -41,6 +46,10 @@ class MaliciousRequestBlockingMiddleware(MiddlewareMixin):
     # length check exists to stop scanner-bot redirect chains, which
     # never target ``/api/``, so exempting API endpoints is safe.
     URL_LENGTH_WHITELIST_SUBSTRINGS = ("/api/",)
+
+    # Ile razy najwyżej dekodujemy ``next`` przełącznika języka, szukając
+    # kolejnych ogniw łańcucha (patrz ``_jezyk_z_jednym_zagniezdzeniem``).
+    MAX_NEXT_DECODE_ROUNDS = 10
 
     # Blocked file extensions (case-insensitive)
     BLOCKED_EXTENSIONS = (
@@ -195,8 +204,26 @@ class MaliciousRequestBlockingMiddleware(MiddlewareMixin):
         # but a re-redirected scanner trail does (``next=/login/?next=/foo``).
         next_param = request.GET.get("next", "")
         if next_param and "?next=" in next_param.lower():
+            if self._jezyk_z_jednym_zagniezdzeniem(request, next_param):
+                return None
             return ("nested_next", next_param[:100])
         return None
+
+    def _jezyk_z_jednym_zagniezdzeniem(self, request, next_param):
+        # Przełącznik języka przekazuje w ``next`` pełny adres bieżącej strony,
+        # a strona logowania ma w nim już własne ``next`` — jedno zagnieżdżenie
+        # jest tam poprawne. Kolejne ogniwa łańcucha są zwykle zakodowane
+        # wielokrotnie, więc przed liczeniem dekodujemy wartość do końca.
+        if request.path != reverse("set_language"):
+            return False
+        for _ in range(self.MAX_NEXT_DECODE_ROUNDS):
+            zdekodowany = unquote_plus(next_param)
+            if zdekodowany == next_param:
+                break
+            next_param = zdekodowany
+        else:
+            return False  # zakodowane głębiej, niż robi to przeglądarka
+        return len(re.findall(r"[?&]next=", next_param, re.IGNORECASE)) == 1
 
     def _check_pagination(self, request):
         # Check pagination parameter for SQL injection
@@ -287,7 +314,7 @@ class NonHtmlDebugToolbarMiddleware(MiddlewareMixin):
                 except ValueError:
                     pass
                 response = HttpResponse(
-                    f"<html><body><pre>{content}</pre></body></html>"
+                    format_html("<html><body><pre>{}</pre></body></html>", content)
                 )
 
         return response
@@ -306,7 +333,7 @@ class SiteResolutionMiddleware(MiddlewareMixin):
     """
 
     def process_request(self, request):
-        from bpp.models.uczelnia import Uczelnia
+        from bpp.models.uczelnia import Uczelnia, ustaw_uczelnie_zadania
 
         # Rozdzielczość Site i Uczelni jest WSPÓLNA z
         # ``Uczelnia.objects.get_for_request`` (jeden resolver, host-first).
@@ -316,7 +343,7 @@ class SiteResolutionMiddleware(MiddlewareMixin):
         # Multi-hosted: uczelnia z Site (domena), a gdy się nie da — jedyna
         # uczelnia w systemie. Brak → None; jedna → ta; wiele bez wskazania
         # z domeny → None (ŻADNA, nie zgadujemy „domyślnej").
-        request._uczelnia = Uczelnia.objects.uczelnia_dla_site(site)
+        ustaw_uczelnie_zadania(request, Uczelnia.objects.uczelnia_dla_site(site))
 
     def process_view(self, request, view_func, view_args, view_kwargs):
         """Block admin access for staff users without access to current site.
@@ -418,6 +445,13 @@ class NotificationsMiddleware(MiddlewareMixin):
     def process_request(self, request):
         from messages_extends.models import Message
 
+        from bpp.speculation_rules import czy_prefetch
+
+        # Pobranie z wyprzedzeniem (najechanie kursorem na link) to jeszcze
+        # nie wejście na stronę — nie oznaczamy powiadomień jako przeczytane.
+        if czy_prefetch(request):
+            return
+
         try:
             user_id = request.user.pk
         except AttributeError:
@@ -440,3 +474,125 @@ class NotificationsMiddleware(MiddlewareMixin):
 
         url = request.get_full_path()
         nieprzeczytane.filter(message__icontains=url).update(read=True)
+
+
+class RekordUsunietyMiddleware:
+    """Render :class:`bpp.rekord_usuniety.RekordUsuniety` as HTTP 410 Gone.
+
+    Sits below ``CustomRollbarNotifierMiddleware`` in ``MIDDLEWARE``, so its
+    ``process_exception`` runs first and the expected "record is in the
+    trash" signal never reaches Rollbar as an error. The page carries no
+    record data and ``noindex``; ``cache_publiczny`` stores only 200s, so a
+    410 is never cached under the shared public key.
+    """
+
+    TEMPLATE_NAME = "rekord_usuniety.html"
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        return self.get_response(request)
+
+    def process_exception(self, request, exception):
+        from django.shortcuts import render
+
+        from bpp.rekord_usuniety import RekordUsuniety
+
+        if not isinstance(exception, RekordUsuniety):
+            return None
+        response = render(
+            request,
+            self.TEMPLATE_NAME,
+            {"komunikat": exception.komunikat},
+            status=410,
+        )
+        response["X-Robots-Tag"] = "noindex"
+        return response
+
+
+class UzytkownikMonitoringuMiddleware:
+    """Zalogowany użytkownik trafia do zgłoszeń błędów w GlitchTipie
+    (id i login — ``bpp.zglaszanie_bledow.ustaw_uzytkownika``)."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        from bpp.zglaszanie_bledow import ustaw_uzytkownika
+
+        ustaw_uzytkownika(getattr(request, "user", None))
+        return self.get_response(request)
+
+
+class UzytkownikHistoriiMiddleware:
+    """Zalogowany użytkownik jest autorem wpisów historii (``LogEntry``,
+    reversion) dla rekordów, które widoki tworzą poza formularzami admina
+    (importy, „Toż", tworzenie autorów z PBN itd.) — patrz
+    ``bpp.wersjonowanie.jako_uzytkownik``. Bez zalogowanego użytkownika
+    historia trafi do konta systemowego.
+
+    Ustawia też źródło zmiany rewizji (``zrodlo_zmian``, FD#587): moduł
+    redagowania, API albo strona."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        from bpp.wersjonowanie import jako_uzytkownik
+        from bpp.zrodlo_zmian import zrodlo_zmian
+
+        user = getattr(request, "user", None)
+        if user is None or not user.is_authenticated:
+            user = None
+        # FD#587: źródło zmiany dla rewizji zapisanych w tym żądaniu.
+        with zrodlo_zmian(self._zrodlo(request)), jako_uzytkownik(user):
+            return self.get_response(request)
+
+    @staticmethod
+    def _zrodlo(request):
+        from django.urls import NoReverseMatch, reverse
+
+        from bpp.zrodlo_zmian import ZRODLO_ADMIN, ZRODLO_API, ZRODLO_STRONA
+
+        try:
+            admin_prefix = reverse("admin:index")
+        except NoReverseMatch:
+            admin_prefix = None  # urlconf bez admina (np. strony błędów w testach)
+        if admin_prefix and request.path.startswith(admin_prefix):
+            return ZRODLO_ADMIN
+        if request.path.startswith("/api/"):
+            return ZRODLO_API
+        return ZRODLO_STRONA
+
+
+class PodgladJakoGoscMiddleware:
+    """Konfigurator wyglądu: podgląd strony tak, jak widzi ją niezalogowany
+    odwiedzający (bez przycisków obsługi, „Otwórz do edycji” itd.).
+
+    Tylko dla obsługi i tylko w trybie podglądu (``?podglad_motywu&podglad_jako=gosc``):
+    żądanie dostaje anonimowego użytkownika — wyłącznie zmniejsza
+    uprawnienia. ``request.podglad_motywu`` zachowuje informację, że to
+    podgląd (procesor kontekstu ``config`` wstawia wtedy miejsce na motyw).
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        user = getattr(request, "user", None)
+        from bpp.konfigurator_dostep import moze_konfigurowac_wyglad
+
+        if (
+            "podglad_motywu" in request.GET
+            and request.GET.get("podglad_jako") == "gosc"
+            and moze_konfigurowac_wyglad(user)
+            # Strona demo („Komunikaty i przyciski”) jest tylko dla obsługi —
+            # jako anonim przekierowałaby na logowanie i podgląd by wisiał.
+            and request.path != reverse("bpp:konfigurator_wygladu_demo")
+        ):
+            from django.contrib.auth.models import AnonymousUser
+
+            request.podglad_motywu = True
+            request.user = AnonymousUser()
+        return self.get_response(request)

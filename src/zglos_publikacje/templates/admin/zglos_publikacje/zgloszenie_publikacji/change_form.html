@@ -3,10 +3,17 @@
 {% block object-tools-items %}
     {# „Użyj importera" nie pokazuje się dla zgłoszeń już zaimportowanych — #}
     {# ``importer_url`` zwraca wtedy ``None`` (FD#443, §7 specyfikacji). #}
+    {# Bez target=_blank: import w tej samej karcie, a na końcu przycisk #}
+    {# „Wróć do zgłoszeń” wraca na listę z jej filtrami (FD#482). #}
     {% if importer_url %}
-        <li><a href="{{ importer_url }}" target="_blank" rel="noopener">📥 Użyj importera</a></li>
+        <li><a href="{{ importer_url }}">📥 Użyj importera</a></li>
     {% endif %}
-    {% if original.moze_zostac_zwrocony %}
+    {# Zgłoszenie z kosza: tylko do odczytu, bez zwrotu i dodawania rekordu. #}
+    {% if not original.deleted_at %}
+    {% if autorow_spoza_bpp and moze_zwracac %}
+        <li><a href="../dopasuj-autorow/">🔗 Dopasuj autorów spoza BPP ({{ autorow_spoza_bpp }})</a></li>
+    {% endif %}
+    {% if original.moze_zostac_zwrocony and moze_zwracac %}
         <li><a href="../zwroc/">Zwróć do autora</a></li>
     {% endif %}
     {% if original.status == 0 or original.status == 3 %}
@@ -18,6 +25,7 @@
             <li><a href="{% url "admin:bpp_wydawnictwo_ciagle_add" %}?numer_zgloszenia={{ original.pk }}">Dodaj wyd. ciągłe</a></li>
             <li><a href="{% url "admin:bpp_wydawnictwo_zwarte_add" %}?numer_zgloszenia={{ original.pk }}">Dodaj wyd. zwarte</a></li>
         {% endif %}
+    {% endif %}
     {% endif %}
     {{ block.super }}
 {% endblock %}

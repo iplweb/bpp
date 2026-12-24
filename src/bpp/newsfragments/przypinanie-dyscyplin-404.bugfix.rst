@@ -1,0 +1,1 @@
+Przypinanie i odpinanie dyscypliny w metrykach ewaluacji: gdy publikacja została w międzyczasie usunięta albo autor nie jest już do niej przypisany z tą dyscypliną, pojawia się strona „nie znaleziono” zamiast błędu serwera.

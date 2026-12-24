@@ -1,9 +1,54 @@
+import logging
 import os.path
 import sys
+import time
 
-import numpy as np
-import pandas as pd
-import rollbar
+from bpp.zglaszanie_bledow import capture_exception
+
+logger = logging.getLogger(__name__)
+
+# Katalogi tymczasowe walidacji pliku importu (oryginał + odszyfrowana kopia
+# pliku z hasłem) — prefiks pozwala znaleźć te osierocone przez zabity proces.
+PREFIKS_KATALOGU_TYMCZASOWEGO = "bpp-import-polon-"
+MAKS_WIEK_KATALOGU_TYMCZASOWEGO_S = 60 * 60
+
+
+def usun_stare_katalogi_tymczasowe(maks_wiek_s=None, katalog=None):
+    """Kasuje katalogi ``PREFIKS_KATALOGU_TYMCZASOWEGO*`` w katalogu
+    tymczasowym starsze niż ``maks_wiek_s``. Normalnie sprząta je context
+    manager ``TemporaryDirectory``, ale SIGKILL/OOM pomija sprzątanie, a
+    w środku może leżeć odszyfrowana kopia pliku z hasłem. Zwraca liczbę
+    skasowanych katalogów; błąd przy jednym nie przerywa pozostałych."""
+    import shutil
+    import tempfile
+
+    if maks_wiek_s is None:
+        maks_wiek_s = MAKS_WIEK_KATALOGU_TYMCZASOWEGO_S
+    katalog = katalog or tempfile.gettempdir()
+    prog = time.time() - maks_wiek_s
+
+    usunieto = 0
+    try:
+        wpisy = list(os.scandir(katalog))
+    except OSError:
+        logger.exception("Nie da się odczytać katalogu tymczasowego %s", katalog)
+        return 0
+    for wpis in wpisy:
+        if not wpis.name.startswith(PREFIKS_KATALOGU_TYMCZASOWEGO):
+            continue
+        try:
+            if not wpis.is_dir(follow_symlinks=False):
+                continue
+            if wpis.stat(follow_symlinks=False).st_mtime >= prog:
+                continue
+            shutil.rmtree(wpis.path)
+            usunieto += 1
+        except FileNotFoundError:
+            pass  # sprzątnięty równolegle (inny proces / context manager)
+        except OSError:
+            logger.exception("Nie da się usunąć katalogu tymczasowego %s", wpis.path)
+    return usunieto
+
 
 # Znak wstawiany w miejsce wyciętego środka nazwy pliku.
 WIELOKROPEK = "…"
@@ -46,21 +91,27 @@ def skroc_nazwe_pliku(sciezka, limit=36):
 
 
 def read_excel_or_csv_dataframe_guess_encoding(fn, header=0, nrows=None):
+    # Leniwie: pandas+numpy to ~0,2 s importu przy KAŻDYM starcie appservera
+    # (formularz importu POLON ładuje się z URLconf), a potrzebne tylko tu.
+    import numpy as np
+    import pandas as pd
+
+    from import_common.util import sprawdz_plik_importu
+
     fn = str(fn)
     fnl = fn.lower().strip()
 
-    if fnl.endswith(".xlsx") or fnl.endswith(".xls"):
-        from import_common.util import sprawdz_bombe_dekompresji
+    # Limit rozmiaru (także CSV) + bomba dekompresji XLSX przed pandas.
+    sprawdz_plik_importu(fn)
 
-        # XLSX to ZIP — odrzuć bombę dekompresyjną przed wczytaniem do pandas.
-        sprawdz_bombe_dekompresji(fn)
+    if fnl.endswith(".xlsx") or fnl.endswith(".xls"):
         try:
             return pd.read_excel(fn, header=0, nrows=nrows).replace({np.nan: None})
         except ValueError as e:
             if "Excel file format cannot be determined" in str(e):
-                rollbar.report_exc_info(
+                capture_exception(
                     sys.exc_info(),
-                    extra_data={"context": "read_excel_or_csv", "file": fn},
+                    extra={"context": "read_excel_or_csv", "file": fn},
                 )
                 raise ValueError(
                     "Plik nie jest rozpoznawany jako prawidłowy plik Excel. "
@@ -70,9 +121,9 @@ def read_excel_or_csv_dataframe_guess_encoding(fn, header=0, nrows=None):
             raise
         except Exception as e:
             if "not supported" in str(e).lower():
-                rollbar.report_exc_info(
+                capture_exception(
                     sys.exc_info(),
-                    extra_data={"context": "read_excel_or_csv", "file": fn},
+                    extra={"context": "read_excel_or_csv", "file": fn},
                 )
                 raise ValueError(
                     "Format pliku nie jest obsługiwany. Proszę użyć pliku Excel (.xlsx, .xls) lub CSV."

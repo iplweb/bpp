@@ -1,0 +1,62 @@
+{% load i18n jezyk_danych %}
+{# Liczba prac wg charakteru formalnego — klik w wiersz buduje wyszukiwanie #}
+{# (autor + charakter formalny) → od razu lista prac. Oczekuje: dane.wiersze (lista #}
+{# (nazwa, liczba)), dane.suma oraz `autor` (z kontekstu strony). #}
+<div class="author-info-section autor-page__sekcja">
+    <h3><i class="fi-graph-pie autor-page__icon--mr-sm"></i>{{ nazwa }}</h3>
+    {# Powyżej 8 charakterów reszta wierszy jest zwinięta; „Rozwiń” to #}
+    {# checkbox + label (czysty CSS, bez JS) — :checked pokazuje wiersze. #}
+    {% with zwijaj=dane.wiersze|length|add:"-8" %}
+    {% if zwijaj > 0 %}
+        <input type="checkbox"
+               id="staty-charakter-rozwin"
+               class="autor-page__rozwin-przelacznik"/>
+    {% endif %}
+    <table class="autor-page__staty">
+        <thead>
+            <tr><th>{% translate "Charakter formalny" %}</th><th>{% translate "Liczba prac" %}</th></tr>
+        </thead>
+        <tbody>
+            {% for nazwa_charakteru, liczba in dane.wiersze %}
+                <tr{% if forloop.counter > 8 %} class="autor-page__rozwin-wiersz"{% endif %}>
+                    <td>
+                        <form method="post" data-bez-blokady
+                              action="{% url 'bpp:browse_build_search' %}"
+                              class="autor-page__staty-form">
+                            {# Brak {% csrf_token %} celowo — token dosyła #}
+                            {# token-wyszukiwania.js, a token w HTML blokowałby cache_publiczny #}
+                            {# strony autora (bezpiecznik _ZAWIERA_CSRF). #}
+                            <input type="hidden" name="autor" value="{{ autor.pk }}"/>
+                            <input type="hidden"
+                                   name="charakter_formalny"
+                                   value="{{ nazwa_charakteru }}"/>
+                            <input type="hidden"
+                                   name="suggested-title"
+                                   value="{{ autor }} — {{ nazwa_charakteru|nazwa_slownika:"charakter_formalny" }}"/>
+                            {# Od razu lista prac (cel=wyniki), bez formularza multiseek. #}
+                            <input type="hidden" name="cel" value="wyniki"/>
+                            <button type="submit"
+                                    class="autor-page__staty-link"
+                                    title="{% blocktranslate with nazwa=nazwa_charakteru|nazwa_slownika:"charakter_formalny" %}Pokaż prace: {{ nazwa }}{% endblocktranslate %}">{{ nazwa_charakteru|nazwa_slownika:"charakter_formalny" }}</button>
+                        </form>
+                    </td>
+                    <td>{{ liczba }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+        {# Przy jednym charakterze „Razem” powtarzałoby jedyny wiersz. #}
+        {% if dane.wiersze|length > 1 %}
+            <tfoot>
+                <tr><th>{% translate "Razem" %}</th><th>{{ dane.suma }}</th></tr>
+            </tfoot>
+        {% endif %}
+    </table>
+    {% if zwijaj > 0 %}
+        <label for="staty-charakter-rozwin" class="autor-page__rozwin-etykieta">
+            <span class="autor-page__rozwin-pokaz"><i class="fi-plus"></i> {% blocktranslate %}Rozwiń (jeszcze {{ zwijaj }}){% endblocktranslate %}</span>
+            <span class="autor-page__rozwin-zwin"><i class="fi-minus"></i> {% translate "Zwiń" %}</span>
+        </label>
+    {% endif %}
+    {% endwith %}
+</div>
+<div class="shaded-hr-div-small"></div>

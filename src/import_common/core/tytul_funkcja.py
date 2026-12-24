@@ -23,7 +23,7 @@ from ..normalization import (
 )
 
 
-def matchuj_wydzial(nazwa: str | None):
+def matchuj_wydzial(nazwa: str | None, *, uczelnia=None):
     """Dobiera jednostkę TOP-LEVEL (rolę dawnego wydziału) po nazwie.
 
     Faza C (#438): model ``Wydzial`` znika — „wydział" to jednostka z
@@ -43,6 +43,9 @@ def matchuj_wydzial(nazwa: str | None):
         return
 
     roots = Jednostka.objects.filter(parent__isnull=True)
+    if uczelnia is not None:
+        # Federacja: wydział tylko z uczelni importu (FD#725).
+        roots = roots.filter(uczelnia=uczelnia)
 
     # ``Jednostka.nazwa`` jest globalnie unikatowa → exact match jest
     # jednoznaczny i ma priorytet nad dawną nazwą.

@@ -1,6 +1,7 @@
 from dal import autocomplete
 from django import forms
 from django.contrib import admin
+from reversion_compare.admin import CompareVersionAdmin
 from taggit.forms import TextareaTagWidget
 
 from bpp.admin.helpers.djangoql import BppDjangoQLSearchMixin
@@ -14,16 +15,21 @@ from dspace_api.admin_mixins import DSpaceLinkAdminMixin
 from ..models import Autor, Jednostka, Praca_Doktorska
 from .actions import ustaw_po_korekcie, ustaw_przed_korekta, ustaw_w_trakcie_korekty
 from .core import BaseBppAdminMixin
-from .element_repozytorium import Element_RepozytoriumInline
+from .element_repozytorium import (
+    Element_RepozytoriumInline,
+    Element_RepozytoriumKoszInline,
+)
 from .filters import OstatnioZmienionePrzezFilter, UtworzonePrzezFilter
 from .grant import Grant_RekorduInline
+from .helpers import zakladki as z
 from .helpers.constance_field_mixin import ConstanceScoringFieldsMixin
 from .helpers.fieldsets import (
-    ADNOTACJE_Z_DATAMI_FIELDSET,
+    ADNOTACJE_Z_DATAMI_ORAZ_ODBITKA_FIELDSET,
+    ADRESY_WWW_FIELDSET,
     DWA_TYTULY,
-    EKSTRA_INFORMACJE_DOKTORSKA_HABILITACYJNA_FIELDSET,
+    IDENTYFIKATORY_DOKTORSKA_HABILITACYJNA_FIELDSET,
     MODEL_OPCJONALNIE_NIE_EKSPORTOWANY_DO_API_FIELDSET,
-    MODEL_PUNKTOWANY_FIELDSET,
+    MODEL_PUNKTOWANY_Z_LICZBA_CYTOWAN_FIELDSET,
     MODEL_TYPOWANY_BEZ_CHARAKTERU_FIELDSET,
     MODEL_Z_ISBN,
     MODEL_Z_OPLATA_ZA_PUBLIKACJE_FIELDSET,
@@ -32,7 +38,13 @@ from .helpers.fieldsets import (
     POZOSTALE_MODELE_FIELDSET,
     AdnotacjeZDatamiMixin,
 )
-from .helpers.mixins import DomyslnyStatusKorektyMixin, Wycinaj_W_z_InformacjiMixin
+from .helpers.mixins import (
+    BppSoftDeleteAdminMixin,
+    DomyslnyStatusKorektyMixin,
+    Wycinaj_W_z_InformacjiMixin,
+)
+from .helpers.ukryte_slowniki import ZachowajUkrytaPozycjeSlownikaMixin
+from .helpers.wersje import HistoriaWersjiMixin
 from .wydawnictwo_ciagle import CleanDOIWWWPublicWWWMixin
 from .xlsx_export import resources
 from .xlsx_export.mixins import EksportDanychZFormatowanieMixin, ExportActionsMixin
@@ -48,17 +60,26 @@ DOKTORSKA_FIELDS = (
         "miejsce_i_rok",
         "wydawca",
         "wydawca_opis",
-        "autor",
-        "jednostka",
-        "promotor",
     )
     + MODEL_Z_ISBN
     + MODEL_Z_ROKIEM
 )
 
+# Autor, jego jednostka i promotor — osobna sekcja (zakładka „Autorzy”).
+AUTOR_I_PROMOTOR = "Autor i promotor"
+DOKTORSKA_AUTOR_FIELDSET = (
+    AUTOR_I_PROMOTOR,
+    {"fields": ("autor", "jednostka", "promotor")},
+)
+
 
 class Praca_Doktorska_Habilitacyjna_Admin_Base(
-    BppDjangoQLSearchMixin, AdnotacjeZDatamiMixin, BaseBppAdminMixin, admin.ModelAdmin
+    BppDjangoQLSearchMixin,
+    AdnotacjeZDatamiMixin,
+    BaseBppAdminMixin,
+    # Historia zmian (FD#587): tuż przed terminalną klasą admina.
+    HistoriaWersjiMixin,
+    CompareVersionAdmin,
 ):
     djangoql_completion_enabled_by_default = False
     djangoql_completion = True
@@ -123,11 +144,14 @@ class Praca_Doktorska_Habilitacyjna_Admin_Base(
 
 
 class Praca_DoktorskaForm(
-    Wycinaj_W_z_InformacjiMixin, CleanDOIWWWPublicWWWMixin, forms.ModelForm
+    ZachowajUkrytaPozycjeSlownikaMixin,
+    Wycinaj_W_z_InformacjiMixin,
+    CleanDOIWWWPublicWWWMixin,
+    forms.ModelForm,
 ):
     autor = forms.ModelChoiceField(
         queryset=Autor.objects.all(),
-        widget=autocomplete.ModelSelect2(url="bpp:autor-z-uczelni-autocomplete"),
+        widget=autocomplete.ModelSelect2(url="bpp:autor-autocomplete"),
     )
 
     jednostka = forms.ModelChoiceField(
@@ -137,7 +161,7 @@ class Praca_DoktorskaForm(
 
     promotor = forms.ModelChoiceField(
         queryset=Autor.objects.all(),
-        widget=autocomplete.ModelSelect2(url="bpp:autor-z-uczelni-autocomplete"),
+        widget=autocomplete.ModelSelect2(url="bpp:autor-autocomplete"),
     )
 
     status_korekty = DomyslnyStatusKorektyMixin.status_korekty
@@ -171,6 +195,7 @@ class Praca_DoktorskaForm(
             "pubmed_id",
             "pmc_id",
             "doi",
+            "dane_badawcze",
             "liczba_cytowan",
             "numer_odbitki",
             "jezyk",
@@ -207,10 +232,13 @@ class Praca_DoktorskaResource(resources.Wydawnictwo_ResourceBase):
 
 
 class Praca_DoktorskaAdmin(
+    z.ZakladkiFormularzaMixin,
     DSpaceLinkAdminMixin,
     ConstanceScoringFieldsMixin,
     EksportDanychZFormatowanieMixin,
     ExportActionsMixin,
+    # OSTATNI przed baza terminalna — patrz docstring BppSoftDeleteAdminMixin.
+    BppSoftDeleteAdminMixin,
     Praca_Doktorska_Habilitacyjna_Admin_Base,
 ):
     resource_classes = [Praca_DoktorskaResource]
@@ -220,11 +248,13 @@ class Praca_DoktorskaAdmin(
 
     fieldsets = (
         ("Praca doktorska", {"fields": DOKTORSKA_FIELDS}),
-        EKSTRA_INFORMACJE_DOKTORSKA_HABILITACYJNA_FIELDSET,
+        DOKTORSKA_AUTOR_FIELDSET,
+        IDENTYFIKATORY_DOKTORSKA_HABILITACYJNA_FIELDSET,
+        ADRESY_WWW_FIELDSET,
         MODEL_TYPOWANY_BEZ_CHARAKTERU_FIELDSET,
-        MODEL_PUNKTOWANY_FIELDSET,
+        MODEL_PUNKTOWANY_Z_LICZBA_CYTOWAN_FIELDSET,
         POZOSTALE_MODELE_FIELDSET,
-        ADNOTACJE_Z_DATAMI_FIELDSET,
+        ADNOTACJE_Z_DATAMI_ORAZ_ODBITKA_FIELDSET,
         MODEL_OPCJONALNIE_NIE_EKSPORTOWANY_DO_API_FIELDSET,
         MODEL_Z_OPLATA_ZA_PUBLIKACJE_FIELDSET,
     )
@@ -232,6 +262,26 @@ class Praca_DoktorskaAdmin(
     inlines = (
         Grant_RekorduInline,
         Element_RepozytoriumInline,
+        Element_RepozytoriumKoszInline,
+    )
+
+    # Zakładki formularza (``grp_tabs``, django-grappelli) — patrz
+    # ``helpers/zakladki.py``; użytkownik może je wyłączyć w profilu.
+    grp_tabs = (
+        (z.ZAKLADKA_OPIS, ("Praca doktorska", z.TYP, z.POZOSTALE)),
+        (z.ZAKLADKA_AUTORZY, (AUTOR_I_PROMOTOR,)),
+        (z.ZAKLADKA_PUNKTACJA, (z.PUNKTACJA, z.OPLATA)),
+        (z.ZAKLADKA_IDENTYFIKATORY, (z.IDENTYFIKATORY, z.ADRESY_WWW)),
+        (z.ZAKLADKA_GRANTY_BEZ_NAGROD, (Grant_RekorduInline,)),
+        (
+            z.ZAKLADKA_REPOZYTORIUM,
+            (
+                z.REPOZYTORIUM_DSPACE,
+                Element_RepozytoriumInline,
+                Element_RepozytoriumKoszInline,
+            ),
+        ),
+        (z.ZAKLADKA_ADNOTACJE, (z.ADNOTACJE, z.EKSPORT_DO_API)),
     )
 
 

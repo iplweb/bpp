@@ -2,8 +2,15 @@
 {% load pagination_tags %}
 
 {% load compress %}
+{% load static %}
 {% load prace %}
 
+{# FD#444: czcionka i orientacja wydruku raportu z ustawień Uczelni. #}
+{# CSS składa model (liczba z kropką niezależnie od lokalizacji). #}
+{% if uczelnia %}
+    {# xss-ok: CSS składa model z liczby i stałej orientacji #}
+    <style id="multiseek-wydruk-uczelni">{{ uczelnia.css_wydruku_wyszukiwania|safe }}</style>
+{% endif %}
 {% include "multiseek/print-logo.html" %}
 {% include "multiseek/title.html" %}
 <div class="multiseek-report-container">
@@ -12,20 +19,20 @@
     {% else %}
     {% if paginator_count > 25000 %}
         <div style="padding-left: 4em; padding-right: 4em;">
-        <p>Wynik obecnego zapytania do bazy dałby w rezultacie {{ paginator_count }} rekordów. Jest to dość duża ilość
+        <p>{% blocktranslate trimmed %}Wynik obecnego zapytania do bazy dałby w rezultacie {{ paginator_count }} rekordów. Jest to dość duża ilość
             i szczerze mówiąc pobieranie ich wszystkich przez tą stronę WWW będzie dla Ciebie dość karkołomne. Stąd też
             wyświetlenie ich wszystkich nie wydaje się być na ten moment najlepszym pomysłem.
-            </p>
+            {% endblocktranslate %}</p>
             <p>
-            Prosimy, postaraj się ograniczyć zapytanie do bazy danych w taki sposób, aby dawało w rezultacie maksymalnie
-                do 25 tysięcy rekordów - wówczas zostaną one wyświetlone w wybranym przez Ciebie formacie w tym miejscu.</p>
+            {% blocktranslate trimmed %}Prosimy, postaraj się ograniczyć zapytanie do bazy danych w taki sposób, aby dawało w rezultacie maksymalnie
+                do 25 tysięcy rekordów - wówczas zostaną one wyświetlone w wybranym przez Ciebie formacie w tym miejscu.{% endblocktranslate %}</p>
         {# Wymieniamy tylko interfejsy, ktorymi DA SIE pobrac rekordy. #}
         {# Sam api_v1_wlaczone nie wystarcza: przy odznaczonych danych #}
         {# bibliograficznych root odpowiada, ale rekordow za nim nie ma, #}
         {# a ten akapit obiecuje wlasnie rekordy. #}
         {% if uczelnia.api_v1_wlaczone and uczelnia.api_v1_dane_bibliograficzne or uczelnia.oai_pmh_aktywny %}
-        <p>Jeżeli potrzebujesz pobrać wszystkie rekordy z systemu BPP, skorzystaj z dostępu przez API. Obsługiwane
-            API to {% if uczelnia.api_v1_wlaczone and uczelnia.api_v1_dane_bibliograficzne %}<a target="_blank" class="external-arrow-box" href="/api/v1/">JSON-REST</a>{% if uczelnia.oai_pmh_aktywny %} oraz {% endif %}{% endif %}{% if uczelnia.oai_pmh_aktywny %}<a target="_blank" class="external-arrow-box" href="/bpp/oai/?verb=ListSets">protokół OAI-PMH</a>{% endif %}.</p>
+        <p>{% blocktranslate trimmed %}Jeżeli potrzebujesz pobrać wszystkie rekordy z systemu BPP, skorzystaj z dostępu przez API. Obsługiwane
+            API to{% endblocktranslate %} {% if uczelnia.api_v1_wlaczone and uczelnia.api_v1_dane_bibliograficzne %}<a target="_blank" class="external-arrow-box" href="/api/v1/">JSON-REST</a>{% if uczelnia.oai_pmh_aktywny %} {% translate "oraz" %} {% endif %}{% endif %}{% if uczelnia.oai_pmh_aktywny %}<a target="_blank" class="external-arrow-box" href="/bpp/oai/?verb=ListSets">{% translate "protokół OAI-PMH" %}</a>{% endif %}.</p>
         {% endif %}
         </div>
     {% else %}
@@ -53,35 +60,37 @@
     {% include "multiseek/paginator.html" with max_rows=uczelnia.wyszukiwanie_rekordy_na_strone_zalogowany is_live=is_live %}
 {% endif %}
 
-<div style="padding: 10px;">
+<div class="multiseek-results-body">
 
     {% if description %}
         <div class="multiseek-query-params {% if not uczelnia.wydruk_parametry_zapytania %}hide-for-print{% endif %}">
-            <strong>Parametry zapytania:</strong> {{ description|default:"brak"|safe }}
+            {# xss-ok: multiseek buduje opis przez format_html (wartości escapowane) #}
+            {% translate "brak" as brak_parametrow %}<strong>{% translate "Parametry zapytania:" %}</strong> {{ description|default:brak_parametrow|safe }}
         </div>
     {% endif %}
 
     {% if removed_ids %}
-        <script type="text/javascript">
-        $(document).ready(function(){
-            $("#rekordy-usuniete").hide();
-        });
-        </script>
         {% if not print_removed %}
             <div class="multiseek-removed-panel hide-for-print" id="panel-removed-by-hand">
                 <div>
-                    Z zapytania usunięto ręcznie <span class="removed-count">{{ removed_ids|length }}</span> rekord(ów).
+                    {# Neutralne „rekord(ów)”: licznik w span zmienia skrypt bez przeładowania. #}
+                    {% blocktranslate trimmed with liczba=removed_ids|length %}Z zapytania usunięto ręcznie <span class="removed-count">{{ liczba }}</span> rekord(ów).{% endblocktranslate %}
                 </div>
                 <div class="removed-actions">
-                    <a id="pokaz-jakie" data-action="toggle-pokaz">📋 Pokaż, jakie</a>
-                    <a data-confirm="Czy na pewno dodać wszystkie ręcznie usunięte prace do wyników wyszukiwania ponownie?" href="../reenable-removed-ids/">↩️ Przywróć wszystkie</a>
-                    <a href=".">🔄 Odśwież stronę</a>
-                    <a href="?print-removed=1&all=1">👁️ Pokaż tylko usunięte</a>
-                    <a href="?print=1&print-removed=1&all=1">🖨️ Wydrukuj tylko usunięte</a>
+                    <a id="pokaz-jakie" data-action="toggle-pokaz">📋 {% translate "Pokaż, jakie" %}</a>
+                    {# Zmiana stanu sesji — formularz POST z tokenem CSRF, nie link. #}
+                    <form method="post" action="{% url "bpp-multiseek-reenable-removed-ids" %}" class="removed-actions__form">
+                        {% csrf_token %}
+                        {% if is_live %}<input type="hidden" name="podglad" value="1">{% endif %}
+                        <button type="submit" class="removed-actions__przycisk" data-confirm="{% translate "Czy na pewno dodać wszystkie ręcznie usunięte prace do wyników wyszukiwania ponownie?" %}">↩️ {% translate "Przywróć wszystkie" %}</button>
+                    </form>
+                    <a href=".">🔄 {% translate "Odśwież stronę" %}</a>
+                    <a href="?print-removed=1&all=1">👁️ {% translate "Pokaż tylko usunięte" %}</a>
+                    <a href="?print=1&print-removed=1&all=1">🖨️ {% translate "Wydrukuj tylko usunięte" %}</a>
                 </div>
 
-                <div id="rekordy-usuniete" class="removed-list">
-                    <p>
+                {# Lista schowana od startu; „Pokaż, jakie” przełącza ją w multiseek-wyniki.js. #}
+                <div id="rekordy-usuniete" class="removed-list" style="display: none">
                     <ul>
                         {% for elem in removed_ids %}
                             <li id="multiseek-row-{{ elem.0 }}_{{ elem.1 }}" class="multiseek-row">
@@ -95,15 +104,14 @@
                             </li>
                         {% endfor %}
                     </ul>
-                    </p>
                 </div>
 
             </div>
         {% else %}
            <div class="multiseek-removed-panel hide-for-print" id="panel-removed-by-hand">
-               <strong>Wyświetlam listę rekordów usuniętych ręcznie z zapytania.</strong>
+               <strong>{% translate "Wyświetlam listę rekordów usuniętych ręcznie z zapytania." %}</strong>
                <div class="removed-actions">
-                   <a href=".">↩️ Pokaż wszystkie rekordy</a>
+                   <a href=".">↩️ {% translate "Pokaż wszystkie rekordy" %}</a>
                </div>
             </div>
         {% endif %}
@@ -133,95 +141,4 @@
 
 <div id="end-of-content">&nbsp;</div>
 
-<script type="text/javascript">
-    if (queryDict.print == "1")
-        window.print();
-
-    // BibTeX copy to clipboard functionality
-    function copyBibTeXToClipboard() {
-        var preElement = document.querySelector('pre');
-        var bibtexContent = preElement.textContent || preElement.innerText;
-        var copyFeedback = document.getElementById('bibtex-copy-feedback');
-
-        // Modern Clipboard API
-        if (navigator.clipboard && window.isSecureContext) {
-            navigator.clipboard.writeText(bibtexContent).then(function() {
-                showBibTeXCopyFeedback(copyFeedback);
-            }, function(err) {
-                fallbackBibTeXCopy(bibtexContent, copyFeedback);
-            });
-        } else {
-            fallbackBibTeXCopy(bibtexContent, copyFeedback);
-        }
-    }
-
-    function fallbackBibTeXCopy(content, feedbackElement) {
-        // Create temporary textarea for fallback copy
-        var tempTextarea = document.createElement('textarea');
-        tempTextarea.value = content;
-        tempTextarea.style.position = 'fixed';
-        tempTextarea.style.left = '-999999px';
-        tempTextarea.style.top = '-999999px';
-        document.body.appendChild(tempTextarea);
-
-        tempTextarea.focus();
-        tempTextarea.select();
-
-        try {
-            document.execCommand('copy');
-            showBibTeXCopyFeedback(feedbackElement);
-        } catch (err) {
-            alert('Nie można skopiować do schowka. Proszę zaznacz tekst i skopiuj ręcznie (Ctrl+C).');
-        } finally {
-            document.body.removeChild(tempTextarea);
-        }
-    }
-
-    function showBibTeXCopyFeedback(feedbackElement) {
-        feedbackElement.style.display = 'inline';
-        setTimeout(function() {
-            feedbackElement.style.display = 'none';
-        }, 2000);
-    }
-
-    function togglePokaz() {
-        $('#rekordy-usuniete').toggle();
-    }
-
-    // Event delegation handlers
-    document.addEventListener('click', function(e) {
-        var elem;
-
-        // Toggle pokaz
-        elem = e.target.closest('[data-action="toggle-pokaz"]');
-        if (elem) {
-            e.preventDefault();
-            togglePokaz();
-            return;
-        }
-
-        // Copy BibTeX
-        elem = e.target.closest('[data-action="copy-bibtex"]');
-        if (elem) {
-            e.preventDefault();
-            copyBibTeXToClipboard();
-            return;
-        }
-
-        // Remove from results
-        elem = e.target.closest('[data-remove-result]');
-        if (elem) {
-            e.preventDefault();
-            multiseek.removeFromResults(elem.dataset.removeResult);
-            return;
-        }
-
-        // Restore result (re-add to results)
-        elem = e.target.closest('[data-restore-result]');
-        if (elem) {
-            e.preventDefault();
-            multiseek.removeFromResults(elem.dataset.restoreResult);
-            return;
-        }
-    });
-</script>
+<script src="{% static 'bpp/js/multiseek-wyniki.js' %}"></script>

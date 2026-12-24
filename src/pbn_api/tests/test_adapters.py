@@ -10,6 +10,7 @@ from bpp.models import (
     Czas_Udostepnienia_OpenAccess,
     Licencja_OpenAccess,
     Tryb_OpenAccess_Wydawnictwo_Ciagle,
+    Tryb_OpenAccess_Wydawnictwo_Zwarte,
     Wersja_Tekstu_OpenAccess,
     Wydawnictwo_Zwarte,
     Wydawnictwo_Zwarte_Autor,
@@ -72,6 +73,27 @@ def rozdzial_z_dyscyplina_pbn(praca_z_dyscyplina_pbn):
     cf.save()
 
     return praca_z_dyscyplina_pbn
+
+
+def _odepnij_dyscypliny(praca):
+    """Praca świadomie BEZ oświadczeń: dyscypliny autorów odpięte.
+
+    Autor fikstury nie ma odpowiednika w PBN ani ORCID; z PRZYPIĘTĄ dyscypliną
+    wysyłkę zatrzymuje ``AutorBezIdentyfikatoraPBN`` (FD#509), a testy niżej
+    sprawdzają zachowanie dla pracy, w której oświadczeń po prostu nie ma.
+    """
+    praca.autorzy_set.update(przypieta=False)
+    return praca
+
+
+@pytest.fixture
+def praca_bez_oswiadczen_pbn(praca_z_dyscyplina_pbn):
+    return _odepnij_dyscypliny(praca_z_dyscyplina_pbn)
+
+
+@pytest.fixture
+def rozdzial_bez_oswiadczen_pbn(rozdzial_z_dyscyplina_pbn):
+    return _odepnij_dyscypliny(rozdzial_z_dyscyplina_pbn)
 
 
 @pytest.mark.django_db
@@ -142,38 +164,38 @@ def test_WydawnictwoPBNAdapter_eksport_oswiadczen(
 
 @pytest.mark.django_db
 def test_WydawnictwoPBNAdapter_eksport_artykulu_bez_oswiadczen_zwraca_blad(
-    praca_z_dyscyplina_pbn,
+    praca_bez_oswiadczen_pbn,
 ):
     with pytest.raises(WillNotExportError, match="bez zadeklarowanych"):
-        WydawnictwoPBNAdapter(praca_z_dyscyplina_pbn).pbn_get_json()
+        WydawnictwoPBNAdapter(praca_bez_oswiadczen_pbn).pbn_get_json()
 
 
 @pytest.mark.django_db
 def test_WydawnictwoPBNAdapter_eksport_artykulu_bez_oswiadczen_nie_zwraca_bledu(
-    praca_z_dyscyplina_pbn, uczelnia
+    praca_bez_oswiadczen_pbn, uczelnia
 ):
     uczelnia.pbn_wysylaj_bez_oswiadczen = True
     uczelnia.save()
-    WydawnictwoPBNAdapter(praca_z_dyscyplina_pbn, uczelnia=uczelnia).pbn_get_json()
+    WydawnictwoPBNAdapter(praca_bez_oswiadczen_pbn, uczelnia=uczelnia).pbn_get_json()
 
 
 @pytest.mark.django_db
 def test_WydawnictwoPBNAdapter_eksport_artykulu_bez_oswiadczen_zwraca_ust_uczelni(
-    praca_z_dyscyplina_pbn, uczelnia
+    praca_bez_oswiadczen_pbn, uczelnia
 ):
     uczelnia.pbn_wysylaj_bez_oswiadczen = False
     uczelnia.save()
 
     with pytest.raises(WillNotExportError, match="bez zadeklarowanych"):
-        WydawnictwoPBNAdapter(praca_z_dyscyplina_pbn, uczelnia=uczelnia).pbn_get_json()
+        WydawnictwoPBNAdapter(praca_bez_oswiadczen_pbn, uczelnia=uczelnia).pbn_get_json()
 
 
 @pytest.mark.django_db
 def test_WydawnictwoPBNAdapter_eksport_rozdzialu_bez_oswiadczen_zwraca_blad(
-    rozdzial_z_dyscyplina_pbn,
+    rozdzial_bez_oswiadczen_pbn,
 ):
     with pytest.raises(WillNotExportError, match="bez zadeklarowanych"):
-        WydawnictwoPBNAdapter(rozdzial_z_dyscyplina_pbn).pbn_get_json()
+        WydawnictwoPBNAdapter(rozdzial_bez_oswiadczen_pbn).pbn_get_json()
 
 
 @pytest.mark.django_db
@@ -307,6 +329,46 @@ def test_WydawnictwoPBNAdapter_slowa_kluczowe(pbn_wydawnictwo_zwarte_ksiazka):
     assert "best" in ret["languageData"]["keywords"][0]["keywords"]
 
 
+def _slowa(rekord):
+    ret = WydawnictwoPBNAdapter(rekord).pbn_get_json()
+    return {
+        k["lang"]: k["keywords"]
+        for k in ret.get("languageData", {}).get("keywords", [])
+    }, ret["mainLanguage"]
+
+
+@pytest.mark.django_db
+def test_WydawnictwoPBNAdapter_slowa_kluczowe_angielskie(
+    pbn_wydawnictwo_zwarte_ksiazka,
+):
+    """Wcześniej pole „język angielski” w ogóle nie trafiało do PBN."""
+    pbn_wydawnictwo_zwarte_ksiazka.slowa_kluczowe_eng = ["audit", " ", "risk"]
+    pbn_wydawnictwo_zwarte_ksiazka.save()
+    slowa, _ = _slowa(pbn_wydawnictwo_zwarte_ksiazka)
+    assert slowa == {"eng": ["audit", "risk"]}
+
+
+@pytest.mark.django_db
+def test_WydawnictwoPBNAdapter_slowa_kluczowe_oba_jezyki(
+    pbn_wydawnictwo_zwarte_ksiazka,
+):
+    pbn_wydawnictwo_zwarte_ksiazka.slowa_kluczowe.add("audyt")
+    pbn_wydawnictwo_zwarte_ksiazka.slowa_kluczowe_eng = ["audit"]
+    pbn_wydawnictwo_zwarte_ksiazka.save()
+    slowa, _ = _slowa(pbn_wydawnictwo_zwarte_ksiazka)
+    assert slowa == {"pol": ["audyt"], "eng": ["audit"]}
+
+
+@pytest.mark.django_db
+def test_WydawnictwoPBNAdapter_slowa_kluczowe_bez_angielskich_w_jezyku_pracy(
+    pbn_wydawnictwo_zwarte_ksiazka,
+):
+    """Stare zachowanie: same tagi idą w języku pracy."""
+    pbn_wydawnictwo_zwarte_ksiazka.slowa_kluczowe.add("best")
+    slowa, jezyk_pracy = _slowa(pbn_wydawnictwo_zwarte_ksiazka)
+    assert slowa == {jezyk_pracy: ["best"]}
+
+
 @pytest.mark.django_db
 def test_WydawnictwoPBNAdapter_streszczenia(pbn_wydawnictwo_zwarte_ksiazka):
     pbn_wydawnictwo_zwarte_ksiazka.streszczenia.create(
@@ -421,3 +483,95 @@ def test_WydawnictwoAutorToStatementPBNAdapter_nie_zwraca_orcid(
 
     assert result is not None
     assert "orcid" not in result
+
+
+def _ustaw_pelne_openaccess(rekord, klasa_trybu, skrot_trybu):
+    rekord.openaccess_licencja = Licencja_OpenAccess.objects.first()
+    rekord.openaccess_tryb_dostepu = klasa_trybu.objects.get(skrot=skrot_trybu)
+    rekord.openaccess_wersja_tekstu = Wersja_Tekstu_OpenAccess.objects.first()
+    rekord.openaccess_czas_publikacji = Czas_Udostepnienia_OpenAccess.objects.get(
+        skrot="AT_PUBLICATION"
+    )
+    rekord.save()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "fixture_name,expected_type",
+    [
+        ("pbn_wydawnictwo_zwarte_ksiazka", "BOOK"),
+        ("pbn_rozdzial_z_autorem_z_dyscyplina", "CHAPTER"),
+    ],
+)
+def test_WydawnictwoPBNAdapter_openaccess_monografia_i_rozdzial(
+    request, fixture_name, expected_type, openaccess_data
+):
+    """FD#281: OA monografii i rozdziałów musi trafiać do PBN (modeMonograph)."""
+    rekord = request.getfixturevalue(fixture_name)
+    _ustaw_pelne_openaccess(
+        rekord, Tryb_OpenAccess_Wydawnictwo_Zwarte, "PUBLISHER_WEBSITE"
+    )
+
+    res = WydawnictwoPBNAdapter(rekord).pbn_get_json()
+
+    assert res["type"] == expected_type
+    oa = res["openAccess"]
+    assert oa["modeMonograph"] == "PUBLISHER_WEBSITE"
+    assert "modeArticle" not in oa
+    assert oa["releaseDateMode"] == "AT_PUBLICATION"
+    assert oa["license"]
+    assert oa["textVersion"]
+
+
+@pytest.mark.django_db
+def test_WydawnictwoPBNAdapter_openaccess_artykul_mode_article(
+    pbn_wydawnictwo_ciagle_z_autorem_z_dyscyplina, openaccess_data
+):
+    rekord = pbn_wydawnictwo_ciagle_z_autorem_z_dyscyplina
+    _ustaw_pelne_openaccess(
+        rekord, Tryb_OpenAccess_Wydawnictwo_Ciagle, "OPEN_JOURNAL"
+    )
+
+    res = WydawnictwoPBNAdapter(rekord).pbn_get_json()
+
+    assert res["type"] == "ARTICLE"
+    assert res["openAccess"]["modeArticle"] == "OPEN_JOURNAL"
+    assert "modeMonograph" not in res["openAccess"]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "brakujace_pole",
+    [
+        "openaccess_licencja",
+        "openaccess_tryb_dostepu",
+        "openaccess_wersja_tekstu",
+        "openaccess_czas_publikacji",
+    ],
+)
+def test_WydawnictwoPBNAdapter_openaccess_monografia_niepelne_dane(
+    pbn_wydawnictwo_zwarte_ksiazka, openaccess_data, brakujace_pole
+):
+    rekord = pbn_wydawnictwo_zwarte_ksiazka
+    _ustaw_pelne_openaccess(
+        rekord, Tryb_OpenAccess_Wydawnictwo_Zwarte, "PUBLISHER_WEBSITE"
+    )
+    setattr(rekord, brakujace_pole, None)
+    rekord.save()
+
+    assert WydawnictwoPBNAdapter(rekord)._build_open_access("BOOK") is None
+    assert "openAccess" not in WydawnictwoPBNAdapter(rekord).pbn_get_json()
+
+
+@pytest.mark.django_db
+def test_WydawnictwoPBNAdapter_openaccess_artykul_bez_trybu(
+    pbn_wydawnictwo_ciagle_z_autorem_z_dyscyplina, openaccess_data
+):
+    rekord = pbn_wydawnictwo_ciagle_z_autorem_z_dyscyplina
+    _ustaw_pelne_openaccess(
+        rekord, Tryb_OpenAccess_Wydawnictwo_Ciagle, "OPEN_JOURNAL"
+    )
+    rekord.openaccess_tryb_dostepu = None
+    rekord.save()
+
+    assert "openAccess" not in WydawnictwoPBNAdapter(rekord).pbn_get_json()

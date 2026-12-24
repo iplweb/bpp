@@ -1,0 +1,34 @@
+{% load i18n %}
+{# Metryki ewaluacyjne autora (lewa kolumna). Brak metryk → nic. #}
+{# Tylko dla uprawnionych (pokazuj_metryki z AutorView) — reszta dostałaby 403. #}
+{# Metryki pobierane RAZ — licznik był wcześniej liczony #}
+{# osobnym COUNT-em wewnątrz pętli po metrykach (N+1). #}
+{% if pokazuj_metryki %}
+{% with metryki=metryki_autora %}
+{% if metryki %}
+    <div class="author-info-section">
+        <h3><i class="fi-graph-trend"></i> {% translate "Metryki ewaluacyjne" %}</h3>
+        {# Metryki ze wszystkich okresów ewaluacji, najnowszy okres pierwszy. #}
+        {% regroup metryki by okres as metryki_okresow %}
+        {% for grupa in metryki_okresow %}
+            <p class="autor-page__metryki-okres"><strong>{% blocktranslate with okres=grupa.grouper|default:"—" %}Okres {{ okres }}{% endblocktranslate %}</strong></p>
+            <div class="grid-x grid-margin-x autor-page__grid-gap">
+                {% for metryka in grupa.list %}
+                    <div class="cell shrink">
+                        <a href="{{ metryka.get_absolute_url }}"
+                           class="button primary autor-page__metrics-btn">
+                            <i class="fi-eye autor-page__icon--mr-md"></i>
+                            {% blocktranslate with dyscyplina=metryka.dyscyplina_naukowa.nazwa_wyswietlana %}Metryka dla {{ dyscyplina }}{% endblocktranslate %}
+                            {% if grupa.list|length > 1 and metryka.jednostka %}
+                                ({{ metryka.jednostka.skrot|default:metryka.jednostka.nazwa_wyswietlana }})
+                            {% endif %}
+                        </a>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endfor %}
+    </div>
+    <div class="shaded-hr-div-small"></div>
+{% endif %}
+{% endwith %}
+{% endif %}

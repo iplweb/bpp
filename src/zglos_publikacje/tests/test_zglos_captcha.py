@@ -292,6 +292,27 @@ def test_hint_zaloguj_sie_anonim(webtest_app, uczelnia):
     assert reverse("login_form").encode() in page.content
 
 
+HINT_PDF = "zacząć zgłoszenie od pliku".encode()
+
+
+@pytest.mark.django_db
+@override_settings(ZGLOS_CAPTCHA_ENABLED=True, GROBID_URL="")
+def test_hint_zaloguj_sie_bez_grobid_nie_wspomina_pdf(webtest_app, uczelnia):
+    page = webtest_app.get(_url())
+    assert HINT_MARKER in page.content
+    assert HINT_PDF not in page.content
+
+
+@pytest.mark.django_db
+@override_settings(
+    ZGLOS_CAPTCHA_ENABLED=True, GROBID_URL="http://grobid:8070"
+)
+def test_hint_zaloguj_sie_z_grobid_wspomina_pdf(webtest_app, uczelnia):
+    page = webtest_app.get(_url())
+    assert HINT_MARKER in page.content
+    assert HINT_PDF in page.content
+
+
 @pytest.mark.django_db
 @override_settings(ZGLOS_CAPTCHA_ENABLED=True)
 def test_hint_zaloguj_sie_brak_dla_zalogowanego(webtest_app, uczelnia):

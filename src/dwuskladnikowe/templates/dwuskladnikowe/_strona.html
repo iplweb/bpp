@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Logowanie dwuskładnikowe" %}{% endblock %}
+
+{% block breadcrumbs %}
+    {{ block.super }}
+    <li><a href="/">{% translate "Strona główna" %}</a></li>
+    <li><a href="{% url 'bpp:profil-uzytkownika' %}">{% translate "Mój profil" %}</a></li>
+    <li class="current">{% translate "Logowanie dwuskładnikowe" %}</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="medium-8 medium-centered columns">
+        {% if request.brakuje_2fa %}
+            <div class="callout warning" role="status">{% translate "Administrator BPP wymaga na Twoim koncie logowania dwuskładnikowego. Dodaj aplikację w telefonie albo klucz sprzętowy — potem przejdziesz dalej." %}</div>
+        {% endif %}
+        {% block tresc %}{% endblock %}
+    </div>
+</div>
+{% endblock %}

@@ -8,6 +8,7 @@ from django.http import HttpResponseBadRequest
 from django.utils.html import escape
 from django.views.generic import View
 
+from bpp.models import Uczelnia
 from bpp.views.multiseek_export import (
     MULTISEEK_EXPORT_DANE_FIELDS,
     MULTISEEK_EXPORT_OPIS_FIELDS,
@@ -65,7 +66,9 @@ class ZapytanieExportView(WprowadzanieDanychOrSuperuserMixin, View):
 
         postac = parse_postac(request.GET, model_key)
 
-        wynik = wykonaj_zapytanie(model_key, query)
+        wynik = wykonaj_zapytanie(
+            model_key, query, Uczelnia.objects.get_for_request(request)
+        )
         if wynik.queryset is None:
             # wynik.error to str(exc) z djangoql — odbija SUROWE literały z
             # zapytania usera (np. rok = "<script>...") w tekście błędu.
@@ -142,6 +145,9 @@ class ZapytanieExportView(WprowadzanieDanychOrSuperuserMixin, View):
             return _blad("Eksport tabeli krzyżowej dostępny jako XLSX lub CSV.")
         rejestr = wybierz_rejestr_pivota(model_key)
         row_dim, col_dim, metric = rejestr.parse_params(request.GET)
+        # Sortowanie z ekranu przenosi się do pliku, stronicowanie nie —
+        # eksport zawsze zapisuje pełną macierz.
+        widok = pivot_core.parse_widok(request.GET).bez_stronicowania()
         try:
             pivot_result = rejestr.zbuduj(queryset, row_dim, col_dim, metric)
         except pivot_core.PivotTooLargeError:
@@ -150,8 +156,8 @@ class ZapytanieExportView(WprowadzanieDanychOrSuperuserMixin, View):
                 "zawęź zapytanie lub wybierz mniej liczny wymiar."
             )
         if export_format == "csv":
-            return pivot_csv_export_response(pivot_result, request, report_title)
-        return pivot_xlsx_export_response(pivot_result, request, report_title)
+            return pivot_csv_export_response(pivot_result, request, report_title, widok)
+        return pivot_xlsx_export_response(pivot_result, request, report_title, widok)
 
     @staticmethod
     def _eksport_dokumentu(request, export_format, postac, queryset, report_title):

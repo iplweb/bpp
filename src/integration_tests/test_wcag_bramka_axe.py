@@ -21,9 +21,9 @@ import warnings
 import pytest
 from django.urls import reverse
 from model_bakery import baker
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
 
-from bpp.models import Autor, Uczelnia
+from bpp.models import Autor, Uczelnia, Wydawnictwo_Ciagle
 from integration_tests import axe_helper
 from powiazania_autorow.models import AuthorConnection
 
@@ -34,17 +34,41 @@ from powiazania_autorow.models import AuthorConnection
 pytestmark = pytest.mark.flaky(reruns=0)
 
 
+@pytest.fixture
+def autor_z_pracami(
+    transactional_db, autor_jan_kowalski, jednostka, wydawnictwo_ciagle
+):
+    """Autor z dwiema pracami: strona autora bez prac nie ma wyszukiwarki,
+    czyli ani jednego widocznego pola, którego etykietę bramka ma mierzyć.
+    """
+    druga = baker.make(
+        Wydawnictwo_Ciagle,
+        tytul_oryginalny="Druga praca",
+        rok=wydawnictwo_ciagle.rok - 1,
+        zrodlo=wydawnictwo_ciagle.zrodlo,
+        jezyk=wydawnictwo_ciagle.jezyk,
+        charakter_formalny=wydawnictwo_ciagle.charakter_formalny,
+        typ_kbn=wydawnictwo_ciagle.typ_kbn,
+        status_korekty=wydawnictwo_ciagle.status_korekty,
+    )
+    for praca in (wydawnictwo_ciagle, druga):
+        praca.dodaj_autora(autor_jan_kowalski, jednostka)
+    return autor_jan_kowalski
+
+
 @pytest.mark.django_db(transaction=True)
-def test_axe_daje_sie_uruchomic(channels_live_server, page: Page, transactional_db):
+def test_axe_daje_sie_uruchomic(
+    channels_live_server, page: Page, transactional_db, autor_z_pracami
+):
     """Sanity dla samego harnessu: axe się wstrzykuje i coś ocenia.
 
     Osobny test od bramki, bo odpowiada na inne pytanie. Bramka mówi „brak
     naruszeń"; ten mówi „pomiar w ogóle się odbył". Bez niego zielona bramka
     mogłaby znaczyć, że axe się nie załadował.
     """
-    autor = baker.make(Autor, imiona="Jan", nazwisko="Kowalski", pokazuj=True)
     page.goto(
-        f"{channels_live_server.url}{reverse('bpp:browse_autor', args=[autor.slug])}",
+        f"{channels_live_server.url}"
+        f"{reverse('bpp:browse_autor', args=[autor_z_pracami.slug])}",
         wait_until="networkidle",
     )
 
@@ -126,6 +150,19 @@ def _arkusz_motywu_zaladowany(page, motyw):
     )
 
 
+def _poczekaj_na_koniec_animacji(page):
+    """Element w trakcie wejścia (`opacity` < 1) ma chwilowo słabszy kontrast.
+
+    Mierzymy stan końcowy. Animacje bez końca (np. pulsowanie ikony) pomijamy.
+    """
+    page.wait_for_function(
+        """() => document.getAnimations().every(
+            (a) => a.playState !== "running"
+                || a.effect.getComputedTiming().endTime === Infinity
+        )"""
+    )
+
+
 def _sprawdz_strone(page, url, sentinel, nazwa, po_wejsciu=None, motyw="app-green"):
     """Otwiera stronę, sprawdza że to właściwa strona, skanuje, asertuje zero.
 
@@ -158,6 +195,7 @@ def _sprawdz_strone(page, url, sentinel, nazwa, po_wejsciu=None, motyw="app-gree
     if po_wejsciu is not None:
         po_wejsciu(page)
 
+    _poczekaj_na_koniec_animacji(page)
     wynik = axe_helper.skanuj(page)
 
     # `warnings.warn`, NIE `print`: CI woła pytest bez `-s`, a pod xdistem
@@ -178,38 +216,32 @@ def _sprawdz_strone(page, url, sentinel, nazwa, po_wejsciu=None, motyw="app-gree
 
 
 @pytest.mark.django_db(transaction=True)
-def test_bramka_strona_autora(channels_live_server, page: Page, transactional_db):
-    autor = baker.make(Autor, imiona="Jan", nazwisko="Kowalski", pokazuj=True)
+def test_bramka_strona_autora(
+    channels_live_server, page: Page, transactional_db, autor_z_pracami
+):
     _sprawdz_strone(
         page,
-        f"{channels_live_server.url}{reverse('bpp:browse_autor', args=[autor.slug])}",
+        f"{channels_live_server.url}"
+        f"{reverse('bpp:browse_autor', args=[autor_z_pracami.slug])}",
         ".autor-page__title-input",
         "strona autora",
     )
 
 
-# `browse/uczelnia.html` losuje jedną z 15 porad w #rotating-tips na
-# DOMContentLoaded i rotuje co 15s; trzy porady zawierają <a href>. Bez
-# ustabilizowania test skanowałby losowy element DOM przy każdym przebiegu:
-# realne naruszenie w treści porady byłoby wykrywane tylko w ułamku
-# przebiegów, a defekt w jednej konkretnej poradzie zapalałby bramkę losowo
-# (przy `pytestmark = flaky(reruns=0)` to twarda, niedeterministyczna
-# czerwień — dokładnie ten kształt, po którym zespoły wyłączają bramki).
+# Pasek „Porady BPP” (`browse/pasek_porad.html` + `pasek-porad.js`) pokazuje
+# losową poradę i zmienia ją co 15 s; każda ma link. Bez ustabilizowania test
+# skanowałby losowy element: naruszenie w jednej poradzie zapalałoby bramkę
+# tylko w ułamku przebiegów (a przy `flaky(reruns=0)` to niedeterministyczna
+# czerwień — kształt, po którym zespoły wyłączają bramki).
 #
-# Rozwiązanie w dwóch krokach, oba w `add_init_script` (MUSI polecieć
-# przed `page.goto`, żeby zdążyć przed inline `<script>` szablonu):
-# 1. `Math.random` jest nadpisany, żeby zawsze zwracać 0. Skrypt szablonu
-#    liczy `Math.floor(Math.random() * tips.length)` przy pierwszym
-#    wywołaniu `getRandomTip()` (pusty `usedTips`), więc `0 * n == 0` daje
-#    zawsze `tips[0]` — PRAWDZIWĄ pierwszą poradę z tablicy w szablonie,
-#    nie jej duplikat wpisany w teście. Zmiana treści porady albo dodanie
-#    szesnastej z wadliwym znacznikiem trafia więc pod skan tak samo jak
-#    na produkcji.
-# 2. `setInterval` jest owinięty, żeby zapamiętać id każdego wywołania —
-#    `_ustabilizuj_porady_uczelni` (wołane PO wejściu na stronę) czyści te
-#    interwały, żeby rotacja nie zmieniła treści w trakcie skanu axe.
-# Region NIE jest wyłączony ze skanu — to prawdziwa treść produkcyjna,
-# mierzona deterministycznie, a nie zastąpiona stringiem z testu.
+# Dwa kroki, oba w `add_init_script` (przed `page.goto`, bo skrypt paska
+# wykonuje się synchronicznie w trakcie wczytywania strony):
+# 1. `Math.random` zwraca zawsze 0, więc widoczna jest PRAWDZIWA pierwsza
+#    porada z bazy porad, nie jej kopia wpisana w teście.
+# 2. `setInterval` zapamiętuje id, a `_ustabilizuj_porady_uczelni` (wołane PO
+#    wejściu na stronę) czyści interwały, żeby rotacja nie zmieniła treści
+#    w trakcie skanu axe.
+# Region NIE jest wyłączony ze skanu.
 _PRZECHWYC_INTERVAL_JS = """
     window.__bramka_intervals = [];
     const _setInterval = window.setInterval;
@@ -225,7 +257,11 @@ _PRZECHWYC_INTERVAL_JS = """
 def _ustabilizuj_porady_uczelni(page):
     """Czyści interwał rotacji porad; treść #tip-text jest już deterministyczna
     dzięki nadpisanemu w `_PRZECHWYC_INTERVAL_JS` `Math.random`.
+
+    Czeka też na baner skrótu „/” (search-banner.js pokazuje go po 500 ms),
+    żeby skan obejmował go w każdym przebiegu, a nie zależnie od szczęścia.
     """
+    expect(page.locator("#search-shortcut-banner")).to_be_visible()
     page.evaluate(
         """() => {
             (window.__bramka_intervals || []).forEach(
@@ -251,8 +287,8 @@ def test_bramka_strona_uczelni(channels_live_server, page: Page, transactional_d
 
 @pytest.mark.django_db(transaction=True)
 def test_bramka_graf_powiazan(channels_live_server, page: Page, transactional_db):
-    autor = baker.make(Autor, imiona="Jan", nazwisko="Kowalski", pokazuj=True)
-    wsp = baker.make(Autor, imiona="Anna", nazwisko="Nowak", pokazuj=True)
+    autor = baker.make(Autor, imiona="Jan", nazwisko="Kowalski")
+    wsp = baker.make(Autor, imiona="Anna", nazwisko="Nowak")
     baker.make(
         AuthorConnection,
         primary_author=autor,

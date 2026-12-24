@@ -48,7 +48,9 @@ def test_odpiecia_datatables_init(admin_client, admin_user):
     _odpiecie(imp)
     tresc = admin_client.get(_url(imp)).content.decode("utf-8")
     assert 'id="tabela-odpiec"' in tresc
-    assert ".DataTable(" in tresc
+    assert "data-kolumna-akcji" in tresc
+    # Inicjalizacja DataTables w pliku (CSP bez 'unsafe-inline').
+    assert "import_pracownikow/js/odpiecia" in tresc
 
 
 @pytest.mark.django_db

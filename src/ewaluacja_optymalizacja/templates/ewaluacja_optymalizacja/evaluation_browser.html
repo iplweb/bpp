@@ -1,12 +1,14 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load humanize %}
+{% load static %}
 
 {% block title %}Przeglądarka ewaluacji{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url 'ewaluacja_optymalizacja:index' %}">Optymalizacja ewaluacji</a></li>
-    <li class="current">Przeglądarka ewaluacji</li>
+    <li><a href="{% url 'ewaluacja_optymalizacja:index' %}">{% translate "Optymalizacja ewaluacji" %}</a></li>
+    <li class="current">{% translate "Przeglądarka ewaluacji" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -50,7 +52,7 @@
               hx-indicator="#publication-table"
               style="margin-top: 1rem;">
             {% csrf_token %}
-            <fieldset style="border: 1px solid #ccc; padding: 1rem;
+            <fieldset style="border: 1px solid var(--bpp-ramka, #ccc); padding: 1rem;
                              margin-bottom: 1rem; border-radius: 3px;">
                 <legend style="font-weight: bold; padding: 0 0.5rem;">Filtry:</legend>
 
@@ -68,7 +70,7 @@
 
                     <div class="medium-4 columns">
                         <label>Tytuł:
-                            <input type="text" name="tytul" placeholder="Szukaj...">
+                            <input type="text" name="tytul" placeholder="{% translate "Szukaj..." %}">
                         </label>
                     </div>
 
@@ -99,14 +101,14 @@
 
                     <div class="medium-4 columns">
                         <label>Nazwisko:
-                            <input type="text" name="nazwisko" placeholder="Szukaj...">
+                            <input type="text" name="nazwisko" placeholder="{% translate "Szukaj..." %}">
                         </label>
                     </div>
 
                     <div class="medium-2 columns">
                         <label>Punkty od:
                             <input type="number" name="punkty_od"
-                                   step="0.01" min="0" placeholder="od"
+                                   step="0.01" min="0" placeholder="{% translate "od" %}"
                                    class="auto-submit-filter">
                         </label>
                     </div>
@@ -114,7 +116,7 @@
                     <div class="medium-2 columns">
                         <label>Punkty do:
                             <input type="number" name="punkty_do"
-                                   step="0.01" min="0" placeholder="do"
+                                   step="0.01" min="0" placeholder="{% translate "do" %}"
                                    class="auto-submit-filter">
                         </label>
                     </div>
@@ -166,84 +168,5 @@
     </div>
 </div>
 
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    // Auto-submit przy zmianie filtrów
-    var autoSubmitElements = document.querySelectorAll('.auto-submit-filter');
-    autoSubmitElements.forEach(function(element) {
-        if (element.tagName === 'SELECT') {
-            // Dla selectów: submit na change
-            element.addEventListener('change', function() {
-                htmx.trigger(document.getElementById('filter-form'), 'submit');
-            });
-        } else if (element.type === 'number') {
-            // Dla inputów numerycznych: submit na blur (opuszczenie pola)
-            element.addEventListener('blur', function() {
-                htmx.trigger(document.getElementById('filter-form'), 'submit');
-            });
-            // Oraz na Enter
-            element.addEventListener('keypress', function(e) {
-                if (e.key === 'Enter') {
-                    e.preventDefault();
-                    htmx.trigger(document.getElementById('filter-form'), 'submit');
-                }
-            });
-        }
-    });
-});
-
-// Konfiguracja CSRF dla HTMX
-document.body.addEventListener('htmx:configRequest', function(evt) {
-    var csrfInput = document.querySelector('[name=csrfmiddlewaretoken]');
-    if (csrfInput) {
-        evt.detail.headers['X-CSRFToken'] = csrfInput.value;
-    }
-});
-
-// Obsługa aria-busy dla dostępności podczas ładowania HTMX
-document.body.addEventListener('htmx:beforeRequest', function(evt) {
-    var target = evt.detail.target;
-    if (target && target.hasAttribute('aria-busy')) {
-        target.setAttribute('aria-busy', 'true');
-    }
-});
-
-document.body.addEventListener('htmx:afterSwap', function(evt) {
-    var target = evt.detail.target;
-    if (target && target.hasAttribute('aria-busy')) {
-        target.setAttribute('aria-busy', 'false');
-    }
-});
-
-// Obsługa zakończenia przeliczania
-document.body.addEventListener('htmx:afterSettle', function(evt) {
-    if (evt.detail.target.id === 'recalc-modal-content') {
-        var modal = document.getElementById('recalc-modal');
-        var content = evt.detail.target;
-        var completeMarker = content.querySelector('[data-recalc-complete="true"]');
-
-        if (completeMarker) {
-            // Zamknij modal po 1.5s i odśwież dane
-            setTimeout(function() {
-                if (typeof $ !== 'undefined') {
-                    $('#recalc-modal').foundation('close');
-                } else {
-                    modal.style.display = 'none';
-                    modal.setAttribute('aria-hidden', 'true');
-                }
-                htmx.trigger(document.body, 'recalcComplete');
-            }, 1500);
-        }
-    }
-});
-
-// Reset modala po zamknięciu (przywróć throbber dla następnego użycia)
-$(document).on('closed.zf.reveal', '#recalc-modal', function() {
-    var defaultContent = '<div class="callout secondary modal-loading">' +
-        '<span class="fi-loop" aria-hidden="true"></span>' +
-        '<p>Przygotowywanie...</p>' +
-        '</div>';
-    $('#recalc-modal-content').html(defaultContent);
-});
-</script>
+<script src="{% static 'ewaluacja_optymalizacja/js/evaluation-browser.js' %}"></script>
 {% endblock %}

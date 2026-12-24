@@ -1,0 +1,13 @@
+{% block subject %}{% if po_poprawkach %}Otrzymaliśmy poprawione zgłoszenie publikacji{% else %}Otrzymaliśmy zgłoszenie publikacji{% endif %} - {{ object.tytul_oryginalny|truncatechars:150 }}{% endblock %}
+{% block plain %}
+  Dzień dobry,
+
+  {% if po_poprawkach %}dziękujemy za naniesienie poprawek w zgłoszeniu publikacji{% else %}dziękujemy za zgłoszenie publikacji{% endif %}:
+
+  {{ object.tytul_oryginalny }}
+
+  Zespół Biblioteki został powiadomiony i zajmie się zgłoszeniem.
+  Gdy publikacja zostanie dodana do bazy BPP, otrzymasz kolejną wiadomość.
+
+  Ta wiadomość została wysłana automatycznie, prosimy na nią nie odpowiadać.
+{% endblock %}

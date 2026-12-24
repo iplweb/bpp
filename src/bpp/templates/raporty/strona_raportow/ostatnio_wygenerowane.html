@@ -1,3 +1,4 @@
+{% load i18n %}
 {% load humanize %}
 {% if raporty %}
 <p><strong>Ostatnio wygenerowane:</strong></p>
@@ -10,7 +11,7 @@
                 - {{ raport.status }}</a>
         </li>
     {% empty %}
-        Nie znaleziono ostatnio wygenerowanych raportów.
+        {% translate "Nie znaleziono ostatnio wygenerowanych raportów." %}
     {% endfor %}
 </ul>
 {% endif %}

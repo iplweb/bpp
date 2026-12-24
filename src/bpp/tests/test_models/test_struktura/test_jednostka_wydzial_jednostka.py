@@ -2,6 +2,7 @@ from datetime import date, datetime, timedelta
 
 import pytest
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.db.utils import IntegrityError
 from model_bakery import baker
 
@@ -97,7 +98,7 @@ def test_jednostka_wydzial_aktualna():
     assert j.aktualna is True
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_jednostka_before_insert():
     """Faza B (#438): trigger walidacyjny bpp_jednostka_sprawdz_uczelnia_id
     został zdjęty (federacja, Zasada #4 — bez zamiennika). Przypisanie
@@ -117,13 +118,10 @@ def test_jednostka_before_insert():
     j.refresh_from_db()
     assert j.wydzial == w1
 
-    j2 = baker.make(Jednostka, uczelnia=u2, parent=w2)
-
-    for elem in [j, j2, w2, w1, u2, u1]:
-        elem.delete()
+    baker.make(Jednostka, uczelnia=u2, parent=w2)
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_jednostka_wydzial_before_insert():
     """Faza B (#438): trigger bpp_jednostka_wydzial_sprawdz_uczelnia_id
     zdjęty (federacja — bez zamiennika). Przypisanie jednostki do wydziału
@@ -147,13 +145,10 @@ def test_jednostka_wydzial_before_insert():
     j1.refresh_from_db()
     jw_cross.delete()
 
-    jw = Jednostka_Rodzic.objects.create(jednostka=j1, parent=w1)
-
-    for elem in (jw, j1, w2, w1, u2, u1):
-        elem.delete()
+    Jednostka_Rodzic.objects.create(jednostka=j1, parent=w1)
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_jednostka_wydzial_time_trigger():
     """Sprawdź, czy nie da się przypisać jednej tej samej jednostki do dwóch
     wydziałów w tym samym czasie"""
@@ -164,24 +159,21 @@ def test_jednostka_wydzial_time_trigger():
     w2 = baker.make(Jednostka, uczelnia=u1, parent=None)
     j1 = baker.make(Jednostka, uczelnia=u1)
 
-    jw1 = Jednostka_Rodzic.objects.create(
+    Jednostka_Rodzic.objects.create(
         jednostka=j1,
         parent=w1,
     )
 
     jw2 = Jednostka_Rodzic(jednostka=j1, parent=w2, od=date(2001, 1, 1))
-    with pytest.raises(IntegrityError):
+    with pytest.raises(IntegrityError), transaction.atomic():
         jw2.save()
 
     jw2 = Jednostka_Rodzic(jednostka=j1, parent=w2, do=date(2001, 1, 1))
-    with pytest.raises(IntegrityError):
+    with pytest.raises(IntegrityError), transaction.atomic():
         jw2.save()
 
-    for elem in u1, w1, j1, jw1:
-        elem.delete()
 
-
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_jednostka_wydzial_bez_dat_do_w_przyszlosci_constraint():
     """Sprawdź, czy przypisanie daty 'do' w przyszłości da błąd"""
     u1 = baker.make(Uczelnia)
@@ -194,14 +186,11 @@ def test_jednostka_wydzial_bez_dat_do_w_przyszlosci_constraint():
         do=date.today(),
     )
 
-    with pytest.raises(IntegrityError):
+    with pytest.raises(IntegrityError), transaction.atomic():
         jw.save()
 
-    for elem in u1, w1, j1:
-        elem.delete()
 
-
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_jednostka_wydzial_time_trigger_delete_1():
     """Faza B (#438): stary trigger bpp_jednostka_ustaw_wydzial_aktualna
     rzucał wyjątek DB przy zmianie jednostka_id. Trigger zdjęty — zapis na
@@ -229,9 +218,6 @@ def test_jednostka_wydzial_time_trigger_delete_1():
     # Faza B (#438), II-1: ``wydzial`` nie jest już derywatem historii.
     assert j2.aktualna is True
 
-    for elem in u1, w1, j1, j2, jw1:
-        elem.delete()
-
 
 @pytest.mark.django_db
 def test_jednostka_wydzial_time_trigger_delete_2():
@@ -255,9 +241,6 @@ def test_jednostka_wydzial_time_trigger_delete_2():
     # IV-1 (#438): brak wpisów Jednostka_Rodzic → aktualna=True (finalna,
     # ujednolicona logika; dawniej interim sygnał dawał False).
     assert j1.aktualna is True
-
-    for elem in u1, w1, j1:
-        elem.delete()
 
 
 @pytest.mark.django_db

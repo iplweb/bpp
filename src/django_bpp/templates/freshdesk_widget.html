@@ -1,0 +1,39 @@
+{% load i18n static %}
+{# Zakladka "Pomoc" + widget wsparcia Freshdesk - wspolne dla base.html i admin/base_site.html. #}
+{# Konfiguracja z context processora bpp.context_processors.freshdesk: #}
+{# zalogowani i anonimowi dostaja ROZNE widgety (osobne ID), pusty ID = brak zakladki. #}
+{# Widget Freshworks ladowany LENIWIE - cala logika (takze JWT): support-tab.js. #}
+{# Stub FreshworksWidget (freshdesk-start.js) kolejkuje wywolania w .q, a skrypt Freshworks #}
+{# po wyrenderowaniu widgetu (widgetRenderComplete) odtwarza kolejke #}
+{# i podmienia window.FreshworksWidget na wlasna implementacje. #}
+{% if FRESHDESK_WIDGET and not TESTING %}
+    {% get_current_language as JEZYK_WIDGETU %}
+    {# data-locale: jezyk strony -> fwSettings.locale (Freshworks nie zmienia jezyka po zaladowaniu) #}
+    <script src="{% static 'bpp/js/freshdesk-start.js' %}"
+            data-widget-id="{{ FRESHDESK_WIDGET.widget_id }}"
+            data-locale="{{ JEZYK_WIDGETU }}"></script>
+
+    <button type="button" class="bpp-support-button hide-on-print" id="bppSupportButton"
+            title="{% translate 'Zgłoś problem lub zadaj pytanie. Do zgłoszenia dołączymy adres tej strony. Skrót: ?' %}"
+            data-widget-id="{{ FRESHDESK_WIDGET.widget_id }}"
+            data-widget-src="{{ FRESHDESK_WIDGET.script_url }}"
+            data-fallback-url="https://support.iplweb.pl"
+            data-msg-loading="{% translate 'Ładowanie...' %}"
+            data-msg-load-error="{% translate 'Nie udało się załadować widgetu wsparcia.' %}"
+            data-msg-auth-error="{% translate 'Nie udało się potwierdzić Twojej tożsamości w widgecie wsparcia.' %}"
+            data-msg-fallback="{% translate 'Kliknij, aby przejść do support.iplweb.pl' %}"
+            {% if FRESHDESK_WIDGET.authenticated %}
+            data-user-name="{{ request.user.get_full_name|default:request.user.get_username }}"
+            data-user-email="{{ request.user.email }}"
+            {% endif %}
+            {% if FRESHDESK_WIDGET.jwt %}
+            data-token-url="{% url 'freshdesk_widget_token' %}"
+            {% endif %}
+            {% if FRESHDESK_WIDGET.anon_widget_id %}
+            data-anon-widget-id="{{ FRESHDESK_WIDGET.anon_widget_id }}"
+            data-anon-widget-src="{{ FRESHDESK_WIDGET.anon_script_url }}"
+            {% endif %}>
+        <span class="support-text">{% translate "Pomoc" %}</span>
+    </button>
+    <script src="{% static 'bpp/js/support-tab.js' %}" defer></script>
+{% endif %}

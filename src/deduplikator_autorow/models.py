@@ -2,6 +2,7 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.db import models
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 
 from bpp.models.profile import BppUser
 
@@ -197,10 +198,10 @@ class LogScalania(models.Model):
     operation_type = models.CharField(
         max_length=50,
         choices=[
-            ("PUBLICATION_TRANSFER", "Przeniesienie publikacji"),
-            ("DISCIPLINE_TRANSFER", "Przeniesienie dyscypliny"),
-            ("DISCIPLINE_REMOVED", "Usunięcie dyscypliny"),
-            ("AUTHOR_DELETED", "Usunięcie autora"),
+            ("PUBLICATION_TRANSFER", _("Przeniesienie publikacji")),
+            ("DISCIPLINE_TRANSFER", _("Przeniesienie dyscypliny")),
+            ("DISCIPLINE_REMOVED", _("Usunięcie dyscypliny")),
+            ("AUTHOR_DELETED", _("Usunięcie autora")),
         ],
         verbose_name="Typ operacji",
     )
@@ -260,15 +261,15 @@ class DuplicateScanRun(models.Model):
     """Represents a single scan operation for finding author duplicates."""
 
     class Status(models.TextChoices):
-        PENDING = "pending", "Oczekuje"
-        RUNNING = "running", "W trakcie"
-        COMPLETED = "completed", "Zakończone"
+        PENDING = "pending", _("Oczekuje")
+        RUNNING = "running", _("W trakcie")
+        COMPLETED = "completed", _("Zakończone")
         PARTIAL_COMPLETED = (
             "partial_completed",
-            "Częściowo zakończone (faza PBN OK, general anulowana)",
+            _("Częściowo zakończone (faza PBN OK, general anulowana)"),
         )
-        CANCELLED = "cancelled", "Anulowane"
-        FAILED = "failed", "Błąd"
+        CANCELLED = "cancelled", _("Anulowane")
+        FAILED = "failed", _("Błąd")
 
     started_at = models.DateTimeField("Rozpoczęto", auto_now_add=True)
     finished_at = models.DateTimeField("Zakończono", null=True, blank=True)
@@ -319,7 +320,17 @@ class DuplicateScanRun(models.Model):
         "Aktualna faza",
         max_length=20,
         blank=True,
-        choices=[("pbn", "Faza PBN"), ("general", "Faza ogólna")],
+        choices=[("pbn", _("Faza PBN")), ("general", _("Faza ogólna"))],
+    )
+
+    okres = models.ForeignKey(
+        "ewaluacja_common.OkresEwaluacji",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        verbose_name="Okres ewaluacji",
+        help_text="Okres ewaluacji, wg którego liczono priorytet kandydatów "
+        "(prace z lat okresu)",
     )
 
     class Meta:
@@ -342,9 +353,9 @@ class DuplicateCandidate(models.Model):
     """Stores a potential duplicate pair found during scanning."""
 
     class Status(models.TextChoices):
-        PENDING = "pending", "Do sprawdzenia"
-        MERGED = "merged", "Scalony"
-        NOT_DUPLICATE = "not_duplicate", "Nie jest duplikatem"
+        PENDING = "pending", _("Do sprawdzenia")
+        MERGED = "merged", _("Scalony")
+        NOT_DUPLICATE = "not_duplicate", _("Nie jest duplikatem")
 
     scan_run = models.ForeignKey(
         DuplicateScanRun,
@@ -396,18 +407,20 @@ class DuplicateCandidate(models.Model):
         help_text="Lista powodów dopasowania",
     )
 
-    # Priority for sorting (100 = 2022-2025 with disciplines, 50 = 2022-2025, 0 = other)
+    # Priorytet sortowania wg okresu ewaluacji skanu (``scan_run.okres``):
+    # 100 = prace z okresu i dyscypliny, 50 = prace z okresu, 0 = pozostali.
     priority = models.IntegerField(
         "Priorytet",
         default=0,
         # db_index zbędny: pokrywa go Meta.Index [priority, confidence_score].
-        help_text="Priorytet wyświetlania: 100=prace 2022-2025 z dyscyplinami, 50=prace 2022-2025, 0=inne",
+        help_text="Priorytet wyświetlania: 100=prace z okresu ewaluacji skanowania "
+        "z dyscyplinami, 50=prace z okresu ewaluacji skanowania, 0=inne",
     )
 
     scan_mode = models.CharField(
         "Tryb skanowania",
         max_length=20,
-        choices=[("pbn", "PBN"), ("general", "Ogólny")],
+        choices=[("pbn", "PBN"), ("general", _("Ogólny"))],
         default="pbn",
         db_index=True,
     )

@@ -9,6 +9,7 @@ from bpp.admin.filters import OrcidObecnyFilter
 from bpp.util import zaloguj_polkniety_wyjatek
 from pbn_api.admin.base import BaseMongoDBAdmin
 from pbn_api.admin.filters import (
+    NaukowiecPBNBiezacejUczelniFilter,
     OdpowiednikAutoraWBPPFilter,
     PbnIdObecnyFilter,
     PolonUidObecnyFilter,
@@ -51,6 +52,7 @@ class ScientistAdmin(BaseMongoDBAdmin):
         PbnIdObecnyFilter,
         "from_institution_api",
         "qualifications",
+        NaukowiecPBNBiezacejUczelniFilter,
     ] + BaseMongoDBAdmin.list_filter
 
     def change_view(self, request, object_id, form_url="", extra_context=None):
@@ -94,7 +96,7 @@ class ScientistAdmin(BaseMongoDBAdmin):
                 f"Nie udało się sparsować daty zatrudnienia '{date_str}' "
                 f"(parametr {prefix}) przy tworzeniu autora z PBN",
                 logger=logger,
-                do_rollbar=True,
+                do_monitoringu=True,
             )
 
     def _add_employment_params(self, params, employment_data):
@@ -294,7 +296,7 @@ class ScientistAdmin(BaseMongoDBAdmin):
                             f"(UUID {discipline_uuid}, rok {year}) przy tworzeniu "
                             "autora z PBN — dyscyplina pominięta",
                             logger=logger,
-                            do_rollbar=True,
+                            do_monitoringu=True,
                         )
 
         return disciplines

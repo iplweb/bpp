@@ -5,28 +5,34 @@ Struktura uczelni.
 from collections import defaultdict
 from datetime import date, timedelta
 
-from autoslug import AutoSlugField
 from denorm import denormalized, depend_on_fields, depend_on_related
 from django.conf import settings
 from django.contrib.postgres.search import SearchVectorField as VectorField
 from django.core.exceptions import ValidationError
 from django.db import models
-from django.db.models import CASCADE
+from django.db.models import CASCADE, ProtectedError
 from django.db.models.functions import Coalesce
 from django.db.models.query_utils import Q
 from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 from django.urls.base import reverse
-from django.utils import timezone
+from django.utils import timezone, translation
 from mptt.fields import TreeForeignKey
 from mptt.managers import TreeManager
 from mptt.models import MPTTModel
+from mptt.querysets import TreeQuerySet
 from tinymce.models import HTMLField
 
 from bpp.models import ModelZAdnotacjami, ModelZPBN_UID
-from bpp.models.abstract import ModelOpcjonalnieNieEksportowanyDoAPI, ModelZPBN_ID
+from bpp.models.abstract import (
+    ModelOpcjonalnieNieEksportowanyDoAPI,
+    ModelZPBN_ID,
+    NazwaAngielska,
+)
 from bpp.models.autor import Autor, Autor_Jednostka
-from bpp.util import FulltextSearchMixin
+from bpp.stary_slug import AutoSlugFieldZHistoria
+from bpp.util import FulltextSearchMixin, safe_opis_html, sanityzuj_jesli_html
+from bpp.util.pamiec_zadania import zapamietaj
 from bpp.util.ror import waliduj as waliduj_ror
 
 from .uczelnia import Uczelnia
@@ -35,7 +41,44 @@ SORTUJ_RECZNIE = ("kolejnosc", "nazwa")
 SORTUJ_ALFABETYCZNIE = ("nazwa",)
 
 
-class JednostkaManager(FulltextSearchMixin, TreeManager):
+KOMUNIKAT_JEDNOSTKA_NIE_DO_USUNIECIA = (
+    "Jednostek nie usuwa się z systemu (także do kosza) — zamiast tego "
+    "ukryj jednostkę (odznacz „Widoczna”)."
+)
+
+
+class JednostkaNieDoUsuniecia(ProtectedError):
+    """Jednostki NIE kasuje się w ogóle (decyzja właściciela, listopad 2026).
+
+    Kosz odpadł, bo zamrożony rekord w drzewie MPTT blokowałby przeliczanie
+    ``lft``/``rght``/``tree_id`` sąsiadów; twarde kasowanie — bo jednostka
+    jest atrybucją publikacji i kont. Ukrywa się ją flagą ``widoczna``.
+    """
+
+    def __init__(self, obiekty=()):
+        super().__init__(KOMUNIKAT_JEDNOSTKA_NIE_DO_USUNIECIA, list(obiekty))
+
+
+class JednostkaQuerySet(TreeQuerySet):
+    def delete(self):
+        raise JednostkaNieDoUsuniecia(self)
+
+    delete.alters_data = True
+    delete.queryset_only = True
+
+    def hard_delete(self):
+        """Kasowanie SERWISOWE (sprzątanie danych demo, porządkowanie
+        struktury komendą ``zaloz_jednostki_domyslne``) — z pominięciem
+        blokady. Nie dla UI ani zwykłego kodu."""
+        return super().delete()
+
+    hard_delete.alters_data = True
+    hard_delete.queryset_only = True
+
+
+class JednostkaManager(
+    FulltextSearchMixin, TreeManager.from_queryset(JednostkaQuerySet)
+):
     # Faza B (#438): usunięto kompat-kwarg ``wydzial=`` z ``create()`` —
     # ``wydzial`` jest teraz zdenormalizowanym self-FK (denorm nadpisuje przy
     # zapisie), więc nie da się (i nie należy) go podać ręcznie. Wołający
@@ -85,6 +128,7 @@ class Jednostka(
     ModelZPBN_ID,
     ModelZPBN_UID,
     ModelOpcjonalnieNieEksportowanyDoAPI,
+    NazwaAngielska,
     MPTTModel,
 ):
     parent = TreeForeignKey(
@@ -141,11 +185,17 @@ class Jednostka(
     nazwa = models.CharField(max_length=512, unique=True)
     skrot = models.CharField("Skrót", max_length=128, unique=True)
     opis = HTMLField(blank=True, null=True)  # models.TextField(blank=True, null=True)
+    opis_en = HTMLField(
+        "Opis po angielsku",
+        blank=True,
+        default="",
+        help_text="Opis w angielskiej wersji strony jednostki. Puste = opis polski.",
+    )
     pokazuj_opis = models.BooleanField(
         default=True,
         help_text="Gdy to pole jest zaznaczone, system wyświetli pole 'Opis' na podstronie jednostki.",
     )
-    slug = AutoSlugField(populate_from="nazwa", max_length=512, unique=True)
+    slug = AutoSlugFieldZHistoria(populate_from="nazwa", max_length=512, unique=True)
 
     widoczna = models.BooleanField(default=True, db_index=True)
     wchodzi_do_rankingu_autorow = models.BooleanField(
@@ -157,6 +207,14 @@ class Jednostka(
     )
     email = models.EmailField("E-mail", max_length=128, blank=True, default="")
     www = models.URLField("WWW", max_length=1024, blank=True, default="")
+    telefon = models.CharField(
+        "Telefon",
+        max_length=50,
+        blank=True,
+        default="",
+        help_text="Ogólny numer telefonu jednostki, np. sekretariatu. "
+        "Pokazywany na stronie jednostki.",
+    )
 
     ror_id = models.CharField(
         "Identyfikator ROR",
@@ -167,6 +225,15 @@ class Jednostka(
         help_text="Identyfikator w Research Organization Registry (ROR), np. https://ror.org/016f61126 — ma wbudowaną sumę kontrolną, więc literówka zostanie odrzucona. Używany w eksporcie "
         "CERIF/OpenAIRE jako identyfikator zewnętrzny jednostki "
         "organizacyjnej; gdy pusty, nie zostanie wyeksportowany.",
+    )
+
+    polon_uuid = models.UUIDField(
+        "UUID jednostki w POL-on",
+        null=True,
+        blank=True,
+        unique=True,
+        help_text="Identyfikator jednostki organizacyjnej w POL-on. Ustawia "
+        "go porównanie struktury uczelni z POL-on (strona „POL-on”).",
     )
 
     pbn_uid = models.ForeignKey(
@@ -233,11 +300,32 @@ class Jednostka(
     class MPTTMeta:
         order_insertion_by = ["kolejnosc", "nazwa"]
 
+    def save(self, *args, **kwargs):
+        # Opis jest renderowany na publicznej stronie jednostki; sanityzujemy
+        # także przy zapisie poza formularzem (import, ``objects.create()``).
+        self.opis = sanityzuj_jesli_html(self.opis, safe_opis_html)
+        self.opis_en = sanityzuj_jesli_html(self.opis_en, safe_opis_html)
+        return super().save(*args, **kwargs)
+
+    def clean(self):
+        super().clean()
+        self.opis = sanityzuj_jesli_html(self.opis, safe_opis_html)
+        self.opis_en = sanityzuj_jesli_html(self.opis_en, safe_opis_html)
+
+    @property
+    def opis_wyswietlany(self):
+        """Opis w języku strony: po angielsku ``opis_en``, a bez niego polski
+        (FD 669)."""
+        if self.opis_en and translation.get_language() == "en":
+            return self.opis_en
+        return self.opis
+
     def get_absolute_url(self):
         return reverse("bpp:browse_jednostka", args=(self.slug,))
 
     def __str__(self):
-        ret = self.nazwa
+        # FD 669: w angielskiej wersji strony nazwa angielska (gdy wpisana).
+        ret = self.nazwa_wyswietlana
 
         if settings.DJANGO_BPP_SKROT_WYDZIALU_W_NAZWIE_JEDNOSTKI is False:
             return ret
@@ -254,8 +342,13 @@ class Jednostka(
         # jak „pokaż wydział"). Bez ``uczelnia_id`` (niezapisany obiekt w
         # pamięci) też pomijamy sprawdzenie.
         if self.uczelnia_id is not None:
+            # Jedna uczelnia na żądanie zamiast osobnego odczytu dla każdej
+            # wyświetlanej jednostki (strona główna: 7 → 1).
             try:
-                if self.uczelnia.uzywaj_wydzialow is False:
+                uczelnia = zapamietaj(
+                    ("uczelnia", self.uczelnia_id), lambda: self.uczelnia
+                )
+                if uczelnia.uzywaj_wydzialow is False:
                     return ret
             except Uczelnia.DoesNotExist:
                 pass
@@ -293,57 +386,10 @@ class Jednostka(
             return False
         return True
 
-    def przeszkody_w_kasowaniu(self):
-        """Lista ``(etykieta, liczba)`` niepustych odwrotnych relacji FK
-        wskazujących na tę jednostkę z REALNYCH, zarządzanych tabel.
+    def delete(self, *args, **kwargs):
+        raise JednostkaNieDoUsuniecia([self])
 
-        Pusta lista ⇔ jednostkę można bezpiecznie skasować (nic się przez nią
-        nie kaskaduje). Zasada „ściśle zero": każda referencja z tabeli blokuje
-        (podjednostki ``children``, ``Autor_Jednostka``, własna historia
-        ``Jednostka_Rodzic`` itd.). Świadomie POMIJANE:
-
-        * modele NIEzarządzane w Django (``managed=False``) — u nas to warstwa
-          odczytowa cache (widoki SQL ``AutorzyView``, ``Nowe_Sumy_View`` oraz
-          alias-y na tabele bazowe ``Cache_Punktacja_Autora_*``). Nie są
-          samodzielnym źródłem danych blokujących kasowanie (realne wiersze
-          publikacji i tak trzymają je zarządzane tabele ``Wydawnictwo_*_Autor``
-          / ``Cache_Punktacja_Autora``), a liczenie odwrotnego O2O do widoku
-          przez akcesor rzucałoby ``DoesNotExist``.
-
-        KLUCZOWE: iterujemy po ``get_candidate_relations_to_delete`` — DOKŁADNIE
-        tym samym zbiorze relacji, który widzi kolektor kasowania Django
-        (``include_hidden=True``). ``_meta.related_objects`` POMIJA ukryte
-        relacje (``related_name="+"``, np. ``Import_Dyscyplin_Row.wydzial``),
-        które kolektor mimo to kaskaduje — użycie ich pominęłoby realne
-        referencje i pozwoliło na ciche SET_NULL/CASCADE. Kandydaci to tylko
-        FK/O2O (bez M2M), więc znika też potrzeba osobnego skipu M2M.
-
-        Relacje generyczne (reversion/easyaudit/cacheops) nie mają tu
-        ``GenericRelation``, więc nie są kandydatami do kasowania i nie
-        blokują — log audytu nie powinien wstrzymywać kasowania pustej
-        jednostki.
-        """
-        from django.db.models.deletion import get_candidate_relations_to_delete
-
-        przeszkody = []
-        for rel in get_candidate_relations_to_delete(self._meta):
-            related_model = rel.related_model
-            if not related_model._meta.managed:
-                continue
-            # Liczymy przez POLE (nie akcesor) — jednolicie dla FK i O2O,
-            # bez ryzyka ``DoesNotExist`` na pustym odwrotnym O2O.
-            liczba = related_model._base_manager.filter(
-                **{rel.field.name: self}
-            ).count()
-            if liczba:
-                przeszkody.append(
-                    (str(related_model._meta.verbose_name_plural), liczba)
-                )
-        return przeszkody
-
-    def czy_mozna_skasowac(self):
-        """True ⇔ jednostka jest w pełni pusta (brak przeszkód w kasowaniu)."""
-        return not self.przeszkody_w_kasowaniu()
+    delete.alters_data = True
 
     def dodaj_autora(
         self, autor, funkcja=None, rozpoczal_prace=None, zakonczyl_prace=None
@@ -380,7 +426,7 @@ class Jednostka(
     def autorzy_na_strone_jednostki(self):
         """ "Stara" funkcja, wyswietlajaca autorow przypisanych do tej jednostki,
         w przypadku, gdy nikt nie ma 'Podstawowe miejsce pracy' ustawione na TRUE"""
-        return self.obecni_autorzy().filter(pokazuj=True)
+        return self.obecni_autorzy().filter(pokazuj_na_stronie_jednostki=True)
 
     def aktualni_autorzy(self):
         """
@@ -438,7 +484,7 @@ class Jednostka(
         # select_related: strona jednostki wypisuje przy nazwisku
         # 'aktualna_funkcja' — bez tego wychodzi N+1 po liście pracowników.
         return Autor.objects.filter(
-            pk__in=self.aktualni_autorzy(), pokazuj=True
+            pk__in=self.aktualni_autorzy(), pokazuj_na_stronie_jednostki=True
         ).select_related("aktualna_funkcja")
 
     def wspolpracowali(self):
@@ -450,13 +496,29 @@ class Jednostka(
             pk__in=Autorzy.objects.filter(jednostka=self)
             .exclude(autor_id__in=self.aktualni_autorzy())
             .values_list("autor", flat=True),
-            pokazuj=True,
+            pokazuj_na_stronie_jednostki=True,
         )
 
     def kierownik(self):
+        """Obecny kierownik jednostki do nagłówka publicznej strony.
+
+        Pomija autorów z ``pokazuj_na_stronie_jednostki=False`` (FD#561).
+        Warunki na przypisanie (jednostka, daty, funkcja) w JEDNYM
+        ``filter()`` — tak dotyczą tego samego wiersza ``Autor_Jednostka``,
+        a nie np. funkcji „kierownik" pełnionej w innej jednostce.
+        """
+        dzis = timezone.now().date()
         return (
-            self.obecni_autorzy()
-            .filter(autor_jednostka__funkcja__nazwa="kierownik")
+            Autor.objects.filter(
+                Q(autor_jednostka__zakonczyl_prace__gte=dzis)
+                | Q(autor_jednostka__zakonczyl_prace=None),
+                Q(autor_jednostka__rozpoczal_prace__lte=dzis)
+                | Q(autor_jednostka__rozpoczal_prace=None),
+                autor_jednostka__jednostka=self,
+                autor_jednostka__funkcja__nazwa="kierownik",
+                pokazuj_na_stronie_jednostki=True,
+            )
+            .distinct()
             .first()
         )
 
@@ -925,6 +987,6 @@ def invalidate_uczelnia_cache_on_jednostka_change(sender, instance, **kwargs):
     Invalidate main page cache when jednostka is saved.
     This ensures the homepage is updated immediately.
     """
-    from bpp.views.browse import get_uczelnia_context_data
+    from bpp.cache_strony_glownej import uniewaznij_strone_glowna
 
-    get_uczelnia_context_data.invalidate()
+    uniewaznij_strone_glowna()

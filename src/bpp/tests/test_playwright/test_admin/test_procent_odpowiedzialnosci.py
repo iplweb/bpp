@@ -15,7 +15,14 @@ from bpp.models.system import (
     Typ_KBN,
     Typ_Odpowiedzialnosci,
 )
-from django_bpp.playwright_util import set_select2_value
+from django_bpp.playwright_util import przejdz_do_zakladki, set_select2_value
+
+#: Komunikat po zapisaniu, zgodny z rodzajem nazwy modelu.
+DODANO = {
+    "patent": "został dodany pomyślnie",
+    "wydawnictwo_ciagle": "zostało dodane pomyślnie",
+    "wydawnictwo_zwarte": "zostało dodane pomyślnie",
+}
 
 
 def set_form_select2_value(
@@ -54,6 +61,27 @@ def force_commit():
     """Force a commit to make data visible to other threads/processes."""
     # Close current connection to force commit
     connection.close()
+
+
+def _skasuj_trwale(obj):
+    """Kasowanie w teardownie musi być NIEODWRACALNE.
+
+    Te testy nie działają w transakcji (``transaction.set_autocommit(True)``
+    + live server), więc sprzątają po sobie ręcznie. ``delete()`` publikacji,
+    autora czy uczelni jest MIĘKKIE (kosz): wiersz zostaje razem
+    z autorstwami ``*_Autor``, które chronią autora przez ``PROTECT`` —
+    teardown nie posprzątałby do końca.
+
+    ``hard_delete()`` istnieje na modelach soft-delete; dla pozostałych
+    zwykłe ``delete()`` i tak jest twarde.
+    """
+    from bpp.models import Jednostka
+
+    if isinstance(obj, Jednostka):
+        # Jednostki nie kasuje się zwykłym ``delete()`` — tylko serwisowo.
+        return Jednostka.objects.filter(pk=obj.pk).hard_delete()
+    hard = getattr(obj, "hard_delete", None)
+    return hard() if hard is not None else obj.delete()
 
 
 def create_and_commit_fixtures():
@@ -219,6 +247,7 @@ def test_procent_odpowiedzialnosci_baseModel_AutorFormset_jeden_autor(  # noqa: 
     admin_page.fill("#id_rok", str(random.randint(1, 2100)))
 
     # Add autor inline
+    przejdz_do_zakladki(admin_page, "autorzy")
     admin_page.wait_for_selector(".grp-add-handler", state="visible", timeout=10000)
     add_buttons = admin_page.locator(".grp-add-handler").all()
     for button in add_buttons:
@@ -251,8 +280,7 @@ def test_procent_odpowiedzialnosci_baseModel_AutorFormset_jeden_autor(  # noqa: 
 
     # Check success
     admin_page.wait_for_function(
-        "() => document.body && document.body.textContent.includes("
-        "'został(a)(-ło) dodany(-na)(-ne) pomyślnie')",
+        f"() => document.body && document.body.textContent.includes('{DODANO[klass]}')",
         timeout=10000,
     )
 
@@ -298,6 +326,7 @@ def test_procent_odpowiedzialnosci_baseModel_AutorFormset_problem_jeden_autor(  
     admin_page.fill("#id_rok", str(random.randint(1, 2100)))
 
     # Add autor inline
+    przejdz_do_zakladki(admin_page, "autorzy")
     admin_page.wait_for_selector(".grp-add-handler", state="visible", timeout=10000)
     add_buttons = admin_page.locator(".grp-add-handler").all()
     for button in add_buttons:
@@ -379,6 +408,7 @@ def test_procent_odpowiedzialnosci_baseModel_AutorFormset_dwoch_autorow(  # noqa
     admin_page.fill("#id_rok", str(random.randint(1, 2100)))
 
     # Add first author inline (50%)
+    przejdz_do_zakladki(admin_page, "autorzy")
     admin_page.wait_for_selector(".grp-add-handler", state="visible", timeout=10000)
     add_buttons = admin_page.locator(".grp-add-handler").all()
     for button in add_buttons:
@@ -437,8 +467,7 @@ def test_procent_odpowiedzialnosci_baseModel_AutorFormset_dwoch_autorow(  # noqa
 
     # Check success
     admin_page.wait_for_function(
-        "() => document.body && document.body.textContent.includes("
-        "'został(a)(-ło) dodany(-na)(-ne) pomyślnie')",
+        f"() => document.body && document.body.textContent.includes('{DODANO[klass]}')",
         timeout=10000,
     )
 
@@ -484,6 +513,7 @@ def test_procent_odpowiedzialnosci_baseModel_AutorFormset_problem_dwoch_autorow(
     admin_page.fill("#id_rok", str(random.randint(1, 2100)))
 
     # Add first author inline (50%)
+    przejdz_do_zakladki(admin_page, "autorzy")
     admin_page.wait_for_selector(".grp-add-handler", state="visible", timeout=10000)
     add_buttons = admin_page.locator(".grp-add-handler").all()
     for button in add_buttons:
@@ -598,6 +628,7 @@ def test_procent_odpowiedzialnosci_baseModel_AutorFormset_dobrze_potem_zle_dwoch
         admin_page.fill("#id_rok", str(random.randint(1, 2100)))
 
         # Add first author with 50% responsibility
+        przejdz_do_zakladki(admin_page, "autorzy")
         admin_page.wait_for_selector(".grp-add-handler", state="visible", timeout=10000)
         add_buttons = admin_page.locator(".grp-add-handler").all()
         for button in add_buttons:
@@ -681,8 +712,7 @@ def test_procent_odpowiedzialnosci_baseModel_AutorFormset_dobrze_potem_zle_dwoch
 
         # Check success
         admin_page.wait_for_function(
-            "() => document.body && document.body.textContent.includes("
-            "'został(a)(-ło) dodany(-na)(-ne) pomyślnie')",
+            f"() => document.body && document.body.textContent.includes('{DODANO[klass]}')",
             timeout=10000,
         )
 
@@ -701,6 +731,7 @@ def test_procent_odpowiedzialnosci_baseModel_AutorFormset_dobrze_potem_zle_dwoch
         admin_page.wait_for_load_state("domcontentloaded")
 
         # Change first author's percentage to 50.01% (making total 100.01%)
+        przejdz_do_zakladki(admin_page, "autorzy")
         admin_page.fill("#id_autorzy_set-0-procent", "50.01")
 
         # Submit form - should fail
@@ -722,10 +753,10 @@ def test_procent_odpowiedzialnosci_baseModel_AutorFormset_dobrze_potem_zle_dwoch
         try:
             # Delete created publication first (has foreign keys to other objects)
             if created_publication is not None:
-                created_publication.delete()
+                _skasuj_trwale(created_publication)
 
             # Delete test data objects
             for obj in reversed(created_objects):
-                obj.delete()
+                _skasuj_trwale(obj)
         finally:
             transaction.set_autocommit(old_autocommit)

@@ -259,6 +259,7 @@
       // Ten sam tokenizer/paleta co pole zapytania. renderHtml jest XSS-safe
       // (escapuje wartość każdego tokenu).
       if (window.DjangoQLHighlight) {
+        // xss-ok: DjangoQLHighlight.renderHtml escapuje każdy token
         label.innerHTML = DjangoQLHighlight.renderHtml(node.text);
       } else {
         label.textContent = node.text;

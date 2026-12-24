@@ -176,7 +176,7 @@ def test_get_discipline_pin_stats_filters_by_autor_dyscyplina():
 
 @pytest.mark.django_db
 def test_reset_discipline_pins_dispatches_task_and_redirects(
-    client, admin_user, uczelnia
+    client, admin_user, uczelnia, okres_2022
 ):
     """Widok NIE wykonuje resetu synchronicznie — zleca zadanie i przekierowuje
     na stronę statusu (wcześniej request blokował się do 10 minut)."""
@@ -216,9 +216,11 @@ def test_reset_discipline_pins_dispatches_task_and_redirects(
         ),
     ):
         mock_task.delay.return_value = MagicMock(id="test-task-id")
-        response = client.get(url)
+        response = client.post(url)
 
-    mock_task.delay.assert_called_once_with(uczelnia.pk, dyscyplina.pk, admin_user.pk)
+    mock_task.delay.assert_called_once_with(
+        uczelnia.pk, dyscyplina.pk, admin_user.pk, okres_pk=okres_2022.pk
+    )
     assert response.status_code == 302
     assert response.url == reverse(
         "ewaluacja_optymalizacja:reset-all-pins-status",
@@ -284,7 +286,7 @@ def test_reset_discipline_pins_task_creates_snapshot_and_resets(uczelnia, admin_
     assert result["optymalizacja_uruchomiona"] is False
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_reset_discipline_pins_no_unpinned_shows_warning(client, admin_user):
     """Test że reset bez odpiętych rekordów pokazuje warning."""
     dyscyplina = baker.make(Dyscyplina_Naukowa, nazwa="Testowa", kod="1.1")
@@ -319,7 +321,7 @@ def test_reset_discipline_pins_no_unpinned_shows_warning(client, admin_user):
         "ewaluacja_optymalizacja:reset-discipline-pins",
         kwargs={"pk": dyscyplina.pk},
     )
-    response = client.get(url, follow=True)
+    response = client.post(url, follow=True)
 
     # Sprawdź czy NIE utworzono snapshotu
     assert SnapshotOdpiec.objects.count() == snapshot_count_before

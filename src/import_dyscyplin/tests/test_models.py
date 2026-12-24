@@ -3,8 +3,9 @@ import os
 import pytest
 from django.core.files.base import ContentFile
 from django.db import transaction
+from model_bakery import baker
 
-from bpp.models import Autor_Dyscyplina, Dyscyplina_Naukowa
+from bpp.models import Autor, Autor_Dyscyplina, Dyscyplina_Naukowa
 from import_dyscyplin.models import (
     Import_Dyscyplin,
     Import_Dyscyplin_Row,
@@ -20,10 +21,12 @@ def test_guess_rodzaj():
 
 
 def test_Import_Dyscyplin_post_delete_handler(
-    test1_xlsx, normal_django_user, transactional_db
+    test1_xlsx, normal_django_user, db, django_capture_on_commit_callbacks
 ):
     path = None
-    with transaction.atomic():
+    # ``Import_Dyscyplin.delete`` kasuje plik w ``on_commit`` — wykonujemy
+    # przechwycone callbacki zamiast prawdziwego COMMIT-u.
+    with django_capture_on_commit_callbacks(execute=True), transaction.atomic():
         i = Import_Dyscyplin.objects.create(
             owner=normal_django_user,
         )
@@ -202,3 +205,41 @@ def test_Import_Dyscyplin_integruj_dyscypliny_zmiana_dyscypliny(
 def test_Import_Dyscyplin_Row_serialize_dict():
     x = Import_Dyscyplin_Row(nazwisko="foo", imiona="bar", original={})
     assert x.serialize_dict()["nazwisko"] == "foo"
+
+
+@pytest.mark.django_db
+def test_Import_Dyscyplin_Row_serialize_dict_escapuje_html():
+    # DataTables wstawia te pola do tabeli jako HTML.
+    payload = "<img src=x onerror=alert(1)>"
+    autor = baker.make(Autor, nazwisko=payload, imiona="Jan")
+    x = Import_Dyscyplin_Row(
+        nazwisko=payload,
+        imiona="bar",
+        autor=autor,
+        original={"nazwa jednostki": payload},
+    )
+    ret = x.serialize_dict()
+    assert ret["nazwisko"] == "&lt;img src=x onerror=alert(1)&gt;"
+    assert ret["jednostka"] == "&lt;img src=x onerror=alert(1)&gt;"
+    assert "<img" not in ret["dopasowanie_autora"]
+    assert "&lt;img src=x onerror=alert(1)&gt; Jan" in ret["dopasowanie_autora"]
+
+
+def test_Import_Dyscyplin_integracja_zapisuje_historie_autora(
+    import_dyscyplin, id_row_2, autor_jan_nowak, testowe_dyscypliny
+):
+    from django.contrib.admin.models import CHANGE, LogEntry
+    from reversion.models import Version
+
+    import_dyscyplin.integruj_dyscypliny()
+    import_dyscyplin._integruj_wiersze()
+
+    wpis = LogEntry.objects.get(
+        content_type__model="autor", object_id=str(autor_jan_nowak.pk)
+    )
+    assert wpis.action_flag == CHANGE
+    assert wpis.user == import_dyscyplin.owner
+    assert wpis.change_message.startswith(
+        f"Import dyscyplin nr {import_dyscyplin.pk}: nowe przypisanie"
+    )
+    assert Version.objects.get_for_object(autor_jan_nowak).count() == 2

@@ -5,17 +5,67 @@ Funkcje scalania duplikatów autorów.
 import logging
 import sys
 import traceback
+from collections import defaultdict
 
-import rollbar
 from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
+from django.utils.translation import gettext_noop
 
 from bpp.models import Autor
+from bpp.models.soft_delete import manager_z_koszem, operacja_kosza
 from bpp.util import zaloguj_polkniety_wyjatek
+from bpp.wersjonowanie import (
+    zarejestruj_usuniecie,
+    zmiana_rekordu,
+    zmiany_rekordow,
+)
+from bpp.zglaszanie_bledow import capture_exception
 
 from .analysis import analiza_duplikatow
 
 logger = logging.getLogger(__name__)
+
+
+class KonfliktScalania(Exception):
+    """Scalania nie da się wykonać z powodu danych, nie z powodu awarii.
+
+    Wydzielone z ``Exception``, żeby ``scal_autora`` mogło odróżnić „operator
+    poprosił o coś sprzecznego" od „coś się zepsuło": to pierwsze wraca jako
+    czytelny komunikat i NIE trafia do Rollbara.
+    """
+
+
+def _w_koszu(obiekt):
+    """``True``, gdy obiekt jest soft-skasowany.
+
+    ``getattr`` z fallbackiem, bo scalanie przechodzi też przez modele spoza
+    soft-delete (jak ``wiersze_do_transferu``).
+    """
+    return getattr(obiekt, "deleted_at", None) is not None
+
+
+def _dodaj_do_kolejki_pbn(rekord, user, uczelnia, results):
+    """Dodaj przemapowany rekord do kolejki eksportu PBN.
+
+    Wpis niesie uczelnię (multi-hosted: wysyłka w tle musi wiedzieć, do
+    którego PBN-a wysłać — Rollbar #5359). ``sprobuj_utowrzyc_wpis`` zamiast
+    surowego ``create``: rekord już aktywnie czekający w kolejce łamał
+    częściowy unikat (jeden aktywny wpis na rekord i uczelnię) i ``IntegrityError``
+    wywracał całe scalanie. Taki rekord i tak zostanie wysłany (z aktualnymi
+    danymi, czytanymi w chwili wysyłki), więc tylko ostrzegamy.
+    """
+    from pbn_api.exceptions import AlreadyEnqueuedError
+    from pbn_export_queue.models import PBN_Export_Queue
+
+    try:
+        PBN_Export_Queue.objects.sprobuj_utworzyc_wpisy(user, rekord, uczelnia=uczelnia)
+    except AlreadyEnqueuedError:
+        results["warnings"].append(
+            f"Publikacja {rekord} jest już w kolejce eksportu do PBN — "
+            "nie dodano ponownie."
+        )
+        return
+    results["publications_queued_for_pbn"].append(str(rekord))
 
 
 def _assign_discipline_if_missing(
@@ -125,6 +175,7 @@ def _transfer_authorship_record(
     log_publication,
     log_ctx,
     results,
+    uczelnia=None,
 ):
     """
     Przenosi pojedynczy rekord autorstwa (Wydawnictwo_*_Autor / Patent_Autor)
@@ -135,15 +186,17 @@ def _transfer_authorship_record(
     """
     from bpp.models import Autor_Dyscyplina
     from deduplikator_autorow.models import LogScalania
-    from pbn_export_queue.models import PBN_Export_Queue
 
     model = type(record)
 
     # Store old discipline before any changes
     old_discipline = record.dyscyplina_naukowa
 
-    # CHECK IF MAIN AUTHOR ALREADY HAS THIS PUBLICATION
-    existing = model.objects.filter(
+    # CZY GŁÓWNY AUTOR JUŻ MA TĘ PUBLIKACJĘ — SZUKAMY RAZEM Z KOSZEM
+    # (``all_objects``): publikacja w koszu też ma wiersze autorstw, a po
+    # ``restore()`` dwa wiersze ``(rekord, glowny, typ)`` złamałyby unique.
+    manager = manager_z_koszem(model)
+    existing = manager.filter(
         rekord=record.rekord,
         autor=glowny_autor,
         typ_odpowiedzialnosci=record.typ_odpowiedzialnosci,
@@ -212,47 +265,172 @@ def _transfer_authorship_record(
             **log_ctx,
         )
 
-    # Dodaj do kolejki PBN
-    if not skip_pbn and record.rekord:
-        content_type = ContentType.objects.get_for_model(record.rekord)
-        PBN_Export_Queue.objects.create(
-            content_type=content_type,
-            object_id=record.rekord.pk,
-            zamowil=user,
-        )
-        results["publications_queued_for_pbn"].append(str(record.rekord))
+    # Dodaj do kolejki PBN — ale NIE rekordu z kosza. Kierunek soft-delete jest
+    # odwrotny: faza 05 ma oświadczenia z PBN WYCOFYWAĆ, a nie wysyłać tam
+    # rzeczy, których w BPP „nie ma". Scalanie kolejkowało wszystko, co
+    # przeniosło, łącznie z rekordami skasowanymi wcześniej przez operatora.
+    if not skip_pbn and record.rekord and not _w_koszu(record.rekord):
+        _dodaj_do_kolejki_pbn(record.rekord, user, uczelnia, results)
 
     results["updated_records"].append(f"{model_label}: {record.rekord}")
     results["total_updated"] += 1
     return True
 
 
+def wiersze_do_transferu(model, autor_duplikat):
+    """Rekordy duplikatu do przeniesienia — RAZEM Z KOSZEM.
+
+    Scalanie autorów należy do „kategorii B". Gdyby transfer widział tylko
+    żywe wiersze, autorstwa (i prace) soft-skasowane zostałyby przy autorze
+    duplikacie — a ten po scaleniu ma zniknąć. Powstałyby SIEROTY: wiersze
+    w koszu wskazujące na autora, którego już nie ma. W fazie 04 zablokują
+    dodatkowo guard PROTECT, więc problem ujawniłby się dopiero tam —
+    w miejscu niezwiązanym z przyczyną.
+
+    ``manager_z_koszem``, bo ta sama funkcja obsługuje publikacje
+    (``global_objects``), tabele łączące (``all_objects``) i modele spoza
+    soft-delete.
+    """
+    manager = manager_z_koszem(model)
+    return manager.filter(autor=autor_duplikat)
+
+
+def _transfer_osiagniec_artystycznych(glowny_autor, autor_duplikat, results):
+    """Przepnij autorstwa osiągnięć artystycznych (FD 697) na głównego autora.
+
+    Gdy obaj są autorami tego samego osiągnięcia, wiersz duplikatu znika
+    (zostaje wiersz głównego autora z jego typem i dyscypliną)."""
+    from osiagniecia_artystyczne.models import Osiagniecie_Artystyczne_Autor
+
+    for wiersz in Osiagniecie_Artystyczne_Autor.objects.filter(autor=autor_duplikat):
+        if Osiagniecie_Artystyczne_Autor.objects.filter(
+            rekord_id=wiersz.rekord_id, autor=glowny_autor
+        ).exists():
+            wiersz.delete()
+            continue
+        wiersz.autor = glowny_autor
+        wiersz.save(update_fields=["autor"])
+        results["updated_records"].append(
+            f"Osiagniecie_Artystyczne_Autor: {wiersz.rekord}"
+        )
+        results["total_updated"] += 1
+
+
 def _transfer_simple_authorship(
-    model, model_label, glowny_autor, autor_duplikat, user, skip_pbn, results
+    model,
+    model_label,
+    glowny_autor,
+    autor_duplikat,
+    user,
+    skip_pbn,
+    results,
+    uczelnia=None,
+    opis_konfliktu=None,
 ):
     """
     Przenosi proste rekordy autorstwa (Praca_Habilitacyjna / Praca_Doktorska),
     gdzie sam obiekt jest publikacją — przemapowuje autora i kolejkuje do PBN.
+
+    ``opis_konfliktu`` podaje się dla modeli, w których autor może mieć tylko
+    JEDEN żywy wiersz (habilitacja). Wtedy zderzenie dwóch żywych prac jest
+    prawdziwym konfliktem danych i kończy scalanie czytelnym komunikatem,
+    zamiast pozwalać bazie rzucić ``IntegrityError``.
     """
-    from pbn_export_queue.models import PBN_Export_Queue
+    for praca in wiersze_do_transferu(model, autor_duplikat):
+        # Kolizja dotyczy WYŁĄCZNIE wierszy żywych — warunkowy unique
+        # (`deleted_at IS NULL`) nie obejmuje kosza, więc praca skasowana
+        # przechodzi na głównego autora bez przeszkód.
+        if (
+            opis_konfliktu
+            and getattr(praca, "deleted_at", None) is None
+            and model.objects.filter(autor=glowny_autor).exists()
+        ):
+            raise KonfliktScalania(f"Nie można scalić autorów: {opis_konfliktu}.")
 
-    for praca in model.objects.filter(autor=autor_duplikat):
-        # Przemapuj autora
+        # Przemapuj autora. Praca z kosza jest zamrożona w bazie (trigger
+        # kosza) — przepięcie przy scalaniu to świadoma operacja na koszu.
+        # Pracę z kosza zmieniamy WYŁĄCZNIE w kolumnie autora (``update``):
+        # pełny ``save()`` nieaktualnej instancji nadpisałby inne pola,
+        # w tym ``deleted_at``.
         praca.autor = glowny_autor
-        praca.save()
+        if _w_koszu(praca):
+            with operacja_kosza():
+                model._base_manager.filter(pk=praca.pk).update(autor=glowny_autor)
+        else:
+            praca.save()
 
-        # Dodaj do kolejki PBN
-        if not skip_pbn:
-            content_type = ContentType.objects.get_for_model(praca)
-            PBN_Export_Queue.objects.create(
-                content_type=content_type,
-                object_id=praca.pk,
-                zamowil=user,
-            )
-            results["publications_queued_for_pbn"].append(str(praca))
+        # Dodaj do kolejki PBN — z pominięciem kosza, jak w
+        # `_transfer_authorship_record`.
+        if not skip_pbn and not _w_koszu(praca):
+            _dodaj_do_kolejki_pbn(praca, user, uczelnia, results)
 
         results["updated_records"].append(f"{model_label}: {praca}")
         results["total_updated"] += 1
+
+
+def _prace_autora(autor, authorship_models, simple_models):
+    """Klucze prac (rekordów publikacji) ``autor``-a, pogrupowane po modelu
+    publikacji: ``{model: {pk, ...}}``."""
+    prace = defaultdict(set)
+    for _label, model, _log in authorship_models:
+        rekord_model = model._meta.get_field("rekord").related_model
+        prace[rekord_model].update(
+            wiersze_do_transferu(model, autor).values_list("rekord_id", flat=True)
+        )
+    for _label, model, _opis in simple_models:
+        prace[model].update(
+            wiersze_do_transferu(model, autor).values_list("pk", flat=True)
+        )
+    return prace
+
+
+# Zapisywane po polsku (wynik trafia też do logów); widok tłumaczy je
+# przy wyświetlaniu — patrz ``views.merge.BLEDY_DO_TLUMACZENIA``.
+BLAD_SCALANIA_Z_SAMYM_SOBA = gettext_noop("Nie można scalić autora z nim samym.")
+BLAD_DUPLIKAT_JUZ_W_KOSZU = gettext_noop(
+    "Jeden z autorów został w międzyczasie scalony lub usunięty (np. w innej "
+    "karcie albo przez inną osobę). Odśwież stronę."
+)
+
+
+def _zablokuj_zywych_autorow(*autorzy):
+    """Zablokuj autorów (``FOR UPDATE``) w stałej kolejności PK.
+
+    Zwraca ``False``, gdy któregoś już nie ma albo jest w koszu. Bez tej
+    blokady dwa równoległe scalenia tego samego duplikatu (A←D i B←D)
+    blokowały najpierw swoje pary, potem autora, a odbiornik kosza sięgał
+    po parę drugiej transakcji → zakleszczenie.
+    """
+    pks = {a.pk for a in autorzy}
+    zywi = (
+        manager_z_koszem(Autor)
+        .select_for_update()
+        .filter(pk__in=pks, deleted_at__isnull=True)
+        .order_by("pk")
+    )
+    return len(list(zywi)) == len(pks)
+
+
+def oznacz_pary_jako_scalone(glowny_autor, autor_duplikat, user):
+    """Oznacz oczekujące pary (główny, duplikat) jako scalone.
+
+    Wszystkie — także para z drugiego trybu skanowania i wołanie bez
+    ``candidate_id`` („Scal wszystkie”). Pozostałe pary duplikatu usuwa
+    odbiornik kosza (``deduplikator_autorow.receivers``).
+    """
+    from django.utils import timezone
+
+    from deduplikator_autorow.models import DuplicateCandidate
+
+    return DuplicateCandidate.objects.filter(
+        status=DuplicateCandidate.Status.PENDING,
+        main_autor=glowny_autor,
+        duplicate_autor=autor_duplikat,
+    ).update(
+        status=DuplicateCandidate.Status.MERGED,
+        reviewed_at=timezone.now(),
+        reviewed_by=user,
+    )
 
 
 def scal_autora(
@@ -262,6 +440,7 @@ def scal_autora(
     skip_pbn=False,
     auto_assign_discipline=False,
     use_subdiscipline=False,
+    uczelnia=None,
 ):
     """
     Scala duplikat autora na głównego autora.
@@ -275,6 +454,8 @@ def scal_autora(
             do prac bez dyscypliny
         use_subdiscipline: Jeśli True, użyj subdyscypliny autora jako
             dyscypliny dla prac bez dyscypliny
+        uczelnia: Uczelnia (z requestu), zapisywana na wpisach kolejki PBN —
+            w instalacji wielouczelnianej wymagana do wysyłki w tle
 
     Returns:
         dict: Wynik operacji scalania zawierający szczegóły przemapowań
@@ -296,6 +477,13 @@ def scal_autora(
         "disciplines_transferred": [],
     }
 
+    # Scalenie autora z nim samym przeniosłoby jego prace „na niego”, a potem
+    # skasowało go razem z autorstwami — nic nie robimy.
+    if glowny_autor.pk == autor_duplikat.pk:
+        results["success"] = False
+        results["error"] = BLAD_SCALANIA_Z_SAMYM_SOBA
+        return results
+
     # Modele rekordów autorstwa: (model, etykieta, czy logować transfer publikacji).
     # Tylko Wydawnictwo_Ciagle_Autor loguje PUBLICATION_TRANSFER w LogScalania —
     # zachowane jako historyczny quirk oryginalnego kodu.
@@ -304,14 +492,23 @@ def scal_autora(
         ("Wydawnictwo_Zwarte_Autor", Wydawnictwo_Zwarte_Autor, False),
         ("Patent_Autor", Patent_Autor, False),
     ]
-    # Proste publikacje (sam obiekt jest publikacją).
+    # Proste publikacje (sam obiekt jest publikacją). Trzeci element to opis
+    # konfliktu dla modeli z regułą „jeden żywy wiersz na autora"; ``None``
+    # znaczy, że autor może mieć takich prac wiele (doktorat).
     simple_models = [
-        ("Praca_Habilitacyjna", Praca_Habilitacyjna),
-        ("Praca_Doktorska", Praca_Doktorska),
+        ("Praca_Habilitacyjna", Praca_Habilitacyjna, "obaj mają pracę habilitacyjną"),
+        ("Praca_Doktorska", Praca_Doktorska, None),
     ]
 
     try:
         with transaction.atomic():
+            if not _zablokuj_zywych_autorow(glowny_autor, autor_duplikat):
+                # Scalony/usunięty równolegle (druga karta, inna osoba)
+                # między odczytem w widoku a tą transakcją. Nie awaria.
+                results["success"] = False
+                results["error"] = BLAD_DUPLIKAT_JUZ_W_KOSZU
+                return results
+
             # Store duplicate info before deletion
             duplicate_autor_str = str(autor_duplikat)
             duplicate_autor_id = autor_duplikat.pk
@@ -326,50 +523,116 @@ def scal_autora(
 
             # Wspólny kontekst dla wpisów LogScalania.
             log_ctx = {
-                "duplicate_autor_str": duplicate_autor_str,
+                # Pole ma 500 znaków; za długi opis wycofałby całe scalenie.
+                "duplicate_autor_str": duplicate_autor_str[:500],
                 "duplicate_autor_id": duplicate_autor_id,
                 "main_scientist": main_scientist,
                 "duplicate_scientist": duplicate_scientist,
             }
 
-            # 0. Transfer disciplines from duplicate to main author
-            _transfer_disciplines(glowny_autor, autor_duplikat, user, log_ctx, results)
-
-            # 1-3. Rekordy autorstwa (ciągłe, zwarte, patenty)
-            for model_label, model, log_publication in authorship_models:
-                for record in model.objects.filter(autor=autor_duplikat):
-                    _transfer_authorship_record(
-                        record,
-                        glowny_autor,
-                        user,
-                        skip_pbn,
-                        auto_assign_discipline,
-                        use_subdiscipline,
-                        model_label,
-                        log_publication,
-                        log_ctx,
-                        results,
-                    )
-
-            # 4-5. Prace doktorskie / habilitacyjne
-            for model_label, model in simple_models:
-                _transfer_simple_authorship(
-                    model,
-                    model_label,
-                    glowny_autor,
-                    autor_duplikat,
-                    user,
-                    skip_pbn,
-                    results,
+            # Historia admina: zmiana na autorze głównym (z wersją — Autor jest
+            # wersjonowany), zmiana na każdej przeniesionej pracy i usunięcie
+            # duplikatu. Prace zbieramy PRZED przeniesieniem.
+            prace = _prace_autora(autor_duplikat, authorship_models, simple_models)
+            komentarz = (
+                f"Scalono z duplikatem „{duplicate_autor_str}” "
+                f"(ID {duplicate_autor_id}) — deduplikator autorów."
+            )
+            with zmiana_rekordu(user, glowny_autor, komentarz) as zmiana:
+                # 0. Transfer disciplines from duplicate to main author
+                _transfer_disciplines(
+                    glowny_autor, autor_duplikat, user, log_ctx, results
                 )
 
+                # 1-3. Rekordy autorstwa (ciągłe, zwarte, patenty)
+                for model_label, model, log_publication in authorship_models:
+                    for record in wiersze_do_transferu(model, autor_duplikat):
+                        _transfer_authorship_record(
+                            record,
+                            glowny_autor,
+                            user,
+                            skip_pbn,
+                            auto_assign_discipline,
+                            use_subdiscipline,
+                            model_label,
+                            log_publication,
+                            log_ctx,
+                            results,
+                            uczelnia=uczelnia,
+                        )
+
+                # 4-5. Prace doktorskie / habilitacyjne
+                for model_label, model, opis_konfliktu in simple_models:
+                    _transfer_simple_authorship(
+                        model,
+                        model_label,
+                        glowny_autor,
+                        autor_duplikat,
+                        user,
+                        skip_pbn,
+                        results,
+                        uczelnia=uczelnia,
+                        opis_konfliktu=opis_konfliktu,
+                    )
+
+                # 6. Osiągnięcia artystyczne (FD 697)
+                _transfer_osiagniec_artystycznych(glowny_autor, autor_duplikat, results)
+
+                zmiana.komentarz = (
+                    f"{komentarz} Przeniesiono rekordów: {results['total_updated']}."
+                )
+
+            for model, pks in prace.items():
+                # Prace nie są wersjonowane — wystarczą wpisy po fakcie.
+                with zmiany_rekordow(
+                    user,
+                    model,
+                    pks,
+                    f"Autor „{duplicate_autor_str}” zastąpiony przez "
+                    f"„{glowny_autor}” (scalenie autorów).",
+                ):
+                    pass
+            zarejestruj_usuniecie(
+                user,
+                autor_duplikat,
+                f"Usunięto po scaleniu z autorem „{glowny_autor}” "
+                f"(ID {glowny_autor.pk}) — deduplikator autorów.",
+            )
+            oznacz_pary_jako_scalone(glowny_autor, autor_duplikat, user)
+            # Kosz → odbiornik usuwa pozostałe oczekujące pary duplikatu.
             autor_duplikat.delete()
+
+            from deduplikator_autorow.models import LogScalania
+
+            # Wpis zbiorczy przy KAŻDYM scaleniu — także duplikatu bez prac;
+            # z niego widok scalania mówi później, z kim autora scalono.
+            LogScalania.objects.create(
+                main_autor=glowny_autor,
+                operation_type="AUTHOR_DELETED",
+                operation_details=f"Scalono autora: przeniesiono "
+                f"{results['total_updated']} publikacji i "
+                f"{len(results['disciplines_transferred'])} dyscyplin",
+                created_by=user,
+                publications_transferred=results["total_updated"],
+                disciplines_transferred=len(results["disciplines_transferred"]),
+                warnings="\n".join(results["warnings"]),
+                **log_ctx,
+            )
 
             return results
 
+    except KonfliktScalania as e:
+        # Sprzeczne dane, nie awaria — operator ma dostać komunikat, którym może
+        # coś zrobić, a Rollbar nie ma dostać szumu. `transaction.atomic` już
+        # wycofał częściowe zmiany.
+        logger.info("Scalanie autorow przerwane konfliktem danych: %s", e)
+        results["success"] = False
+        results["error"] = str(e)
+        return results
+
     except Exception as e:
         traceback.print_exc()
-        rollbar.report_exc_info(sys.exc_info())
+        capture_exception(sys.exc_info())
         results["success"] = False
         results["error"] = str(e)
         return results
@@ -382,6 +645,7 @@ def scal_autorow(
     skip_pbn: bool = False,
     auto_assign_discipline: bool = False,
     use_subdiscipline: bool = False,
+    uczelnia=None,
 ) -> dict:
     """
     Scala automatycznie duplikaty autorów.
@@ -395,6 +659,7 @@ def scal_autorow(
             do prac bez dyscypliny
         use_subdiscipline: Jeśli True, użyj subdyscypliny autora jako
             dyscypliny dla prac bez dyscypliny
+        uczelnia: Uczelnia zapisywana na wpisach kolejki PBN (multi-hosted)
 
     Returns:
         dict: Wynik operacji scalania
@@ -402,8 +667,6 @@ def scal_autorow(
     Raises:
         ValueError: Gdy autorzy nie są na liście duplikatów lub nie istnieją
     """
-    from pbn_api.models import Scientist
-
     try:
         # Pobierz głównego Scientist
         glowny_autor = Autor.objects.get(pk=main_scientist_id)
@@ -441,7 +704,6 @@ def scal_autorow(
 
         # Store duplicate info before deletion
         duplicate_autor_str = str(autor_duplikat)
-        duplicate_autor_pk = autor_duplikat.pk
 
         # Wykonaj scalanie
         result = scal_autora(
@@ -451,34 +713,12 @@ def scal_autorow(
             skip_pbn=skip_pbn,
             auto_assign_discipline=auto_assign_discipline,
             use_subdiscipline=use_subdiscipline,
+            uczelnia=uczelnia,
         )
 
         # Dodaj informacje o autorach do wyniku
         result["main_author"] = str(glowny_autor)
         result["duplicate_author"] = duplicate_autor_str
-
-        # Create summary log entry if successful
-        if result.get("success", False):
-            from deduplikator_autorow.models import LogScalania
-
-            # Create a summary log entry for the entire merge operation
-            LogScalania.objects.create(
-                main_autor=glowny_autor,
-                duplicate_autor_str=duplicate_autor_str,
-                duplicate_autor_id=duplicate_autor_pk,  # Use the stored PK from before deletion
-                main_scientist=Scientist.objects.filter(pk=main_scientist_id).first(),
-                duplicate_scientist=Scientist.objects.filter(
-                    pk=duplicate_scientist_id
-                ).first(),
-                operation_type="AUTHOR_DELETED",
-                operation_details=f"Scalono autora: przeniesiono "
-                f"{result.get('total_updated', 0)} "
-                f"publikacji i {len(result.get('disciplines_transferred', []))} dyscyplin",
-                created_by=user,
-                publications_transferred=result.get("total_updated", 0),
-                disciplines_transferred=len(result.get("disciplines_transferred", [])),
-                warnings="\n".join(result.get("warnings", [])),
-            )
 
         return result
 
@@ -488,6 +728,6 @@ def scal_autorow(
         zaloguj_polkniety_wyjatek(
             "Scalanie duplikatu autora — nieoczekiwany błąd operacji scalania",
             logger=logger,
-            do_rollbar=True,
+            do_monitoringu=True,
         )
         return {"success": False, "error": f"Nieoczekiwany błąd: {str(e)}"}

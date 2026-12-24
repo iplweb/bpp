@@ -1,14 +1,15 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block extratitle %}
-    Wylogowano
+    {% translate "Wylogowano" %}
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li class="current">Wylogowano</a>
+    <li class="current">{% translate "Wylogowano" %}</li>
 {% endblock %}
 
 {% block content %}
-    Wylogowano pomyślnie, dziekuję!
+    <p>{% translate "Wylogowano pomyślnie. Dziękujemy!" %}</p>
 {% endblock %}

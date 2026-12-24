@@ -1,4 +1,5 @@
 {% extends "auth_server/base.html" %}
+{% load i18n %}
 
 {# Formularz logowania authservera. Trafia tu każdy, kogo nginx odrzucił na #}
 {# auth_request (401) przy wejściu na /grafana/, /dozzle/, /flower/ lub #}
@@ -8,26 +9,26 @@
 
 {% block title %}Logowanie do BPP{% endblock %}
 {% block naglowek %}Logowanie do BPP{% endblock %}
-{% block podtytul %}Dostęp do narzędzi administracyjnych{% endblock %}
+{% block podtytul %}{% translate "Dostęp do narzędzi administracyjnych" %}{% endblock %}
 
 {% block tresc %}
     {% if form.errors %}
     <div class="error-message">
-        Niepoprawna nazwa użytkownika lub hasło.
+        {% translate "Niepoprawna nazwa użytkownika lub hasło." %}
     </div>
     {% endif %}
 
     <form method="post">
         {% csrf_token %}
         <div class="form-group">
-            <label for="id_username">Nazwa użytkownika</label>
+            <label for="id_username">{% translate "Nazwa użytkownika" %}</label>
             <input type="text" name="username" id="id_username" autofocus required>
         </div>
         <div class="form-group">
-            <label for="id_password">Hasło</label>
+            <label for="id_password">{% translate "Hasło" %}</label>
             <input type="password" name="password" id="id_password" required>
         </div>
         <input type="hidden" name="next" value="{{ next }}">
-        <button type="submit">Zaloguj</button>
+        <button type="submit">{% translate "Zaloguj" %}</button>
     </form>
 {% endblock %}

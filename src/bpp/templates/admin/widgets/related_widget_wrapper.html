@@ -1,0 +1,4 @@
+{% extends "admin/widgets/related_widget_wrapper.html" %}
+{% load odmiana %}
+{# Szablon Grappelli; zmieniamy tylko dymek przy plusie: „Dodaj licencję OpenAccess”. #}
+{% block links %}{{ block.super|dodaj_w_bierniku:model }}{% endblock %}

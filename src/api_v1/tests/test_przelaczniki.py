@@ -59,10 +59,18 @@ def test_kazda_grupa_ma_pole_na_uczelni(grupa):
 
 @pytest.mark.parametrize("grupa", list(GrupaApiV1))
 def test_api_v1_grupa_wlaczona_czyta_wlasciwe_pole(uczelnia, grupa):
+    setattr(uczelnia, f"api_v1_{grupa.value}", True)
     assert uczelnia.api_v1_grupa_wlaczona(grupa) is True
 
     setattr(uczelnia, f"api_v1_{grupa.value}", False)
     assert uczelnia.api_v1_grupa_wlaczona(grupa) is False
+
+
+def test_redakcja_domyslnie_wylaczona(uczelnia):
+    """Zapis przez API (``/api/v1/redakcja/``) to świadoma decyzja
+    administratora uczelni — w odróżnieniu od pozostałych grup domyślnie
+    wyłączony."""
+    assert uczelnia.api_v1_grupa_wlaczona(GrupaApiV1.REDAKCJA) is False
 
 
 #

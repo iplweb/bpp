@@ -7,6 +7,7 @@ from django.utils.functional import cached_property
 from django.views.generic import DetailView, ListView
 from liveops.views import CreateLiveOperationView
 
+from bpp.views.mixins import PrzekierujGdyPustaListaMixin
 from import_list_ministerialnych.forms import NowyImportForm
 from import_list_ministerialnych.models import (
     ImportListMinisterialnych,
@@ -16,7 +17,7 @@ from import_list_ministerialnych.models import (
 GROUP_REQUIRED = "wprowadzanie danych"
 
 
-class PokazImporty(GroupRequiredMixin, ListView):
+class PokazImporty(PrzekierujGdyPustaListaMixin, GroupRequiredMixin, ListView):
     """Lista importów bieżącego użytkownika.
 
     Dawniej long_running.LongRunningOperationsView. Teraz zwykły
@@ -26,6 +27,7 @@ class PokazImporty(GroupRequiredMixin, ListView):
 
     group_required = GROUP_REQUIRED
     model = ImportListMinisterialnych
+    url_gdy_pusta = "import_list_ministerialnych:utworz-import"
 
     def get_queryset(self):
         return self.model.objects.filter(owner=self.request.user).order_by(

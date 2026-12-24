@@ -1,8 +1,8 @@
 """WCAG 1.3.1/4.1.2 — pola formularzy mają dostępne nazwy.
 
-axe zgłosił `label` (critical) dla widocznego pola „Tytuł raportu" na
-stronie autora. To samo pole jest w kolejnych szablonach, których bramka
-axe nie obejmuje — stąd te testy.
+Pole „Tytuł wyników” (`browse/_wyszukiwarka_stopka.html`) jest na stronie
+autora, jednostki i źródła. Dwóch ostatnich bramka axe nie obejmuje — stąd
+te testy.
 
 Sprawdzamy POWIĄZANIE na wyrenderowanym DOM-ie (`lxml.html`), nie regexem
 po źródle HTML: `<label for="zle-id">` istnieje i nie wiąże niczego, a
@@ -49,11 +49,8 @@ def _html_request():
 
 
 # `browse/autor.html` NIE jest tu parametryzowany — jego pole pilnuje
-# bramka axe (Task 5) na realnie wyrenderowanej stronie, co jest mocniejsze
-# niz render szablonu. `browse/tytul_raportu.html` byl martwym szablonem
-# (zaden widok ani `{% include %}` go nie uzywal — sprawdzono literalnie i
-# pod katem `{% include zmienna %}`) — Task 2 go usunal, wiec nie ma go na
-# tej liscie.
+# bramka axe na realnie wyrenderowanej stronie, co jest mocniejsze niż
+# render szablonu.
 @pytest.mark.parametrize(
     "szablon, nazwa_fixture",
     [
@@ -80,11 +77,18 @@ def test_widoczne_pole_tytulu_ma_dostepna_nazwe(szablon, nazwa_fixture, request)
         identyfikator = (pole.get("id") or "").strip()
         ma_id = bool(identyfikator)
 
-        assert ma_aria or ma_id, (
+        # Etykieta obejmująca pole (`<label>Tekst <input></label>`) wiąże się
+        # z nim bez `for`/`id` — byle miała tekst.
+        ma_obejmujaca = any(
+            " ".join(etykieta.itertext()).strip()
+            for etykieta in pole.xpath("ancestor::label")
+        )
+
+        assert ma_aria or ma_id or ma_obejmujaca, (
             f"{szablon}: pole bez dostępnej nazwy — "
             f"{lxml.html.tostring(pole, encoding='unicode')}"
         )
-        if ma_id and not ma_aria:
+        if ma_id and not ma_aria and not ma_obejmujaca:
             etykiety = drzewo.xpath(f'//label[@for="{identyfikator}"]')
             assert etykiety, (
                 f"{szablon}: jest id={identyfikator}, ale żaden <label> "

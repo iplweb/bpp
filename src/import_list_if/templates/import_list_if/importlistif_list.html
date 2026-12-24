@@ -1,16 +1,17 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block extratitle %}
-    Import list IF
+    {% translate "Import list IF" %}
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "import_list_if:index" %}">import list IF</a></li>
+    <li><a href="{% url "import_list_if:index" %}">{% translate "import list IF" %}</a></li>
 {% endblock %}
 
 {% block content %}{% load static %}
-    <h1>Ostatnio importowane dane:
+    <h1>{% translate "Ostatnio importowane dane:" %}
         <a class="button success" id="add-new-file" href="./new">
             <i class="fi-page-add"></i>
             utwórz nowy import
@@ -26,16 +27,11 @@
             <li>
                 <a href="{{ object.get_absolute_url }}">plik {{ object.plik_xls.name }}</a>:
                 import utworzono {{ object.created_on }}{% if object.finished_on %}, ukończono {{ object.finished_on }}
-                {% if object.finished_successfully %}, zakończono pomyślnie{% else %}, zakończono z błędem{% endif %}
+                {% if object.finished_successfully %}{% translate ", zakończono pomyślnie" %}{% else %}{% translate ", zakończono z błędem" %}{% endif %}
             {% endif %}
             </li>
         {% endfor %}
     </ul>
 
-    {% if object_list.count == 0 %}
-        <script>
-            location.href = "./new";
-        </script>
-    {% endif %}
 
 {% endblock %}

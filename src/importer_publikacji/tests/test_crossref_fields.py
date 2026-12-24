@@ -24,7 +24,7 @@ def sample_crossref_raw_data():
         "page": "1-10",
         "publisher": "Example Publisher",
         "language": "en",
-        # ignorowane
+        # pominięte celowo (metadane techniczne) i wyodrębnione daty (FD#638)
         "indexed": {"timestamp": 1234567890},
         "created": {"timestamp": 1234567890},
         "reference-count": 25,
@@ -39,6 +39,7 @@ class TestCategorizeCrossrefFields:
         result = categorize_crossref_fields({})
         assert result == {
             "wyodrebnione": [],
+            "pominiete": [],
             "ignorowane": [],
             "obce": [],
         }
@@ -47,6 +48,7 @@ class TestCategorizeCrossrefFields:
         result = categorize_crossref_fields(None)
         assert result == {
             "wyodrebnione": [],
+            "pominiete": [],
             "ignorowane": [],
             "obce": [],
         }
@@ -55,6 +57,7 @@ class TestCategorizeCrossrefFields:
         result = categorize_crossref_fields("not a dict")
         assert result == {
             "wyodrebnione": [],
+            "pominiete": [],
             "ignorowane": [],
             "obce": [],
         }
@@ -75,13 +78,16 @@ class TestCategorizeCrossrefFields:
         assert "publisher" in wyodrebnione_keys
         assert "language" in wyodrebnione_keys
 
-    def test_categorizes_ignored_fields(self, sample_crossref_raw_data):
+    def test_categorizes_technical_fields(self, sample_crossref_raw_data):
         result = categorize_crossref_fields(sample_crossref_raw_data)
 
-        ignorowane_keys = [k for k, v in result["ignorowane"]]
-        assert "indexed" in ignorowane_keys
-        assert "created" in ignorowane_keys
-        assert "reference-count" in ignorowane_keys
+        pominiete_keys = [k for k, v, powod in result["pominiete"]]
+        assert "indexed" in pominiete_keys
+        assert "reference-count" in pominiete_keys
+        assert result["ignorowane"] == []
+
+        wyodrebnione_keys = [k for k, v in result["wyodrebnione"]]
+        assert "created" in wyodrebnione_keys
 
     def test_categorizes_foreign_fields(self, sample_crossref_raw_data):
         result = categorize_crossref_fields(sample_crossref_raw_data)
@@ -94,10 +100,11 @@ class TestCategorizeCrossrefFields:
         result = categorize_crossref_fields(sample_crossref_raw_data)
         for category in (
             "wyodrebnione",
+            "pominiete",
             "ignorowane",
             "obce",
         ):
-            keys = [k for k, v in result[category]]
+            keys = [wiersz[0] for wiersz in result[category]]
             assert keys == sorted(keys)
 
     def test_values_preserved(self):
@@ -111,6 +118,7 @@ class TestCategorizeCrossrefFields:
         result = categorize_crossref_fields(sample_crossref_raw_data)
         all_keys = (
             [k for k, v in result["wyodrebnione"]]
+            + [k for k, v, powod in result["pominiete"]]
             + [k for k, v in result["ignorowane"]]
             + [k for k, v in result["obce"]]
         )
@@ -120,6 +128,7 @@ class TestCategorizeCrossrefFields:
         result = categorize_crossref_fields(sample_crossref_raw_data)
         all_keys = set(
             [k for k, v in result["wyodrebnione"]]
+            + [k for k, v, powod in result["pominiete"]]
             + [k for k, v in result["ignorowane"]]
             + [k for k, v in result["obce"]]
         )

@@ -22,10 +22,10 @@ def test_sanitize_multiseek_title_usuwa_xss():
 # --- L2: message.message wstrzykiwany do <script> -------------------------
 
 
-def test_base_html_toast_uzywa_escapejs():
-    """base.html wstrzykuje message.message do bloku <script>; musi używać
-    escapejs (kontekst JS), nie |safe — inaczej </script> w komunikacie
-    wyłamuje się z bloku.
+def test_base_html_toast_bez_message_w_skrypcie():
+    """base.html nie wstrzykuje message.message do skryptu — komunikaty idą
+    przez filtr komunikaty_json_script (blok JSON z escapowanym ``<>&``),
+    więc ``</script>`` w komunikacie nie wyłamie się z bloku.
 
     Czytamy plik wprost z dysku (nie przez loader) — dbtemplates może podać
     „base.html" z bazy, jeśli inny test go tam wgra (niedeterministyczne pod
@@ -37,8 +37,33 @@ def test_base_html_toast_uzywa_escapejs():
     src = (
         Path(django_bpp.__file__).parent / "templates" / "base.html"
     ).read_text(encoding="utf-8")
-    assert "message.message|just_single_quotes|safe" not in src
-    assert "message.message|escapejs" in src
+    assert "message.message" not in src
+    assert "messages|komunikaty_json_script" in src
+
+
+@pytest.mark.django_db
+def test_komunikat_z_zamknieciem_skryptu_nie_wylamuje_sie_z_bloku(rf):
+    """Ta sama własność co dawny escapejs: treść komunikatu nie zamyka
+    bloku <script> i nie otwiera komentarza HTML."""
+    import json
+
+    from django.contrib.messages import constants
+    from django.contrib.messages.storage.base import Message
+
+    from bpp.templatetags.komunikaty import komunikaty_json_script
+
+    zly = "</script><script>alert(1)</script><!--"
+    html = str(
+        komunikaty_json_script([Message(constants.ERROR, zly)], "bpp-komunikaty")
+    )
+    srodek = html.split(">", 1)[1].rsplit("</script>", 1)[0]
+    assert "<" not in srodek and ">" not in srodek
+    dane = json.loads(srodek)
+    assert dane[0]["text"] == zly
+    assert dane[0]["html"] == (
+        "&lt;/script&gt;&lt;script&gt;alert(1)&lt;/script&gt;&lt;!--"
+    )
+    assert dane[0]["cssClass"] == "error"
 
 
 # --- L4: admin mark_safe f-string z nieescapowaną nazwą -------------------

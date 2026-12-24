@@ -1,91 +1,18 @@
-@use "sass:color";
+// Motyw „Zielony” (jasny). Treść motywu: _app-green-baza.scss.
+@import "app-green-baza";
+@import "tryb-ciemny";
 
-@import "settings_green";
-@import "common";
-@import "checkbox";
-
-@import "main_page_buttons";
-@import "browse";
-@import "browse_autorzy";
-@import "browse_jednostki";
-@import "external_links";
-@import "ranking_autorow";
-@import "pagination";
-@import "wizard_forms";
-
-@import "foundation-includes";
-$info-color: #DEF3B6;
-
-/* Green theme checkbox and radio button accent color */
-/* Using Foundation's primary color (green) for the green theme */
-input[type=checkbox],
-input[type=radio] {
-  accent-color: green;
+// Domyślnie jasny niezależnie od ustawień systemu. Wersja ciemna — tylko
+// gdy odwiedzający wybierze ją pigułką ☀ | ☾ na pasku menu
+// (`<html data-tryb-kolorow="ciemny">`). `screen` — wydruk zawsze jasny.
+@media screen {
+  @include bpp-tryb-ciemny(
+    $primary-color,
+    $drugi: $secondary-color,
+    $korzen: 'html:where([data-tryb-kolorow="ciemny"])'
+  );
 }
 
-// Theme-specific overrides for browse.scss
-// WCAG 1.4.3: `primary: green` z palety Foundation (#008000) daje na tle
-// paska breadcrumbs (#efefef) kontrast 4.47 — ponizej progu 4.5 dla tekstu.
-// Override jest punktowy CELOWO: zmiana palety przemalowala by caly motyw
-// (przyciski, linki, akcenty), a chodzi o jeden element.
-//
-// #tip-text (porady BPP na stronie uczelni, browse/uczelnia.html) dzieli
-// TEN SAM wrapper (#breadcrumbs-wrapper, tlo rgba(240,240,240,.85)) i te
-// sama wade — trzy z pietnastu losowanych porad zawieraja <a href> bez
-// wlasnego koloru, wiec dziedzicza domyslna zielen. Znalezisko z rundy
-// poprawek Zadania 5: bramka axe nie wykrywala tego wczesniej, bo porada
-// jest losowana przy kazdym przebiegu i zwykle trafial sie tekst bez linku.
-#breadcrumbs-wrapper .breadcrumbs a,
-#breadcrumbs-wrapper #tip-text a {
-  color: #006e00; // 5.65 na #efefef
-}
-
-.modern-header {
-  h1, h2 {
-    .fi-foundation {
-      color: $primary-color;
-    }
-  }
-}
-
-// Wydzial stats styling removed - using neutral colors from browse.scss
-
-.section-header {
-  h2 {
-    .fi-home {
-      color: $primary-color;
-    }
-  }
-}
-
-// Jednostka card styling removed - using neutral colors from browse.scss
-
-.jednostka-name a {
-  &:hover {
-    &.link-aktualne {
-      color: $primary-color;
-    }
-  }
-}
-
-.button-search {
-  background: $primary-color;
-
-  &:hover {
-    background-color: color.adjust($primary-color, $lightness: -10%);
-  }
-}
-
-.author-profile-link {
-  color: $primary-color;
-}
-
-.ui-state-focus {
-  background: $primary-color !important;
-  border: 1px white !important;
-}
-
-.select2-results__option--highlighted {
-  background: $primary-color !important;
-  color: white;
-}
+// Print styles — MUSZA byc ostatnie: Foundation (foundation-print-styles
+// wyzej) emituje wlasny blok @media print i chcemy byc za nim w kaskadzie.
+@import "print";

@@ -5,6 +5,9 @@
 // Import base styles
 @import 'themes/base';
 
+// WCAG AA contrast fixes for grappelli colour tokens (all themes)
+@import 'themes/contrast';
+
 // Import all theme files
 @import 'themes/classic-light';
 @import 'themes/navy-academic';
@@ -24,3 +27,6 @@
 
 // Import admin base styles (wydzielone z inline)
 @import 'admin-base';
+
+// Formularze i listy admina na wąskim ekranie (telefon, wąskie okno)
+@import 'admin-waskie-ekrany';

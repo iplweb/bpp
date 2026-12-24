@@ -26,7 +26,12 @@ SCAN_STALE_AFTER = timedelta(hours=2)
 
 
 def group_required(*group_names):
-    """Decorator sprawdzający czy użytkownik należy do wymaganych grup"""
+    """Decorator sprawdzający czy użytkownik należy do wymaganych grup
+
+    Celowo osobny od ``bpp.permissions.group_required``: zamiast 403 pokazuje
+    komunikat i przekierowuje (brak grupy → strona główna, anonim → logowanie
+    bez ``next``).
+    """
 
     def decorator(view_func):
         def wrapper(request, *args, **kwargs):
@@ -268,8 +273,9 @@ def download_duplicates_xlsx(request):
     import datetime
     import sys
 
-    import rollbar
     from django.http import HttpResponse
+
+    from bpp.zglaszanie_bledow import capture_exception
 
     from .utils import export_candidates_to_xlsx
 
@@ -291,6 +297,6 @@ def download_duplicates_xlsx(request):
         return response
 
     except Exception as e:
-        rollbar.report_exc_info(sys.exc_info())
+        capture_exception(sys.exc_info())
         messages.error(request, f"Błąd podczas generowania pliku XLSX: {str(e)}")
         return redirect("deduplikator_zrodel:duplicate_sources")

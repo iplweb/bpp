@@ -116,4 +116,5 @@ def temperature_display(value):
     </div>
     """
 
+    # xss-ok: tylko liczby i stałe etykiety
     return mark_safe(html)

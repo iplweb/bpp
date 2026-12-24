@@ -8,7 +8,14 @@
  * - data-open-url: Opens URL in new window/tab
  */
 (function () {
-  "use strict";
+
+    "use strict";
+
+    // FD 669: teksty po polsku jako msgid; po angielsku z katalogu
+    // jsi18n-en.js (window.gettext).
+    function _(tekst) {
+        return window.gettext ? window.gettext(tekst) : tekst;
+    }
 
   /**
    * Handler for data-confirm attribute.
@@ -25,7 +32,9 @@
       var message = target.dataset.confirm;
       if (!confirm(message)) {
         e.preventDefault();
-        e.stopPropagation();
+        // „Immediate”: skrypty stron też słuchają kliknięć na document, a samo
+        // stopPropagation() nie zatrzymuje słuchaczy tego samego elementu.
+        e.stopImmediatePropagation();
       }
     }
   });
@@ -199,10 +208,10 @@
           if (details) {
             if (details.style.display === "none" || !details.style.display) {
               details.style.display = "block";
-              btn.textContent = "Pokaż mniej";
+              btn.textContent = _("Pokaż mniej");
             } else {
               details.style.display = "none";
-              btn.textContent = "Pokaż więcej";
+              btn.textContent = _("Pokaż więcej");
             }
           }
         }
@@ -244,7 +253,7 @@
     var target = e.target.closest('[data-action="show-error-alert"]');
     if (target) {
       e.preventDefault();
-      var errorMsg = target.dataset.error || "Nieznany błąd";
+      var errorMsg = target.dataset.error || _("Nieznany błąd");
       var traceback = target.dataset.traceback;
       var message = errorMsg;
       if (traceback) {
@@ -267,4 +276,22 @@
       }
     }
   });
+  /**
+   * Ikona menu na telefonie: aria-expanded po otwarciu/zamknięciu menu
+   * (Foundation ResponsiveToggle go nie ustawia) — dla czytników ekranu
+   * i animacji ikony w motywie.
+   */
+  if (window.jQuery) {
+    window.jQuery(document).on(
+      "toggled.zf.responsiveToggle",
+      "[data-responsive-toggle]",
+      function () {
+        var cel = document.getElementById(this.getAttribute("data-responsive-toggle"));
+        var otwarte = !!cel && window.jQuery(cel).is(":visible");
+        this.querySelectorAll(".bpp-ikona-menu").forEach(function (b) {
+          b.setAttribute("aria-expanded", String(otwarte));
+        });
+      },
+    );
+  }
 })();

@@ -1,8 +1,11 @@
+{% load i18n %}
 {% comment %}
 Tabela krzyżowa (pivot). Kontekst: pivot (PivotResult lub None gdy za duża),
 pivot_error (PivotTooLargeError lub brak), pivot_row_dim / pivot_col_dim /
 pivot_metric (aktualny wybór — dostępne też przy błędzie), pivot_dimensions,
-pivot_metrics. Konfiguracja idzie parametrami GET (pivot_row/col/val).
+pivot_metrics, pivot_widok (PivotWidok: sortowanie + strona).
+Konfiguracja idzie parametrami GET (pivot_row/col/val, pivot_sort/pivot_dir,
+pivot_page/pivot_per_page).
 pivot_form_action / pivot_form_hidden / pivot_export_base to opcjonalne
 haki konsumenta (domyślne wartości = zachowanie multiseeka bez zmian):
 strona zapytania trzyma filtr w URL-u (nie w sesji jak multiseek), więc
@@ -17,31 +20,57 @@ musi je przenosić przez ukryte pola i wskazać własny prefiks eksportu.
         {% for name, value in pivot_form_hidden %}
             <input type="hidden" name="{{ name }}" value="{{ value }}">
         {% endfor %}
-        <label>Wiersze
-            <select name="pivot_row" onchange="this.form.submit()">
-                {% for key, dim in pivot_dimensions.items %}
-                    <option value="{{ key }}"{% if key == pivot_row_dim.key %} selected{% endif %}>{{ dim.label }}</option>
-                {% endfor %}
-            </select>
-        </label>
-        <label>Kolumny
-            <select name="pivot_col" onchange="this.form.submit()">
-                <option value="">(brak)</option>
-                {% for key, dim in pivot_dimensions.items %}
-                    {% if dim.allow_column %}
-                        <option value="{{ key }}"{% if pivot_col_dim and key == pivot_col_dim.key %} selected{% endif %}>{{ dim.label }}</option>
-                    {% endif %}
-                {% endfor %}
-            </select>
-        </label>
-        <label>W komórce
-            <select name="pivot_val" onchange="this.form.submit()">
-                {% for key, m in pivot_metrics.items %}
-                    <option value="{{ key }}"{% if key == pivot_metric.key %} selected{% endif %}>{{ m.label }}</option>
-                {% endfor %}
-            </select>
-        </label>
-        <noscript><button type="submit" class="button">Odśwież</button></noscript>
+        {# Selecty niżej auto-submitują, więc formularz musi przenieść #}
+        {# wybrane sortowanie — inaczej zmiana wymiaru cicho wracałaby #}
+        {# do kolejności domyślnej. pivot_page CELOWO nie jest tu #}
+        {# przenoszone: zmiana wymiaru/metryki ma wracać na stronę 1. #}
+        <input type="hidden" name="pivot_sort" value="{{ pivot_widok.sort }}">
+        <input type="hidden" name="pivot_dir"
+               value="{{ pivot_widok.kierunek_efektywny }}">
+        {# Formularz ułożony jak schemat tabeli: wymiar wierszy z lewej, #}
+        {# wymiar kolumn nad, a to, co trafia do komórek (i ile wierszy #}
+        {# na stronie), w środku. #}
+        <div class="multiseek-pivot-schemat">
+            <div class="multiseek-pivot-schemat__naroznik" aria-hidden="true">
+                <span class="fi-layout"></span>
+            </div>
+            <label class="multiseek-pivot-schemat__kolumny">
+                <span>{% translate "Kolumny" %} <span aria-hidden="true">→</span></span>
+                <select name="pivot_col" data-submit-on-change>
+                    <option value="">{% translate "(brak)" %}</option>
+                    {% for key, dim in pivot_dimensions.items %}
+                        {% if dim.allow_column %}
+                            <option value="{{ key }}"{% if pivot_col_dim and key == pivot_col_dim.key %} selected{% endif %}>{{ dim.label }}</option>
+                        {% endif %}
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="multiseek-pivot-schemat__wiersze">
+                <span>{% translate "Wiersze" %} <span aria-hidden="true">↓</span></span>
+                <select name="pivot_row" data-submit-on-change>
+                    {% for key, dim in pivot_dimensions.items %}
+                        <option value="{{ key }}"{% if key == pivot_row_dim.key %} selected{% endif %}>{{ dim.label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <div class="multiseek-pivot-schemat__komorka">
+                <label>{% translate "W komórce" %}
+                    <select name="pivot_val" data-submit-on-change>
+                        {% for key, m in pivot_metrics.items %}
+                            <option value="{{ key }}"{% if key == pivot_metric.key %} selected{% endif %}>{{ m.label }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label>{% translate "Wierszy na stronie" %}
+                    <select name="pivot_per_page" data-submit-on-change>
+                        {% for ile in pivot_na_stronie_opcje %}
+                            <option value="{{ ile }}"{% if ile == pivot_widok.na_stronie %} selected{% endif %}>{{ ile }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+            </div>
+        </div>
+        <noscript><button type="submit" class="button">{% translate "Odśwież" %}</button></noscript>
         {% if pivot and request.user.is_authenticated %}
         {# Prefiks eksportu jest parametrem konsumenta: "../export/" dziala #}
         {# tylko pod /multiseek/results/ (dwa segmenty sciezki). Na stronie #}
@@ -49,62 +78,96 @@ musi je przenosić przez ukryte pola i wskazać własny prefiks eksportu.
         {# i dawala 404 — dlatego widok podaje wlasny pivot_export_base. #}
         {% with base=pivot_export_base|default:"../export/" %}
         <div class="multiseek-pivot-export hide-for-print">
-            Eksport tabeli:
-            <a href="{{ base }}xlsx/?{{ request.GET.urlencode }}">XLSX</a>
-            <a href="{{ base }}csv/?{{ request.GET.urlencode }}">CSV</a>
+            {% translate "Eksport tabeli:" %}
+            <a data-pobieranie href="{{ base }}xlsx/?{{ request.GET.urlencode }}">XLSX</a>
+            <a data-pobieranie href="{{ base }}csv/?{{ request.GET.urlencode }}">CSV</a>
         </div>
         {% endwith %}
         {% endif %}
     </form>
 
     {% if pivot %}
-    {% with t=pivot.as_table %}
+    {# pivot_table = pivot.as_table(pivot_widok) — zbudowane w widoku, bo #}
+    {# szablon Django nie umie wywołać metody z argumentem. #}
+    {% with t=pivot_table %}
+    {% include "multiseek/_pivot-pager.html" %}
     <div class="multiseek-pivot-scroll">
         <table class="multiseek-pivot">
             <thead>
                 <tr>
-                    <th>{{ t.row_header }}</th>
+                    {# Nagłówki wymiaru wierszy i RAZEM sortują. querystring #}
+                    {# przenosi caly biezacy filtr; pivot_page=None wraca na #}
+                    {# stronę 1, print=None gasi tryb wydruku (patrz pager). #}
+                    <th{% if t.sort_etykieta_aktywny %} aria-sort="{% if t.sort_etykieta_rosnaco %}ascending{% else %}descending{% endif %}"{% endif %}>
+                        <a class="multiseek-pivot-sort"
+                           href="{% querystring pivot_sort="etykieta" pivot_dir=t.sort_etykieta_link pivot_page=None print=None %}">
+                            {{ t.row_header }}<span aria-hidden="true">{{ t.sort_etykieta_strzalka }}</span>
+                        </a>
+                    </th>
                     {% for ch in t.col_headers %}<th>{{ ch }}</th>{% endfor %}
-                    <th class="pivot-total">RAZEM</th>
+                    <th class="pivot-total"{% if t.sort_suma_aktywny %} aria-sort="{% if t.sort_suma_rosnaco %}ascending{% else %}descending{% endif %}"{% endif %}>
+                        <a class="multiseek-pivot-sort"
+                           href="{% querystring pivot_sort="suma" pivot_dir=t.sort_suma_link pivot_page=None print=None %}">
+                            {% translate "RAZEM" %}<span aria-hidden="true">{{ t.sort_suma_strzalka }}</span>
+                        </a>
+                    </th>
                 </tr>
             </thead>
             <tbody>
                 {% for row in t.rows %}
                 <tr>
                     <th>{{ row.label }}</th>
-                    {% for c in row.cells %}<td>{{ c|default_if_none:"" }}</td>{% endfor %}
+                    {# Bez wymiaru kolumn jedyna komórka to RAZEM wiersza — nie dublujemy. #}
+                    {% if t.has_cols %}{% for c in row.cells %}<td>{{ c|default_if_none:"" }}</td>{% endfor %}{% endif %}
                     <td class="pivot-total">{{ row.total|default_if_none:"" }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
             <tfoot>
                 <tr>
-                    <th class="pivot-total">RAZEM</th>
+                    <th class="pivot-total">{% translate "RAZEM" %}</th>
                     {% for ct in t.col_totals %}<td class="pivot-total">{{ ct|default_if_none:"" }}</td>{% endfor %}
                     <td class="pivot-total">{{ t.grand_total|default_if_none:"" }}</td>
                 </tr>
             </tfoot>
         </table>
     </div>
+    {% include "multiseek/_pivot-pager.html" %}
+
+    {% if t.is_paginated %}
+    <p class="multiseek-pivot-note">
+        {% comment %} Bez tego redaktor zsumuje widoczną kolumnę i uzna, że liczby się nie zgadzają. {% endcomment %}
+        <span class="fi-info"></span>
+        {% blocktranslate trimmed %}
+        Wiersz i kolumna „RAZEM" podsumowują <strong>cały</strong> wynik, nie
+        tylko widoczną stronę.
+        {% endblocktranslate %}
+    </p>
+    {% endif %}
     {% endwith %}
 
     {% if pivot.has_autorzy_dim %}
     <p class="multiseek-pivot-note">
         {% comment %} Adnotacja o dublowaniu — bezpośrednio POD tabelą (spec §5/§7). {% endcomment %}
         <span class="fi-info"></span>
+        {% blocktranslate trimmed %}
         Wybrany wymiar (jednostka, dyscyplina, autor…) liczy powiązania, nie
         unikatowe prace — praca powiązana z wieloma wartościami wymiaru
         liczona jest w każdej z nich; sumy mogą przewyższać wartości
         całkowite.
+        {% endblocktranslate %}
     </p>
     {% endif %}
 
     {% elif pivot_error %}
     <p class="multiseek-pivot-note multiseek-pivot-toobig">
+        {% if pivot_error.kind == "cells" %}{% translate "komórek" as rodzaj_limitu %}{% else %}{% translate "powiązań" as rodzaj_limitu %}{% endif %}
+        {% blocktranslate trimmed with liczba=pivot_error.count limit=pivot_error.limit %}
         Wynik dałby zbyt dużą tabelę krzyżową do wyświetlenia
-        (liczba {% if pivot_error.kind == "cells" %}komórek{% else %}powiązań{% endif %}:
-        {{ pivot_error.count }}, limit: {{ pivot_error.limit }}). Zawęź zapytanie
+        (liczba {{ rodzaj_limitu }}:
+        {{ liczba }}, limit: {{ limit }}). Zawęź zapytanie
         albo wybierz mniej liczny wymiar wierszy/kolumn.
+        {% endblocktranslate %}
     </p>
     {% endif %}
 </div>

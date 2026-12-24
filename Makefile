@@ -29,7 +29,7 @@
 
 BRANCH=`git branch | sed -n '/\* /s///p'`
 
-.PHONY: help clean distclean tests test-durations release tests-without-playwright tests-only-playwright docker destroy-test-databases cache-delete buildx-cache-stats buildx-cache-prune buildx-cache-prune-aggressive buildx-cache-prune-registry buildx-cache-export buildx-cache-import buildx-cache-list bump-dev bump-release bump-and-start-dev migrate new-worktree clean-worktree generate-500-page build build-force build-base build-app-services build-appserver-base build-appserver build-workerserver build-beatserver build-authserver build-denorm-queue build-testserver build-production build-production-force build-all check-not-pushing build-servers docker-images-on-ci check-clean-tree prepare-claude prepare-developer-machine prepare-developer-machine-linux prepare-developer-machine-macos playwright-install
+.PHONY: help clean distclean csp csp-admin tests test-durations release tests-without-playwright tests-only-playwright docker destroy-test-databases cache-delete buildx-cache-stats buildx-cache-prune buildx-cache-prune-aggressive buildx-cache-prune-registry buildx-cache-export buildx-cache-import buildx-cache-list bump-dev bump-release bump-and-start-dev migrate new-worktree clean-worktree generate-500-page build build-force build-base build-umami build-app-services build-appserver-base build-appserver build-workerserver build-beatserver build-authserver build-denorm-queue build-testserver build-production build-production-force build-all check-not-pushing build-servers docker-images-on-ci check-clean-tree prepare-claude prepare-developer-machine prepare-developer-machine-linux prepare-developer-machine-macos playwright-install playwright-check
 
 .DEFAULT_GOAL := help
 
@@ -57,122 +57,27 @@ endif
 
 all:	prepare-developer-machine release ## UWAGA: pełna konfiguracja + release (uruchamia release!)
 
-# WeasyPrint (cffi.dlopen / ctypes.util.find_library) musi znalezc
-# libgobject-2.0 / pango / harfbuzz / fontconfig zainstalowane przez brew.
-# Na Apple Silicon te biblioteki siedza w /opt/homebrew/lib, ktorego dyld
-# nie konsultuje domyslnie (default search path to /usr/local/lib + /usr/lib).
-#
-# Probowalismy wczesniej (commit 3531fd2d4) DYLD_FALLBACK_LIBRARY_PATH —
-# nie sprawdza sie w praktyce: macOS SIP strippuje wszystkie zmienne DYLD_*
-# w momencie wywolania chronionej binarki (/usr/bin/*, /bin/sh, itp.), wiec
-# w lancuchach typu  make → sh → uv → python → pytest  zmienna regularnie
-# ginie po drodze. Z perspektywy pytest/uv vs. dlopen — niedeterministyczne.
-#
-# Wracamy do symlinkow w /usr/local/lib: filesystem-level, dyld konsultuje
-# te sciezke z automatu, SIP nic z tym nie zrobi. Wymaga sudo *raz*
-# przy setupie maszyny. Idempotent — recipe nie nadpisuje istniejacych
-# symlinkow wskazujacych na te same cele.
-#
-# UWAGA: To runtime fix dla dlopen. Nie pomaga przy *build-time* bledach
-# (np. wheel buduje sie z zrodla i nie znajduje cairo.h) — wtedy potrzeba
-# PKG_CONFIG_PATH=/opt/homebrew/lib/pkgconfig + LDFLAGS=-L/opt/homebrew/lib
-# + CPPFLAGS=-I/opt/homebrew/include.
-prepare-developer-machine-macos: ## Zainstaluj zależności systemowe na macOS (brew + uv sync + playwright + symlinki)
-	@if ! command -v brew >/dev/null 2>&1; then \
-		echo ""; \
-		echo "BŁĄD: Homebrew (brew) nie jest zainstalowany."; \
-		echo ""; \
-		echo "Homebrew jest wymagany do zainstalowania zależności systemowych"; \
-		echo "(cairo, pango, gdk-pixbuf, libffi, gobject-introspection, gtk+3)."; \
-		echo ""; \
-		echo "Aby zainstalować Homebrew, uruchom w terminalu poniższe polecenie:"; \
-		echo ""; \
-		echo '  /bin/bash -c "$$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"'; \
-		echo ""; \
-		echo "Po zakończeniu instalacji wykonaj kroki dodające 'brew' do PATH"; \
-		echo "wypisane przez instalator (zwykle dla Apple Silicon: dopisanie"; \
-		echo "linii 'eval \"\$$(/opt/homebrew/bin/brew shellenv)\"' do ~/.zprofile)."; \
-		echo ""; \
-		echo "Pełna dokumentacja: https://brew.sh"; \
-		echo ""; \
-		echo "Po instalacji Homebrew uruchom ponownie:  make prepare-developer-machine"; \
-		echo ""; \
-		exit 1; \
-	fi
-	brew install cairo pango gdk-pixbuf libffi gobject-introspection gtk+3 node yarn
-	npm install -g grunt-cli
-	uv sync --frozen --no-install-project --all-extras
-	@# Symlinki w /usr/local/lib — dyld konsultuje te sciezke domyslnie,
-	@# wiec niezaleznie od stanu DYLD_* (SIP) WeasyPrint znajdzie libki.
-	@if [ ! -d /usr/local/lib ]; then \
-		echo "Tworze /usr/local/lib (wymagane sudo)..."; \
-		sudo mkdir -p /usr/local/lib; \
-	fi
-	@for pair in \
-		"/opt/homebrew/opt/glib/lib/libgobject-2.0.0.dylib:gobject-2.0" \
-		"/opt/homebrew/opt/pango/lib/libpango-1.0.dylib:pango-1.0" \
-		"/opt/homebrew/opt/harfbuzz/lib/libharfbuzz.dylib:harfbuzz" \
-		"/opt/homebrew/opt/fontconfig/lib/libfontconfig.1.dylib:fontconfig-1" \
-		"/opt/homebrew/opt/pango/lib/libpangoft2-1.0.dylib:pangoft2-1.0"; do \
-		src="$${pair%:*}"; dst="/usr/local/lib/$${pair##*:}"; \
-		if [ -L "$$dst" ] && [ "$$(readlink "$$dst")" = "$$src" ]; then \
-			echo "Symlink $$dst juz wskazuje na $$src — pomijam."; \
-		else \
-			echo "Tworze symlink $$dst -> $$src (wymagane sudo)..."; \
-			sudo ln -sf "$$src" "$$dst"; \
-		fi; \
-	done
-	@# Cleanup po poprzedniej probie z DYLD_FALLBACK_LIBRARY_PATH —
-	@# usun marker + linie export z ~/.zprofile, jesli zostaly.
-	@ZPROFILE="$$HOME/.zprofile"; \
-	MARKER='# bpp: weasyprint dlopen (Homebrew libs on Apple Silicon)'; \
-	if [ -f "$$ZPROFILE" ] && grep -qF "$$MARKER" "$$ZPROFILE"; then \
-		cp "$$ZPROFILE" "$$ZPROFILE.bpp-bak"; \
-		awk -v m="$$MARKER" 'BEGIN{skip=0} \
-			$$0==m {skip=1; next} \
-			skip>0 {skip--; next} \
-			{print}' "$$ZPROFILE.bpp-bak" > "$$ZPROFILE"; \
-		echo "Usunieto stary wpis DYLD_FALLBACK_LIBRARY_PATH z $$ZPROFILE (backup: $$ZPROFILE.bpp-bak)."; \
-	fi
-	$(MAKE) playwright-install
+# Właściwa logika (detekcja systemu i dystrybucji, pakiety, uv, Playwright)
+# siedzi w bin/prepare-developer-machine/.
+PREPARE_DEVELOPER_MACHINE := bin/prepare-developer-machine/prepare.sh
 
-prepare-developer-machine-linux: ## Zainstaluj zależności systemowe na Linuksie (apt + uv sync + playwright)
-	sudo apt update
-	sudo apt install -y yarnpkg nodejs npm python3-dev libpq-dev \
-		libcairo2-dev libpango1.0-dev libgdk-pixbuf2.0-dev libffi-dev \
-		libgirepository1.0-dev libgtk-3-dev
-	sudo npm install -g grunt-cli
-	uv sync --frozen --no-install-project --all-extras
-	$(MAKE) playwright-install
+prepare-developer-machine-macos: ## Zainstaluj zależności systemowe na macOS (brew + uv + uv sync + playwright + symlinki)
+	$(PREPARE_DEVELOPER_MACHINE) macos
 
-prepare-developer-machine: ## Zainstaluj zależności systemowe (auto-detekcja macOS/Linux)
-ifeq ($(OS),Darwin)
-	$(MAKE) prepare-developer-machine-macos
-else ifeq ($(OS),Linux)
-	$(MAKE) prepare-developer-machine-linux
-else
-	@echo "Unsupported platform: $(OS)"
-	@echo "Supported: Darwin (macOS), Linux"
-	@exit 1
-endif
+prepare-developer-machine-linux: ## Zainstaluj zależności systemowe na Linuksie (apt/dnf/pacman + uv + uv sync + playwright)
+	$(PREPARE_DEVELOPER_MACHINE) linux
 
-# Pobiera przeglądarki Playwright (chromium itd.) potrzebne do testów E2E.
-# Na Linuksie używa --with-deps, żeby playwright doinstalował systemowe
-# biblioteki (libnss3, libatk, libgtk-3...) przez apt — to wymaga sudo
-# i jest dokładnie tym, co opisuje README sekcja 2 ("uv run playwright
-# install" + "sudo playwright install-deps") tylko sklejone w jednej
-# komendzie. Na macOS install-deps to no-op (browsers są self-contained,
-# a brew już zainstalował systemowe libki w prepare-developer-machine-macos),
-# więc używamy gołego "playwright install".
-#
-# Wymaga, by uv sync --all-extras zostało wcześniej wykonane (playwright
-# CLI siedzi w grupie dev pyproject.toml). Stąd kolejność w prepare-*.
-playwright-install: ## Pobierz przeglądarki Playwright dla testów E2E (na Linuksie z --with-deps, sudo)
-ifeq ($(OS),Darwin)
-	uv run playwright install
-else
-	uv run playwright install --with-deps
-endif
+prepare-developer-machine: ## Zainstaluj zależności systemowe (auto-detekcja systemu i dystrybucji)
+	$(PREPARE_DEVELOPER_MACHINE)
+
+playwright-install: ## Pobierz przeglądarki Playwright dla testów E2E (na Debianie/Ubuntu z --with-deps, sudo)
+	$(PREPARE_DEVELOPER_MACHINE) playwright
+
+# Tani check (bez sudo/apt/sieci) przed testami Playwright. Instalacja to krok
+# jednorazowy (`make prepare-developer-machine` / `make playwright-install`),
+# wiec targety testowe tylko sprawdzaja, czy przegladarka jest na miejscu.
+playwright-check: ## Sprawdź, czy przeglądarki Playwright są zainstalowane (nic nie instaluje)
+	@$(PREPARE_DEVELOPER_MACHINE) playwright-check
 
 prepare-claude: ## Pokaż instrukcję instalacji wtyczki claude-mem w Claude Code
 	@echo "Setting up Claude Code with claude-mem plugin..."
@@ -280,7 +185,7 @@ $(CSS_STAMP): $(SCSS_SOURCES) $(JS_SOURCES) $(NODE_MODULES)
 	@touch $(CSS_STAMP)
 
 $(MO_FILES): $(PO_FILES)
-	uv run python src/manage.py compilemessages --locale=pl --ignore=site-packages
+	uv run python src/manage.py compilemessages --locale=pl --locale=en --ignore=site-packages
 
 assets: $(CSS_STAMP) $(MO_FILES) ## Zbuduj frontend (CSS + .mo); uruchamia `yarn install` jeśli trzeba
 
@@ -314,6 +219,23 @@ js-tests: ## Jednostkowe testy JS (vitest): czysta logika modułów BPP
 	$(YARN_CMD) install --frozen-lockfile
 	npx vitest run
 
+##@ CSP (Content-Security-Policy)
+
+# Szczegóły: docs/deweloper/csp.md. Wymaga `make assets` (testy w Chromium).
+CSP_TESTY = src/bpp/tests/test_check_csp_inline.py \
+	src/django_bpp/tests/test_csp_ostra_polityka.py \
+	src/integration_tests/xss/test_csp_bez_inline.py \
+	$(wildcard src/integration_tests/test_csp_*.py)
+
+csp: ## CSP: strażnik statyczny + testy ostrej polityki (anonim, zalogowany)
+	python3 bin/ci/check-csp-inline.py --wszystkie
+	python3 bin/ci/check-csp-inline.py --podsumowanie
+	$(XDIST_GUARD) uv run pytest -n $(or $(CSP_N),4) $(CSP_TESTY)
+
+csp-admin: ## CSP: skan /admin/ pod ostrą polityką w Chromium → csp-skan-admin.json
+	BPP_CSP_SKAN_ADMIN=1 BPP_CSP_SKAN_WYNIK=$(CURDIR)/csp-skan-admin.json \
+		$(XDIST_GUARD) uv run pytest -s src/integration_tests/test_csp_skan_admin.py
+
 ##@ Dokumentacja
 
 # cel: live-docs
@@ -337,9 +259,9 @@ disable-microsoft-auth: ## Wyłącz django_microsoft_auth
 
 ##@ Testy
 
-# pytest-split czyta `.test_durations` (commitowany), zeby CI dzielilo
-# suite na grupy o ~rownym CZASIE (a nie liczbie testow). Plik odswiezamy
-# lokalnie: gdy STORE_DURATIONS=1, oba przebiegi ponizej dopisuja swoje
+# CI dzieli suite na shardy o ~rownym CZASIE wg `.test_durations`
+# (bin/ci/podziel-testy.py); pytest-split sluzy juz tylko do ZAPISU czasow.
+# Plik odswiezamy lokalnie: gdy STORE_DURATIONS=1, oba przebiegi ponizej dopisuja swoje
 # czasy do `.test_durations`. pytest-split MERGE'uje (bez --clean-durations
 # zaden przebieg nie kasuje testow drugiego), wiec `not playwright` +
 # `playwright` skladaja sie na komplet. Domyslnie OFF — szybka iteracja
@@ -347,20 +269,39 @@ disable-microsoft-auth: ## Wyłącz django_microsoft_auth
 # `make test-durations` wlaczaja zapis przez target-specific STORE_DURATIONS.
 STORE_DURATIONS ?=
 # Liczba workerow xdist dla suity Playwright — patrz komentarz przy
-# `tests-only-playwright`. Kolejnosc fallbackow: rdzenie wydajnosciowe
-# (Apple Silicon) -> nproc (Linux) -> hw.ncpu (Intel Mac) -> 4.
-PLAYWRIGHT_WORKERS ?= $(shell sysctl -n hw.perflevel0.logicalcpu 2>/dev/null || nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)
+# `tests-only-playwright`. Poza CI: `auto`, ktore pytest-xdist-memory liczy
+# z RAM-u (patrz XDIST_MEMORY nizej). Na CI: rdzenie wydajnosciowe -> nproc
+# -> hw.ncpu -> 4.
+_cpu_workers = $(shell sysctl -n hw.perflevel0.logicalcpu 2>/dev/null || nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)
+PLAYWRIGHT_WORKERS ?= $(if $(CI),$(_cpu_workers),auto)
 _store_durations = $(if $(STORE_DURATIONS),--store-durations --durations-path .test_durations,)
 # Po zapisie zaokraglij+posortuj plik (maly, stabilny diff). `&&` —
 # normalizujemy tylko po udanym przebiegu; przy STORE_DURATIONS pustym
 # rozwija sie do `true` (no-op).
-_normalize_durations = $(if $(STORE_DURATIONS),&& uv run python bin/normalize_test_durations.py,)
+_normalize_durations = $(if $(STORE_DURATIONS),&& uv run python bin/testy/normalize_test_durations.py,)
 
-tests-without-playwright: ## Szybkie testy bez Playwright (xdist -n auto, maxfail=50)
-	uv run pytest -n auto -m "not playwright" --maxfail 50 $(_store_durations) $(_normalize_durations)
+# Liczba workerow xdist. Na maszynie interaktywnej ograniczeniem jest RAM,
+# nie CPU (`-n auto` na 14 rdzeniach / 14 GB zamrozil laptopa), wiec poza CI
+# `-n auto` liczy plugin pytest-xdist-memory: kazdy przebieg mierzy szczyt
+# pamieci workera (razem z Chromium/Daphne i kontenerem PG) i zapisuje go
+# w `.pytest-xdist-memory.json` osobno dla kazdego `-m`; kolejne `-n auto`
+# bierze tyle workerow, ile miesci sie w aktualnie wolnym RAM-ie. Podsumowanie
+# na koncu przebiegu pokazuje rachunek. Nadpisanie: `XDIST_N=6`.
+XDIST_N ?= auto
+# Twardy limit pamieci (systemd-run, tylko Linux, poza CI): przekroczenie
+# zabija pytest zamiast wpedzac maszyne w swap. Pusty na macOS / CI.
+# Wylaczenie: `XDIST_GUARD=`.
+XDIST_GUARD ?= $(if $(CI),,$(shell bin/ci/memory_guard.sh 2>/dev/null))
+# Opcje pytest-xdist-memory (poza CI). Bez cgroup-owego XDIST_GUARD (macOS)
+# wlaczamy watchdog pluginu: slabsza gwarancja (reaguje co 2 s), ale
+# przenosna. Kontener PG testcontainers wlicza sie do workera (pytest.ini).
+XDIST_MEMORY ?= $(if $(CI),,--xdist-memory $(if $(XDIST_GUARD),,--xdist-memory-watchdog))
+
+tests-without-playwright: ## Szybkie testy bez Playwright (xdist -n wg RAM, maxfail=50)
+	$(XDIST_GUARD) uv run pytest -n $(XDIST_N) $(XDIST_MEMORY) -m "not playwright" --maxfail 50 $(_store_durations) $(_normalize_durations)
 
 tests-without-playwright-with-microsoft-auth: ## tests-without-playwright z aktywnym Microsoft Auth
-	uv run pytest -n auto -m "not playwright" --maxfail 50
+	$(XDIST_GUARD) uv run pytest -n $(XDIST_N) $(XDIST_MEMORY) -m "not playwright" --maxfail 50
 
 tests-with-microsoft-auth: enable-microsoft-auth tests-without-playwright-with-microsoft-auth disable-microsoft-auth ## Włącz MS Auth, uruchom testy, wyłącz
 
@@ -448,6 +389,15 @@ $(_cerif_jar):
 	fi
 	@mv "$@.tmp" "$@"
 
+dspace-test-up: ## Jednorazowy DSpace (sam REST, port 18080) do ręcznych testów eksportu BPP → DSpace
+	bin/dspace-test.sh up
+
+dspace-test-status: ## Adres, login i UUID kolekcji testowego DSpace
+	bin/dspace-test.sh status
+
+dspace-test-down: ## Zatrzymaj testowy DSpace i usuń jego dane
+	bin/dspace-test.sh down
+
 cerif-validate: ## Waliduj endpoint CERIF (URL=...) walidatorem euroCRIS
 	@test -n "$(URL)" || { \
 	  echo "Podaj URL, np. make cerif-validate URL=https://host/cerif-oai/"; \
@@ -522,9 +472,32 @@ cerif-validate: ## Waliduj endpoint CERIF (URL=...) walidatorem euroCRIS
 # instancje Chromium + Daphne, wiec dokladaja tylko rywalizacje o pamiec i I/O.
 # Zmierzone na 12P+4E (154 testy): -n auto/16 ~94 s, -n 10 ~94 s, -n 8 ~89 s,
 # -n 12 ~87 s. Stad domyslnie tyle workerow, ile rdzeni WYDAJNOSCIOWYCH.
+# Na laptopie waskim gardlem jest RAM (worker + Chromium + Daphne to
+# wielokrotnosc zwyklego workera), wiec poza CI -n liczy pytest-xdist-memory
+# z osobnego profilu dla `-m playwright` (limit CPU: rdzenie wydajnosciowe),
+# a przebieg leci pod XDIST_GUARD. Przed pierwszym pomiarem plugin zaklada
+# 1900 MB na workera (zmierzone: 1380 MB + PG 465 MB).
 # Nadpisanie: `make tests-only-playwright PLAYWRIGHT_WORKERS=8`.
-tests-only-playwright: playwright-install ## Tylko testy Playwright (wolne)
-	uv run pytest -n $(PLAYWRIGHT_WORKERS) -m "playwright" $(_store_durations) $(_normalize_durations)
+tests-only-playwright: playwright-check ## Tylko testy Playwright (wolne; -n wg RAM-u)
+	$(XDIST_GUARD) uv run pytest -n $(PLAYWRIGHT_WORKERS) $(XDIST_MEMORY) $(if $(XDIST_MEMORY),--xdist-memory-performance-cores --xdist-memory-default-worker 1900) -m "playwright" $(_store_durations) $(_normalize_durations)
+
+# Benchmark liczby workerow xdist na tej maszynie (bin/testy/xdist_bench.py):
+# kolejne przebiegi z roznym -n, najlepszy wynik laduje w
+# `.pytest-xdist-bench.json` (gitignored) i od tej pory przycina `-n auto`
+# (hook w conftest.py: min(RAM, bench)). Wolne -- pelna suita na kazde -n.
+# Opcje: XDIST_BENCH_CANDIDATES=12,16,20  XDIST_BENCH_REPEAT=2
+XDIST_BENCH_CANDIDATES ?=
+XDIST_BENCH_REPEAT ?= 1
+_xdist_bench_opts = $(if $(XDIST_BENCH_CANDIDATES),--candidates $(XDIST_BENCH_CANDIDATES),) --repeat $(XDIST_BENCH_REPEAT)
+
+xdist-bench: ## Zmierz najlepsze -n dla testów bez Playwright i zapisz per maszyna
+	uv run python bin/testy/xdist_bench.py --marker "not playwright" $(_xdist_bench_opts)
+
+xdist-bench-playwright: playwright-check ## Zmierz najlepsze -n dla testów Playwright i zapisz per maszyna
+	uv run python bin/testy/xdist_bench.py --marker "playwright" $(_xdist_bench_opts)
+
+xdist-bench-show: ## Pokaż zapisane wyniki xdist-bench dla tej maszyny
+	uv run python bin/testy/xdist_bench.py --show
 
 uv-sync: ## uv sync --all-extras (synchronizacja zależności Pythona)
 	uv sync --no-install-project --all-extras
@@ -535,12 +508,16 @@ uv-sync: ## uv sync --all-extras (synchronizacja zależności Pythona)
 # `make tests-without-playwright` pozostaje OFF — bez churnu w pliku.
 tests: STORE_DURATIONS = 1
 tests: clean-pycache uv-sync tests-without-playwright tests-only-playwright js-tests ## Pełny test suite (Playwright + JS) + odśwież .test_durations
+	uv run python bin/testy/prune_test_durations.py
 
 # Sam regen `.test_durations` bez js-tests — pelny przebieg pytest (oba
 # markery) z zapisem czasow. Uzyj gdy chcesz tylko odswiezyc plik splitu
 # CI (np. po dodaniu wolnych testow) bez reszty `make tests`.
+# Na koniec oba targety wycinaja z pliku wpisy testow, ktorych juz nie ma
+# (pytest-split merge'uje i sam ich nie usuwa) — bin/testy/prune_test_durations.py.
 test-durations: STORE_DURATIONS = 1
 test-durations: clean-pycache uv-sync tests-without-playwright tests-only-playwright ## Regeneruj .test_durations (split CI), bez js-tests
+	uv run python bin/testy/prune_test_durations.py
 
 # Wygeneruj raport pokrycia w formacie zoptymalizowanym pod AI/LLM:
 # sortowany od najgorszego, z zakresami linii missing, bez śmieci
@@ -557,7 +534,7 @@ coverage-ai: ## Raport pokrycia dla AI (sortowane ascending, top N najgorszych)
 		--cov=src --cov-branch --cov-report=
 	uv run coverage json -o coverage.json --quiet
 	@echo ""
-	@uv run python bin/coverage_for_ai.py \
+	@uv run python bin/testy/coverage_for_ai.py \
 		--threshold $(COVERAGE_THRESHOLD) \
 		--limit $(COVERAGE_LIMIT)
 
@@ -651,7 +628,7 @@ baseline-update: ## Zaktualizuj baseline.sql IN-PLACE (load+migrate+dump; mały 
 
 # Run tests against pre-existing docker-compose containers (no testcontainers).
 tests-no-containers: ## Testy przeciwko istniejącym kontenerom docker-compose (bez testcontainers)
-	uv run pytest --no-testcontainers -n auto -m "not playwright" --maxfail 50
+	$(XDIST_GUARD) uv run pytest --no-testcontainers -n $(XDIST_N) $(XDIST_MEMORY) -m "not playwright" --maxfail 50
 
 # Stop reusable testcontainers (bpp-tc-pg, bpp-tc-redis).
 tests-stop-containers: ## Zatrzymaj i usuń reużywalne testcontainers (bpp-tc-*)
@@ -668,7 +645,7 @@ clean-testcontainers: ## Usuń wszystkie osierocone testcontainers (PG/Redis/Ryu
 
 # Run tests with ephemeral containers (destroyed after run).
 tests-ephemeral: ## Testy w efemerycznych testcontainers (usuwane po teście)
-	PYTEST_TESTCONTAINERS_REUSE=0 uv run pytest -n auto -m "not playwright" --maxfail 50
+	PYTEST_TESTCONTAINERS_REUSE=0 $(XDIST_GUARD) uv run pytest -n $(XDIST_N) $(XDIST_MEMORY) -m "not playwright" --maxfail 50
 
 tests-in-docker: ## Testy w pełni w Dockerze (docker-compose.test.yml)
 	docker compose -f docker-compose.test.yml build test-runner
@@ -686,7 +663,7 @@ tests-in-docker-down: ## Zatrzymaj i usuń środowisko tests-in-docker (wraz z v
 	docker compose -f docker-compose.test.yml down -v
 
 destroy-test-databases: ## Drop wszystkich baz testowych (local Postgres)
-	-./bin/drop-test-databases.sh
+	-./bin/baza/drop-test-databases.sh
 
 full-tests: destroy-test-databases tests-with-microsoft-auth destroy-test-databases tests-without-playwright tests-only-playwright js-tests ## Ekstremalnie pełny test suite (drop DB + MS Auth + Playwright + JS)
 
@@ -707,7 +684,7 @@ restart-pbn-from-download: remove-pbn-integracja-publikacji-dane integration-sta
 ##@ Wersjonowanie i release
 
 upgrade-version: ## git-flow release + bumpver + towncrier (podbij wersję i zamknij release branch)
-	$(eval CUR_VERSION=v$(shell ./bin/bpp-version.py))
+	$(eval CUR_VERSION=v$(shell ./bin/ci/bpp-version.py))
 	$(eval NEW_VERSION=$(shell bumpver test $(CUR_VERSION) 'vYYYY0M.BUILD[-TAGNUM]' |head -1|cut -d: -f2))
 	git flow release start $(NEW_VERSION)
 	uv run bumpver update --commit
@@ -795,10 +772,16 @@ sleep-3: ## `sleep 3` (helper używany w pipeline release)
 generate-500-page: ## Wygeneruj statyczną stronę 500.html z szablonu 50x.html
 	uv run python src/manage.py generate_500_page
 
+.PHONY: third-party-licenses
+third-party-licenses: $(NODE_MODULES) ## Wygeneruj THIRD_PARTY_LICENSES.txt i stronę licencji w docs/
+	uv sync --frozen --extra ldap --extra office365 --inexact
+	uv run --no-sync python bin/ci/third-party-licenses.py \
+		--docs docs/o-projekcie/licencje-zewnetrzne.md
+
 ##@ Wersjonowanie i release
 
 scan-deps: ## Skan zaleznosci (SBOM + OSV/Grype/Trivy) - blokuje przy HIGH/CRITICAL
-	./bin/scan-deps.sh
+	./bin/ci/scan-deps.sh
 
 new-release: scan-deps uv-lock upgrade-version sleep-3 gh-run-watch-docker-images ## Pełny pipeline release'u (skan deps + uv-lock + bumpver + watch CI)
 
@@ -819,8 +802,8 @@ release-candidate: ## Faza 1: utnij kandydata (RC → :staging) i obserwuj run [
 		exit 1; \
 	fi; \
 	if [ -z "$$SKIP_SCAN" ]; then \
-		echo "==> Lokalny gate CVE (./bin/scan-deps.sh) — HIGH/CRITICAL zatrzyma RC przed CI..."; \
-		./bin/scan-deps.sh || { echo "BŁĄD: lokalny skan CVE znalazł HIGH/CRITICAL — przerywam przed RC (SKIP_SCAN=1 by pominąć awaryjnie)."; exit 1; }; \
+		echo "==> Lokalny gate CVE (./bin/ci/scan-deps.sh) — HIGH/CRITICAL zatrzyma RC przed CI..."; \
+		./bin/ci/scan-deps.sh || { echo "BŁĄD: lokalny skan CVE znalazł HIGH/CRITICAL — przerywam przed RC (SKIP_SCAN=1 by pominąć awaryjnie)."; exit 1; }; \
 	else \
 		echo "==> SKIP_SCAN=1 — pomijam lokalny skan CVE (awaryjnie)."; \
 	fi; \
@@ -906,13 +889,44 @@ test-package-from-vcs: check-git-clean uv-sync set-version-from-vcs ## Przetestu
 	ls -lash dist
 	git reset --hard
 
+##@ Testowanie pull requestów z GitHuba
+
+# Każdy PR dostaje własny worktree ~/Programowanie/bpp-pr-<N> (siostra
+# głównego checkoutu) z własnym .venv i node_modules, a run-site stawia mu
+# świeżą bazę na losowych portach — testowanie PR-a nie rusza bieżącej
+# gałęzi, niezacommitowanej pracy ani bazy innych PR-ów. Ponowne
+# `make pr PR=<N>` dociąga nowe commity autora. Logika: bin/pr-worktree.sh,
+# opis: docs/deweloper/polecenia.md (sekcja „Testowanie pull requestów").
+.PHONY: pr pr-list pr-clean
+
+pr: ## Pobierz PR do worktree bpp-pr-N i uruchom run-site [PR=856 DUMP=host|plik|demo|none NO_RUN=1 ARGS=...]
+	@test -n "$(PR)" || { echo "Użycie: make pr PR=<numer> [DUMP=host|plik|none] [NO_RUN=1] [ARGS=...]"; exit 2; }
+	bin/pr-worktree.sh start $(PR) $(if $(NO_RUN),--no-run) $(if $(DUMP),--dump "$(DUMP)") -- $(ARGS)
+
+pr-list: ## Pokaż worktree PR-ów (+ działające run-site), backupy do DUMP= i otwarte PR-y
+	@bin/pr-worktree.sh list
+
+pr-clean: ## Usuń worktree bpp-pr-N i gałąź pr-N [PR=856 FORCE=1]
+	@test -n "$(PR)" || { echo "Użycie: make pr-clean PR=<numer> [FORCE=1]"; exit 2; }
+	bin/pr-worktree.sh clean $(PR) $(if $(FORCE),--force)
+
+##@ Dane demo
+
+demo: ## Uruchom run-site na gotowej bazie demo (Trylogia) z GitHub Release [ARGS=...]
+	uv run python bin/demo-dump.py uruchom $(ARGS)
+
+demo-dump-opublikuj: ## Zbuduj bazę demo z bieżącego commita i wyślij do GitHub Release
+	uv run python bin/demo-dump.py opublikuj
+
+.PHONY: demo demo-dump-opublikuj
+
 ##@ Różne
 
 loc: clean ## Pokaż statystyki liczby linii (pygount)
 	pygount -N ... -F "...,staticroot,migrations,fixtures" src --format=summary
 
 
-DOCKER_VERSION=202608.1399
+DOCKER_VERSION=202612.1435
 
 # Cache configuration for docker buildx bake
 # - local: use local cache (default for local builds)
@@ -1017,6 +1031,9 @@ build-all: build build-production ## Wszystko naraz: obraz dev + obrazy produkcy
 # Build only the base image
 build-base: ## Zbuduj tylko obraz `base`
 	docker buildx bake $(BAKE_ARGS) base
+
+build-umami: ## Zbuduj lokalnie obraz panelu statystyk (Umami pod /umami/)
+	docker/umami/zbuduj.sh
 
 # Build app services only (requires base image to exist)
 build-app-services: ## Zbuduj tylko app-services (wymaga istniejącego `base`)

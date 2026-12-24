@@ -1,5 +1,6 @@
+{% load i18n %}
 <!DOCTYPE html>
-<html>
+<html lang="pl">
 <head>
     <meta charset="UTF-8">
     <title>Oswiadczenia 2022-2025</title>
@@ -63,8 +64,7 @@
             <strong>{{ decl.dyscyplina_pracy }}</strong>.
         </p>
         <p>
-            Oswiadczam, ze osiagniecia te powstaly w zwiazku z prowadzeniem przeze mnie dzialalnosci naukowej
-            w tym podmiocie (nie dotyczy osiagniec artystycznych).
+            {% translate "Oswiadczam, ze osiagniecia te powstaly w zwiazku z prowadzeniem przeze mnie dzialalnosci naukowej w tym podmiocie (nie dotyczy osiagniec artystycznych)." %}
         </p>
         <div class="signature">
             <p>...........................................................</p>
@@ -72,10 +72,11 @@
         </div>
         <div class="clearfix"></div>
         <h3>Dotyczy:</h3>
+        {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
         {{ decl.object.opis_bibliograficzny_cache|safe }}
     </div>
 {% empty %}
-    <p>Brak oswiadczen do wydruku.</p>
+    <p>{% translate "Brak oswiadczen do wydruku." %}</p>
 {% endfor %}
 </body>
 </html>

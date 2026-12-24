@@ -1,6 +1,9 @@
 """Ekran weryfikacji jednostek (WeryfikacjaJednostekView) + toggle w mapowaniu."""
 
+from pathlib import Path
+
 import pytest
+from django.contrib.staticfiles import finders
 from django.urls import reverse
 from model_bakery import baker
 
@@ -12,6 +15,11 @@ MAPUJ = ImportPracownikowJednostka.DECYZJA_MAPUJ
 POMIN = ImportPracownikowJednostka.DECYZJA_POMIN
 BRAK = ImportPracownikowJednostka.TRYB_BRAK
 ZGADYWANIE = ImportPracownikowJednostka.TRYB_ZGADYWANIE
+
+
+def _plik_statyczny(sciezka):
+    """Treść pliku statycznego (skrypty stron przeniesione z szablonów)."""
+    return Path(finders.find(sciezka)).read_text(encoding="utf-8")
 
 
 def _imp(owner, stan=ImportPracownikow.STAN_PRZEANALIZOWANY):
@@ -259,10 +267,13 @@ def test_jednostki_ma_wiring_select2_i_widocznosc(admin_client, admin_user):
     assert 'class="js-decyzja"' in tresc
     assert 'class="js-wybrana"' in tresc
     assert "js-wybrana-wrap" in tresc
-    # Select2 inicjalizowany na przeszukiwalnej liście „Mapuj na"
-    assert ".js-wybrana" in tresc and ".select2(" in tresc
-    # mechanizm widoczności czyta wartość decyzji „mapuj" z kontekstu
-    assert f'var D_MAPUJ = "{MAPUJ}"' in tresc
+    # Skrypt w pliku (CSP bez 'unsafe-inline'): Select2 na przeszukiwalnej
+    # liście „Mapuj na"; wartość decyzji „mapuj" z kontekstu w data-*.
+    assert "import_pracownikow/js/weryfikacja-jednostek" in tresc
+    assert f'data-decyzja-mapuj="{MAPUJ}"' in tresc
+    skrypt = _plik_statyczny("import_pracownikow/js/weryfikacja-jednostek.js")
+    assert ".js-wybrana" in skrypt and ".select2(" in skrypt
+    assert 'getAttribute("data-decyzja-mapuj")' in skrypt
 
 
 @pytest.mark.django_db

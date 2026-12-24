@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% load i18n %}
+{% load static %}
 {% load rozbieznosci_extras %}
 
 {% block title %}{{ page_title }}{% endblock %}
@@ -38,21 +40,21 @@
             <input type="hidden" name="sort" value="{{ current_sort }}">
             <div class="row">
                 <div class="medium-2 columns">
-                    <label>Rok od:
+                    <label>{% translate "Rok od:" %}
                         <input type="number" name="rok_od" value="{{ rok_od }}"
                                min="1900" max="2100" style="width: 80px;">
                     </label>
                 </div>
                 <div class="medium-2 columns">
-                    <label>Rok do:
+                    <label>{% translate "Rok do:" %}
                         <input type="number" name="rok_do" value="{{ rok_do }}"
                                min="1900" max="2100" style="width: 80px;">
                     </label>
                 </div>
                 <div class="medium-8 columns">
-                    <label>Tytuł:
+                    <label>{% translate "Tytuł:" %}
                         <input type="text" name="tytul" value="{{ tytul }}"
-                               placeholder="Szukaj w tytule...">
+                               placeholder="{% translate "Szukaj w tytule..." %}">
                     </label>
                 </div>
             </div>
@@ -60,7 +62,7 @@
                 <div class="medium-7 columns" style="padding-top: 0.5rem;">
                     <fieldset style="margin: 0; padding: 0; border: 0;">
                         <legend style="font-weight: bold; font-size: inherit;">
-                            Rekordy ze źródłem:
+                            {% translate "Rekordy ze źródłem:" %}
                         </legend>
                         {% for val, label in tryb_zrodla_choices %}
                         <label style="display: block; margin-bottom: 0.25rem; margin-left: 0.75rem;">
@@ -81,7 +83,7 @@
                              style="position: absolute; z-index: 30; left: 0; top: 100%;
                                     width: 22rem; max-width: 90vw; max-height: 16rem;
                                     overflow-y: auto; margin-top: 0.25rem;
-                                    background: #fefefe;
+                                    background: var(--bpp-tlo-pow, #fefefe);
                                     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);">
                             {% for cf in wszystkie_charaktery %}
                             <label style="display: block; margin: 0;">
@@ -101,8 +103,7 @@
                         <input type="checkbox" name="kasuj_przy_pustym_zrodle"
                                value="1"
                                {% if kasuj_przy_pustym_zrodle %}checked{% endif %}>
-                        W przypadku braku kwartyla/punktacji w źródle, kasuj
-                        kwartyl/punktację w pracy
+                        {% translate "W przypadku braku kwartyla/punktacji w źródle, kasuj kwartyl/punktację w pracy" %}
                     </label>
                 </div>
             </div>
@@ -112,27 +113,27 @@
             <div class="row">
                 <div class="medium-8 columns" style="padding-top: 0.5rem;">
                     <button type="submit" class="button">
-                        <span class="fi-filter"></span> Filtruj
+                        <span class="fi-filter"></span> {% translate "Filtruj" %}
                     </button>
                     <a href="{% url 'rozbieznosci:index' metryka=metryka.slug %}"
                        class="button secondary">
                         <span class="fi-x"></span> Resetuj
                     </a>
-                    <button type="submit" class="button success"
+                    <button type="submit" data-pobieranie class="button success"
                             formaction="{% url 'rozbieznosci:export' metryka=metryka.slug %}"
                             formmethod="get">
-                        <span class="fi-download"></span> Eksport XLSX
+                        <span class="fi-download"></span> {% translate "Eksport XLSX" %}
                     </button>
                     <a href="{% url 'admin:rozbieznosci_rozbieznosclog_changelist' %}?metryka={{ metryka.slug }}"
                        class="button secondary">
-                        <span class="fi-list"></span> Pokaż log zmian
+                        <span class="fi-list"></span> {% translate "Pokaż log zmian" %}
                     </a>
                 </div>
                 <div class="medium-4 columns text-right" style="padding-top: 0.5rem;">
                     <button type="submit" class="button warning"
                             formaction="{% url 'rozbieznosci:ustaw_wszystkie' metryka=metryka.slug %}"
                             formmethod="get">
-                        <span class="fi-check"></span> Ustaw wszystkie wg źródła
+                        <span class="fi-check"></span> {% translate "Ustaw wszystkie wg źródła" %}
                     </button>
                 </div>
             </div>
@@ -140,29 +141,7 @@
         {# Auto-aktualizacja: zmiana pola filtra submituje formularz (do widoku #}
         {# listy) bez klikania "Filtruj". Wyjątek: pola wyboru charakteru — żeby #}
         {# dało się zaznaczyć kilka, zastosowanie następuje po zamknięciu popupa. #}
-        <script>
-            (function () {
-                var form = document.getElementById("rozb-filtry");
-                if (!form) return;
-                var charDirty = false;
-                form.addEventListener("change", function (e) {
-                    if (e.target.name === "charaktery_formalne") {
-                        charDirty = true;
-                        return;
-                    }
-                    form.requestSubmit();
-                });
-                var details = form.querySelector("details.rozb-charaktery");
-                if (details) {
-                    details.addEventListener("toggle", function () {
-                        if (!details.open && charDirty) {
-                            charDirty = false;
-                            form.requestSubmit();
-                        }
-                    });
-                }
-            })();
-        </script>
+        <script src="{% static 'rozbieznosci/js/filtry.js' %}"></script>
     </div>
 </div>
 
@@ -171,7 +150,7 @@
         <p>
             Znaleziono: <strong>{{ page_obj.paginator.count }}</strong> rekordów
             |
-            <a href="{% url 'admin:rozbieznosci_ignorowanarozbieznosc_changelist' %}?metryka={{ metryka.slug }}">pokaż ignorowane rekordy</a>
+            <a href="{% url 'admin:rozbieznosci_ignorowanarozbieznosc_changelist' %}?metryka={{ metryka.slug }}">{% translate "pokaż ignorowane rekordy" %}</a>
         </p>
     </div>
 </div>
@@ -181,10 +160,10 @@
 <table>
     <thead>
         <tr>
-            <th>Tytuł</th>
+            <th>{% translate "Tytuł" %}</th>
             <th>
                 <a href="?{% if filter_query_string %}{{ filter_query_string }}&{% endif %}sort={% if current_sort == 'rok' %}-rok{% else %}rok{% endif %}">
-                    Rok
+                    {% translate "Rok" %}
                     {% if current_sort == 'rok' %}<span class="fi-arrow-up"></span>
                     {% elif current_sort == '-rok' %}<span class="fi-arrow-down"></span>
                     {% endif %}
@@ -198,7 +177,7 @@
                     {% endif %}
                 </a>
             </th>
-            <th>Źródło</th>
+            <th>{% translate "Źródło" %}</th>
             <th>
                 <a href="?{% if filter_query_string %}{{ filter_query_string }}&{% endif %}sort={% if current_sort == sort_field_zrodla %}-{{ sort_field_zrodla }}{% else %}{{ sort_field_zrodla }}{% endif %}">
                     {{ field_label }} (źródło)
@@ -215,6 +194,7 @@
         <tr>
             <td style="font-size: 0.85em;">
                 <a href="{% url 'admin:bpp_wydawnictwo_ciagle_change' elem.pk %}">
+                    {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
                     {{ elem.opis_bibliograficzny_cache|safe }}
                 </a>
             </td>
@@ -223,7 +203,7 @@
             <td>
                 {% if elem.zrodlo %}
                 <a href="{% url 'admin:bpp_zrodlo_change' elem.zrodlo.pk %}">
-                    {{ elem.zrodlo.nazwa|safe }}
+                    {{ elem.zrodlo.nazwa }}
                 </a>
                 {% endif %}
             </td>
@@ -236,7 +216,7 @@
                 {% elif not elem|attr:annotated_field %}
                 <span class="label warning"
                       title="Źródło ma wpis za {{ elem.rok }}, ale wartość jest pusta (0 / brak)">
-                    <span class="fi-alert"></span> puste w źródle
+                    <span class="fi-alert"></span> {% translate "puste w źródle" %}
                 </span>
                 {% else %}
                 {{ elem|attr:annotated_field }}
@@ -264,7 +244,7 @@
                     <button type="submit"
                             class="button tiny success expanded"
                             data-confirm="Czy jesteś pewny, że chcesz ustawić {{ field_label }} wg źródła? Tej operacji nie można cofnąć.">
-                        ustaw wg źródła
+                        {% translate "ustaw wg źródła" %}
                     </button>
                 </form>
                 {% else %}

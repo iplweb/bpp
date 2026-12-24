@@ -11,13 +11,13 @@ name: Release candidate (kandydat → staging)
 # cała suita szła jednym `pytest -n auto` na JEDNYM runnerze (~4 rdzenie),
 # przez co RC ciągnął się kilkadziesiąt minut. Teraz `prepare` buduje obraz
 # test-runner RAZ i pushuje go do GHCR, a `tests` rozkłada suitę na 12
-# runnerów (pytest-split, balans po czasie z .test_durations) — ~150 s na
+# runnerów (podział po plikach, balans po czasie z .test_durations) — ~150 s na
 # najwolniejszy shard zamiast całości seryjnie.
 #
 # Kolejność (patrz `needs`/`if` niżej):
 #   prepare → bump RC (commit lokalny) + opcjonalny build&push test-runnera +
 #             PUSH gałęzi release/* (od razu, żeby `build` mógł ją checkoutować)
-#   tests   → matrix shard 0..11, pull obrazu, pytest-split (needs: prepare)
+#   tests   → matrix shard 0..11, pull obrazu, pytest (needs: prepare)
 #   build   → obrazy :staging + równoległy skan zależności; promocja czeka na
 #             zielone testy, skan zależności i Trivy obrazów
 #
@@ -43,6 +43,11 @@ on:
         description: Pomiń skan CVE (AWARYJNIE).
         type: boolean
         default: false
+      builder:
+        description: Gdzie budować obrazy (github = maszyny GitHuba, cloud = Docker Build Cloud)
+        type: choice
+        options: [github, cloud]
+        default: github
 
 concurrency:
   group: release
@@ -66,12 +71,12 @@ jobs:
       # actions:read (bez tego gh zwróci 403 → fallback na testowanie).
       actions: read
     env:
-      # Ten sam obraz-cache co tests.yml — RC grzeje się z tego samego
-      # rejestrowego cache'u i odwrotnie.
+      # To samo repo obrazów co tests.yml; cache RC czyta m.in. z
+      # `:cache-dev` (szczegóły przy kroku build&push niżej).
       IMAGE_REPO: ghcr.io/iplweb/bpp-test-runner
-      PYTHON_VERSION: "3.12"
+      PYTHON_VERSION: "3.14"
       DEBIAN_VERSION: trixie
-      NODEJS_VERSION: "20"
+      NODEJS_VERSION: "24"
     outputs:
       version_tag: ${{ steps.bump.outputs.version_tag }}
       release_ref: ${{ steps.bump.outputs.release_ref }}
@@ -94,7 +99,7 @@ jobs:
           git fetch --tags origin dev
 
       - name: Install uv
-        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           # Bez cache: w tym jobie uv służy wyłącznie do `uvx bumpver`
           # (drobne narzędzie w izolowanym env) — cache uv-a dawał tu
@@ -104,7 +109,7 @@ jobs:
           #
           # Pin wersji jak w tests.yml (job `lock-check`): bez `version`
           # setup-uv bierze "latest", czyniac przebieg funkcja daty.
-          version: "0.11.29"
+          version: "0.13.5"
           enable-cache: false
 
       - name: Bump RC (nowy cykl lub kolejne -rcN)
@@ -143,7 +148,7 @@ jobs:
             # z write-em. BUMP: podnos razem z pyproject.toml/uv.lock.
             # NIE dopisuj `2>/dev/null` — ukrylo by realny blad (patrz historia:
             # cichy exit 1 gdy sync sie sypal, bo stderr szedl do /dev/null).
-            CUR="v$(./bin/bpp-version.py)"
+            CUR="v$(./bin/ci/bpp-version.py)"
             BASE=$(uvx bumpver@2026.1132 test "$CUR" 'vYYYY0M.BUILD[-TAGNUM]' \
                    | awk '/PEP440/{print $NF}')
             # Guard: pusty BASE (np. bumpver test padł) dałby malformed
@@ -159,7 +164,7 @@ jobs:
             RELEASE_REF="$OPEN"
             git switch -C _rc "origin/$OPEN"
             git merge --no-ff --no-edit origin/dev
-            CUR_PEP=$(./bin/bpp-version.py)               # np. 202606.1394rc1
+            CUR_PEP=$(./bin/ci/bpp-version.py)               # np. 202606.1394rc1
             BASE=$(echo "$CUR_PEP" | sed -E 's/rc[0-9]+$//')
             RCN=$(echo "$CUR_PEP" | sed -E 's/.*rc([0-9]+)$/\1/')
             NEXT_RC=$((RCN + 1))
@@ -167,7 +172,7 @@ jobs:
               --set-version "v${BASE}-rc${NEXT_RC}"
           fi
 
-          PEP=$(./bin/bpp-version.py)            # np. 202606.1394rc2
+          PEP=$(./bin/ci/bpp-version.py)            # np. 202606.1394rc2
           git branch -M _rc "$RELEASE_REF"
           echo "version_tag=${PEP}" >> "$GITHUB_OUTPUT"
           echo "release_ref=${RELEASE_REF}" >> "$GITHUB_OUTPUT"
@@ -251,15 +256,38 @@ jobs:
       # sam odpalał całą suitę. Teraz obraz idzie do rejestru, żeby 12 runnerów
       # matrixa mogło go pullnąć zamiast budować 12×. Mirror kroków z
       # tests.yml → prepare-image.
+      # Logowanie do Docker Huba jako my (jak w promote.yml i
+      # build-docker-images.yml): setup-buildx pobiera moby/buildkit z Docker
+      # Huba, a na danych logowania samego runnera to potrafi paść
+      # („authentication required - incorrect username or password”).
+      - name: Log in to Docker Hub
+        if: ${{ !inputs.skip_tests && steps.bump.outputs.should_test == 'true' }}
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ vars.DOCKER_USER }}
+          password: ${{ secrets.DOCKER_PAT }}
+
       - name: Set up Docker Buildx
         if: ${{ !inputs.skip_tests && steps.bump.outputs.should_test == 'true' }}
-        uses: docker/setup-buildx-action@bb05f3f5519dd87d3ba754cc423b652a5edd6d2c # v4.2.0
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           driver: docker-container
+          # Runner jest jednorazowy, a usuwanie buildera trwało ok. 16 s,
+          # na które czekały wszystkie shardy.
+          cleanup: false
+          # Docker Hub tnie pobrania limitem (429 Too Many Requests na python:3.14-*
+          # mimo zalogowania, 16.12.2026). Obrazy z docker.io BuildKit ciągnie przez
+          # mirror Google'a (mirror.gcr.io, bez limitów); czego mirror nie ma, idzie
+          # wprost z Docker Huba. Push (buildcache, obrazy) dalej trafia do docker.io.
+          # Sam obraz BuildKita też z mirrora (setup-buildx domyślnie ciągnie go z docker.io).
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
+          buildkitd-config-inline: |
+            [registry."docker.io"]
+              mirrors = ["mirror.gcr.io"]
 
       - name: Log in to GHCR
         if: ${{ !inputs.skip_tests && steps.bump.outputs.should_test == 'true' }}
-        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -273,13 +301,43 @@ jobs:
         run: |
           echo "image=${IMAGE_REPO}:sha-${RC_SHA}" >> "$GITHUB_OUTPUT"
 
+      - name: Wybierz zrodlo cache test-runnera
+        id: cache
+        if: ${{ !inputs.skip_tests && steps.bump.outputs.should_test == 'true' }}
+        # Jedno zrodlo `cache-from` (pierwszy istniejacy z: `:cache-release`,
+        # `:cache-dev`, stary `:cache`) — dlaczego nie kilka naraz: patrz
+        # krok "Compute cache tag" w tests.yml.
+        run: |
+          from="${IMAGE_REPO}:cache-release"
+          for ref in "${IMAGE_REPO}:cache-release" "${IMAGE_REPO}:cache-dev" \
+                     "${IMAGE_REPO}:cache"; do
+            if docker buildx imagetools inspect --raw "$ref" >/dev/null 2>&1; then
+              from="$ref"
+              break
+            fi
+          done
+          echo "cache-from: ${from}"
+          echo "from=${from}" >> "$GITHUB_OUTPUT"
+
+      - name: Składniki obrazu (CSS/JS, venv, przeglądarka)
+        # Gotowe z GHCR, jeśli ich treść się nie zmieniła; inaczej budowane raz
+        # i wypychane dla wszystkich gałęzi. Opis: bin/ci/skladniki-obrazu.py.
+        id: skladniki
+        if: ${{ !inputs.skip_tests && steps.bump.outputs.should_test == 'true' }}
+        run: |
+          python3 bin/ci/skladniki-obrazu.py --repo "$IMAGE_REPO" \
+            --build-arg "PYTHON_VERSION=$PYTHON_VERSION" \
+            --build-arg "DEBIAN_VERSION=$DEBIAN_VERSION" \
+            --build-arg "NODEJS_VERSION=$NODEJS_VERSION"
+
       - name: Build & push obrazu test-runner
         if: ${{ !inputs.skip_tests && steps.bump.outputs.should_test == 'true' }}
-        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: docker/bpp_base/Dockerfile
           target: test-runner
+          build-contexts: ${{ steps.skladniki.outputs.konteksty }}
           # Zstd zmniejsza transfer obrazu pullowanego rownolegle przez 12
           # shardow. `outputs: type=registry` jest odpowiednikiem push=true.
           outputs: type=registry,compression=zstd,compression-level=3,force-compression=true
@@ -293,9 +351,13 @@ jobs:
             # obraz zawierał zbumpowane źródła RC (uv.lock = dev-owy,
             # niezmieniony — patrz krok bump: RC nie re-lockuje).
             GIT_SHA=${{ steps.bump.outputs.rc_sha }}
-          # Rejestrowy cache współdzielony z tests.yml (ten sam IMAGE_REPO).
-          cache-from: type=registry,ref=${{ env.IMAGE_REPO }}:cache
-          cache-to: type=registry,ref=${{ env.IMAGE_REPO }}:cache,mode=max
+          # Rejestrowy cache w tym samym IMAGE_REPO co tests.yml, ale z
+          # własnym tagiem `:cache-release` (RC-y idą sekwencyjnie —
+          # concurrency `release`). Nie piszemy do `:cache-dev`, żeby RC nie
+          # nadpisywał cache'u gałęzi dev. Odczyt: krok wyżej (zwykle
+          # `:cache-release`, przy pierwszym RC `:cache-dev`).
+          cache-from: type=registry,ref=${{ steps.cache.outputs.from }}
+          cache-to: type=registry,ref=${{ env.IMAGE_REPO }}:cache-release,mode=max
 
       - name: Push gałęzi wydania
         # Bez `if:` → biegnie gdy poprzednie kroki OK (bump + opcjonalny build).
@@ -312,7 +374,7 @@ jobs:
 
   tests:
     # Sharded suita (playwright + non-playwright + serial) pod `pytest -n auto`,
-    # rozbita duration-balanced przez pytest-split (.test_durations). Mirror
+    # podzielona po plikach (bin/ci/podziel-testy.py, .test_durations). Mirror
     # joba `tests` z tests.yml — pełny opis mechaniki splitu/DB tam. Tu obraz
     # jest już zbudowany przez `prepare` i wypchnięty do GHCR; każdy shard go
     # pullnie zamiast budować.
@@ -354,8 +416,16 @@ jobs:
           # nie utrwalamy tokena w .git/config (zizmor: artipacked).
           persist-credentials: false
 
+      - name: Log in to Docker Hub
+        # Pull db/redis jako my, nie anonimowo z IP runnera (16.12.2026:
+        # 429 Too Many Requests z auth.docker.io).
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ vars.DOCKER_USER }}
+          password: ${{ secrets.DOCKER_PAT }}
+
       - name: Log in to GHCR
-        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -364,75 +434,32 @@ jobs:
       - name: Prepare ci-output dir
         run: mkdir -p ci-output
 
-      - name: Pull test-runner image
-        # Retry na transient network/registry error (timeout GHCR/Docker Hub
-        # to najczestszy szum CI — nie regresja kodu). 3 proby, 10s backoff;
-        # dopiero trwala porazka wywala krok.
-        run: |
-          n=0
-          until docker compose $COMPOSE_FILES pull test-runner; do
-            n=$((n + 1))
-            if [ "$n" -ge 3 ]; then
-              echo "docker pull test-runner nie powiodl sie po $n probach" >&2
-              exit 1
-            fi
-            echo "pull test-runner padl (proba $n), ponawiam za 10s..." >&2
-            sleep 10
-          done
+      - name: Obrazy i usługi (test-runner, db, redis)
+        # Równolegle, z ponowieniami pulla — patrz skrypt.
+        timeout-minutes: 10
+        run: bin/ci/ci-uslugi-testowe.sh
 
-      - name: Pull service images (db, redis)
-        # Osobny, retry-owany pull obrazow z Docker Huba (iplweb/bpp_dbserver,
-        # redis) PRZED `up -d`. Wczesniej `up -d` pobieral je implicite bez
-        # retry — timeout Docker Huba na iplweb/bpp_dbserver wywalal caly
-        # shard (poz. 3.3 audytu). Teraz `up -d` widzi obrazy juz lokalnie.
-        run: |
-          n=0
-          until docker compose $COMPOSE_FILES pull db redis; do
-            n=$((n + 1))
-            if [ "$n" -ge 3 ]; then
-              echo "docker pull db/redis nie powiodl sie po $n probach" >&2
-              exit 1
-            fi
-            echo "pull db/redis padl (proba $n), ponawiam za 10s..." >&2
-            sleep 10
-          done
-
-      - name: Start services
-        run: docker compose $COMPOSE_FILES up -d db redis
-
-      - name: Wait for services
-        timeout-minutes: 2
-        run: |
-          until docker compose $COMPOSE_FILES exec db \
-              pg_isready -U bpp; do
-            echo "Waiting for PostgreSQL..."
-            sleep 2
-          done
-          until docker compose $COMPOSE_FILES exec redis \
-              redis-cli ping; do
-            echo "Waiting for Redis..."
-            sleep 2
-          done
+      - name: Start motyw-kompilator (konfigurator wyglądu)
+        # Prawdziwa kompilacja motywów w testach — patrz skrypt.
+        timeout-minutes: 3
+        run: bin/ci/ci-motyw-kompilator.sh
 
       - name: Tests (shard ${{ matrix.shard }}/${{ env.NUM_SHARDS }})
         timeout-minutes: 25
         env:
           SHARD_ID: ${{ matrix.shard }}
         run: |
-          # pytest-split groups są 1-indexed; matrix shard jest 0-indexed.
-          # Map group = shard + 1.
-          GROUP=$((SHARD_ID + 1))
+          # Podział po plikach — opis w tests.yml, job `tests`.
+          python3 bin/ci/podziel-testy.py --shardy "$NUM_SHARDS" \
+            --shard "$SHARD_ID" > ci-output/testy-sharda.txt
           docker compose $COMPOSE_FILES run --rm \
             test-runner uv run pytest \
               -n auto \
-              --splits "$NUM_SHARDS" --group "$GROUP" \
-              --splitting-algorithm least_duration \
-              --durations-path .test_durations \
-              --timeout 300
+              --timeout 300 \
+              @/ci-output/testy-sharda.txt
 
-      - name: Cleanup
-        if: always()
-        run: docker compose $COMPOSE_FILES down -v
+      # Bez `docker compose down`: runner znika zaraz po jobie, a sprzątanie
+      # kosztowało ok. 10 s na końcu każdego sharda.
 
   build:
     name: Build obrazów RC → :staging
@@ -455,5 +482,6 @@ jobs:
       channel: staging
       run_trivy: ${{ !inputs.skip_scan }}
       run_dependency_scan: ${{ !inputs.skip_scan }}
+      builder: ${{ inputs.builder || 'github' }}
     secrets:
       DOCKER_PAT: ${{ secrets.DOCKER_PAT }}

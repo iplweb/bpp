@@ -8,10 +8,11 @@ from crispy_forms_foundation.layout import (
     Submit,
 )
 from django import forms
-
-from ..models.uczelnia import RaportSlotowUczelnia
+from django.utils.translation import gettext_lazy
 
 from bpp.util import formdefaults_html_after, formdefaults_html_before
+
+from ..models.uczelnia import RaportSlotowUczelnia
 
 
 class UtworzRaportSlotowUczelniaForm(forms.ModelForm):
@@ -26,6 +27,15 @@ class UtworzRaportSlotowUczelniaForm(forms.ModelForm):
             "dziel_na_jednostki_i_wydzialy",
             "pokazuj_zerowych",
         ]
+        # Etykiety tutaj, nie w modelu — verbose_name w modelu wymagałby
+        # migracji, a chodzi tylko o tłumaczenie formularza (FD 669).
+        labels = {
+            "od_roku": gettext_lazy("Od roku"),
+            "do_roku": gettext_lazy("Do roku"),
+            "akcja": gettext_lazy("Akcja"),
+            "slot": gettext_lazy("Slot"),
+            "minimalny_pk": gettext_lazy("Minimalny PK"),
+        }
 
     def __init__(self, *args, **kwargs):
         self.helper = FormHelper()
@@ -33,7 +43,7 @@ class UtworzRaportSlotowUczelniaForm(forms.ModelForm):
         self.helper.form_action = "."
         self.helper.layout = Layout(
             Fieldset(
-                "Wybierz parametry",
+                gettext_lazy("Wybierz parametry"),
                 formdefaults_html_before(self),
                 Row(
                     Column("od_roku", css_class="large-6 small-6"),
@@ -49,7 +59,7 @@ class UtworzRaportSlotowUczelniaForm(forms.ModelForm):
             ButtonHolder(
                 Submit(
                     "submit",
-                    "Utwórz raport",
+                    gettext_lazy("Utwórz raport"),
                     css_id="id_submit",
                     css_class="submit button",
                 ),

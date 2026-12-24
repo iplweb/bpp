@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% load i18n static %}
+
+{% block title %}{% translate "Wyróżnione publikacje" %}{% endblock %}
+
+{% block breadcrumbs %}
+    {{ block.super }}
+    <li><a href="/">{% translate "Strona główna" %}</a></li>
+    <li><a href="{% url 'bpp:profil-uzytkownika' %}">{% translate "Mój profil" %}</a></li>
+    <li><a href="{% url 'bpp:profil-edycja' %}">{% translate "Edycja" %}</a></li>
+    <li class="current">{% translate "Wyróżnione publikacje" %}</li>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="medium-10 medium-centered columns">
+        <h2><span class="fi-star"></span> {% translate "Wyróżnione publikacje" %}</h2>
+        <p class="lead">
+            {% translate "Wskaż prace, które mają być pokazane na początku" %}
+            <a href="{% url 'bpp:browse_autor' request.user.autor.pk %}">{% translate "Twojej podstrony autora" %}</a>{% translate ". Możesz dodawać, usuwać i zmieniać ich kolejność." %}
+        </p>
+
+        {% csrf_token %}
+
+        <fieldset class="fieldset">
+            <legend><span class="fi-plus"></span> {% translate "Dodaj publikację" %}</legend>
+            <label for="{{ form_dodaj.praca.id_for_label }}">
+                {% translate "Wyszukaj wśród swoich prac i wybierz, by wyróżnić:" %}
+            </label>
+            {# Select2 (DAL ListSelect2) — spójny z resztą serwisu. Media #}
+            {# (jQuery + select2 + DAL) ładuje globalnie pasek nawigacji, więc #}
+            {# nie dołączamy ich ponownie (uniknięcie „select2 already #}
+            {# registered"). Po wyborze JS woła akcję „dodaj" (skrypt niżej). #}
+            {{ form_dodaj.praca }}
+        </fieldset>
+
+        <fieldset class="fieldset">
+            <legend><span class="fi-star"></span> {% translate "Twoje wyróżnione prace" %}</legend>
+            <p id="wpa-pusta"{% if wybrane %} hidden{% endif %}>
+                <span class="fi-info"></span>
+                {% translate "Nie wyróżniono jeszcze żadnej pracy." %}
+            </p>
+            <ol id="wpa-lista" class="no-bullet">
+                {% for w in wybrane %}
+                <li class="callout" data-pk="{{ w.pk }}">
+                    <div class="grid-x grid-margin-x align-middle">
+                        <div class="cell shrink wpa-nr"></div>
+                        <div class="cell auto wpa-opis">
+                            {# Opis bibliograficzny ma HTML (<b>/<i>); striptags #}
+                            {# → czysty tekst, spójnie z podpowiedziami (JS). #}
+                            {{ w.publikacja.opis_bibliograficzny_cache|default:w.publikacja.tytul_oryginalny|striptags }}
+                        </div>
+                        <div class="cell shrink">
+                            <div class="button-group small">
+                                <button type="button" class="button secondary wpa-gora"
+                                        title="{% translate 'W górę' %}">
+                                    <span class="fi-arrow-up"></span>
+                                </button>
+                                <button type="button" class="button secondary wpa-dol"
+                                        title="{% translate 'W dół' %}">
+                                    <span class="fi-arrow-down"></span>
+                                </button>
+                                <button type="button" class="button alert wpa-usun"
+                                        title="{% translate 'Usuń z wyróżnionych' %}">
+                                    <span class="fi-trash"></span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </li>
+                {% endfor %}
+            </ol>
+        </fieldset>
+
+        <a href="{% url 'bpp:profil-edycja' %}" class="button secondary large">
+            <span class="fi-arrow-left"></span> {% translate "Powrót do edycji profilu" %}
+        </a>
+    </div>
+</div>
+
+{# Pojedynczy szablon wiersza listy — klonowany przy dodawaniu w JS. #}
+<template id="wpa-szablon-wiersza">
+    <li class="callout" data-pk="">
+        <div class="grid-x grid-margin-x align-middle">
+            <div class="cell shrink wpa-nr"></div>
+            <div class="cell auto wpa-opis"></div>
+            <div class="cell shrink">
+                <div class="button-group small">
+                    <button type="button" class="button secondary wpa-gora"
+                            title="{% translate 'W górę' %}">
+                        <span class="fi-arrow-up"></span>
+                    </button>
+                    <button type="button" class="button secondary wpa-dol"
+                            title="{% translate 'W dół' %}">
+                        <span class="fi-arrow-down"></span>
+                    </button>
+                    <button type="button" class="button alert wpa-usun"
+                            title="{% translate 'Usuń z wyróżnionych' %}">
+                        <span class="fi-trash"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </li>
+</template>
+
+<div id="wpa-konfiguracja" hidden
+     data-url-akcja="{% url "bpp:profil-wybrane-publikacje-akcja" %}"
+     data-pole-dodaj="{{ form_dodaj.praca.id_for_label }}"></div>
+<script src="{% static 'bpp/js/profil-wybrane-publikacje.js' %}"></script>
+{% endblock %}

@@ -1,21 +1,22 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 
-{% block title %}PBN oświadczenia nieistniejące w BPP - {{ block.super }}{% endblock %}
+{% block title %}{% translate "PBN oświadczenia nieistniejące w BPP" %} - {{ block.super }}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url 'komparator_pbn:main' %}">Komparator PBN</a></li>
-    <li class="current">PBN oświadczenia nieistniejące w BPP</li>
+    <li><a href="{% url 'komparator_pbn:main' %}">{% translate "Komparator PBN" %}</a></li>
+    <li class="current">{% translate "PBN oświadczenia nieistniejące w BPP" %}</li>
 {% endblock %}
 
 {% block content %}
 <div class="row">
     <div class="large-12 columns">
-        <h1>PBN oświadczenia nieistniejące w BPP</h1>
-        <p class="lead">Oświadczenia instytucji z PBN, dla których nie ma odpowiadających publikacji w BPP</p>
+        <h1>{% translate "PBN oświadczenia nieistniejące w BPP" %}</h1>
+        <p class="lead">{% translate "Oświadczenia instytucji z PBN, dla których nie ma odpowiadających publikacji w BPP" %}</p>
 
-        <a href="{% url 'komparator_pbn:main' %}" class="button secondary small">← Powrót do głównej</a>
+        <a href="{% url 'komparator_pbn:main' %}" class="button secondary small">← {% translate "Powrót do głównej" %}</a>
     </div>
 </div>
 
@@ -25,12 +26,12 @@
             <form method="get" class="search-form">
                 <div class="row">
                     <div class="medium-8 columns">
-                        <label for="q">Szukaj:</label>
-                        <input type="text" name="q" id="q" value="{{ query }}" placeholder="Tytuł publikacji, imię, nazwisko...">
+                        <label for="q">{% translate "Szukaj:" %}</label>
+                        <input type="text" name="q" id="q" value="{{ query }}" placeholder="{% translate "Tytuł publikacji, imię, nazwisko..." %}">
                     </div>
                     <div class="medium-4 columns">
                         <label>&nbsp;</label>
-                        <button type="submit" class="button expanded">Szukaj</button>
+                        <button type="submit" class="button expanded">{% translate "Szukaj" %}</button>
                     </div>
                 </div>
             </form>
@@ -42,16 +43,16 @@
     <div class="large-12 columns">
         {% if statements %}
             <div class="statements-list">
-                <h4>Oświadczenia PBN bez publikacji w BPP ({{ evaluation_start_year }}-{{ evaluation_end_year }})</h4>
+                <h4>{% blocktranslate trimmed with od=evaluation_start_year do=evaluation_end_year %}Oświadczenia PBN bez publikacji w BPP ({{ od }}-{{ do }}){% endblocktranslate %}</h4>
 
                 <table>
                     <thead>
                         <tr>
-                            <th>Autor</th>
-                            <th>Publikacja</th>
-                            <th>Typ</th>
-                            <th>Data dodania</th>
-                            <th>W ORCID</th>
+                            <th>{% translate "Autor" %}</th>
+                            <th>{% translate "Publikacja" %}</th>
+                            <th>{% translate "Typ" %}</th>
+                            <th>{% translate "Data dodania" %}</th>
+                            <th>{% translate "W ORCID" %}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -61,14 +62,14 @@
                                     {% if statement.personId.name %}
                                         <strong>{{ statement.personId.lastName }}, {{ statement.personId.name }}</strong>
                                     {% else %}
-                                        Brak danych autora
+                                        {% translate "Brak danych autora" %}
                                     {% endif %}
                                 </td>
                                 <td>
                                     {% if statement.publicationId.title %}
                                         {{ statement.publicationId.title|truncatewords:8 }}
                                     {% else %}
-                                        Brak tytułu
+                                        {% translate "Brak tytułu" %}
                                     {% endif %}
                                     {% if statement.publicationId.year %}
                                         <br><small>({{ statement.publicationId.year }})</small>
@@ -82,9 +83,9 @@
                                 <td>{{ statement.addedTimestamp|date:"Y-m-d" }}</td>
                                 <td>
                                     {% if statement.inOrcid %}
-                                        <span class="label success">Tak</span>
+                                        <span class="label success">{% translate "Tak" %}</span>
                                     {% else %}
-                                        <span class="label secondary">Nie</span>
+                                        <span class="label secondary">{% translate "Nie" %}</span>
                                     {% endif %}
                                 </td>
                             </tr>
@@ -121,11 +122,11 @@
 
         {% else %}
             <div class="panel callout">
-                <h4>Brak wyników</h4>
+                <h4>{% translate "Brak wyników" %}</h4>
                 {% if query %}
-                    <p>Nie znaleziono oświadczeń PBN pasujących do kryteriów: "{{ query }}"</p>
+                    <p>{% blocktranslate trimmed %}Nie znaleziono oświadczeń PBN pasujących do kryteriów: "{{ query }}"{% endblocktranslate %}</p>
                 {% else %}
-                    <p>Wszystkie oświadczenia PBN mają odpowiadające publikacje w BPP.</p>
+                    <p>{% translate "Wszystkie oświadczenia PBN mają odpowiadające publikacje w BPP." %}</p>
                 {% endif %}
             </div>
         {% endif %}
@@ -142,11 +143,11 @@
 .statements-list td {
     padding: 8px 12px;
     text-align: left;
-    border-bottom: 1px solid #ddd;
+    border-bottom: 1px solid var(--bpp-ramka, #ddd);
 }
 
 .statements-list th {
-    background-color: #f8f8f8;
+    background-color: var(--bpp-tlo-pow-2, #f8f8f8);
     font-weight: bold;
 }
 
@@ -169,7 +170,7 @@
 }
 
 small {
-    color: #666;
+    color: var(--bpp-tekst-przygaszony, #666);
     font-style: italic;
 }
 </style>

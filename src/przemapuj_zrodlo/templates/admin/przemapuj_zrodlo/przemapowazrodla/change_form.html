@@ -1,0 +1,17 @@
+{% extends "admin/change_form.html" %}
+{# Log jest tylko do odczytu, więc zwykły pasek przycisków byłby pusty. #}
+{% block submit_buttons_bottom %}
+<footer class="grp-module grp-submit-row grp-fixed-footer">
+    <header style="display:none"><h1>Submit Options</h1></header>
+    <ul>
+        <li class="grp-float-left"><a href="{% url 'admin:przemapuj_zrodlo_przemapowazrodla_changelist' %}" class="grp-button grp-cancel-link">Wróć do listy</a></li>
+        {% if original.mozna_cofnac %}
+            <li><a href="{% url 'przemapuj_zrodlo:cofnij' original.pk %}"
+                   class="grp-button grp-default przemapowanie-cofnij"
+                   data-potwierdzenie="{{ potwierdzenie_cofniecia }}">↩️ Cofnij</a></li>
+        {% else %}
+            <li><span class="admin-status--muted admin-status--italic">✅ Cofnięte {{ original.cofnieto|date:"Y-m-d H:i" }}</span></li>
+        {% endif %}
+    </ul>
+</footer>
+{% endblock %}

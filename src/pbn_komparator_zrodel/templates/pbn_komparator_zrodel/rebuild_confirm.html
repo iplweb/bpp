@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block title %}
     Przebuduj rozbieżności - Komparator źródeł BPP-PBN
@@ -6,8 +7,8 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url 'pbn_komparator_zrodel:list' %}">Komparator źródeł BPP-PBN</a></li>
-    <li class="current">Przebuduj rozbieżności</li>
+    <li><a href="{% url 'pbn_komparator_zrodel:list' %}">{% translate "Komparator źródeł BPP-PBN" %}</a></li>
+    <li class="current">{% translate "Przebuduj rozbieżności" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -66,9 +67,9 @@
                 <div class="row">
                     <div class="medium-6 columns">
                         <label>Minimalny rok:
-                            <input type="number" name="min_rok" value="2022" min="2000" max="2100">
+                            <input type="number" name="min_rok" value="{{ min_rok }}" min="2000" max="2100">
                         </label>
-                        <p class="help-text">Porównaj tylko dane dla lat począwszy od tego roku.</p>
+                        <p class="help-text">Porównaj tylko dane dla lat począwszy od tego roku (domyślnie — pierwszy rok wybranego okresu ewaluacji).</p>
                     </div>
                     <div class="medium-6 columns">
                         <label>

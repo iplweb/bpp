@@ -108,6 +108,7 @@ class PrzemapoaniePracAutoraAdmin(DynamicAdminFilterMixin, admin.ModelAdmin):
 
         html += "</tbody></table></div>"
         html += f'<p class="przemapuj-historia-summary"><strong>Łącznie: {len(obj.prace_ciagle_historia)} prac</strong></p>'
+        # xss-ok: każda wartość przez escape()
         return mark_safe(html)
 
     display_prace_ciagle_historia.short_description = "Przemapowane prace ciągłe"
@@ -140,6 +141,7 @@ class PrzemapoaniePracAutoraAdmin(DynamicAdminFilterMixin, admin.ModelAdmin):
 
         html += "</tbody></table></div>"
         html += f'<p class="przemapuj-historia-summary"><strong>Łącznie: {len(obj.prace_zwarte_historia)} prac</strong></p>'
+        # xss-ok: każda wartość przez escape()
         return mark_safe(html)
 
     display_prace_zwarte_historia.short_description = "Przemapowane prace zwarte"

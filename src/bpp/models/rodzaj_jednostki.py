@@ -1,7 +1,9 @@
 from django.db import models
 
+from bpp.models.abstract import NazwaAngielska, SkrotAngielski
 
-class RodzajJednostki(models.Model):
+
+class RodzajJednostki(NazwaAngielska, SkrotAngielski, models.Model):
     """Słownik rodzajów jednostki organizacyjnej (per-tenant edytowalny).
 
     Zastępuje dawny CharField Jednostka.rodzaj_jednostki. Behawior wyłącznie
@@ -31,4 +33,4 @@ class RodzajJednostki(models.Model):
         app_label = "bpp"
 
     def __str__(self):
-        return self.nazwa
+        return self.nazwa_wyswietlana

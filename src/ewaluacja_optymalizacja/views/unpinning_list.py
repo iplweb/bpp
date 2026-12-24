@@ -2,7 +2,6 @@
 
 import logging
 from collections import namedtuple
-from decimal import Decimal
 
 from celery.result import AsyncResult
 from django.contrib import messages
@@ -11,91 +10,17 @@ from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 
+from ewaluacja_common.okres import okres_dla_request
 from raport_slotow.uczelnia_helper import uczelnia_dla_odczytu
 
+from .helpers import (
+    _cache_rekord_objects,
+    _create_sort_key_function,
+    _filter_by_punktacja,
+    _get_dyscyplina_filter,
+)
+
 logger = logging.getLogger(__name__)
-
-
-def _get_dyscyplina_filter(request):
-    """Extract and validate dyscyplina ID from request."""
-    dyscyplina_id = request.GET.get("dyscyplina")
-    if not dyscyplina_id:
-        return None
-
-    try:
-        return int(dyscyplina_id)
-    except (ValueError, TypeError):
-        return None
-
-
-def _cache_rekord_objects(opportunities_qs):
-    """Preload Rekord objects to avoid N+1 queries."""
-    from bpp.models import Rekord
-
-    all_opportunities = list(opportunities_qs)
-    rekord_ids = [opp.rekord_id for opp in all_opportunities]
-    rekordy = {r.pk: r for r in Rekord.objects.filter(pk__in=rekord_ids)}
-
-    # Attach rekord objects to opportunities
-    for opp in all_opportunities:
-        opp._cached_rekord = rekordy.get(opp.rekord_id)
-
-    return all_opportunities
-
-
-def _get_punkty_kbn(opportunity):
-    """Safely get punkty_kbn from opportunity's rekord."""
-    try:
-        return opportunity.rekord.original.punkty_kbn or Decimal("0")
-    except (AttributeError, TypeError):
-        return Decimal("0")
-
-
-def _filter_by_punktacja(opportunities, punktacja_zrodla):
-    """Filter opportunities by punktacja_zrodla range."""
-    if not punktacja_zrodla:
-        return opportunities
-
-    punktacja_ranges = {
-        "0-100": lambda p: p < Decimal("100"),
-        "100-140": lambda p: Decimal("100") <= p < Decimal("140"),
-        "140-200": lambda p: Decimal("140") <= p < Decimal("200"),
-        "200+": lambda p: p >= Decimal("200"),
-    }
-
-    filter_func = punktacja_ranges.get(punktacja_zrodla)
-    if not filter_func:
-        return opportunities
-
-    return [opp for opp in opportunities if filter_func(_get_punkty_kbn(opp))]
-
-
-def _create_sort_key_function(sort_by):
-    """Create a sort key function based on sort_by parameter."""
-    # Define sort key extractors
-    sort_keys = {
-        "tytul": lambda opp: opp.rekord_tytul or "",
-        "punktacja": _get_punkty_kbn,
-        "dyscyplina": lambda opp: (
-            opp.dyscyplina_naukowa.nazwa if opp.dyscyplina_naukowa else ""
-        ),
-        "autor_a": lambda opp: (
-            opp.autor_could_benefit.nazwisko if opp.autor_could_benefit else ""
-        ),
-        "slots_missing": lambda opp: opp.slots_missing or Decimal("0"),
-        "slot_in_work": lambda opp: opp.slot_in_work or Decimal("0"),
-        "punkty_a": lambda opp: opp.punkty_roznica_a or Decimal("0"),
-        "sloty_a": lambda opp: opp.sloty_roznica_a or Decimal("0"),
-        "punkty_b": lambda opp: opp.punkty_roznica_b or Decimal("0"),
-        "sloty_b": lambda opp: opp.sloty_roznica_b or Decimal("0"),
-        "autor_b": lambda opp: (
-            opp.autor_currently_using.nazwisko if opp.autor_currently_using else ""
-        ),
-        "makes_sense": lambda opp: opp.makes_sense,
-    }
-
-    # Return the requested sort key function, defaulting to punkty_b
-    return sort_keys.get(sort_by, sort_keys["punkty_b"])
 
 
 @login_required
@@ -115,7 +40,7 @@ def unpinning_opportunities_list(request):
         return redirect("ewaluacja_optymalizacja:index")
 
     # Check if unpinning analysis is already running - używa modelu singleton zamiast sesji
-    status_unpinning = StatusUnpinningAnalyzy.get_or_create()
+    status_unpinning = StatusUnpinningAnalyzy.aktualny()
     task_id = status_unpinning.task_id if status_unpinning.w_trakcie else None
 
     if task_id:
@@ -135,7 +60,9 @@ def unpinning_opportunities_list(request):
             status_unpinning.zakoncz("Zadanie zakończone")
 
     # Also check if metrics generation is running
-    status = StatusGenerowania.get_or_create()
+    status = StatusGenerowania.aktualny(
+        uczelnia=uczelnia_dla_odczytu(request), okres=okres_dla_request(request)
+    )
     if status.w_trakcie and task_id:
         # Metrics are running as part of unpinning chain
         messages.info(
@@ -148,7 +75,9 @@ def unpinning_opportunities_list(request):
         )
 
     # Podstawowe filtrowanie
-    opportunities_qs = UnpinningOpportunity.objects.filter(uczelnia=uczelnia)
+    opportunities_qs = UnpinningOpportunity.objects.filter(
+        uczelnia=uczelnia, okres=okres_dla_request(request)
+    )
 
     # Filtr po dyscyplinie
     dyscyplina_id = _get_dyscyplina_filter(request)
@@ -194,9 +123,11 @@ def unpinning_opportunities_list(request):
     opportunities = paginator.get_page(page_number)
 
     # Statystyki
-    total_count = UnpinningOpportunity.objects.filter(uczelnia=uczelnia).count()
+    total_count = UnpinningOpportunity.objects.filter(
+        uczelnia=uczelnia, okres=okres_dla_request(request)
+    ).count()
     sensible_count = UnpinningOpportunity.objects.filter(
-        uczelnia=uczelnia, makes_sense=True
+        uczelnia=uczelnia, okres=okres_dla_request(request), makes_sense=True
     ).count()
     sensible_percentage = (
         round((sensible_count / total_count) * 100, 1) if total_count > 0 else 0
@@ -204,9 +135,9 @@ def unpinning_opportunities_list(request):
 
     # Lista dyscyplin dla filtra
     dyscypliny = Dyscyplina_Naukowa.objects.filter(
-        pk__in=UnpinningOpportunity.objects.filter(uczelnia=uczelnia).values_list(
-            "dyscyplina_naukowa_id", flat=True
-        )
+        pk__in=UnpinningOpportunity.objects.filter(
+            uczelnia=uczelnia, okres=okres_dla_request(request)
+        ).values_list("dyscyplina_naukowa_id", flat=True)
     ).order_by("nazwa")
 
     context = {
@@ -458,7 +389,9 @@ def _get_export_opportunities(request, uczelnia):
     """Pobierz i przefiltruj możliwości odpinania zgodnie z parametrami GET."""
     from ..models import UnpinningOpportunity
 
-    opportunities_qs = UnpinningOpportunity.objects.filter(uczelnia=uczelnia)
+    opportunities_qs = UnpinningOpportunity.objects.filter(
+        uczelnia=uczelnia, okres=okres_dla_request(request)
+    )
 
     dyscyplina_id = _get_dyscyplina_filter(request)
     if dyscyplina_id:
@@ -490,6 +423,8 @@ def _get_export_opportunities(request, uczelnia):
 
 def _write_export_sheet(ws, opportunities):
     """Zapisz nagłówki i wiersze danych do arkusza; zwróć numer ostatniego wiersza."""
+    from bpp.util import sanitize_xlsx_cell
+
     header_font = Font(bold=True, color="FFFFFF")
     header_fill = PatternFill(
         start_color="366092", end_color="366092", fill_type="solid"
@@ -524,7 +459,11 @@ def _write_export_sheet(ws, opportunities):
         lp = row_idx - 1
 
         for col, column in enumerate(columns, 1):
-            cell = ws.cell(row=row_idx, column=col, value=column.getter(opp, lp))
+            cell = ws.cell(
+                row=row_idx,
+                column=col,
+                value=sanitize_xlsx_cell(column.getter(opp, lp)),
+            )
             cell.border = thin_border
             if column.number_format:
                 cell.number_format = column.number_format
@@ -540,7 +479,7 @@ def _write_export_footer(ws, last_data_row, n_columns, count, filter_info):
     """Auto-filtr, zamrożenie nagłówka, podsumowanie i opis filtrów."""
     from openpyxl.utils import get_column_letter
 
-    from bpp.util import auto_fit_columns
+    from bpp.util import auto_fit_columns, sanitize_xlsx_cell
 
     if last_data_row > 1:
         last_col_letter = get_column_letter(n_columns)
@@ -559,7 +498,9 @@ def _write_export_footer(ws, last_data_row, n_columns, count, filter_info):
     ws.cell(
         row=filters_row + 1,
         column=1,
-        value="; ".join(filter_info) if filter_info else "Brak filtrów",
+        value=sanitize_xlsx_cell("; ".join(filter_info))
+        if filter_info
+        else "Brak filtrów",
     )
 
 

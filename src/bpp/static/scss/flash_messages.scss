@@ -5,6 +5,14 @@
 #messagesPlaceholder {
     margin-bottom: 20px;
 
+    // Odstęp od paska okruszków (na telefonie — od menu górnego). Bez niego
+    // komunikat stał tuż pod paskiem, jak doklejony. Tylko gdy jest
+    // komunikat: pusty kontener nie przesuwa treści strony. Padding, nie
+    // margin — nie zlewa się z marginesami sąsiadów.
+    &:not(:empty) {
+        padding-top: 1rem;
+    }
+
     // Stack multiple messages with spacing
     .callout + .callout {
         margin-top: 12px;
@@ -64,8 +72,10 @@
         }
     }
 
-    // Links inside callouts
-    a:not(.close-button) {
+    // Links inside callouts (bez przycisków-linków — inaczej `inherit`
+    // dawał im kolor tekstu komunikatu: czarny napis na niebieskim przycisku,
+    // a w trybie ciemnym jasny na zielonym/żółtym)
+    a:not(.close-button):not(.button) {
         color: inherit;
         font-weight: bolder;  // Changed from 600 to normal
         text-decoration: none;  // Remove underline

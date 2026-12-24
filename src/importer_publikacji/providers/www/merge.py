@@ -17,7 +17,14 @@ def _merge_sources(sources: list[dict]) -> dict:
             if key in list_fields:
                 if isinstance(value, list) and value:
                     merged[key] = value
-            elif value is not None and value != "":
+            elif _wartosc_prosta(value) and value != "":
+                # Słownik czy lista zamiast napisu (spreparowany JSON-LD)
+                # nie zasłania wartości z kolejnego źródła.
                 merged[key] = value
 
     return merged
+
+
+def _wartosc_prosta(value) -> bool:
+    """Napis albo liczba całkowita (rok) — nie ``bool``, słownik, lista."""
+    return isinstance(value, str | int) and not isinstance(value, bool)
