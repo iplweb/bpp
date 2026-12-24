@@ -40,7 +40,18 @@
       </ul>
     </div>
 
-    <form method="post" data-ai-search-form>
+    <h2 class="h4">{% translate "O co można zapytać" %}</h2>
+    <p>{% translate "Kliknij przykład, żeby wstawić go do formularza, i zmień go po swojemu. Literówki nie przeszkadzają." %}</p>
+    <ul data-ai-przyklady>
+      {% for naglowek, model, pytania in przyklady %}
+        <li>
+          {{ naglowek }}:
+          {% for pytanie in pytania %}<a href="?model={{ model }}&amp;pytanie={{ pytanie|urlencode:"" }}">„{{ pytanie }}”</a>{% if not forloop.last %}, {% endif %}{% endfor %}
+        </li>
+      {% endfor %}
+    </ul>
+
+    <form method="post" action="{% url "ai_search:index" %}" data-ai-search-form>
       {% csrf_token %}
       {{ form.as_p }}
       <button type="submit" class="button">

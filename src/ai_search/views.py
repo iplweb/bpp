@@ -21,11 +21,11 @@ from ai_search import (
     translator,
     ustawienia,
 )
-from ai_search.forms import AISearchForm
+from ai_search.forms import MAKS_PYTANIE, PRZYKLADY, AISearchForm
 from ai_search.informacja import informacja
 from ai_search.models import AISearchQuery
 from bpp.models import Uczelnia
-from bpp.views.zapytanie import WprowadzanieDanychOrSuperuserMixin
+from bpp.views.zapytanie import MODELS, WprowadzanieDanychOrSuperuserMixin
 
 logger = logging.getLogger(__name__)
 
@@ -54,7 +54,26 @@ class ZapytanieAIView(WprowadzanieDanychOrSuperuserMixin, FormView):
         return super().post(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
-        return super().get_context_data(informacja=informacja(), **kwargs)
+        return super().get_context_data(
+            informacja=informacja(), przyklady=PRZYKLADY, **kwargs
+        )
+
+    def get_initial(self):
+        """Kliknięty przykład (``?model=…&pytanie=…``) wypełnia formularz.
+        Nie wysyła go: zapytanie do modelu kosztuje."""
+        initial = super().get_initial()
+        if self.request.GET.get("model") in MODELS:
+            initial["model"] = self.request.GET["model"]
+        if pytanie := self.request.GET.get("pytanie", "")[:MAKS_PYTANIE]:
+            initial["pytanie"] = pytanie
+        return initial
+
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        if form.initial.get("pytanie"):
+            # Przeglądarka przewinie stronę do wypełnionego pola.
+            form.fields["pytanie"].widget.attrs["autofocus"] = True
+        return form
 
     def _render_instrukcje(self):
         """Ekran instrukcji konfiguracji zamiast formularza, gdy AI nie jest

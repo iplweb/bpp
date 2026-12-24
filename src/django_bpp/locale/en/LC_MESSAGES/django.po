@@ -16922,3 +16922,23 @@ msgstr "Too many units match “%(nazwa)s”. Give a more specific name."
 #, python-format
 msgid "Na to pytanie odpowiada strona „%(strona)s”, ale nie masz do niej dostępu. O dostęp poproś administratora BPP."
 msgstr "The “%(strona)s” page answers this question, but you do not have access to it. Ask the BPP administrator for access."
+
+#: ai_search/forms.py
+msgid "Publikacje („Rekord”)"
+msgstr "Publications (“Rekord”)"
+
+#: ai_search/forms.py
+msgid "Osoby („Autor”)"
+msgstr "People (“Autor”)"
+
+#: ai_search/forms.py
+msgid "Ranking autorów (przy obu ustawieniach)"
+msgstr "Author ranking (with either setting)"
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "O co można zapytać"
+msgstr "What you can ask"
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "Kliknij przykład, żeby wstawić go do formularza, i zmień go po swojemu. Literówki nie przeszkadzają."
+msgstr "Click an example to put it in the form, then change it as you like. Typos are fine."
