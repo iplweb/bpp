@@ -1,4 +1,5 @@
 import datetime
+import re
 
 from django.contrib.contenttypes.models import ContentType
 
@@ -11,13 +12,39 @@ from django.db.models.aggregates import Min
 from django.http import Http404
 from django.http.response import HttpResponse, HttpResponseServerError
 from django.utils import timezone
+from django.utils.decorators import method_decorator
 from django.utils.timezone import make_naive
+from django.views.decorators.csrf import csrf_exempt
 from django.views.generic.base import View
 from moai.oai import OAIServerFactory
 from moai.server import FeedConfig
+from oaipmh.error import (
+    BadArgumentError,
+    BadResumptionTokenError,
+    BadVerbError,
+    DatestampError,
+    ErrorBase,
+)
+from oaipmh.server import decodeResumptionToken
 
 from bpp.models import Rekord, Uczelnia
 from bpp.util.uczelnia_scope import scope_rekord_do_uczelni
+
+# Znaki, których XML 1.0 nie dopuszcza w żadnej postaci (nawet jako encje);
+# lxml rzuca na nich ``ValueError``.
+ZNAKI_NIEDOZWOLONE_W_XML = re.compile(
+    r"[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]"
+)
+
+# Zakres kolumny ``integer`` w PostgreSQL.
+MAX_INT = 2**31 - 1
+
+# Co biblioteka ``oaipmh`` sama wkłada do ``resumptionToken`` (poza kursorem).
+KLUCZE_TOKENU = {
+    "ListRecords": {"metadataPrefix", "set", "from_", "until", "batch_size"},
+    "ListIdentifiers": {"metadataPrefix", "set", "from_", "until", "batch_size"},
+    "ListSets": {"batch_size"},
+}
 
 
 class CacheMetadata:
@@ -83,7 +110,12 @@ class CacheMetadata:
         }
         handler = handlers.get(item)
         if handler:
-            return handler(default)
+            # Znak sterujący wklejony np. z PDF-a do tytułu jednej pracy
+            # wywracałby całą stronę wyników.
+            return [
+                ZNAKI_NIEDOZWOLONE_W_XML.sub("", wartosc)
+                for wartosc in handler(default)
+            ]
         return default
 
 
@@ -106,7 +138,10 @@ def parse_dc_ident(repository_identifier, identifier):
         return None
 
     model, ukosnik, obj_pk = lokalny.partition("/")
-    if not ukosnik or not obj_pk.isdigit():
+    # ``isdigit()`` przepuszcza np. „²”, na którym ``int()`` rzuca wyjątek.
+    if not ukosnik or not (obj_pk.isascii() and obj_pk.isdigit()):
+        return None
+    if int(obj_pk) > MAX_INT:
         return None
 
     try:
@@ -117,6 +152,44 @@ def parse_dc_ident(repository_identifier, identifier):
         return None
 
     return content_type_id, int(obj_pk)
+
+
+def _jako_utc(data):
+    """Biblioteka ``oaipmh`` podaje daty bez strefy, a protokół liczy w UTC."""
+    return data.replace(tzinfo=datetime.UTC) if data.tzinfo is None else data
+
+
+def sprawdz_token(verb, token):
+    """Rzuć ``BadResumptionTokenError``, jeżeli to nie jest nasz token.
+
+    ``oaipmh`` rozkodowuje token bez sprawdzania zawartości, więc uszkodzony
+    kończył się błędem 500 zamiast odpowiedzią przewidzianą protokołem.
+    """
+    try:
+        zawartosc, kursor = decodeResumptionToken(token)
+    except DatestampError as e:
+        raise BadResumptionTokenError("Bad date in resumption token.") from e
+
+    dozwolone = KLUCZE_TOKENU[verb]
+    if (
+        not 0 <= kursor <= MAX_INT
+        or not zawartosc.keys() <= dozwolone
+        or ("metadataPrefix" in dozwolone and "metadataPrefix" not in zawartosc)
+    ):
+        raise BadResumptionTokenError("Bad resumption token.")
+
+
+def sprawdz_zadanie(argumenty):
+    """Wychwyć żądania, na których ``oaipmh`` rzuca wyjątek zamiast błędu OAI."""
+    verb = argumenty.get("verb")
+    # Nieoficjalny czasownik biblioteki, nie z protokołu — i w niej niedziałający.
+    if verb == "GetMetadata" or ZNAKI_NIEDOZWOLONE_W_XML.search(verb or ""):
+        raise BadVerbError("Illegal verb.")
+    if any(ZNAKI_NIEDOZWOLONE_W_XML.search(k + v) for k, v in argumenty.items()):
+        raise BadArgumentError("Illegal characters in arguments.")
+    # Token razem z innymi argumentami to ``badArgument`` — zgłosi go biblioteka.
+    if verb in KLUCZE_TOKENU and argumenty.keys() == {"verb", "resumptionToken"}:
+        sprawdz_token(verb, argumenty["resumptionToken"])
 
 
 class BPPOAIDatabase:
@@ -170,10 +243,21 @@ class BPPOAIDatabase:
             batch_size = 0
 
         # make sure until date is set, and not in future
-        if until_date is None or until_date > datetime.datetime.now(datetime.UTC):
-            until_date = timezone.now()
+        teraz = timezone.now()
+        if until_date is None or _jako_utc(until_date) > teraz:
+            until_date = teraz
+        else:
+            # Datestampy wydajemy obcięte do pełnych sekund, a ``until`` jest
+            # włączne: rekord z 12:00:00.5 pokazujemy jako 12:00:00, więc
+            # ``until=12:00:00`` musi go objąć.
+            until_date = _jako_utc(until_date) + datetime.timedelta(
+                seconds=1, microseconds=-1
+            )
 
-        query = self.original.order_by("-ostatnio_zmieniony")
+        # ``id`` rozstrzyga remisy: bez niego rekordy o tej samej dacie mogą
+        # na kolejnych stronach wracać w innej kolejności, czyli powtarzać się
+        # albo ginąć.
+        query = self.original.order_by("-ostatnio_zmieniony", "id")
 
         # filter dates
         query = query.filter(ostatnio_zmieniony__lte=until_date)
@@ -189,7 +273,7 @@ class BPPOAIDatabase:
             query = query.filter(id=list(rozlozony))
 
         if from_date is not None:
-            query = query.filter(ostatnio_zmieniony__gte=from_date)
+            query = query.filter(ostatnio_zmieniony__gte=_jako_utc(from_date))
 
         ukryte_statusy = self.uczelnia.ukryte_statusy("api")
         if ukryte_statusy:
@@ -229,8 +313,18 @@ class BPPOAIDatabase:
             }
 
 
+# Protokół wymaga obsługi POST, a program pobierający nie ma tokenu CSRF.
+# Endpoint jest publiczny i tylko do odczytu, więc CSRF nie ma tu czego chronić
+# (tak samo ``cerif_export.views.OAICerifView``).
+@method_decorator(csrf_exempt, name="dispatch")
 class OAIView(View):
     def get(self, request, *args, **kwargs):
+        return self._odpowiedz(request, request.GET.dict())
+
+    def post(self, request, *args, **kwargs):
+        return self._odpowiedz(request, request.POST.dict())
+
+    def _odpowiedz(self, request, argumenty):
         base_url = request.build_absolute_uri(reverse("bpp:oai"))
 
         url = request.get_full_path()[len(base_url) :]
@@ -263,7 +357,10 @@ class OAIView(View):
         )
         db = BPPOAIDatabase(base_qs, uczelnia)
         oai_server = OAIServerFactory(db, FeedConfig("bpp", base_url))
-        return HttpResponse(
-            content=oai_server.handleRequest(request.GET),
-            content_type="application/xml",
-        )
+        try:
+            sprawdz_zadanie(argumenty)
+        except ErrorBase as e:
+            tresc = oai_server.handleException(argumenty, (type(e), e, None))
+        else:
+            tresc = oai_server.handleRequest(argumenty)
+        return HttpResponse(content=tresc, content_type="application/xml")

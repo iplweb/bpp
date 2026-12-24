@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Plik spinający (nasz): koperta OAI-PMH + ładunek oai_dc w jednym schemacie.
+     Koperta wymaga dla <metadata> znanego schematu (processContents="strict"). -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:import namespace="http://www.openarchives.org/OAI/2.0/"
+             schemaLocation="http://www.openarchives.org/OAI/2.0/OAI-PMH.xsd"/>
+  <xs:import namespace="http://www.openarchives.org/OAI/2.0/oai_dc/"
+             schemaLocation="http://www.openarchives.org/OAI/2.0/oai_dc.xsd"/>
+</xs:schema>
