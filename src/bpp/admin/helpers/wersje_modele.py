@@ -127,6 +127,7 @@ MODELE_BEZ_HISTORII = {
     "bpp.tlumaczenie": "własne tłumaczenia interfejsu (FD 669), wpis z datami",
     # Logi i dzienniki (same są historią).
     "admin_dashboard.menuclick": "statystyka kliknięć menu",
+    "ai_search.aisearchquery": "log pytań do AI z kosztem (tylko do odczytu)",
     "axes.accessattempt": "log logowań",
     "axes.accessfailurelog": "log logowań",
     "axes.accesslog": "log logowań",
