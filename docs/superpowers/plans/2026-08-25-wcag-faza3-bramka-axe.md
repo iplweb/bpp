@@ -158,11 +158,7 @@ import json
 from pathlib import Path
 
 SCIEZKA_AXE = (
-    Path(__file__).resolve().parents[1]
-    / "bpp"
-    / "static"
-    / "axe"
-    / "axe.min.js"
+    Path(__file__).resolve().parents[1] / "bpp" / "static" / "axe" / "axe.min.js"
 )
 
 # Zakres audytu: WCAG 2.2, poziomy A i AA. `wcag22a` zostaje celowo, mimo
@@ -211,9 +207,7 @@ def opisz_niejednoznaczne(wynik):
     """
     if not wynik.get("incomplete"):
         return "incomplete: brak"
-    czesci = [
-        f"{v['id']}({len(v['nodes'])})" for v in wynik["incomplete"]
-    ]
+    czesci = [f"{v['id']}({len(v['nodes'])})" for v in wynik["incomplete"]]
     return "incomplete: " + ", ".join(czesci)
 ```
 
@@ -250,8 +244,7 @@ def test_axe_daje_sie_uruchomic(channels_live_server, page: Page, transactional_
     """
     autor = baker.make(Autor, imiona="Jan", nazwisko="Kowalski", pokazuj=True)
     page.goto(
-        f"{channels_live_server.url}"
-        f"{reverse('bpp:browse_autor', args=[autor.slug])}",
+        f"{channels_live_server.url}{reverse('bpp:browse_autor', args=[autor.slug])}",
         wait_until="networkidle",
     )
 
@@ -370,9 +363,7 @@ import re
 import pytest
 from django.template.loader import render_to_string
 
-WZORZEC_POLA = re.compile(
-    r'<input[^>]*name="suggested-title"[^>]*>', re.IGNORECASE
-)
+WZORZEC_POLA = re.compile(r'<input[^>]*name="suggested-title"[^>]*>', re.IGNORECASE)
 
 
 def _widoczne_pola(html):
@@ -406,9 +397,7 @@ def test_widoczne_pole_tytulu_ma_dostepna_nazwe(szablon):
     for pole in pola:
         ma_aria = "aria-label=" in pole.lower()
         ma_id = 'id="' in pole.lower()
-        assert ma_aria or ma_id, (
-            f"{szablon}: pole bez dostępnej nazwy — {pole}"
-        )
+        assert ma_aria or ma_id, f"{szablon}: pole bez dostępnej nazwy — {pole}"
         if ma_id and not ma_aria:
             identyfikator = re.search(r'id="([^"]+)"', pole).group(1)
             assert f'for="{identyfikator}"' in html, (
@@ -736,8 +725,7 @@ def test_bramka_strona_autora(channels_live_server, page: Page, transactional_db
     autor = baker.make(Autor, imiona="Jan", nazwisko="Kowalski", pokazuj=True)
     _sprawdz_strone(
         page,
-        f"{channels_live_server.url}"
-        f"{reverse('bpp:browse_autor', args=[autor.slug])}",
+        f"{channels_live_server.url}{reverse('bpp:browse_autor', args=[autor.slug])}",
         ".autor-page__title-input",
         "strona autora",
     )
@@ -908,8 +896,7 @@ def test_pomiar_motywu(channels_live_server, page: Page, transactional_db, motyw
     autor = baker.make(Autor, imiona="Jan", nazwisko="Kowalski", pokazuj=True)
 
     page.goto(
-        f"{channels_live_server.url}"
-        f"{reverse('bpp:browse_autor', args=[autor.slug])}",
+        f"{channels_live_server.url}{reverse('bpp:browse_autor', args=[autor.slug])}",
         wait_until="networkidle",
     )
 
