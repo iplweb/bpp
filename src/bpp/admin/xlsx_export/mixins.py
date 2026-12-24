@@ -63,20 +63,14 @@ class PerRequestChangelistInstanceMixin:
         return cache[key]
 
 
-class EksportDanychMixin(PerRequestChangelistInstanceMixin, ExportMixin):
-    """Klasa do eksportu danych, bazująca na django-import-export,
+class EksportZLimitemMixin(PerRequestChangelistInstanceMixin, ExportMixin):
+    """Pozwala na eksport tylko, gdy lista w adminie ma mniej pozycji niż limit.
 
-    włącza pozwolenie na eksport, gdy na liście admina changelist jest wyświetlane
-     poniżej max_allowed_items. Gdy elementów jest więcej, eksport jest niedozwolony,
-
-    eksportuje wyłącznie do XLSX w wersji upiększonej -- automatyczne szerokości wierszy,
-    format tableki itp"""
+    Limit: ``max_allowed_export_items`` na klasie, a gdy go brak — ustawienie
+    ``BPP_MAX_ALLOWED_EXPORT_ITEMS``.
+    """
 
     max_allowed_export_items = None
-
-    #: Link „Eksport” daje plik od razu (bez strony wyboru formatu), więc
-    #: pobiera go skrypt blokada-wysylania.js.
-    eksport_daje_plik = True
 
     def has_export_permission(self, request):
         try:
@@ -92,6 +86,20 @@ class EksportDanychMixin(PerRequestChangelistInstanceMixin, ExportMixin):
 
         if cl.result_count < max_allowed_export_items:
             return True
+
+
+class EksportDanychMixin(EksportZLimitemMixin):
+    """Klasa do eksportu danych, bazująca na django-import-export,
+
+    włącza pozwolenie na eksport, gdy na liście admina changelist jest wyświetlane
+     poniżej max_allowed_items. Gdy elementów jest więcej, eksport jest niedozwolony,
+
+    eksportuje wyłącznie do XLSX w wersji upiększonej -- automatyczne szerokości wierszy,
+    format tableki itp"""
+
+    #: Link „Eksport” daje plik od razu (bez strony wyboru formatu), więc
+    #: pobiera go skrypt blokada-wysylania.js.
+    eksport_daje_plik = True
 
     def export_action(self, request, *args, **kwargs):
         """Eksportuj zawsze do XLSX z upiększaniem -- autorozmiar wierszy + format jako tabela."""
@@ -113,14 +121,13 @@ class EksportDanychMixin(PerRequestChangelistInstanceMixin, ExportMixin):
         return response
 
 
-class EksportDanychZFormatowanieMixin(PerRequestChangelistInstanceMixin, ExportMixin):
+class EksportDanychZFormatowanieMixin(EksportZLimitemMixin):
     """Klasa do eksportu danych z obsługą wyboru formatu (XLSX, BibTeX).
 
     Rozszerza standardową funkcjonalność eksportu o możliwość wyboru między
     formatami XLSX (domyślny z upiększaniem) i BibTeX.
     """
 
-    max_allowed_export_items = None
     bibtex_resource_class = None  # To be set in subclasses
     export_form_class = PrettyXLSXDefaultExportForm
 
@@ -150,21 +157,6 @@ class EksportDanychZFormatowanieMixin(PerRequestChangelistInstanceMixin, ExportM
         else:
             # Use default resource
             return super().get_export_data(file_format, request, queryset, **kwargs)
-
-    def has_export_permission(self, request):
-        try:
-            cl = self.get_changelist_instance(request)
-        except IncorrectLookupParameters:
-            return
-
-        max_allowed_export_items = self.max_allowed_export_items
-        if max_allowed_export_items is None:
-            max_allowed_export_items = getattr(
-                settings, "BPP_MAX_ALLOWED_EXPORT_ITEMS", 100
-            )
-
-        if cl.result_count < max_allowed_export_items:
-            return True
 
     def get_export_queryset(self, request):
         """
