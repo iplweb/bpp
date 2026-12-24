@@ -1,8 +1,11 @@
-{% load static %}
+{% load i18n %}
+{% load static bezpieczny_url importer_tags %}
+{% kroki_importu session "review" as kroki %}
 <div class="callout">
+    {% include "importer_publikacji/partials/_zakladki_krokow.html" %}
     <h4>
         <span class="fi-page-filled"></span>
-        Przegląd końcowy
+        {% translate "Przegląd końcowy" %}
     </h4>
 
     {% if error %}
@@ -12,11 +15,17 @@
         </div>
     {% endif %}
 
+    {% if autorzy_niezgodna_dyscyplina %}
+        {% include "importer_publikacji/partials/_autorzy_niezgodna_dyscyplina.html" %}
+    {% endif %}
+
+    {% if not kroki.tylko_do_odczytu %}{% include "importer_publikacji/partials/_odpowiednik_pbn_zajety.html" %}{% endif %}
+
     <div class="callout secondary">
-        <h6>Dane publikacji</h6>
+        <h6>{% translate "Dane publikacji" %}</h6>
         <table>
             <tr>
-                <th>Tytuł</th>
+                <th>{% translate "Tytuł" %}</th>
                 <td>{{ data.title }}</td>
             </tr>
             {% if data.doi %}
@@ -25,113 +34,150 @@
                     <td>{{ data.doi }}</td>
                 </tr>
             {% endif %}
+            {% if odpowiednik_pbn %}
+                <tr>
+                    <th>{% translate "Odpowiednik w PBN" %}</th>
+                    <td>
+                        <strong>{{ odpowiednik_pbn_tytul }}</strong>
+                        {% if odpowiednik_pbn.year %}({{ odpowiednik_pbn.year }}){% endif %}
+                        <br>
+                        PBN UID: {{ odpowiednik_pbn.pk }}
+                        {% if odpowiednik_pbn_url %}
+                            &mdash;
+                            <a href="{{ odpowiednik_pbn_url }}" target="_blank" rel="noopener">{% translate "pokaż w PBN" %}</a>
+                        {% endif %}
+                        {% if not kroki.tylko_do_odczytu %}
+                        &mdash;
+                        <a href="{% url 'importer_publikacji:zrodla' session.pk %}"
+                           hx-get="{% url 'importer_publikacji:zrodla' session.pk %}"
+                           hx-target="#importer-wizard"
+                           class="zmien-odpowiednik-pbn">{% translate "zmień" %}</a>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% elif not is_patent %}
+                <tr>
+                    <th>{% translate "Odpowiednik w PBN" %}</th>
+                    <td>
+                        {% if kroki.tylko_do_odczytu %}{% translate "brak — rekord nie został powiązany z PBN" %}{% else %}{% translate "brak — rekord nie zostanie powiązany z PBN" %}{% endif %}
+                        {% if not kroki.tylko_do_odczytu %}
+                        &mdash;
+                        <a href="{% url 'importer_publikacji:zrodla' session.pk %}"
+                           hx-get="{% url 'importer_publikacji:zrodla' session.pk %}"
+                           hx-target="#importer-wizard"
+                           class="zmien-odpowiednik-pbn">{% translate "wskaż odpowiednik" %}</a>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endif %}
             {% if data.year %}
                 <tr>
-                    <th>Rok</th>
+                    <th>{% translate "Rok" %}</th>
                     <td>{{ data.year }}</td>
                 </tr>
             {% endif %}
             <tr>
-                <th>Typ rekordu</th>
+                <th>{% translate "Typ rekordu" %}</th>
                 <td>
                     {% if is_patent %}
-                        Patent
+                        {% translate "Patent" %}
                     {% elif session.jest_wydawnictwem_zwartym %}
-                        Wydawnictwo zwarte
+                        {% translate "Wydawnictwo zwarte" %}
                     {% else %}
-                        Wydawnictwo ciągłe
+                        {% translate "Wydawnictwo ciągłe" %}
                     {% endif %}
                 </td>
             </tr>
             {% if is_patent %}
                 {% if data.patent_number %}
                     <tr>
-                        <th>Numer zgłoszenia</th>
+                        <th>{% translate "Numer zgłoszenia" %}</th>
                         <td>{{ data.patent_number }}</td>
                     </tr>
                 {% endif %}
                 {% if data.filing_date %}
                     <tr>
-                        <th>Data zgłoszenia</th>
+                        <th>{% translate "Data zgłoszenia" %}</th>
                         <td>{{ data.filing_date }}</td>
                     </tr>
                 {% endif %}
                 {% if data.patent_grant_number %}
                     <tr>
-                        <th>Numer prawa wyłącznego</th>
+                        <th>{% translate "Numer prawa wyłącznego" %}</th>
                         <td>{{ data.patent_grant_number }}</td>
                     </tr>
                 {% endif %}
                 {% if data.grant_date %}
                     <tr>
-                        <th>Data decyzji</th>
+                        <th>{% translate "Data decyzji" %}</th>
                         <td>{{ data.grant_date }}</td>
                     </tr>
                 {% endif %}
                 {% if patent_rodzaj_prawa %}
                     <tr>
-                        <th>Rodzaj prawa</th>
+                        <th>{% translate "Rodzaj prawa" %}</th>
                         <td>{{ patent_rodzaj_prawa }}</td>
                     </tr>
                 {% endif %}
                 {% if data.patent_holder %}
                     <tr>
-                        <th>Uprawniony</th>
+                        <th>{% translate "Uprawniony" %}</th>
                         <td>{{ data.patent_holder }}</td>
                     </tr>
                 {% endif %}
                 {% if data.jurisdiction %}
                     <tr>
-                        <th>Kraj</th>
+                        <th>{% translate "Kraj" %}</th>
                         <td>{{ data.jurisdiction }}</td>
                     </tr>
                 {% endif %}
                 {% if data.wdrozenie is not None %}
                     <tr>
-                        <th>Wdrożenie</th>
-                        <td>{{ data.wdrozenie|yesno:"tak,nie,—" }}</td>
+                        <th>{% translate "Wdrożenie" %}</th>
+                        {% translate "tak,nie,—" as tak_nie %}
+                        <td>{{ data.wdrozenie|yesno:tak_nie }}</td>
                     </tr>
                 {% endif %}
                 {% if patent_wydzial %}
                     <tr>
-                        <th>Wydział / jednostka</th>
+                        <th>{% translate "Wydział / jednostka" %}</th>
                         <td>{{ patent_wydzial }}</td>
                     </tr>
                 {% endif %}
             {% endif %}
             {% if session.charakter_formalny %}
                 <tr>
-                    <th>Charakter formalny</th>
+                    <th>{% translate "Charakter formalny" %}</th>
                     <td>{{ session.charakter_formalny }}</td>
                 </tr>
             {% endif %}
             {% if session.typ_kbn %}
                 <tr>
-                    <th>Typ MNiSW</th>
+                    <th>{% translate "Typ MNiSW" %}</th>
                     <td>{{ session.typ_kbn }}</td>
                 </tr>
             {% endif %}
             {% if session.jezyk %}
                 <tr>
-                    <th>Język</th>
+                    <th>{% translate "Język" %}</th>
                     <td>{{ session.jezyk }}</td>
                 </tr>
             {% endif %}
             {% if session.zrodlo %}
                 <tr>
-                    <th>Źródło</th>
+                    <th>{% translate "Źródło" %}</th>
                     <td>{{ session.zrodlo }}</td>
                 </tr>
             {% endif %}
             {% if session.wydawca %}
                 <tr>
-                    <th>Wydawca</th>
+                    <th>{% translate "Wydawca" %}</th>
                     <td>{{ session.wydawca }}</td>
                 </tr>
             {% endif %}
             {% if session.wydawnictwo_nadrzedne %}
                 <tr>
-                    <th>Wydawnictwo nadrzędne</th>
+                    <th>{% translate "Wydawnictwo nadrzędne" %}</th>
                     <td>
                         {{ session.wydawnictwo_nadrzedne }}
                     </td>
@@ -140,7 +186,7 @@
             {% if session.wydawnictwo_nadrzedne_w_pbn %}
                 <tr>
                     <th>
-                        Wydawnictwo nadrzędne (PBN)
+                        {% translate "Wydawnictwo nadrzędne (PBN)" %}
                     </th>
                     <td>
                         {{ session.wydawnictwo_nadrzedne_w_pbn }}
@@ -149,19 +195,19 @@
             {% endif %}
             {% if data.volume %}
                 <tr>
-                    <th>Tom</th>
+                    <th>{% translate "Tom" %}</th>
                     <td>{{ data.volume }}</td>
                 </tr>
             {% endif %}
             {% if data.issue %}
                 <tr>
-                    <th>Nr zeszytu</th>
+                    <th>{% translate "Nr zeszytu" %}</th>
                     <td>{{ data.issue }}</td>
                 </tr>
             {% endif %}
             {% if data.pages %}
                 <tr>
-                    <th>Strony</th>
+                    <th>{% translate "Strony" %}</th>
                     <td>{{ data.pages }}</td>
                 </tr>
             {% endif %}
@@ -181,29 +227,55 @@
                 <tr>
                     <th>URL</th>
                     <td>
-                        <a href="{{ data.url }}"
-                           target="_blank"
-                           rel="noopener">
+                        {% if data.url|bezpieczny_url %}
+                            <a href="{{ data.url|bezpieczny_url }}"
+                               target="_blank"
+                               rel="noopener">
+                                {{ data.url }}
+                            </a>
+                        {% else %}
                             {{ data.url }}
-                        </a>
+                        {% endif %}
                     </td>
                 </tr>
             {% endif %}
             {% if data.license_url %}
                 <tr>
-                    <th>Licencja</th>
+                    <th>{% translate "Licencja" %}</th>
                     <td>
-                        <a href="{{ data.license_url }}"
-                           target="_blank"
-                           rel="noopener">
+                        {% if data.license_url|bezpieczny_url %}
+                            <a href="{{ data.license_url|bezpieczny_url }}"
+                               target="_blank"
+                               rel="noopener">
+                                {{ data.license_url }}
+                            </a>
+                        {% else %}
                             {{ data.license_url }}
-                        </a>
+                        {% endif %}
+                        {% if licencja_bpp and not is_patent %}
+                            → {{ licencja_bpp }}
+                        {% else %}
+                            <br>
+                            <span class="label warning">{% if is_patent %}{% translate "nie zostanie zapisana w rekordzie" %}{% else %}{% translate "nie zostanie zapisana w rekordzie — nie ma takiej licencji w BPP" %}{% endif %}</span>
+                        {% endif %}
                     </td>
                 </tr>
             {% endif %}
+            {% for pozycja in openaccess_pbn %}
+                <tr>
+                    <th>{% blocktranslate trimmed with etykieta=pozycja.etykieta|lower %}OpenAccess: {{ etykieta }}{% endblocktranslate %}</th>
+                    <td>
+                        {{ pozycja.wartosc }}
+                        {% if not pozycja.zapisane %}
+                            <br>
+                            <span class="label warning">{% translate "nie zostanie zapisana w rekordzie — nie ma takiej wartości w słowniku BPP" %}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
             {% if data.keywords %}
                 <tr>
-                    <th>Słowa kluczowe</th>
+                    <th>{% translate "Słowa kluczowe" %}</th>
                     <td>
                         {% for kw in data.keywords %}
                             {{ kw }}{% if not forloop.last %},
@@ -214,7 +286,7 @@
             {% endif %}
             {% if data.abstract %}
                 <tr>
-                    <th>Streszczenie</th>
+                    <th>{% translate "Streszczenie" %}</th>
                     <td>
                         <details>
                             <summary>
@@ -230,16 +302,23 @@
 
     {% if authors %}
         <div class="callout secondary">
-            <h6>Autorzy do przypisania ({{ authors|length }})</h6>
-            <table class="hover" id="review-authors-table">
+            <h6>{% blocktranslate trimmed with liczba=authors|length %}Autorzy do przypisania ({{ liczba }}){% endblocktranslate %}</h6>
+            {% translate "Imię/nazwisko..." as tekst_imie_nazwisko %}
+            {% translate "Wszystkie" as tekst_wszystkie %}
+            {% get_current_language as JEZYK_STRONY %}
+            {# Tabelę uruchamia kroki.js; FD 745: po angielsku bez pliku języka DataTables. #}
+            <table class="hover" id="review-authors-table"
+                   data-tekst-imie-nazwisko="{{ tekst_imie_nazwisko }}"
+                   data-tekst-wszystkie="{{ tekst_wszystkie }}"
+                   {% if JEZYK_STRONY != "en" %}data-dt-jezyk-url="{% static 'bpp/js/Polish.json' %}"{% endif %}>
                 <thead>
                     <tr>
                         <th>#</th>
-                        <th>Nazwa (dostawca)</th>
-                        <th>Autor BPP</th>
-                        <th>Jednostka</th>
-                        <th>Dyscyplina</th>
-                        <th>Źródło dyscypliny</th>
+                        <th>{% translate "Nazwa (dostawca)" %}</th>
+                        <th>{% translate "Autor BPP" %}</th>
+                        <th>{% translate "Jednostka" %}</th>
+                        <th>{% translate "Dyscyplina" %}</th>
+                        <th>{% translate "Źródło dyscypliny" %}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -251,7 +330,7 @@
                                 {% if a.matched_autor %}
                                     {{ a.matched_autor }}
                                 {% else %}
-                                    <em>niedopasowany</em>
+                                    <em>{% translate "niedopasowany" %}</em>
                                 {% endif %}
                             </td>
                             <td>
@@ -282,191 +361,47 @@
         </div>
     {% endif %}
 
-    <div class="callout warning">
-        <span class="fi-alert"></span>
-        Kliknięcie przycisku <strong>Utwórz publikację</strong>
-        spowoduje utworzenie nowego rekordu publikacji w bazie
-        danych BPP z powyższymi danymi.
-    </div>
+    {% if not kroki.tylko_do_odczytu %}
+        <div class="callout warning">
+            <span class="fi-alert"></span>
+            {% blocktranslate trimmed %}
+            Kliknięcie przycisku <strong>Utwórz pracę</strong>
+            spowoduje utworzenie nowego rekordu publikacji w bazie
+            danych BPP z powyższymi danymi.
+            {% endblocktranslate %}
+        </div>
+    {% endif %}
 
-    <form hx-post="{% url 'importer_publikacji:create' session.pk %}"
-          hx-target="#importer-wizard"
-          hx-indicator="#create-spinner">
-        {% csrf_token %}
-        <button type="button" class="button secondary"
-                hx-get="{{ back_step_url }}"
-                hx-target="#importer-wizard">
-            <span class="fi-arrow-left"></span>
-            Wstecz
-        </button>
-        <button type="submit" class="button success">
-            <span class="fi-plus"></span>
-            Utwórz publikację
-        </button>
-        {% if show_save_and_pbn %}
-            <button type="submit"
-                    name="_create_and_pbn"
-                    class="button success">
-                <span class="fi-plus"></span>
-                Utwórz i dodaj do kolejki eksportu PBN
-            </button>
-        {% endif %}
-    </form>
-    <div>
-        <a href="{% url 'importer_publikacji:index' %}"
-           class="button hollow secondary">
-            <span class="fi-list"></span>
-            Powrót do listy
-        </a>
-    </div>
-    <div>
-        <button type="button"
-                class="button alert hollow"
-                hx-post="{% url 'importer_publikacji:cancel' session.pk %}"
-                hx-target="#importer-wizard"
-                hx-confirm="Czy na pewno chcesz anulować import? Sesja zostanie skasowana.">
-            <span class="fi-x"></span>
-            Anuluj import
-        </button>
+    <div class="importer-pasek-akcji">
+        {% include "importer_publikacji/partials/_pasek_akcji_wstecz.html" %}
+        <div class="importer-pasek-akcji__glowne">
+            {% if kroki.tylko_do_odczytu %}
+                {% include "importer_publikacji/partials/_pasek_akcji_podglad.html" %}
+            {% else %}
+                <form hx-post="{% url 'importer_publikacji:create' session.pk %}"
+                      hx-target="#importer-wizard"
+                      hx-indicator="#create-spinner"
+                      class="importer-pasek-akcji__formularz">
+                    {% csrf_token %}
+                    {% if show_save_and_pbn %}
+                        <button type="submit"
+                                name="_create_and_pbn"
+                                class="button hollow">
+                            <span class="fi-plus"></span>
+                            {% translate "Utwórz i dodaj do kolejki eksportu PBN" %}
+                        </button>
+                    {% endif %}
+                    <button type="submit" class="button" id="importer-utworz-prace">
+                        <span class="fi-plus"></span>
+                        {% translate "Utwórz pracę" %}
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+        {% include "importer_publikacji/partials/_pasek_akcji_linki.html" %}
     </div>
     <div id="create-spinner" class="htmx-indicator">
         <span class="fi-loop"></span>
-        Tworzenie rekordu publikacji...
+        {% translate "Tworzenie rekordu publikacji..." %}
     </div>
 </div>
-
-{% if authors %}
-<script>
-$(document).ready(function() {
-    var table = $('#review-authors-table');
-    if (table.length && $.fn.DataTable) {
-        table.DataTable({
-            paging: true,
-            pageLength: 10,
-            ordering: false,
-            info: true,
-            searching: true,
-            language: {
-                url: "{% static 'bpp/js/Polish.json' %}"
-            },
-            initComplete: function() {
-                var api = this.api();
-                var textCols = [
-                    {idx: 1, placeholder: 'Imię/nazwisko...'}
-                ];
-                var selectCols = [3, 4, 5];
-
-                var $header = table.find('thead');
-                var $filterRow = $(
-                    '<tr class="dt-column-filters"></tr>'
-                );
-                var selects = {};
-
-                api.columns().every(function(idx) {
-                    var tc = textCols.find(
-                        function(c) {
-                            return c.idx === idx;
-                        }
-                    );
-                    if (tc) {
-                        var $td = $('<th></th>');
-                        var $input = $(
-                            '<input type="text"'
-                            + ' placeholder="'
-                            + tc.placeholder + '"'
-                            + ' style="width:100%;'
-                            + 'font-size:0.8rem;'
-                            + 'padding:0.2rem 0.4rem">'
-                        );
-                        $input.on(
-                            'keyup change',
-                            function() {
-                                api.column(idx)
-                                    .search(this.value)
-                                    .draw();
-                            }
-                        );
-                        $td.append($input);
-                        $filterRow.append($td);
-                    } else if (
-                        selectCols.indexOf(idx) !== -1
-                    ) {
-                        var $td2 = $('<th></th>');
-                        var $sel = $(
-                            '<select data-col="' + idx
-                            + '" style="width:100%;'
-                            + 'font-size:0.8rem;'
-                            + 'padding:0.2rem 0.4rem;'
-                            + 'height:auto">'
-                            + '<option value="">'
-                            + 'Wszystkie</option>'
-                            + '</select>'
-                        );
-                        $sel.on('change', function() {
-                            var ci = $(this).data('col');
-                            var val = $.fn.dataTable
-                                .util.escapeRegex(
-                                    $(this).val()
-                                );
-                            api.column(ci).search(
-                                val ? '^' + val + '$'
-                                    : '',
-                                true, false
-                            ).draw();
-                        });
-                        selects[idx] = $sel;
-                        $td2.append($sel);
-                        $filterRow.append($td2);
-                    } else {
-                        $filterRow.append('<th></th>');
-                    }
-                });
-                $header.append($filterRow);
-
-                function rebuildSelects() {
-                    selectCols.forEach(function(idx) {
-                        var $sel = selects[idx];
-                        var cur = $sel.val();
-                        var prev = api.column(idx)
-                            .search();
-                        api.column(idx).search('');
-                        var vals = {};
-                        api.column(idx, {
-                            search: 'applied'
-                        }).data().each(function(d) {
-                            var txt = $('<div/>')
-                                .html(d).text().trim();
-                            if (txt) vals[txt] = true;
-                        });
-                        api.column(idx).search(
-                            prev, true, false
-                        );
-                        $sel.find(
-                            'option:not(:first)'
-                        ).remove();
-                        Object.keys(vals).sort()
-                            .forEach(function(v) {
-                                $sel.append(
-                                    '<option value="'
-                                    + $('<div/>')
-                                        .text(v).html()
-                                    + '">' + v
-                                    + '</option>'
-                                );
-                            });
-                        if (cur && $sel.find(
-                            'option[value="'
-                            + cur + '"]'
-                        ).length) {
-                            $sel.val(cur);
-                        }
-                    });
-                }
-                rebuildSelects();
-                api.on('draw', rebuildSelects);
-            }
-        });
-    }
-});
-</script>
-{% endif %}

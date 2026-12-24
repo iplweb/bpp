@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block extratitle %}{% translate "Drugi krok logowania" %}{% endblock %}
+
+{% block breadcrumbs %}
+    {{ block.super }}
+    <li class="current">{% translate "Logowanie" %}</li>
+{% endblock %}
+
+{% block content %}
+<div class="grid-x align-center">
+    <div class="large-6 medium-8 small-12 cell">
+        <h1>{% translate "Drugi krok logowania" %}</h1>
+        {% include "dwuskladnikowe/_skladnik.html" %}
+        <p>{% translate "Nie masz telefonu, klucza ani kodów zapasowych? Administrator BPP w Twojej uczelni może wyłączyć logowanie dwuskładnikowe na Twoim koncie." %}</p>
+        <p><a href="{{ adres_logowania }}">{% translate "Wróć do logowania" %}</a></p>
+    </div>
+</div>
+{% endblock %}

@@ -12,6 +12,11 @@ urlpatterns = [
     # Import control
     path("start/", views.StartImportView.as_view(), name="start"),
     path(
+        "obca-jednostka/",
+        views.UtworzObcaJednostkeView.as_view(),
+        name="utworz_obca_jednostke",
+    ),
+    path(
         "session/<int:pk>/",
         views.ImportSessionDetailView.as_view(),
         name="session_detail",

@@ -1,19 +1,21 @@
 {% extends "base.html" %}
+{% load i18n %}
+{% load polish_inflection %}
 
 {% block extratitle %}
-    Import pracowników i jednostek — przegląd {{ parent_object.plik_xls.name }}
+    Import pracowników i jednostek — przegląd {{ parent_object.nazwa_pliku }}
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "import_pracownikow:index" %}">import pracowników i jednostek</a></li>
-    <li class="current">przegląd importu</li>
+    <li><a href="{% url "import_pracownikow:index" %}">{% translate "import pracowników i jednostek" %}</a></li>
+    <li class="current">{% translate "przegląd importu" %}</li>
 {% endblock %}
 
 {% block content %}
     <h1>Przegląd importu</h1>
     <p>
-        Plik: <strong>{{ parent_object.plik_xls.name }}</strong><br>
+        Plik: <strong>{{ parent_object.nazwa_pliku }}</strong><br>
         Stan: <span class="label secondary">{{ parent_object.get_stan_display }}</span>
     </p>
 
@@ -29,7 +31,7 @@
             {% if pokaz_jednostki %}
                 <p>
                     <span class="fi-info"></span>
-                    {{ liczniki_jednostek.do_utworzenia }} jednostek do utworzenia ·
+                    {{ liczniki_jednostek.do_utworzenia }} {% odmiana_liczebnikowa "jednostka" liczniki_jednostek.do_utworzenia %} do utworzenia ·
                     {{ liczniki_jednostek.do_sprawdzenia }} do sprawdzenia.
                     <a href="{% url "import_pracownikow:jednostki" parent_object.pk %}"
                        class="button success">Zweryfikuj jednostki</a>
@@ -43,7 +45,7 @@
                 <p>
                     <span class="fi-crown"></span>
                     {% if pokaz_tytuly %}
-                        {{ liczniki_tytulow.do_utworzenia }} tytułów do utworzenia ·
+                        {{ liczniki_tytulow.do_utworzenia }} {% odmiana_liczebnikowa "tytuł" liczniki_tytulow.do_utworzenia %} do utworzenia ·
                         {{ liczniki_tytulow.do_sprawdzenia }} do sprawdzenia.
                         <a href="{% url "import_pracownikow:tytuly" parent_object.pk %}"
                            class="button success">Zobacz tytuły</a>
@@ -58,7 +60,7 @@
             {% if pokaz_stopnie %}
                 <p>
                     <span class="fi-shield"></span>
-                    {{ liczniki_stopni.do_utworzenia }} stopni służbowych do utworzenia ·
+                    Stopnie służbowe: {{ liczniki_stopni.do_utworzenia }} do utworzenia ·
                     {{ liczniki_stopni.do_sprawdzenia }} do sprawdzenia.
                     <a href="{% url "import_pracownikow:stopnie" parent_object.pk %}"
                        class="button success">Zobacz stopnie</a>
@@ -67,7 +69,7 @@
             {% if pokaz_stanowiska %}
                 <p>
                     <span class="fi-torso-business"></span>
-                    {{ liczniki_stanowisk.do_utworzenia }} stanowisk dydaktycznych do utworzenia ·
+                    Stanowiska dydaktyczne: {{ liczniki_stanowisk.do_utworzenia }} do utworzenia ·
                     {{ liczniki_stanowisk.do_sprawdzenia }} do sprawdzenia.
                     <a href="{% url "import_pracownikow:stanowiska" parent_object.pk %}"
                        class="button success">Zobacz stanowiska</a>
@@ -97,17 +99,17 @@
                     </button>
                 {% endif %}
             </form>
-            {# Item 3: „tylko jednostki" ODRACZA tytuły, ale import osób ich NIE #}
-            {# utworzy po cichu — Krok 2 poprosi o utworzenie brakujących tytułów #}
-            {# przed zapisem osób. „jednostki + tytuły" robi to od razu. Objaśnienie #}
-            {# ma sens tylko, gdy oba przyciski są widoczne (są tytuły do utworzenia). #}
+            {# Item 3 / FD#597: co robi każdy z przycisków. Objaśnienie ma sens #}
+            {# tylko, gdy oba są widoczne (są słowniki do rozstrzygnięcia). Nazwa #}
+            {# pierwszego przycisku musi być taka, jak na przycisku wyżej. #}
             {% if pokaz_struktura_slowniki %}
                 <p class="help-text">
                     <span class="fi-info"></span>
-                    „Zapisz tylko jednostki" odkłada słowniki (tytuły / stopnie /
-                    stanowiska) — zanim zaimportujesz osoby, Krok 2 poprosi o ich
-                    utworzenie (import osób nie tworzy ich po cichu). Wybierz
-                    „jednostki + słowniki", żeby utworzyć je już teraz.
+                    <strong>Zapisz jednostki + słowniki</strong>: oprócz jednostek
+                    od razu zapisze tytuły, stopnie i stanowiska z pliku.
+                    <strong>{% if parent_object.nic_do_utworzenia %}Przejdź do kolejnego kroku{% else %}Zapisz tylko jednostki{% endif %}</strong>:
+                    tytuły, stopnie i stanowiska zapiszesz później, w Kroku 2,
+                    przed zapisaniem osób.
                 </p>
             {% endif %}
         </div>
@@ -147,7 +149,7 @@
                     {% if pokaz_tytuly %}
                         <p>
                             <span class="fi-crown"></span>
-                            {{ liczniki_tytulow.do_utworzenia }} tytułów do utworzenia ·
+                            {{ liczniki_tytulow.do_utworzenia }} {% odmiana_liczebnikowa "tytuł" liczniki_tytulow.do_utworzenia %} do utworzenia ·
                             {{ liczniki_tytulow.do_sprawdzenia }} do sprawdzenia.
                             <a href="{% url "import_pracownikow:tytuly" parent_object.pk %}"
                                class="button success">Zobacz tytuły</a>
@@ -156,7 +158,7 @@
                     {% if pokaz_stopnie %}
                         <p>
                             <span class="fi-shield"></span>
-                            {{ liczniki_stopni.do_utworzenia }} stopni służbowych do utworzenia ·
+                            Stopnie służbowe: {{ liczniki_stopni.do_utworzenia }} do utworzenia ·
                             {{ liczniki_stopni.do_sprawdzenia }} do sprawdzenia.
                             <a href="{% url "import_pracownikow:stopnie" parent_object.pk %}"
                                class="button success">Zobacz stopnie</a>
@@ -165,7 +167,7 @@
                     {% if pokaz_stanowiska %}
                         <p>
                             <span class="fi-torso-business"></span>
-                            {{ liczniki_stanowisk.do_utworzenia }} stanowisk dydaktycznych do utworzenia ·
+                            Stanowiska dydaktyczne: {{ liczniki_stanowisk.do_utworzenia }} do utworzenia ·
                             {{ liczniki_stanowisk.do_sprawdzenia }} do sprawdzenia.
                             <a href="{% url "import_pracownikow:stanowiska" parent_object.pk %}"
                                class="button success">Zobacz stanowiska</a>
@@ -204,15 +206,17 @@
                             {% include "import_pracownikow/partials/_ostrzezenie_brak_dopasowania.html" %}
                         {% endif %}
                         <form method="post"
-                              action="{% url "import_pracownikow:zatwierdz" parent_object.pk %}"
-                              {% if liczba_pominietych or liczba_nadpisan_dat %}onsubmit="return confirm('{% if liczba_pominietych %}Wiersze bez dopasowania zostaną pominięte: {{ liczba_pominietych }}. {% endif %}{% if liczba_nadpisan_dat %}Daty zatrudnienia zostaną NADPISANE wartościami z pliku dla wierszy: {{ liczba_nadpisan_dat }}. {% endif %}Kontynuować zapis?');"{% endif %}>
+                              action="{% url "import_pracownikow:zatwierdz" parent_object.pk %}">
                             {% csrf_token %}
                             <input type="hidden" name="zakres" value="pelny">
                             <label>
                                 <input type="checkbox" name="potwierdzenie_zapisu" required>
                                 Rozumiem, że to zapisze zmiany do bazy danych.
                             </label>
-                            <button type="submit" class="button alert">
+                            {# Pytanie o pominięte wiersze / nadpisane daty: data-confirm #}
+                            {# (event-handlers.js), dawniej onsubmit — blokowany przez CSP. #}
+                            <button type="submit" class="button alert"
+                                    {% if liczba_pominietych or liczba_nadpisan_dat %}data-confirm="{% if liczba_pominietych %}Wiersze bez dopasowania zostaną pominięte: {{ liczba_pominietych }}. {% endif %}{% if liczba_nadpisan_dat %}Daty zatrudnienia zostaną NADPISANE wartościami z pliku dla wierszy: {{ liczba_nadpisan_dat }}. {% endif %}Kontynuować zapis?"{% endif %}>
                                 <span class="fi-torso"></span> Zapisz osoby do bazy
                             </button>
                         </form>

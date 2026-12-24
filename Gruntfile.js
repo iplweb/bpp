@@ -1,4 +1,13 @@
 const sass = require('sass');
+const path = require('path');
+const motywKonfig = require('./src/bpp/static/bpp/js/motyw-konfig.js');
+
+// Konfiguracje motywów z konfiguratora wyglądu (task `motywy` niżej).
+const KATALOG_MOTYWOW = 'src/bpp/static/scss/motywy';
+
+// Sentinel kompletnego builda assetow. MUSI byc zgodny z `CSS_STAMP`
+// w Makefile — to po jego mtime `make assets` decyduje, czy przebudowywac.
+const SENTINEL_BUILDA = '.grunt-build-stamp';
 
 module.exports = function (grunt) {
     grunt.initConfig({
@@ -29,10 +38,36 @@ module.exports = function (grunt) {
                         'src/bpp/static/scss/app-blue.scss'
                 }
             },
+            // Warianty z trybem ciemnym (_tryb-ciemny.scss): -auto = wg
+            // ustawień systemu odwiedzającego, -ciemny = zawsze ciemny.
+            blue_auto: {
+                files: {
+                    'src/bpp/static/scss/app-blue-auto.css':
+                        'src/bpp/static/scss/app-blue-auto.scss'
+                }
+            },
+            blue_ciemny: {
+                files: {
+                    'src/bpp/static/scss/app-blue-ciemny.css':
+                        'src/bpp/static/scss/app-blue-ciemny.scss'
+                }
+            },
             green: {
                 files: {
                     'src/bpp/static/scss/app-green.css':
                         'src/bpp/static/scss/app-green.scss'
+                }
+            },
+            green_auto: {
+                files: {
+                    'src/bpp/static/scss/app-green-auto.css':
+                        'src/bpp/static/scss/app-green-auto.scss'
+                }
+            },
+            green_ciemny: {
+                files: {
+                    'src/bpp/static/scss/app-green-ciemny.css':
+                        'src/bpp/static/scss/app-green-ciemny.scss'
                 }
             },
             orange: {
@@ -41,10 +76,34 @@ module.exports = function (grunt) {
                         'src/bpp/static/scss/app-orange.scss'
                 }
             },
+            orange_auto: {
+                files: {
+                    'src/bpp/static/scss/app-orange-auto.css':
+                        'src/bpp/static/scss/app-orange-auto.scss'
+                }
+            },
+            orange_ciemny: {
+                files: {
+                    'src/bpp/static/scss/app-orange-ciemny.css':
+                        'src/bpp/static/scss/app-orange-ciemny.scss'
+                }
+            },
             vizja: {
                 files: {
                     'src/bpp/static/scss/app-vizja.css':
                         'src/bpp/static/scss/app-vizja.scss'
+                }
+            },
+            vizja_auto: {
+                files: {
+                    'src/bpp/static/scss/app-vizja-auto.css':
+                        'src/bpp/static/scss/app-vizja-auto.scss'
+                }
+            },
+            vizja_ciemny: {
+                files: {
+                    'src/bpp/static/scss/app-vizja-ciemny.css':
+                        'src/bpp/static/scss/app-vizja-ciemny.scss'
                 }
             },
             mwsl: {
@@ -53,10 +112,58 @@ module.exports = function (grunt) {
                         'src/bpp/static/scss/app-mwsl.scss'
                 }
             },
+            mwsl_auto: {
+                files: {
+                    'src/bpp/static/scss/app-mwsl-auto.css':
+                        'src/bpp/static/scss/app-mwsl-auto.scss'
+                }
+            },
+            mwsl_ciemny: {
+                files: {
+                    'src/bpp/static/scss/app-mwsl-ciemny.css':
+                        'src/bpp/static/scss/app-mwsl-ciemny.scss'
+                }
+            },
             uafm: {
                 files: {
                     'src/bpp/static/scss/app-uafm.css':
                         'src/bpp/static/scss/app-uafm.scss'
+                }
+            },
+            uafm_auto: {
+                files: {
+                    'src/bpp/static/scss/app-uafm-auto.css':
+                        'src/bpp/static/scss/app-uafm-auto.scss'
+                }
+            },
+            uafm_ciemny: {
+                files: {
+                    'src/bpp/static/scss/app-uafm-ciemny.css':
+                        'src/bpp/static/scss/app-uafm-ciemny.scss'
+                }
+            },
+            panel_dostepnosci: {
+                files: {
+                    'src/bpp/static/scss/panel-dostepnosci.css':
+                        'src/bpp/static/scss/panel-dostepnosci.scss'
+                }
+            },
+            przelacznik_jezyka_domyslny: {
+                files: {
+                    'src/bpp/static/scss/przelacznik-jezyka-domyslny.css':
+                        'src/bpp/static/scss/przelacznik-jezyka-domyslny.scss'
+                }
+            },
+            okolicznosci: {
+                files: {
+                    'src/bpp/static/scss/okolicznosci.css':
+                        'src/bpp/static/scss/okolicznosci.scss'
+                }
+            },
+            wysoki_kontrast: {
+                files: {
+                    'src/bpp/static/scss/wysoki-kontrast.css':
+                        'src/bpp/static/scss/wysoki-kontrast.scss'
                 }
             },
             adminthemes: {
@@ -69,6 +176,12 @@ module.exports = function (grunt) {
                 files: {
                     'src/bpp/static/bpp/css/admin-filter-panel.css':
                         'src/bpp/static/bpp/scss/admin-filter-panel.scss'
+                }
+            },
+            adminprint: {
+                files: {
+                    'src/bpp/static/bpp/css/admin-print.css':
+                        'src/bpp/static/bpp/scss/admin-print.scss'
                 }
             },
             przemapuj_zrodla: {
@@ -161,13 +274,31 @@ module.exports = function (grunt) {
             themes: {
                 tasks: [
                     'sass:blue',
+                    'sass:blue_auto',
+                    'sass:blue_ciemny',
                     'sass:green',
+                    'sass:green_auto',
+                    'sass:green_ciemny',
                     'sass:orange',
+                    'sass:orange_auto',
+                    'sass:orange_ciemny',
                     'sass:vizja',
+                    'sass:vizja_auto',
+                    'sass:vizja_ciemny',
                     'sass:mwsl',
+                    'sass:mwsl_auto',
+                    'sass:mwsl_ciemny',
                     'sass:uafm',
+                    'sass:uafm_auto',
+                    'sass:uafm_ciemny',
+                    'sass:panel_dostepnosci',
+                    'sass:wysoki_kontrast',
+                    'sass:okolicznosci',
+                    'sass:przelacznik_jezyka_domyslny',
+                    'motywy',
                     'sass:adminthemes',
                     'sass:adminfilterpanel',
+                    'sass:adminprint',
                     'sass:przemapuj_zrodla',
                     'sass:deduplikator_autorow',
                     'sass:deduplikator_zrodel',
@@ -193,7 +324,11 @@ module.exports = function (grunt) {
             grunt: {files: ['Gruntfile.js']},
 
             sass: {
-                files: ['src/bpp/static/scss/*.scss','src/bpp/static/bpp/scss/*.scss'],
+                files: [
+                    'src/bpp/static/scss/*.scss',
+                    'src/bpp/static/scss/motywy/*.json',
+                    'src/bpp/static/bpp/scss/*.scss'
+                ],
                 tasks: ['concurrent:themes']
             }
 
@@ -227,6 +362,15 @@ module.exports = function (grunt) {
                          '--format=iife --target=es2018 ' +
                          '--inject:src/bpp/static/bpp/js/jquery-shim.js ' +
                          '--define:global=window'
+            },
+            // Dart Sass dla konfiguratora wyglądu (kompilacja motywu
+            // w przeglądarce, ładowany tylko przez worker konfiguratora).
+            esbuildSass: {
+                command: 'npx esbuild ' +
+                         'src/bpp/static/bpp/js/sass-przegladarka-entry.js ' +
+                         '--bundle --minify --format=iife --platform=browser ' +
+                         '--target=es2020 ' +
+                         '--outfile=src/bpp/static/bpp/js/dist/sass-przegladarka.js'
             },
             // Osobny lazy bundle Cytoscape.js + fcose dla strony eksploratora
             // powiązań autorów (ładowany tylko na tej stronie, nie globalnie).
@@ -282,10 +426,31 @@ module.exports = function (grunt) {
                     "autocomplete DAL bylby zepsuty. Sprawdz wzorzec sed " +
                     "w Gruntfile (patchBundle).' >&2; exit 1; }; }"
             },
+            // Błędy z przeglądarki → Sentry/GlitchTip. @sentry/browser nie
+            // publikuje gotowej paczki w npm, więc składamy własną: tylko
+            // potrzebne integracje, bez session replay i śledzenia wydajności.
+            // Ładowana w <head> tylko przy ustawionym SENTRY_CLIENT_DSN.
+            // Nazwa celowo bez „sentry” — blokery reklam tną takie adresy.
+            esbuildBledyPrzegladarki: {
+                command: 'npx esbuild ' +
+                         'src/bpp/static/bpp/js/bledy-przegladarki-entry.js ' +
+                         '--bundle --minify --format=iife --platform=browser ' +
+                         '--target=es2018 ' +
+                         '--outfile=src/bpp/static/bpp/js/dist/bledy-przegladarki.js'
+            },
             copyRollbar: {
                 command: 'mkdir -p src/bpp/static/rollbar && ' +
                          'cp node_modules/rollbar/dist/rollbar.umd.min.js ' +
                          'src/bpp/static/rollbar/rollbar.umd.min.js'
+            },
+            copyAxe: {
+                // axe-core dla bramki dostepnosci. Kopiujemy do statykow tym
+                // samym wzorcem co Rollbara, bo obraz CI `test-runner` NIE ma
+                // node_modules — wstrzykiwanie prosto stamtad dziala lokalnie
+                // i pada na CI.
+                command: 'mkdir -p src/bpp/static/axe && ' +
+                         'cp node_modules/axe-core/axe.min.js ' +
+                         'src/bpp/static/axe/axe.min.js'
             },
             collectstatic: {
                 command: 'uv run src/manage.py collectstatic --noinput -v0 --traceback'
@@ -299,24 +464,125 @@ module.exports = function (grunt) {
     grunt.loadNpmTasks('grunt-concurrent');
 
     grunt.registerTask('shell-test', ['shell:collectstatic']);
+
+    // Motywy z konfiguratora wyglądu: każdy plik scss/motywy/<nazwa>.json
+    // → scss/app-<nazwa>.css. Punkt wejścia SCSS generuje ten sam moduł,
+    // którego używa konfigurator w przeglądarce (motyw-konfig.js), więc
+    // podgląd i produkcja są identyczne. Konfig z błędem (np. za mały
+    // kontrast) przerywa build.
+    grunt.registerTask(
+        'motywy',
+        'Kompiluje motywy z konfiguracji (src/bpp/static/scss/motywy/*.json)',
+        function () {
+            const opcje = grunt.config('sass.options');
+            let zle = 0;
+            grunt.file.expand(KATALOG_MOTYWOW + '/*.json').forEach(function (plik) {
+                const konfig = grunt.file.readJSON(plik);
+                const bledy = motywKonfig.waliduj(konfig);
+                if (path.basename(plik, '.json') !== konfig.nazwa) {
+                    bledy.push({komunikat: 'nazwa pliku musi być równa polu "nazwa"'});
+                }
+                if (bledy.length) {
+                    bledy.forEach(function (b) {
+                        grunt.log.error(plik + ': ' + b.komunikat);
+                    });
+                    zle++;
+                    return;
+                }
+                const wynik = sass.compileString(motywKonfig.doScss(konfig), {
+                    loadPaths: ['src/bpp/static/scss'].concat(opcje.loadPaths),
+                    style: opcje.style,
+                    silenceDeprecations: opcje.silenceDeprecations,
+                });
+                const cel = 'src/bpp/static/scss/app-' + konfig.nazwa + '.css';
+                grunt.file.write(cel, motywKonfig.przetworzCss(wynik.css, konfig));
+                grunt.log.ok(plik + ' → ' + cel);
+            });
+            return zle === 0;
+        }
+    );
+
+    // Źródła SCSS dla konfiguratora wyglądu: pliki BPP (scss/*.scss) i SCSS
+    // Foundation w jednym JSON-ie — worker konfiguratora kompiluje z nich
+    // motyw w przeglądarce (w obrazie produkcyjnym nie ma node_modules).
+    grunt.registerTask(
+        'motywyZrodla',
+        'Pakuje źródła SCSS dla konfiguratora wyglądu',
+        function () {
+            const pliki = {};
+            grunt.file.expand({cwd: 'src/bpp/static/scss'}, '*.scss')
+                .forEach(function (p) {
+                    pliki['bpp/' + p] = grunt.file.read('src/bpp/static/scss/' + p);
+                });
+            // Cały pakiet (scss/ + _vendor/): foundation.scss importuje
+            // '../_vendor/...' spoza swojego katalogu.
+            const fnd = 'node_modules/foundation-sites';
+            grunt.file.expand({cwd: fnd}, ['scss/**/*.scss', '_vendor/**/*.scss'])
+                .forEach(function (p) {
+                    pliki['foundation/' + p] = grunt.file.read(fnd + '/' + p);
+                });
+            const cel = 'src/bpp/static/bpp/js/dist/motyw-zrodla-scss.json';
+            grunt.file.write(cel, JSON.stringify(pliki));
+            grunt.log.ok(Object.keys(pliki).length + ' plików → ' + cel);
+        }
+    );
+
+    // Odswieza sentinel, po ktorym `make assets` poznaje, ze assety sa
+    // aktualne. Wczesniej `touch` robila wylacznie regula w Makefile, wiec
+    // `npx grunt build` odpalony RECZNIE budowal pliki, ale zostawial
+    // sentinel starszy niz zrodla — kolejny `make assets` przebudowywal
+    // wszystko od nowa, mimo ze nie bylo po co. Latwo bylo tez wyciagnac
+    // z tego bledny wniosek, ze build nie dziala.
+    //
+    // Zadanie stoi na KONCU listy `build`, bo grunt przerywa kolejke na
+    // pierwszym bledzie: sentinel odswieza sie wylacznie wtedy, gdy
+    // wszystkie wczesniejsze kroki faktycznie sie powiodly.
+    grunt.registerTask(
+        'stampBuild',
+        'Odswieza sentinel kompletnego builda (patrz CSS_STAMP w Makefile)',
+        function () {
+            grunt.file.write(SENTINEL_BUILDA, '');
+            grunt.log.ok('sentinel odswiezony: ' + SENTINEL_BUILDA);
+        }
+    );
+
     grunt.registerTask('build', [
         'concurrent:themes',
         'shell:linkSitePackages',
         'shell:esbuild',
         'shell:esbuildCytoscape',
         'shell:esbuildThree',
+        'shell:esbuildSass',
+        'shell:esbuildBledyPrzegladarki',
+        'motywyZrodla',
         'shell:patchBundle',
         'shell:copyRollbar',
-        'shell:collectstatic'
+        'shell:copyAxe',
+        'shell:collectstatic',
+        'stampBuild'
     ]);
+    // `build-non-interactive` CELOWO nie dotyka sentinela: pomija
+    // `collectstatic`, wiec nie spelnia tego, co `make assets` obiecuje.
+    // Uzywaja go tylko Dockerfile'e, gdzie `make` nie wystepuje.
+    //
+    // `shell:copyAxe` MUSI tu byc: to jedyna lista tasków, ktora faktycznie
+    // biegnie w stage'u `test-assets-builder` obrazu CI (`docker/bpp_base/
+    // Dockerfile`, `RUN npx grunt build-non-interactive`) — `build` (z
+    // `collectstatic`) tam nigdy sie nie wykonuje. Bez tego wpisu axe.min.js
+    // istnialby lokalnie (przez `make assets` -> `build`), ale nie trafilby
+    // do obrazu test-runnera.
     grunt.registerTask('build-non-interactive', [
         'concurrent:themes',
         'shell:linkSitePackages',
         'shell:esbuild',
         'shell:esbuildCytoscape',
         'shell:esbuildThree',
+        'shell:esbuildSass',
+        'shell:esbuildBledyPrzegladarki',
+        'motywyZrodla',
         'shell:patchBundle',
-        'shell:copyRollbar'
+        'shell:copyRollbar',
+        'shell:copyAxe'
     ]);
 
     // Rename the original watch task and create an alias that builds first

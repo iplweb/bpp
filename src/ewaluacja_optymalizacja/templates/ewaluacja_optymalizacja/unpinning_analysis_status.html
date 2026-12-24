@@ -1,12 +1,13 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load humanize %}
 
 {% block title %}Status analizy możliwości odpinania{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url 'ewaluacja_optymalizacja:index' %}">Optymalizacja ewaluacji</a></li>
-    <li class="current">Status analizy odpinania</li>
+    <li><a href="{% url 'ewaluacja_optymalizacja:index' %}">{% translate "Optymalizacja ewaluacji" %}</a></li>
+    <li class="current">{% translate "Status analizy odpinania" %}</li>
 {% endblock %}
 
 {% block content %}

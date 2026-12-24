@@ -95,6 +95,37 @@ def test_szukaj(page: Page, live_server):
 
 
 @pytest.mark.django_db
+def test_szukaj_i_podglad_wysylaja_token_csrf(
+    wydawnictwo_zwarte, page: Page, live_server
+):
+    """Wyniki i podgląd na żywo przyjmują POST tylko z tokenem CSRF — JS
+    wyszukiwarki musi go wysłać, a obie ścieżki muszą zwrócić wyniki."""
+    page.goto(live_server.url + reverse("multiseek:index"))
+    page.evaluate("Cookielaw.accept()")
+    page.wait_for_selector("#sendQueryButton", state="visible")
+
+    # Podgląd na żywo: POST do ./live-results/ w ramce list_frame.
+    with page.expect_response(
+        lambda r: "live-results" in r.url and r.request.method == "POST"
+    ) as podglad:
+        page.click("#sendQueryButton")
+    assert podglad.value.status == 200
+    assert "csrfmiddlewaretoken=" in (podglad.value.request.post_data or "")
+    ramka = page.frame_locator("iframe[name=list_frame]")
+    expect(ramka.locator(".multiseek-element").first).to_be_visible(timeout=15000)
+
+    # Pełne wyniki: POST do ./results/ w głównym oknie.
+    with page.expect_response(
+        lambda r: r.url.endswith("/multiseek/results/") and r.request.method == "POST"
+    ) as wyniki:
+        page.click("#multiseek-szukaj")
+    assert wyniki.value.status == 200
+    assert "csrfmiddlewaretoken=" in (wyniki.value.request.post_data or "")
+    expect(page.locator(".multiseek-element").first).to_be_visible(timeout=15000)
+    expect(page.locator("body")).not_to_contain_text("CSRF")
+
+
+@pytest.mark.django_db
 def test_multiseek_sortowanie_wg_zrodlo_lub_nadrzedne(
     uczelnia,
     page: Page,
@@ -131,30 +162,6 @@ def test_multiseek_tabelka_wyswietlanie(page: Page, live_server):
 
 
 @pytest.mark.django_db
-def test_index_copernicus_schowany(page: Page, live_server, uczelnia):
-    """Test that Index Copernicus is hidden when uczelnia setting is False."""
-    uczelnia.pokazuj_index_copernicus = False
-    uczelnia.save()
-
-    page.goto(live_server.url + reverse("multiseek:index"))
-    page.wait_for_load_state("domcontentloaded")
-
-    assert "Index Copernicus" not in page.content()
-
-
-@pytest.mark.django_db
-def test_index_copernicus_widoczny(page: Page, live_server, uczelnia):
-    """Test that Index Copernicus is visible when uczelnia setting is True."""
-    uczelnia.pokazuj_index_copernicus = True
-    uczelnia.save()
-
-    page.goto(live_server.url + reverse("multiseek:index"))
-    page.wait_for_load_state("domcontentloaded")
-
-    assert "Index Copernicus" in page.content()
-
-
-@pytest.mark.django_db
 def test_save_form_csrf(page: Page, live_server):
     """Reprodukcja FreshDesk #378: zalogowany staff zapisuje formularz.
 
@@ -184,6 +191,8 @@ def test_save_form_csrf(page: Page, live_server):
 
     page.goto(live_server.url + reverse("multiseek:index"))
     page.evaluate("Cookielaw.accept()")
+    # „Zapisz formularz" siedzi w rozwijanym menu „Formularz".
+    page.click("#multiseekFormularzMenu")
     page.wait_for_selector("#saveFormButton", state="visible")
 
     # saveForm odpala POST po dwoch setTimeout(500ms), wiec czekamy na response.
@@ -201,3 +210,71 @@ def test_save_form_csrf(page: Page, live_server):
     assert "saved" in response.text(), (
         f"Zapis formularza nie powiodl sie, odpowiedz serwera: {response.text()}"
     )
+
+
+@pytest.mark.django_db
+def test_multiseek_pusty_formularz_z_sesji_ma_domyslne_pole(
+    page: Page, live_server, uczelnia
+):
+    """„Przeglądaj najnowsze prace" przy małej bazie nie wysyła żadnego
+    warunku, więc w sesji ląduje formularz bez pól. Strona multiseeka ma
+    wtedy pokazać domyślne puste pole (jak świeży formularz), a nie samą
+    ramkę z przyciskami „dodaj pole/dodaj ramkę"."""
+    page.goto(live_server.url + reverse("bpp:browse_uczelnia", args=(uczelnia.slug,)))
+    page.evaluate("Cookielaw.accept()")
+    page.get_by_text("Przeglądaj najnowsze prace").click()
+    page.wait_for_url("**/multiseek/")
+
+    # ``#field-list`` to kontener pól ramki — liczymy tylko pola ``field-N``.
+    pola = page.locator("#frame-0 [id^=field-]:not(#field-list)")
+    expect(pola).to_have_count(1)
+    expect(page.locator("#id_report_type option:checked")).to_have_text("lista")
+    expect(page.locator("#id_ordering_0 option:checked")).to_have_text("utworzono")
+    expect(page.locator("#order_0_dir")).to_be_checked()
+
+
+@pytest.mark.django_db
+def test_multiseek_edycja_tytulu(wydawnictwo_zwarte, page: Page, live_server):
+    """Klik w tytuł wyników otwiera pole z „Zapisz”; zapisany tytuł zostaje
+    w sesji (widać go po przeładowaniu), a „Anuluj” przywraca poprzedni."""
+    page.goto(live_server.url + reverse("multiseek:index"))
+    page.evaluate("Cookielaw.accept()")
+    page.wait_for_selector("#multiseek-szukaj", state="visible")
+    with page.expect_navigation(wait_until="domcontentloaded"):
+        page.click("#multiseek-szukaj")
+
+    tytul = page.locator("h1.bpp-multiseek-title")
+    expect(tytul).to_have_text("Rezultat wyszukiwania")
+
+    tytul.click()
+    page.fill("textarea.multiseek-tytul-pole", "Publikacje wydziału 2024")
+    with page.expect_response(lambda r: "update-multiseek-title" in r.url) as zapis:
+        page.click(".jip-ok-button")
+    # Zmiana tytułu przyjmuje tylko POST z tokenem CSRF.
+    assert zapis.value.status == 200
+    assert "csrfmiddlewaretoken=" in (zapis.value.request.post_data or "")
+    expect(tytul).to_have_text("Publikacje wydziału 2024")
+
+    page.reload()
+    expect(tytul).to_have_text("Publikacje wydziału 2024")
+
+    # Ołówek też otwiera edycję; Anuluj nie zmienia tytułu.
+    page.click("#edit-activator")
+    page.fill("textarea.multiseek-tytul-pole", "Nie zapisuj")
+    page.click(".jip-cancel-button")
+    expect(tytul).to_have_text("Publikacje wydziału 2024")
+
+
+@pytest.mark.django_db
+def test_multiseek_reset_formularza_czysci_tytul_z_tokenem(page: Page, live_server):
+    """„Wyczyść” na formularzu wyszukiwarki zeruje tytuł raportu POST-em
+    z tokenem CSRF (bez tokenu serwer odpowiada 403)."""
+    page.goto(live_server.url + reverse("multiseek:index"))
+    page.evaluate("Cookielaw.accept()")
+    page.wait_for_selector("#resetFormButton", state="visible")
+    page.on("dialog", lambda dialog: dialog.accept())
+
+    with page.expect_response(lambda r: "update-multiseek-title" in r.url) as reset:
+        page.click("#resetFormButton")
+    assert reset.value.status == 200
+    assert "csrfmiddlewaretoken=" in (reset.value.request.post_data or "")

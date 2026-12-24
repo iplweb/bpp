@@ -164,3 +164,122 @@ def test_Status_KorektyAutocomplete(statusy_korekt):
     s = PublicStatusKorektyAutocomplete()
     s.q = "przed"
     assert len(s.get_queryset()) == 1
+
+
+def _post_autor(user, text):
+    """Pełne żądanie HTTP „utwórz autora”; wyjątek widoku → status 500."""
+    from django.test import Client
+    from django.urls import reverse
+
+    client = Client(raise_request_exception=False)
+    client.force_login(user)
+    return client.post(reverse("bpp:autor-autocomplete"), {"text": text})
+
+
+def _rownolegle(zadania, mocker):
+    """Uruchom żądania w wątkach tak, żeby wszystkie wybrały slug, zanim
+    którekolwiek zapisze autora (wyścig z GlitchTip BPP-2S)."""
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    from autoslug import utils
+    from django.db import connection
+
+    bariera = threading.Barrier(len(zadania), timeout=30)
+    oryginalna = utils.generate_unique_slug
+
+    def z_bariera(*args, **kw):
+        slug = oryginalna(*args, **kw)
+        bariera.wait()
+        return slug
+
+    mocker.patch("autoslug.utils.generate_unique_slug", side_effect=z_bariera)
+
+    def zadanie(args):
+        try:
+            return _post_autor(*args)
+        finally:
+            connection.close()
+
+    with ThreadPoolExecutor(len(zadania)) as pula:
+        return list(pula.map(zadanie, zadania))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_podwojne_klikniecie_rownolegle_jeden_autor(admin_user, mocker):
+    odp = _rownolegle([(admin_user, "Bezzubik Dorota")] * 2, mocker)
+
+    assert [o.status_code for o in odp] == [200, 200]
+    autor = Autor.objects.get(nazwisko="Bezzubik")
+    assert {o.json()["id"] for o in odp} == {str(autor.pk)}
+
+
+@pytest.mark.django_db(transaction=True)
+def test_rownolegle_dwie_osoby_komunikat_zamiast_500(
+    admin_user, django_user_model, mocker
+):
+    """Kto inny dodaje równolegle takiego samego autora: nie wiadomo, czy to
+    ta sama osoba — drugi użytkownik dostaje komunikat."""
+    inny = django_user_model.objects.create_superuser("inny", "i@example.com", "x")
+
+    odp = _rownolegle(
+        [(admin_user, "Bezzubik Dorota"), (inny, "Bezzubik Dorota")], mocker
+    )
+
+    assert [o.status_code for o in odp] == [200, 200]
+    assert Autor.objects.filter(nazwisko="Bezzubik").count() == 1
+    bledy = [o.json() for o in odp if "error" in o.json()]
+    assert len(bledy) == 1
+    assert "właśnie dodany" in bledy[0]["error"]
+
+
+@pytest.mark.django_db
+def test_podwojne_klikniecie_jedno_po_drugim_jeden_autor(admin_user):
+    pierwsza = _post_autor(admin_user, "Bezzubik Dorota")
+    druga = _post_autor(admin_user, "Bezzubik Dorota")
+
+    assert pierwsza.json()["id"] == druga.json()["id"]
+    assert Autor.objects.filter(nazwisko="Bezzubik").count() == 1
+
+
+@pytest.mark.django_db
+def test_celowe_utworzenie_drugiego_autora_o_tym_samym_nazwisku(admin_user):
+    from datetime import timedelta
+
+    from django.contrib.admin.models import LogEntry
+    from django.utils import timezone
+
+    pierwsza = _post_autor(admin_user, "Bezzubik Dorota")
+    LogEntry.objects.update(action_time=timezone.now() - timedelta(seconds=30))
+    druga = _post_autor(admin_user, "Bezzubik Dorota")
+
+    assert pierwsza.json()["id"] != druga.json()["id"]
+    assert set(
+        Autor.objects.filter(nazwisko="Bezzubik").values_list("slug", flat=True)
+    ) == {"Dorota-Bezzubik", "Dorota-Bezzubik-2"}
+
+
+@pytest.mark.django_db
+def test_inny_uzytkownik_tworzy_autora_o_tym_samym_nazwisku(
+    admin_user, django_user_model
+):
+    inny = django_user_model.objects.create_superuser("inny", "i@example.com", "x")
+
+    pierwsza = _post_autor(admin_user, "Bezzubik Dorota")
+    druga = _post_autor(inny, "Bezzubik Dorota")
+
+    assert pierwsza.json()["id"] != druga.json()["id"]
+
+
+@pytest.mark.django_db
+def test_inny_integrity_error_nie_jest_polykany(admin_user, rf, mocker):
+    from django.db import IntegrityError
+
+    mocker.patch.object(
+        Autor.objects, "create_from_string", side_effect=IntegrityError("inny błąd")
+    )
+    ac = AutorAutocomplete()
+    ac.request = rf.post("/")
+    ac.request.user = admin_user
+    with pytest.raises(IntegrityError, match="inny błąd"):
+        ac.create_object("Bezzubik Dorota")

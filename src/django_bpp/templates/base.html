@@ -1,9 +1,14 @@
 {% extends "bare.html" %}
-{% load static static cache just_single_quotes bpp_version crispy_forms_tags %}
+{% load i18n static cache just_single_quotes bpp_version crispy_forms_tags %}
 
 {% block extrahead %}
+    {# Komunikat dla zbyt starej przeglądarki (zwykły skrypt ES5, przed resztą). #}
+    <script src="{% static 'bpp/js/obslugiwana-przegladarka.js' %}"></script>
     {% if ROLLBAR_CLIENT %}
         {% include "rollbar.html" %}
+    {% endif %}
+    {% if SENTRY_CLIENT %}
+        {% include "sentry.html" %}
     {% endif %}
 
     {{ block.super }}
@@ -13,67 +18,50 @@
     {% load session_security_tags %}
     {% load l10n %}
 
+    {# WCAG 2.1.4: modul preferencji skrotow jednoznakowych. Musi ladowac #}
+    {# sie bezwarunkowo — skrot "/" i przelacznik w stopce dzialaja tez #}
+    {# na stronach publicznych (np. browse/uczelnia.html) dla anonimowych. #}
+    <script src="{% static 'bpp/js/skroty-klawiszowe.js' %}"></script>
+
     {% if request.user.is_authenticated %}
         {# django-formdefaults: popup do edycji wartości domyślnych formularzy #}
         <link rel="stylesheet" type="text/css" href="{% static 'formdefaults/modal.css' %}"/>
-        <script src="{% static 'formdefaults/modal.js' %}" defer></script>
+        {# Własny skrypt okna zamiast pakietowego formdefaults/modal.js: #}
+        {# pokazuje „Zapisywanie…”, potwierdzenie zapisu i błędy. #}
+        <script src="{% static 'bpp/js/formdefaults-modal.js' %}" defer></script>
 
         {% include 'session_security/dialog.html' %}
-        <script type="text/javascript">
-            var sessionSecurity = new yourlabs.SessionSecurity({
-                pingUrl: '{% url 'session_security_ping' %}',
-                warnAfter: {{ request|warn_after|unlocalize }},
-                expireAfter: {{ request|expire_after|unlocalize }},
-                confirmFormDiscard: false
-            });
-
-            var messageAlertSound = null;
-        </script>
+        <script src="{% static 'bpp/js/session-security-start.js' %}"
+                data-ping-url="{% url 'session_security_ping' %}"
+                data-warn-after="{{ request|warn_after|unlocalize }}"
+                data-expire-after="{{ request|expire_after|unlocalize }}"></script>
     {% endif %}
 
 {% endblock %}
 
 {% block body %}
-    <script type="text/javascript">
-        // Global search hotkey handler
-        document.addEventListener('DOMContentLoaded', function() {
-            document.addEventListener('keydown', function(e) {
-                // Check if "/" key is pressed and not in an input field
-                if (e.key === '/' && !$(e.target).is('input, textarea, select')) {
-                    e.preventDefault(); // Prevent default search behavior
-                    if (typeof openGlobalSearch === 'function') {
-                        openGlobalSearch(null, true); // Pass true to indicate keyboard trigger
-                    }
-                }
-            });
-        });
-    </script>
-    <script type="text/javascript">
-        function adjustBreadcrumbsPosition() {
-            var topBar = document.getElementById('example-menu');
-            var breadcrumbs = document.getElementById('breadcrumbs-wrapper');
-
-            if (topBar && breadcrumbs) {
-                var topBarHeight = topBar.getBoundingClientRect().height;
-                breadcrumbs.style.top = topBarHeight + 'px';
-            }
-        }
-
-        // Adjust on page load
-        document.addEventListener('DOMContentLoaded', adjustBreadcrumbsPosition);
-
-        // Adjust on window resize
-        window.addEventListener('resize', adjustBreadcrumbsPosition);
-
-        // Adjust after Foundation initializes (in case it changes heights)
-        $(document).ready(function () {
-            setTimeout(adjustBreadcrumbsPosition, 10);
-        });
-    </script>
+    {% if PRZYMIARKA_MOTYWU %}
+        {# Przymiarka motywu z konfiguratora — widzi ją tylko ta sesja obsługi. #}
+        {# Style inline: pasek nie może zależeć od przymierzanego motywu. #}
+        <div role="status" class="hide-for-print"
+             style="position: relative; z-index: 3000; display: flex; gap: 1rem; align-items: center; justify-content: center; flex-wrap: wrap; padding: 0.45rem 1rem; background: #fef3c7; color: #1f2937; border-bottom: 2px solid #f59e0b; font: 14px/1.4 system-ui, sans-serif;">
+            <span>{% translate "<strong>Przymierzasz motyw</strong> z konfiguratora wyglądu — widzisz go tylko Ty." %}</span>
+            <a href="{% url "bpp:konfigurator_wygladu" %}" style="color: #1d4ed8; text-decoration: underline;">{% translate "Wróć do konfiguratora" %}</a>
+            <form method="post" action="{% url "bpp:konfigurator_wygladu_przymiarka_koniec" %}" style="margin: 0;">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" style="font: inherit; padding: 0.2rem 0.7rem; border: 1px solid #92400e; border-radius: 4px; background: #fff; color: #92400e; cursor: pointer;">{% translate "Zakończ przymiarkę" %}</button>
+            </form>
+        </div>
+    {% endif %}
+    {# Położenie okruszków (adjustBreadcrumbsPosition), chowanie paska na telefonie. #}
+    <script src="{% static 'bpp/js/pasek-gorny.js' %}"></script>
     {% load notifications %}
     {# inline display:none (a nie tylko reguła w SCSS) jest celowy: gdy CSS #}
     {# serwisu się nie wczyta (np. wydruk / WeasyPrint), surowy szablon #}
     {# mustache nie może wyciec do treści — patrz FD#405. #}
+    {# ``html`` = treść już zescapowana po stronie serwera (SafeString bez zmian); #}
+    {# komunikaty bez ``html`` (websocket, JS) renderuje escapowane ``{{ text }}``. #}
     <div id="messageTemplate" style="display: none">
     {% verbatim messageTemplate %}
     <div data-closable
@@ -82,12 +70,12 @@
     {{#clickURL}}
         <a href="{{ clickURL }}">
         {{/clickURL}}
-        {{{ text }}}
+        {{#html}}{{{ html }}}{{/html}}{{^html}}{{ text }}{{/html}}
         {{#clickURL}}</a>{{/clickURL}}
             <button
                 type="button"
                 class="close-button"
-                aria-label="Zamknij powiadomienie"
+                aria-label="{% translate "Zamknij powiadomienie" %}"
                 data-close>
              <span aria-hidden="true">&times;</span>
              </button>
@@ -97,134 +85,20 @@
         </div>
         {# fix pycharm highlighting #}
 
+    {% include "freshdesk_widget.html" %}
+
+    {# Komunikaty i gniazdo powiadomień — komunikaty.js; dane jako JSON, nie skrypt inline. #}
+    {# Strona, która sama inicjalizuje gniazdo, nadpisuje blok channels_broadcast_init pustym. #}
     {% if request.user.is_authenticated %}
         {{ extraChannels|json_script:"extra-channels" }}
-
-        {% if not TESTING %}
-        <!-- Freshworks Support Widget -->
-        <script>
-            window.fwSettings={
-                'widget_id':205000000433
-            };
-            !function(){if("function"!=typeof window.FreshworksWidget){var n=function(){n.q.push(arguments)};n.q=[],window.FreshworksWidget=n}}()
-        </script>
-        <script type='text/javascript' src='https://euc-widget.freshworks.com/widgets/205000000433.js' async defer></script>
-
-        <!-- Identify user for Freshworks -->
-        <script type="text/javascript">
-            $(document).ready(function() {
-                FreshworksWidget('hide', 'launcher');
-
-                // Wait a bit for the widget to initialize
-                setTimeout(function() {
-                    if (typeof FreshworksWidget !== 'undefined') {
-                        FreshworksWidget('identify', 'ticketForm', {
-                            name: '{{ request.user.get_full_name|default:request.user.username|escapejs }}',
-                            email: '{{ request.user.email|escapejs }}'
-                        });
-
-                    }
-                }, 1000);
-            });
-        </script>
-
-        <!-- Custom Support Button -->
-        <button class="bpp-support-button hide-on-print" id="bppSupportButton">
-            <span class="button-content">
-                <span class="support-symbols">!?!</span>
-                <span class="support-text">Support BPP</span>
-            </span>
-        </button>
-
-        <script type="text/javascript">
-            $(document).ready(function() {
-                // Track widget state
-                var widgetOpen = false;
-
-                // Handle custom support button click - toggle widget
-                $('#bppSupportButton').on('click', function(e) {
-                    e.preventDefault();
-                    if (typeof FreshworksWidget !== 'undefined') {
-                        if (!widgetOpen) {
-
-                            FreshworksWidget('prefill', 'ticketForm', {
-                                custom_fields: {
-                                    cf_adres_url: window.location.href
-                                }
-                            });
-
-                            // Optional: make it read-only so users can’t change it
-                            FreshworksWidget('disable', 'ticketForm', ['custom_fields.cf_page_url']);
-
-                            FreshworksWidget('open');
-                            widgetOpen = true;
-                        } else {
-                            FreshworksWidget('close');
-                            widgetOpen = false;
-                        }
-                    }
-                });
-            });
-        </script>
-        {% endif %}
-
-        <script type="text/javascript">
-            $(document).ready(function () {
-                {% block channels_broadcast_init %}channelsBroadcast.init(document.getElementById('extra-channels').textContent);{% endblock %}
-
-                $(document).on('closed.zf', function (event) {
-                    if ($(event.target).hasClass("ajax-on-close")) {
-                        var url = $(event.target).data("url");
-                        if (url) {
-                            $.get(url);
-                        }
-                    }
-                });
-
-                {% if messages %}
-                    {% for message in messages %}
-                        channelsBroadcast.addMessage({
-                            cssClass: '{{ message.level|message_level_to_css_class }}',
-                            clickURL: '{{ message.url }}',
-                            {% if message.pk %}
-                                closeURL: '{% url "messages_extends:message_mark_read" message.pk %}',
-                            {% endif %}
-                            pk: '{{ message.pk }}',
-                            text: '{{ message.message|escapejs }}',
-                            sound: false
-                        });
-                    {% endfor %}
-                {% endif %}
-
-            });
-
-        </script>
-    {% else %}
-        {#        Użytkownik NIE jest autoryzowany -- wyrzuć mu za pomoca JScript (zeby wygladalo identycznie) #}
-        {#        listę statycznych komunikatów -- flash messages (tych co to pomiędzy requestami)... #}
-
-        <script type="text/javascript">
-            $(document).ready(function () {
-                channelsBroadcast.init();
-
-                {% if messages %}
-                    {% for message in messages %}
-                        channelsBroadcast.addMessage({
-                            cssClass: '{{ message.level|message_level_to_css_class }}',
-                            clickURL: '{{ message.url }}',
-                            {% if message.pk %}
-                                closeURL: '{% url "messages_extends:message_mark_read" message.pk %}',
-                            {% endif %}
-                            pk: '{{ message.pk }}',
-                            text: '{{ message.message|escapejs }}',
-                            sound: false
-                        });
-                    {% endfor %}
-                {% endif %}
-            });
-        </script>
-
+        {# Token CSRF dla POST-a oznaczającego powiadomienie jako przeczytane. #}
+        <div id="bpp-komunikaty-csrf" hidden data-csrf="{{ csrf_token }}"></div>
     {% endif %}
+    {% load komunikaty %}
+    {{ messages|komunikaty_json_script:"bpp-komunikaty" }}
+    <div id="bpp-komunikaty-start" hidden
+         data-init-kanalow="{% block channels_broadcast_init %}tak{% endblock %}"></div>
+    <script src="{% static 'bpp/js/komunikaty.js' %}"></script>
 
     {% include "top_bar.html" %}
     {% block before-breadcrumbs %}{% endblock %}
@@ -241,19 +115,28 @@
             </div>
         </div>
     {% endblock %}
+    {# Wybór okresu ewaluacji — tylko na stronach ewaluacji (poza blokiem #}
+    {# breadcrumbs-html, żeby nadpisanie breadcrumbs go nie usuwało). #}
+    {% if pokaz_wybor_okresu and request.user.is_authenticated %}
+        {% include "ewaluacja_common/_wybor_okresu.html" %}
+    {% endif %}
 
     {% comment %}Countdown banner - handles both active and maintenance countdowns{% endcomment %}
     {% include "django_countdown/countdown_banner.html" %}
 
     <div class="grid-container-fluid" data-sticky-container>
-        <div class="grid-container">
+        {# Strona z szerokimi tabelami może dać tu " fluid" (pełna szerokość okna). #}
+        <div class="grid-container{% block klasa_kontenera_tresci %}{% endblock %}">
             <div class="grid-x">
                 <div class="cell">
+                    {% if OKOLICZNOSC.tekst %}
+                        <p class="bpp-okolicznosc-komunikat hide-for-print">{{ OKOLICZNOSC.tekst }}</p>
+                    {% endif %}
                     <div id="messagesPlaceholder"></div>
                     {% if DJANGO_BPP_ENABLE_TEST_CONFIGURATION %}
                         <div class="test-server-banner hide-on-print">
                             <span class="fi-alert"></span>
-                            <span>SERWER TESTOWY - ZMIANY MOGĄ BYĆ NADPISANE BEZ OSTRZEŻENIA</span>
+                            <span>{% translate "SERWER TESTOWY - ZMIANY MOGĄ BYĆ NADPISANE BEZ OSTRZEŻENIA" %}</span>
                             <span class="fi-alert"></span>
                         </div>
                     {% endif %}
@@ -265,9 +148,9 @@
                             <div class="grid-x align-center">
                                 <div class="large-6 medium-8 small-12 cell">
 
-                                    <div class='callout primary'>Twoje hasło uległo przeterminowaniu.
+                                    <div class='callout primary'>{% blocktranslate trimmed %}Twoje hasło uległo przeterminowaniu.
                                         Proszę, zmień je używając poniższego formularza.
-                                    </div>
+                                    {% endblocktranslate %}</div>
                                     <form action="." method="post">{% csrf_token %}
                                         {% crispy form %}{% if next %}
                                             <input type="hidden" name="next" value="{{ next }}"/>{% endif %}
@@ -313,63 +196,9 @@
         {% endif %}
     {% endif %}
 
-    {% if not TESTING %}
-        <!-- Widget dostępności UserWay (WCAG) -->
-        <script>
-            (function(d){
-              var s = d.createElement("script");
-
-              // Dynamiczne pobieranie koloru głównego (primary-color) ze stylów strony
-              // Tworzymy tymczasowy element aby pobrać kolor przycisku Foundation
-              var tempBtn = d.createElement('a');
-              tempBtn.className = 'button';
-              tempBtn.style.display = 'none';
-              d.body.appendChild(tempBtn);
-              var primaryColor = window.getComputedStyle(tempBtn).backgroundColor;
-              d.body.removeChild(tempBtn);
-
-              // Konwertujemy rgb() na hex jeśli potrzeba
-              if (primaryColor && primaryColor.startsWith('rgb')) {
-                var rgb = primaryColor.match(/\d+/g);
-                if (rgb) {
-                  primaryColor = '#' +
-                    ('0' + parseInt(rgb[0]).toString(16)).slice(-2) +
-                    ('0' + parseInt(rgb[1]).toString(16)).slice(-2) +
-                    ('0' + parseInt(rgb[2]).toString(16)).slice(-2);
-                }
-              }
-
-              /* uncomment the following line to override default position*/
-              /* s.setAttribute("data-position", 3);*/
-              /* uncomment the following line to override default size (values: small, large)*/
-              /* s.setAttribute("data-size", "small");*/
-              /* uncomment the following line to override default language (e.g., fr, de, es, he, nl, etc.)*/
-              /* s.setAttribute("data-language", "language");*/
-
-              // Ustawienie koloru widgetu zgodnie z kolorem głównym strony
-              if (primaryColor) {
-                s.setAttribute("data-color", primaryColor);
-              }
-
-              /* uncomment the following line to override type set via widget (1=person, 2=chair, 3=eye, 4=text)*/
-              /* s.setAttribute("data-type", "1");*/
-              /* s.setAttribute("data-statement_text:", "Our Accessibility Statement");*/
-              /* s.setAttribute("data-statement_url", "http://www.example.com/accessibility")";*/
-              /* uncomment the following line to override support on mobile devices*/
-              /* s.setAttribute("data-mobile", true);*/
-              /* uncomment the following line to set custom trigger action for accessibility menu*/
-              /* s.setAttribute("data-trigger", "triggerId")*/
-              /* uncomment the following line to override widget's z-index property*/
-              /* s.setAttribute("data-z-index", 10001);*/
-              /* uncomment the following line to enable Live site translations (e.g., fr, de, es, he, nl, etc.)*/
-              /* s.setAttribute("data-site-language", "null");*/
-              s.setAttribute("data-widget_layout", "full")
-              s.setAttribute("data-account", "u5BrWIqGkK");
-              s.setAttribute("src", "https://cdn.userway.org/widget.js");
-              (d.body || d.head).appendChild(s);
-            })(document)
-        </script>
-        <noscript>Please ensure Javascript is enabled for purposes of <a href="https://userway.org">website accessibility</a></noscript>
+    {# Poza zgodą na ciasteczka — licznik ich nie używa. #}
+    {% if UMAMI %}
+        {% include "umami.html" %}
     {% endif %}
 
 {% endblock %}

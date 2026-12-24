@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block extratitle %}
+    Zapisać zmiany z POL-on do bazy?
+{% endblock %}
+
+{% block breadcrumbs %}
+    {{ block.super }}
+    {% include "polon_api/_okruszki.html" %}
+    <li class="current">zapis importu autorów</li>
+{% endblock %}
+
+{% block content %}
+    <h1>Zapisać zmiany z POL-on do bazy?</h1>
+    <div class="callout warning">
+        <p>Import zostanie uruchomiony <strong>ponownie</strong>, tym razem ze
+            zmianami zapisywanymi do bazy danych (uzupełnienie pustych pól autorów
+            i ich bieżących zatrudnień). Każda zmiana trafia do historii autora.
+            Zapisany import można potem cofnąć przyciskiem „Cofnij ten import”.</p>
+    </div>
+    <p><a href="{% url 'polon_api:import_autorow_wyniki' imp.pk %}?status=zmiany">Zobacz listę zmian</a></p>
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="button alert" id="id_submit">
+            <span class="fi-save"></span> Tak, zapisz do bazy danych</button>
+        <a href="{{ imp.get_absolute_url }}" class="button secondary">Wróć do podglądu (bez zapisu)</a>
+    </form>
+{% endblock %}

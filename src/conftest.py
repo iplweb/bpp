@@ -1,3 +1,5 @@
+import contextlib
+import logging
 import os
 import random
 import time
@@ -10,7 +12,8 @@ from django.contrib import auth
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.db import connections
-from django.db.utils import OperationalError
+from django.db.models.signals import post_migrate
+from django.db.utils import DatabaseError, OperationalError
 from django.test import TransactionTestCase
 from django.test.client import Client, RequestFactory
 from model_bakery import baker
@@ -29,6 +32,9 @@ from channels_live_server import (  # noqa: F401
     channels_live_server,
     channels_live_server_per_test,
 )
+from fixtures import live_server_zadania
+
+logger = logging.getLogger(__name__)
 
 # pytest_plugins: rejestrujemy fixture'owe moduły jako pluginy, żeby
 # pytest zastosował assert-rewriting zanim je zaimportuje. Bez tej
@@ -89,9 +95,95 @@ pytest_plugins = [
 # =============================================================================
 
 
+@contextlib.contextmanager
+def _bez_reinstalacji_triggerow_denorm():
+    """Wylacz reinstalacje triggerow denorm na czas flush-a po tescie.
+
+    ``flush`` emituje ``post_migrate`` (zeby odtworzyc slowniki wymiecione
+    przez TRUNCATE), a denorm podpina pod ten sygnal ``install_triggers`` —
+    przy kazdym tescie transakcyjnym leciala pelna reinstalacja (~170 x
+    DROP TRIGGER + CREATE FUNCTION + CREATE TRIGGER; w pelnej suicie
+    34 tys. DROP-ow i 32 tys. CREATE-ow). Zbedne: TRUNCATE nie rusza
+    triggerow, a triggery denorm rozwiazuja ``content_type_id`` w momencie
+    wywolania (``denorm.helpers.content_type_select_sql``), wiec renumeracja
+    ``django_content_type`` przy flush-u ich nie psuje. Pozostale handlery
+    ``post_migrate`` (seedy slownikow) dzialaja normalnie.
+    """
+    from denorm.apps import denorm_install_triggers_after_migrate
+
+    sender = apps.get_app_config("denorm")
+    odlaczony = post_migrate.disconnect(
+        denorm_install_triggers_after_migrate, sender=sender
+    )
+    try:
+        yield
+    finally:
+        if odlaczony:
+            post_migrate.connect(denorm_install_triggers_after_migrate, sender=sender)
+
+
+def _pelny_flush(db_name, inhibit_post_migrate):
+    """``flush`` jak w Django (TRUNCATE ... CASCADE + post_migrate) z retry
+    przy deadlocku."""
+    # Add retry logic for deadlock handling
+    max_retries = 5
+    for attempt in range(max_retries):
+        try:
+            with _bez_reinstalacji_triggerow_denorm():
+                call_command(
+                    "flush",
+                    verbosity=0,
+                    interactive=False,
+                    database=db_name,
+                    reset_sequences=False,
+                    # W prawdziwym TransactionTestCase bywa False.
+                    allow_cascade=True,
+                    inhibit_post_migrate=inhibit_post_migrate,
+                )
+            break  # Success, exit retry loop
+        except (OperationalError, CommandError) as e:
+            # Check for deadlock in both the exception and its cause
+            error_msg = str(e).lower()
+            is_deadlock = (
+                "deadlock detected" in error_msg or "zakleszczenie" in error_msg
+            )
+
+            # Also check the chained exception (CommandError wraps OperationalError)
+            if not is_deadlock and hasattr(e, "__cause__") and e.__cause__:
+                cause_msg = str(e.__cause__).lower()
+                is_deadlock = (
+                    "deadlock detected" in cause_msg or "zakleszczenie" in cause_msg
+                )
+
+            if is_deadlock and attempt < max_retries - 1:
+                # Exponential backoff with jitter
+                base_delay = 0.5 * (2**attempt)
+                jitter = random.uniform(0, base_delay)
+                time.sleep(base_delay + jitter)
+                continue
+            else:
+                # Re-raise if not a deadlock or max retries exceeded
+                raise
+
+
+# Teardown czeka na żądania live servera rozpoczęte w trakcie testu, zanim
+# ruszy bazę — szczegóły w ``fixtures/live_server_zadania.py``.
+live_server_zadania.zainstaluj()
+
+
 def _fixture_teardown(self):
+    # Najpierw niech live server skończy żądania rozpoczęte w trakcie testu.
+    live_server_zadania.poczekaj()
+
     # Allow TRUNCATE ... CASCADE and don't emit the post_migrate signal
-    # when flushing only a subset of the apps
+    # when flushing only a subset of the apps.
+    #
+    # Zamiast pełnego flush-a po KAŻDYM teście próbujemy selektywnego
+    # sprzątania (``fixtures/selektywny_flush.py``): przywraca stan po
+    # ostatnim pełnym flushu, czyszcząc DELETE-em tylko tabele, które ktoś
+    # zmienił. Przy jakiejkolwiek niepewności — pełny flush jak dawniej.
+    from fixtures import selektywny_flush as sf
+
     for db_name in self._databases_names(include_mirrors=False):
         # Flush the database
         inhibit_post_migrate = self.available_apps is not None or (
@@ -100,45 +192,44 @@ def _fixture_teardown(self):
             self.serialized_rollback
             and hasattr(connections[db_name], "_test_serialized_contents")
         )
+        start = sf.zmierz()
 
-        # Add retry logic for deadlock handling
-        max_retries = 5
-        for attempt in range(max_retries):
-            try:
-                call_command(
-                    "flush",
-                    verbosity=0,
-                    interactive=False,
-                    database=db_name,
-                    reset_sequences=False,
-                    # In the real TransactionTestCase this is conditionally set to False.
-                    allow_cascade=True,
-                    inhibit_post_migrate=inhibit_post_migrate,
-                )
-                break  # Success, exit retry loop
-            except (OperationalError, CommandError) as e:
-                # Check for deadlock in both the exception and its cause
-                error_msg = str(e).lower()
-                is_deadlock = (
-                    "deadlock detected" in error_msg or "zakleszczenie" in error_msg
-                )
+        if inhibit_post_migrate or not sf.wlaczony():
+            # Poza naszym kontraktem (S0 zakłada post_migrate po flushu).
+            sf.zapomnij(db_name)
+            _pelny_flush(db_name, inhibit_post_migrate)
+            sf.zapisz_statystyke("pelny", "wylaczony", sf.zmierz() - start)
+            continue
 
-                # Also check the chained exception (CommandError wraps OperationalError)
-                if not is_deadlock and hasattr(e, "__cause__") and e.__cause__:
-                    cause_msg = str(e.__cause__).lower()
-                    is_deadlock = (
-                        "deadlock detected" in cause_msg or "zakleszczenie" in cause_msg
-                    )
+        powod = None
+        try:
+            ile = sf.sprzataj(db_name)
+        except sf.PotrzebnyPelnyFlush as e:
+            powod = str(e)
+        except DatabaseError as e:
+            # Nie wiemy, w jakim stanie jest baza — pełny flush to przywróci.
+            logger.warning("Selektywny flush padł (%r) — pełny flush", e)
+            powod = f"blad: {type(e).__name__}"
 
-                if is_deadlock and attempt < max_retries - 1:
-                    # Exponential backoff with jitter
-                    base_delay = 0.5 * (2**attempt)
-                    jitter = random.uniform(0, base_delay)
-                    time.sleep(base_delay + jitter)
-                    continue
-                else:
-                    # Re-raise if not a deadlock or max retries exceeded
-                    raise
+        if powod is None and sf.weryfikacja():
+            tabele, przed = sf.zweryfikuj_przed_flushem(db_name)
+            _pelny_flush(db_name, False)
+            sf.zweryfikuj_po_flushu(db_name, tabele, przed)
+            powod = "weryfikacja"
+            sf.zapisz_statystyke(f"selektywny:{ile}", powod, sf.zmierz() - start)
+        elif powod is None:
+            sf.zapisz_statystyke(f"selektywny:{ile}", "", sf.zmierz() - start)
+            continue
+        else:
+            sf.zapomnij(db_name)
+            _pelny_flush(db_name, False)
+            sf.zapisz_statystyke("pelny", powod, sf.zmierz() - start)
+        try:
+            sf.zbuduj_stan(db_name)
+        except DatabaseError as e:
+            # Bez S0 następny teardown po prostu zrobi pełny flush.
+            logger.warning("Nie udało się zapamiętać stanu po flushu: %r", e)
+            sf.zapomnij(db_name)
 
 
 TransactionTestCase._fixture_teardown = _fixture_teardown
@@ -202,6 +293,112 @@ def _zainstaluj_testowy_progress_liveops():
 
 
 _zainstaluj_testowy_progress_liveops()
+
+
+# =============================================================================
+# dbtemplates: rozstrzygnięcie szablonu NIE MOŻE wymagać bazy w teście, który
+# jej nie zamówił (issue #766).
+#
+# BPP stawia ``dbtemplates.loader.Loader`` PRZED loaderami dyskowymi, żeby
+# dowolny szablon dało się nadpisać wierszem w ``django_template``. Zanim ten
+# loader odpowie „nie mam, następny", pyta ``should_skip()`` →
+# ``known_names()``, a to przy ZIMNYM cache robi
+# ``SELECT name FROM django_template``. Innymi słowy: w tej konfiguracji
+# ``get_template("cokolwiek.html")`` potrafi sięgnąć po bazę.
+#
+# Cache ``known_names()`` to zmienna globalna PROCESU
+# (``dbtemplates.utils.names._names``), kasowana sygnałem przy każdym zapisie
+# i usunięciu wiersza ``Template`` (``dbtemplates/models.py``). W testach daje
+# to dwie osobne, ciche zależności między testami na tym samym workerze xdist:
+#
+#   1. cache ZIMNY + brak ``django_db`` → ``get_template()`` wywala się
+#      ``RuntimeError: Database access not allowed``. Czy trafi na zimny, czy
+#      na ciepły, zależy wyłącznie od tego, co wcześniej przeleciało na tym
+#      procesie. To jest #766: ``test_szablon_logowania_nie_udaje_awarii``
+#      i ``test_szablony_authservera_maja_polskie_znaki`` padały w pełnym
+#      przebiegu, a przechodziły w izolacji (poprzedzały je testy
+#      ``@pytest.mark.django_db`` z tego samego pliku, które ocieplały cache)
+#      i na CI (podział na 12 shardów inaczej rozkładał testy po procesach).
+#      Sam plik uruchomiony po jednym teście pada natychmiast:
+#      ``pytest "…::test_szablon_logowania_nie_udaje_awarii"``.
+#
+#   2. cache CIEPŁY, ale wypełniony nazwami z BAZY INNEGO testu (wycofanej
+#      rollbackiem). Nazwa, której już nie ma, nadal wygląda na „jest w bazie",
+#      więc loader i tak idzie do bazy — a nazwa, która w bieżącym teście
+#      w bazie JEST, może zostać pominięta i nadpisanie z bazy cicho nie
+#      zadziała.
+#
+# Poprawka jest dwuczęściowa i usuwa obie zależności:
+#
+#   * ``_zeruj_cache_nazw_dbtemplates`` — przed każdym testem cache jest
+#     kasowany, więc żaden test nie dziedziczy nazw po poprzedniku. Koszt to
+#     jeden mały ``SELECT`` na pierwszy render w teście z bazą.
+#   * ``_known_names_bez_dostepu_do_bazy`` — gdy pytest-django blokuje bazę,
+#     ``known_names()`` zwraca PUSTY zbiór zamiast wybuchać. To nie jest
+#     obejście, tylko stwierdzenie faktu: test bez ``django_db`` nie ma bazy,
+#     więc nie ma też żadnych nadpisań z bazy i loader ma oddać sterowanie
+#     loaderom dyskowym. Testy Z bazą nie zmieniają zachowania —
+#     ``known_names()`` po prostu się udaje.
+#
+# Łapiemy WYŁĄCZNIE ``RuntimeError`` blokady pytest-django, rozpoznawany po
+# treści komunikatu; każdy inny ``RuntimeError`` leci dalej. Gdyby pytest-django
+# zmienił komunikat, guard przestanie działać GŁOŚNO (testy w
+# ``bpp/tests/test_dbtemplates_bez_bazy.py`` zapalą się na czerwono), a nie po
+# cichu. Zależymy też od ``DBTEMPLATES_SKIP_UNKNOWN_NAMES = True`` (base.py) —
+# to ta flaga sprawia, że loader w ogóle pyta ``known_names()``; te same testy
+# pilnują, żeby jej wyłączenie nie przeszło niezauważone.
+# =============================================================================
+
+_KOMUNIKAT_BLOKADY_BAZY = "Database access not allowed"
+
+
+def _zainstaluj_guard_dbtemplates_bez_bazy():
+    from dbtemplates.utils import names as _dbtemplates_names
+
+    if getattr(_dbtemplates_names, "_bpp_guard_bez_bazy", False):
+        return
+    _dbtemplates_names._bpp_guard_bez_bazy = True
+
+    _oryginalne_known_names = _dbtemplates_names.known_names
+
+    def _known_names_bez_dostepu_do_bazy():
+        try:
+            return _oryginalne_known_names()
+        except RuntimeError as e:
+            if _KOMUNIKAT_BLOKADY_BAZY not in str(e):
+                raise
+            # Test bez ``django_db``: baza nie istnieje z jego punktu
+            # widzenia, więc nie ma w niej żadnych szablonów.
+            return frozenset()
+
+    _dbtemplates_names.known_names = _known_names_bez_dostepu_do_bazy
+
+
+_zainstaluj_guard_dbtemplates_bez_bazy()
+
+
+@pytest.fixture(autouse=True)
+def _zeruj_cache_nazw_dbtemplates():
+    """Każdy test zaczyna z zimnym cache nazw szablonów z bazy."""
+    from dbtemplates.utils.names import invalidate_known_names
+
+    invalidate_known_names()
+    yield
+    invalidate_known_names()
+
+
+@pytest.fixture(autouse=True)
+def _zeruj_cache_snapshotow_formdefaults():
+    """Cache snapshotów formdefaults to cache procesu (TTL 60 s): „pola
+    formularza X są już zapisane w bazie”. Rollback / flush testu usuwa
+    wiersze ``FormFieldRepresentation``, a cache zostaje — kolejny test na tym
+    workerze w ciągu minuty nie odtwarza pól i okno „Moje wartości domyślne”
+    wychodzi puste (flake ``test_repro_fd528`` zależny od składu shardu)."""
+    from formdefaults.core import clear_snapshot_cache
+
+    clear_snapshot_cache()
+    yield
+    clear_snapshot_cache()
 
 
 # =============================================================================
@@ -343,7 +540,7 @@ class WykrytoWyciekDanych(Exception):
 
 
 def _leak_guard_conn(settings_dict):
-    import psycopg2
+    import psycopg
 
     conn = _LEAK_GUARD["conn"]
     if conn is not None and not conn.closed:
@@ -351,13 +548,13 @@ def _leak_guard_conn(settings_dict):
             with conn.cursor() as cur:
                 cur.execute("SELECT 1")
             return conn
-        except psycopg2.Error:
+        except psycopg.Error:
             try:
                 conn.close()
-            except psycopg2.Error:
+            except psycopg.Error:
                 pass
             _LEAK_GUARD["conn"] = None
-    conn = psycopg2.connect(
+    conn = psycopg.connect(
         dbname=settings_dict["NAME"],
         user=settings_dict.get("USER") or None,
         password=settings_dict.get("PASSWORD") or None,
@@ -409,7 +606,7 @@ def _leak_probe():
     Zwraca listę opisów tabel z COMMITTED wierszami (nazwa + liczba + próbka
     etykiet) i czyści je (TRUNCATE CASCADE).
     """
-    import psycopg2
+    import psycopg
     from django.db import connection
 
     # Per-tabela (nie jeden OR) — żeby w raporcie nazwać CO wyciekło.
@@ -431,7 +628,7 @@ def _leak_probe():
                 # niespodzianek z pk=1.
                 cur.execute("TRUNCATE " + ", ".join(_LEAK_GUARD_TABLES) + " CASCADE")
         return wyciekle
-    except psycopg2.Error:
+    except psycopg.Error:
         # Guard jest best-effort: brak połączenia / brak tabel (np. test
         # bez pełnej migracji) nie może wywalić samego testu.
         return []
@@ -712,6 +909,55 @@ def superuser_client(client, superuser):
     return client
 
 
+STAFF_USERNAME = "staff"
+STAFF_PASSWORD = "staffpass"
+
+
+@pytest.fixture
+def staff_user(db):
+    """Uzytkownik z dostepem do admina, ale BEZ ``is_superuser``.
+
+    Potrzebny wszedzie tam, gdzie testujemy roznice miedzy „staff" a
+    „superuser" — sam ``is_staff`` nie wystarczy, bo bez uprawnien
+    modelowych Django nie wpuszcza nawet na changeliste i test mierzylby
+    brak dostepu zamiast badanej reguly.
+    """
+    from django.contrib.auth.models import Group, Permission
+
+    from bpp.const import GR_WPROWADZANIE_DANYCH
+
+    u = User.objects.create_user(
+        username=STAFF_USERNAME,
+        password=STAFF_PASSWORD,
+        email="staff@example.com",
+    )
+    u.is_staff = True
+    u.save()
+    u.user_permissions.add(
+        *Permission.objects.filter(
+            content_type__app_label="bpp",
+            content_type__model__in=("wydawnictwo_ciagle", "autor"),
+        )
+    )
+    # Grupa „wprowadzanie danych" to nie ozdobnik. Staff BEZ zadnej grupy
+    # wywraca render menu admina 500-tka: `_add_group_submenus` dokleja
+    # submenu tylko czlonkom grupy, a zaraz potem bezwarunkowo robi
+    # `del menu.children[-1].children[-1]` (src/django_bpp/menu.py:302) —
+    # przy pustym `menu.children` leci IndexError. To bug niezalezny od
+    # soft-delete; fixture modeluje realnego redaktora, ktory te grupe ma.
+    grupa, _ = Group.objects.get_or_create(name=GR_WPROWADZANIE_DANYCH)
+    u.groups.add(grupa)
+    return u
+
+
+@pytest.fixture
+def staff_client(client, staff_user):
+    """Zalogowany ``staff_user`` (nie-superuser)."""
+    if not client.login(username=STAFF_USERNAME, password=STAFF_PASSWORD):
+        raise Exception("Cannot login staff")
+    return client
+
+
 @pytest.fixture
 def user_request_factory(test_user):
     """Fixture zwracający UserRequestFactory."""
@@ -822,6 +1068,12 @@ zwarte = zwarte_publikacja
 
 
 def pytest_configure(config):  # noqa
+    # Wolne testy na początek porcji workerów xdist — fixtures/kolejnosc_xdist.py
+    from fixtures.kolejnosc_xdist import WolneTestyNajpierw
+
+    if not config.pluginmanager.has_plugin("bpp-wolne-testy-najpierw"):
+        config.pluginmanager.register(WolneTestyNajpierw(), "bpp-wolne-testy-najpierw")
+
     try:
         import http.client
 
@@ -1044,6 +1296,7 @@ def dyscyplina2(db, pbn_dyscyplina2):
 from fixtures.playwright_fixtures import (  # noqa
     admin_page,
     admin_page_per_test,
+    page,
     preauth_asgi_page,
     preauth_asgi_page_per_test,
     preauth_page,
@@ -1198,3 +1451,17 @@ def django_db_setup(django_db_setup, django_db_blocker):
                     for sn, lv, ic in rows
                 ]
                 cursor.execute("\n".join(alter_stmts))
+
+
+@pytest.fixture
+def rollbar_skonfigurowany(monkeypatch):
+    """Udaj, że Rollbar ma token dostępu.
+
+    ``bpp.zglaszanie_bledow`` woła ``rollbar.report_*`` tylko wtedy, gdy Rollbar
+    jest skonfigurowany, a w testach tokenu nie ma. Testy, które patchują
+    ``rollbar.report_exc_info`` / ``rollbar.report_message`` globalnie, muszą
+    użyć tej fikstury — inaczej ``assert_not_called()`` przechodziłoby zawsze.
+    """
+    import rollbar
+
+    monkeypatch.setitem(rollbar.SETTINGS, "access_token", "atrapa-tokenu")

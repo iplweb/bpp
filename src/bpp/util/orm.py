@@ -113,7 +113,6 @@ def has_changed(instance, field_or_fields):
     try:
         original = get_copy_from_db(instance)
     except instance.__class__.DoesNotExist:
-        return True
         # Jeżeli w bazie danych nie ma tego obiektu, no to bankowo
         # się zmienił...
         return True
@@ -237,3 +236,19 @@ def rebuild_instances_of_models(modele, *args, **kw):
     with transaction.atomic():
         for model in modele:
             denorms.rebuild_instances_of(model, *args, **kw)
+
+
+def uzytkownik_lub_none(user_id, logger):
+    """Konto o podanym id albo ``None`` — dla zadań w tle, które mają działać
+    dalej, gdy zlecającego użytkownika już nie ma (ostrzeżenie idzie do
+    ``logger`` modułu wywołującego)."""
+    if not user_id:
+        return None
+
+    from bpp.models.profile import BppUser
+
+    try:
+        return BppUser.objects.get(pk=user_id)
+    except BppUser.DoesNotExist:
+        logger.warning(f"User with ID {user_id} not found, continuing without user")
+        return None

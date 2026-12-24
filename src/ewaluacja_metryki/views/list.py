@@ -2,7 +2,9 @@ from django.db.models import Avg, Count, Q
 from django.views.generic import ListView
 
 from bpp.models import Jednostka
+from bpp.permissions import potwierdzony_autor_id
 from ewaluacja_common.models import Rodzaj_Autora
+from ewaluacja_common.okres import okres_dla_request
 from raport_slotow.uczelnia_helper import uczelnia_dla_odczytu
 
 from ..models import MetrykaAutora, StatusGenerowania
@@ -44,7 +46,10 @@ class MetrykiListView(EwaluacjaRequiredMixin, ListView):
         # Dla użytkowników autor-only: wymuszaj filtrowanie
         # po ich własnym autorze
         if self._is_autor_only():
-            queryset = queryset.filter(autor_id=self.request.user.autor_id)
+            # Tylko potwierdzone powiązanie z autorem (``None`` → nic).
+            queryset = queryset.filter(
+                autor_id=potwierdzony_autor_id(self.request.user, self.request)
+            )
         else:
             # Filtrowanie po ID autora (dla przycisku "Kadruj")
             autor_id = self.request.GET.get("autor_id")
@@ -133,6 +138,7 @@ class MetrykiListView(EwaluacjaRequiredMixin, ListView):
             MetrykaAutora.objects.filter(
                 autor=OuterRef("autor"),
                 uczelnia=OuterRef("uczelnia"),
+                okres=OuterRef("okres"),
             )
             .values("autor")
             .annotate(count=Count("dyscyplina_naukowa"))
@@ -145,12 +151,14 @@ class MetrykiListView(EwaluacjaRequiredMixin, ListView):
             .get_queryset()
             .select_related(
                 "autor",
+                "autor__aktualna_funkcja",
                 "dyscyplina_naukowa",
                 "jednostka",
                 "jednostka__wydzial",
             )
             .annotate(autor_discipline_count=Subquery(discipline_count)),
             uczelnia,
+            okres_dla_request(self.request),
         )
 
         queryset = self._apply_filters(queryset)
@@ -184,7 +192,9 @@ class MetrykiListView(EwaluacjaRequiredMixin, ListView):
 
         # Autorzy mający metryki w bieżącej uczelni (scoped)
         scoped_metryki_autorzy = (
-            scope_metryki(MetrykaAutora.objects.all(), uczelnia)
+            scope_metryki(
+                MetrykaAutora.objects.all(), uczelnia, okres_dla_request(self.request)
+            )
             .values_list("autor_id", flat=True)
             .distinct()
         )
@@ -246,7 +256,9 @@ class MetrykiListView(EwaluacjaRequiredMixin, ListView):
 
         uczelnia = uczelnia_dla_odczytu(self.request)
         scoped_dyscypliny_ids = (
-            scope_metryki(MetrykaAutora.objects.all(), uczelnia)
+            scope_metryki(
+                MetrykaAutora.objects.all(), uczelnia, okres_dla_request(self.request)
+            )
             .values_list("dyscyplina_naukowa_id", flat=True)
             .distinct()
         )
@@ -274,7 +286,9 @@ class MetrykiListView(EwaluacjaRequiredMixin, ListView):
     def _get_status_context(self):
         """Get generation status and progress information."""
         uczelnia = uczelnia_dla_odczytu(self.request)
-        status = StatusGenerowania.get_or_create(uczelnia=uczelnia)
+        status = StatusGenerowania.aktualny(
+            uczelnia=uczelnia, okres=okres_dla_request(self.request)
+        )
         context = {
             "status_generowania": status,
             "dostepne_rodzaje_autorow": Rodzaj_Autora.objects.filter(
@@ -364,4 +378,39 @@ class MetrykiListView(EwaluacjaRequiredMixin, ListView):
         # Calculate 3D metrics if needed
         self._calculate_3d_metrics(context.get("metryki", []), context["widok"])
 
+        context["metryki_dane_wykresow"] = self._dane_wykresow(
+            context.get("metryki", [])
+        )
+
         return context
+
+    @staticmethod
+    def _dane_wykresow(metryki):
+        """Dane metryk z bieżącej strony dla lista.js (json_script): kółka
+        wykorzystania slotów i wykresy Plotly. Dawniej wpisywane w skrypt
+        inline pętlą w szablonie."""
+
+        def liczba(wartosc):
+            return None if wartosc is None else float(wartosc)
+
+        dane = []
+        for metryka in metryki:
+            jednostka = metryka.jednostka
+            dane.append(
+                {
+                    "pk": metryka.pk,
+                    "slot_nazbierany": liczba(metryka.slot_nazbierany),
+                    "punkty_nazbierane": liczba(metryka.punkty_nazbierane),
+                    "autor": str(metryka.autor),
+                    "autor_slug": metryka.autor.slug or "",
+                    "dyscyplina_kod": metryka.dyscyplina_naukowa.kod or "",
+                    "jednostka": (
+                        (jednostka.skrot or jednostka.nazwa) if jednostka else "-"
+                    ),
+                    "pkdaut_slot": liczba(metryka.srednia_za_slot_nazbierana),
+                    "wykorzystanie": liczba(metryka.procent_wykorzystania_slotow),
+                    "slot_max": liczba(metryka.slot_maksymalny),
+                    "liczba_prac": len(metryka.prace_nazbierane or []),
+                }
+            )
+        return dane

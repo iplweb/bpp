@@ -1,5 +1,7 @@
 """Testy generatorow Wydzialow i Jednostek."""
 
+from dataclasses import replace
+
 import pytest
 from model_bakery import baker
 
@@ -10,7 +12,17 @@ from bpp.demo_data.themes.registry import get_theme
 from bpp.models import Jednostka, Uczelnia
 
 
-@pytest.mark.django_db(transaction=True)
+def _maly_motyw():
+    """Motyw z małymi pulami: 6 wydziałów, 8 dziedzin jednostek."""
+    pelny = get_theme("trylogia")
+    return replace(
+        pelny,
+        wydzial_dziedziny=pelny.wydzial_dziedziny[:6],
+        jednostka_dziedziny=pelny.jednostka_dziedziny[:8],
+    )
+
+
+@pytest.mark.django_db
 def test_create_wydzialy_creates_n_records(tmp_manifest_path, rng):
     uczelnia = baker.make(Uczelnia, nazwa="Demo — Uczelnia", skrot="DEMO")
     m = Manifest(path=tmp_manifest_path, database="db", command_args={})
@@ -36,7 +48,7 @@ def test_create_wydzialy_creates_n_records(tmp_manifest_path, rng):
     assert sorted(m.objects_for("bpp.Jednostka")) == sorted(w.pk for w in wydzialy)
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_create_wydzialy_wiecej_niz_pula_zachowuje_unikalne_nazwy(
     tmp_manifest_path, rng
 ):
@@ -44,7 +56,7 @@ def test_create_wydzialy_wiecej_niz_pula_zachowuje_unikalne_nazwy(
     constraintu na nazwie jednostki.
 
     Dawniej ``wydzial_nazwy`` cyklowało pulę dziedzin bez deduplikacji, więc
-    dla motywu z małą pulą (wiedzmin/harry-potter mają 6 dziedzin) i domyślnej
+    dla motywu z małą pulą (tu: trylogia przycięta do 6 dziedzin) i domyślnej
     liczby wydziałów (10) ``bulk_create`` wywalał się na kluczu unikalnym
     nazwy (podwójna wartość klucza). Faza C (#438): wydziały to jednostki
     TOP-LEVEL, więc constraintem jest ``bpp_jednostka_nazwa_key``."""
@@ -54,7 +66,7 @@ def test_create_wydzialy_wiecej_niz_pula_zachowuje_unikalne_nazwy(
     wydzialy = create_wydzialy(
         n=10,
         uczelnia=uczelnia,
-        theme=get_theme("wiedzmin"),  # 6 dziedzin < 10 → cykl puli
+        theme=_maly_motyw(),  # 6 dziedzin < 10 → cykl puli
         manifest=m,
         rng=rng,
         prefix="Demo — ",
@@ -67,7 +79,7 @@ def test_create_wydzialy_wiecej_niz_pula_zachowuje_unikalne_nazwy(
     assert len({w.nazwa for w in wydzialy}) == 10
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_create_jednostki_per_wydzial(tmp_manifest_path, rng):
     uczelnia = baker.make(Uczelnia, nazwa="Demo — Uczelnia", skrot="DEMO")
     m = Manifest(path=tmp_manifest_path, database="db", command_args={})
@@ -113,7 +125,7 @@ def test_create_jednostki_per_wydzial(tmp_manifest_path, rng):
     )
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_create_jednostki_wiecej_niz_pula_zachowuje_unikalne_nazwy(
     tmp_manifest_path, rng
 ):
@@ -121,11 +133,11 @@ def test_create_jednostki_wiecej_niz_pula_zachowuje_unikalne_nazwy(
     naruszyć unique constraintu ``Jednostka.nazwa``.
 
     ``compose_jednostka_nazwa`` losuje ``prefiks × dziedzina`` bez deduplikacji,
-    więc gdy jednostek jest więcej niż kombinacji (wiedzmin: 7 prefiksów × 8
+    więc gdy jednostek jest więcej niż kombinacji (tu: 7 prefiksów × 8
     dziedzin = 56), ``bulk_create`` wywalał się na ``bpp_jednostka_nazwa_key``."""
     uczelnia = baker.make(Uczelnia, nazwa="Demo — Uczelnia", skrot="DEMO")
     m = Manifest(path=tmp_manifest_path, database="db", command_args={})
-    theme = get_theme("wiedzmin")  # 7 prefiksów × 8 dziedzin = 56 kombinacji
+    theme = _maly_motyw()  # 7 prefiksów × 8 dziedzin = 56 kombinacji
 
     wydzialy = create_wydzialy(
         n=3,
@@ -152,7 +164,7 @@ def test_create_jednostki_wiecej_niz_pula_zachowuje_unikalne_nazwy(
     assert len({j.nazwa for j in jednostki}) == 75  # wszystkie unikalne
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_jednostki_mptt_rebuild_called(tmp_manifest_path, rng):
     uczelnia = baker.make(Uczelnia, nazwa="Demo — Uczelnia", skrot="DEMO")
     m = Manifest(path=tmp_manifest_path, database="db", command_args={})

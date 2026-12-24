@@ -34,13 +34,33 @@ def scope_import_do_uczelni(qs, request, uczelnia_path="uczelnia"):
     return qs.filter(**{uczelnia_path: uczelnia})
 
 
+def moze_uzywac_importera(user):
+    """Czy użytkownik ma dostęp do importera publikacji (superuser albo grupa
+    „wprowadzanie danych”)."""
+    return user.is_superuser or user.groups.filter(name=GR_WPROWADZANIE_DANYCH).exists()
+
+
+class SesjaZakonczona(Exception):
+    """Próba zmiany sesji importu, z której praca została już utworzona."""
+
+    def __init__(self, session):
+        super().__init__(session.pk)
+        self.session = session
+
+
+#: Metody HTTP, które niczego nie zmieniają.
+BEZPIECZNE_METODY = frozenset({"GET", "HEAD", "OPTIONS"})
+
+
 class ImporterPermissionMixin(UserPassesTestMixin):
+    def dispatch(self, request, *args, **kwargs):
+        try:
+            return super().dispatch(request, *args, **kwargs)
+        except SesjaZakonczona as e:
+            return _odmowa_zmiany_zakonczonej(request, e.session)
+
     def test_func(self):
-        user = self.request.user
-        return (
-            user.is_superuser
-            or user.groups.filter(name=GR_WPROWADZANIE_DANYCH).exists()
-        )
+        return moze_uzywac_importera(self.request.user)
 
     def scope_do_uczelni(self, qs, uczelnia_path="uczelnia"):
         """Zawęź queryset do uczelni oglądającego (patrz
@@ -51,4 +71,76 @@ class ImporterPermissionMixin(UserPassesTestMixin):
         """``get_object_or_404`` zawężone do uczelni oglądającego. Obiekt spoza
         uczelni redaktora daje 404 (nie da się go odczytać ani zmodyfikować)."""
         qs = self.scope_do_uczelni(model._default_manager.all(), uczelnia_path)
-        return get_object_or_404(qs, **kwargs)
+        obj = get_object_or_404(qs, **kwargs)
+        if not self.ponowne_utworzenie_potwierdzone():
+            _zablokuj_zmiane_zakonczonej(self.request, obj)
+        return obj
+
+    #: Widok, który po wyraźnym potwierdzeniu redaktora może ponownie
+    #: utworzyć pracę z zakończonej sesji (``CreateView``).
+    dopusc_ponowne_utworzenie = False
+
+    def ponowne_utworzenie_potwierdzone(self):
+        """Czy żądanie to potwierdzone na osobnej stronie ponowne utworzenie
+        pracy (przycisk „Utwórz pracę ponownie”)."""
+        return (
+            self.dopusc_ponowne_utworzenie
+            and self.request.method == "POST"
+            and self.request.POST.get(POLE_POTWIERDZENIA) == "1"
+        )
+
+
+#: Pole formularza potwierdzającego ponowne utworzenie pracy.
+POLE_POTWIERDZENIA = "potwierdz_ponowne"
+
+
+def _zablokuj_zmiane_zakonczonej(request, obj):
+    """Sesja, z której utworzono już pracę albo którą właśnie się tworzy,
+    jest tylko do podglądu.
+
+    Interfejs nie pokazuje dla niej przycisków zmieniających dane, ale bez
+    tej blokady formularz kroku wysłany np. ze starej karty przeglądarki
+    cofnąłby status (zapis weryfikacji → „Zweryfikowano”), a „Utwórz pracę”
+    utworzyłoby drugi rekord. Ostatnią linią obrony (wyścig między tym
+    sprawdzeniem a zapisem) jest ``ImportSession.save()``.
+    """
+    from .models import ImportSession
+
+    if (
+        isinstance(obj, ImportSession)
+        and request.method not in BEZPIECZNE_METODY
+        and obj.status
+        in (ImportSession.Status.COMPLETED, ImportSession.Status.CREATING)
+    ):
+        raise SesjaZakonczona(obj)
+
+
+def _odmowa_zmiany_zakonczonej(request, session):
+    """Komunikat i powrót do podglądu zakończonej sesji (HTMX: pełne
+    przekierowanie, żeby nie wstawić strony w fragment kreatora)."""
+    from django.contrib import messages
+    from django.http import HttpResponse, HttpResponseRedirect
+    from django.utils.translation import gettext as _
+
+    from .models import ImportSession
+
+    # Obiekt mógł być nieaktualny (odmowa z ``save()``) — komunikat i adres
+    # powrotu liczymy ze stanu w bazie.
+    session.refresh_from_db(fields=["status"])
+    if session.status == ImportSession.Status.CREATING:
+        komunikat = _(
+            "Z tej sesji importu właśnie tworzy się praca — zmian nie "
+            "zapisano. Poczekaj na zakończenie tworzenia."
+        )
+    else:
+        komunikat = _(
+            "Z tej sesji importu utworzono już pracę — sesję można tylko "
+            "przeglądać. Zmiany wprowadź w rekordzie w module redagowania."
+        )
+    messages.warning(request, komunikat)
+    url = session.get_continue_url()
+    if request.headers.get("HX-Request"):
+        response = HttpResponse(status=200)
+        response["HX-Redirect"] = url
+        return response
+    return HttpResponseRedirect(url)

@@ -1,17 +1,18 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 
-{% block extratitle %}Sieć powiązań — {{ autor }}{% endblock %}
+{% block extratitle %}{% translate "Sieć powiązań" %} — {{ autor }}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "bpp:browse_autorzy" %}">Autorzy</a></li>
+    <li><a href="{% url "bpp:browse_autorzy" %}">{% translate "Autorzy" %}</a></li>
     <li><a href="{{ autor.get_absolute_url }}">{{ autor }}</a></li>
-    <li class="current">Sieć powiązań</li>
+    <li class="current">{% translate "Sieć powiązań" %}</li>
 {% endblock %}
 
 {% block content %}
-    <h1>Sieć powiązań — {{ autor }}</h1>
+    <h1>{% translate "Sieć powiązań" %} — {{ autor }}</h1>
 
     {# --- podstawowe kontrolki (zawsze widoczne) --- #}
     <div class="graf-controls"
@@ -19,14 +20,14 @@
                 gap: 8px 24px;">
         <div>
             <label for="graf-topn" style="display: block;">
-                Maks. współautorów na węzeł: <span id="graf-topn-label">6</span>
+                {% translate "Maks. współautorów na węzeł:" %} <span id="graf-topn-label">6</span>
             </label>
             <input type="range" id="graf-topn" autocomplete="off"
                    min="3" max="20" value="6" step="1">
         </div>
         <div>
             <label for="graf-glebokosc" style="display: block;">
-                Głębokość sieci (poziomów bez klikania):
+                {% translate "Głębokość sieci (poziomów bez klikania):" %}
                 <span id="graf-glebokosc-label">2</span>
             </label>
             <input type="range" id="graf-glebokosc" autocomplete="off"
@@ -34,34 +35,34 @@
         </div>
         <div>
             <label for="graf-uklad" style="display: block;">
-                Układ
+                {% translate "Układ" %}
             </label>
             <select id="graf-uklad" autocomplete="off"
                     style="margin: 0; height: 2.4rem;">
-                <option value="radial">Radialny (pączek)</option>
-                <option value="koncentryczny">Koncentryczny</option>
-                <option value="sila">Siłowy (organiczny)</option>
+                <option value="radial">{% translate "Radialny (pączek)" %}</option>
+                <option value="koncentryczny">{% translate "Koncentryczny" %}</option>
+                <option value="sila">{% translate "Siłowy (organiczny)" %}</option>
             </select>
         </div>
         <div>
             <label for="graf-metryka" style="display: block;">
-                Wielkość koła wg
+                {% translate "Wielkość koła wg" %}
             </label>
             <select id="graf-metryka" autocomplete="off"
                     style="margin: 0; height: 2.4rem;">
-                <option value="works">Liczby prac</option>
-                <option value="if">Sumarycznego IF</option>
-                <option value="pk">Sumarycznego PK</option>
+                <option value="works">{% translate "Liczby prac" %}</option>
+                <option value="if">{% translate "Sumarycznego IF" %}</option>
+                <option value="pk">{% translate "Sumarycznego PK" %}</option>
             </select>
         </div>
         <button type="button" id="graf-zaawansowane-toggle"
                 class="button small secondary" style="margin: 0; height: 2.4rem;">
-            <span class="fi-widget"></span> Opcje zaawansowane ▾
+            <span class="fi-widget"></span> {% translate "Opcje zaawansowane" %} ▾
         </button>
         <a href="{% url 'bpp:browse_autor_powiazania_3d' autor.pk %}"
            class="button small secondary" style="margin: 0; height: 2.4rem;"
-           title="Zobacz sieć w 3D (obracana scena WebGL)">
-            <span class="fi-play"></span> Widok 3D
+           title="{% translate "Zobacz sieć w 3D (obracana scena WebGL)" %}">
+            <span class="fi-play"></span> {% translate "Widok 3D" %}
         </a>
     </div>
 
@@ -72,20 +73,20 @@
                 background: #f7f7f7; border: 1px solid #e3e3e3;
                 border-radius: 4px;">
         <div>
-            <label style="display: block;">Rok (od–do)</label>
+            <label style="display: block;">{% translate "Rok (od–do)" %}</label>
             <input type="number" id="graf-rok-od" autocomplete="off"
-                   placeholder="od"
+                   placeholder="{% translate "od" %}"
                    style="margin: 0; height: 2.4rem; width: 104px;">
             <input type="number" id="graf-rok-do" autocomplete="off"
-                   placeholder="do"
+                   placeholder="{% translate "do" %}"
                    style="margin: 0; height: 2.4rem; width: 104px;">
         </div>
         <div style="position: relative;">
-            <label style="display: block;">Pokazuj tylko prace z</label>
+            <label style="display: block;">{% translate "Pokazuj tylko prace z" %}</label>
             <button type="button" id="graf-zrodla-toggle"
                     class="button small secondary"
                     style="margin: 0; height: 2.4rem;">
-                Wszystkie źródła ▾
+                {% translate "Wszystkie źródła" %} ▾
             </button>
             <div id="graf-zrodla-panel"
                  style="display: none; position: absolute; z-index: 1002;
@@ -94,50 +95,50 @@
                         border-radius: 4px; box-shadow: 0 4px 14px rgba(0,0,0,.18);
                         padding: 8px;">
                 <input type="search" id="graf-zrodla-filter" autocomplete="off"
-                       placeholder="filtruj…" style="width: 100%; margin: 0 0 4px;">
+                       placeholder="{% translate "filtruj…" %}" style="width: 100%; margin: 0 0 4px;">
                 <div style="text-align: right; margin-bottom: 4px;">
                     <a href="#" id="graf-zrodla-clear"
-                       style="font-size: 12px;">odznacz wszystko</a>
+                       style="font-size: 12px;">{% translate "odznacz wszystko" %}</a>
                 </div>
                 <div id="graf-zrodla-lista"></div>
             </div>
         </div>
         <div>
             <label for="graf-szukaj" style="display: block;">
-                Szukaj autora
+                {% translate "Szukaj autora" %}
             </label>
             <input type="search" id="graf-szukaj" autocomplete="off"
-                   placeholder="nazwisko…"
+                   placeholder="{% translate "nazwisko…" %}"
                    style="margin: 0; height: 2.4rem; width: 180px;">
         </div>
-        <div title="Pokaż powiązania między widocznymi autorami (poza drzewem)">
+        <div title="{% translate "Pokaż powiązania między widocznymi autorami (poza drzewem)" %}">
             <label style="display: block; margin: 0;">
                 <input type="checkbox" id="graf-wewnetrzne-chk" autocomplete="off"
                        style="margin: 0 4px 0 0;">
-                Powiązania w grupie
+                {% translate "Powiązania w grupie" %}
             </label>
             <label for="graf-wewn-prog"
                    style="display: block; font-size: 12px; color: #666;">
-                od <span id="graf-wewn-prog-label">1</span> wspólnych prac
+                {% translate "od" %} <span id="graf-wewn-prog-label">1</span> {% translate "wspólnych prac" %}
             </label>
             <input type="range" id="graf-wewn-prog" autocomplete="off"
                    min="1" max="10" value="1" step="1">
         </div>
-        <div title="Pokaż tylko współautorów z aktualną jednostką w tej uczelni">
+        <div title="{% translate "Pokaż tylko współautorów z aktualną jednostką w tej uczelni" %}">
             <label style="display: block; margin: 0;">
                 <input type="checkbox" id="graf-zatrudnieni-chk" autocomplete="off"
                        style="margin: 0 4px 0 0;">
-                Tylko aktualnie zatrudnieni
+                {% translate "Tylko aktualnie zatrudnieni" %}
             </label>
             <span style="display: block; font-size: 12px; color: #666;">
-                współautorzy z bieżącej uczelni
+                {% translate "współautorzy z bieżącej uczelni" %}
             </span>
         </div>
         {# przyciski akcji jeden pod drugim (kolumna) #}
         <div style="display: flex; flex-direction: column; gap: 4px;">
             <button type="button" id="graf-odswiez" class="button small"
                     style="margin: 0;">
-                <span class="fi-refresh"></span> Odśwież układ
+                <span class="fi-refresh"></span> {% translate "Odśwież układ" %}
             </button>
             <button type="button" id="graf-pobierz" class="button small secondary"
                     style="margin: 0;">
@@ -149,13 +150,29 @@
             </button>
         </div>
     </div>
+    {# Klucz do odczytu grafu stoi TUTAJ, nie w nakladce #graf-legenda: #}
+    {# legenda jest chowana ponizej 640 px (graf_powiazan.scss), a bez tego #}
+    {# zdania uzytkownik telefonu widzi kola roznej wielkosci i linie roznej #}
+    {# grubosci, nie wiedzac, co znacza. Chowanie TRESCI na malym ekranie to #}
+    {# strata informacji, nie dekoracji — czyli dokladnie to, przed czym #}
+    {# stoi 1.3.1. W legendzie zostaja wylacznie podpowiedzi o najechaniu #}
+    {# kursorem, ktorych na ekranie dotykowym i tak nie ma. #}
     <small style="display: block; color: #666; margin: 6px 0 12px;">
+        {% blocktranslate trimmed %}
         Na każdym węźle pokazujemy najpierw współautorów z największą liczbą
         wspólnych publikacji. Klik w węzeł dowija jego dalszych współautorów.
+        {% endblocktranslate %}
+        {% blocktranslate trimmed %}
+        Wielkość koła odpowiada wybranej metryce (liczba prac / IF / PK),
+        a grubość linii — liczbie wspólnych publikacji.
+        {% endblocktranslate %}
     </small>
 
     <div id="graf-wrapper" style="position: relative;">
         <div id="cytoscape-container"
+             tabindex="0"
+             role="application"
+             aria-label="{% translate "Graf powiązań autorów. Strzałki przesuwają widok, plus przybliża, minus oddala, klawisz Home dopasowuje graf do ekranu." %}"
              data-autor-id="{{ autor.pk }}"
              data-autor-label="{{ autor.imiona }} {{ autor.nazwisko }}"
              data-dane-url-template="{% url 'bpp:browse_autor_powiazania_dane' 0 %}"
@@ -169,11 +186,11 @@
                     background: rgba(255,255,255,.92); border: 1px solid #ddd;
                     border-radius: 4px; padding: 8px 10px; font-size: 12px;
                     color: #444; pointer-events: none; z-index: 1001;">
+            {% blocktranslate trimmed %}
             Najedź na węzeł, aby zobaczyć autora; najedź na linię, aby zobaczyć
             liczbę wspólnych publikacji. Kliknij węzeł, aby rozwinąć jego
-            współautorów i otworzyć menu akcji. Wielkość koła odpowiada wybranej
-            metryce (liczba prac / IF / PK), a grubość linii — liczbie wspólnych
-            publikacji.
+            współautorów i otworzyć menu akcji.
+            {% endblocktranslate %}
         </div>
         <div id="graf-tooltip"
              style="position: absolute; display: none; pointer-events: none;
@@ -186,16 +203,37 @@
                     border-radius: 4px; padding: 10px; font-size: 13px;
                     max-width: 280px; z-index: 1001;"></div>
         <p id="graf-empty" style="display: none;">
-            Brak zarejestrowanych powiązań — dane przeliczane są raz na dobę.
+            {% translate "Brak zarejestrowanych powiązań — dane przeliczane są raz na dobę." %}
         </p>
         <div id="graf-notka"
              style="position: absolute; bottom: 10px; left: 10px; display: none;
                     background: rgba(255,248,220,.96); border: 1px solid #e0c97f;
                     border-radius: 4px; padding: 6px 10px; font-size: 12px;
                     color: #6b5900; max-width: 320px; z-index: 1001;">
+            {% blocktranslate trimmed %}
             Pokazano część sieci — przy tej głębokości i liczbie współautorów
             sieć przekroczyła limit węzłów. Zmniejsz głębokość lub liczbę
             współautorów, aby zobaczyć węższy, pełny wycinek.
+            {% endblocktranslate %}
+        </div>
+        {# WCAG 2.5.7: nawigacja bez przeciagania. Prawy dolny rog to #}
+        {# jedyny wolny — lewy gorny zajmuje #graf-panel, prawy gorny #}
+        {# #graf-legenda, lewy dolny #graf-notka (przy przycietej sieci). #}
+        <div id="graf-nawigacja" class="graf-nawigacja">
+            <button type="button" id="graf-nav-gora" class="graf-nawigacja__btn"
+                    aria-label="{% translate "Przesuń widok w górę" %}"><span aria-hidden="true">↑</span></button>
+            <button type="button" id="graf-nav-lewo" class="graf-nawigacja__btn"
+                    aria-label="{% translate "Przesuń widok w lewo" %}"><span aria-hidden="true">←</span></button>
+            <button type="button" id="graf-nav-dopasuj" class="graf-nawigacja__btn"
+                    aria-label="{% translate "Dopasuj graf do ekranu" %}"><span aria-hidden="true">⤢</span></button>
+            <button type="button" id="graf-nav-prawo" class="graf-nawigacja__btn"
+                    aria-label="{% translate "Przesuń widok w prawo" %}"><span aria-hidden="true">→</span></button>
+            <button type="button" id="graf-nav-dol" class="graf-nawigacja__btn"
+                    aria-label="{% translate "Przesuń widok w dół" %}"><span aria-hidden="true">↓</span></button>
+            <button type="button" id="graf-nav-zoom-in" class="graf-nawigacja__btn"
+                    aria-label="{% translate "Przybliż" %}"><span aria-hidden="true">+</span></button>
+            <button type="button" id="graf-nav-zoom-out" class="graf-nawigacja__btn"
+                    aria-label="{% translate "Oddal" %}"><span aria-hidden="true">−</span></button>
         </div>
     </div>
 

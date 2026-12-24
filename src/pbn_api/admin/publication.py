@@ -2,23 +2,49 @@ import logging
 
 from django import forms
 from django.contrib import admin, messages
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import models, transaction
+from django.http import HttpResponseNotAllowed
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils.html import format_html
-from djangoql.admin import DjangoQLSearchMixin
 
+from bpp.admin.helpers.djangoql import BppDjangoQLSearchMixin
 from bpp.models import Jednostka, Uczelnia
 from bpp.models.cache import Rekord
 from bpp.util import zaloguj_polkniety_wyjatek
 from pbn_api.admin.base import BaseMongoDBAdmin
-from pbn_api.admin.filters import MaDOIFilter, OdpowiednikWBPPFilter
+from pbn_api.admin.filters import (
+    MaDOIFilter,
+    OdpowiednikWBPPFilter,
+    PublikacjaPBNBiezacejUczelniFilter,
+)
 from pbn_api.admin.widgets import PrettyJSONWidgetReadonly
 from pbn_api.models import OswiadczenieInstytucji, Publication
 from pbn_integrator.utils import zapisz_oswiadczenie_instytucji
 
 logger = logging.getLogger(__name__)
+
+
+def _przycisk_importu(url, tytul, etykieta):
+    """Import zmienia dane, więc idzie POST-em. Przycisk wysyła formularz,
+    w którym leży (lista albo formularz rekordu, oba z tokenem CSRF), pod adres
+    importu; osobnego <form> nie da się tu wstawić, bo formularze nie mogą się
+    zagnieżdżać."""
+    return format_html(
+        '<button type="submit" formaction="{}" formmethod="post" formnovalidate '
+        'class="admin-action-btn--warning" title="{}">{}</button>',
+        url,
+        tytul,
+        etykieta,
+    )
+
+
+# Import tworzy rekord BPP (ciągły albo zwarty, zależnie od typu publikacji).
+_UPRAWNIENIA_IMPORTU = (
+    "bpp.add_wydawnictwo_ciagle",
+    "bpp.add_wydawnictwo_zwarte",
+)
 
 
 class PublicationFromMongoIdForm(forms.ModelForm):
@@ -34,7 +60,7 @@ class PublicationFromMongoIdForm(forms.ModelForm):
 
     def clean_mongoId(self):
         uczelnia = Uczelnia.objects.get_for_request(self.request)
-        client = uczelnia.pbn_client(self.request.user.pbn_token)
+        client = uczelnia.pbn_client(self.request.user.pbn_token_dla(uczelnia))
         try:
             self.cleaned_data["json"] = client.get_publication_by_id(
                 self.cleaned_data["mongoId"]
@@ -49,7 +75,7 @@ class PublicationFromMongoIdForm(forms.ModelForm):
 
 @admin.register(Publication)
 class PublicationAdmin(
-    DjangoQLSearchMixin,
+    BppDjangoQLSearchMixin,
     BaseMongoDBAdmin,
 ):
     show_full_result_count = False
@@ -87,6 +113,7 @@ class PublicationAdmin(
         "year",
         "status",
         MaDOIFilter,
+        PublikacjaPBNBiezacejUczelniFilter,
     ] + BaseMongoDBAdmin.list_filter
 
     def has_add_permission(self, request):
@@ -164,13 +191,14 @@ class PublicationAdmin(
                     'rekord_w_bpp.pbn_uid_id ({})" '
                     'class="admin-status--red admin-status--bold">!?!</br>inne PBN '
                     "UID<br/>usuń w PBN?</span>"
-                    "<hr>"
-                    '<a href="{}" class="admin-link--danger" '
-                    'title="Zaimportuj mimo ryzyka duplikatu">'
-                    "Zaimportuj do BPP mimo wszystko [ryzyko duplikatu]</a>",
+                    "<hr>{}",
                     obj.pk,
                     rekord.pbn_uid_id,
-                    force_import_url,
+                    _przycisk_importu(
+                        force_import_url,
+                        "Zaimportuj mimo ryzyka duplikatu",
+                        "Zaimportuj do BPP mimo wszystko [ryzyko duplikatu]",
+                    ),
                 )
         return ""
 
@@ -194,16 +222,14 @@ class PublicationAdmin(
             )
         else:
             if obj.status != "ACTIVE":
-                return format_html("Skasowany w PBN - nie można importować.")
+                return "Skasowany w PBN - nie można importować."
 
             # If no BPP record, show import link
             import_url = reverse(
                 "admin:pbn_api_publication_import_to_bpp", args=[obj.pk]
             )
-            return format_html(
-                '<a href="{}" class="admin-link--danger" '
-                'title="Kliknij aby zaimportować do BPP">Zaimportuj do BPP</a>',
-                import_url,
+            return _przycisk_importu(
+                import_url, "Kliknij aby zaimportować do BPP", "Zaimportuj do BPP"
             )
 
     rekord_w_bpp.short_description = "Rekord w BPP"
@@ -234,13 +260,13 @@ class PublicationAdmin(
     def _pobierz_client_i_jednostke(self, request, uczelnia):
         """Get PBN client and default jednostka for import."""
         try:
-            client = uczelnia.pbn_client(request.user.pbn_token)
+            client = uczelnia.pbn_client(request.user.pbn_token_dla(uczelnia))
         except Exception as e:
             zaloguj_polkniety_wyjatek(
                 "Nie udało się utworzyć klienta PBN przy imporcie publikacji "
                 f"(uczelnia pk={uczelnia.pk})",
                 logger=logger,
-                do_rollbar=True,
+                do_monitoringu=True,
             )
             self.message_user(
                 request, f"Nie można utworzyć klienta PBN: {e}", level=messages.ERROR
@@ -305,7 +331,7 @@ class PublicationAdmin(
                 "Błąd podczas pobierania/integracji oświadczeń instytucji dla "
                 f"publikacji PBN {publication.pk} — import publikacji się powiódł",
                 logger=logger,
-                do_rollbar=True,
+                do_monitoringu=True,
             )
             self.message_user(
                 request,
@@ -317,6 +343,11 @@ class PublicationAdmin(
     def import_to_bpp_view(self, request, object_id, force=False):
         """View to handle single publication import to BPP"""
         from pbn_integrator.importer import importuj_publikacje_po_pbn_uid_id
+
+        if request.method != "POST":
+            return HttpResponseNotAllowed(["POST"])
+        if not request.user.has_perms(_UPRAWNIENIA_IMPORTU):
+            raise PermissionDenied("Brak uprawnień do dodawania publikacji w BPP.")
 
         # Get the publication
         try:
@@ -400,7 +431,7 @@ class PublicationAdmin(
                 f"Błąd podczas importu publikacji PBN {publication.pk} do BPP "
                 f"(force={force})",
                 logger=logger,
-                do_rollbar=True,
+                do_monitoringu=True,
             )
             self.message_user(
                 request, f"Błąd podczas importu: {str(e)}", level=messages.ERROR

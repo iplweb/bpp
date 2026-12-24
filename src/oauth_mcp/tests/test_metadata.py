@@ -11,7 +11,7 @@ def test_metadata_ksztalt(client):
     assert data["authorization_endpoint"].endswith("/o/authorize/")
     assert data["registration_endpoint"].endswith("/o/register/")
     assert data["code_challenge_methods_supported"] == ["S256"]
-    assert data["scopes_supported"] == ["read"]
+    assert data["scopes_supported"] == ["read", "write"]
 
 
 @pytest.mark.django_db

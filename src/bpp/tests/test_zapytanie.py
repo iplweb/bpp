@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from django.contrib.auth.models import Group
 from django.urls import reverse
@@ -86,6 +88,29 @@ def test_zapytanie_view_renders_radio_buttons(superuser_client):
     assert 'type="radio"' in html
     assert 'value="rekord"' in html
     assert 'value="autor"' in html
+
+
+@pytest.mark.django_db
+def test_zapytanie_view_ikony_modeli(superuser_client):
+    """Rekord ma ikonę dokumentu, Autor — osoby (wcześniej oba „torso",
+    bo szablon czytał nieistniejące ``radio.choice_value``)."""
+    html = superuser_client.get(reverse(URL)).content.decode("utf-8")
+
+    def etykieta(model):
+        return html.split(f'value="{model}"')[1].split("</label>")[0]
+
+    assert "fi-page-multiple" in etykieta("rekord")
+    assert "fi-torso" not in etykieta("rekord")
+    assert "fi-torso" in etykieta("autor")
+
+
+@pytest.mark.django_db
+def test_zapytanie_view_polskie_znaki(superuser_client):
+    html = superuser_client.get(reverse(URL)).content.decode("utf-8")
+    for tekst in ("Podgląd technologiczny", "Wyjaśnij liczby", "Historia zapytań"):
+        assert tekst in html
+    for tekst in ("Podglad", "Wyjasnij", "Wyczysc"):
+        assert tekst not in html
 
 
 @pytest.mark.django_db
@@ -687,6 +712,23 @@ def test_wykonaj_zapytanie_dedupuje_po_relacji_do_wielu(
     assert wynik.queryset.count() == 1
 
 
+def _laduje_skrypt(js, nazwa_pliku):
+    """Czy lista mediów admina ładuje plik JS o tej nazwie?
+
+    Django 6.1 renderuje ``str(Script(...))`` przez staticfiles storage, więc
+    przy ``ManifestStaticFilesStorage`` w URL-u ląduje content-hash
+    (``highlight.js`` → ``highlight.f65f9cbe99ea.js``). Do 6.0 ``str()``
+    zwracał ścieżkę bez hasha, dlatego gołe ``"highlight.js" in str(p)``
+    działało. Dopasowujemy nazwę tolerując wstawiony hash — sprawdzamy to,
+    co realnie trafia do strony, ale bez przywiązania do cache-bustingu.
+    """
+    trzon, _, rozszerzenie = nazwa_pliku.rpartition(".")
+    wzorzec = re.compile(
+        rf"{re.escape(trzon)}(\.[0-9a-f]{{8,}})?\.{re.escape(rozszerzenie)}"
+    )
+    return any(wzorzec.search(str(p)) for p in js)
+
+
 def test_admin_djangoql_highlight_loaded():
     """Adminy z BppDjangoQLSearchMixin ładują nakładkę podświetlania + skrypt
     falki błędu (przez własne ``media``, nie wbudowane ``djangoql_highlight``)."""
@@ -703,8 +745,41 @@ def test_admin_djangoql_highlight_loaded():
         (Wydawnictwo_CiagleAdmin, Wydawnictwo_Ciagle),
     ):
         js = list(admin_cls(model, dj_admin.site).media._js)
-        assert any("highlight.js" in str(p) for p in js), (admin_cls.__name__, js)
-        assert any("djangoql-admin.js" in str(p) for p in js), (
+        assert _laduje_skrypt(js, "highlight.js"), (admin_cls.__name__, js)
+        assert _laduje_skrypt(js, "djangoql-admin.js"), (
             admin_cls.__name__,
             js,
         )
+
+
+@pytest.mark.django_db
+def test_zapytanie_przyklady_audytu_dla_kazdego_okresu_ewaluacji():
+    """Audyt ewaluacyjny jest w pomocy dla KAŻDEGO okresu ewaluacji z bazy
+    (stary i nowy okres), a zapytania są poprawnym DjangoQL."""
+    from bpp.views.zapytanie import examples_z_okresami
+    from ewaluacja_common.models import OkresEwaluacji
+
+    poziom = next(level for level in examples_z_okresami() if level["level"] == 3)
+    rekord = next(g for g in poziom["groups"] if g["model"] == "rekord")
+    audyty = [(d, q) for d, q in rekord["items"] if d.startswith("Audyt ewaluacyjny")]
+
+    okresy = list(OkresEwaluacji.objects.all())
+    assert {(o.rok_od, o.rok_do) for o in okresy} >= {(2022, 2025), (2026, 2030)}
+    assert len(audyty) == len(okresy)
+    for okres, (desc, query) in zip(okresy, audyty, strict=True):
+        assert f"w okresie {okres}" in desc
+        lata = ", ".join(str(rok) for rok in okres.lata)
+        assert f"rok in ({lata})" in query
+        DjangoQLParser().parse(query)
+
+    # Statyczne EXAMPLES nie mają lat okresu na sztywno.
+    assert not any(d.startswith("Audyt ewaluacyjny") for *_x, d, _q in _all_examples())
+
+
+@pytest.mark.django_db
+def test_zapytanie_strona_pokazuje_przyklady_obu_okresow(superuser_client):
+    response = superuser_client.get(reverse(URL))
+    tresc = response.content.decode()
+    assert "w okresie 2022–2025, min. 70 pkt" in tresc
+    assert "w okresie 2026–2030, min. 70 pkt" in tresc
+    assert "rok in (2026, 2027, 2028, 2029, 2030)" in tresc

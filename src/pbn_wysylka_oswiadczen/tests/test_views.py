@@ -5,6 +5,7 @@ import json
 import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
+from django.core.exceptions import PermissionDenied
 from django.test import RequestFactory
 
 from bpp.models import Wydawnictwo_Ciagle
@@ -58,12 +59,8 @@ def test_main_view_requires_group():
     request.user = user
     request.session = {}
 
-    try:
-        response = PbnWysylkaOswiadczenMainView.as_view()(request)
-        assert response.status_code in [302, 403]
-    except Exception:
-        # Expected - permission denied
-        pass
+    with pytest.raises(PermissionDenied):
+        PbnWysylkaOswiadczenMainView.as_view()(request)
 
 
 @pytest.mark.django_db
@@ -119,7 +116,7 @@ def test_task_status_view_with_task():
 
 
 @pytest.mark.django_db
-def test_start_task_view_no_token():
+def test_start_task_view_no_token(uczelnia):
     """Test start task view when user has no PBN token."""
     factory = RequestFactory()
     request = factory.post("/start/", {"rok_od": "2022", "rok_do": "2025"})
@@ -127,12 +124,6 @@ def test_start_task_view_no_token():
     user = create_user_with_group()
     request.user = user
     request.session = {}
-
-    # Mock get_pbn_user
-    class MockPbnUser:
-        pbn_token = None
-
-    user.get_pbn_user = lambda: MockPbnUser()
 
     view = StartTaskView()
     response = view.post(request)
@@ -144,7 +135,7 @@ def test_start_task_view_no_token():
 
 
 @pytest.mark.django_db
-def test_start_task_view_expired_token():
+def test_start_task_view_expired_token(uczelnia, token_pbn):
     """Test start task view when PBN token is expired."""
     factory = RequestFactory()
     request = factory.post("/start/", {"rok_od": "2022", "rok_do": "2025"})
@@ -153,14 +144,11 @@ def test_start_task_view_expired_token():
     request.user = user
     request.session = {}
 
-    # Mock get_pbn_user with expired token
-    class MockPbnUser:
-        pbn_token = "some-token"
+    from datetime import timedelta
 
-        def pbn_token_possibly_valid(self):
-            return False
+    from django.utils import timezone
 
-    user.get_pbn_user = lambda: MockPbnUser()
+    token_pbn(user, uczelnia, updated=timezone.now() - timedelta(days=30))
 
     view = StartTaskView()
     response = view.post(request)
@@ -172,7 +160,7 @@ def test_start_task_view_expired_token():
 
 
 @pytest.mark.django_db
-def test_start_task_view_already_running():
+def test_start_task_view_already_running(uczelnia, token_pbn):
     """Test start task view when task is already running."""
     factory = RequestFactory()
     request = factory.post("/start/", {"rok_od": "2022", "rok_do": "2025"})
@@ -184,14 +172,7 @@ def test_start_task_view_already_running():
     # Create running task
     PbnWysylkaOswiadczenTask.objects.create(user=user, status="running")
 
-    # Mock get_pbn_user with valid token
-    class MockPbnUser:
-        pbn_token = "valid-token"
-
-        def pbn_token_possibly_valid(self):
-            return True
-
-    user.get_pbn_user = lambda: MockPbnUser()
+    token_pbn(user, uczelnia)
 
     view = StartTaskView()
     response = view.post(request)
@@ -328,3 +309,13 @@ def test_log_list_view_with_filters():
     context = view.get_context_data()
     assert context["page_obj"].paginator.count == 1
     assert context["page_obj"].object_list[0].status == "error"
+
+
+@pytest.mark.django_db
+def test_lata_wysylki_z_okresu_z_paska(admin_client):
+    """Domyślne lata = okres z paska; lata spoza okresu przycinane."""
+    res = admin_client.get("/pbn-wysylka-oswiadczen/2026-2030/")
+    assert (res.context["rok_od"], res.context["rok_do"]) == (2026, 2030)
+    res = admin_client.get("/pbn-wysylka-oswiadczen/2026-2030/?rok_od=2022&rok_do=2027")
+    assert (res.context["rok_od"], res.context["rok_do"]) == (2026, 2027)
+    assert 'class="pasek-okresu"' in res.content.decode()

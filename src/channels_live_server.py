@@ -135,8 +135,28 @@ class _ChannelsLiveServer:
         return f"ws://{self.host}:{self.port}"
 
 
-def _spawn_daphne():
+def _preload_django_in_forkserver():
+    """Każ forkserverowi zaimportować Django raz, zamiast w każdym Daphne.
+
+    Szczegóły i uzasadnienie: docstring ``_daphne_forkserver_preload``.
+    Działa tylko przy metodzie ``forkserver`` (Linux, Python >= 3.14) i tylko
+    zanim forkserver workera wystartuje — później wywołanie jest no-opem.
+    Przy ``spawn`` (macOS) i ``fork`` niczego nie zmienia.
+    """
+    import multiprocessing
+
+    if multiprocessing.get_start_method() == "forkserver":
+        multiprocessing.set_forkserver_preload(["_daphne_forkserver_preload"])
+
+
+def _spawn_daphne(setup=None):
     """Start a Daphne process serving the project's ASGI app on a random port.
+
+    ``setup`` — callable wykonywany W SUBPROCESIE Daphne przed startem
+    serwera (domyślnie ``set_database_connection``). Musi być funkcją
+    top-level w lekkim module bez importów Django na poziomie modułu
+    (macOS "spawn" pickluje ją po nazwie — patrz
+    ``integration_tests/_captcha_daphne_setup.py``).
 
     Returns ``(server_object, server_process, modified_settings)`` so the
     caller can stop the process and restore settings during teardown.
@@ -162,11 +182,13 @@ def _spawn_daphne():
     modified_settings = modify_settings(ALLOWED_HOSTS={"append": host})
     modified_settings.enable()
 
+    _preload_django_in_forkserver()
+
     get_application = partial(make_application, static_wrapper=static_wrapper)
     server_process = DaphneProcess(
         host,
         get_application,
-        setup=set_database_connection,
+        setup=setup or set_database_connection,
     )
     server_process.start()
 

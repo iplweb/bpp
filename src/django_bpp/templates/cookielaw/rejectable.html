@@ -1,114 +1,55 @@
 {% load i18n %}
 
-<div id="CookielawBanner" class="hide-for-print">
-    <div class="callout warning">
-        <h3 style="font-size: 1.4em;"><span class="cookie-icon"></span>Informacja o ciasteczkach (tych internetowych, nie tych słodkich i chrupiących...)</h3>
-        <p style="font-size: 1.1em; line-height: 1.4;">
-            Ta strona wykorzystuje pliki cookie do poprawy funkcjonalności i analizy ruchu.
-            Możesz zaakceptować wszystkie pliki cookie lub zarządzać swoimi preferencjami prywatności.
-            Nawet, jeżeli nie zgodzisz się na używanie plików cookie na tej stronie, to informację o tym musimy zapamiętać w formie... pliku cookie, zatem jeżeli chcesz zadbać o swoją prywatność w pełni, zapoznaj się z informacjami, jak <strong>zupełnie</strong> wyłączyć możliwości śledzenia Ciebie w internecie.
-        </p>
+{# Pasek zgody na ciasteczka. Uklad poziomy: tresc po lewej, przyciski po #}
+{# prawej; na waskich ekranach przechodzi w kolumne (patrz _cookie-banner). #}
+{# role="region" + aria-label, bo bez tego czytnik ekranu oglasza tylko #}
+{# "grupa" i uzytkownik nie wie, na co odpowiada. #}
+<div id="CookielawBanner" class="hide-for-print" role="region"
+     aria-label="{% translate "Zgoda na pliki cookie" %}">
+    <div class="cookie-pasek">
 
-        <div class="cookie-info-links" style="font-size: 1.05em;">
-            <strong style="font-size: 1.1em;">Chroń swoją prywatność:</strong><br/>
-            <div id="browser-specific-links"></div>
-            <a href="https://www.nask.pl/aktualnosci/slodka-nazwa-gorzkie-konsekwencje-co-tak-naprawde-robia-pliki-cookie" target="_blank" rel="noopener">
-                Słodka nazwa, gorzkie konsekwencje – co tak naprawdę robią pliki cookie? (NASK)
-            </a>
+        {# Lewa kolumna: zdanie, a za nim odnosniki w tym samym akapicie, #}
+        {# rozdzielone kropka srodkowa. #}
+        <div class="cookie-pasek__tresc">
+            <p class="cookie-pasek__tekst">
+                <span class="cookie-icon" aria-hidden="true"></span>
+                {% blocktranslate trimmed %}
+                <strong>Ciasteczka.</strong> Używamy ich, żeby zapamiętać Twoje
+                ustawienia i policzyć odwiedziny. Odmowa też zostawia ciasteczko —
+                bez niego nie zapamiętalibyśmy Twojej decyzji.
+                {% endblocktranslate %}
+                {# Separatory dostaja aria-hidden: czytnik ekranu odczytalby #}
+                {# je jako "kropka srodkowa", co nic nie wnosi. #}
+                <span class="cookie-pasek__sep" aria-hidden="true">·</span>
+                <span id="browser-specific-links"></span>
+                <a href="https://www.nask.pl/aktualnosci/slodka-nazwa-gorzkie-konsekwencje-co-tak-naprawde-robia-pliki-cookie"
+                   target="_blank" rel="noopener">{% translate "Co naprawdę robią pliki cookie?" %}
+                    (NASK)<svg class="ikona-zewnetrzna" viewBox="0 0 12 12"
+                         width="12" height="12" aria-hidden="true"
+                         focusable="false"><path d="M4.5 1.5H1.5v9h9v-3"
+                        fill="none" stroke="currentColor" stroke-width="1.3"
+                        stroke-linecap="round"/><path d="M7 1.5h3.5V5"
+                        fill="none" stroke="currentColor" stroke-width="1.3"
+                        stroke-linecap="round" stroke-linejoin="round"/><path
+                        d="M10.5 1.5L6 6" fill="none" stroke="currentColor"
+                        stroke-width="1.3" stroke-linecap="round"/></svg><span
+                        class="show-for-sr">{% translate "Otwiera się w nowej karcie" %}</span></a>
+            </p>
         </div>
 
-        <script>
-        (function() {
-            // Browser detection function
-            function detectBrowser() {
-                const userAgent = navigator.userAgent.toLowerCase();
-
-                if (userAgent.includes('chrome') && !userAgent.includes('edge') && !userAgent.includes('edg')) {
-                    return 'chrome';
-                } else if (userAgent.includes('firefox')) {
-                    return 'firefox';
-                } else if (userAgent.includes('edge') || userAgent.includes('edg')) {
-                    return 'edge';
-                } else if (userAgent.includes('safari') && !userAgent.includes('chrome')) {
-                    return 'safari';
-                } else {
-                    return 'unknown';
-                }
-            }
-
-            // Browser-specific links
-            const browserLinks = {
-                chrome: {
-                    url: 'https://support.google.com/chrome/answer/95647',
-                    text: 'Zarządzaj cookies w Chrome'
-                },
-                firefox: {
-                    url: 'https://support.mozilla.org/pl/kb/usuwanie-ciasteczek-i-danych-stron-firefox',
-                    text: 'Zarządzaj cookies w Firefox'
-                },
-                edge: {
-                    url: 'https://support.microsoft.com/pl-pl/microsoft-edge/usuń-pliki-cookie-w-przeglądarce-microsoft-edge-63947406-40ac-c3b8-57b9-2a946a29ae09',
-                    text: 'Zarządzaj cookies w Edge'
-                },
-                safari: {
-                    url: 'https://support.apple.com/pl-pl/105082',
-                    text: 'Zarządzaj cookies w Safari'
-                }
-            };
-
-            // Detect browser and create appropriate link
-            const browser = detectBrowser();
-            const linksContainer = document.getElementById('browser-specific-links');
-
-            if (browser !== 'unknown' && browserLinks[browser]) {
-                const link = browserLinks[browser];
-                linksContainer.innerHTML =
-                    '<a href="' + link.url + '" target="_blank" rel="noopener">' +
-                    link.text +
-                    '</a><br/>';
-            } else {
-                // Fallback: show all browser links if detection fails
-                let allLinksHtml = '';
-                for (const browserName in browserLinks) {
-                    const link = browserLinks[browserName];
-                    allLinksHtml +=
-                        '<a href="' + link.url + '" target="_blank" rel="noopener">' +
-                        link.text +
-                        '</a> ';
-                }
-                linksContainer.innerHTML = allLinksHtml + '<br/>';
-            }
-        })();
-
-        // Cookielaw JavaScript functions
-        window.Cookielaw = {
-            accept: function() {
-                // Set cookie to remember user's acceptance
-                document.cookie = 'cookielaw_accepted=1; max-age=31536000; path=/; SameSite=Lax';
-                // Hide the banner
-                document.getElementById('CookielawBanner').style.display = 'none';
-                // Reload page to reflect changes
-                window.location.reload();
-            },
-
-            reject: function() {
-                // Set cookie to remember user's rejection
-                document.cookie = 'cookielaw_accepted=0; max-age=31536000; path=/; SameSite=Lax';
-                // Hide the banner
-                document.getElementById('CookielawBanner').style.display = 'none';
-                // Reload page to reflect changes
-                window.location.reload();
-            }
-        };
-        </script>
-
-        <div style="margin-top: 15px;">
-            <a class="button success" href="javascript:Cookielaw.accept();" style="margin-right: 10px;">
-                <b>✓ Zgadzam się</b>
-            </a>
-            <a class="button secondary reject" href="javascript:Cookielaw.reject();">
-                <b>✗ Nie zgadzam się</b>
-            </a>
+        {# Prawa kolumna. Przyciski, nie linki: to akcja zmieniajaca stan, #}
+        {# a nie nawigacja. Poprzednie <a href="javascript:..."> bylo #}
+        {# nieosiagalne dla czesci czytnikow ekranu i lamalo WCAG 4.1.2. #}
+        <div class="cookie-pasek__akcje">
+            <button type="button" class="button cookie-pasek__btn cookie-pasek__btn--tak"
+                    data-cookielaw="accept">{% translate "Zgadzam się" %}</button>
+            <button type="button" class="button cookie-pasek__btn cookie-pasek__btn--nie"
+                    data-cookielaw="reject">{% translate "Nie zgadzam się" %}</button>
         </div>
+
     </div>
+
+    {% load static %}
+    {# Logika paska w pliku statycznym (ostra CSP bez skryptów inline). #}
+    <script src="{% static 'bpp/js/cookielaw-pasek.js' %}"></script>
 </div>

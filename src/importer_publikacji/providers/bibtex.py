@@ -2,7 +2,10 @@ import logging
 import re
 
 import bibtexparser
+from bibtexparser.middlewares import NormalizeFieldKeys
 from bibtexparser.model import Entry, ParsingFailedBlock
+from django.utils.translation import gettext as _
+from pylatexenc.latex2text import LatexNodes2Text
 
 from bpp.util import zaloguj_polkniety_wyjatek
 
@@ -11,6 +14,7 @@ from . import (
     FetchedPublication,
     InputMode,
     SplitRecord,
+    dolacz_redaktorow,
     register_provider,
 )
 
@@ -27,6 +31,8 @@ BIBTEX_TYPE_MAP = {
     "phdthesis": "dissertation",
     "mastersthesis": "dissertation",
     "proceedings": "proceedings",
+    # biblatex: książka redagowana (redaktorzy w ``editor``) — FD#619.
+    "collection": "edited-book",
     "techreport": "report",
     "manual": "monograph",
     "misc": "other",
@@ -41,6 +47,30 @@ BIBTEX_TYPE_MAP = {
 }
 
 
+def _parse(text: str):
+    """Sparsuj BibTeX, normalizujac nazwy pol do malych liter.
+
+    Nazwy pol sa w BibTeX niewrazliwe na wielkosc liter — ``Title``,
+    ``title`` i ``TITLE`` oznaczaja to samo pole. ``bibtexparser`` 2.x
+    zachowuje jednak w ``entry.fields_dict`` oryginalna pisownie i wynosi
+    normalizacje do opcjonalnego middleware'u, ktorego domyslnie NIE
+    stosuje (w 1.x dzialo sie to samo z siebie).
+
+    Web of Science i Scopus eksportuja pola kapitalizowane
+    (``Author``, ``Title``, ``Journal``, ``Year``), wiec bez tego kroku
+    ``_get_field(fields, "title")`` nie widzialo zadnego pola: ``fetch()``
+    zwracalo ``None`` ("dostawca nic nie zwrocil"), a lista rekordow do
+    zaimportowania pokazywala wpis z pustym tytulem. Parsowanie samo w
+    sobie sie udawalo, wiec ``validate_identifier()`` przepuszczalo taki
+    wpis do kolejki i blad wychodzil dopiero w tasku Celery.
+
+    Middleware dziala na modelu, nie na tekscie zrodlowym — ``block.raw``
+    (uzywany przez ``split_input()`` i podawany potem do ``fetch()``)
+    pozostaje surowym, parsowalnym BibTeX-em.
+    """
+    return bibtexparser.parse_string(text, append_middleware=[NormalizeFieldKeys()])
+
+
 @register_provider
 class BibTeXProvider(DataProvider):
     @property
@@ -49,7 +79,7 @@ class BibTeXProvider(DataProvider):
 
     @property
     def identifier_label(self) -> str:
-        return "Kod BibTeX"
+        return _("Kod BibTeX")
 
     @property
     def icon(self) -> str:
@@ -57,7 +87,7 @@ class BibTeXProvider(DataProvider):
 
     @property
     def landing_caption(self) -> str:
-        return "Wklej kod BibTeX — jedną pracę lub wiele naraz."
+        return _("Wklej kod BibTeX — jedną pracę lub wiele naraz.")
 
     @property
     def input_mode(self) -> str:
@@ -65,7 +95,7 @@ class BibTeXProvider(DataProvider):
 
     @property
     def input_placeholder(self) -> str:
-        return (
+        return _(
             "@article{key,\n"
             "  title = {Tytuł publikacji},\n"
             "  author = {Nazwisko, Imię},\n"
@@ -76,7 +106,7 @@ class BibTeXProvider(DataProvider):
 
     @property
     def input_help_text(self) -> str:
-        return (
+        return _(
             "Wklej kod BibTeX. Możesz wkleić wiele wpisów naraz — "
             "każdy trafi do osobnej pozycji na liście do zaimportowania."
         )
@@ -85,7 +115,7 @@ class BibTeXProvider(DataProvider):
         if not identifier or not identifier.strip():
             return None
         try:
-            library = bibtexparser.parse_string(identifier)
+            library = _parse(identifier)
         except Exception:
             zaloguj_polkniety_wyjatek(
                 "Walidacja identyfikatora BibTeX (bibtexparser)",
@@ -112,7 +142,7 @@ class BibTeXProvider(DataProvider):
         znikałby po cichu (dokładnie bug, który naprawiamy). Kolejność
         źródłowa zachowana przez iterację po ``library.blocks``.
         """
-        library = bibtexparser.parse_string(text)
+        library = _parse(text)
         records: list[SplitRecord] = []
         for block in library.blocks:
             if isinstance(block, Entry):
@@ -131,11 +161,11 @@ class BibTeXProvider(DataProvider):
 
     def fetch(self, identifier: str) -> FetchedPublication | None:
         # NIE lykamy po cichu: nieoczekiwany blad parsera to bug, ktory ma
-        # trafic do logow + Rollbara (przez @task_failure w celery_tasks),
+        # trafic do logow + monitoringu bledow (przez @task_failure w celery_tasks),
         # a nie zniknac jako "dostawca nic nie zwrocil". validate_identifier
         # juz potwierdzil parsowalnosc synchronicznie przed kolejka.
         try:
-            library = bibtexparser.parse_string(identifier)
+            library = _parse(identifier)
         except Exception:
             logger.exception("Nieoczekiwany blad parsowania BibTeX w fetch()")
             raise
@@ -145,24 +175,32 @@ class BibTeXProvider(DataProvider):
         entry = library.entries[0]
         fields = entry.fields_dict
 
-        title = _get_field(fields, "title", "")
+        title = _clean_latex(_get_field(fields, "title", ""))
         if not title:
             return None
 
-        authors = _parse_authors(_get_field(fields, "author", ""))
         year = _parse_year(_get_field(fields, "year", ""))
         doi = _clean_doi(_get_field(fields, "doi", ""))
         pages = _clean_pages(_get_field(fields, "pages", ""))
 
         keywords_raw = _get_field(fields, "keywords", "")
-        keywords = (
-            [k.strip() for k in keywords_raw.split(",") if k.strip()]
-            if keywords_raw
-            else []
-        )
+        # Czyscimy PRZED filtrem pustych: ``{}`` czy ``\-`` po konwersji
+        # LaTeX-a to pusty napis.
+        keywords = [
+            cleaned for k in keywords_raw.split(",") if (cleaned := _clean_latex(k))
+        ]
 
         bibtex_type = entry.entry_type.lower()
         publication_type = BIBTEX_TYPE_MAP.get(bibtex_type)
+
+        # Pole ``editor``: redaktorzy książki/tomu. W ``@incollection`` /
+        # ``@inproceedings`` to redaktorzy publikacji nadrzędnej — te
+        # pomija ``dolacz_redaktorow`` po typie (FD#619).
+        authors = dolacz_redaktorow(
+            _parse_authors(_get_field(fields, "author", "")),
+            _parse_authors(_get_field(fields, "editor", "")),
+            publication_type,
+        )
 
         raw_data = {
             "bibtex_text": identifier,
@@ -174,8 +212,8 @@ class BibTeXProvider(DataProvider):
         filing_date = None
         if bibtex_type == "patent":
             patent_number = _get_field(fields, "number", "") or None
-            patent_holder = _clean_latex(_get_field(fields, "holder", "")) or None
-            jurisdiction = _get_field(fields, "location", "") or None
+            patent_holder = _clean_optional(_get_field(fields, "holder", ""))
+            jurisdiction = _clean_optional(_get_field(fields, "location", ""))
             patent_type = _get_field(fields, "type", "") or None
             filing_date = _parse_bibtex_date(_get_field(fields, "date", ""))
 
@@ -186,16 +224,17 @@ class BibTeXProvider(DataProvider):
             year=year,
             authors=authors,
             source_title=(
-                _get_field(fields, "journal", "")
-                or _get_field(fields, "booktitle", "")
-                or None
+                _clean_optional(_get_field(fields, "journal", ""))
+                or _clean_optional(_get_field(fields, "booktitle", ""))
             ),
             issn=_get_field(fields, "issn", "") or None,
             isbn=_get_field(fields, "isbn", "") or None,
-            publisher=_get_field(fields, "publisher", "") or None,
+            publisher=_clean_optional(_get_field(fields, "publisher", "")),
             publication_type=publication_type,
             language=_get_field(fields, "language", "") or None,
-            abstract=_get_field(fields, "abstract", "") or None,
+            abstract=_clean_optional(
+                _get_field(fields, "abstract", ""), keep_lines=True
+            ),
             volume=_get_field(fields, "volume", "") or None,
             issue=_get_field(fields, "number", "") or None,
             pages=pages or None,
@@ -218,8 +257,26 @@ def _get_field(fields_dict, key, default=""):
     return str(field_obj.value).strip()
 
 
+def _podziel_po_and(tekst: str) -> list[str]:
+    """Podziel listę osób BibTeX po słowie ``and`` stojącym między białymi
+    znakami. Liniowo: tokeny ``str.split()`` zamiast wyrażenia regularnego.
+    Biały znak wewnątrz części sprowadzamy do pojedynczej spacji (i tak
+    robi to później ``_clean_latex``)."""
+    czesci: list[str] = []
+    biezaca: list[str] = []
+    for token in tekst.split():
+        if token == "and" and biezaca:
+            czesci.append(" ".join(biezaca))
+            biezaca = []
+        else:
+            biezaca.append(token)
+    if biezaca:
+        czesci.append(" ".join(biezaca))
+    return czesci
+
+
 def _parse_authors(author_str: str) -> list[dict]:
-    """Parsuj string autorów BibTeX na listę dict."""
+    """Parsuj string autorów (albo redaktorów) BibTeX na listę dict."""
     if not author_str:
         return []
 
@@ -228,8 +285,10 @@ def _parse_authors(author_str: str) -> list[dict]:
     # znakiem — w realnych wpisach (czasopisma, Zotero) lista autorow jest
     # zwykle lamana na wiele linii ("... and\n   Nastepny, Autor"), wiec
     # literalne split(" and ") nie trafia i wszyscy autorzy laduja w jednym
-    # rekordzie (regresja Freshdesk #344). Dzielimy po \s+and\s+.
-    for part in re.split(r"\s+and\s+", author_str):
+    # rekordzie (regresja Freshdesk #344). Dzielimy po słowie „and” między
+    # białymi znakami — na tokenach, nie wyrażeniem ``\s+and\s+`` (to miało
+    # czas kwadratowy dla długich ciągów spacji).
+    for part in _podziel_po_and(author_str):
         part = part.strip()
         if not part:
             continue
@@ -256,15 +315,61 @@ def _parse_authors(author_str: str) -> list[dict]:
     return authors
 
 
-def _clean_latex(text: str) -> str:
-    """Usuń proste polecenia LaTeX z tekstu."""
-    # Usuń klamry
-    text = text.replace("{", "").replace("}", "")
-    # Usuń \~ \' \" itp.
-    text = re.sub(r"\\[`'^\"~=.uvHtcdbr]", "", text)
-    # Usuń \command z jednym argumentem
-    text = re.sub(r"\\[a-zA-Z]+\s*", "", text)
-    return text.strip()
+# Konwerter LaTeX -> Unicode (``pylatexenc``, jawna zaleznosc w
+# ``pyproject.toml``; ``bibtexparser`` 2.x i tak go uzywa).
+# ``math_mode="verbatim"`` zostawia wzory ``$...$`` nietkniete;
+# ``strict_latex_spaces`` nie zjada spacji po makrach typu ``\L``.
+_LATEX_TO_TEXT = LatexNodes2Text(math_mode="verbatim", strict_latex_spaces=True)
+
+# Nieescapowane ``%`` i ``&`` sa w realnych eksportach (WoS, Scopus)
+# zwyklymi znakami ("50% of patients", "Smith & Jones"), a dla LaTeX-a to
+# odpowiednio komentarz (ucina reszte pola) i separator kolumn tabeli.
+_UNESCAPED_SPECIAL = re.compile(r"(?<!\\)([%&])")
+
+# Dwie lub wiecej pustych linii pod rzad (po normalizacji wierszy).
+_MULTI_BLANK_LINES = re.compile(r"\n{3,}")
+
+
+def _clean_latex(text: str, keep_lines: bool = False) -> str:
+    r"""Zamien znaczniki LaTeX z pola BibTeX na zwykly tekst Unicode.
+
+    Obsluguje m.in. (Freshdesk #458):
+
+    - klamry chroniace wielkie litery: ``{U}kraine`` -> ``Ukraine``,
+    - cudzyslowy LaTeX-a (dwa grawisy ... dwa apostrofy) -> ``“tekst”``
+      (typograficzne cudzyslowy angielskie; neutralne wzgledem jezyka
+      tekstu, a niosace te sama informacje co znacznik LaTeX-owy),
+    - polpauze i pauze: ``--`` -> ``–``, ``---`` -> ``—``,
+    - akcenty i znaki diakrytyczne: ``{\k a}`` -> ``ą``, ``{\l}`` -> ``ł``,
+      ``\'{n}`` -> ``ń``, ``\.{z}`` -> ``ż``, ``\"{o}`` -> ``ö``,
+    - proste makra formatujace (``\textit{x}``, ``\emph{x}``) -> ``x``,
+    - escapowane znaki specjalne: ``\%``, ``\&``, ``\_`` itd.
+
+    Wzory matematyczne ``$...$`` zostaja bez zmian, a miekki dywiz ``\-``
+    jest usuwany. Bialy znak (w tym twarda spacja z ``~``) jest sprowadzany
+    do pojedynczych spacji. Lamanie wierszy tez -- chyba ze
+    ``keep_lines=True`` (abstrakt): wtedy podzialy wierszy zostaja,
+    a puste linie miedzy akapitami sa sprowadzane do jednej.
+    """
+    if not text:
+        return ""
+    text = _UNESCAPED_SPECIAL.sub(r"\\\1", text)
+    try:
+        text = _LATEX_TO_TEXT.latex_to_text(text)
+    except RecursionError:
+        # Złośliwie głęboko zagnieżdżone klamry — zamiast błędu 500 tekst
+        # bez klamer (bez interpretacji makr LaTeX-a).
+        text = text.replace("{", "").replace("}", "")
+    text = text.replace("\xad", "")
+    if not keep_lines:
+        return " ".join(text.split())
+    lines = [" ".join(line.split()) for line in text.splitlines()]
+    return _MULTI_BLANK_LINES.sub("\n\n", "\n".join(lines)).strip()
+
+
+def _clean_optional(text: str, keep_lines: bool = False) -> str | None:
+    """``_clean_latex`` dla pol opcjonalnych: pusty wynik -> ``None``."""
+    return _clean_latex(text, keep_lines=keep_lines) or None
 
 
 def _parse_year(year_str: str) -> int | None:

@@ -2,7 +2,8 @@
 // suwaki (top-N, głębokość, próg powiązań w grupie), filtr roku, szuflada
 // źródeł/wydawców, opcje zaawansowane, metryka, układ, wyszukiwarka,
 // odśwież oraz eksport PNG/SVG. Debounce dla żądań sterowanych suwakami.
-import { pobierzPlik } from "./dom.js";
+import { pobierzPlik, t } from "./dom.js";
+import { podepnijNawigacje } from "./nawigacja.js";
 import {
     pokazPanelAutora,
     pokazTooltipAutor,
@@ -275,12 +276,12 @@ export function podepnijZdarzenia(ctx) {
         btnZaawansowane.addEventListener("click", function () {
             const widoczne = panelZaawansowane.style.display !== "none";
             panelZaawansowane.style.display = widoczne ? "none" : "flex";
-            const t = btnZaawansowane.lastChild;
-            if (t && t.nodeType === 3) {
-                t.textContent =
+            const wezel = btnZaawansowane.lastChild;
+            if (wezel && wezel.nodeType === 3) {
+                wezel.textContent =
                     widoczne
-                        ? " Opcje zaawansowane ▾"
-                        : " Opcje zaawansowane ▴";
+                        ? " " + t("Opcje zaawansowane") + " ▾"
+                        : " " + t("Opcje zaawansowane") + " ▴";
             }
         });
     }
@@ -371,4 +372,11 @@ export function podepnijZdarzenia(ctx) {
     } else if (btnSvg) {
         btnSvg.style.display = "none"; // rozszerzenie SVG nie załadowane
     }
+
+    // --- nawigacja bez przeciagania (2.5.7) i klawiatura (2.1.1) ---
+    // Cale spoiwo DOM -> akcja siedzi w nawigacja.js, zeby dalo sie je
+    // przetestowac bez importowania tego modulu. Bez tego mapowanie
+    // przyciskow bylo nietestowane: zamiana "gora" z "dol" przechodzila
+    // cala suite.
+    podepnijNawigacje(cy);
 }

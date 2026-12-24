@@ -17,26 +17,80 @@ True, ``disabled``/``ukryty``… = False). FK do modeli bez pola-etykiety
 pomijane.
 """
 
-from functools import lru_cache
+import copy
+import re
 
 from django.core.exceptions import FieldDoesNotExist
 from django.db import models
 from django.db.models import Q
 from django.utils.html import strip_tags
+from djangoql.exceptions import DjangoQLSchemaError
 from djangoql.extras import AutocompleteField, ExtrasSchema
+from djangoql.schema import DjangoQLField
 
+from bpp.djangoql_soft_delete import WykluczSkasowaneMixin
 from bpp.models import Charakter_Formalny, Jednostka
 
+#: Jedyne pola modelu użytkownika (``settings.AUTH_USER_MODEL``) widoczne
+#: w schemacie DjangoQL — pozwalają filtrować po relacjach typu ``utworzyl``
+#: (np. ``utworzyl.username = "jan"``). Pozostałe pola (hasło, ``pbn_token``,
+#: ``email``, flagi uprawnień, daty logowania) oraz WSZYSTKIE relacje
+#: użytkownika są pomijane — użytkownik jest liściem grafu schematu, więc
+#: przez niego nie da się przejść do grup, uprawnień, tokenów ani sesji.
+POLA_UZYTKOWNIKA_W_SCHEMACIE = ("username", "first_name", "last_name")
 
-@lru_cache(maxsize=1)
-def _modele_wykluczone_z_schematu():
-    """Modele auth/credential twardo niedostępne w DjangoQL (lazy — bez
-    top-level importu ``get_user_model``, który przy ładowaniu modeli bywa
-    przedwczesny). ``BppUser`` niesie ``pbn_token`` (żywy credential PBN),
-    ``email``, ``is_superuser`` — nie mogą być filtrowalne."""
+
+def _model_uzytkownika():
+    """Model użytkownika (lazy — ``get_user_model`` przy ładowaniu modeli bywa
+    przedwczesny, więc nie wołamy go na poziomie modułu)."""
     from django.contrib.auth import get_user_model
 
-    return frozenset({get_user_model()})
+    return get_user_model()
+
+
+#: Aplikacje, których ŻADEN model nie może być osiągalny w DjangoQL: dane
+#: uwierzytelniania (tokeny, sesje, hasła, próby logowania), dziennik zdarzeń
+#: oraz zserializowane kopie obiektów (historia wersji, audyt CRUD, wyniki
+#: zadań, konfiguracja) — te ostatnie zawierają także wartości pól ukrytych
+#: niżej po nazwie. Cięcie po ``app_label`` łapie też modele dodane w
+#: przyszłych wersjach tych pakietów.
+APLIKACJE_WYKLUCZONE_Z_SCHEMATU = frozenset(
+    {
+        "admin",
+        "auth",
+        "authtoken",
+        "axes",
+        "constance",
+        "django_celery_results",
+        "easyaudit",
+        "oauth2_provider",
+        "password_policies",
+        "reversion",
+        "sessions",
+    }
+)
+
+#: Nazwy pól traktowanych jako poświadczenia — ukrywane na KAŻDYM modelu
+#: (np. ``Uczelnia.pbn_app_token``, ``Uczelnia.orcid_client_secret``,
+#: ``Uczelnia.dspace_api_password``, ``Uczelnia.clarivate_password``).
+#: Dopasowanie podciągu, bez rozróżniania wielkości liter; obejmuje też pola
+#: pochodne (``<pole>__year``, ``<pole>__rel``).
+_WZORZEC_POLA_Z_SEKRETEM = re.compile(
+    r"password|passwd|haslo|hasło|secret|token|api_key|apikey|klucz_api",
+    re.IGNORECASE,
+)
+
+
+def model_wykluczony_z_schematu(model):
+    """Czy ``model`` jest twardo wycięty z każdego schematu DjangoQL BPP."""
+    if model is None:
+        return False
+    return model._meta.app_label in APLIKACJE_WYKLUCZONE_Z_SCHEMATU
+
+
+def pole_z_sekretem(name):
+    """Czy nazwa pola wskazuje na poświadczenie (hasło, token, sekret…)."""
+    return bool(name) and bool(_WZORZEC_POLA_Z_SEKRETEM.search(name))
 
 
 #: Pola-etykiety wg priorytetu — czym opisać i po czym szukać obiekt w pickerze.
@@ -119,6 +173,8 @@ def _picker_fks(model):
         if not (f.is_relation and getattr(f, "many_to_one", False)):
             continue
         if f.related_model is None or f.name in _SKIP_FK:
+            continue
+        if model_wykluczony_z_schematu(f.related_model):
             continue
         if not _label_fields(f.related_model):
             continue
@@ -243,28 +299,214 @@ class RelPickerSchemaMixin:
         return super().get_field_instance(model, field_name)
 
 
-class BppQLSchema(RelPickerSchemaMixin, ExtrasSchema):
+class SekretyWykluczoneSchemaMixin:
+    """Twarde cięcie poświadczeń ze schematu DjangoQL.
+
+    1. ``excluded()`` — modele z :data:`APLIKACJE_WYKLUCZONE_Z_SCHEMATU` nie
+       są osiągalne żadną ścieżką (djangoql pomija relacje do wykluczonych
+       modeli).
+    2. ``get_fields()`` — model użytkownika wystawia WYŁĄCZNIE pola z
+       :data:`POLA_UZYTKOWNIKA_W_SCHEMACIE` (bez relacji, więc introspekcja
+       djangoql nie idzie od niego dalej); z KAŻDEGO modelu znikają pola
+       o nazwach poświadczeń (:func:`pole_z_sekretem`) oraz pola pochodne
+       wskazujące na wykluczony model (agregat ``<rel>__count``).
+
+    Musi być PIERWSZĄ bazą schematu, żeby filtrować finalną listę pól (już po
+    pickerach/agregatach/częściach dat dokładanych przez klasy niżej w MRO).
+    Wykluczenie robimy w ``excluded()``, a NIE przez atrybut ``exclude``, bo
+    schematy z allow-listą ustawiają ``include`` — a djangoql zabrania
+    ``include`` i ``exclude`` naraz.
+    """
+
+    def excluded(self, model):
+        if model_wykluczony_z_schematu(model):
+            return True
+        return super().excluded(model)
+
+    def resolve_unknown(self, model_cls, prev_relation, name_part):
+        """Agregaty w składni z kropką (``<rel>.<pole>__sum`` itp.) są
+        syntetyzowane przez djangoql poza ``get_fields()`` — dopuszczamy je
+        tylko po polach, które ``get_fields()`` modelu docelowego wystawia
+        (biała lista użytkownika, bez pól-poświadczeń, bez wykluczonych
+        modeli)."""
+        field = super().resolve_unknown(model_cls, prev_relation, name_part)
+        source = getattr(field, "source_field", None)
+        if source is None:
+            return field
+        related = getattr(field, "related_model", None)
+        if related is None or self.excluded(related):
+            return None
+        if pole_z_sekretem(source):
+            return None
+        if source not in {_field_name(f) for f in self.get_fields(related)}:
+            return None
+        return field
+
+    def get_fields(self, model):
+        if model is _model_uzytkownika():
+            return [
+                f
+                for f in super().get_fields(model)
+                if _field_name(f) in POLA_UZYTKOWNIKA_W_SCHEMACIE
+            ]
+        return [
+            f
+            for f in super().get_fields(model)
+            if not pole_z_sekretem(_field_name(f))
+            and not model_wykluczony_z_schematu(getattr(f, "related_model", None))
+        ]
+
+
+#: FD#527: nowe nazwy pól w zapytaniach — ``alias: nazwa pola w modelu``.
+#: KBN nie istnieje od lat, więc w zapytaniach można pisać ``punkty_mnisw``
+#: i ``typ_mnisw``; dawne ``punkty_kbn`` i ``typ_kbn`` działają bez zmian
+#: (zapytania zapisane w bazach instalacji ich używają). Kolumny w bazie
+#: nazywają się po staremu — alias istnieje wyłącznie w języku zapytań.
+ALIASY_POL = {
+    "punkty_mnisw": "punkty_kbn",
+    "typ_mnisw": "typ_kbn",
+}
+
+
+def _bez_aliasu(nazwa):
+    """``punkty_mnisw`` → ``punkty_kbn``; także nazwy pochodne z ``__``
+    (``typ_mnisw__rel``, ``punkty_mnisw__sum``). Inne nazwy bez zmian."""
+    rdzen, separator, reszta = nazwa.partition("__")
+    return ALIASY_POL.get(rdzen, rdzen) + separator + reszta
+
+
+def nazwa_z_aliasem(nazwa):
+    """Odwrotność :func:`_bez_aliasu`: nazwa-alias dla pola albo ``None``."""
+    rdzen, separator, reszta = nazwa.partition("__")
+    for alias, pole in ALIASY_POL.items():
+        if rdzen == pole:
+            return alias + separator + reszta
+    return None
+
+
+def _zamien_aliasy_w_nazwie(name, uzyte):
+    """Podmienia aliasy w częściach nazwy (w miejscu); do ``uzyte`` dopisuje
+    ``{prawdziwa nazwa: to, co wpisał użytkownik}``."""
+    for i, czesc in enumerate(name.parts):
+        prawdziwa = _bez_aliasu(czesc)
+        if prawdziwa != czesc:
+            uzyte[prawdziwa] = czesc
+            name.parts[i] = prawdziwa
+
+
+def _zamien_aliasy_w_drzewie(node, uzyte):
+    """Podmienia aliasy w nazwach pól całego drzewa zapytania (w miejscu)."""
+    from djangoql.ast import Logical, Name
+
+    if isinstance(node.operator, Logical):
+        _zamien_aliasy_w_drzewie(node.left, uzyte)
+        _zamien_aliasy_w_drzewie(node.right, uzyte)
+    elif isinstance(node.left, Name):
+        _zamien_aliasy_w_nazwie(node.left, uzyte)
+
+
+def _blad_z_nazwami_uzytkownika(blad, uzyte):
+    """Ten sam błąd schematu, ale z nazwami pól w postaci wpisanej przez
+    użytkownika (``typ_mnisw__rel``, nie ``typ_kbn__rel``)."""
+    if not uzyte:
+        return blad
+    wzorzec = re.compile(
+        r"(?<![\w.])(" + "|".join(re.escape(n) for n in uzyte) + r")(?![\w])"
+    )
+    komunikat = wzorzec.sub(lambda m: uzyte[m.group(1)], str(blad))
+    if komunikat == str(blad):
+        return blad
+    wartosc = getattr(blad, "value", None)
+    return type(blad)(komunikat, value=uzyte.get(wartosc, wartosc))
+
+
+class AliasyPolSchemaMixin:
+    """Aliasy nazw pól w zapytaniach DjangoQL (:data:`ALIASY_POL`).
+
+    Alias jest podmieniany na prawdziwą nazwę pola w drzewie zapytania, zanim
+    schemat cokolwiek z nim zrobi — dalej (walidacja, filtr ORM, adnotacje,
+    odsiewanie kosza) wszystko działa na prawdziwych nazwach. djangoql buduje
+    ścieżkę lookupu ORM wprost z części nazwy, więc podmiana „w locie" samej
+    instancji pola nie wystarczyłaby dla relacji (``typ_mnisw.nazwa``).
+
+    Musi być PIERWSZĄ bazą schematu. ``aliasy_w_podpowiedziach`` decyduje,
+    czy aliasy trafiają na listę pól (podpowiedzi edytora); zapytania
+    z aliasami są przyjmowane niezależnie od tej flagi.
+    """
+
+    aliasy_w_podpowiedziach = True
+
+    def __init__(self, model):
+        # Przed ``super()``: konstruktor bazy robi introspekcję schematu.
+        self._aliasy_uzyte = {}
+        self._glebokosc_validate_aliasow = 0
+        super().__init__(model)
+
+    def validate(self, node):
+        # ``validate()`` rekuruje po sobie; aliasy z zapytania zbieramy na
+        # węźle najwyższym (instancja schematu bywa długowieczna, więc słownik
+        # jest zerowany przy każdym nowym zapytaniu).
+        self._glebokosc_validate_aliasow += 1
+        try:
+            if self._glebokosc_validate_aliasow == 1:
+                self._aliasy_uzyte = {}
+                _zamien_aliasy_w_drzewie(node, self._aliasy_uzyte)
+            return super().validate(node)
+        except DjangoQLSchemaError as e:
+            if self._glebokosc_validate_aliasow != 1:
+                raise
+            poprawiony = _blad_z_nazwami_uzytkownika(e, self._aliasy_uzyte)
+            if poprawiony is e:
+                raise
+            raise poprawiony from e
+        finally:
+            self._glebokosc_validate_aliasow -= 1
+
+    def resolve_name(self, name):
+        # ``djangoql.breakdown`` woła ``build_filter`` z pominięciem
+        # ``validate()`` — stąd podmiana także tutaj.
+        _zamien_aliasy_w_nazwie(name, self._aliasy_uzyte)
+        return super().resolve_name(name)
+
+    def get_fields(self, model):
+        fields = list(super().get_fields(model))
+        if not self.aliasy_w_podpowiedziach:
+            return fields
+        aliasy = []
+        for field in fields:
+            alias = nazwa_z_aliasem(_field_name(field))
+            if alias is None:
+                continue
+            if not isinstance(field, DjangoQLField):
+                field = self.get_field_instance(model, field)
+            if field is None:
+                continue
+            kopia = copy.copy(field)
+            kopia.name = alias
+            aliasy.append(kopia)
+        return fields + aliasy
+
+
+class BppQLSchema(
+    AliasyPolSchemaMixin,
+    SekretyWykluczoneSchemaMixin,
+    WykluczSkasowaneMixin,
+    RelPickerSchemaMixin,
+    ExtrasSchema,
+):
     """ExtrasSchema (agregaty + części dat) + auto-pickery ``<fk>__rel``.
 
     Wspólny dla widoku „Szukaj zapytaniem" i adminów (``djangoql_schema =
     BppQLSchema``). Mapa modeli jest budowana lazy per-model, więc ten sam
     schemat obsługuje dowolny model (Rekord, Autor, Wydawnictwo_*, Patent,
     Praca_Doktorska/Habilitacyjna, …).
+
+    ``WykluczSkasowaneMixin`` domyślnie odsiewa kosz (soft-delete) —
+    kontrakt „jak zobaczyć kosz" w ``bpp/djangoql_soft_delete.py``.
     """
 
-    def excluded(self, model):
-        # Twarde odcięcie modelu użytkownika (BppUser) od CAŁEGO schematu.
-        # Bez tego reverse-relacja Autor.user wystawiała pbn_token/email/
-        # is_superuser jako pola filtrowalne — blind oracle pozwalający
-        # zalogowanemu redaktorowi wyeksfiltrować cudzy (nawet superusera)
-        # token PBN znak-po-znaku (``user.pbn_token startswith "…"``).
-        # Robimy to w excluded(), a NIE przez atrybut klasy ``exclude``, bo
-        # podklasa BppQLSchemaOgraniczony ustawia ``include`` — a djangoql
-        # zabrania include i exclude naraz. Cięcie na poziomie modelu łapie
-        # KAŻDĄ ścieżkę do BppUser (nie tylko Autor.user) oraz przyszłe pola.
-        if model in _modele_wykluczone_z_schematu():
-            return True
-        return super().excluded(model)
+    # Biała lista pól modelu użytkownika, wykluczenie modeli uwierzytelniania
+    # i pól z poświadczeniami: patrz ``SekretyWykluczoneSchemaMixin``.
 
 
 # ---------------------------------------------------------------------------
@@ -554,12 +796,13 @@ def _build_llm_fk_options():
 #: ograniczyć powierzchnię FILTROWANIA (atak-wyrocznia) dla zautomatyzowanego
 #: dostępu przez API/MCP — pola nie są zwracane w odpowiedzi, ale dałyby się
 #: oracle-ować przez ``~``/``=``/``startswith``. Wolnotekstowe notatki
-#: (``adnotacje``/``opis``), kontaktowe PII (``email``) oraz data urodzenia
+#: (``adnotacje``), kontaktowe PII (``email``, ``telefon``) oraz data urodzenia
 #: (``urodzony`` — filtr ``=``/zakres jako wyrocznia po dacie urodzenia) —
 #: poza zasięgiem agenta. Świadomie zachowane (decyzja): ``system_kadrowy_id``,
 #: ``pbn_uid`` (trawersacja do PBN), ``poprzednie_nazwiska``.
 _LLM_HIDDEN_FIELDS_LABELS = {
-    "bpp.Autor": {"email", "adnotacje", "opis", "urodzony"},
+    "bpp.Autor": {"email", "telefon", "adnotacje", "urodzony"},
+    "bpp.Autor_Jednostka": {"telefon"},
     "bpp.Jednostka": {"email"},
     "bpp.Rekord": {"adnotacje"},
     "bpp.Wydawnictwo_Ciagle": {"adnotacje"},
@@ -570,7 +813,13 @@ _LLM_HIDDEN_FIELDS_LABELS = {
 }
 
 
-class RekordLLMSchema(DeprecatedAndRestrictedFieldsMixin, ExtrasSchema):
+class RekordLLMSchema(
+    AliasyPolSchemaMixin,
+    WykluczSkasowaneMixin,
+    DeprecatedAndRestrictedFieldsMixin,
+    SekretyWykluczoneSchemaMixin,
+    ExtrasSchema,
+):
     """Schemat dla eksportu opisu DjangoQL do promptu LLM.
 
     Baza ``ExtrasSchema`` (agregaty + części dat), **bez** pickerów
@@ -586,6 +835,9 @@ class RekordLLMSchema(DeprecatedAndRestrictedFieldsMixin, ExtrasSchema):
 
     include = SEARCH_ALLOWLIST
     hidden_fields_labels = _LLM_HIDDEN_FIELDS_LABELS
+    #: Zapytania z aliasami (``punkty_mnisw``) są przyjmowane, ale opis schematu
+    #: dla LLM wymienia każde pole raz — duplikaty tylko puchłyby w prompcie.
+    aliasy_w_podpowiedziach = False
     fk_options = _build_llm_fk_options()
     #: Twarda lista celów, których nazwy NIGDY nie trafiają do artefaktu —
     #: niezależnie od fk_options i --max-fk-options (wymaga djangoql-iplweb

@@ -82,9 +82,9 @@ def test_view_exposes_pewnosc_threshold_to_template(
     response = auth_client.get(reverse("deduplikator_autorow:duplicate_authors"))
     assert response.status_code == 200
     content = response.content.decode()
-    # Wartość MIN_PEWNOSC_DO_WYSWIETLENIA (50) powinna być wstawiona do JS-a
-    # jako var MIN_PEWNOSC_THRESHOLD = 50;
-    assert f"MIN_PEWNOSC_THRESHOLD = {MIN_PEWNOSC_DO_WYSWIETLENIA}" in content
+    # Wartość MIN_PEWNOSC_DO_WYSWIETLENIA (50) trafia do skryptu
+    # (deduplikator_autorow/js/duplicate-authors.js) przez atrybut data-*.
+    assert f'data-min-pewnosc="{MIN_PEWNOSC_DO_WYSWIETLENIA}"' in content
 
 
 def test_card_has_data_pewnosc_attribute(auth_client, scan_with_mixed_confidence):

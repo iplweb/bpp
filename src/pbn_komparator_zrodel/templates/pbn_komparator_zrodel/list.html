@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block title %}
     Komparator źródeł BPP-PBN
@@ -6,7 +7,7 @@
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li class="current">Komparator źródeł BPP-PBN</li>
+    <li class="current">{% translate "Komparator źródeł BPP-PBN" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -98,7 +99,7 @@
                     <div class="medium-4 columns">
                         <label>Szukaj (nazwa/ISSN):
                             <input type="text" name="search" value="{{ search }}"
-                                   placeholder="Szukaj w nazwie/ISSN...">
+                                   placeholder="{% translate "Szukaj w nazwie/ISSN..." %}">
                         </label>
                     </div>
                     <div class="medium-4 columns">
@@ -115,10 +116,10 @@
                             Nie wyświetlaj źródeł bez publikacji
                         </label>
                         <label>
-                            <input type="checkbox" name="bez_publikacji_2022_2025"
-                                   {% if bez_publikacji_2022_2025 %}checked{% endif %}
+                            <input type="checkbox" name="tylko_z_publikacjami_w_okresie"
+                                   {% if tylko_z_publikacjami_w_okresie %}checked{% endif %}
                                    data-submit-on-change>
-                            Nie wyświetlaj źródeł bez publikacji 2022-2025
+                            Tylko źródła z publikacjami w latach {{ okres_od }}–{{ okres_do }}
                         </label>
                     </div>
                 </div>
@@ -134,7 +135,7 @@
                             <span class="fi-refresh"></span> Przebuduj rozbieżności
                         </a>
                         {% if page_obj.paginator.count > 0 %}
-                        <a href="{% url 'pbn_komparator_zrodel:eksport_xlsx' %}{% if filter_query_string %}?{{ filter_query_string }}{% endif %}"
+                        <a data-pobieranie href="{% url 'pbn_komparator_zrodel:eksport_xlsx' %}{% if filter_query_string %}?{{ filter_query_string }}{% endif %}"
                            class="button success">
                             <span class="fi-download"></span> Eksport XLSX
                         </a>
@@ -171,11 +172,7 @@
         <thead>
             <tr>
                 <th>
-                    {% if filter_query_string %}
-                        <a href="?{{ filter_query_string }}&sort={% if current_sort == 'zrodlo__nazwa' %}-zrodlo__nazwa{% else %}zrodlo__nazwa{% endif %}">
-                    {% else %}
-                        <a href="?sort={% if current_sort == 'zrodlo__nazwa' %}-zrodlo__nazwa{% else %}zrodlo__nazwa{% endif %}">
-                    {% endif %}
+                    <a href="?{% if filter_query_string %}{{ filter_query_string }}&{% endif %}sort={% if current_sort == 'zrodlo__nazwa' %}-zrodlo__nazwa{% else %}zrodlo__nazwa{% endif %}">
                         Źródło
                         {% if current_sort == 'zrodlo__nazwa' %}
                             <span class="fi-arrow-up"></span>
@@ -185,11 +182,7 @@
                     </a>
                 </th>
                 <th>
-                    {% if filter_query_string %}
-                        <a href="?{{ filter_query_string }}&sort={% if current_sort == 'rok' %}-rok{% else %}rok{% endif %}">
-                    {% else %}
-                        <a href="?sort={% if current_sort == 'rok' %}-rok{% else %}rok{% endif %}">
-                    {% endif %}
+                    <a href="?{% if filter_query_string %}{{ filter_query_string }}&{% endif %}sort={% if current_sort == 'rok' %}-rok{% else %}rok{% endif %}">
                         Rok
                         {% if current_sort == 'rok' %}
                             <span class="fi-arrow-up"></span>
@@ -199,11 +192,7 @@
                     </a>
                 </th>
                 <th>
-                    {% if filter_query_string %}
-                        <a href="?{{ filter_query_string }}&sort={% if current_sort == 'punkty_bpp' %}-punkty_bpp{% else %}punkty_bpp{% endif %}">
-                    {% else %}
-                        <a href="?sort={% if current_sort == 'punkty_bpp' %}-punkty_bpp{% else %}punkty_bpp{% endif %}">
-                    {% endif %}
+                    <a href="?{% if filter_query_string %}{{ filter_query_string }}&{% endif %}sort={% if current_sort == 'punkty_bpp' %}-punkty_bpp{% else %}punkty_bpp{% endif %}">
                         Punkty BPP
                         {% if current_sort == 'punkty_bpp' %}
                             <span class="fi-arrow-up"></span>
@@ -213,11 +202,7 @@
                     </a>
                 </th>
                 <th>
-                    {% if filter_query_string %}
-                        <a href="?{{ filter_query_string }}&sort={% if current_sort == 'punkty_pbn' %}-punkty_pbn{% else %}punkty_pbn{% endif %}">
-                    {% else %}
-                        <a href="?sort={% if current_sort == 'punkty_pbn' %}-punkty_pbn{% else %}punkty_pbn{% endif %}">
-                    {% endif %}
+                    <a href="?{% if filter_query_string %}{{ filter_query_string }}&{% endif %}sort={% if current_sort == 'punkty_pbn' %}-punkty_pbn{% else %}punkty_pbn{% endif %}">
                         Punkty PBN
                         {% if current_sort == 'punkty_pbn' %}
                             <span class="fi-arrow-up"></span>
@@ -241,10 +226,10 @@
                         {% endif %}
                     </td>
                     <td>{{ elem.rok }}</td>
-                    <td{% if elem.ma_rozbieznosc_punktow %} style="background-color: #fff3cd;"{% endif %}>
+                    <td{% if elem.ma_rozbieznosc_punktow %} style="background-color: var(--bpp-tlo-ostrzezenie, #fff3cd);"{% endif %}>
                         {{ elem.punkty_bpp|default:"-" }}
                     </td>
-                    <td{% if elem.ma_rozbieznosc_punktow %} style="background-color: #d4edda;"{% endif %}>
+                    <td{% if elem.ma_rozbieznosc_punktow %} style="background-color: var(--bpp-tlo-sukces, #d4edda);"{% endif %}>
                         {{ elem.punkty_pbn|default:"-" }}
                     </td>
                     <td>

@@ -114,7 +114,9 @@ def test_fetch_invalid_doi(importer_client):
     from unittest.mock import patch
 
     url = reverse("importer_publikacji:fetch")
-    with patch("importer_publikacji.views.wizard.fetch_session_task") as mock_task:
+    with patch(
+        "importer_publikacji.views.wizard.pobieranie.fetch_session_task"
+    ) as mock_task:
         mock_task.delay.return_value.id = "task-uuid"
         response = importer_client.post(
             url,

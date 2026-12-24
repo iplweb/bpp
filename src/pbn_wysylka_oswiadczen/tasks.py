@@ -11,7 +11,14 @@ from queryset_sequence import QuerySetSequence
 from bpp.models import Uczelnia
 from bpp.util import zaloguj_polkniety_wyjatek
 from pbn_api.adapters.wydawnictwo import WydawnictwoPBNAdapter
+from pbn_api.adapters.wydawnictwo_autor import (
+    autorstwa_uczelni,
+    ostrzezenie_o_pominietych_oswiadczeniach,
+    powiazania_bez_identyfikatora_osoby,
+    uczelnia_oswiadczen,
+)
 from pbn_api.exceptions import (
+    AutorBezIdentyfikatoraPBN,
     CannotDeleteStatementsException,
     DaneLokalneWymagajaAktualizacjiException,
     HttpException,
@@ -41,15 +48,16 @@ def get_pbn_client(user, uczelnia_id):
         ValueError: brak/nieważny token lub brak uczelnia_id.
     """
     pbn_user = user.get_pbn_user()
+    uczelnia = Uczelnia.objects.get_for_pbn_background(uczelnia_id)
 
-    if not pbn_user.pbn_token:
+    # Token konta dla aplikacji PBN tej uczelni (każda ma własną).
+    if not pbn_user.pbn_token_dla(uczelnia):
         raise ValueError("Uzytkownik nie ma tokenu PBN. Zaloguj sie do PBN.")
 
-    if not pbn_user.pbn_token_possibly_valid():
+    if not pbn_user.pbn_token_possibly_valid(uczelnia):
         raise ValueError("Token PBN wygasl. Zaloguj sie ponownie do PBN.")
 
-    uczelnia = Uczelnia.objects.get_for_pbn_background(uczelnia_id)
-    return uczelnia.pbn_client(pbn_user.pbn_token)
+    return uczelnia.pbn_client(pbn_user.pbn_token_dla(uczelnia))
 
 
 def _delete_existing_statements(publication, pbn_client, log_entry):
@@ -149,7 +157,7 @@ def _send_statements_with_retry(pbn_client, json_data, log_entry):
                 f"(próba {retry_count + 1}/{max_retries}, "
                 f"PbnWysylkaLog pk={log_entry.pk})",
                 logger=logger,
-                do_rollbar=True,
+                do_monitoringu=True,
             )
             last_error = e
             retry_count += 1
@@ -194,11 +202,38 @@ def process_single_publication(publication, pbn_client, task, log_model):
         status="error",  # Default to error, will update on success
     )
 
+    # FD#509: gdy czyjegoś oświadczenia nie da się wysłać (autor bez
+    # odpowiednika w PBN i bez ORCID), nie ruszamy tej pracy wcale — PRZED
+    # kasowaniem, żeby nie zostawić w PBN niepełnego zestawu oświadczeń.
+    uczelnia = getattr(pbn_client, "uczelnia", None)
+    # Przy kilku uczelniach liczą się tylko autorzy uczelni wysyłającej —
+    # oświadczeń pozostałych i tak nie wysyłamy na jej profil.
+    autorstwa = autorstwa_uczelni(publication.autorzy_set, uczelnia)
+    bez_identyfikatora = list(powiazania_bez_identyfikatora_osoby(autorstwa))
+    wolno_bez_identyfikatora = (
+        getattr(uczelnia, "pbn_wysylaj_bez_identyfikatora_autora", False) is True
+    )
+    if bez_identyfikatora and not wolno_bez_identyfikatora:
+        log_entry.error_message = (
+            f"Nie wysłano: {AutorBezIdentyfikatoraPBN(bez_identyfikatora)}"
+        )
+        log_entry.save()
+        return "error", log_entry
+
+    # Uczelnia pozwala wysyłać mimo braku identyfikatora: oświadczenia idą
+    # niepełne, a ostrzeżenie „M z N” zostaje w logu tej pracy także po
+    # udanej wysyłce.
+    ostrzezenie = ""
+    if bez_identyfikatora:
+        ostrzezenie = "UWAGA: " + ostrzezenie_o_pominietych_oswiadczeniach(
+            publication, bez_identyfikatora, uczelnia=uczelnia
+        )
+
     # Step 1: Always delete existing statements
     _delete_existing_statements(publication, pbn_client, log_entry)
 
     # Step 2: Check if any autor has przypieta=True
-    has_przypiete = publication.autorzy_set.filter(
+    has_przypiete = autorstwa.filter(
         przypieta=True, dyscyplina_naukowa__isnull=False
     ).exists()
 
@@ -221,7 +256,7 @@ def process_single_publication(publication, pbn_client, task, log_model):
         log_entry.save()
         return "error", log_entry
 
-    if not json_data:
+    if not json_data or not json_data.get("statements"):
         # No data to send
         log_entry.status = "skipped"
         log_entry.error_message = "Brak danych do wyslania"
@@ -231,7 +266,11 @@ def process_single_publication(publication, pbn_client, task, log_model):
     log_entry.json_sent = json_data
 
     # Step 4: Send statements with retry
-    return _send_statements_with_retry(pbn_client, json_data, log_entry)
+    status, log_entry = _send_statements_with_retry(pbn_client, json_data, log_entry)
+    if ostrzezenie and status == "success":
+        log_entry.error_message = ostrzezenie
+        log_entry.save()
+    return status, log_entry
 
 
 def _update_task_counter(task, status):
@@ -244,6 +283,19 @@ def _update_task_counter(task, status):
         task.synchronized_count += 1
     else:  # skipped (only resume mode)
         task.skipped_count += 1
+
+
+def juz_wyslane_pbn_uid(log_model, uczelnia):
+    """PBN UID prac, które wznowienie pomija (udana wysyłka wcześniej).
+
+    Przy kilku uczelniach — tylko prace wysłane z ``uczelnia``: praca wysłana
+    z innej uczelni miała oświadczenia tamtych autorów, więc z tej trzeba ją
+    wysłać osobno."""
+    udane = log_model.objects.filter(status="success")
+    uczelnia = uczelnia_oswiadczen(uczelnia)
+    if uczelnia is not None:
+        udane = udane.filter(task__uczelnia=uczelnia)
+    return set(udane.values_list("pbn_uid", flat=True))
 
 
 def _process_publications_loop(
@@ -329,10 +381,8 @@ def wysylka_oswiadczen_task(self, task_id: int, uczelnia_id: int = None):
         already_processed_pbn_uids = set()
         if task.resume_mode:
             # Get PBN UIDs from all successful logs (from all previous tasks)
-            already_processed_pbn_uids = set(
-                PbnWysylkaLog.objects.filter(status="success").values_list(
-                    "pbn_uid", flat=True
-                )
+            already_processed_pbn_uids = juz_wyslane_pbn_uid(
+                PbnWysylkaLog, getattr(pbn_client, "uczelnia", None)
             )
 
         # Process all publications

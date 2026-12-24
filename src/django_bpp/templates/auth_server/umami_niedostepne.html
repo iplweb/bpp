@@ -1,0 +1,15 @@
+{% extends "auth_server/base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Statystyki odwiedzin — BPP" %}{% endblock %}
+{% block naglowek %}{% translate "Panel statystyk jest niedostępny" %}{% endblock %}
+{% block podtytul %}{% translate "Pozostałe części BPP działają normalnie" %}{% endblock %}
+
+{% block tresc %}
+    <div class="info-box">{{ powod }}</div>
+    <p class="hint">
+        {% translate "Stan usługi pokaże polecenie „make umami-panel” na serwerze." %}
+    </p>
+    <a class="secondary-link" href="/umami/login">{% translate "Spróbuj ponownie" %}</a>
+    <a class="secondary-link" href="/">{% translate "Wróć do BPP" %}</a>
+{% endblock %}

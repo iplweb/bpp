@@ -1,9 +1,12 @@
 {# Wspólny render danych autora dla tabel importu (rezultaty / odpięcia / #}
 {# audyt) — spójny wygląd. Kontekst: #}
-{#   autor       — bpp.Autor lub None #}
+{#   autor       — bpp.Autor lub None (z kosza: sama nazwa, bez linków) #}
 {#   pbn_inst    — bool: autor ma odpowiednik w API instytucjonalnym PBN #}
 {#   admin_link  — bool (opcjonalny): pokaż link do panelu admina #}
-{% if autor %}
+{% if autor.deleted_at %}
+    {# Autor w koszu: strona autora i admin dają 404 — bez linków. #}
+    {{ autor }} <span class="label alert">w koszu</span>
+{% elif autor %}
     <a href="{% url "bpp:browse_autor" autor.pk %}">{{ autor }}</a>
     {% if pbn_inst %}
         <span class="label secondary"

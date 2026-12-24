@@ -4,7 +4,7 @@ Najważniejszy test w tym pliku to ``test_ukryty_autor_nie_wycieka_*``.
 Przełącznik ``Uczelnia.eksport_cerif_wlaczony`` jest domyślnie WŁĄCZONY,
 a set ``openaire_cris_persons`` wystawia imię, nazwisko, ORCID, płeć
 i historię zatrudnienia do publicznego endpointu agregowanego przez
-OpenAIRE. Jedynym zabezpieczeniem jest ``Autor.pokazuj`` — i ono musi
+OpenAIRE. Jedynym zabezpieczeniem jest ``Autor.pokazuj_w_api`` — i ono musi
 działać na OBU drogach: przez własny set i przez encję osadzoną
 w publikacji.
 """
@@ -25,19 +25,20 @@ from cerif_export.cerif import publication
 from cerif_export.kontekst import KontekstSerializacji
 from cerif_export.providers import provider_dla_setu
 from cerif_export.slowniki import coar
+from cerif_export.tests.pomocnicze import strona_zywych
 
 NAMESPACE = "cerif.example.org"
 
 
 def pki(provider, uczelnia):
-    obiekty, _ = provider.strona(uczelnia, rozmiar=1000)
+    obiekty, _ = strona_zywych(provider, uczelnia, rozmiar=1000)
     return {o.pk for o in obiekty}
 
 
 def zserializuj(uczelnia, rekord):
     """Zserializuj publikację w kontekście zbudowanym przez provider."""
     provider = provider_dla_setu(const.SET_PUBLICATIONS)
-    obiekty, _ = provider.strona(uczelnia, rozmiar=1000)
+    obiekty, _ = strona_zywych(provider, uczelnia, rozmiar=1000)
     swiezy = next(o for o in obiekty if o.pk == rekord.pk and type(o) is type(rekord))
     kontekst = KontekstSerializacji(
         namespace=NAMESPACE,
@@ -52,13 +53,13 @@ def zserializuj(uczelnia, rekord):
 
 @pytest.mark.django_db
 def test_ukryty_autor_nie_wychodzi_w_secie_persons(uczelnia, fabryka_autorow):
-    widoczny = fabryka_autorow("Widoczny", pokazuj=True)
-    ukryty = fabryka_autorow("Ukryty", pokazuj=False)
+    widoczny = fabryka_autorow("Widoczny", pokazuj_w_api=True)
+    ukryty = fabryka_autorow("Ukryty", pokazuj_w_api=False)
 
     obecni = pki(provider_dla_setu(const.SET_PERSONS), uczelnia)
 
     assert widoczny.pk in obecni
-    assert ukryty.pk not in obecni, "autor z pokazuj=False trafił do eksportu"
+    assert ukryty.pk not in obecni, "autor z pokazuj_w_api=False trafił do eksportu"
 
 
 @pytest.mark.django_db
@@ -72,7 +73,7 @@ def test_ukryty_autor_nie_wycieka_jako_id_w_publikacji(
     którego w secie ``persons`` nie ma. To i psuje integralność
     referencyjną, i publikuje powiązanie, którego autor sobie nie życzy.
     """
-    ukryty = fabryka_autorow("Ukryty", pokazuj=False)
+    ukryty = fabryka_autorow("Ukryty", pokazuj_w_api=False)
     rekord = fabryka_wydawnictw(Wydawnictwo_Ciagle, autor=ukryty)
 
     element = zserializuj(uczelnia, rekord)
@@ -93,7 +94,7 @@ def test_widoczny_autor_dostaje_id_w_publikacji(
     uczelnia, fabryka_autorow, fabryka_wydawnictw
 ):
     """Kontrola pozytywna — inaczej test wycieku przechodziłby na pusto."""
-    autor = fabryka_autorow("Widoczny", pokazuj=True)
+    autor = fabryka_autorow("Widoczny", pokazuj_w_api=True)
     rekord = fabryka_wydawnictw(Wydawnictwo_Ciagle, autor=autor)
 
     element = zserializuj(uczelnia, rekord)
@@ -109,7 +110,7 @@ def test_widoczny_autor_dostaje_id_w_publikacji(
 @pytest.mark.django_db
 def test_autor_bez_powiazania_z_uczelnia_nie_wychodzi(uczelnia, fabryka_autorow):
     """Autor spoza uczelni nie jest „nasz" — nie eksportujemy go."""
-    obcy = fabryka_autorow("Obcy", pokazuj=True, powiaz=False)
+    obcy = fabryka_autorow("Obcy", pokazuj_w_api=True, powiaz=False)
 
     assert obcy.pk not in pki(provider_dla_setu(const.SET_PERSONS), uczelnia)
 
@@ -123,7 +124,7 @@ def test_autor_innego_tenanta_nie_wychodzi(uczelnia, fabryka_autorow):
     inne_site = Site.objects.create(domain="inna.example.org", name="inna")
     inna = Uczelnia.objects.create(nazwa="Inna", skrot="INN", site=inne_site)
     jednostka_obca = Jednostka.objects.create(nazwa="Obca", skrot="OBC", uczelnia=inna)
-    obcy = baker.make("bpp.Autor", nazwisko="Obcy", imiona="Jan", pokazuj=True)
+    obcy = baker.make("bpp.Autor", nazwisko="Obcy", imiona="Jan", pokazuj_w_api=True)
     Autor_Jednostka.objects.create(autor=obcy, jednostka=jednostka_obca)
 
     assert obcy.pk not in pki(provider_dla_setu(const.SET_PERSONS), uczelnia)
@@ -287,7 +288,7 @@ def test_typ_coar_pracy_dociera_do_xml(uczelnia, jednostka, fabryka_autorow, sta
     )
 
     provider = provider_dla_setu(const.SET_PUBLICATIONS)
-    obiekty, _ = provider.strona(uczelnia, rozmiar=100)
+    obiekty, _ = strona_zywych(provider, uczelnia, rozmiar=100)
     kontekst = KontekstSerializacji(
         namespace=NAMESPACE,
         uczelnia=uczelnia,
@@ -378,7 +379,7 @@ def test_orcid_ukrytego_autora_nie_wycieka(
     ORCID to trwały globalny identyfikator osoby — jego publikacja wiąże
     ukrytego autora z profilem w całym ekosystemie OpenAIRE.
     """
-    ukryty = fabryka_autorow("Ukryty", pokazuj=False, orcid="0000-0002-1825-0097")
+    ukryty = fabryka_autorow("Ukryty", pokazuj_w_api=False, orcid="0000-0002-1825-0097")
     rekord = fabryka_wydawnictw(Wydawnictwo_Ciagle, autor=ukryty)
 
     xml = etree.tostring(zserializuj(uczelnia, rekord)).decode()
@@ -389,7 +390,7 @@ def test_orcid_ukrytego_autora_nie_wycieka(
 
 def _kontekst(uczelnia, set_spec):
     provider = provider_dla_setu(set_spec)
-    obiekty, _ = provider.strona(uczelnia, rozmiar=100)
+    obiekty, _ = strona_zywych(provider, uczelnia, rozmiar=100)
     return obiekty, KontekstSerializacji(
         namespace=NAMESPACE,
         uczelnia=uczelnia,
@@ -441,6 +442,169 @@ def test_wylaczenie_osob_odbiera_orcid_i_identyfikator_w_publikacji(
     assert "Kowalski" in xml
     # Afiliacja zostaje — to atrybucja pracy do uczelni, nie dana osobowa.
     assert "Jednostka CERIF" in xml
+
+
+# -- JEDNOSTKI: ukryty rodzic a `PartOf` ---------------------------------
+
+
+def zserializuj_jednostke(uczelnia, jednostka):
+    """Zserializuj jednostkę w kontekście zbudowanym przez jej provider."""
+    from cerif_export.cerif import orgunit
+
+    provider = provider_dla_setu(const.SET_ORGUNITS)
+    obiekty, _ = strona_zywych(provider, uczelnia, rozmiar=1000)
+    swiezy = next(o for o in obiekty if o.pk == jednostka.pk and type(o) is Jednostka)
+    kontekst = KontekstSerializacji(
+        namespace=NAMESPACE,
+        uczelnia=uczelnia,
+        widoczne=provider.zbiory_widocznosci(uczelnia, obiekty),
+    )
+    return orgunit.serializuj(swiezy, kontekst)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "ukrycie",
+    [
+        {"widoczna": False},
+        {"nie_eksportuj_przez_api": True},
+    ],
+    ids=["niewidoczna", "opt-out-api"],
+)
+def test_ukryty_rodzic_nie_zostawia_pustego_part_of(uczelnia, jednostka, ukrycie):
+    """Rodzic poza eksportem nie może zostawić po sobie pustego ``PartOf``.
+
+    ``PartOf`` wymaga w XSD dziecka (``DisplayName`` albo ``OrgUnit``), więc
+    pusty kontener unieważnia **cały** rekord jednostki. Skutek jest dużo
+    gorszy niż jeden zły rekord: walidator euroCRIS przerywa na nim harvest
+    setu ``openaire_cris_orgunits``, przez co żadna kolejna jednostka nie
+    trafia do indeksu i jej referencje z publikacji wyglądają na wiszące
+    (kontrola 5a). Jeden niepoprawny element wywraca więc dwa testy naraz.
+    """
+    rodzic = Jednostka.objects.create(
+        nazwa="Rodzic poza eksportem", skrot="RPE", uczelnia=uczelnia, **ukrycie
+    )
+    jednostka.parent = rodzic
+    jednostka.save()
+
+    el = zserializuj_jednostke(uczelnia, jednostka)
+
+    part_of = el.findall(f"{{{const.NS_CERIF}}}PartOf")
+    assert all(len(kontener) for kontener in part_of), (
+        "pusty <PartOf/> — kontener powstał, mimo że rodzica nie wolno pokazać"
+    )
+    # Samo „brak pustego kontenera" spełniłoby też pominięcie ``PartOf`` w
+    # ogóle (``all()`` po pustej liście jest prawdziwe), a to inne — i gorsze
+    # — zachowanie: jednostka zostaje oderwanym korzeniem. Dlatego wprost
+    # wymagamy zejścia na uczelnię.
+    osadzony = el.find(f"{{{const.NS_CERIF}}}PartOf/{{{const.NS_CERIF}}}OrgUnit")
+    assert osadzony is not None, "jednostka bez PartOf = oderwany korzeń drzewa"
+    assert osadzony.get("id") == f"OrgUnits/uc-{uczelnia.pk}"
+    # Nazwa ukrytego rodzica nie ma prawa wyciec także jako sam tekst.
+    assert "Rodzic poza eksportem" not in etree.tostring(el).decode()
+
+
+@pytest.mark.django_db
+def test_rodzic_z_cudzego_tenanta_nie_wychodzi_w_part_of(uczelnia, jednostka):
+    """Rodzic z innej uczelni to ten sam przypadek co rodzic ukryty.
+
+    W instalacji multi-hosted ``Jednostka.parent`` nie jest niczym ograniczony
+    do własnego tenanta, więc bez tego członu eksport uczelni A wystawiałby
+    nazwę jednostki uczelni B — i to jako ``@id``, którego w tym harveście
+    nie da się rozwiązać na żaden rekord (kontrola 5a walidatora).
+    """
+    obca_uczelnia = Uczelnia.objects.create(
+        nazwa="Uczelnia obca",
+        skrot="UOB",
+        site=Site.objects.create(domain="obca.example.org", name="obca.example.org"),
+    )
+    obcy_rodzic = Jednostka.objects.create(
+        nazwa="Jednostka obcej uczelni", skrot="JOU", uczelnia=obca_uczelnia
+    )
+    jednostka.parent = obcy_rodzic
+    jednostka.save()
+
+    el = zserializuj_jednostke(uczelnia, jednostka)
+
+    xml = etree.tostring(el).decode()
+    assert "Jednostka obcej uczelni" not in xml, (
+        "wyciek nazwy jednostki z cudzego tenanta"
+    )
+    assert f"OrgUnits/je-{obcy_rodzic.pk}" not in xml, "referencja nie do rozwiązania"
+
+    osadzony = el.find(f"{{{const.NS_CERIF}}}PartOf/{{{const.NS_CERIF}}}OrgUnit")
+    assert osadzony.get("id") == f"OrgUnits/uc-{uczelnia.pk}"
+
+
+@pytest.mark.django_db
+def test_ukryty_rodzic_takze_przez_get_record(uczelnia, jednostka):
+    """Ta sama reguła musi działać na ścieżce ``GetRecord``, nie tylko listowej.
+
+    ``GetRecord`` buduje kontekst z jednoelementowej listy, więc gdyby
+    prekomputacja widoczności zależała od tego, co jeszcze jest na stronie,
+    pojedynczy rekord wychodziłby inaczej niż ten sam rekord w ``ListRecords``.
+    """
+    from cerif_export.cerif import orgunit
+
+    rodzic = Jednostka.objects.create(
+        nazwa="Rodzic poza eksportem", skrot="RPE", uczelnia=uczelnia, widoczna=False
+    )
+    jednostka.parent = rodzic
+    jednostka.save()
+
+    provider = provider_dla_setu(const.SET_ORGUNITS)
+    obiekt = provider.pojedynczy(uczelnia, Jednostka, jednostka.pk)
+    kontekst = KontekstSerializacji(
+        namespace=NAMESPACE,
+        uczelnia=uczelnia,
+        widoczne=provider.zbiory_widocznosci(uczelnia, [obiekt]),
+    )
+
+    el = orgunit.serializuj(obiekt, kontekst)
+
+    osadzony = el.find(f"{{{const.NS_CERIF}}}PartOf/{{{const.NS_CERIF}}}OrgUnit")
+    assert osadzony is not None, "pusty albo brakujący PartOf na ścieżce GetRecord"
+    assert osadzony.get("id") == f"OrgUnits/uc-{uczelnia.pk}"
+
+
+@pytest.mark.django_db
+def test_jednostka_z_ukrytym_rodzicem_przechodzi_xsd(uczelnia, jednostka):
+    """Ten sam przypadek, ale sprawdzony tym, co orzeka walidator: XSD."""
+    from cerif_export.tests.test_serializery import sprawdz, zbuduj_schemat
+
+    rodzic = Jednostka.objects.create(
+        nazwa="Rodzic poza eksportem", skrot="RPE", uczelnia=uczelnia, widoczna=False
+    )
+    jednostka.parent = rodzic
+    jednostka.save()
+
+    sprawdz(zbuduj_schemat(), zserializuj_jednostke(uczelnia, jednostka))
+
+
+@pytest.mark.django_db
+def test_widoczny_rodzic_nadal_wychodzi_w_part_of(uczelnia, jednostka):
+    """Kontrola negatywna — poprawka nie może zjeść normalnego ``PartOf``."""
+    rodzic = Jednostka.objects.create(
+        nazwa="Rodzic widoczny", skrot="RW", uczelnia=uczelnia
+    )
+    jednostka.parent = rodzic
+    jednostka.save()
+
+    el = zserializuj_jednostke(uczelnia, jednostka)
+
+    osadzony = el.find(f"{{{const.NS_CERIF}}}PartOf/{{{const.NS_CERIF}}}OrgUnit")
+    assert osadzony is not None
+    assert osadzony.get("id") == f"OrgUnits/je-{rodzic.pk}"
+
+
+@pytest.mark.django_db
+def test_korzen_podpiety_pod_uczelnie(uczelnia, jednostka):
+    """Jednostka bez rodzica trafia pod uczelnię — drzewo zostaje spójne."""
+    el = zserializuj_jednostke(uczelnia, jednostka)
+
+    osadzony = el.find(f"{{{const.NS_CERIF}}}PartOf/{{{const.NS_CERIF}}}OrgUnit")
+    assert osadzony is not None
+    assert osadzony.get("id") == f"OrgUnits/uc-{uczelnia.pk}"
 
 
 @pytest.mark.django_db

@@ -1,13 +1,13 @@
-from adminsortable2.admin import SortableAdminMixin
 from django.contrib import admin
 
 from bpp.admin.core import DynamicAdminFilterMixin
+from bpp.admin.helpers.sortable import BppSortableAdminMixin
 from bpp.models import BppMultiseekVisibility
 
 
 @admin.register(BppMultiseekVisibility)
 class BppMulitiseekVisibilityAdmin(
-    DynamicAdminFilterMixin, SortableAdminMixin, admin.ModelAdmin
+    DynamicAdminFilterMixin, BppSortableAdminMixin, admin.ModelAdmin
 ):
     list_display = ["label", "public", "authenticated", "staff", "sort_order"]
     list_filter = ["public", "authenticated", "staff"]

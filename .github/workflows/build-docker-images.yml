@@ -71,8 +71,18 @@ on:
   # - build dowolnego refa można uruchomić ręcznie przez workflow_dispatch.
   # Produkcyjny :latest ustawia wyłącznie promote.yml z gotowego RC.
   workflow_dispatch:
+    inputs:
+      builder:
+        description: Gdzie budować (github = maszyny GitHuba + cache w Docker Hub, cloud = Docker Build Cloud)
+        type: choice
+        options: [github, cloud]
+        default: github
   workflow_call:
     inputs:
+      builder:
+        description: Gdzie budować — github (maszyny GitHuba + cache w Docker Hub) albo cloud (Docker Build Cloud)
+        type: string
+        default: github
       ref:
         description: Git ref do zbudowania (np. release/v202606.1392)
         type: string
@@ -107,7 +117,8 @@ concurrency:
 jobs:
   # ===================================================================
   # JOB 1: build — buduje obrazy i pushuje je pod STAGING TAG.
-  # Ma DOCKER_PAT (login do Docker Hub + build cloud + bake push).
+  # Ma DOCKER_PAT (login do Docker Hub + bake push + cache; przy
+  # builderze `cloud` także dostęp do Docker Build Cloud).
   # Skan CVE jest CELOWO w osobnym jobie (`scan`) BEZ tego sekretu —
   # patrz komentarz nad jobem `scan`.
   # ===================================================================
@@ -123,13 +134,50 @@ jobs:
       channel_tag: ${{ steps.tag.outputs.channel_tag }}
     steps:
       - name: Log in to Docker Hub
-        uses: docker/login-action@abd2ef45e78c5afb21d64d4ca52ee8550d9572c7 # v4.5.1
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           username: ${{ vars.DOCKER_USER }}
           password: ${{ secrets.DOCKER_PAT }}
 
-      - name: Set up Docker Buildx Action
-        uses: docker/setup-buildx-action@bb05f3f5519dd87d3ba754cc423b652a5edd6d2c # v4.2.0
+      # ---------------------------------------------------------------
+      # Builder: `github` (domyślny) albo `cloud`.
+      #
+      # github — BuildKit w kontenerze na zwykłym runnerze GitHuba (repo
+      #   publiczne → minuty za darmo, bez limitu). Runner startuje pusty,
+      #   więc cache warstw trzymamy w Docker Hub pod tagiem
+      #   `iplweb/bpp_<obraz>:buildcache` (patrz krok bake). Jeden tag na
+      #   obraz, nadpisywany każdym buildem — nic się nie kumuluje.
+      # cloud  — Docker Build Cloud (endpoint iplweb/bpp, cache po stronie
+      #   chmury). Płatne minuty; zostaje jako opcja zapasowa.
+      # ---------------------------------------------------------------
+      - name: Zwolnij miejsce na dysku runnera (builder github)
+        if: ${{ (inputs.builder || 'github') == 'github' }}
+        run: |
+          # Etap builder obrazu bazowego (venv + node_modules + assety)
+          # potrafi zająć kilkanaście GB, a runner ma ok. 14 GB wolnego.
+          # Usuwamy preinstalowane SDK, których build nie używa.
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Set up Docker Buildx (builder github)
+        if: ${{ (inputs.builder || 'github') == 'github' }}
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver: docker-container
+          # Docker Hub tnie pobrania limitem (429 Too Many Requests na python:3.14-*
+          # mimo zalogowania, 16.12.2026). Obrazy z docker.io BuildKit ciągnie przez
+          # mirror Google'a (mirror.gcr.io, bez limitów); czego mirror nie ma, idzie
+          # wprost z Docker Huba. Push (buildcache, obrazy) dalej trafia do docker.io.
+          # Sam obraz BuildKita też z mirrora (setup-buildx domyślnie ciągnie go z docker.io).
+          driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
+          buildkitd-config-inline: |
+            [registry."docker.io"]
+              mirrors = ["mirror.gcr.io"]
+
+      - name: Set up Docker Buildx (builder cloud)
+        if: ${{ inputs.builder == 'cloud' }}
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           # PRZYPIĘTE do konkretnej wersji lab (buildx-desktop) zamiast ruchomego
           # "lab:latest". "lab:latest" ściąga binarkę buildx z kanału lab, którego
@@ -188,22 +236,26 @@ jobs:
 
           # Wywołanie reusable: tag i kanał z inputów (omija logikę ref-based).
           if [ -n "${INPUT_VERSION_TAG:-}" ]; then
-            echo "final_tag=${INPUT_VERSION_TAG}" >> "$GITHUB_OUTPUT"
-            echo "channel_tag=${INPUT_CHANNEL}" >> "$GITHUB_OUTPUT"
             # RC jest staging-flavored → stopka pokazuje wersję rcN + git SHA.
             # BPP_IMAGE_TAG (footer_image_tag) zostaje PUSTY: tag obrazu = ta
             # sama wersja rcN, więc duplikowałby "wersję" w stopce. Prod (po
             # promote) jest release-flavored i tak chowa image_tag.
-            echo "footer_image_tag=" >> "$GITHUB_OUTPUT"
+            {
+              echo "final_tag=${INPUT_VERSION_TAG}"
+              echo "channel_tag=${INPUT_CHANNEL}"
+              echo "footer_image_tag="
+            } >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
           FINAL_TAG=$(echo "$REF_NAME" \
             | sed 's/[^a-zA-Z0-9._-]/-/g' \
             | tr '[:upper:]' '[:lower:]')
-          echo "final_tag=${FINAL_TAG}" >> "$GITHUB_OUTPUT"
-          echo "footer_image_tag=${FINAL_TAG}" >> "$GITHUB_OUTPUT"
-          echo "channel_tag=" >> "$GITHUB_OUTPUT"
+          {
+            echo "final_tag=${FINAL_TAG}"
+            echo "footer_image_tag=${FINAL_TAG}"
+            echo "channel_tag="
+          } >> "$GITHUB_OUTPUT"
 
       # -----------------------------------------------------------------
       # FAZA 1: Build → push do staging tagu
@@ -234,11 +286,35 @@ jobs:
           # Dla RC pusty (footer_image_tag w stepie `tag`) — tag obrazu = wersja
           # rcN, więc byłby redundantny ze "wersją". Prod i tak chowa image_tag.
           BPP_IMAGE_TAG: ${{ steps.tag.outputs.footer_image_tag }}
+          BUILDER: ${{ inputs.builder || 'github' }}
         run: |
+          # Cache w Docker Hub tylko dla buildera `github` (Build Cloud ma
+          # własny). Świeżość cache'u pilnują klucze, nie data:
+          #   - GIT_SHA unieważnia warstwy z kodem przy każdym commicie,
+          #   - BUILD_CACHE_EPOCH (tydzień ISO) co tydzień wymusza świeże
+          #     pakiety systemowe i zależności,
+          #   - obrazy bazowe (FROM) są rozwiązywane do aktualnego digestu,
+          #     więc nowy python/pandoc w rejestrze = brak trafienia,
+          #   - zmiana uv.lock / package.json / Dockerfile = brak trafienia.
+          # cache-to nadpisuje jeden tag `:buildcache` na obraz, więc w
+          # rejestrze leży zawsze tylko cache z ostatniego buildu.
+          # mode=max: także warstwy etapów pośrednich (builder, lock-pins).
+          # image-manifest + oci-mediatypes: format, który Docker Hub
+          # przyjmuje bez problemów. ignore-error: nieudany zapis cache'u nie
+          # wywraca wydania (obrazy są już wypchnięte).
+          CACHE_ARGS=()
+          if [ "$BUILDER" = "github" ]; then
+            for t in base appserver workerserver beatserver authserver denorm-queue; do
+              ref="iplweb/bpp_${t//-/_}:buildcache"
+              CACHE_ARGS+=(--set "${t}.cache-from=type=registry,ref=${ref}")
+              CACHE_ARGS+=(--set "${t}.cache-to=type=registry,ref=${ref},mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true")
+            done
+          fi
           docker buildx bake \
             base appserver workerserver \
             beatserver authserver denorm-queue \
             --file docker-bake.hcl \
+            "${CACHE_ARGS[@]}" \
             --set "base.args.GIT_SHA=${GIT_SHA}" \
             --set "base.args.BUILD_CACHE_EPOCH=${BUILD_CACHE_EPOCH}" \
             --set "base.args.BPP_BUILD_FLAVOR=${BPP_BUILD_FLAVOR}" \
@@ -267,9 +343,9 @@ jobs:
           persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.11.29"
+          version: "0.13.5"
           enable-cache: false
 
       - name: Install pinned CVE scanners
@@ -277,10 +353,10 @@ jobs:
           # BUMP: podnieś wersję i wklej SHA256 z pliku checksums release'u.
           OSV_SCANNER_VERSION: "2.4.0"
           OSV_SCANNER_SHA256: "15314940c10d26af9c6649f150b8a47c1262e8fc7e17b1d1029b0e479e8ed8a0"
-          GRYPE_VERSION: "0.115.0"
-          GRYPE_SHA256: "3fad92940650e514c0aa2dad83526942a055e210cec09a8a59d9c024adc2b90e"
-          TRIVY_VERSION: "0.72.0"
-          TRIVY_SHA256: "bbb64b9695866ce4a7a8f5c9592002c5961cab378577fa3f8a040df362b9b2ea"
+          GRYPE_VERSION: "0.121.0"
+          GRYPE_SHA256: "64e07133d3486115de647a66581461dccf5c732748a0a3119077395565f15519"
+          TRIVY_VERSION: "0.76.1"
+          TRIVY_SHA256: "c7cbe3137fb8a48a17574bede3dd6beb16742d1e9772929940fc90082c39d9c0"
         run: |
           set -euo pipefail
           TMP="$(mktemp -d)"
@@ -308,7 +384,7 @@ jobs:
           trivy --version
 
       - name: Scan dependency SBOM (gate)
-        run: ./bin/scan-deps.sh
+        run: ./bin/ci/scan-deps.sh
 
   # ===================================================================
   # JOB 3: scan — brama Trivy w ODDZIELNYM jobie, CELOWO BEZ DOCKER_PAT.
@@ -336,12 +412,12 @@ jobs:
     env:
       # Trivy PRZYPIĘTY do wersji + digestu (multi-arch index), NIE ruchomego
       # :latest — rejestr nie może podmienić zawartości pod niezmiennym
-      # digestem. Wersja 0.72.0 = ta sama co binarka trivy w
+      # digestem. Wersja 0.76.1 = ta sama co binarka trivy w
       # jobie dependency_scan — jeden Trivy w całym pipeline.
       # BUMP: podnieś wersję i digest z
       #   docker buildx imagetools inspect aquasec/trivy:<wersja>
       # (weź „Digest:" indeksu multi-arch, nie per-platform manifest).
-      TRIVY_IMAGE: "aquasec/trivy:0.72.0@sha256:cffe3f5161a47a6823fbd23d985795b3ed72a4c806da4c4df16266c02accdd6f"
+      TRIVY_IMAGE: "aquasec/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c"
     steps:
       # -----------------------------------------------------------------
       # Skanuje staging tag. CRITICAL z dostepnym fix-em → exit 1, cały job
@@ -496,13 +572,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Log in to Docker Hub
-        uses: docker/login-action@abd2ef45e78c5afb21d64d4ca52ee8550d9572c7 # v4.5.1
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           username: ${{ vars.DOCKER_USER }}
           password: ${{ secrets.DOCKER_PAT }}
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@bb05f3f5519dd87d3ba754cc423b652a5edd6d2c # v4.2.0
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: Promote staging tag to canonical tag(s)
         env:

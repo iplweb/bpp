@@ -9,13 +9,13 @@ from ewaluacja_liczba_n.models import (
     LiczbaNDlaUczelni,
 )
 from ewaluacja_liczba_n.utils import (
-    oblicz_liczby_n_dla_ewaluacji_2022_2025,
+    oblicz_liczby_n_dla_okresu,
     oblicz_srednia_liczbe_n_dla_dyscyplin,
 )
 
 
 @pytest.mark.parametrize("zaokraglaj", [True, False])
-def test_oblicz_liczby_n_dla_ewaluacji_2022_2025_prosty(
+def test_oblicz_liczby_n_dla_okresu_prosty(
     uczelnia,
     jednostka,
     autor_jan_nowak,
@@ -23,9 +23,9 @@ def test_oblicz_liczby_n_dla_ewaluacji_2022_2025_prosty(
     zaokraglaj,
     rodzaj_autora_n,
 ):
-    # Musimy utworzyc tu 12 autorow * 5 aby sprawic, ze dyscyplina1 bedzie
-    # miała liczbę N większą od 12. W ten sposób nie zostanie usunięta z wykazu
-    # dyscyplin raportowanych.
+    # Po 12 autorów na rok — dokładnie próg raportowania (dyscyplina jest
+    # nieraportowana, gdy suma udziałów za 2025 < 12). Wcześniej 12 * 5;
+    # większy zapas niczego więcej nie sprawdzał, a kosztował 96 autorów.
     # WAŻNE: Tworzymy dane dla roku 2022 i 2025, aby dyscyplina miała N >= 12 na koniec 2025
     # Jednostka musi skupiać pracowników żeby autorzy byli uwzględniani w pipeline
     jednostka.skupia_pracownikow = True
@@ -38,7 +38,7 @@ def test_oblicz_liczby_n_dla_ewaluacji_2022_2025_prosty(
             rodzaj_autora=rodzaj_autora_n,
             rok=rok,
         )
-        for _elem in range(12 * 5):
+        for _elem in range(12):
             autor = baker.make(Autor, aktualna_jednostka=jednostka)
             Autor_Dyscyplina.objects.create(autor=autor, **ad_kwargs)
 
@@ -57,7 +57,7 @@ def test_oblicz_liczby_n_dla_ewaluacji_2022_2025_prosty(
     uczelnia.przydzielaj_1_slot_gdy_udzial_mniejszy = zaokraglaj
     uczelnia.save()
 
-    oblicz_liczby_n_dla_ewaluacji_2022_2025(uczelnia)
+    oblicz_liczby_n_dla_okresu(uczelnia, rok_min=2022, rok_max=2025)
 
     assert (
         IloscUdzialowDlaAutoraZaRok.objects.get(autor=autor_jan_nowak).ilosc_udzialow
@@ -65,11 +65,11 @@ def test_oblicz_liczby_n_dla_ewaluacji_2022_2025_prosty(
     )
 
     # Liczba N:
-    # - 2022: 60 autorów + Jan Nowak = 61
-    # - 2025: 60 autorów (bez Jana Nowaka)
-    # Średnia: (61 + 60) / 4 lata = 30.25
+    # - 2022: 12 autorów + Jan Nowak = 13
+    # - 2025: 12 autorów (bez Jana Nowaka)
+    # Średnia: (13 + 12) / 4 lata = 6.25
     assert (
-        LiczbaNDlaUczelni.objects.get(dyscyplina_naukowa=dyscyplina1).liczba_n == 30.25
+        LiczbaNDlaUczelni.objects.get(dyscyplina_naukowa=dyscyplina1).liczba_n == 6.25
     )
 
 
@@ -351,7 +351,7 @@ def test_autor_typu_z_ma_udzialy_zero(
     )
 
     # Uruchom obliczenia
-    oblicz_liczby_n_dla_ewaluacji_2022_2025(uczelnia)
+    oblicz_liczby_n_dla_okresu(uczelnia, rok_min=2022, rok_max=2025)
 
     # Sprawdź że autor ma wpis w IloscUdzialowDlaAutoraZaRok
     assert IloscUdzialowDlaAutoraZaRok.objects.filter(autor=autor, rok=2025).exists()
@@ -396,15 +396,15 @@ def test_autor_typu_z_nie_wliczany_do_liczby_n(
         )
 
     # Uruchom obliczenia
-    oblicz_liczby_n_dla_ewaluacji_2022_2025(uczelnia)
+    oblicz_liczby_n_dla_okresu(uczelnia, rok_min=2022, rok_max=2025)
 
     # Sprawdź że wszystkie 25 autorów ma wpisy
     assert IloscUdzialowDlaAutoraZaRok.objects.filter(rok=2025).count() == 25
 
     # Sprawdź że liczba N = 15 (tylko autorzy typu N)
-    from ewaluacja_liczba_n.utils import oblicz_liczbe_n_na_koniec_2025
+    from ewaluacja_liczba_n.utils import oblicz_liczbe_n_na_koniec_okresu
 
-    liczby_n_2025 = oblicz_liczbe_n_na_koniec_2025(uczelnia)
+    liczby_n_2025 = oblicz_liczbe_n_na_koniec_okresu(uczelnia, rok=2025)
     assert liczby_n_2025.get(dyscyplina1.id, 0) == Decimal("15.0")
 
 
@@ -440,7 +440,7 @@ def test_autor_zmienia_typ_z_n_na_z(
     )
 
     # Uruchom obliczenia
-    oblicz_liczby_n_dla_ewaluacji_2022_2025(uczelnia)
+    oblicz_liczby_n_dla_okresu(uczelnia, rok_min=2022, rok_max=2025)
 
     # Sprawdź że w 2024 ma udziały > 0
     udzial_2024 = IloscUdzialowDlaAutoraZaRok.objects.get(autor=autor, rok=2024)

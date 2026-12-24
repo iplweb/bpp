@@ -24,8 +24,9 @@ _FIELDS = ("CLIENT_ID", "CLIENT_SECRET", "ISSUER")
 
 # Domyślne źródła claimów (kolejność = preferencja, pierwszy niepusty wygrywa).
 # E-mail: `mail` (instytucjonalny w realmach LDAP-owych) PRZED `email`
-# (bywa prywatny). Realm UAFM dowiódł, że `email` to adres prywatny, a
-# instytucjonalny siedzi pod `mail` — stąd mail-first jako default. Override:
+# (bywa prywatny). Produkcyjny realm uczelni dowiódł, że `email` to adres
+# prywatny, a instytucjonalny siedzi pod `mail` — stąd mail-first jako default.
+# Override:
 # DJANGO_BPP_OIDC_<SKROT>_EMAIL_CLAIMS / DJANGO_BPP_OIDC_EMAIL_CLAIMS (CSV).
 DEFAULT_EMAIL_CLAIMS = ("mail", "email", "e-mail", "e_mail")
 DEFAULT_USERNAME_CLAIMS = ("preferred_username", "email", "sub")
@@ -85,6 +86,23 @@ def _get_claim_list(environ, field, skrot, default):
         return tuple(default)
     items = tuple(part.strip() for part in raw.split(",") if part.strip())
     return items or tuple(default)
+
+
+def _get_domain_list(environ, field, skrot):
+    """Rozwiąż listę domen e-mail (CSV) wg precedencji prefiks-skrót > bare.
+
+    Normalizuje wpisy operatora: obcina białe znaki, wiodącą ``@`` (naturalne
+    jest wpisać ``@uczelnia.example.org``) i sprowadza do małych liter — porównanie
+    domen jest case-insensitive. Brak/pusto → pusta krotka (bramka wyłączona).
+    """
+    raw = _get(environ, field, skrot)
+    if not raw:
+        return ()
+    return tuple(
+        part.strip().lstrip("@").lower()
+        for part in raw.split(",")
+        if part.strip().lstrip("@")
+    )
 
 
 def _keycloak_endpoints(issuer):
@@ -151,9 +169,10 @@ def discover_oidc_config(environ=None):
     Zwracany słownik: ``client_id``, ``client_secret``, ``issuer``, ``skrot``
     (może być ``None``), ``endpoints`` (dict z 4 adresami), ``email_claims`` i
     ``username_claims`` (krotki nazw claimów wg preferencji),
-    ``require_email_verified`` (bool, default ``True``) oraz ``grace_bind``
-    (bool, default ``False``). ``None`` oznacza brak kompletu — aplikacja OIDC
-    ma się wtedy w ogóle nie aktywować.
+    ``require_email_verified`` (bool, default ``True``), ``grace_bind``
+    (bool, default ``False``), ``trusted_email_domains`` (krotka domen, default
+    pusta) oraz ``grace_bind_privileged`` (bool, default ``False``). ``None``
+    oznacza brak kompletu — aplikacja OIDC ma się wtedy w ogóle nie aktywować.
     """
     environ = os.environ if environ is None else environ
     skrot = _detect_skrot(environ)
@@ -175,4 +194,10 @@ def discover_oidc_config(environ=None):
         environ, "REQUIRE_EMAIL_VERIFIED", skrot, default=True
     )
     config["grace_bind"] = _get_bool(environ, "GRACE_BIND", skrot, default=False)
+    config["trusted_email_domains"] = _get_domain_list(
+        environ, "TRUSTED_EMAIL_DOMAINS", skrot
+    )
+    config["grace_bind_privileged"] = _get_bool(
+        environ, "GRACE_BIND_PRIVILEGED", skrot, default=False
+    )
     return config

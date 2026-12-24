@@ -1,6 +1,10 @@
 {% extends "base.html" %}
 
+{% load i18n %}
 {% block content %}
+    {% url "admin:index" as adres_admina %}
+    {% blocktranslate trimmed %}
     W systemie nie ma zdefiniowanych obiektów typu: Uczelnia. Zdefiniuj je za pomocą
-    <a href="{% url "admin:index" %}">panelu administracyjnego</a>.
+    <a href="{{ adres_admina }}">panelu administracyjnego</a>.
+    {% endblocktranslate %}
 {% endblock %}

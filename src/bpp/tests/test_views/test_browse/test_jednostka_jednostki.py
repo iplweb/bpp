@@ -9,7 +9,6 @@ try:
 except ImportError:
     from django.urls import reverse
 
-from django.conf import settings
 from model_bakery import baker
 
 from bpp.models import Autor_Jednostka, Uczelnia
@@ -30,12 +29,18 @@ def test_browse_jednostka_link_osadzania(jednostka, client):
 
 
 @pytest.mark.django_db
-def test_jednostka_nie_wyswietlaj_autorow_gdy_wielu(client, jednostka):
-    for _n in range(settings.MAX_NO_AUTHORS_ON_BROWSE_JEDNOSTKA_PAGE + 1):
+@pytest.mark.parametrize("ponad_prog,widac_liste", [(-1, True), (0, False)])
+def test_jednostka_nie_wyswietlaj_autorow_gdy_wielu(
+    client, jednostka, settings, ponad_prog, widac_liste
+):
+    # Próg zmniejszony z 500: sprawdzamy zachowanie szablonu na granicy
+    # (``pracownicy|length < MAX``), a nie wartość samego ustawienia.
+    settings.MAX_NO_AUTHORS_ON_BROWSE_JEDNOSTKA_PAGE = 5
+    for _n in range(settings.MAX_NO_AUTHORS_ON_BROWSE_JEDNOSTKA_PAGE + ponad_prog):
         jednostka.dodaj_autora(baker.make(Autor))
 
     res = client.get(reverse("bpp:browse_jednostka", args=(jednostka.slug,)))
-    assert "... napisane przez" not in res.rendered_content
+    assert ("Obecni pracownicy" in res.rendered_content) is widac_liste
 
 
 def test_browse_jednostka_nadrzedna(jednostka, jednostka_podrzedna, client):
@@ -136,7 +141,9 @@ def test_jednostka_pokazuj_opis(jednostka, client, arg_res):
     assert result is arg_res
 
 
-def test_browse_jednostka_styl_wydzialu_uklad_dawnego_wydzial_html(uczelnia, client):
+def test_browse_jednostka_styl_wydzialu_uklad_dawnego_wydzial_html(
+    uczelnia, client, rodzaje_jednostek
+):
     """Faza B (#438): strona w stylu wydziału (rodzaj z flagą
     ``pokazuj_strukture_podjednostek``) odtwarza układ dawnego wydzial.html:
     panel ``modern-header`` z nazwą i statami W ŚRODKU panelu, pod panelem
@@ -203,7 +210,9 @@ def test_browse_jednostka_styl_wydzialu_uklad_dawnego_wydzial_html(uczelnia, cli
     assert dziecko.nazwa in content
 
 
-def test_browse_jednostka_styl_wydzialu_nie_korzen_fallback_jednostki(uczelnia, client):
+def test_browse_jednostka_styl_wydzialu_nie_korzen_fallback_jednostki(
+    uczelnia, client, rodzaje_jednostek
+):
     """Węzeł w stylu wydziału położony GŁĘBIEJ w drzewie (ma rodzica) nie
     może użyć POST ``wydzial=pk`` — ``WydzialQueryObject.value_from_web``
     rozwiązuje wyłącznie korzenie (``parent IS NULL``), a denorm
@@ -251,7 +260,7 @@ def test_browse_jednostka_styl_wydzialu_nie_korzen_fallback_jednostki(uczelnia, 
 
 
 def test_browse_jednostka_styl_wydzialu_bez_wydzialow_jednostka_nadrzedna(
-    uczelnia, client
+    uczelnia, client, rodzaje_jednostek
 ):
     """#438: strona w stylu wydziału na uczelni, która NIE używa wydziałów,
     ale ma strukturę drzewa — przycisk „Pokaż wszystkie publikacje" na
@@ -298,7 +307,7 @@ def test_browse_jednostka_styl_wydzialu_bez_wydzialow_jednostka_nadrzedna(
 
 
 def test_browse_jednostka_styl_wydzialu_korzen_lisc_fallback_jednostki(
-    uczelnia, client
+    uczelnia, client, rodzaje_jednostek
 ):
     """#438: korzeń w stylu wydziału BEZ podjednostek (poddrzewo puste) nie ma
     po czym filtrować całym poddrzewem — przycisk wysyła jawną listę
@@ -349,3 +358,62 @@ def test_jednostka_aktualni_pracownicy(
     html = normalize_html(res.rendered_content)
     assert "Obecni pracownicy" in html
     assert "Byli pracownicy" in html
+
+
+def test_JednostkiView_liczba_autorow_jednym_zapytaniem(
+    uczelnia, rf, django_assert_num_queries
+):
+    """Liczba autorów per jednostka przychodzi z adnotacji, nie z pętli.
+
+    Regresja: szablon ``browse/jednostki.html`` wołał
+    ``item.aktualna_jednostka.count`` — relacja ODWROTNA (Autor → Jednostka),
+    więc każde użycie to osobny ``COUNT(*)``, a szablon używał go 3–4 razy na
+    wiersz. Na bazie produkcyjnej (150 jednostek na stronę) dawało to ~514
+    zapytań na jedno wejście na indeks jednostek.
+
+    Test pilnuje SEDNA: przejście po całym querysecie i odczytanie
+    ``liczba_autorow`` dla każdego wiersza to JEDNO zapytanie, niezależnie od
+    liczby jednostek. Sam queryset budujemy poza pomiarem, bo
+    ``Uczelnia.objects.get_for_request`` też odpytuje bazę, a nie o nim tu mowa.
+    """
+    from bpp.tests.util import any_jednostka
+
+    z_autorami = any_jednostka(nazwa="Jednostka Z Autorami", uczelnia=uczelnia)
+    bez_autorow = any_jednostka(nazwa="Jednostka Bez Autorow", uczelnia=uczelnia)
+    for _ in range(3):
+        baker.make(Autor, aktualna_jednostka=z_autorami)
+
+    widok = JednostkiView()
+    widok.request = rf.get(reverse("bpp:browse_jednostki"))
+    widok.kwargs = {}
+    queryset = widok.get_queryset()
+
+    with django_assert_num_queries(1):
+        liczby = {j.pk: j.liczba_autorow for j in queryset}
+
+    assert liczby[z_autorami.pk] == 3
+    assert liczby[bez_autorow.pk] == 0
+
+
+def test_browse_jednostki_pokazuje_liczbe_autorow(uczelnia, client):
+    """Liczba autorów jest widoczna na stronie — nie zniknęła z szablonu.
+
+    Odrębny test od powyższego, bo optymalizacja przeniosła źródło liczby
+    z ``item.aktualna_jednostka.count`` na adnotację ``item.liczba_autorow``.
+    Literówka w nazwie adnotacji NIE wywaliłaby żadnego wyjątku — Django
+    renderuje nieistniejącą zmienną jako pusty łańcuch — więc strona po cichu
+    przestałaby pokazywać liczby. Ten test to wyłapuje.
+    """
+    from bpp.tests.util import any_jednostka
+
+    jednostka_z_autorami = any_jednostka(
+        nazwa="Jednostka Licznikowa", uczelnia=uczelnia
+    )
+    for _ in range(2):
+        baker.make(Autor, aktualna_jednostka=jednostka_z_autorami)
+
+    res = client.get(reverse("bpp:browse_jednostki"))
+    tresc = normalize_html(res.rendered_content)
+
+    assert "Jednostka Licznikowa" in tresc
+    assert "2 autorów" in tresc

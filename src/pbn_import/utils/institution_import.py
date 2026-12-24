@@ -1,8 +1,11 @@
 """Institution import utilities"""
 
 from bpp.models import Jednostka, Jednostka_Rodzic
+from bpp.wersjonowanie import zarejestruj_utworzenie
 
 from .base import ImportStepBase
+
+KOMENTARZ_IMPORTU = "Utworzono automatycznie (domyślna struktura jednostek uczelni)."
 
 
 def zrob_skrot(s: str) -> str:
@@ -46,16 +49,15 @@ def znajdz_lub_utworz_wydzial_domyslny(uczelnia, nazwa_domyslna="Wydział Domyś
     # skrótem uczelni, żeby druga uczelnia nie wpadła w IntegrityError na "Wydział
     # Domyślny". Ścieżka FIND (istartswith) i tak matchuje legacy rekordy bez
     # sufiksu, więc istniejące instalacje nie widzą churnu.
-    return (
-        Jednostka.objects.create(
-            nazwa=f"{nazwa_domyslna} {uczelnia.skrot}",
-            # Jednostka.skrot to varchar(128) — przycinamy defensywnie.
-            skrot=f"{zrob_skrot(nazwa_domyslna)}-{uczelnia.skrot}"[:128],
-            uczelnia=uczelnia,
-            parent=None,
-        ),
-        True,
+    wydzial = Jednostka.objects.create(
+        nazwa=f"{nazwa_domyslna} {uczelnia.skrot}",
+        # Jednostka.skrot to varchar(128) — przycinamy defensywnie.
+        skrot=f"{zrob_skrot(nazwa_domyslna)}-{uczelnia.skrot}"[:128],
+        uczelnia=uczelnia,
+        parent=None,
     )
+    zarejestruj_utworzenie(None, wydzial, KOMENTARZ_IMPORTU)
+    return wydzial, True
 
 
 def znajdz_lub_utworz_jednostke_domyslna(uczelnia, nazwa_domyslna="Jednostka Domyślna"):
@@ -79,15 +81,14 @@ def znajdz_lub_utworz_jednostke_domyslna(uczelnia, nazwa_domyslna="Jednostka Dom
     # Multi-hosted: Jednostka.nazwa/.skrot są unique=True GLOBALNIE — sufiksujemy
     # skrótem uczelni, by druga uczelnia nie wpadła w IntegrityError na "Jednostka
     # Domyślna"/"JD". FIND (istartswith) wciąż matchuje legacy rekordy bez sufiksu.
-    return (
-        Jednostka.objects.create(
-            nazwa=f"{nazwa_domyslna} {uczelnia.skrot}",
-            # Jednostka.skrot to varchar(128) — przycinamy defensywnie.
-            skrot=f"JD-{uczelnia.skrot}"[:128],
-            uczelnia=uczelnia,
-        ),
-        True,
+    jednostka = Jednostka.objects.create(
+        nazwa=f"{nazwa_domyslna} {uczelnia.skrot}",
+        # Jednostka.skrot to varchar(128) — przycinamy defensywnie.
+        skrot=f"JD-{uczelnia.skrot}"[:128],
+        uczelnia=uczelnia,
     )
+    zarejestruj_utworzenie(None, jednostka, KOMENTARZ_IMPORTU)
+    return jednostka, True
 
 
 def znajdz_lub_utworz_obca_jednostke(uczelnia, wydzial=None):
@@ -145,6 +146,7 @@ def znajdz_lub_utworz_obca_jednostke(uczelnia, wydzial=None):
             uczelnia=uczelnia,
             skupia_pracownikow=False,
         )
+        zarejestruj_utworzenie(None, obca, KOMENTARZ_IMPORTU)
         created = True
 
     # Podpięcie do wydziału TYLKO gdy caller poda jawny `wydzial` (ścieżka
@@ -181,21 +183,33 @@ def sprawdz_obca_jednostka(uczelnia):
     uczelni, które dawniej wymuszały podpięcie, zdjęto w Fazie B (#438,
     migracja 0455). Obca jednostka jako czysty węzeł-root jest w pełni OK.
     """
-    napraw = " Uruchom: python src/manage.py create_obca_jednostka"
-
+    # Komunikaty czyta redaktor na stronie importu — bez poleceń serwera;
+    # naprawa jest na tej samej stronie (przycisk / odnośnik do jednostki).
     obca = uczelnia.obca_jednostka
     if obca is None:
-        return (
-            "Uczelnia nie ma ustawionej obcej jednostki "
-            "(Uczelnia.obca_jednostka)." + napraw
-        )
+        return "Uczelnia nie ma ustawionej obcej jednostki."
     if obca.uczelnia_id != uczelnia.pk:
-        return "Obca jednostka uczelni należy do innej uczelni." + napraw
+        return "Jednostka ustawiona jako obca należy do innej uczelni."
     if obca.skupia_pracownikow:
         return (
-            "Obca jednostka ma skupia_pracownikow=True — musi być faktycznie "
-            "obca." + napraw
+            f"Jednostka „{obca.nazwa}” jest ustawiona jako obca, ale ma "
+            "zaznaczone „skupia pracowników” — obca jednostka nie może "
+            "skupiać pracowników."
         )
+    return None
+
+
+def obca_jednostka_do_poprawy(uczelnia):
+    """Obca jednostka uczelni, którą trzeba poprawić ręcznie, albo ``None``.
+
+    Przypadek „ustawiona, ale skupia pracowników”: przycisk tworzenia obcej
+    jednostki by jej nie naprawił (``znajdz_lub_utworz_obca_jednostke``
+    zostawia ustawioną jednostkę tej uczelni), a zmiany flagi istniejącej
+    jednostki nie robimy za plecami użytkownika — wskazujemy ją do edycji.
+    """
+    obca = uczelnia.obca_jednostka
+    if obca is not None and obca.uczelnia_id == uczelnia.pk and obca.skupia_pracownikow:
+        return obca
     return None
 
 

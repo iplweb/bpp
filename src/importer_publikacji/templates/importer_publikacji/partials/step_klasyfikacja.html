@@ -1,0 +1,228 @@
+{% load i18n importer_tags %}
+{% kroki_importu session "klasyfikacja" as kroki %}
+{# data-importer-krok: obsługa pól zależnych od rodzaju rekordu (kroki.js). #}
+<div class="callout" data-importer-krok="klasyfikacja">
+    {% include "importer_publikacji/partials/_zakladki_krokow.html" %}
+    <h4>
+        <span class="fi-check"></span>
+        {% translate "Klasyfikacja publikacji" %}
+    </h4>
+
+    {% if existing %}
+        <div class="callout warning">
+            <span class="fi-alert"></span>
+            {% url 'importer_publikacji:verify' session.pk as adres_danych_pracy %}
+            {% blocktranslate trimmed with adres=adres_danych_pracy %}
+            W BPP są potencjalne duplikaty tej pracy — lista w kroku
+            <a href="{{ adres }}"
+               hx-get="{{ adres }}"
+               hx-target="#importer-wizard">„Dane pracy”</a>.
+            {% endblocktranslate %}
+        </div>
+    {% endif %}
+
+    {% if auto_charakter %}
+        <div class="callout success small">
+            <span class="fi-check"></span>
+            {% blocktranslate trimmed with typ=session.normalized_data.publication_type charakter=auto_charakter %}
+            Na podstawie typu <strong>{{ typ }}</strong> ustawiono:
+            charakter formalny <strong>{{ charakter }}</strong>,
+            {% endblocktranslate %}
+            {% if auto_typ_kbn %}
+                {% blocktranslate trimmed with typ_kbn=auto_typ_kbn %}
+                typ MNiSW <strong>{{ typ_kbn }}</strong>,
+                {% endblocktranslate %}
+            {% endif %}
+            {% if auto_zwarte %}
+                {% translate "wydawnictwo zwarte." %}
+            {% else %}
+                {% translate "wydawnictwo ciągłe." %}
+            {% endif %}
+            {% translate "Możesz zmienić poniżej." %}
+        </div>
+    {% elif auto_tylko_rodzaj %}
+        <div class="callout secondary small">
+            <span class="fi-info"></span>
+            {% blocktranslate trimmed with typ=session.normalized_data.publication_type %}
+            Na podstawie typu <strong>{{ typ }}</strong> zaznaczono rodzaj rekordu:
+            {% endblocktranslate %}
+            {% if auto_zwarte %}
+                {% translate "wydawnictwo zwarte." %}
+            {% else %}
+                {% translate "wydawnictwo ciągłe." %}
+            {% endif %}
+            {% if auto_typ_kbn %}
+                {% blocktranslate trimmed with typ_kbn=auto_typ_kbn %}
+                Ustawiono typ MNiSW <strong>{{ typ_kbn }}</strong>.
+                {% endblocktranslate %}
+            {% endif %}
+            {% blocktranslate trimmed %}
+            Charakter formalny wybierz poniżej — ten typ nie ma go
+            przypisanego w mapowaniu typów CrossRef na BPP.
+            {% endblocktranslate %}
+        </div>
+    {% endif %}
+
+    {% load bpp_formdefaults %}
+    {% if not kroki.tylko_do_odczytu %}
+        <div class="formdefaults-wrap">{% bpp_formdefaults_button form %}</div>
+    {% endif %}
+    {{ form.media }}
+    <form hx-post="{% url 'importer_publikacji:verify' session.pk %}"
+          hx-target="#importer-wizard"
+          hx-indicator="#verify-spinner">
+        {% csrf_token %}
+        {# Podgląd sesji zakończonej: pola wyłączone, bez zapisu. #}
+        <fieldset class="importer-pola-kroku" {% if kroki.tylko_do_odczytu %}disabled{% endif %}>
+
+        <fieldset class="fieldset">
+            <legend>{{ form.rodzaj_rekordu.label }} *</legend>
+            {{ form.rodzaj_rekordu }}
+        </fieldset>
+
+        <div class="grid-x grid-margin-x">
+            <div class="cell medium-6">
+                <label for="{{ form.rok.id_for_label }}">
+                    {{ form.rok.label }} *
+                </label>
+                {{ form.rok }}
+                <p class="help-text">{{ form.rok.help_text }}</p>
+            </div>
+        </div>
+
+        {# Grupa dla wydawnictwa ciągłego/zwartego (ukrywana JS-em dla patentu) #}
+        <div id="verify-standard-fields">
+            <div class="grid-x grid-margin-x">
+                <div class="cell medium-6">
+                    <label for="{{ form.charakter_formalny.id_for_label }}">
+                        {{ form.charakter_formalny.label }} *
+                    </label>
+                    {{ form.charakter_formalny }}
+                </div>
+                <div class="cell medium-6">
+                    <label for="{{ form.typ_kbn.id_for_label }}">
+                        {{ form.typ_kbn.label }} *
+                    </label>
+                    {{ form.typ_kbn }}
+                </div>
+            </div>
+            <div class="grid-x grid-margin-x">
+                <div class="cell medium-6">
+                    <label for="{{ form.jezyk.id_for_label }}">
+                        {{ form.jezyk.label }} *
+                    </label>
+                    {{ form.jezyk }}
+                    {% if komunikat_o_jezyku %}
+                        <p class="help-text">{{ komunikat_o_jezyku }}</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        {# Grupa pól patentowych (ukrywana JS-em dla nie-patentu) #}
+        <div id="verify-patent-fields">
+            <div class="grid-x grid-margin-x">
+                <div class="cell medium-6">
+                    <label for="{{ form.numer_zgloszenia.id_for_label }}">
+                        {{ form.numer_zgloszenia.label }}
+                    </label>
+                    {{ form.numer_zgloszenia }}
+                </div>
+                <div class="cell medium-6">
+                    <label for="{{ form.data_zgloszenia.id_for_label }}">
+                        {{ form.data_zgloszenia.label }}
+                    </label>
+                    {{ form.data_zgloszenia }}
+                </div>
+            </div>
+            <div class="grid-x grid-margin-x">
+                <div class="cell medium-6">
+                    <label for="{{ form.numer_prawa_wylacznego.id_for_label }}">
+                        {{ form.numer_prawa_wylacznego.label }}
+                    </label>
+                    {{ form.numer_prawa_wylacznego }}
+                </div>
+                <div class="cell medium-6">
+                    <label for="{{ form.data_decyzji.id_for_label }}">
+                        {{ form.data_decyzji.label }}
+                    </label>
+                    {{ form.data_decyzji }}
+                </div>
+            </div>
+            <div class="grid-x grid-margin-x">
+                <div class="cell medium-6">
+                    <label for="{{ form.rodzaj_prawa.id_for_label }}">
+                        {{ form.rodzaj_prawa.label }}
+                    </label>
+                    {{ form.rodzaj_prawa }}
+                </div>
+                <div class="cell medium-6">
+                    <label for="{{ form.wydzial.id_for_label }}">
+                        {{ form.wydzial.label }}
+                    </label>
+                    {{ form.wydzial }}
+                </div>
+            </div>
+            <div class="grid-x grid-margin-x">
+                <div class="cell medium-6">
+                    <label for="{{ form.uprawniony.id_for_label }}">
+                        {{ form.uprawniony.label }}
+                    </label>
+                    {{ form.uprawniony }}
+                    <p class="help-text">{{ form.uprawniony.help_text }}</p>
+                </div>
+                <div class="cell medium-6">
+                    <label for="{{ form.wdrozenie.id_for_label }}">
+                        {{ form.wdrozenie.label }}
+                    </label>
+                    {{ form.wdrozenie }}
+                </div>
+            </div>
+        </div>
+
+        <p class="help-text">
+            {% translate "* pola wymagane (dla wydawnictwa ciągłego/zwartego)" %}
+        </p>
+
+        {% if existing %}
+            <label>
+                <input type="checkbox" required>
+                {% blocktranslate trimmed %}
+                System BPP twierdzi, że prawdopodobnie
+                dodaję teraz duplikat tej pracy, ale ja
+                uważam inaczej. Dodaj rekord mimo to.
+                {% endblocktranslate %}
+            </label>
+        {% endif %}
+
+        {% if form.errors %}
+            <div class="callout alert">
+                {% for field, errors in form.errors.items %}
+                    {% for error in errors %}
+                        <p>{{ error }}</p>
+                    {% endfor %}
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        </fieldset>
+
+        <div class="importer-pasek-akcji">
+            {% include "importer_publikacji/partials/_pasek_akcji_wstecz.html" %}
+            <div class="importer-pasek-akcji__glowne">
+                {% if kroki.tylko_do_odczytu %}
+                    {% include "importer_publikacji/partials/_pasek_akcji_podglad.html" %}
+                {% else %}
+                    <button type="submit" class="button">
+                        {% translate "Dalej" %}
+                        <span class="fi-arrow-right"></span>
+                    </button>
+                {% endif %}
+            </div>
+            {% include "importer_publikacji/partials/_pasek_akcji_linki.html" %}
+        </div>
+    </form>
+    <div id="verify-spinner" class="htmx-indicator">
+        <span class="fi-loop"></span> {% translate "Przetwarzanie..." %}
+    </div>
+</div>

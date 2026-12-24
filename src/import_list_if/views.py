@@ -6,6 +6,7 @@ from django.views.generic import ListView
 from liveops.views import CreateLiveOperationView
 
 from bpp.const import GR_WPROWADZANIE_DANYCH
+from bpp.views.mixins import PrzekierujGdyPustaListaMixin
 from import_list_if.forms import NowyImportForm
 from import_list_if.models import ImportListIf
 
@@ -17,12 +18,14 @@ class BaseImportListIfMixin(GroupRequiredMixin):
     model = ImportListIf
 
 
-class ListaImportowView(BaseImportListIfMixin, ListView):
+class ListaImportowView(PrzekierujGdyPustaListaMixin, BaseImportListIfMixin, ListView):
     """Lista importów bieżącego użytkownika (owner-scoped).
 
     Dawniej long_running.LongRunningOperationsView. Strona live (postęp/wynik)
     jest osobno, pod centralnym ``liveops:live`` (link przez get_absolute_url).
     """
+
+    url_gdy_pusta = "import_list_if:new"
 
     def get_queryset(self):
         return self.model.objects.filter(owner=self.request.user).order_by(

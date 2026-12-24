@@ -1,11 +1,12 @@
+import functools
 import os
 import tempfile
 import zipfile
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from io import BytesIO
+from pathlib import Path
 from typing import Any
 
-import rollbar
 from celery import shared_task
 from django.core.files.base import ContentFile
 from django.db.models import Q
@@ -13,19 +14,53 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 
 from bpp.models import Autor_Dyscyplina, Autorzy, Uczelnia
+from bpp.zglaszanie_bledow import capture_message
+from oswiadczenia.templatetags.oswiadczenia_tags import szablony_oswiadczenia
 
-try:
-    from xhtml2pdf import pisa
-except ImportError:
-    pisa = None
+
+@functools.cache
+def _pisa():
+    """``xhtml2pdf.pisa`` albo ``None``, gdy biblioteka nie jest zainstalowana.
+
+    Import leniwy: xhtml2pdf wciąga reportlab, pypdf i fontTools (~0,1 s
+    przy KAŻDYM starcie workera Celery i appservera), a PDF oświadczeń to
+    rzadka ścieżka.
+    """
+    try:
+        from xhtml2pdf import pisa
+    except ImportError:
+        return None
+    return pisa
+
 
 # Font paths for DejaVuSans (supports Polish characters)
 DEJAVU_FONT_PATH = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 DEJAVU_BOLD_FONT_PATH = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
 
+def _html_na_pdf(html: str) -> bytes | None:
+    """PDF z dokumentu HTML albo ``None``, gdy xhtml2pdf zgłosi błąd.
+
+    xhtml2pdf czyta domyślnie tylko pliki spod katalogu roboczego. Katalog
+    z fontami trzeba dopuścić jawnie — inaczej po cichu bierze Helveticę
+    i zamiast polskich liter wychodzą czarne kwadraty.
+    """
+    from xhtml2pdf.config.resources import ResourceAccessPolicy
+
+    result = BytesIO()
+    pisa_status = _pisa().CreatePDF(
+        html,
+        dest=result,
+        encoding="utf-8",
+        resource_policy=ResourceAccessPolicy(
+            extra_roots=(Path(DEJAVU_FONT_PATH).parent,)
+        ),
+    )
+    return None if pisa_status.err else result.getvalue()
+
+
 def check_fonts_available():
-    """Check if DejaVuSans fonts are available, report to Rollbar if not."""
+    """Check if DejaVuSans fonts are available, report to error monitoring if not."""
     missing_fonts = []
     if not os.path.exists(DEJAVU_FONT_PATH):
         missing_fonts.append(DEJAVU_FONT_PATH)
@@ -33,10 +68,10 @@ def check_fonts_available():
         missing_fonts.append(DEJAVU_BOLD_FONT_PATH)
 
     if missing_fonts:
-        rollbar.report_message(
+        capture_message(
             "DejaVuSans fonts not found - Polish characters in PDFs will not render correctly",
             level="warning",
-            extra_data={"missing_fonts": missing_fonts},
+            extra={"missing_fonts": missing_fonts},
         )
         return False
     return True
@@ -163,7 +198,7 @@ def build_queryset_for_task(task, uczelnia=None):
 def render_declaration_html(decl, uczelnia):
     """Render a single declaration to full HTML document."""
     html_content = render_to_string(
-        "oswiadczenia/tresc_jednego_oswiadczenia.html",
+        szablony_oswiadczenia(decl["rekord"].rok),
         {
             "autor": decl["autor"],
             "object": decl["rekord"],
@@ -226,11 +261,9 @@ def generate_declaration_content(decl, uczelnia, export_format):
     full_html = render_declaration_html(decl, uczelnia)
 
     if export_format == "pdf":
-        result = BytesIO()
-        pisa_status = pisa.CreatePDF(full_html, dest=result, encoding="utf-8")
-        if pisa_status.err:
+        pdf_content = _html_na_pdf(full_html)
+        if pdf_content is None:
             raise Exception(f"PDF generation failed for {decl['autor']}")
-        pdf_content = result.getvalue()
         filename = f"{autor_name}/{rekord_id}_{tytul}_{dyscyplina_name}.pdf"
         return filename, pdf_content
     elif export_format == "docx":
@@ -310,7 +343,7 @@ def generate_docx_sequential(zf, declarations, uczelnia, task):
 def render_declaration_content_only(decl, uczelnia):
     """Render a single declaration content (without full HTML wrapper)."""
     return render_to_string(
-        "oswiadczenia/tresc_jednego_oswiadczenia.html",
+        szablony_oswiadczenia(decl["rekord"].rok),
         {
             "autor": decl["autor"],
             "object": decl["rekord"],
@@ -478,11 +511,10 @@ def generate_combined_pdf(declarations, uczelnia, task):
 </body>
 </html>"""
 
-    result = BytesIO()
-    pisa_status = pisa.CreatePDF(full_html, dest=result, encoding="utf-8")
-    if pisa_status.err:
+    pdf_content = _html_na_pdf(full_html)
+    if pdf_content is None:
         raise Exception("PDF generation failed")
-    return result.getvalue()
+    return pdf_content
 
 
 def _generate_single_file_output(task, declarations, uczelnia):
@@ -586,7 +618,7 @@ def generate_oswiadczenia_zip(self, task_id: int, uczelnia_id=None):
 
         # Check PDF generation dependencies
         if task.export_format in ("pdf", "pdf_single"):
-            if pisa is None:
+            if _pisa() is None:
                 task.status = "failed"
                 task.error_message = "xhtml2pdf nie jest zainstalowany."
                 task.completed_at = timezone.now()

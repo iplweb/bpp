@@ -1,0 +1,44 @@
+{# Pole „Grafika w tle stron” z podglądem na makiecie strony (bpp/js/admin-grafika-w-tle.js, FD#746). #}
+{% include "admin/widgets/clearable_file_input.html" %}
+<div class="bpp-grafika-tla" data-grafika-tla
+     data-pole="{{ widget.name }}"
+     data-adres-pliku="{{ widget.adres_pliku }}"
+     data-ustawienia="{{ widget.ustawienia }}">
+    <p class="bpp-grafika-tla__opis" data-grafika-tla-brak hidden>
+        Wybierz plik powyżej, żeby zobaczyć podgląd na przykładowej stronie.
+    </p>
+    <div data-grafika-tla-podglad hidden>
+        <p class="bpp-grafika-tla__naglowek">Podgląd na przykładowej stronie</p>
+        <div class="bpp-grafika-tla__makiety">
+            {% for wariant, podpis in widget.makiety %}
+                <figure class="bpp-grafika-tla__makieta bpp-grafika-tla__makieta--{{ wariant }}" data-grafika-tla-makieta="{{ wariant }}" aria-hidden="true">
+                    <div class="bpp-grafika-tla__warstwa" data-grafika-tla-warstwa></div>
+                    <div class="bpp-grafika-tla__pasek">
+                        {% if widget.adres_logo %}<img src="{{ widget.adres_logo }}" alt="" class="bpp-grafika-tla__logo">{% endif %}
+                        <span class="bpp-grafika-tla__bpp">BPP</span>
+                        <span class="bpp-grafika-tla__menu"></span><span class="bpp-grafika-tla__menu"></span><span class="bpp-grafika-tla__menu"></span>
+                    </div>
+                    <div class="bpp-grafika-tla__tresc">
+                        <div class="bpp-grafika-tla__tytul"></div>
+                        <div class="bpp-grafika-tla__kafle">
+                            <span class="bpp-grafika-tla__kafel"></span><span class="bpp-grafika-tla__kafel"></span><span class="bpp-grafika-tla__kafel"></span><span class="bpp-grafika-tla__kafel"></span>
+                        </div>
+                        <div class="bpp-grafika-tla__wiersz"></div>
+                        <div class="bpp-grafika-tla__wiersz bpp-grafika-tla__wiersz--krotki"></div>
+                        <div class="bpp-grafika-tla__wiersz"></div>
+                    </div>
+                    <div class="bpp-grafika-tla__stopka"></div>
+                    <figcaption>{{ podpis }}</figcaption>
+                </figure>
+            {% endfor %}
+        </div>
+        <p class="bpp-grafika-tla__opis" data-grafika-tla-uwaga>
+            {% if widget.z_motywu %}
+                Położenie, wielkość i widoczność są takie jak w zastosowanym motywie; zmienisz je w <a href="{{ widget.adres_konfiguratora }}">konfiguratorze wyglądu</a> (krok „Szczegóły” → „Grafika w tle”).
+            {% else %}
+                Grafika pokaże się na stronie, gdy w <a href="{{ widget.adres_konfiguratora }}">konfiguratorze wyglądu</a> włączysz „Grafika w tle stron” (krok „Szczegóły”). Tam też ustawisz położenie, wielkość i widoczność — podgląd ma ustawienia domyślne.
+            {% endif %}
+            Makieta jest uproszczona i pomniejszona.
+        </p>
+    </div>
+</div>

@@ -14,6 +14,31 @@ from .models import (
 )
 
 
+class ReadonlyExceptCascadeDeleteMixin(ReadonlyAdminMixin):
+    """Read-only jak ``ReadonlyAdminMixin``, ale bez weta na kaskadę.
+
+    ``ReadonlyAdminMixin.has_delete_permission`` zwraca twarde ``False``.
+    Django pyta TĄ SAMĄ metodą o uprawnienia do obiektów kasowanych
+    KASKADOWO (``django.contrib.admin.utils.get_deleted_objects``), więc na
+    modelach z FK ``CASCADE`` do ``Autor`` taka odmowa blokuje skasowanie
+    samego autora — również superuserowi.
+
+    Udziały są danymi wtórnymi: liczy je ``ewaluacja_liczba_n`` z danych
+    źródłowych i można je przeliczyć ponownie, więc mają ginąć razem
+    z autorem, zgodnie z ``on_delete=CASCADE`` na FK. Dopisanie ani edycja
+    nadal są zablokowane — dziedziczymy je z ``ReadonlyAdminMixin``.
+
+    Sam ``ReadonlyAdminMixin`` zostaje nietknięty: dla modeli opartych
+    o widoki bazodanowe (``managed=False``, FK z ``DO_NOTHING``) jego
+    zachowanie jest poprawne, bo tam kaskady nie ma.
+    """
+
+    def has_delete_permission(self, request, obj=None):
+        # Z pominięciem ``ReadonlyAdminMixin`` w MRO — jak
+        # ``RestrictDeletionToAdministracjaGroupMixin`` w ``bpp.admin.core``.
+        return admin.ModelAdmin.has_delete_permission(self, request, obj=obj)
+
+
 class IloscUdzialowDlaAutoraZaRokResource(resources.ModelResource):
     def get_queryset(self):
         return (
@@ -54,7 +79,7 @@ class IloscUdzialowDlaAutoraZaCaloscResource(resources.ModelResource):
         return (
             super()
             .get_queryset()
-            .select_related("autor", "dyscyplina_naukowa", "rodzaj_autora")
+            .select_related("autor", "dyscyplina_naukowa", "rodzaj_autora", "okres")
         )
 
     def dehydrate_autor__pbn_uid_id(self, ad):
@@ -74,6 +99,8 @@ class IloscUdzialowDlaAutoraZaCaloscResource(resources.ModelResource):
             "dyscyplina_naukowa__kod",
             "rodzaj_autora__nazwa",
             "rodzaj_autora__skrot",
+            "okres__rok_od",
+            "okres__rok_do",
             "ilosc_udzialow",
             "ilosc_udzialow_monografie",
             "komentarz",
@@ -86,6 +113,8 @@ class LiczbaNDlaUczelniResource(resources.ModelResource):
         model = LiczbaNDlaUczelni
         fields = (
             "uczelnia__nazwa",
+            "okres__rok_od",
+            "okres__rok_do",
             "dyscyplina_naukowa__nazwa",
             "dyscyplina_naukowa__kod",
             "liczba_n",
@@ -95,7 +124,10 @@ class LiczbaNDlaUczelniResource(resources.ModelResource):
 
 @admin.register(IloscUdzialowDlaAutoraZaRok)
 class IloscUdzialowDlaAutoraZaRokAdmin(
-    DynamicAdminFilterMixin, EksportDanychMixin, ReadonlyAdminMixin, admin.ModelAdmin
+    DynamicAdminFilterMixin,
+    EksportDanychMixin,
+    ReadonlyExceptCascadeDeleteMixin,
+    admin.ModelAdmin,
 ):
     resource_classes = [IloscUdzialowDlaAutoraZaRokResource]
     list_display = [
@@ -117,11 +149,15 @@ class IloscUdzialowDlaAutoraZaRokAdmin(
 
 @admin.register(IloscUdzialowDlaAutoraZaCalosc)
 class IloscUdzialowDlaAutoraZaCaloscAdmin(
-    DynamicAdminFilterMixin, EksportDanychMixin, ReadonlyAdminMixin, admin.ModelAdmin
+    DynamicAdminFilterMixin,
+    EksportDanychMixin,
+    ReadonlyExceptCascadeDeleteMixin,
+    admin.ModelAdmin,
 ):
     resource_classes = [IloscUdzialowDlaAutoraZaCaloscResource]
     list_display = [
         "uczelnia",
+        "okres",
         "autor",
         "dyscyplina_naukowa",
         "rodzaj_autora",
@@ -140,7 +176,13 @@ class IloscUdzialowDlaAutoraZaCaloscAdmin(
         "dyscyplina_naukowa__kod",
         "dyscyplina_naukowa__nazwa",
     ]
-    list_filter = ["uczelnia", "dyscyplina_naukowa", "rodzaj_autora", "ilosc_udzialow"]
+    list_filter = [
+        "okres",
+        "uczelnia",
+        "dyscyplina_naukowa",
+        "rodzaj_autora",
+        "ilosc_udzialow",
+    ]
     ordering = ("autor__nazwisko", "autor__imiona", "dyscyplina_naukowa__nazwa")
 
 
@@ -153,11 +195,12 @@ class LiczbaNDlaUczelniAdmin(
 
     list_display = [
         "uczelnia",
+        "okres",
         "dyscyplina_naukowa",
         "liczba_n",
     ]
 
-    list_filter = ["dyscyplina_naukowa"]
+    list_filter = ["okres", "dyscyplina_naukowa"]
 
     raw_id_fields = ["uczelnia", "dyscyplina_naukowa"]
 
@@ -166,9 +209,10 @@ class LiczbaNDlaUczelniAdmin(
 class DyscyplinaNieRaportowanaAdmin(admin.ModelAdmin):
     list_display = [
         "uczelnia",
+        "okres",
         "dyscyplina_naukowa",
     ]
 
-    list_filter = ["dyscyplina_naukowa"]
+    list_filter = ["okres", "dyscyplina_naukowa"]
 
     raw_id_fields = ["uczelnia", "dyscyplina_naukowa"]

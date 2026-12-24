@@ -1,8 +1,13 @@
 # Zaimportujmy wszystko
 from .abstract import *  # noqa
 from .autor import *  # noqa
+from .profil_autora import *  # noqa
+from .oryginal_zdjecia import *  # noqa
+from .wybrana_publikacja import *  # noqa
+from .identyfikator_autora import *  # noqa
 from .cache import *  # noqa
 from .dyscyplina_naukowa import *  # noqa
+from .eksport_autora import *  # noqa
 from .grant import *  # noqa
 from .kierunek_studiow import Kierunek_Studiow  # noqa
 from .konferencja import *  # noqa
@@ -52,3 +57,14 @@ TABLE_TO_MODEL = {
 
 from .opi_2012 import *  # noqa
 from .oplaty_log import *  # noqa
+from .soft_delete_log import *  # noqa
+from .motyw_wlasny import (  # noqa
+    MOTYW_WLASNY,
+    MotywPrzymiarka,
+    MotywWersja,
+    MotywWlasny,
+    MotywZapisany,
+)
+from .okolicznosc_wygladu import OkolicznoscWygladu  # noqa
+from .stary_slug import StarySlug  # noqa
+from .tlumaczenie import Tlumaczenie  # noqa

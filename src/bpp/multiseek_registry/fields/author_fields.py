@@ -5,6 +5,7 @@ import logging
 from django.conf import settings
 from django.db.models import Q
 from django.db.models.expressions import F
+from django.utils.translation import gettext_lazy as _
 from multiseek.logic import (
     AUTOCOMPLETE,
     DIFFERENT,
@@ -48,7 +49,7 @@ class SlowaKluczoweQueryObject(BppMultiseekVisibilityMixin, AutocompleteQueryObj
     model = Tag
     search_fields = ["name"]
     url = "bpp:public-taggit-tag-autocomplete"
-    label = "Słowa kluczowe"
+    label = _("Słowa kluczowe")
     field_name = "slowa_kluczowe"
 
     def real_query(self, value, operation):
@@ -77,13 +78,14 @@ class SlowaKluczoweQueryObject(BppMultiseekVisibilityMixin, AutocompleteQueryObj
 class NazwiskoIImieQueryObject(
     BppMultiseekVisibilityMixin, ForeignKeyDescribeMixin, AutocompleteQueryObject
 ):
-    label = "Nazwisko i imię"
+    label = _("Nazwisko i imię")
     type = AUTOCOMPLETE
     ops = [EQUAL_NONE, DIFFERENT_NONE, UNION_NONE]
     model = Autor
     search_fields = ["nazwisko", "imiona"]
     field_name = "autor"
-    url = "bpp:public-autor-autocomplete"
+    # Bez autorów z odznaczonym „Pokazuj w wyszukiwaniu” (FD#561).
+    url = "bpp:wyszukiwarka-autor-autocomplete"
 
     def real_query(self, value, operation):
         if operation in EQUALITY_OPS_ALL:
@@ -196,7 +198,7 @@ class NazwiskoIImieWZakresieKolejnosci(NazwiskoIImieQueryObject):
 class PierwszeNazwiskoIImie(NazwiskoIImieWZakresieKolejnosci):
     kolejnosc_gte = 0
     kolejnosc_lt = 1
-    label = "Pierwsze nazwisko i imię"
+    label = _("Pierwsze nazwisko i imię")
     field_name = "naz_im_pierwsz"
 
 
@@ -208,7 +210,7 @@ class OstatnieNazwiskoIImie(NazwiskoIImieWZakresieKolejnosci):
     # generujemy zapytanie dla niego.
     kolejnosc_gte = F("liczba_autorow") - 1
     kolejnosc_lt = F("liczba_autorow")
-    label = "Ostatnie nazwisko i imię"
+    label = _("Ostatnie nazwisko i imię")
     public = False
     field_name = "naz_im_ost"
 
@@ -216,7 +218,7 @@ class OstatnieNazwiskoIImie(NazwiskoIImieWZakresieKolejnosci):
 class NazwiskoIImie1do3(NazwiskoIImieWZakresieKolejnosci):
     kolejnosc_gte = 0
     kolejnosc_lt = 3
-    label = "Nazwisko i imię (od 1 do 3)"
+    label = _("Nazwisko i imię (od 1 do 3)")
     public = False
     field_name = "naz_im_1_3"
 
@@ -224,7 +226,7 @@ class NazwiskoIImie1do3(NazwiskoIImieWZakresieKolejnosci):
 class NazwiskoIImie1do5(NazwiskoIImieWZakresieKolejnosci):
     kolejnosc_gte = 0
     kolejnosc_lt = 5
-    label = "Nazwisko i imię (od 1 do 5)"
+    label = _("Nazwisko i imię (od 1 do 5)")
     public = False
     field_name = "naz_im_1_5"
 
@@ -232,7 +234,7 @@ class NazwiskoIImie1do5(NazwiskoIImieWZakresieKolejnosci):
 class TypOgolnyAutorQueryObject(NazwiskoIImieQueryObject):
     ops = [EQUAL, DIFFERENT, UNION]
 
-    label = "Autor"
+    label = _("Autor")
     typ_ogolny = const.TO_AUTOR
     field_name = "typ_og_autor"
 
@@ -290,26 +292,26 @@ class TypOgolnyAutorQueryObject(NazwiskoIImieQueryObject):
 
 class TypOgolnyRedaktorQueryObject(TypOgolnyAutorQueryObject):
     typ_ogolny = const.TO_REDAKTOR
-    label = "Redaktor"
+    label = _("Redaktor")
     field_name = "typ_og_redaktor"
 
 
 class TypOgolnyTlumaczQueryObject(TypOgolnyAutorQueryObject):
     typ_ogolny = const.TO_TLUMACZ
-    label = "Tłumacz"
+    label = _("Tłumacz")
     field_name = "typ_og_tlumacz"
 
 
 class TypOgolnyRecenzentQueryObject(TypOgolnyAutorQueryObject):
     typ_ogolny = const.TO_RECENZENT
-    label = "Recenzent"
+    label = _("Recenzent")
     field_name = "typ_og_recenzent"
 
 
 class DyscyplinaQueryObject(
     BppMultiseekVisibilityMixin, ForeignKeyDescribeMixin, AutocompleteQueryObject
 ):
-    label = "Dyscyplina naukowa autora"
+    label = _("Dyscyplina naukowa autora")
     type = AUTOCOMPLETE
     ops = [
         EQUAL_NONE,
@@ -331,7 +333,7 @@ class DyscyplinaQueryObject(
 
 
 class OswiadczenieKENQueryObject(BppMultiseekVisibilityMixin, BooleanQueryObject):
-    label = "Oświadczenie KEN"
+    label = _("Oświadczenie KEN")
     ops = [
         EQUAL,
         DIFFERENT,

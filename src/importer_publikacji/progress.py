@@ -6,25 +6,33 @@ Najwolniejszy etap dostaje największą wagę, żeby pasek postępu
 faktycznie rósł podczas najdłuższej operacji.
 """
 
+import re
+
+from django.utils.translation import gettext, gettext_noop
+
 # (stage_code, label_template, weight)
 # label_template może zawierać {current}/{total} dla per-item counter.
+# Etykiety zapisują się w meta zadania Celery po polsku (worker nie zna języka
+# oglądającego); tłumaczy je ``przetlumacz_postep`` przy wyświetlaniu.
 FETCH_STAGES = [
-    ("provider_fetch", "Pobieram dane od dostawcy...", 10),
-    ("create_session", "Tworzę sesję importu...", 5),
-    ("match_type_lang", "Dopasowuję typ publikacji i język...", 5),
-    ("match_authors", "Dopasowuję autorów ({current}/{total})...", 60),
-    ("prefill_zgl", "Wyszukuję zgłoszenia dla dyscyplin...", 20),
+    ("provider_fetch", gettext_noop("Pobieram dane od dostawcy..."), 10),
+    ("create_session", gettext_noop("Tworzę sesję importu..."), 5),
+    ("match_type_lang", gettext_noop("Dopasowuję typ publikacji i język..."), 5),
+    ("match_authors", gettext_noop("Dopasowuję autorów ({current}/{total})..."), 60),
+    ("prefill_zgl", gettext_noop("Wyszukuję zgłoszenia dla dyscyplin..."), 20),
 ]
 
 CREATE_STAGES = [
-    ("prepare", "Przygotowuję dane do zapisu...", 5),
+    ("prepare", gettext_noop("Przygotowuję dane do zapisu..."), 5),
     (
         "create_record",
-        "Tworzę rekord publikacji (autorzy, źródło, streszczenia)...",
+        gettext_noop("Tworzę rekord publikacji (autorzy, źródło, streszczenia)..."),
         75,
     ),
-    ("link_pbn", "Powiązanie z PBN...", 20),
+    ("link_pbn", gettext_noop("Powiązanie z PBN..."), 20),
 ]
+
+_LICZNIK = " ({current}/{total})"
 
 
 def report_progress(task, stage_code, sub_current=0, sub_total=1, *, stages):
@@ -58,7 +66,7 @@ def report_progress(task, stage_code, sub_current=0, sub_total=1, *, stages):
     else:
         stage_fraction = 0
         counter_display = ""
-        label = label_template.replace(" ({current}/{total})", "")
+        label = label_template.replace(_LICZNIK, "")
 
     progress = int(completed_weight + weight * stage_fraction)
 
@@ -81,6 +89,49 @@ class ProviderReturnedNothing(Exception):
     """
 
 
+# Komunikaty błędów zapisywane na sesji (``last_error_message``) po polsku —
+# zadanie w tle nie zna języka oglądającego. Wzory są zarazem msgid-ami:
+# ``przetlumacz_komunikat`` rozpoznaje zapisany tekst i tłumaczy go przy
+# wyświetlaniu.
+BLAD_PRZEKROCZONY_CZAS = gettext_noop(
+    "Problem aplikacji: zadanie w tle trwało zbyt długo i zostało "
+    "przerwane. Spróbuj ponownie; jeśli to się powtórzy, zgłoś problem."
+)
+BLAD_BRAK_DANYCH = gettext_noop(
+    "Problem dostawcy: nie udało się pobrać danych. "
+    "Sprawdź poprawność identyfikatora i spróbuj ponownie."
+)
+BLAD_TIMEOUT = gettext_noop(
+    "Problem dostawcy: serwer nie odpowiada w wyznaczonym czasie. "
+    "Spróbuj ponownie za chwilę."
+)
+BLAD_HTTP_STATUS = gettext_noop(
+    "Problem dostawcy: serwer zwrócił błąd HTTP %(status)s. "
+    "To problem po stronie dostawcy, nie aplikacji. "
+    "Spróbuj ponownie później."
+)
+BLAD_HTTP = gettext_noop(
+    "Problem dostawcy: serwer zwrócił błąd. Spróbuj ponownie za chwilę."
+)
+BLAD_POLACZENIE = gettext_noop(
+    "Problem dostawcy: nie można połączyć się z serwerem. Spróbuj ponownie za chwilę."
+)
+BLAD_WALIDACJI = gettext_noop("Problem danych wejściowych: %(szczegoly)s")
+BLAD_APLIKACJI_POBIERANIE = gettext_noop(
+    "Problem aplikacji: wystąpił błąd podczas pobierania danych. "
+    "Administrator został powiadomiony."
+)
+BLAD_APLIKACJI_TWORZENIE = gettext_noop(
+    "Problem aplikacji: wystąpił błąd podczas tworzenia rekordu. "
+    "Administrator został powiadomiony."
+)
+BLAD_DOSTAWCY = gettext_noop("Problem dostawcy: %(powod)s")
+# Ten sam tekst zapisuje ``ImportSession.mark_stalled`` (models.py).
+BLAD_ZAWIESZONA_SESJA = gettext_noop(
+    "Problem: operacja trwała zbyt długo lub została przerwana. Spróbuj ponownie."
+)
+
+
 def user_safe_message(exc, *, task_kind):
     """Zamapuj wyjątek na user-friendly komunikat (po polsku).
 
@@ -91,50 +142,129 @@ def user_safe_message(exc, *, task_kind):
       - "Problem danych wejściowych" — błąd walidacji (user podał coś
         niepoprawnego, np. niespełniający wymogi rekord).
       - "Problem aplikacji" — bug po naszej stronie. Admin powiadomiony
-        przez Rollbar (globalny @task_failure.connect).
+        przez monitoring błędów (globalny @task_failure.connect).
 
     task_kind: "fetch" lub "create" — wpływa na fallback message.
+
+    Komunikat jest zawsze po polsku (zapisuje się w bazie); tłumaczy go
+    przy wyświetlaniu ``przetlumacz_komunikat``.
     """
     import requests
+    from celery.exceptions import SoftTimeLimitExceeded
     from django.core.exceptions import ValidationError
 
+    if isinstance(exc, SoftTimeLimitExceeded):
+        return BLAD_PRZEKROCZONY_CZAS
+
     if isinstance(exc, ProviderReturnedNothing):
-        return (
-            "Problem dostawcy: nie udało się pobrać danych. "
-            "Sprawdź poprawność identyfikatora i spróbuj ponownie."
-        )
+        return BLAD_BRAK_DANYCH
 
     if isinstance(exc, requests.exceptions.Timeout):
-        return (
-            "Problem dostawcy: serwer nie odpowiada w wyznaczonym czasie. "
-            "Spróbuj ponownie za chwilę."
-        )
+        return BLAD_TIMEOUT
 
     if isinstance(exc, requests.exceptions.HTTPError):
         status = _http_status_from_exc(exc)
         if status:
-            return (
-                f"Problem dostawcy: serwer zwrócił błąd HTTP {status}. "
-                f"To problem po stronie dostawcy, nie aplikacji. "
-                f"Spróbuj ponownie później."
-            )
-        return "Problem dostawcy: serwer zwrócił błąd. Spróbuj ponownie za chwilę."
+            return BLAD_HTTP_STATUS % {"status": status}
+        return BLAD_HTTP
 
     if isinstance(exc, requests.exceptions.ConnectionError):
-        return (
-            "Problem dostawcy: nie można połączyć się z serwerem. "
-            "Spróbuj ponownie za chwilę."
-        )
+        return BLAD_POLACZENIE
 
     if isinstance(exc, ValidationError):
         messages = getattr(exc, "messages", None) or [str(exc)]
-        return "Problem danych wejściowych: " + " ".join(messages)
+        return BLAD_WALIDACJI % {"szczegoly": " ".join(messages)}
 
-    kind_text = "pobierania danych" if task_kind == "fetch" else "tworzenia rekordu"
-    return (
-        f"Problem aplikacji: wystąpił błąd podczas {kind_text}. "
-        f"Administrator został powiadomiony."
+    if task_kind == "fetch":
+        return BLAD_APLIKACJI_POBIERANIE
+    return BLAD_APLIKACJI_TWORZENIE
+
+
+def przetlumacz_postep(info):
+    """Meta postępu zadania z etykietą w bieżącym języku interfejsu.
+
+    Etykietę składamy na nowo z przetłumaczonego wzoru etapu
+    (``stage_code``); nieznany etap zostawia etykietę bez zmian.
+    """
+    if not isinstance(info, dict):
+        return info
+    wzor = next(
+        (
+            etykieta
+            for kod, etykieta, _waga in FETCH_STAGES + CREATE_STAGES
+            if kod == info.get("stage_code")
+        ),
+        None,
     )
+    if wzor is None:
+        return info
+    info = dict(info)
+    przetlumaczony = gettext(wzor)
+    if info.get("total"):
+        info["label"] = przetlumaczony.format(
+            current=info.get("current", 0), total=info["total"]
+        )
+    else:
+        info["label"] = przetlumaczony.replace(_LICZNIK, "")
+    return info
+
+
+def _wzory_komunikatow():
+    """Wszystkie wzory komunikatów, które ``przetlumacz_komunikat`` rozpoznaje.
+
+    Kolejność ma znaczenie: wzory stałe i szczegółowe przed ogólnymi
+    (``Problem dostawcy: %(powod)s`` pasuje do każdego problemu dostawcy).
+    """
+    from . import bledy_polaczenia, wiele_doi
+
+    return (
+        BLAD_PRZEKROCZONY_CZAS,
+        BLAD_BRAK_DANYCH,
+        BLAD_TIMEOUT,
+        BLAD_HTTP_STATUS,
+        BLAD_HTTP,
+        BLAD_POLACZENIE,
+        BLAD_APLIKACJI_POBIERANIE,
+        BLAD_APLIKACJI_TWORZENIE,
+        BLAD_ZAWIESZONA_SESJA,
+        *bledy_polaczenia.WZORY,
+        *wiele_doi.KOMUNIKATY,
+        BLAD_WALIDACJI,
+        BLAD_DOSTAWCY,
+    )
+
+
+_POLE_WZORU = re.compile(r"%\\\((\w+)\\\)s")
+
+
+def _wyrazenie(wzor):
+    """Wyrażenie regularne pasujące do tekstu złożonego ze wzoru."""
+    return re.compile(
+        _POLE_WZORU.sub(lambda m: f"(?P<{m.group(1)}>.+?)", re.escape(wzor)) + r"\Z",
+        re.DOTALL,
+    )
+
+
+def przetlumacz_komunikat(tekst):
+    """Zapisany po polsku komunikat (np. ``last_error_message``) w bieżącym
+    języku interfejsu.
+
+    Rozpoznaje teksty złożone z wzorów (``_wzory_komunikatow``) i składa je
+    na nowo z przetłumaczonego wzoru; wartości wstawione do wzoru (nazwa
+    źródła, treść z dostawcy) zostają bez zmian. Tekst nierozpoznany (np.
+    przycięty do długości pola albo z innego miejsca) wraca bez zmian.
+    """
+    if not tekst:
+        return tekst
+    for wzor in _wzory_komunikatow():
+        if "%(" not in wzor:
+            if tekst == wzor:
+                return gettext(wzor)
+            continue
+        dopasowanie = _wyrazenie(wzor).match(tekst)
+        if dopasowanie:
+            return gettext(wzor) % dopasowanie.groupdict()
+    return tekst
 
 
 def _http_status_from_exc(exc):

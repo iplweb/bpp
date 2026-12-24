@@ -7,7 +7,9 @@ from celery.result import AsyncResult
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import render
+from django.views.decorators.http import require_POST
 
+from ewaluacja_common.okres import okres_dla_request
 from raport_slotow.uczelnia_helper import uczelnia_dla_odczytu
 
 from ..models import (
@@ -50,9 +52,11 @@ def index(request):
         request.session.pop(DENORM_INITIAL_COUNT_SESSION_KEY, None)
         request.session.pop(DENORM_START_TIME_SESSION_KEY, None)
 
+    okres = okres_dla_request(request)
+
     runs = OptimizationRun.objects.select_related(
-        "dyscyplina_naukowa", "uczelnia"
-    ).all()
+        "dyscyplina_naukowa", "uczelnia", "okres"
+    ).filter(okres=okres)
 
     # Pobierz uczelnię dla dalszych obliczeń
     uczelnia = uczelnia_dla_odczytu(request)
@@ -65,9 +69,11 @@ def index(request):
     liczba_n_raportowane = 0
 
     if uczelnia:
-        liczba_n_count = LiczbaNDlaUczelni.objects.filter(uczelnia=uczelnia).count()
+        liczba_n_count = LiczbaNDlaUczelni.objects.filter(
+            uczelnia=uczelnia, okres=okres
+        ).count()
         liczba_n_raportowane = LiczbaNDlaUczelni.objects.filter(
-            uczelnia=uczelnia, liczba_n__gte=12
+            uczelnia=uczelnia, okres=okres, liczba_n__gte=12
         ).count()
 
     # Oblicz agregacje dla ostatnich 10 wierszy (dla podsumowania w tabeli)
@@ -75,12 +81,12 @@ def index(request):
     summary = _calculate_summary_statistics(recent_runs)
 
     # Sprawdź czy są problematyczne sloty < 0.1 dla przycisku weryfikacji
-    has_problematic_slots = _check_for_problematic_slots()
+    has_problematic_slots = _check_for_problematic_slots(okres)
 
     # Sprawdź czy działa optymalizacja z odpinaniem
-    status_odpinania = StatusOptymalizacjiZOdpinaniem.get_or_create()
-    status_bulk = StatusOptymalizacjiBulk.get_or_create()
-    status_unpinning = StatusUnpinningAnalyzy.get_or_create()
+    status_odpinania = StatusOptymalizacjiZOdpinaniem.aktualny()
+    status_bulk = StatusOptymalizacjiBulk.aktualny()
+    status_unpinning = StatusUnpinningAnalyzy.aktualny()
 
     # Sprawdź czy trwa analiza "Optymalizuj przed" - używa modelu singleton zamiast sesji
     unpinning_analysis_running = False
@@ -96,6 +102,7 @@ def index(request):
 
     context = {
         "optimization_runs": runs_with_stats,
+        "okres": okres,
         "liczba_n_count": liczba_n_count,
         "liczba_n_raportowane": liczba_n_raportowane,
         "summary": summary,
@@ -104,6 +111,13 @@ def index(request):
         "status_odpinania": status_odpinania,
         "status_bulk": status_bulk,
         "status_unpinning": status_unpinning,
+        # Przebiegi anulowane przez strażnika (zadanie padło w trakcie) —
+        # bez tego link do statusu po prostu by zniknął, bez wyjaśnienia.
+        "przerwane_przebiegi": [
+            status.ostatni_komunikat
+            for status in (status_bulk, status_odpinania, status_unpinning)
+            if status.przerwany
+        ],
         "unpinning_analysis_running": unpinning_analysis_running,
         "unpinning_task_id": unpinning_task_id,
     }
@@ -164,7 +178,7 @@ def denorm_progress(request):
     estimated_time_formatted = _format_time_remaining(estimated_time_remaining)
 
     # Sprawdź czy trwa analiza "Optymalizuj przed"
-    status_unpinning = StatusUnpinningAnalyzy.get_or_create()
+    status_unpinning = StatusUnpinningAnalyzy.aktualny()
     unpinning_analysis_running = _check_unpinning_task_status(status_unpinning)
 
     context = {
@@ -182,6 +196,7 @@ def denorm_progress(request):
 
 
 @login_required
+@require_POST
 def trigger_denorm_flush(request):
     """
     Endpoint do ręcznego wyzwolenia flush_via_queue gdy denorm się zawiesi.
@@ -190,8 +205,5 @@ def trigger_denorm_flush(request):
     """
     from denorm.tasks import flush_via_queue
 
-    if request.method == "POST":
-        flush_via_queue.delay()
-        return JsonResponse({"status": "ok", "message": "Flush triggered"})
-
-    return JsonResponse({"status": "error", "message": "POST required"}, status=405)
+    flush_via_queue.delay()
+    return JsonResponse({"status": "ok", "message": "Flush triggered"})

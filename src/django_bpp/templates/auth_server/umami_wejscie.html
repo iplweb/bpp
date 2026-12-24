@@ -1,0 +1,15 @@
+{% extends "auth_server/base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Statystyki odwiedzin — BPP" %}{% endblock %}
+{% block naglowek %}{% translate "Statystyki odwiedzin" %}{% endblock %}
+{% block podtytul %}{% translate "Otwieram panel…" %}{% endblock %}
+
+{% block tresc %}
+    <p class="hint">
+        {% translate "Jeśli panel się nie otwiera, włącz w przeglądarce JavaScript i zapisywanie danych stron." %}
+    </p>
+    <a class="secondary-link" href="/">{% translate "Wróć do BPP" %}</a>
+    {# Ścieżka wprost: /__external_auth/ to kontrakt z nginksem (bpp-deploy). #}
+    <script src="/__external_auth/umami/wejscie.js"></script>
+{% endblock %}

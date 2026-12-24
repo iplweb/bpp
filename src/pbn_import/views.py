@@ -5,6 +5,7 @@ import random
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.core.exceptions import PermissionDenied
 from django.db.models import Count
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -22,8 +23,10 @@ from .models import (
     ImportSession,
 )
 from .utils.institution_import import (
+    obca_jednostka_do_poprawy,
     sprawdz_obca_jednostka,
     znajdz_lub_utworz_jednostke_domyslna,
+    znajdz_lub_utworz_obca_jednostke,
     znajdz_lub_utworz_wydzial_domyslny,
 )
 from .utils.log_export import (
@@ -107,9 +110,14 @@ class ImportDashboardView(LoginRequiredMixin, ImportPermissionMixin, TemplateVie
         context["obca_jednostka_problem"] = (
             sprawdz_obca_jednostka(uczelnia) if uczelnia else None
         )
+        context["obca_jednostka_do_poprawy"] = (
+            obca_jednostka_do_poprawy(uczelnia) if uczelnia else None
+        )
 
         # Sprawdź czy użytkownik ma ważny token PBN
-        context["pbn_token_valid"] = self.request.user.pbn_token_possibly_valid()
+        context["pbn_token_valid"] = self.request.user.pbn_token_possibly_valid(
+            uczelnia
+        )
 
         # Pobierz wydziały i jednostki — multi-hosted: WYŁĄCZNIE tej uczelni,
         # z której idzie request. Bez filtra formularz oferował encje obcych
@@ -225,6 +233,18 @@ class StartImportView(LoginRequiredMixin, ImportPermissionMixin, View):
         return errors
 
     def post(self, request):
+        # Opcja „usuń istniejące” trwale kasuje WSZYSTKIE publikacje z PBN UID
+        # (także z kosza, ze wszystkich uczelni). Formularz jej nie pokazuje,
+        # więc dla nie-superużytkownika jej obecność oznacza ręcznie spreparowane
+        # żądanie — odrzucamy je w całości (403) zamiast po cichu uruchamiać
+        # import z innymi ustawieniami, niż użytkownik wysłał.
+        delete_existing = request.POST.get("delete_existing") == "on"
+        if delete_existing and not request.user.is_superuser:
+            raise PermissionDenied(
+                "Usuwanie istniejących publikacji jest dostępne tylko dla "
+                "superużytkownika."
+            )
+
         # Get configuration from POST data
         # Checkboxes are inverted - if checkbox is checked, we DON'T disable
         # Pobierz ID z formularza i znajdź obiekty
@@ -282,7 +302,7 @@ class StartImportView(LoginRequiredMixin, ImportPermissionMixin, View):
         # Add additional config options
         config.update(
             {
-                "delete_existing": request.POST.get("delete_existing") == "on",
+                "delete_existing": delete_existing,
                 "wydzial_domyslny": wydzial.nazwa if wydzial else "",
                 "wydzial_domyslny_id": wydzial.pk if wydzial else None,
                 "jednostka_domyslna": jednostka.nazwa if jednostka else "",
@@ -335,6 +355,30 @@ class StartImportView(LoginRequiredMixin, ImportPermissionMixin, View):
         return redirect("pbn_import:dashboard")
 
 
+class UtworzObcaJednostkeView(LoginRequiredMixin, ImportPermissionMixin, View):
+    """Przycisk „Utwórz obcą jednostkę” na stronie importu.
+
+    To samo, co i tak robi krok importu instytucji — tu wcześniej, żeby
+    redaktor mógł zacząć import bez pomocy administratora serwera.
+    """
+
+    def post(self, request):
+        uczelnia = Uczelnia.objects.get_for_request(request)
+        if uczelnia is None:
+            messages.error(request, "Nie wiadomo, dla której uczelni.")
+            return redirect("pbn_import:dashboard")
+
+        obca, utworzona = znajdz_lub_utworz_obca_jednostke(uczelnia)
+        problem = sprawdz_obca_jednostka(uczelnia)
+        if problem:
+            messages.error(request, problem)
+        elif utworzona:
+            messages.success(request, f"Utworzono obcą jednostkę „{obca.nazwa}”.")
+        else:
+            messages.success(request, f"Ustawiono obcą jednostkę „{obca.nazwa}”.")
+        return redirect("pbn_import:dashboard")
+
+
 class CancelImportView(LoginRequiredMixin, ImportPermissionMixin, View):
     """Cancel an import session"""
 
@@ -378,7 +422,7 @@ class CancelImportView(LoginRequiredMixin, ImportPermissionMixin, View):
                         "Nie udało się anulować zadania Celery "
                         f"{session.task_id} dla sesji importu #{session.id}",
                         logger=logger,
-                        do_rollbar=True,
+                        do_monitoringu=True,
                     )
                     ImportLog.objects.create(
                         session=session,

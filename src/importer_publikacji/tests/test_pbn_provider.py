@@ -24,8 +24,9 @@ from pbn_api.exceptions import (
     AccessDeniedException,
     HttpException,
     PraceSerwisoweException,
+    PublicationNotFound,
 )
-from pbn_api.reporting import rollbar_reporter
+from pbn_api.reporting import bpp_reporter
 
 SAMPLE_PBN_UID = "5e709189878c28a04737dc6f"
 
@@ -41,7 +42,7 @@ def test_get_pbn_client_injects_django_timeout_and_bpp_reporter():
     client = _get_pbn_client(uczelnia)
 
     assert client.transport.timeout == (3.0, 7.0)
-    assert client.transport.reporter is rollbar_reporter
+    assert client.transport.reporter is bpp_reporter
 
 
 SAMPLE_PBN_ARTICLE = {
@@ -236,7 +237,27 @@ def test_fetch_success_article(mock_get_client, mock_save):
     assert pub.publisher == "Wydawnictwo Testowe"
     assert pub.url == "https://example.com/pub/123"
     assert pub.license_url == "https://creativecommons.org/licenses/by/4.0/"
-    assert pub.extra == {"pbn_uid": SAMPLE_PBN_UID}
+    assert pub.extra == {
+        "pbn_uid": SAMPLE_PBN_UID,
+        "keyword_languages": {
+            "nauka": "pl",
+            "testowanie": "pl",
+            "science": "en",
+            "testing": "en",
+        },
+        # FD#517: słowa kluczowe także w podziale na języki.
+        "slowa_kluczowe_wg_jezyka": {
+            "pl": ["nauka", "testowanie"],
+            "en": ["science", "testing"],
+        },
+        # …i wszystkie streszczenia z kodami języków.
+        "streszczenia_wg_jezyka": {
+            "pl": "To jest abstrakt po polsku.",
+            "en": "This is an abstract.",
+        },
+        # FD#722: blok Open Access — tu z samą licencją, więc pusty.
+        "pbn_open_access": None,
+    }
 
     mock_client.get_publication_by_id.assert_called_once_with(SAMPLE_PBN_UID)
 
@@ -274,8 +295,8 @@ def test_fetch_saves_to_publication(mock_get_client, mock_save):
 @patch("importer_publikacji.providers.pbn._get_pbn_client")
 def test_fetch_not_found_returns_none(mock_get_client):
     mock_client = MagicMock()
-    mock_client.get_publication_by_id.side_effect = HttpException(
-        404, "/api/v1/publications/id/xyz", ""
+    mock_client.get_publication_by_id.side_effect = PublicationNotFound(
+        422, "/api/v1/publications/id/xyz", "was not exists!"
     )
     mock_get_client.return_value = mock_client
 
@@ -317,12 +338,14 @@ def test_fetch_access_denied_returns_none(
 
 
 @patch("importer_publikacji.providers.pbn._get_pbn_client")
+@pytest.mark.parametrize("status", [404, 500])
 def test_fetch_unexpected_http_error_propagates(
     mock_get_client,
+    status,
 ):
     mock_client = MagicMock()
     mock_client.get_publication_by_id.side_effect = HttpException(
-        500,
+        status,
         "/api/v1/publications/id/xyz",
         "Server Error",
     )
@@ -384,11 +407,13 @@ def test_extract_authors_dict_format():
         "family": "Kowalski",
         "given": "Jan",
         "orcid": "",
+        "pbn_uid": "aaa111bbb222ccc333ddd441",
     }
     assert authors[1] == {
         "family": "Nowak",
         "given": "Anna",
         "orcid": "",
+        "pbn_uid": "aaa111bbb222ccc333ddd442",
     }
 
 
@@ -406,6 +431,7 @@ def test_extract_authors_list_format():
         "family": "Kowalski",
         "given": "Jan",
         "orcid": "",
+        "pbn_uid": "",
     }
 
 

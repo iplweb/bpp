@@ -1,0 +1,25 @@
+{% extends "dwuskladnikowe/_strona.html" %}
+{% load i18n static %}
+
+{% block tresc %}
+    <h2>{% translate "Sparuj aplikację" %}</h2>
+    {% if zmiana %}
+        <div class="callout warning">{% translate "Po sparowaniu nowego telefonu kody z poprzedniego przestaną działać." %}</div>
+    {% endif %}
+    {% if blad %}
+        <div class="callout alert" role="alert"><span class="fi-alert" aria-hidden="true"></span> {{ blad }}</div>
+    {% endif %}
+    <div class="callout">
+        <p>{% translate "1. Zeskanuj kod QR w aplikacji uwierzytelniającej." %}</p>
+        <p><img src="{{ kod_qr }}" alt="{% translate "Kod QR do sparowania aplikacji" %}"></p>
+        <p>{% translate "Nie możesz zeskanować? Wpisz w aplikacji ten klucz:" %}<br><code>{{ sekret }}</code></p>
+        <form method="post" action="{% url 'dwuskladnikowe:aplikacja' %}">
+            {% csrf_token %}
+            <label for="id_kod">{% translate "2. Wpisz 6-cyfrowy kod, który pokazuje aplikacja" %}</label>
+            {% include "dwuskladnikowe/_pole_kodu.html" with kratki=True fokus=True %}
+            <button type="submit" class="button">{% translate "Sparuj" %}</button>
+        </form>
+        <script src="{% static 'dwuskladnikowe/js/kod.js' %}" defer></script>
+    </div>
+    <p><a href="{% url 'dwuskladnikowe:panel' %}">{% translate "Anuluj" %}</a></p>
+{% endblock %}

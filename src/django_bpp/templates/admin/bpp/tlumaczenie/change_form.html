@@ -1,0 +1,17 @@
+{% extends "admin/change_form.html" %}
+
+{# Tłumaczenia z panelu (FD 669): pomoc i podpowiedzi tekstów z katalogu locale/en. #}
+{# Etykieta podpowiedzi = obecne tłumaczenie wbudowane (albo informacja o jego braku). #}
+{% block content_title %}
+    {{ block.super }}
+    <p class="help">{{ pomoc_tlumaczen }}</p>
+{% endblock %}
+
+{% block after_field_sets %}
+    {{ block.super }}
+    <datalist id="bpp-teksty-katalogu">
+        {% for wpis in teksty_katalogu %}
+            <option value="{{ wpis.tekst }}">{% if wpis.tlumaczenie %}→ {{ wpis.tlumaczenie|truncatechars:80 }}{% else %}(bez tłumaczenia){% endif %}</option>
+        {% endfor %}
+    </datalist>
+{% endblock %}

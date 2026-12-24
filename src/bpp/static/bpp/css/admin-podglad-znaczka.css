@@ -1,0 +1,25 @@
+/* Podgląd wyglądu znaczka metryk pod listą (Uczelnia → „Strona rekordu”). */
+.bpp-podglad-znaczka__ramka {
+    margin: 0.5em 0 0;
+    padding: 8px;
+    /* Blok pod listą (nie obok niej), szeroki na obrazek. */
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    box-sizing: border-box;
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 3px;
+}
+
+.bpp-podglad-znaczka__obrazek {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+
+.bpp-podglad-znaczka__podpis {
+    margin-top: 0.4em;
+    font-size: 0.9em;
+    color: #666;
+}

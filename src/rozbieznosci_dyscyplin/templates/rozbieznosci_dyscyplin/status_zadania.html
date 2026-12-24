@@ -1,0 +1,43 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% block extrahead %}{{ block.super }}
+    {% if w_toku %}<meta http-equiv="refresh" content="3">{% endif %}
+{% endblock %}
+{% block breadcrumbs %}
+    <div class="breadcrumbs">
+        <a href="{% url "admin:index" %}">{% translate "Początek" %}</a>
+        &rsaquo; <a href="{{ powrot }}">{% translate "Rozbieżności dyscyplin" %}</a>
+        &rsaquo; {{ title }}
+    </div>
+{% endblock %}
+{% block content %}
+    <p>Stan: <strong>{{ stan }}</strong>.</p>
+    {% if w_toku %}
+        <p>{% translate "Strona odświeża się sama co kilka sekund." %}</p>
+    {% elif zagubione %}
+        <p class="errornote">{% translate "Wynik tego zadania jest niedostępny: wygasł albo zadanie nie zostało wykonane (np. po restarcie serwera). Wróć do listy rozbieżności — wiersze, które nadal na niej są, nie zostały poprawione." %}</p>
+    {% elif blad %}
+        <p class="errornote">{% translate "Przetwarzanie przerwał błąd. Część rekordów mogła zostać zmieniona — wróć do listy rozbieżności i uruchom akcję ponownie dla pozostałych." %}</p>
+    {% elif sukces %}
+        <p>Ustawiono dyscyplinę: <strong>{{ zmienione|length }}</strong>,
+            pominięto: <strong>{{ pominiete|length }}</strong>.</p>
+        {# Messages are built with format_html(), so they are already escaped. #}
+        {% if pominiete %}
+            <h2>{% translate "Pominięte — wymagają uwagi" %}</h2>
+            <ul class="messagelist">
+                {# xss-ok: komunikaty budowane przez format_html (admin.py) #}
+                {% for k in pominiete %}<li class="warning">{{ k|safe }}</li>{% endfor %}
+            </ul>
+        {% endif %}
+        {% if zmienione %}
+            <h2>{% translate "Zmienione" %}</h2>
+            <ul class="messagelist">
+                {# xss-ok: komunikaty budowane przez format_html (admin.py) #}
+                {% for k in zmienione %}<li class="info">{{ k|safe }}</li>{% endfor %}
+            </ul>
+        {% endif %}
+    {% else %}
+        <p>{% translate "Zadanie nie zostało wykonane." %}</p>
+    {% endif %}
+    <p><a href="{{ powrot }}">{% translate "Wróć do listy rozbieżności" %}</a></p>
+{% endblock %}

@@ -1,6 +1,49 @@
 {% extends "zglos_publikacje/step_base.html" %}
-{% load crispy_forms_tags %}
+{% load i18n %}
+{% load crispy_forms_tags static %}
 
 {% block wizard_content %}
+    {% if dane_z_pdf %}
+        {# Zgłoszenie zaczęte od pliku PDF: pola już wypełnione danymi z pliku. #}
+        <div class="callout secondary" id="zglos-pdf-dane-z-pliku">
+            <span class="fi-page-pdf" aria-hidden="true"></span>
+            {% if dane_z_pdf.odczytano %}
+                {% blocktranslate with plik=dane_z_pdf.plik trimmed %}
+                    Tytuł, rok i link wpisaliśmy na podstawie pliku „{{ plik }}”
+                {% endblocktranslate %}{% if dane_z_pdf.zrodla %} {% blocktranslate with zrodla=dane_z_pdf.zrodla|join:", " trimmed %}
+                    (uzupełnione z {{ zrodla }})
+                {% endblocktranslate %}{% endif %} {% translate "— sprawdź je i popraw, jeśli trzeba." %}
+            {% endif %}
+            {% if plik_z_pdf %}
+                {% blocktranslate with plik=plik_z_pdf.name trimmed %}
+                    Plik „{{ plik }}” jest dołączony do zgłoszenia.
+                {% endblocktranslate %}
+            {% endif %}
+        </div>
+    {% endif %}
+    {% if pdf_metadane_url %}
+        {# Uzupełnianie danych z PDF (GROBID): pdf_drop_zgloszenie.js. #}
+        <div class="callout secondary" id="zglos-pdf-podpowiedz">
+            <span class="fi-page-pdf"></span>
+            {% translate "Masz plik PDF z pracą? Przeciągnij go w dowolne miejsce okna albo kliknij „Wskaż plik PDF” — uzupełnimy na jego podstawie tytuł, rok i DOI (przy rozdziale także tytuł książki), a autorów z uczelni wpiszemy w kroku „Autorzy”. Gdy w pliku jest DOI, brakujące dane pobierzemy z PBN i CrossRef." %}
+            {# Bez atrybutu name — wybrany tu plik nie idzie z formularzem; #}
+            {# przy dostępie ograniczonym JS dokłada go do pola „Pliki PDF”. #}
+            <input type="file" id="zglos-pdf-wybierz" accept="application/pdf,.pdf" hidden>
+            <div>
+                <button type="button" class="button small" id="zglos-pdf-wskaz"
+                        style="margin: .5rem 0 0">
+                    <span class="fi-upload"></span> {% translate "Wskaż plik PDF" %}
+                </button>
+            </div>
+        </div>
+        <div id="zglos-pdf-status" role="status" aria-live="polite"></div>
+    {% endif %}
     {{ wizard.form|crispy }}
+    {% if pdf_metadane_url %}
+        <script src="{% static 'bpp/js/pdf_drop.js' %}"></script>
+        <script src="{% static 'bpp/js/pdf_postep.js' %}"></script>
+        <script src="{% static 'zglos_publikacje/js/pdf_drop_zgloszenie.js' %}"
+                data-url="{{ pdf_metadane_url }}"
+                data-prefix="{{ wizard.form.prefix }}"></script>
+    {% endif %}
 {% endblock %}

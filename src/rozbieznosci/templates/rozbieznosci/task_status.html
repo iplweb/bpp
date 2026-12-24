@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block title %}
     Status zadania - {{ page_title }}
@@ -7,7 +8,7 @@
 {% block breadcrumbs %}
     {{ block.super }}
     <li><a href="{% url 'rozbieznosci:index' metryka=metryka.slug %}">{{ page_title }}</a></li>
-    <li class="current">Status zadania</li>
+    <li class="current">{% translate "Status zadania" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -18,10 +19,9 @@
             </h1>
 
             <div class="callout primary">
-                <h4><span class="fi-info"></span> Zadanie aktualizacji zostalo uruchomione</h4>
+                <h4><span class="fi-info"></span> {% translate "Zadanie aktualizacji zostalo uruchomione" %}</h4>
                 <p>
-                    Strona odswiezy sie automatycznie co 5 sekund.
-                    Po zakonczeniu zostaniesz przekierowany z powrotem do listy rozbieznosci.
+                    {% translate "Strona odswiezy sie automatycznie co 5 sekund. Po zakonczeniu zostaniesz przekierowany z powrotem do listy rozbieznosci." %}
                 </p>
             </div>
 
@@ -39,7 +39,7 @@
 
             <div class="button-group" style="margin-top: 1rem;">
                 <a href="{% url 'rozbieznosci:index' metryka=metryka.slug %}" class="button secondary">
-                    <span class="fi-arrow-left"></span> Powrot (zadanie bedzie kontynuowane w tle)
+                    <span class="fi-arrow-left"></span> {% translate "Powrot (zadanie bedzie kontynuowane w tle)" %}
                 </a>
             </div>
         </div>

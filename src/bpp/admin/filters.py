@@ -7,6 +7,11 @@ from django.db.models import Count, F, IntegerField, Max, Q
 from django.db.models.functions import Cast
 from pbn_client.const import ACTIVE, DELETED
 
+from bpp.konta_bez_uczelni import (
+    FILTR_PARAMETR,
+    FILTR_WARTOSC_BRAK,
+    konta_staff_bez_uczelni,
+)
 from bpp.models import BppUser, Uczelnia, Wydawnictwo_Zwarte
 from bpp.models.struktura import Jednostka
 
@@ -307,7 +312,13 @@ class WydzialFilter(SimpleListFilter):
         return super().has_output()
 
     def lookups(self, request, model_admin):
-        qs = Jednostka.objects.filter(parent__isnull=True, widoczna=True)
+        # ``select_related("uczelnia")``, bo ``str(j)`` niżej woła
+        # ``Jednostka.__str__``, a ten czyta ``self.uczelnia.uzywaj_wydzialow``
+        # — bez JOIN-a to jeden SELECT na każdy wydział z listy rozwijanej.
+        # ``wydzial`` dokłada już ``JednostkaManager.get_queryset()``.
+        qs = Jednostka.objects.filter(
+            parent__isnull=True, widoczna=True
+        ).select_related("uczelnia")
         # Multi-hosted: zwykły admin widzi tylko korzenie swojej uczelni
         # (parytet z SiteFilteredAdminMixin.get_queryset); superuser -- wszystkie.
         if not request.user.is_superuser:
@@ -326,6 +337,40 @@ class WydzialFilter(SimpleListFilter):
         return queryset
 
 
+class WydzialAutoraFilter(WydzialFilter):
+    """``WydzialFilter`` dla changelisty ``AutorAdmin`` (#438, domknięcie).
+
+    Ten sam problem co w ``JednostkaAdmin``, tylko o jeden hop dalej: goły
+    ``list_filter = ("aktualna_jednostka__wydzial", ...)`` kazał Django
+    zbudować ``RelatedFieldListFilter``, a ten woła ``field.get_choices()``.
+    Skoro po Fazie B denorm ``Jednostka.wydzial`` jest self-FK na
+    ``Jednostka``, ``get_choices()`` enumerowało CAŁĄ tabelę jednostek --
+    produkcyjnie 504 pozycje zamiast 7 wydziałów, plus 504 zapytania na
+    request (``Jednostka.__str__`` czyta ``self.uczelnia``).
+
+    Z klasy bazowej dziedziczymy BEZ zmian ``lookups`` (tylko korzenie,
+    zawężone do uczelni z requestu) i ``has_output`` (bramka
+    ``uzywaj_wydzialow``) -- lista „wydziałów" jest ta sama niezależnie od
+    tego, co filtrujemy. Nadpisujemy wyłącznie ``queryset``, bo tu
+    zawężamy ``Autor``, a nie ``Jednostka``: do korzenia trzeba dojść przez
+    ``aktualna_jednostka__``.
+    """
+
+    def queryset(self, request, queryset):
+        v = self.value()
+        if v:
+            # Odpowiednik `Q(wydzial_id=v) | Q(pk=v)` z klasy bazowej,
+            # przetraversowany o jeden FK dalej: autorzy z jednostek
+            # niosących denorm ``wydzial=korzeń`` PLUS autorzy przypisani
+            # wprost do samego korzenia (korzeń nie wskazuje na siebie).
+            # Oba warunki to forward-FK (bez multi-valued join), więc unia
+            # nie duplikuje wierszy i nie potrzebuje ``distinct()``.
+            return queryset.filter(
+                Q(aktualna_jednostka__wydzial_id=v) | Q(aktualna_jednostka_id=v)
+            )
+        return queryset
+
+
 class JednostkaFilter(SimpleListFilter):
     title = "Jednostka"
     parameter_name = "jednostka"
@@ -337,8 +382,18 @@ class JednostkaFilter(SimpleListFilter):
         return queryset
 
     def lookups(self, request, model_admin):
+        # ``uczelnia`` w select_related, NIE tylko ``wydzial``:
+        # ``Jednostka.__str__`` czyta OBA FK — ``self.uczelnia`` (bramka
+        # ``uzywaj_wydzialow``) i ``self.wydzial`` (skrót w nawiasie). Bez
+        # ``uczelnia`` każda opcja listy kosztowała osobny SELECT: na bazie
+        # produkcyjnej 504 jednostki = 504 zapytania na KAŻDE wejście na
+        # changelistę autorów. Cacheops zamieniał je na trafienia w Redis
+        # (``bpp.uczelnia`` jest w regułach), więc licznik zapytań SQL tego
+        # nie pokazywał — ale 504 round-tripy do Redisa nadal kosztowały
+        # ~200 ms na request.
         return (
-            (x.pk, str(x)) for x in Jednostka.objects.all().select_related("wydzial")
+            (x.pk, str(x))
+            for x in Jednostka.objects.all().select_related("wydzial", "uczelnia")
         )
 
 
@@ -358,11 +413,22 @@ class LogEntryFilterBase(SimpleListFilter):
         )
 
     def lookups(self, request, model_admin):
+        # ``only()`` MUSI wymieniać wszystkie pola, które czyta
+        # ``BppUser.__str__`` (``last_name``, ``first_name`` — patrz
+        # ``bpp/models/profile.py``), inaczej „optymalizacja" kosztuje
+        # zamiast oszczędzać: każde pole odroczone to osobny
+        # ``refresh_from_db()`` per użytkownik, czyli DWA dodatkowe SELECT-y
+        # na wiersz. Na bazie produkcyjnej to było 156 zapytań na wejście
+        # na changelistę wydawnictw ciągłych (78 użytkowników × 2 pola) —
+        # i w przeciwieństwie do słowników ``bpp.bppuser`` NIE jest
+        # cache'owany przez cacheops, więc szły wprost do PostgreSQL.
+        #
+        # Jeśli dokładasz pole do ``__str__``, dołóż je też tutaj.
         return (
             (x.pk, str(x))
             for x in BppUser.objects.filter(
                 pk__in=self.logentries().values_list("user_id")
-            ).only("pk", "username")
+            ).only("pk", "username", "last_name", "first_name")
         )
 
 
@@ -581,3 +647,69 @@ class JednostkaNadrzednaFilter(SimpleListFilter):
     @property
     def media(self):
         return self.get_form().media
+
+
+class KontaStaffBezUczelniFilter(SimpleListFilter):
+    """Konta staff (aktywne, bez superuserów) bez przypisanych uczelni.
+
+    Reguła: ``bpp.konta_bez_uczelni.konta_staff_bez_uczelni``.
+    """
+
+    parameter_name = FILTR_PARAMETR
+    title = "dostęp do uczelni"
+
+    def lookups(self, request, model_admin):
+        return [(FILTR_WARTOSC_BRAK, "brak przypisania (staff, aktywne)")]
+
+    def queryset(self, request, queryset):
+        if self.value() == FILTR_WARTOSC_BRAK:
+            return queryset.filter(pk__in=konta_staff_bez_uczelni().values("pk"))
+        return queryset
+
+
+class BiezacaUczelniaFilter(SimpleListFilter):
+    """„Tylko bieżąca uczelnia” — w instalacji wielouczelnianej zawęża listę
+    do rekordów uczelni z requestu (domena). Kafelki pulpitu komparatora PBN
+    linkują z ``?uczelnia=biezaca``, żeby lista pokazywała te same rekordy,
+    co licznik (FD#720). W instalacji z jedną uczelnią filtra nie ma.
+
+    Klasy pochodne definiują ``zawez(queryset, uczelnia)``.
+    """
+
+    title = "uczelnia"
+    parameter_name = "uczelnia"
+    WARTOSC = "biezaca"
+
+    def __init__(self, request, params, model, model_admin):
+        # ``SimpleListFilter.__init__`` woła ``lookups`` przed ``has_output``
+        # i nie zapisuje ``request``; uczelnię ustalamy raz.
+        self.request = request
+        self.uczelnia = Uczelnia.objects.get_for_request(request)
+        super().__init__(request, params, model, model_admin)
+
+    def has_output(self):
+        from bpp.util.uczelnia_scope import tylko_jedna_uczelnia
+
+        return self.uczelnia is not None and not tylko_jedna_uczelnia()
+
+    def lookups(self, request, model_admin):
+        if self.uczelnia is None:
+            return []
+        return [(self.WARTOSC, f"tylko {self.uczelnia.skrot}")]
+
+    def queryset(self, request, queryset):
+        if self.value() == self.WARTOSC and self.has_output():
+            return self.zawez(queryset, self.uczelnia)
+        return queryset
+
+    def zawez(self, queryset, uczelnia):
+        raise NotImplementedError
+
+
+class PublikacjaBiezacejUczelniFilter(BiezacaUczelniaFilter):
+    """Wydawnictwa z co najmniej jednym autorem z jednostki bieżącej uczelni."""
+
+    def zawez(self, queryset, uczelnia):
+        from bpp.util.uczelnia_scope import scope_publikacje_do_uczelni
+
+        return scope_publikacje_do_uczelni(queryset, uczelnia)

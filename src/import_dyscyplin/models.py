@@ -4,6 +4,7 @@ from django.core.serializers.json import DjangoJSONEncoder
 from django.db import IntegrityError, models, transaction
 from django.db.models import CASCADE, Count, JSONField, Q
 from django.urls import reverse
+from django.utils.html import escape, format_html
 from django_fsm import GET_STATE, FSMField, transition
 from model_utils.models import TimeStampedModel
 
@@ -14,6 +15,7 @@ from import_common.exceptions import (
     BadNoOfSheetsException,
     HeaderNotFoundException,
     ImproperFileException,
+    NiebezpiecznyPlikException,
 )
 from import_common.util import znajdz_naglowek
 
@@ -240,6 +242,10 @@ class Import_Dyscyplin(TimeStampedModel):
             self.bledny = True
             self.info = "Nagłówek nie został znaleziony"
             return
+        except NiebezpiecznyPlikException as e:
+            self.bledny = True
+            self.info = f"niepoprawny plik - {e}"
+            return
 
         self.kolumna_set.all().delete()
         for n, kolumna in enumerate(kolumny):
@@ -441,69 +447,80 @@ class Import_Dyscyplin(TimeStampedModel):
         return self._integruj_wiersze()
 
     def _integruj_wiersze(self):
-        for elem in self.poprawne_wiersze_do_integracji().select_related():
-            if elem.dyscyplina_naukowa is None:
-                # Kasowanie
-                # elem["subdyscyplina_naukowa"] został już wcześniej sprawdzony.
-                Autor_Dyscyplina.objects.get(autor=elem.autor, rok=self.rok).delete()
-                elem.info = f"Usunięto przypisanie do dyscyplin za rok {self.rok}"
-                elem.stan = Import_Dyscyplin_Row.STAN.ZINTEGROWANY
-                elem.save()
-                continue
+        # Historia autora w adminie (LogEntry + wersja); autor wpisu =
+        # właściciel importu.
+        from bpp.wersjonowanie import jako_uzytkownik, zmiana_rekordu
 
-            try:
-                ad = Autor_Dyscyplina.objects.get(autor=elem.autor, rok=self.rok)
-
-                changed = False
-                for attr in [
-                    "dyscyplina_naukowa",
-                    "procent_dyscypliny",
-                    "subdyscyplina_naukowa",
-                    "procent_subdyscypliny",
-                ]:
-                    source = getattr(elem, attr)
-                    target = getattr(ad, attr)
-
-                    if source != target:
-                        setattr(ad, attr, source)
-                        if elem.info is None:
-                            elem.info = ""
-
-                        elem.info += (
-                            f"Istniejące {attr.replace('_', ' ')} dla roku {self.rok} "
-                            f"zmieniono z {target or '[brak]'} na {source or '[brak]'}. "
-                        )
-
-                        changed = True
-
-                if changed:
-                    ad.save()
-                else:
-                    elem.info = "stan w bazie zgodny jak w pliku importu"
-
-            except Autor_Dyscyplina.DoesNotExist:
-                Autor_Dyscyplina.objects.create(
-                    autor=elem.autor,
-                    rok=self.rok,
-                    dyscyplina_naukowa=elem.dyscyplina_naukowa,
-                    procent_dyscypliny=elem.procent_dyscypliny,
-                    subdyscyplina_naukowa=elem.subdyscyplina_naukowa,
-                    procent_subdyscypliny=elem.procent_subdyscypliny,
-                )
-                subdyscyplina_str = (
-                    f", {elem.subdyscyplina_naukowa}"
-                    if elem.subdyscyplina_naukowa
-                    else ""
-                )
-                elem.info = (
-                    f"nowe przypisanie dla {self.rok}: "
-                    f"{elem.dyscyplina_naukowa}{subdyscyplina_str}."
-                )
-
-            elem.stan = Import_Dyscyplin_Row.STAN.ZINTEGROWANY
-            elem.save()
+        with jako_uzytkownik(self.owner):
+            for elem in self.poprawne_wiersze_do_integracji().select_related():
+                with zmiana_rekordu(None, elem.autor, "") as zmiana:
+                    self._integruj_wiersz(elem)
+                    zmiana.pomin = elem.info == self.INFO_BEZ_ZMIAN
+                    zmiana.komentarz = f"Import dyscyplin nr {self.pk}: {elem.info}"
 
         Autor_Dyscyplina.objects.ukryj_nieuzywane()
+
+    INFO_BEZ_ZMIAN = "stan w bazie zgodny jak w pliku importu"
+
+    def _integruj_wiersz(self, elem):
+        if elem.dyscyplina_naukowa is None:
+            # Kasowanie
+            # elem["subdyscyplina_naukowa"] został już wcześniej sprawdzony.
+            Autor_Dyscyplina.objects.get(autor=elem.autor, rok=self.rok).delete()
+            elem.info = f"Usunięto przypisanie do dyscyplin za rok {self.rok}"
+            elem.stan = Import_Dyscyplin_Row.STAN.ZINTEGROWANY
+            elem.save()
+            return
+
+        try:
+            ad = Autor_Dyscyplina.objects.get(autor=elem.autor, rok=self.rok)
+
+            changed = False
+            for attr in [
+                "dyscyplina_naukowa",
+                "procent_dyscypliny",
+                "subdyscyplina_naukowa",
+                "procent_subdyscypliny",
+            ]:
+                source = getattr(elem, attr)
+                target = getattr(ad, attr)
+
+                if source != target:
+                    setattr(ad, attr, source)
+                    if elem.info is None:
+                        elem.info = ""
+
+                    elem.info += (
+                        f"Istniejące {attr.replace('_', ' ')} dla roku {self.rok} "
+                        f"zmieniono z {target or '[brak]'} na {source or '[brak]'}. "
+                    )
+
+                    changed = True
+
+            if changed:
+                ad.save()
+            else:
+                elem.info = self.INFO_BEZ_ZMIAN
+
+        except Autor_Dyscyplina.DoesNotExist:
+            Autor_Dyscyplina.objects.create(
+                autor=elem.autor,
+                rok=self.rok,
+                dyscyplina_naukowa=elem.dyscyplina_naukowa,
+                procent_dyscypliny=elem.procent_dyscypliny,
+                subdyscyplina_naukowa=elem.subdyscyplina_naukowa,
+                procent_subdyscypliny=elem.procent_subdyscypliny,
+            )
+            subdyscyplina_str = (
+                f", {elem.subdyscyplina_naukowa}" if elem.subdyscyplina_naukowa else ""
+            )
+            elem.info = (
+                f"nowe przypisanie dla {self.rok}: "
+                f"{elem.dyscyplina_naukowa}{subdyscyplina_str}."
+            )
+
+        elem.stan = Import_Dyscyplin_Row.STAN.ZINTEGROWANY
+        elem.save()
 
     def delete(self, *args, **kw):
         transaction.on_commit(lambda instance=self: instance.plik.delete(False))
@@ -606,9 +623,25 @@ class Import_Dyscyplin_Row(models.Model):
             if ret[elem] == " ()":
                 ret[elem] = ""
 
+        # DataTables wstawia te wartości do tabeli jako HTML, a pochodzą one
+        # z importowanego pliku i z bazy (nazwiska, nazwy jednostek) —
+        # escapujemy je tutaj, przy wyjściu.
+        for elem in (
+            "nazwisko",
+            "imiona",
+            "jednostka",
+            "wydzial",
+            "info",
+            "dyscyplina",
+            "subdyscyplina",
+        ):
+            if ret[elem] is not None:
+                ret[elem] = escape(ret[elem])
+
         if self.autor is not None:
             ret["autor_slug"] = self.autor.slug
-            ret["dopasowanie_autora"] = "<a target=_blank href='{}'>{} {}</a>".format(
+            ret["dopasowanie_autora"] = format_html(
+                "<a target=_blank href='{}'>{} {}</a>",
                 reverse("bpp:browse_autor", args=(self.autor.slug,)),
                 self.autor.nazwisko,
                 self.autor.imiona,

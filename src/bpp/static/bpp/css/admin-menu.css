@@ -94,7 +94,10 @@
     margin: 0;
     border-color: black !important;
     padding: 0px;
-    transition: opacity 0.5s ease, visibility 0.5s ease;
+    /* Fading-out menu ignores the mouse - otherwise moving the cursor back
+       over an almost invisible menu brings it back "out of nowhere". */
+    pointer-events: none;
+    transition: opacity 0.15s ease, visibility 0s linear 0.15s;
     border-radius: 8px;
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
     overflow: hidden;
@@ -147,6 +150,7 @@
 #grp-navigation ul#navigation-menu li.over ul li ul {
     visibility: hidden;
     opacity: 0;
+    pointer-events: none;
 }
 
 #grp-navigation ul#navigation-menu li:hover ul,
@@ -155,6 +159,10 @@
 #grp-navigation ul#navigation-menu li ul li.over ul {
     visibility: visible;
     opacity: 1;
+    pointer-events: auto;
+    /* Otwarcie natychmiastowe - patrz "Przełączanie między pozycjami menu"
+       na końcu pliku. */
+    transition: none;
 }
 
 #grp-navigation ul#navigation-menu li:hover ul li,
@@ -214,6 +222,20 @@
 
 #grp-navigation ul#navigation-menu li.menu-icon-api > a::before {
     content: "🔗";
+}
+
+/* PBN, POL-on i DSpace mają wspólne style menu-icon-api, ale każde własną
+   ikonę — przy zwiniętym menu (same ikony) wyglądały tak samo. */
+#grp-navigation ul#navigation-menu li.menu-icon-pbn > a::before {
+    content: "📡";
+}
+
+#grp-navigation ul#navigation-menu li.menu-icon-polon > a::before {
+    content: "🎓";
+}
+
+#grp-navigation ul#navigation-menu li.menu-icon-dspace > a::before {
+    content: "📦";
 }
 
 #grp-navigation ul#navigation-menu li.menu-icon-settings > a::before {
@@ -377,26 +399,34 @@
 
 
 /* Navigation layout containers */
+/* Pozycje menu i wyszukiwarka są elementami JEDNEGO wiersza flex (kontener
+   menu i lista menu mają display: contents). Wyszukiwarka zajmuje całe
+   miejsce za ostatnią ikoną, aż do prawej krawędzi — także za drugim
+   wierszem ikon na wąskim ekranie — a do nowego wiersza przechodzi dopiero,
+   gdy zostaje jej mniej niż 200 px. Wcześniej poniżej 1200 px zawsze
+   dostawała osobny wiersz, choć obok ikon było sporo wolnego miejsca. */
 #nav-global-container {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 0;
     flex: 1;
+    /* Bez tego kontener nie zwęża się poniżej szerokości select2. */
+    min-width: 0;
 }
 
-#menu-container {
-    display: inline-flex;
-    align-items: center;
+#grp-navigation #nav-global-container > #menu-container,
+#grp-navigation #nav-global-container ul#navigation-menu {
+    display: contents !important;
 }
 
 #search-container {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    flex: 1;
-    padding-top: 0px;
-    margin-top: 0px;
-    /* Allow search container to grow and fill available space */
+    flex: 1 1 200px;
+    min-width: min(200px, 100%);
+    padding: 0 0 0 7px;
+    margin: 0;
 }
 
 /* Ensure crispy form wrapper takes full width */
@@ -409,8 +439,9 @@
 #search-container .select2-container {
     margin-left: 3px;
     margin-right: 10px !important;
-    /* Allow select2 to expand to fill container and grow to right */
-    min-width: 200px;
+    /* Allow select2 to expand to fill container and grow to right;
+       minimalną szerokość pilnuje #search-container. */
+    min-width: 0;
     max-width: 100%;
     width: 100% !important;
 }
@@ -452,11 +483,13 @@ header#grp-header #grp-navigation ul#grp-user-tools {
 
 /* User profile menu positioning */
 
-/* On wide screens (> 1200px): menu opens to the right from the button */
+/* Szeroki ekran (> 1200px): menu dosunięte do prawej krawędzi przycisku.
+   Otwierane w prawo od przycisku wystawało za prawą krawędź okna — za
+   „Mój profil” jest już tylko wyszukiwarka. */
 @media (min-width: 1201px) {
     #grp-navigation ul#navigation-menu li.menu-icon-user.has-columns ul {
-        left: 0 !important;
-        right: auto !important;
+        left: auto !important;
+        right: 0 !important;
     }
 }
 
@@ -470,13 +503,26 @@ header#grp-header #grp-navigation ul#grp-user-tools {
 }
 
 /* -------------------------------------------------------------------------------- */
-/* Two-column menu layout for "Dane systemowe" */
+/* Menu w kolumnach: „Wprowadzanie danych” (2), „Dane systemowe” (3) */
 /* -------------------------------------------------------------------------------- */
 
-/* Hide the dropdown by default */
+/* Hide the dropdown by default.
+   Two-column layout (flex + max-height) lives here, NOT in :hover - otherwise
+   on mouse-out the list collapses to one long column while still fading out
+   (admin-themes.css forces a visibility transition), grows under the
+   cursor, regains :hover and flickers in a loop. */
 #grp-navigation ul#navigation-menu li.has-columns ul {
     visibility: hidden;
     opacity: 0;
+    pointer-events: none;
+    /* Siatka: pozycja stoi w kolumnie wskazanej klasą column-1 / column-2
+       (submenu_multicolumn w django_bpp/menu.py), niezależnie od liczby
+       pozycji. Dawniej flex z max-height łamał listę co 15 pozycji, więc
+       krótsza pierwsza kolumna dostawała pozycje z drugiej. */
+    display: grid !important;
+    grid-template-columns: 250px 250px;
+    grid-auto-flow: row dense;
+    align-content: start;
     width: 500px !important;
     position: absolute;
     top: auto;
@@ -488,22 +534,19 @@ header#grp-header #grp-navigation ul#grp-user-tools {
     border: 1px solid #090909;
     border-radius: 8px !important;
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
-    /* Delay opacity transition to allow flexbox to calculate layout first */
-    transition: opacity 0.5s ease 0.05s, visibility 0s ease 0s;
+    transition: opacity 0.15s ease, visibility 0s linear 0.15s;
     overflow: hidden;
 }
 
 /* Show dropdown on hover */
 #grp-navigation ul#navigation-menu li.has-columns:hover ul,
 #grp-navigation ul#navigation-menu li.has-columns.over ul {
-    /* First, instantly show with display: flex but invisible */
-    display: flex !important;
-    flex-direction: column;
-    flex-wrap: wrap;
-    max-height: 525px; /* 15 items * ~35px per item */
-    /* Then fade in after layout is calculated */
     visibility: visible;
     opacity: 1;
+    pointer-events: auto;
+    /* Otwarcie natychmiastowe - patrz "Przełączanie między pozycjami menu"
+       na końcu pliku. */
+    transition: none;
 }
 
 #grp-navigation ul#navigation-menu li.has-columns ul li {
@@ -518,11 +561,32 @@ header#grp-header #grp-navigation ul#grp-user-tools {
 }
 
 #grp-navigation ul#navigation-menu li.has-columns ul li.column-1 {
-    order: 1;
+    grid-column: 1;
 }
 
 #grp-navigation ul#navigation-menu li.has-columns ul li.column-2 {
-    order: 2;
+    grid-column: 2;
+}
+
+#grp-navigation ul#navigation-menu li.has-columns ul li.column-3 {
+    grid-column: 3;
+}
+
+#grp-navigation ul#navigation-menu li.has-3-columns ul {
+    grid-template-columns: 250px 250px 250px;
+    width: 750px !important;
+}
+
+/* Trzy kolumny otwarte od swojego przycisku wystawałyby za prawą krawędź
+   węższego okna — tam menu zaczyna się przy lewej krawędzi paska. */
+@media (min-width: 768px) and (max-width: 1200px) {
+    #grp-navigation ul#navigation-menu li.has-3-columns {
+        position: static;
+    }
+
+    #grp-navigation ul#navigation-menu li.has-3-columns ul {
+        left: 5px !important;
+    }
 }
 
 #grp-navigation ul#navigation-menu li.has-columns ul li a {
@@ -556,37 +620,12 @@ header#grp-header #grp-navigation ul#grp-user-tools {
 /* Responsive search wrapping for narrow screens */
 /* -------------------------------------------------------------------------------- */
 
-/* At 1200px: Allow search to wrap to next line */
-@media (max-width: 1200px) {
-    #nav-global-container {
-        flex-wrap: wrap;
-        gap: 12px;
-    }
-
-    #search-container {
-        flex-basis: 100%;
-        margin-left: 0;
-        margin-top: 2px;
-        justify-content: flex-start;
-    }
-
-    /*#div_id_global_nav_value {*/
-    /*    width: 100%;*/
-    /*}*/
-
-    #div_id_global_nav_value .select2-container {
-        margin-left: 0px;
-    }
-}
+/* Przejście wyszukiwarki do nowego wiersza: patrz #nav-global-container. */
 
 /* At 900px and below: Adjust grp-navigation to allow more wrapping */
 @media (max-width: 900px) {
     #grp-navigation {
         min-width: 100% !important;
-    }
-
-    #search-container {
-        padding-left: 0px;
     }
 }
 
@@ -594,9 +633,134 @@ header#grp-header #grp-navigation ul#grp-user-tools {
 /* Adjust content padding when menu wraps to two lines */
 /* -------------------------------------------------------------------------------- */
 
-/* When search wraps to new line (< 1200px), increase padding to accommodate two-line menu */
+/* Odstęp treści od nagłówka liczy admin-wysokosc-naglowka.js z faktycznej
+   wysokości nagłówka (--bpp-odstep-tresci = wysokość + 18 px, jak w
+   Grappelli: 62 + 18 = 80). Wysokość zależy od tego, czy ikony i
+   wyszukiwarka zmieściły się w jednym wierszu — progi szerokości tego nie
+   oddają (przy 402 px tytuł strony wchodził pod okruszki). Wartości niżej
+   to tylko zapas na wypadek, gdyby skrypt się nie wykonał. */
+/* Okna podręczne (body.grp-popup) nie mają nagłówka — zostaje 20 px Grappelli. */
+body:not(.grp-popup) #grp-content {
+    padding-top: var(--bpp-odstep-tresci, 80px) !important;
+}
+
 @media (max-width: 1200px) {
-    #grp-content {
-        padding-top: 120px !important;
+    body:not(.grp-popup) #grp-content {
+        padding-top: var(--bpp-odstep-tresci, 108px) !important;
+    }
+}
+
+@media (max-width: 1050px) {
+    body:not(.grp-popup) #grp-content {
+        padding-top: var(--bpp-odstep-tresci, 120px) !important;
+    }
+}
+
+/* -------------------------------------------------------------------------------- */
+/* FD#526: an open admin menu stays on top of autocomplete dropdowns */
+/* -------------------------------------------------------------------------------- */
+
+/* #grp-header is position: fixed with z-index: 1000, so it forms its own stacking
+   context - the z-index: 99999 of the submenus only counts inside the header.
+   Select2 dropdowns (global quick search, autocomplete fields) are attached to
+   <body> with z-index: 1051 and therefore covered the open menu. While a menu
+   item is open, lift the whole header above them. No :focus-within: a clicked
+   href="#" item keeps focus after the menu closes and would leave the header
+   lifted (above the HTMX loading overlay). Keyboard focus is handled by the
+   focusin handler in admin/base_site.html, which closes the dropdown. */
+#grp-header:has(#navigation-menu > li:hover),
+#grp-header:has(#navigation-menu > li.over) {
+    z-index: 100000;
+}
+
+/* -------------------------------------------------------------------------------- */
+/* Przełączanie między pozycjami menu bez migania */
+/* -------------------------------------------------------------------------------- */
+
+/* Gdy kursor przechodził z pozycji A na sąsiednią B, podmenu A wygasało
+   (0.15 s), a podmenu B jednocześnie się pojawiało (0.2 s) - przez chwilę
+   widać było dwa półprzezroczyste menu naraz ("miganie"). Dopóki kursor jest
+   nad paskiem menu, podmenu przełączają się bez animacji: A znika od razu,
+   B od razu się pokazuje. Łagodne wygaszanie zostaje tylko przy wyjściu
+   kursorem z całego menu (reguła bazowa wyżej) - razem z pointer-events: none
+   nie da się wtedy "wejść" z powrotem w wygasające menu.
+   Te same reguły (z !important) są w themes/_base.scss, bo admin-themes.css
+   wymusza tam własne transition. */
+#grp-navigation ul#navigation-menu:hover li ul {
+    transition: none;
+}
+
+/* -------------------------------------------------------------------------------- */
+/* Telefon: jeden rząd ikon przewijany palcem, podmenu na całą szerokość */
+/* -------------------------------------------------------------------------------- */
+
+/* Ikony menu nie zawijają się do drugiego rzędu — przewija się je palcem
+   w bok (jak zakładki formularza). Podmenu otwiera się pod paskiem na całą
+   szerokość ekranu, w jednej kolumnie — jak podmenu strony głównej (FD#626);
+   wcześniej otwierało się przy swojej ikonie i wychodziło poza ekran.
+   Podmenu jest liczone względem #grp-navigation (pozycje menu mają
+   position: static), czyli poza przewijanym paskiem — inaczej pasek by je
+   uciął. Stuknięcie a przewijanie: admin-menu-dotyk.js. */
+@media (max-width: 767.98px) {
+    #grp-navigation #nav-global-container > #menu-container {
+        display: block !important;
+        flex: 1 1 100%;
+        min-width: 0;
+        overflow-x: auto;
+        overflow-y: hidden;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    #grp-navigation #nav-global-container > #menu-container::-webkit-scrollbar {
+        display: none;
+    }
+
+    #grp-navigation #nav-global-container ul#navigation-menu {
+        display: flex !important;
+        flex-wrap: nowrap;
+        width: max-content;
+    }
+
+    #grp-navigation ul#navigation-menu > li {
+        position: static !important;
+        flex: none;
+        float: none;
+    }
+
+    #grp-navigation ul#navigation-menu > li > ul,
+    #grp-navigation ul#navigation-menu li.has-columns > ul,
+    #grp-navigation ul#navigation-menu li.menu-icon-user.has-columns > ul {
+        position: absolute !important;
+        top: auto;
+        left: 0 !important;
+        right: 0 !important;
+        width: auto !important;
+        min-width: 0 !important;
+        transform: none !important;
+        max-height: calc(100vh - 120px);
+        overflow-y: auto;
+        border-radius: 0 0 8px 8px !important;
+    }
+
+    /* Menu dwukolumnowe („Dane systemowe”, „Wprowadzanie danych”, „Mój
+       profil”) na telefonie w jednej kolumnie. */
+    #grp-navigation ul#navigation-menu li.has-columns > ul {
+        display: block !important;
+    }
+
+    #grp-navigation ul#navigation-menu li.has-columns ul li {
+        width: auto;
+    }
+
+    #grp-navigation ul#navigation-menu li.has-columns ul li a {
+        min-width: 0;
+    }
+
+    /* Puste wiersze wyrównujące kolumny „Mój profil” — w jednej kolumnie
+       zbędne. */
+    #grp-navigation ul#navigation-menu li.menu-spacer {
+        display: none !important;
     }
 }

@@ -93,3 +93,21 @@ def test_commit_pomija_odpiecie_pary_z_pliku():
     assert aj.podstawowe_miejsce_pracy is True
     assert odp.wykonane is False
     assert p.result_context["odpieto"] == 0
+
+
+@pytest.mark.django_db
+def test_commit_autor_w_koszu_wymaga_uwagi():
+    """Pominięcie autora w koszu nie jest ciche: wynik importu liczy je
+    i przełącza panel na „zakończony częściowo"."""
+    imp = baker.make(ImportPracownikow, stan=ImportPracownikow.STAN_ZATWIERDZONY)
+    aj = baker.make(Autor_Jednostka)
+    ImportPracownikowOdpiecie.objects.create(
+        parent=imp, autor_jednostka=aj, zaznaczone=True
+    )
+    aj.autor.delete()
+    p = MockProgress(imp)
+    integruj(imp, p)
+
+    assert p.result_context["odpieto"] == 0
+    assert p.result_context["pominieto_autorow_w_koszu"] == 1
+    assert p.result_context["wymaga_uwagi"] is True

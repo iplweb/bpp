@@ -4,6 +4,7 @@ import { zapamietaj } from "./state.js";
 import { daneUrl } from "./urls.js";
 import { przeliczRozmiary } from "./sizing.js";
 import { pokazBlad } from "./panel.js";
+import { t } from "./dom.js";
 import { szukaj } from "./search.js";
 import {
     dodajKrawedzieWewn,
@@ -31,6 +32,9 @@ export function dodajWezel(ctx, id, info, isCentrum, seedPos) {
             works: info.total_works || 0,
             if_sum: info.if_sum || 0,
             pk_sum: info.pk_sum || 0,
+            // FD#640: autor spoza uczelni nie ma metryk (null z API) —
+            // kółko dostaje stały, neutralny rozmiar (sizing.js)
+            spoza_uczelni: !!info.spoza_uczelni,
             rozmiar: 20
         },
         position: { x: seedPos.x, y: seedPos.y },
@@ -136,7 +140,7 @@ export function rozwin(ctx, id) {
             pokazSasiadow(ctx, id, data.neighbors, true);
         })
         .catch(function (e) {
-            pokazBlad(ctx, "Błąd pobierania danych: " + e.message);
+            pokazBlad(ctx, t("Błąd pobierania danych: ") + e.message);
         });
 }
 
@@ -173,11 +177,19 @@ export function renderujSiec(ctx, data) {
         ctx.container.style.display = "none";
         if (ctx.emptyEl) { ctx.emptyEl.style.display = "block"; }
         if (ctx.notkaEl) { ctx.notkaEl.style.display = "none"; }
+        // Nawigacja jest pozycjonowana absolutnie wzgledem #graf-wrapper.
+        // Po ukryciu plotna wrapper zapada sie do wysokosci akapitu, a panel
+        // (~100 px) wychodzi PONAD niego i nachodzi na komunikat "Brak
+        // powiazan". Przyciski sa przy tym martwe: cy.width() ukrytego
+        // kontenera to 0, wiec przesun() robi panBy({x: 0, y: 0}). Zostawaly
+        // tez w kolejnosci Taba — siedem kontrolek, ktore nic nie robia.
+        if (ctx.nawigacjaEl) { ctx.nawigacjaEl.style.display = "none"; }
         ctx.animujDodawanie = true;
         return;
     }
     ctx.container.style.display = "";
     if (ctx.emptyEl) { ctx.emptyEl.style.display = "none"; }
+    if (ctx.nawigacjaEl) { ctx.nawigacjaEl.style.display = ""; }
 
     const children = {};
     const levelOf = {};

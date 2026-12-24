@@ -1,5 +1,6 @@
 // Uczelnia page styles
 @use "sass:color";
+@use "sass:math";
 
 // BEM block: .uczelnia
 // Main university page component
@@ -46,6 +47,372 @@ button.uczelnia__button--invisible.main-page-button-secondary {
     display: inline-block;
 }
 
+// FD#635: liczniki strony głównej. Szablon renderuje wszystkie wersje
+// (browse/liczniki_strony_glownej.html), CSS pokazuje jedną — tę z opcji
+// konfiguratora wyglądu „Liczniki na stronie głównej” ($cfg-liczniki-styl,
+// ustawia ją motyw-konfig.js). Motywy spoza konfiguratora: „karty”.
+// Podgląd konfiguratora podmienia tylko CSS, więc zmiana widać od razu.
+$cfg-liczniki-styl: "karty" !default;
+
+@each $wersja in (karty, kafle, pasek, zdanie, duza, pigulki) {
+    @if $wersja != $cfg-liczniki-styl {
+        .liczniki-#{$wersja},
+        .liczniki-#{$wersja}__liczba {
+            display: none !important;
+        }
+    }
+}
+
+.uczelnia__liczniki {
+    margin: 1.5rem 0 0;
+}
+
+// Opcja konfiguratora „Animuj liczniki”: liczniki-strony-glownej.js czyta
+// tę zmienną i odlicza liczby od zera, gdy pojawią się na ekranie.
+$cfg-liczniki-animacja: false !default;
+
+@if $cfg-liczniki-animacja {
+    :root {
+        --liczniki-animacja: 1;
+    }
+}
+
+// W wersji „W kafelkach” sekcja nad kaflami jest pusta — bez jej odstępu.
+@if $cfg-liczniki-styl == "kafle" {
+    .uczelnia__liczniki {
+        display: none;
+    }
+}
+
+.liczniki a {
+    text-decoration: none;
+}
+
+.liczniki-karty__liczba,
+.liczniki-pasek__liczba,
+.liczniki-duza__liczba,
+.liczniki-pigulki__liczba,
+.liczniki-kafle__liczba {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+// 1. Karty — równa siatka; liczba kolumn wg liczby kart, żeby wiersze były
+// wyrównane (9 → 5 + 4, nie 8 + 1). Na telefonie 2 kolumny.
+.liczniki-karty {
+    display: grid;
+    // minmax(0, …): długa liczba (zakres lat) nie rozpycha kolumny poza ekran.
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+@include breakpoint(medium) {
+    @for $n from 1 through 10 {
+        .liczniki-karty--n#{$n} {
+            grid-template-columns: repeat(if($n <= 3, $n, 3), minmax(0, 1fr));
+        }
+    }
+}
+
+@include breakpoint(large) {
+    @for $n from 1 through 10 {
+        .liczniki-karty--n#{$n} {
+            grid-template-columns: repeat(
+                if($n <= 5, $n, math.ceil(math.div($n, 2))),
+                minmax(0, 1fr)
+            );
+        }
+    }
+}
+
+.liczniki-karty__karta {
+    display: block;
+    padding: 1rem 1.2rem;
+    background: $white;
+    border: 1px solid $light-gray;
+    border-radius: max($global-radius, 8px);
+    box-shadow: 0 2px 6px rgba($black, 0.06);
+    color: $body-font-color;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+a.liczniki-karty__karta:hover,
+a.liczniki-karty__karta:focus-visible {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 18px rgba($black, 0.14);
+    color: $body-font-color;
+}
+
+.liczniki-karty__ikona {
+    font-size: 1.5rem;
+    color: $secondary-color;
+}
+
+.liczniki-karty__liczba {
+    display: block;
+    margin-top: 0.2rem;
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: $primary-color;
+}
+
+.liczniki-karty__opis {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: 0.2rem;
+    color: $dark-gray;
+}
+
+@include breakpoint(medium) {
+    .liczniki-karty__liczba {
+        font-size: 2rem;
+    }
+}
+
+.liczniki-karty__strzalka {
+    color: $primary-color;
+}
+
+// 2. W kafelkach — liczba nad tytułem kafla, zdanie nad kaflami.
+.liczniki-kafle {
+    margin: -0.5rem 0 1rem;
+    font-size: 1.05rem;
+}
+
+.liczniki-kafle a,
+.liczniki-kafle b,
+.liczniki-zdanie a,
+.liczniki-zdanie b {
+    font-weight: 700;
+    color: $primary-color;
+}
+
+.liczniki-kafle__liczba {
+    display: block;
+    margin: 0.2rem 0;
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: $primary-color;
+}
+
+.liczniki-kafle__liczba--lata {
+    font-size: 1.6rem;
+}
+
+// 3. Pasek w kolorze głównym; na telefonie przewija się w poziomie.
+.liczniki-pasek {
+    display: flex;
+    overflow-x: auto;
+    row-gap: 0.6rem;
+    padding: 0.9rem 1rem;
+    background: $primary-color;
+    border-radius: max($global-radius, 8px);
+    color: color-pick-contrast($primary-color, ($white, $black));
+}
+
+.liczniki-pasek__pozycja {
+    flex: 1 0 auto;
+    padding: 0 1rem;
+    text-align: center;
+    color: inherit;
+    border-left: 1px solid rgba(color-pick-contrast($primary-color, ($white, $black)), 0.3);
+}
+
+.liczniki-pasek__pozycja:first-child {
+    border-left: 0;
+}
+
+// Od tabletu w górę: zawijanie zamiast przewijania (przy wielu licznikach).
+@include breakpoint(medium) {
+    .liczniki-pasek {
+        flex-wrap: wrap;
+        overflow-x: visible;
+    }
+
+    .liczniki-pasek__pozycja {
+        padding: 0 0.8rem;
+    }
+}
+
+a.liczniki-pasek__pozycja:hover,
+a.liczniki-pasek__pozycja:focus-visible {
+    color: inherit;
+
+    .liczniki-pasek__opis {
+        text-decoration: underline;
+    }
+}
+
+.liczniki-pasek__liczba {
+    display: block;
+    font-size: 1.4rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.liczniki-pasek__opis {
+    font-size: 0.9rem;
+    opacity: 0.85;
+    white-space: nowrap;
+}
+
+// 4. Zdanie — liczby pogrubione, klikalne.
+.liczniki-zdanie {
+    max-width: 60rem;
+    margin: 0 auto;
+    text-align: center;
+    font-size: 1.2rem;
+    line-height: 1.6;
+}
+
+.liczniki-zdanie a {
+    border-bottom: 2px solid rgba($secondary-color, 0.4);
+}
+
+.liczniki-zdanie a:hover,
+.liczniki-zdanie a:focus-visible {
+    border-bottom-color: $secondary-color;
+}
+
+// 5. Duża liczba — publikacje na pierwszym planie, obok krótka lista.
+.liczniki-duza {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem 2rem;
+    align-items: center;
+    padding: 1.3rem 1.6rem;
+    background: $white;
+    border: 1px solid $light-gray;
+    border-radius: max($global-radius, 8px);
+}
+
+@include breakpoint(medium) {
+    .liczniki-duza:not(.liczniki-duza--sama) {
+        grid-template-columns: 1.3fr 1fr;
+    }
+}
+
+.liczniki-duza__liczba {
+    font-size: 3rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: $primary-color;
+    white-space: normal;
+
+    small {
+        display: block;
+        font-size: 1.05rem;
+        font-weight: 400;
+        color: $dark-gray;
+
+        @include breakpoint(medium) {
+            display: inline;
+            margin-left: 0.3rem;
+        }
+    }
+}
+
+.liczniki-duza__proporcje {
+    display: flex;
+    height: 12px;
+    margin: 0.9rem 0 0.4rem;
+    overflow: hidden;
+    border-radius: 6px;
+}
+
+.liczniki-duza__czesc--pierwsza,
+.liczniki-duza__kropka--pierwsza {
+    background: $primary-color;
+}
+
+.liczniki-duza__czesc--druga,
+.liczniki-duza__kropka--druga {
+    flex: 1;
+    background: $secondary-color;
+}
+
+.liczniki-duza__legenda {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.2rem 1rem;
+    font-size: 0.95rem;
+
+    b {
+        white-space: nowrap;
+    }
+}
+
+.liczniki-duza__kropka {
+    display: inline-block;
+    width: 0.7em;
+    height: 0.7em;
+    margin-right: 0.3em;
+    border-radius: 50%;
+}
+
+.liczniki-duza__lista {
+    margin: 0;
+    list-style: none;
+
+    li {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.4rem 0;
+        border-bottom: 1px solid $light-gray;
+    }
+
+    li:last-child {
+        border-bottom: 0;
+    }
+
+    b {
+        font-size: 1.2rem;
+        color: $primary-color;
+        white-space: nowrap;
+    }
+}
+
+// 6. Pigułki — zaokrąglone etykiety w rzędzie.
+.liczniki-pigulki {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6rem;
+}
+
+.liczniki-pigulki__pigulka {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    padding: 0.45rem 1.1rem;
+    background: rgba($secondary-color, 0.1);
+    border: 1px solid rgba($secondary-color, 0.3);
+    border-radius: 999px;
+    color: $body-font-color;
+    transition: background 0.15s ease;
+
+    i {
+        color: $secondary-color;
+    }
+}
+
+a.liczniki-pigulki__pigulka:hover,
+a.liczniki-pigulki__pigulka:focus-visible {
+    background: rgba($secondary-color, 0.2);
+    color: $body-font-color;
+}
+
+.liczniki-pigulki__liczba {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: $primary-color;
+}
+
 // Browse panels section
 .uczelnia__browse-section {
     margin-top: 40px;
@@ -59,6 +426,17 @@ button.uczelnia__button--invisible.main-page-button-secondary {
 }
 
 // Browse tile container
+// Kafle „Przeglądaj bazę publikacji”: siatka CSS zamiast komórek Foundation,
+// bo grid-auto-rows: 1fr wyrównuje wysokość także między wierszami (wąskie
+// ekrany, gdzie opisy zawijają się w różną liczbę linii).
+.uczelnia__kafle {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    grid-auto-rows: 1fr;
+    gap: 1.25rem;
+    margin-bottom: 1.25rem;
+}
+
 .uczelnia__tile {
     padding: 20px;
     background: #f8f9fa;
@@ -67,6 +445,21 @@ button.uczelnia__button--invisible.main-page-button-secondary {
     text-align: center;
     transition: all 0.3s ease;
     height: 100%;
+}
+
+// Kafel jako link. Hover w SCSS (nie w <style> szablonu), żeby motywy
+// i tryb ciemny konfiguratora mogły go nadpisać.
+.browse-tile {
+    text-decoration: none;
+    display: block;
+    height: 100%;
+}
+
+.browse-tile:hover > .uczelnia__tile,
+.browse-tile:focus-visible > .uczelnia__tile {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    background: #fff;
 }
 
 // Tile icon base style
@@ -93,6 +486,10 @@ button.uczelnia__button--invisible.main-page-button-secondary {
     color: #dc3545;
 }
 
+.uczelnia__tile-icon--purple {
+    color: #6f42c1;
+}
+
 // Tile title
 .uczelnia__tile-title {
     color: #2c3e50;
@@ -101,7 +498,7 @@ button.uczelnia__button--invisible.main-page-button-secondary {
 
 // Tile description
 .uczelnia__tile-description {
-    color: #6c757d;
+    color: #636b73;
     font-size: 0.9rem;
     margin: 0;
 }

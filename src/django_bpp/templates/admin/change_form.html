@@ -1,5 +1,9 @@
 {% extends "admin/change_form.html" %}
-{% load i18n admin_urls static admin_modify compress %}
+{% load i18n admin_urls static admin_modify compress grp_tags odmiana %}
+
+{# „Dodaj/Zmień wydawcę”, nie „wydawca” — w tytule karty i w nagłówku. #}
+{% block title %}{% include "admin/includes/prefiks_tytulu.html" %}{{ title|tytul_w_bierniku:opts }} - Bibliografia Publikacji Pracowników{% endblock %}
+{% block content_title %}{% if title %}<h1>{{ title|tytul_w_bierniku:opts }}</h1>{% endif %}{% endblock %}
 
 <!-- BREADCRUMBS -->
 {% block breadcrumbs %}
@@ -11,7 +15,7 @@
                 {% url opts|admin_urlname:'changelist' as changelist_url %}
                 <a href="{% add_preserved_filters changelist_url %}">{{ opts.verbose_name_plural|capfirst }}</a>{% else %}{{ opts.verbose_name_plural|capfirst }}
             {% endif %}</li>
-            <li>{% if add %}{% trans "Add" %} {{ opts.verbose_name }}{% else %}{{ original|truncatewords:"18" }}{% endif %}</li>
+            <li>{% if add %}{% trans "Add" %} {{ opts.verbose_name|odmien_fraze:"biernik" }}{% else %}{{ original|truncatewords:"18" }}{% endif %}</li>
         </ul>
     {% endif %}
 {% endblock %}
@@ -21,55 +25,24 @@
     {# compress => nazwa z content-hashem (cache-bust); inaczej stala nazwa zalega w cache nginxa #}
     {% compress js %}
         <script src="{% static 'bpp/js/select2-autofocus.js' %}" type="text/javascript"></script>
+        <script src="{% static 'bpp/js/admin-pokaz-pole.js' %}" type="text/javascript"></script>
+        {# Telefon: dolny pasek przycisków jako szuflada „Więcej”. #}
+        <script src="{% static 'bpp/js/admin-szuflada-zapisu.js' %}" type="text/javascript"></script>
+        {# Telefon: zakładki formularza w jednym rzędzie przewijanym w bok. #}
+        <script src="{% static 'bpp/js/admin-zakladki-przewijane.js' %}" type="text/javascript"></script>
+        <script src="{% static 'bpp/js/admin-pierwszy-blad.js' %}" type="text/javascript"></script>
+        <script src="{% static 'bpp/js/admin-ustawienie-z-wyszukiwarki.js' %}" type="text/javascript"></script>
+        {# Otwiera zwinięte sekcje, w których są wypełnione pola. #}
+        <script src="{% static 'bpp/js/admin-otworz-wypelnione.js' %}" type="text/javascript"></script>
     {% endcompress %}
-    <script type="text/javascript">
-        (function($) {
-            $(document).ready(function() {
 
-              {% block js_automatic_collapsibles_bpp %}
-                /* Automatically open every collapsible with value */
-                /* auto_open_collapsibles */
-                $("#grp-content-container .grp-collapse").each(function () {
-                    var has_value = false;
-
-                    $(this).find("input[type=checkbox]").each(function () {
-                        if ($(this).prop("checked"))
-                            has_value = true;
-                    });
-
-                    $(this).find("input[type!=checkbox]").each(function () {
-                        if ($(this).val() && $(this).val() != 0)
-                            has_value = true;
-                    });
-
-                    $(this).find("textarea").each(function () {
-                        if ($(this).val())
-                            has_value = true;
-                    });
-
-                    $(this).find("select").each(function () {
-                        v = $(this).val();
-                        if (v!="" && v!="unknown")
-                            has_value = true;
-                    });
-
-                    if ($(this).hasClass("grp-never-open-automatically")) {
-                        has_value = false;
-                    }
-
-                    if (has_value) {
-                        $(this).addClass("grp-open").removeClass("grp-closed");
-                    }
-                });
-                {% endblock %}
-            });
-        })(grp.jQuery);
-        </script>
 {% endblock %}
 
 
 <!-- CONTENT -->
 {% block content %}
+{# Zakładki formularza (``grp_tabs`` w ModelAdmin) — django-grappelli. #}
+{% get_changeform_tabs adminform inline_admin_formsets as grp_tabs %}
 {#    UWAGA UWAGA #}
 {#    PONIZSZY BLOK ZOSTAŁ SKOPIOWANY Z DJANGO-GRAPPELLI CHANGE_FORM.HTML #}
 {#    JEDYNY SENS TEJ KOPII TO PRZEROBIENIE LISTY BŁĘDÓW TAK, ABY WYŚWIETLAŁA SIĘ POPRAWNIE #}
@@ -89,24 +62,36 @@
     <p class="errornote">
     {% load i18n %}
     {% blocktranslate count counter=errors|length %}Please correct the error below.{% plural %}Please correct the errors below.{% endblocktranslate %}
+    {# Kolor jak tekst komunikatu (domyślny niebieski link na czerwonym tle był nieczytelny). #}
+    <a href="#" class="bpp-do-pierwszego-bledu" style="color: inherit !important; font-weight: bold; text-decoration: underline; margin-left: .5em; white-space: nowrap;"><span aria-hidden="true" style="font-size: 18px; line-height: 1; vertical-align: -2px; text-decoration: none; display: inline-block; margin-right: .2em;">⬇</span>Kliknij tutaj, aby przejść do pierwszego błędu</a>
     </p>
     {{ adminform.form.non_field_errors }}
 {% endif %}
 
             <!-- Fieldsets -->
             {% block field_sets %}
-                {% for fieldset in adminform %}
-                    {% include "admin/includes/fieldset.html" %}
-                {% endfor %}
+                {% if grp_tabs %}
+                    {% include "admin/includes/changeform_tabs.html" %}
+                {% else %}
+                    {% for fieldset in adminform %}
+                        {% include "admin/includes/fieldset.html" %}
+                    {% endfor %}
+                {% endif %}
             {% endblock %}
 
             {% block after_field_sets %}{% endblock %}
 
             <!-- Inlines -->
             {% block inline_field_sets %}
-                {% for inline_admin_formset in inline_admin_formsets %}
-                    {% include inline_admin_formset.opts.template %}
-                {% endfor %}
+                {% if grp_tabs %}
+                    {% for inline_admin_formset in grp_tabs.inline_admin_formsets %}
+                        {% include inline_admin_formset.opts.template %}
+                    {% endfor %}
+                {% else %}
+                    {% for inline_admin_formset in inline_admin_formsets %}
+                        {% include inline_admin_formset.opts.template %}
+                    {% endfor %}
+                {% endif %}
             {% endblock %}
 
             {% block after_related_objects %}{% endblock %}

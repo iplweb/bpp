@@ -1,0 +1,134 @@
+{% load i18n %}
+{# Wspólny wykres roczny. Oczekuje: nazwa, dane.dane (lista (rok, wartosc)), #}
+{# dane.maks, dane.etykieta, dane.miejsca (miejsca po przecinku etykiet; #}
+{# widthratio liczy z surowych wartości). Powyżej 10 punktów → liniowy #}
+{# SVG (zwarty dla długich serii), do 10 → słupki. Bez zależności (czysty SVG/HTML). #}
+{# Klik w słupek / kolumnę roku → lista prac z tego roku (cel=wyniki) #}
+{# (autora, a z szukaj_pola — jednostki, źródła lub wydawcy). #}
+{# Przyciski leżą poza formularzem (atrybut form=), każdy niesie name=rok. #}
+{% with form_id="wykres-szukaj-"|add:nazwa|slugify %}
+<div class="author-info-section autor-page__sekcja autor-page__wykres">
+    <h3><i class="fi-graph-bar autor-page__icon--mr-sm"></i>{{ nazwa }}</h3>
+    <form method="post" data-bez-blokady
+          id="{{ form_id }}"
+          action="{% url "bpp:browse_build_search" %}"
+          class="autor-page__wykres-form">
+        {# Brak {% csrf_token %} celowo — token dosyła token-wyszukiwania.js, #}
+        {# a token blokowałby cache_publiczny strony autora (_ZAWIERA_CSRF). #}
+        {# Strona autora: filtr po autorze. Jednostka/źródło przekazują #}
+        {# szukaj_pola (lista par nazwa–wartość) i szukaj_tytul. #}
+        {% if szukaj_pola %}
+            {% for nazwa_pola, wartosc_pola in szukaj_pola %}
+                <input type="hidden" name="{{ nazwa_pola }}" value="{{ wartosc_pola }}"/>
+            {% endfor %}
+            <input type="hidden" name="suggested-title" value="{{ szukaj_tytul }}"/>
+        {% else %}
+            <input type="hidden" name="autor" value="{{ autor.pk }}"/>
+            <input type="hidden" name="suggested-title" value="{{ autor }}"/>
+        {% endif %}
+        {# Typ raportu multiseeka (np. „table” dla punktów); BuildSearch #}
+        {# ustawia go tylko, gdy użytkownik ma ten raport do wyboru. #}
+        {% if raport %}<input type="hidden" name="raport" value="{{ raport }}"/>{% endif %}
+        {# Od razu lista wyników; zawężenie — „Zawęź w wyszukiwarce” nad wynikami. #}
+        <input type="hidden" name="cel" value="wyniki"/>
+        {# Dodatkowe filtry wykresu (np. „Książki w latach” u wydawcy). #}
+        {% for nazwa_pola, wartosc_pola in pola %}
+            <input type="hidden" name="{{ nazwa_pola }}" value="{{ wartosc_pola }}"/>
+        {% endfor %}
+    </form>
+    {% if dane.dane|length > 10 %}
+        {# --- Wariant liniowy (SVG). Oś Y odwrócona przez transform, więc #}
+        {# współrzędne liczymy widthratio bez odejmowania. --- #}
+        {% with ostatni=dane.dane|length|add:"-1" %}
+            {# Pole wykresu: oś Y (HTML, bez dystorsji) obok SVG z siatką. #}
+            <div class="autor-page__wykres-pole">
+                <div class="autor-page__wykres-osY">
+                    <span>{{ dane.maks|floatformat:dane.miejsca }}</span>
+                    <span>0</span>
+                </div>
+                <div class="autor-page__wykres-obszar">
+                <svg class="autor-page__wykres-svg"
+                     viewBox="0 0 1000 220"
+                     preserveAspectRatio="none"
+                     role="img"
+                     aria-label="{{ nazwa }}">
+                    <g transform="translate(0,200) scale(1,-1)">
+                        {# Siatka: linia maks (y=200) i połówkowa (y=100). #}
+                        {# vector-effect zapobiega dystorsji grubości. #}
+                        <line class="autor-page__wykres-siatka"
+                              x1="0" y1="200" x2="1000" y2="200"/>
+                        <line class="autor-page__wykres-siatka"
+                              x1="0" y1="100" x2="1000" y2="100"/>
+                        {# Linia bazowa (poziom 0) — widoczna także przy zerach. #}
+                        <line class="autor-page__wykres-baza"
+                              x1="0" y1="0" x2="1000" y2="0"/>
+                        <polyline class="autor-page__wykres-linia"
+                                  fill="none"
+                                  points="{% for rok, wartosc in dane.dane %}{% widthratio forloop.counter0 ostatni 1000 %},{% widthratio wartosc dane.maks 200 %} {% endfor %}"/>
+                        {% for rok, wartosc in dane.dane %}
+                            <circle class="autor-page__wykres-punkt"
+                                    cx="{% widthratio forloop.counter0 ostatni 1000 %}"
+                                    cy="{% widthratio wartosc dane.maks 200 %}"
+                                    r="6">
+                                <title>{{ rok }}: {{ wartosc|floatformat:dane.miejsca }} {{ dane.etykieta }}</title>
+                            </circle>
+                        {% endfor %}
+                    </g>
+                </svg>
+                {# Przezroczyste kolumny-przyciski nad SVG, wyśrodkowane na #}
+                {# punktach (overlay wysunięty o pół kolumny w obie strony). #}
+                <div class="autor-page__wykres-klik"
+                     style="--ostatni: {{ ostatni }}">
+                    {% for rok, wartosc in dane.dane %}
+                        <button type="submit"
+                                form="{{ form_id }}"
+                                name="rok"
+                                value="{{ rok }}"
+                                class="autor-page__wykres-kolumna"
+                                title="{{ rok }}: {{ wartosc|floatformat:dane.miejsca }} {{ dane.etykieta }} — {% blocktranslate %}pokaż prace z {{ rok }} r.{% endblocktranslate %}"
+                                aria-label="{% blocktranslate %}Pokaż prace z {{ rok }} r.{% endblocktranslate %}"></button>
+                    {% endfor %}
+                </div>
+                </div>
+            </div>
+            <div class="autor-page__wykres-osX">
+                <span>{{ dane.dane|first|first }}</span>
+                <span>{{ dane.dane|last|first }}</span>
+            </div>
+        {% endwith %}
+    {% else %}
+        {# --- Wariant słupkowy --- #}
+        <div class="autor-page__wykres-pole">
+            <div class="autor-page__wykres-osY autor-page__wykres-osY--slupki">
+                <span>{{ dane.maks|floatformat:dane.miejsca }}</span>
+                <span>0</span>
+            </div>
+            <div class="autor-page__wykres-lata autor-page__wykres-lata--siatka">
+                {# Górna linia siatki na wysokości najwyższego słupka; linia #}
+                {# bazowa (oś X, poziom 0) to ::after kontenera (SCSS). #}
+                <span class="autor-page__wykres-siatka
+                             autor-page__wykres-siatka--slupki"></span>
+                {% for rok, wartosc in dane.dane %}
+                    {# <button> dopuszcza tylko treść frazową — stąd <span>-y. #}
+                    <button type="submit"
+                            form="{{ form_id }}"
+                            name="rok"
+                            value="{{ rok }}"
+                            class="autor-page__slupek"
+                            title="{{ rok }}: {{ wartosc|floatformat:dane.miejsca }} {{ dane.etykieta }} — {% blocktranslate %}pokaż prace z {{ rok }} r.{% endblocktranslate %}">
+                        <span class="autor-page__slupek-liczba">{{ wartosc|floatformat:dane.miejsca }}</span>
+                        {# Udział w maksimum (0–100); wysokość pola słupków daje CSS #}
+                        {# (--wykres-wys-slupkow) — mniejsza w połówce pary. #}
+                        <span class="autor-page__slupek-bar"
+                              style="--udzial: {% widthratio wartosc dane.maks 100 %}"></span>
+                        {# Rok poziomo; gdy słupek jest za wąski na cztery cyfry, #}
+                        {# CSS (container query) podmienia go na skrót „’24”. #}
+                        <span class="autor-page__slupek-rok"><span class="autor-page__slupek-rok-pelny">{{ rok }}</span><span class="autor-page__slupek-rok-krotki" aria-hidden="true">’{{ rok|stringformat:"d"|slice:"-2:" }}</span></span>
+                    </button>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+</div>
+<div class="shaded-hr-div-small"></div>
+{% endwith %}

@@ -1,0 +1,4 @@
+{% extends "admin/edit_inline/tabular.html" %}
+{% load odmiana %}
+{# Szablon Grappelli; zmieniamy tylko przycisk pod wierszami: „Dodaj nagrodę”. #}
+{% block tabular_content %}{{ block.super|dodaj_w_bierniku:inline_admin_formset.opts.verbose_name }}{% endblock %}

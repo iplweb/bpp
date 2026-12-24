@@ -2,7 +2,8 @@
 
 Reguła widoczności autora ma dwa człony i **oba są konieczne**:
 
-1. ``pokazuj=True`` — redakcyjny opt-out osoby; autor z ``pokazuj=False`` nie
+1. ``pokazuj_w_api=True`` — redakcyjny opt-out osoby; autor z
+   ``pokazuj_w_api=False`` nie
    ma prawa wyjść ani jako rekord w secie, ani jako ``Person/@id`` osadzony
    przy publikacji (test wycieku osób w ``tests/test_widocznosc.py``);
 2. istnieje ``Autor_Jednostka`` do jednostki tej uczelni — ``Autor`` nie ma FK
@@ -47,7 +48,27 @@ def widoczni_autorzy(uczelnia):
     if not uczelnia.eksport_cerif_osoby:
         return Autor.objects.none()
 
-    return Autor.objects.filter(pokazuj=True).filter(
+    return Autor.objects.filter(pokazuj_w_api=True).filter(
+        pk__in=Autor_Jednostka.objects.filter(jednostka__uczelnia=uczelnia).values(
+            "autor_id"
+        )
+    )
+
+
+def nalezacy_autorzy(uczelnia):
+    """Autorzy afiliowani przy TEJ uczelni — bez reguł ekspozycji.
+
+    ⚠️ Świadomie IGNORUJEMY ``Uczelnia.eksport_cerif_osoby`` i ``pokazuj``.
+    Oba są regułami ekspozycji, więc ich wyłączenie MA produkować nagrobki
+    — harvester ma te osoby usunąć. Skutek uboczny (opisany w specu):
+    przestawienie przełącznika wystawia nagrobki dla wszystkich autorów
+    uczelni naraz. To poprawne, ale jednorazowo bardzo hałaśliwe.
+
+    ``global_objects``, bo ``Autor`` jest soft-delete od fazy 04 — autor
+    w koszu ma dostać nagrobek, a nie zniknąć po cichu.
+    """
+    wymagaj_uczelni(uczelnia)
+    return Autor.global_objects.filter(
         pk__in=Autor_Jednostka.objects.filter(jednostka__uczelnia=uczelnia).values(
             "autor_id"
         )
@@ -79,6 +100,19 @@ class ProviderOsob(ProviderEncji):
 
         return (
             widoczni_autorzy(uczelnia)
+            .select_related("plec", "tytul", "pbn_uid", "aktualna_jednostka")
+            .prefetch_related(PREFETCH_AFILIACJI)
+        )
+
+    def przynaleznosc(self, uczelnia, model):
+        wymagaj_uczelni(uczelnia)
+        if model is not Autor:
+            raise BlednyIdentyfikator(
+                f"Model {model!r} nie należy do setu {self.set_spec}"
+            )
+
+        return (
+            nalezacy_autorzy(uczelnia)
             .select_related("plec", "tytul", "pbn_uid", "aktualna_jednostka")
             .prefetch_related(PREFETCH_AFILIACJI)
         )

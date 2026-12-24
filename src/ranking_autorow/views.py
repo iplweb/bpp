@@ -7,13 +7,18 @@ from django.http.response import HttpResponseRedirect
 from django.urls import reverse
 from django.utils.functional import cached_property
 from django.utils.html import format_html
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 from django.views.generic.edit import FormView
 from django_tables2 import Column
 from django_tables2.export.views import ExportMixin
 from django_tables2.tables import Table
 from django_tables2.views import SingleTableView
 
+from bpp.const import GR_RAPORTY_WYSWIETLANIE
+from bpp.export.tables2 import BezpiecznyTableExport
 from bpp.models import (
+    Autor,
     Charakter_Formalny,
     Jednostka,
     OpcjaWyswietlaniaField,
@@ -23,13 +28,27 @@ from bpp.models import (
     Uczelnia,
 )
 from bpp.util.uczelnia_scope import tylko_jedna_uczelnia
+from bpp.views.mixins import UczelniaSettingRequiredMixin
 
 from .forms import RankingAutorowForm
 
 
-class RankingAutorowFormularz(FormView):
+class RankingAutorowDostepMixin(UczelniaSettingRequiredMixin):
+    """Dostęp do rankingu wg ``Uczelnia.pokazuj_ranking_autorow`` — ta sama
+    semantyka co pozycja w menu (``{% czy_pokazywac ranking_autorow %}``,
+    czyli ``Uczelnia.sprawdz_uprawnienie``): zalogowani spoza grupy raportów
+    (poza superuserem) nie mają dostępu. Anonim → logowanie, zalogowany bez
+    uprawnień → 403, „nigdy" → 404. Obejmuje też eksport (``?_export=``)."""
+
+    uczelnia_attr = "pokazuj_ranking_autorow"
+    group_required = GR_RAPORTY_WYSWIETLANIE
+    raise_exception = True
+    redirect_unauthenticated_users = True
+
+
+class RankingAutorowFormularz(RankingAutorowDostepMixin, FormView):
     form_class = RankingAutorowForm
-    nazwa_raportu = "Ranking autorów"
+    nazwa_raportu = _("Ranking autorów")
 
     template_name = "ranking_autorow/form.html"
     success_url = "."
@@ -114,16 +133,17 @@ class RankingAutorowTable(Table):
         )
 
     lp = Column(
+        _("Lp"),
         empty_values=(),
         orderable=False,
         attrs={"td": {"class": "bpp-lp-column"}},
         exclude_from_export=True,
     )
 
-    autor = Column(order_by=("autor__nazwisko", "autor__imiona"))
-    punkty_kbn_sum = Column("Punkty MNiSW/MEiN", "punkty_kbn_sum")
+    autor = Column(_("Autor"), order_by=("autor__nazwisko", "autor__imiona"))
+    punkty_kbn_sum = Column(_("Punkty MNiSW"), "punkty_kbn_sum")
     impact_factor_sum = Column("Impact Factor", "impact_factor_sum")
-    liczba_cytowan_sum = Column("Liczba cytowań", "liczba_cytowan_sum")
+    liczba_cytowan_sum = Column(_("Liczba cytowań"), "liczba_cytowan_sum")
 
     def render_lp(self):
         self.lp_counter = getattr(
@@ -132,6 +152,8 @@ class RankingAutorowTable(Table):
         return f"{next(self.lp_counter)}."
 
     def render_autor(self, record):
+        if not record.autor.pokazuj_strone_autora:
+            return str(record.autor)
         url = reverse("bpp:browse_autor", args=(record.autor.slug,))
         # format_html escapuje {record.autor} — nazwisko autora (potencjalnie
         # z importu bez sanityzacji) nie może wstrzyknąć markupu na publiczną,
@@ -159,13 +181,23 @@ class RankingAutorowJednostkaWydzialTable(RankingAutorowTable):
     # verbose_name z ostatniego segmentu accessora — a oba (``jednostka__nazwa``
     # i ``jednostka__wydzial__nazwa``) rozwiązują się do pola ``Jednostka.nazwa``
     # (verbose_name „nazwa") → dwie identyczne kolumny „Nazwa".
-    jednostka = Column("Jednostka", accessor="jednostka__nazwa")
-    wydzial = Column("Wydział", accessor="jednostka__wydzial__nazwa")
+    # FD 669: wyświetlamy nazwę w języku strony, sortujemy po polskiej.
+    jednostka = Column(
+        _("Jednostka"),
+        accessor="jednostka__nazwa_wyswietlana",
+        order_by="jednostka__nazwa",
+    )
+    wydzial = Column(
+        _("Wydział"),
+        accessor="jednostka__wydzial__nazwa_wyswietlana",
+        order_by="jednostka__wydzial__nazwa",
+    )
 
 
-class RankingAutorow(ExportMixin, SingleTableView):
+class RankingAutorow(RankingAutorowDostepMixin, ExportMixin, SingleTableView):
     template_name = "ranking_autorow/results.html"
     export_formats = ["csv", "json", "xls", "xlsx", "ods"]
+    export_class = BezpiecznyTableExport
 
     def get_export_filename(self, export_format):
         """Generate filename for exports"""
@@ -258,6 +290,13 @@ class RankingAutorow(ExportMixin, SingleTableView):
         if uczelnia is not None and not tylko_jedna_uczelnia():
             qset = qset.filter(autor__aktualna_jednostka__uczelnia=uczelnia)
 
+        # FD#640: autorów spoza uczelni (przypisanych wyłącznie do jednostki
+        # obcej) nie ma w rankingu — ani na stronie, ani w eksporcie; sum
+        # punktów obcego autora nie liczymy. Jeden podzapytaniowy filtr na
+        # cały queryset (bez sprawdzania autor po autorze).
+        if uczelnia is not None:
+            qset = qset.exclude(autor__in=Autor.objects.spoza_uczelni(uczelnia))
+
         return qset
 
     def _apply_type_filters(self, qset):
@@ -273,7 +312,7 @@ class RankingAutorow(ExportMixin, SingleTableView):
 
     def _apply_exclusions(self, qset):
         qset = qset.exclude(impact_factor_sum=0, liczba_cytowan_sum=0, punkty_kbn_sum=0)
-        qset = qset.exclude(autor__pokazuj=False)
+        qset = qset.exclude(autor__pokazuj_w_rankingu=False)
 
         if self.bez_kol_naukowych:
             # Faza B (#438): wykluczenie kół po fladze FK ``rodzaj`` (spójnie z
@@ -393,11 +432,13 @@ class RankingAutorow(ExportMixin, SingleTableView):
 
         # Build title
         if jeden_rok:
-            context["table_title"] = f"Ranking autorów za rok {context['rok']}"
+            context["table_title"] = gettext("Ranking autorów za rok %(rok)s") % {
+                "rok": context["rok"]
+            }
         else:
-            context["table_title"] = (
-                f"Ranking autorów za lata {context['od_roku']} - {context['do_roku']}"
-            )
+            context["table_title"] = gettext(
+                "Ranking autorów za lata %(od_roku)s - %(do_roku)s"
+            ) % {"od_roku": context["od_roku"], "do_roku": context["do_roku"]}
 
         # Build subtitle based on filters
         subtitle_parts = []

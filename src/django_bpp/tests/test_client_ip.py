@@ -54,3 +54,22 @@ def test_ignores_trailing_empty_and_whitespace_tokens():
 def test_empty_xff_falls_back_to_remote_addr():
     req = _req(xff="   ", remote_addr="198.51.100.4")
     assert get_client_ip(req) == "198.51.100.4"
+
+
+def test_liczba_proxy_dwa_bierze_drugi_od_prawej(settings):
+    # Przed nginx stoi load balancer, który sam dokleja IP klienta.
+    settings.BPP_TRUSTED_PROXY_COUNT = 2
+    req = _req(xff="9.9.9.9, 203.0.113.7, 10.0.0.2")
+    assert get_client_ip(req) == "203.0.113.7"
+
+
+def test_liczba_proxy_wieksza_niz_wpisow_bierze_pierwszy(settings):
+    settings.BPP_TRUSTED_PROXY_COUNT = 3
+    req = _req(xff="203.0.113.7")
+    assert get_client_ip(req) == "203.0.113.7"
+
+
+def test_liczba_proxy_zero_ignoruje_naglowek(settings):
+    settings.BPP_TRUSTED_PROXY_COUNT = 0
+    req = _req(xff="9.9.9.9", remote_addr="198.51.100.4")
+    assert get_client_ip(req) == "198.51.100.4"

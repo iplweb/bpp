@@ -3,11 +3,13 @@ import sys
 import uuid
 from functools import update_wrapper
 
-import rollbar
-from django.conf import settings
+import reversion
 from django.contrib import admin, messages
 from django.contrib.admin import helpers
+from django.contrib.admin.options import IS_POPUP_VAR
 from django.contrib.admin.templatetags.admin_urls import add_preserved_filters
+from django.contrib.auth import get_permission_codename
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import render
@@ -15,18 +17,24 @@ from django.urls import reverse
 from django.utils.html import format_html, format_html_join
 from django.utils.http import urlencode
 from django_sendfile import sendfile
-from djangoql.admin import DjangoQLSearchMixin
-from templated_email import send_templated_mail
+from reversion_compare.admin import CompareVersionAdmin
 
 from bpp.admin.core import DynamicAdminFilterMixin
+from bpp.admin.helpers.djangoql import BppDjangoQLSearchMixin
 from bpp.admin.helpers.fieldsets import MODEL_Z_OPLATA_ZA_PUBLIKACJE
+from bpp.admin.helpers.mixins import BppSoftDeleteAdminMixin
+from bpp.admin.helpers.wersje import HistoriaWersjiMixin
+from bpp.models import Autor, Uczelnia
 from bpp.util import zaloguj_polkniety_wyjatek
+from bpp.wersjonowanie import zapewnij_wersje_poczatkowa
+from bpp.zglaszanie_bledow import capture_exception
 from import_common.normalization import extract_doi_from_url
 from zglos_publikacje.models import (
     Zgloszenie_Publikacji,
     Zgloszenie_Publikacji_Autor,
     Zgloszenie_Publikacji_Zalacznik,
 )
+from zglos_publikacje.powiadomienia import wyslij_do_zglaszajacego
 
 from .filters import (
     DzienTygodniaFilter,
@@ -35,7 +43,7 @@ from .filters import (
     StanObslugiFilter,
     WydzialJednostkiPierwszegoAutora,
 )
-from .forms import ZwrocEmailForm
+from .forms import DopasujAutoraForm, ZwrocEmailForm
 
 logger = logging.getLogger(__name__)
 
@@ -48,8 +56,42 @@ def _nazwa_pliku_do_pobrania(plik, oryginalna_nazwa_pliku=""):
 
 class Zgloszenie_Publikacji_AutorInline(admin.StackedInline):
     model = Zgloszenie_Publikacji_Autor
-    fields = ["autor", "jednostka", "dyscyplina_naukowa"]
+    fields = [
+        "kolejnosc",
+        "autor",
+        "autor_spoza_bpp",
+        "jednostka",
+        "dyscyplina_naukowa",
+    ]
+    readonly_fields = ["autor_spoza_bpp"]
     extra = 0
+
+    @admin.display(description="Autor spoza BPP")
+    def autor_spoza_bpp(self, obj):
+        """Osoba wpisana tekstem (nie ma jej w BPP) — redaktor dopasowuje ją
+        do autora w BPP („🔗 Dopasuj autorów spoza BPP”). Po dopasowaniu
+        zostaje ślad, jak osobę zgłoszono."""
+        if obj is None:
+            return "-"
+        if obj.spoza_bpp:
+            url = reverse(
+                "admin:zglos_publikacje_zgloszenie_publikacji_dopasuj_autorow",
+                args=[obj.rekord_id],
+            )
+            return format_html(
+                '<a href="{}?{}" class="autor-spoza-bpp-link">👤 <strong>{}</strong>'
+                " — spoza bazy</a> · kliknij, aby dodać go jako nowego autora "
+                "albo wskazać istniejącego",
+                url,
+                urlencode({"wiersz": obj.pk}),
+                obj.opis_autora_spoza_bpp(),
+            )
+        if obj.nazwisko:
+            return format_html(
+                "🔗 dopasowany przez redakcję; zgłoszono jako: {}",
+                obj.opis_autora_spoza_bpp(),
+            )
+        return "-"
 
 
 class Zgloszenie_Publikacji_ZalacznikInline(admin.TabularInline):
@@ -77,7 +119,14 @@ class Zgloszenie_Publikacji_ZalacznikInline(admin.TabularInline):
 
 @admin.register(Zgloszenie_Publikacji)
 class Zgloszenie_PublikacjiAdmin(
-    DjangoQLSearchMixin, DynamicAdminFilterMixin, admin.ModelAdmin
+    BppDjangoQLSearchMixin,
+    DynamicAdminFilterMixin,
+    # Kosz jak w reszcie admina (filtr „♻️ Kosz", „Usuń do kosza", „♻️
+    # Przywróć"). OSTATNI przed ``ModelAdmin`` — patrz docstring mixinu.
+    BppSoftDeleteAdminMixin,
+    # Historia zmian (FD#587): tuż przed terminalną klasą admina.
+    HistoriaWersjiMixin,
+    CompareVersionAdmin,
 ):
     djangoql_completion_enabled_by_default = False
     djangoql_completion = True
@@ -123,7 +172,7 @@ class Zgloszenie_PublikacjiAdmin(
         + MODEL_Z_OPLATA_ZA_PUBLIKACJE
         + (
             "email",
-            "strona_www",
+            "strona_www_link",
             "pliki_do_pobrania",
             "wydawca_zgloszenia",
             "wydawca_bpp",
@@ -145,6 +194,7 @@ class Zgloszenie_PublikacjiAdmin(
     # rekordu i dwa komplety zapytań na każdy render strony.
     readonly_fields = [
         "pliki_do_pobrania",
+        "strona_www_link",
     ]
 
     inlines = [
@@ -164,6 +214,26 @@ class Zgloszenie_PublikacjiAdmin(
     def has_change_permission(self, request, obj=None):
         return False
 
+    def moze_zwracac(self, request):
+        """„Zwróć do autora” zmienia status zgłoszenia i wysyła zgłaszającemu
+        nowy link do edycji — wymaga uprawnienia ``change`` do zgłoszeń
+        (formularz zgłoszenia nie jest edytowalny, więc pytamy wprost)."""
+        opts = self.model._meta
+        return request.user.has_perm(
+            f"{opts.app_label}.{get_permission_codename('change', opts)}"
+        )
+
+    def moze_przywracac(self, request):
+        """Przywracanie z kosza = ``delete`` + ``change`` (jak wszędzie).
+
+        Formularz zgłoszenia nie jest edytowalny (``has_change_permission``
+        zawsze ``False``), więc o ``change`` pytamy użytkownika wprost.
+        """
+        opts = self.model._meta
+        return self.has_delete_permission(request) and request.user.has_perm(
+            f"{opts.app_label}.{get_permission_codename('change', opts)}"
+        )
+
     def get_urls(self):
         from django.urls import re_path as url
 
@@ -182,6 +252,11 @@ class Zgloszenie_PublikacjiAdmin(
                 name=f"{info[0]}_{info[1]}_zwroc",
             ),
             url(
+                r"^(.+)/dopasuj-autorow/$",
+                wrap(self.dopasuj_autorow_view),
+                name=f"{info[0]}_{info[1]}_dopasuj_autorow",
+            ),
+            url(
                 r"^(.+)/pobierz_plik/$",
                 wrap(self.pobierz_plik_view),
                 name=f"{info[0]}_{info[1]}_pobierz_plik",
@@ -197,14 +272,40 @@ class Zgloszenie_PublikacjiAdmin(
 
         return urls + super_urls
 
+    def changelist_view(self, request, extra_context=None):
+        # FD#640: bez obcej jednostki uczelni nie da się zgłosić autora spoza
+        # uczelni — przypominamy redakcji tam, gdzie obsługuje zgłoszenia.
+        for uczelnia in Uczelnia.objects.filter(obca_jednostka=None).order_by("nazwa"):
+            messages.warning(
+                request,
+                f"Uczelnia „{uczelnia}” nie ma ustawionej obcej jednostki — "
+                "w formularzu zgłaszania prac nie da się zgłosić autora spoza "
+                "uczelni. Ustaw ją ręcznie: Uczelnia → „Obca jednostka”.",
+                fail_silently=True,
+            )
+        return super().changelist_view(request, extra_context=extra_context)
+
     def change_view(self, request, object_id, form_url="", extra_context=None):
         # Udostępnij szablonowi URL importera, by przycisk „Użyj importera"
         # mógł stanąć w pasku akcji nad tabelą (blok object-tools), a nie w
         # readonly wierszu tabeli (Freshdesk #430).
         extra_context = extra_context or {}
+        extra_context["moze_zwracac"] = self.moze_zwracac(request)
         obj = self.get_object(request, object_id)
         if obj is not None:
-            extra_context["importer_url"] = self.importer_url(obj)
+            # Zgłoszenie z kosza jest tylko do odczytu: bez importera, zwrotu
+            # i dodawania rekordu (najpierw „♻️ Przywróć").
+            if obj.deleted_at is None:
+                # ``_changelist_filters`` — filtry listy, z której operator tu
+                # wszedł (admin dokleja je przy ``preserve_filters``).
+                # Importer wraca z nimi przyciskiem „Wróć do zgłoszeń"
+                # (FD#482).
+                extra_context["importer_url"] = self.importer_url(
+                    obj, changelist_filters=request.GET.get("_changelist_filters")
+                )
+            extra_context["autorow_spoza_bpp"] = (
+                obj.zgloszenie_publikacji_autor_set.filter(autor=None).count()
+            )
             if obj.czy_zaimportowane:
                 # Panel „📥 Zaimportowane …" nad formularzem (FD#443, §8).
                 url, nazwa = self._rekord_url_i_nazwa(obj)
@@ -245,7 +346,7 @@ class Zgloszenie_PublikacjiAdmin(
             zaloguj_polkniety_wyjatek(
                 f"Budowanie linku do odpowiednika w BPP (zgłoszenie pk={obj.pk})",
                 logger=logger,
-                do_rollbar=False,
+                do_monitoringu=False,
             )
             return None, None
 
@@ -280,7 +381,15 @@ class Zgloszenie_PublikacjiAdmin(
     @transaction.atomic
     def zwroc_view(self, request, id, form_url="", extra_context=None):
         opts = Zgloszenie_Publikacji._meta
-        obj = Zgloszenie_Publikacji.objects.get(pk=id)
+        # Sam dostęp do panelu (``admin_view``) nie wystarcza: zwrot zmienia
+        # zgłoszenie i wysyła e-mail z linkiem do edycji.
+        if not self.moze_zwracac(request):
+            raise PermissionDenied
+        # Przez ``get_object`` (zakres admina), a zgłoszenia z kosza nie
+        # zwracamy (najpierw „Przywróć").
+        obj = self.get_object(request, id)
+        if obj is None or obj.deleted_at is not None:
+            raise Http404("Zgłoszenie nie istnieje albo jest w koszu")
         form_class = ZwrocEmailForm
 
         add = False
@@ -289,31 +398,37 @@ class Zgloszenie_PublikacjiAdmin(
             form = form_class(request.POST, request.FILES, instance=obj)
             form_validated = form.is_valid()
             if form_validated:
-                new_object = self.save_form(request, form, change=True)
-                new_object.status = Zgloszenie_Publikacji.Statusy.WYMAGA_ZMIAN
-                new_object.kod_do_edycji = uuid.uuid4()
-                self.save_model(request, new_object, form, not add)
                 change_message = f"Rekord został zwrócony, przyczyna {form.cleaned_data['przyczyna_zwrotu']}"
+                # Zwrot jako wersja w historii (FD#587): stan sprzed zwrotu
+                # i po nim, z przyczyną w opisie zmiany.
+                zapewnij_wersje_poczatkowa(Zgloszenie_Publikacji.objects.get(pk=obj.pk))
+                with transaction.atomic(), reversion.create_revision():
+                    new_object = self.save_form(request, form, change=True)
+                    new_object.status = Zgloszenie_Publikacji.Statusy.WYMAGA_ZMIAN
+                    new_object.kod_do_edycji = uuid.uuid4()
+                    self.save_model(request, new_object, form, not add)
+                    reversion.add_to_revision(new_object)
+                    reversion.set_user(request.user)
+                    reversion.set_comment(change_message)
                 self.log_change(request, new_object, change_message)
 
                 def _():
                     sent_okay = None
                     try:
-                        send_templated_mail(
-                            template_name="zwroc_zgloszenie",
-                            from_email=getattr(
-                                settings, "DEFAULT_FROM_EMAIL", "webmaster@localhost"
-                            ),
+                        # FD#672: nadawca i serwer SMTP uczelni z adresu,
+                        # pod którym redakcja obsługuje zgłoszenie.
+                        # FD 669: mail w języku zgłoszenia (panel jest
+                        # zawsze po polsku).
+                        wyslij_do_zglaszajacego(
+                            Uczelnia.objects.get_for_request(request),
+                            "zwroc_zgloszenie",
+                            obj,
+                            {"site_url": request.get_host()},
                             headers={"reply-to": request.user.email},
-                            recipient_list=[obj.email],
-                            context={
-                                "object": obj,
-                                "site_url": request.get_host(),
-                            },
                         )
                         sent_okay = True
                     except Exception:
-                        rollbar.report_exc_info(sys.exc_info())
+                        capture_exception(sys.exc_info())
 
                         messages.add_message(
                             request,
@@ -364,6 +479,168 @@ class Zgloszenie_PublikacjiAdmin(
         context.update(extra_context or {})
 
         return render(request, self.zwroc_view_template, context)
+
+    dopasuj_autorow_template = (
+        "admin/zglos_publikacje/zgloszenie_publikacji/dopasuj_autorow.html"
+    )
+
+    def dopasuj_autorow_view(self, request, id):
+        """Redakcja dopasowuje autorów spoza BPP ze zgłoszenia do autorów
+        w BPP (wybór z podpowiedzi albo wyszukiwarka z zakładaniem autora).
+
+        Dopasowany wiersz staje się zwykłym autorem z BPP z jednostką;
+        imiona, nazwisko, ORCID i afiliacja zostają jako ślad, jak osobę
+        zgłoszono. Zmiana to wersja w historii zgłoszenia (FD#587).
+        Reguła kreatora „co najmniej jeden autor uczelni” tu nie obowiązuje.
+        """
+        from django.forms import formset_factory
+
+        from zglos_publikacje.pdf_autorzy import kandydaci_w_bpp
+
+        if not self.moze_zwracac(request):
+            raise PermissionDenied
+        obj = self.get_object(request, id)
+        if obj is None or obj.deleted_at is not None:
+            raise Http404("Zgłoszenie nie istnieje albo jest w koszu")
+
+        jeden_wiersz = request.GET.get("wiersz", "")
+        wiersze = self._wiersze_do_dopasowania(obj, jeden_wiersz)
+        pozycje = {
+            pk: nr
+            for nr, pk in enumerate(
+                obj.zgloszenie_publikacji_autor_set.values_list("pk", flat=True),
+                start=1,
+            )
+        }
+        uczelnia = Uczelnia.objects.get_for_request(request)
+        kandydaci = {zpa.pk: kandydaci_w_bpp(zpa) for zpa in wiersze}
+        po_pk = {zpa.pk: zpa for zpa in wiersze}
+
+        FormSet = formset_factory(DopasujAutoraForm, extra=0)
+
+        def _formset(data=None):
+            fs = FormSet(
+                data,
+                initial=[{"wiersz": zpa.pk} for zpa in wiersze],
+                form_kwargs={"uczelnia": uczelnia, "wiersze": po_pk, "rok": obj.rok},
+                prefix="dopasuj",
+            )
+            for form, zpa in zip(fs.forms, wiersze, strict=False):
+                form.fields["kandydat"].choices = [("", "— nie wybieraj —")] + [
+                    (str(a.pk), f"{a} ({opis})") for a, opis in kandydaci[zpa.pk]
+                ]
+            return fs
+
+        if request.method == "POST":
+            formset = _formset(request.POST)
+            if formset.is_valid():
+                odpowiedz = self._obsluz_dopasowanie(request, obj, formset, po_pk)
+                if odpowiedz is not None:
+                    return odpowiedz
+        else:
+            formset = _formset()
+
+        context = {
+            **self.admin_site.each_context(request),
+            "title": f"Dopasuj autorów spoza BPP — {obj.tytul_oryginalny}",
+            "jeden_wiersz": bool(jeden_wiersz),
+            "moze_dodac_autora": self._moze_dodac_autora(request),
+            "opts": self.model._meta,
+            "original": obj,
+            "formset": formset,
+            "wiersze": [
+                (
+                    form,
+                    po_pk[form.initial["wiersz"]],
+                    pozycje[form.initial["wiersz"]],
+                    self._url_nowego_autora(po_pk[form.initial["wiersz"]]),
+                )
+                for form in formset.forms
+            ],
+        }
+        return render(request, self.dopasuj_autorow_template, context)
+
+    def _obsluz_dopasowanie(self, request, obj, formset, po_pk):
+        """Zapis poprawnego formsetu dopasowania. Zwraca przekierowanie albo
+        ``None``, gdy zapis się nie udał (strona pokazuje się ponownie)."""
+        zmiany = []
+        for form in formset:
+            autor = form.cleaned_data.get("wybrany_autor")
+            zpa = po_pk.get(form.cleaned_data.get("wiersz"))
+            if autor is None or zpa is None:
+                continue
+            zmiany.append(
+                (
+                    zpa,
+                    autor,
+                    form.cleaned_data["wybrana_jednostka"],
+                    form.cleaned_data.get("wybrana_dyscyplina"),
+                )
+            )
+        if not zmiany:
+            messages.warning(request, "Nie wybrano żadnego autora.")
+            return HttpResponseRedirect("../change/")
+        try:
+            self._zapisz_dopasowanie(request, obj, zmiany)
+        except ValidationError as e:
+            # Formularz sprawdza wiersze walidacją modelu; tu trafia tylko
+            # to, co zmieniło się w bazie w międzyczasie. Zapis jest
+            # w transakcji — nic nie zostało zmienione.
+            messages.error(
+                request, "Nie zapisano dopasowania: " + "; ".join(e.messages)
+            )
+            return None
+        messages.info(
+            request,
+            f"Dopasowano autorów spoza BPP: {len(zmiany)}. Sprawdź "
+            "jednostkę i dyscyplinę przy dopasowanym autorze.",
+        )
+        return HttpResponseRedirect("../change/")
+
+    @staticmethod
+    def _wiersze_do_dopasowania(obj, jeden_wiersz=""):
+        """Autorzy spoza BPP zgłoszenia. ``jeden_wiersz`` (``?wiersz=<pk>``,
+        kliknięcie autora spoza BPP na stronie zgłoszenia) zawęża do niego."""
+        wiersze = obj.zgloszenie_publikacji_autor_set.filter(autor=None)
+        if jeden_wiersz:
+            if not jeden_wiersz.isdigit():
+                raise Http404("Nieprawidłowy wiersz")
+            wiersze = wiersze.filter(pk=jeden_wiersz)
+        return list(wiersze.order_by("kolejnosc", "pk"))
+
+    def _moze_dodac_autora(self, request):
+        autor_admin = self.admin_site._registry.get(Autor)
+        return autor_admin is not None and autor_admin.has_add_permission(request)
+
+    @staticmethod
+    def _url_nowego_autora(zpa):
+        """Formularz dodawania autora (okno popup) z imionami, nazwiskiem
+        i ORCID z wiersza zgłoszenia."""
+        dane = {IS_POPUP_VAR: 1, "imiona": zpa.imiona, "nazwisko": zpa.nazwisko}
+        if zpa.orcid:
+            dane["orcid"] = zpa.orcid
+        return reverse("admin:bpp_autor_add") + "?" + urlencode(dane)
+
+    @transaction.atomic
+    def _zapisz_dopasowanie(self, request, obj, zmiany):
+        zapewnij_wersje_poczatkowa(Zgloszenie_Publikacji.objects.get(pk=obj.pk))
+        opisy = []
+        with reversion.create_revision():
+            for zpa, autor, jednostka, dyscyplina in zmiany:
+                opis = f"{jednostka}" + (f", {dyscyplina}" if dyscyplina else "")
+                opisy.append(f"{zpa.opis_autora_spoza_bpp()} → {autor} ({opis})")
+                zpa.autor = autor
+                zpa.jednostka = jednostka
+                zpa.dyscyplina_naukowa = dyscyplina
+                zpa.afiliuje = jednostka.przyjmuje_afiliacje()
+                if uczelnia := Uczelnia.objects.get_for_request(request):
+                    zpa._uczelnia = uczelnia
+                zpa.save()
+            reversion.add_to_revision(Zgloszenie_Publikacji.objects.get(pk=obj.pk))
+            reversion.set_user(request.user)
+            komentarz = "Redakcja dopasowała autorów spoza BPP: " + "; ".join(opisy)
+            reversion.set_comment(komentarz)
+        self.log_change(request, obj, komentarz)
 
     def pobierz_plik_view(self, request, id):
         """Pobierz plik załącznika przez X-Accel-Redirect (legacy)."""
@@ -429,6 +706,21 @@ class Zgloszenie_PublikacjiAdmin(
             display_name,
         )
 
+    @admin.display(description="Dostępna w sieci pod adresem")
+    def strona_www_link(self, obj):
+        """Adres pracy otwierany w nowej karcie (FD#456).
+
+        Domyślny render ``URLField`` w adminie to link w tej samej karcie —
+        klik wyrzucał operatora z oglądanego zgłoszenia.
+        """
+        if not obj.strona_www:
+            return "-"
+        return format_html(
+            '<a href="{}" target="_blank" rel="noopener noreferrer">{}</a>',
+            obj.strona_www,
+            obj.strona_www,
+        )
+
     @admin.display(description="Pliki")
     def pliki_do_pobrania(self, obj):
         """Wyświetla wszystkie pliki - stare pole plik + nowe załączniki."""
@@ -472,7 +764,9 @@ class Zgloszenie_PublikacjiAdmin(
 
         return format_html_join("<br/>", "{}", ((part,) for part in parts))
 
-    def importer_url(self, obj: Zgloszenie_Publikacji) -> str | None:
+    def importer_url(
+        self, obj: Zgloszenie_Publikacji, changelist_filters: str | None = None
+    ) -> str | None:
         """Zbuduj URL importera dla adresu zgłoszenia albo zwróć ``None``.
 
         Priorytet: jeśli z pola „Dostępna w sieci pod adresem" (lub z pola
@@ -485,6 +779,10 @@ class Zgloszenie_PublikacjiAdmin(
         Zgłoszenie już domknięte importerem także zwraca ``None``: przycisk
         znika, żeby operator nie zaimportował tej samej pracy drugi raz
         (FD#443, §7 specyfikacji).
+
+        ``changelist_filters`` (querystring filtrów listy zgłoszeń) jedzie
+        do importera jako ``zgloszenia_filtry`` — po imporcie przycisk
+        „Wróć do zgłoszeń" wraca na tę samą listę (FD#482).
         """
         if obj.status == Zgloszenie_Publikacji.Statusy.ZAIMPORTOWANY:
             return None
@@ -507,6 +805,8 @@ class Zgloszenie_PublikacjiAdmin(
         # Kontekst zgłoszenia musi przeżyć skok do importera — bez niego
         # sesja importu nie ma jak domknąć zgłoszenia (FD#443, §6 ścieżka A).
         params["zgloszenie"] = obj.pk
+        if changelist_filters:
+            params["zgloszenia_filtry"] = changelist_filters
 
         return "{}?{}".format(
             reverse("importer_publikacji:index"),
@@ -528,7 +828,7 @@ class Zgloszenie_PublikacjiAdmin(
             zaloguj_polkniety_wyjatek(
                 f"Ustalanie wydziału pierwszego autora zgłoszenia (pk={obj.pk})",
                 logger=logger,
-                do_rollbar=False,
+                do_monitoringu=False,
             )
 
     wydzial_pierwszego_autora.short_description = "Wydział pierwszego autora"

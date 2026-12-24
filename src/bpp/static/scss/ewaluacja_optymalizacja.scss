@@ -1,5 +1,7 @@
 // Ewaluacja optymalizacja styles
 
+@import "tryb-telefonu";
+
 // Spinning animation for throbber
 @keyframes spin {
   from {
@@ -166,6 +168,11 @@ table tbody tr {
   background: transparent;
   padding: 0.5rem 0;
   z-index: 5;
+
+  // Telefon: za mało miejsca na kolejny przyklejony pasek.
+  @include bpp-ekran-telefonu {
+    position: static;
+  }
 
   // Panel ma białe tło, bez zewnętrznej ramki
   .callout {
@@ -348,7 +355,7 @@ table tbody tr {
 .ewaluacja-optymalizacja__pagination-link--disabled {
   display: inline-block;
   background: #e9ecef;
-  color: #6c757d;
+  color: #636b73;
   border: 1px solid #dee2e6;
   border-radius: 6px;
   padding: 0.4rem 0.6rem;
@@ -375,11 +382,11 @@ table tbody tr {
 
 .ewaluacja-optymalizacja__pagination-ellipsis {
   padding: 0 0.3rem;
-  color: #6c757d;
+  color: #636b73;
 }
 
 .ewaluacja-optymalizacja__pagination-count {
-  color: #6c757d;
+  color: #636b73;
   font-size: 0.8rem;
 }
 

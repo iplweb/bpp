@@ -211,17 +211,14 @@
                 <p><span class="fi-info"></span> <strong>Ważne:</strong>
                 Utworzono snapshot nr {{ result.snapshot_id }} przed zmianami.
                 W razie potrzeby możesz go przywrócić w module
-                <a href="/snapshot_odpiec/">Snapshoty odpięć</a>.</p>
+                <a href="{% url 'snapshot_odpiec:index' %}">Snapshoty odpięć</a>.</p>
             </div>
         {% endif %}
     </div>
 
-    <script>
-        // Przekieruj za 2 sekundy
-        setTimeout(function() {
-            window.location.href = "{% url 'ewaluacja_optymalizacja:index' %}";
-        }, 2000);
-    </script>
+    {# Przekierowanie za 2 sekundy: postep-odpinania.js (htmx:load). #}
+    <div hidden data-przekieruj-na="{% url 'ewaluacja_optymalizacja:index' %}"
+         data-przekieruj-po="2000"></div>
 
 {% else %}
     <!-- Zadanie zakończone z błędem -->
@@ -237,12 +234,6 @@
 
 <!-- Zatrzymaj polling jeśli zadanie jest gotowe -->
 {% if task_ready %}
-<script>
-    // Zatrzymaj HTMX polling na progress-container
-    var container = document.getElementById('progress-container');
-    if (container) {
-        // Usuń atrybut hx-trigger żeby zatrzymać polling
-        container.removeAttribute('hx-trigger');
-    }
-</script>
+{# Zatrzymanie pollingu: postep-odpinania.js (htmx:load). #}
+<div hidden data-zatrzymaj-polling="progress-container"></div>
 {% endif %}

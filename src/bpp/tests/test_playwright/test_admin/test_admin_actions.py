@@ -12,14 +12,16 @@ from model_bakery import baker
 from playwright.sync_api import Page
 
 from bpp.models import Uczelnia
+from django_bpp.playwright_util import przejdz_do_zakladki
 
 
 def test_bug_on_user_add(admin_page: Page, channels_live_server):
     """Test that user creation in admin works without errors (regression test)."""
     admin_page.goto(channels_live_server.url + reverse("admin:bpp_bppuser_add"))
     admin_page.fill('input[name="username"]', "as")
-    admin_page.fill('input[name="password1"]', "as")
-    admin_page.fill('input[name="password2"]', "as")
+    haslo = "dluga-fraza-hasla-testowego"  # noqa: S105  # pragma: allowlist secret
+    admin_page.fill('input[name="password1"]', haslo)
+    admin_page.fill('input[name="password2"]', haslo)
     admin_page.click('input[name="_continue"]')
 
     # Wait for navigation and check the new page contains the expected text
@@ -47,6 +49,7 @@ def test_admin_domyslnie_afiliuje_nowy_rekord(
     # Add an extra autor inline by clicking "Dodaj powiązanie autora" link.
     # Django 5.0+ Polish translation prepends "kolejne(go)(-ną)(-ny)" between
     # "Dodaj" and the verbose_name, so match the stable suffix instead.
+    przejdz_do_zakladki(admin_page, "autorzy")
     admin_page.locator("a.grp-add-handler", has_text="powiązanie autora").first.click()
 
     # Check if the afiliuje checkbox is checked according to the expected value
@@ -104,6 +107,7 @@ def test_admin_domyslnie_afiliuje_istniejacy_rekord(
     # Add extra autor inline - click the first "Add another powiązanie autora"
     # link. Django 5.0+ Polish translation prepends "kolejne(go)(-ną)(-ny)" so
     # match only the stable suffix.
+    przejdz_do_zakladki(admin_page, "autorzy")
     admin_page.locator("a.grp-add-handler", has_text="powiązanie autora").first.click()
 
     # Wait for the new inline form to appear

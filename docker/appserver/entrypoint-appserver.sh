@@ -7,6 +7,25 @@ export PGPASSWORD="${DJANGO_BPP_DB_PASSWORD}"
 
 cd /app
 
+# Czekaj na zaleznosci (baza, Redis). Demon Dockera po restarcie hosta podnosi
+# kontenery naraz, bez kolejnosci z depends_on - wiec czekamy tutaj, po cichu,
+# zamiast konczyc sie tracebackiem i restartowac w kolko. Dziala tez bez DNS.
+# W tle + `wait`, zeby SIGTERM (docker stop) przerwal czekanie od razu: sh jako
+# PID 1 obsluguje trap dopiero po zakonczeniu polecenia pierwszoplanowego.
+# Patrz src/django_bpp/czekaj_na_zaleznosci.py (BPP_CZEKAJ_*).
+trap 'exit 143' TERM INT
+python src/django_bpp/czekaj_na_zaleznosci.py --redis --baza &
+wait $! || exit 1
+trap - TERM INT
+
+# Komunikat INFO „Serwer startuje” w GlitchTipie/Rollbarze. W tle i bez wpływu
+# na start. Pozostałe dwa („przyjmuje połączenia”, „wyłącza się”) wysyła
+# gunicorn_conf.py. Bez skonfigurowanego monitoringu nic nie wysyła.
+(
+    python src/manage.py zglos_start_serwera \
+        || echo "  [bg] UWAGA: zglos_start_serwera nie powiodlo sie."
+) &
+
 # === PHASE 1: Migration (BLOCKING) ===
 # baseline_load fast-imports baseline.sql on an empty DB (no-op
 # otherwise); migrate then applies the small delta of newer migrations.
@@ -49,9 +68,42 @@ echo "Starting background tasks..."
         python src/manage.py collectstatic --noinput -v0 --traceback
     fi
 
+    # Migracja wyglądu: motywy z konfiguratora zbudowane w starszej wersji
+    # BPP przebudowują się z zapisanych ustawień (bpp/motyw_kompilator.py,
+    # V8). Po seedzie STATIC_ROOT, bo kompilator czyta z niego dart-sassa
+    # i źródła SCSS. Błąd nie zatrzymuje kontenera — stary CSS zostaje.
+    echo "  [bg] odswiez_motywy..."
+    python src/manage.py odswiez_motywy \
+        || echo "  [bg] UWAGA: odswiez_motywy nie powiodlo sie (stary motyw zostaje)"
+
     echo "  [bg] compress..."
     python src/manage.py compress -v0 --force --traceback
     echo "  [bg] compress done."
+
+    # Prekompresja gzip wyjscia django-compressora ($STATIC_ROOT/CACHE,
+    # patrz COMPRESS_ROOT + COMPRESS_OUTPUT_DIR w settings/base.py).
+    # Reszta staticow ma `.gz` juz w obrazie (R16 w docker/bpp_base/Dockerfile),
+    # ale CACHE/ powstaje DOPIERO TERAZ, w runtime — build-time go nie widzial.
+    # To realny ruch: bare.html pakuje bundle.js (786 KB) w {% compress js %},
+    # wiec przegladarka pobiera CACHE/js/output.<hash>.js, a nie plik z .baked.
+    #
+    # Nieaktualny `.gz` nie grozi: compressor nazywa wyjscie content-hashem,
+    # wiec zmiana tresci = nowa nazwa pliku, a nie nadpisanie starej.
+    #
+    # Bledu NIE eskalujemy (skrypt leci z `sh -e`) — brak `.gz` degraduje sie
+    # miekko do `gzip on` w locie, a to nie powod, zeby nie wstal serwis.
+    # Logujemy za to glosno, bo inaczej regresja byla by niewidoczna.
+    if [ -d "$STATIC_ROOT/CACHE" ]; then
+        echo "  [bg] gzip CACHE..."
+        if find "$STATIC_ROOT/CACHE" -type f -size +1000c \
+                \( -name '*.js' -o -name '*.css' \) \
+                -exec gzip -9 -k -f {} +; then
+            echo "  [bg] gzip CACHE done."
+        else
+            echo "  [bg] UWAGA: prekompresja CACHE nie powiodla sie —"
+            echo "  [bg] nginx spadnie na gzip w locie (wolniej, ale dziala)."
+        fi
+    fi
 
     echo "  [bg] generate_500_page..."
     python src/manage.py generate_500_page

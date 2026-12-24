@@ -1,0 +1,125 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+{% load i18n admin_urls %}
+
+{# „📋 Kopiuj na kolejny rok” dla powiązań autor-dyscyplina (FD#719): #}
+{# formularz lat → podgląd (bez zapisu) → „Zastosuj”. Markup Grappelli. #}
+
+{% block content-class %}{% endblock %}
+
+{% block breadcrumbs %}
+  <ul class="grp-horizontal-list">
+    <li><a href="{% url 'admin:index' %}">{% trans "Home" %}</a></li>
+    <li><a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a></li>
+    <li><a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a></li>
+    <li>{{ title }}</li>
+  </ul>
+{% endblock %}
+
+{% block content %}
+<div class="g-d-c">
+  <form method="post" action="{{ url_formularza }}" novalidate>{% csrf_token %}
+    {{ form.autorzy }}
+
+    {% if plan %}
+      {{ form.rok_zrodlowy.as_hidden }}
+      {{ form.rok_docelowy.as_hidden }}
+      {{ form.rodzaje_autora.as_hidden }}
+      {{ form.wykluczeni }}
+      <fieldset class="module grp-module">
+        <h2>Podgląd: kopia z roku {{ plan.rok_zrodlowy }} na rok {{ plan.rok_docelowy }}</h2>
+        <div class="grp-row">
+          <p class="grp-description">
+            {% if liczba_autorow is not None %}Zawężono do autorów zaznaczonych na liście ({{ liczba_autorow }}).{% else %}Wszystkie powiązania z roku {{ plan.rok_zrodlowy }}.{% endif %}
+            Rodzaje autora: {{ wybrane_rodzaje }}.
+            Kopiowane są: rodzaj autora, wymiar etatu, dyscyplina z procentem i subdyscyplina z procentem.
+            Wpisy, które już istnieją w roku {{ plan.rok_docelowy }}, nie zostaną zmienione.
+            Nic nie zostanie zapisane, dopóki nie klikniesz „Zastosuj”.
+          </p>
+        </div>
+        <div class="grp-row"><strong>Zostanie utworzonych:</strong> {{ plan.do_utworzenia|length }}</div>
+        <div class="grp-row"><strong>Pominiętych — w roku {{ plan.rok_docelowy }} jest identyczny wpis:</strong> {{ plan.identyczne|length }}</div>
+        <div class="grp-row"><strong>Pominiętych — rozbieżności (w roku {{ plan.rok_docelowy }} są inne dane):</strong> {{ plan.rozbieznosci|length }}</div>
+      </fieldset>
+
+      {% if plan.rozbieznosci %}
+        <div class="grp-module">
+          <h2>Rozbieżności — nie zostaną zmienione: {{ plan.rozbieznosci|length }}</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Autor</th>
+                <th>Rok {{ plan.rok_zrodlowy }}</th>
+                <th>Rok {{ plan.rok_docelowy }} (zostaje)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in rozbieznosci_pokaz %}
+                <tr>
+                  <td><a href="{% url 'admin:bpp_autor_change' r.zrodlowy.autor_id %}">👤 {{ r.zrodlowy.autor }}</a></td>
+                  <td>{% include "admin/bpp/autor_dyscyplina/_wiersz_kopii.html" with ad=r.zrodlowy %}</td>
+                  <td><a href="{% url 'admin:bpp_autor_dyscyplina_change' r.docelowy.pk %}">✏️ {% include "admin/bpp/autor_dyscyplina/_wiersz_kopii.html" with ad=r.docelowy %}</a></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% if rozbieznosci_reszta %}
+            <div class="grp-row"><em>…i jeszcze {{ rozbieznosci_reszta }} (lista skrócona — pełną zobaczysz, porównując eksport obu lat)</em></div>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      {% if plan.do_utworzenia %}
+        <div class="grp-module" id="kopia-do-utworzenia" data-razem="{{ plan.do_utworzenia|length }}">
+          <h2>Zostaną utworzone: {{ plan.do_utworzenia|length }}</h2>
+          <div class="grp-row">
+            <p class="grp-description">Odznacz osoby, których nie chcesz kopiować. Skopiowane zostaną tylko zaznaczone.</p>
+          </div>
+          <table>
+            <thead><tr><th>Kopiuj</th><th>Autor</th><th>Rok {{ plan.rok_docelowy }}</th></tr></thead>
+            <tbody>
+              {% include "admin/bpp/autor_dyscyplina/_lista_do_utworzenia.html" %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+
+      <div class="grp-module grp-submit-row grp-fixed-footer">
+        <ul>
+          <li class="grp-float-left"><a href="{% url opts|admin_urlname:'changelist' %}" class="grp-button grp-cancel-link">{% trans "Cancel" %}</a></li>
+          {% if plan.do_utworzenia %}
+            <li><input type="submit" name="zastosuj" id="kopia-zastosuj" value="✅ Zastosuj — utwórz {{ plan.do_utworzenia|length }}" class="grp-button grp-default" /></li>
+          {% endif %}
+        </ul>
+      </div>
+    {% else %}
+      <fieldset class="module grp-module">
+        <h2>{{ title }}</h2>
+        <div class="grp-row">
+          <p class="grp-description">
+            {% if liczba_autorow is not None %}Kopia zawężona do autorów zaznaczonych na liście ({{ liczba_autorow }}).{% else %}Skopiowane zostaną powiązania autor-dyscyplina z roku źródłowego — tylko zaznaczonych niżej rodzajów autora.{% endif %}
+            Na następnej stronie zobaczysz podgląd — nic nie zostanie zapisane bez zatwierdzenia.
+          </p>
+        </div>
+        {% if form.autorzy.errors %}<div class="grp-row grp-errors">{{ form.autorzy.errors }}</div>{% endif %}
+        {% if form.non_field_errors %}<div class="grp-row grp-errors">{{ form.non_field_errors }}</div>{% endif %}
+        {% for pole in form.visible_fields %}
+          <div class="grp-row{% if pole.errors %} grp-errors{% endif %}">
+            <div class="c-1"><label for="{{ pole.id_for_label }}" class="required">{{ pole.label }}</label></div>
+            <div class="c-2">{{ pole }}{{ pole.errors }}</div>
+          </div>
+        {% endfor %}
+      </fieldset>
+      <div class="grp-module grp-submit-row grp-fixed-footer">
+        <ul>
+          <li class="grp-float-left"><a href="{% url opts|admin_urlname:'changelist' %}" class="grp-button grp-cancel-link">{% trans "Cancel" %}</a></li>
+          <li><input type="submit" name="podglad" value="Pokaż podgląd" class="grp-button grp-default" /></li>
+        </ul>
+      </div>
+    {% endif %}
+  </form>
+</div>
+{% if plan.do_utworzenia %}
+<script type="text/javascript" src="{% static 'bpp/js/admin-kopiuj-dyscypliny-na-rok.js' %}"></script>
+{% endif %}
+{% endblock %}
