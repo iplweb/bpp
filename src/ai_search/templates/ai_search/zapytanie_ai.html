@@ -19,6 +19,17 @@
       </div>
     {% endif %}
 
+    <div class="callout {% if informacja.poza_ue %}warning{% else %}secondary{% endif %}" role="note" data-ai-informacja>
+      <p><strong>{% translate "Zanim zapytasz" %}</strong></p>
+      <ul>
+        <li>{% blocktranslate trimmed with model=informacja.model %}Odpowiada model AI: <strong>{{ model }}</strong>. Może się pomylić — sprawdź wygenerowane zapytanie nad wynikami.{% endblocktranslate %}</li>
+        <li>{{ informacja.dokad }}</li>
+        <li>{% translate "Razem z pytaniem wysyłamy opis budowy bazy (nazwy pól i wartości list, np. języki, konferencje, tytuły książek). Nie wysyłamy Twojego loginu ani wyników wyszukiwania." %}</li>
+        <li>{% translate "Zapisujemy pytanie, odpowiedź modelu, koszt, datę i Twój login. Ten dziennik widzą administratorzy BPP." %}</li>
+        <li>{% translate "Nie wpisuj danych poufnych, np. numeru PESEL ani informacji o zdrowiu." %}</li>
+      </ul>
+    </div>
+
     <form method="post" data-ai-search-form>
       {% csrf_token %}
       {{ form.as_p }}

@@ -16751,6 +16751,48 @@ msgstr ""
 "Ask a question in Polish — we will turn it into a query and show the results."
 
 #: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "Zanim zapytasz"
+msgstr "Before you ask"
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+#, python-format
+msgid "Odpowiada model AI: <strong>%(model)s</strong>. Może się pomylić — sprawdź wygenerowane zapytanie nad wynikami."
+msgstr "Your question is answered by the AI model <strong>%(model)s</strong>. It can make mistakes — check the generated query above the results."
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "Razem z pytaniem wysyłamy opis budowy bazy (nazwy pól i wartości list, np. języki, konferencje, tytuły książek). Nie wysyłamy Twojego loginu ani wyników wyszukiwania."
+msgstr "Along with the question we send a description of the database structure (field names and list values, e.g. languages, conferences, book titles). We do not send your login or the search results."
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "Zapisujemy pytanie, odpowiedź modelu, koszt, datę i Twój login. Ten dziennik widzą administratorzy BPP."
+msgstr "We record the question, the model’s answer, the cost, the date and your login. This log is visible to BPP administrators."
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "Nie wpisuj danych poufnych, np. numeru PESEL ani informacji o zdrowiu."
+msgstr "Do not enter confidential data, such as national ID numbers or health information."
+
+#: ai_search/informacja.py
+msgid "Pytanie jest wysyłane do firmy Anthropic (USA), poza Unię Europejską."
+msgstr "The question is sent to Anthropic (USA), outside the European Union."
+
+#: ai_search/informacja.py
+msgid "Pytanie jest wysyłane do firmy Mistral (Francja), na serwer w Unii Europejskiej."
+msgstr "The question is sent to Mistral (France), to a server in the European Union."
+
+#: ai_search/informacja.py
+msgid "Pytanie jest wysyłane do firmy DeepSeek (Chiny), poza Unię Europejską."
+msgstr "The question is sent to DeepSeek (China), outside the European Union."
+
+#: ai_search/informacja.py
+msgid "Pytanie trafia na serwer w sieci lokalnej, a nie do zewnętrznej firmy."
+msgstr "The question goes to a server on the local network, not to an external company."
+
+#: ai_search/informacja.py
+#, python-format
+msgid "Pytanie jest wysyłane na serwer %(host)s. Może on być poza Unią Europejską."
+msgstr "The question is sent to the server %(host)s. It may be outside the European Union."
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
 msgid "Wygenerowane zapytanie:"
 msgstr "Generated query:"
 

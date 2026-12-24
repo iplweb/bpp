@@ -12,6 +12,7 @@ from django.views.generic import FormView
 
 from ai_search import backends, budget, config, fx, pricing, translator, ustawienia
 from ai_search.forms import AISearchForm
+from ai_search.informacja import informacja
 from ai_search.models import AISearchQuery
 from bpp.models import Uczelnia
 from bpp.views.zapytanie import WprowadzanieDanychOrSuperuserMixin
@@ -40,6 +41,9 @@ class ZapytanieAIView(WprowadzanieDanychOrSuperuserMixin, FormView):
         if not config.is_configured():
             return self._render_instrukcje()
         return super().post(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(informacja=informacja(), **kwargs)
 
     def _render_instrukcje(self):
         """Ekran instrukcji konfiguracji zamiast formularza, gdy AI nie jest

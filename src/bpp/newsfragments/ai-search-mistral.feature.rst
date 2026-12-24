@@ -10,3 +10,5 @@ może mieć własnego dostawcę, klucz i limity (redagowanie: Uczelnia → zakł
 (Administracja → Dziennik zapytań AI) zapisuje pytania, odpowiedzi modelu i ich
 koszt.
 Można też użyć modelu DeepSeek, Claude albo modelu na własnym serwerze.
+Nad formularzem widać, jaki model odpowiada, czy pytanie trafia na serwer w Unii
+Europejskiej, czy poza nią, i że pytania są zapisywane.
