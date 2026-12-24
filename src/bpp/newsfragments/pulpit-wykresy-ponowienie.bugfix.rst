@@ -1,1 +1,0 @@
-Strona główna modułu redagowania: gdy pobieranie wykresu zostanie przerwane (np. przejście na inną stronę i powrót, restart serwera), wykres sam próbuje wczytać się jeszcze dwa razy, zanim pokaże błąd. Przycisk „Spróbuj ponownie” ma cały napis, a nie tylko pierwsze litery.

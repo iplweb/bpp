@@ -1,1 +1,0 @@
-Strony publiczne na telefonie: pasek menu chowa się przy przewijaniu w dół i wraca przy pierwszym ruchu w górę — tak samo pionowo i poziomo. W poziomie okruszki nie są już przyklejone do góry ekranu, więc na treść zostaje więcej miejsca. Na komputerze i tablecie bez zmian.

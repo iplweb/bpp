@@ -1,1 +1,0 @@
-Klucz sprzętowy (YubiKey) działa też na serwerach produkcyjnych: przycisk „Dodaj klucz” i „Użyj klucza sprzętowego” nie reagował, bo skrócony kod strony nie zawierał atrybutu, po którym skrypt szukał przycisku. Z tego samego powodu na innych formularzach (m.in. profil, konfigurator wyglądu) nie działało blokowanie przycisku na czas zapisu.
