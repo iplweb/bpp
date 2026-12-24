@@ -3,6 +3,7 @@ from taggit.serializers import TagListSerializerField
 
 from api_v1.serializers.util import (
     AbsoluteUrlSerializerMixin,
+    ListaSlowSerializerField,
     WydawnictwoSerializerMixin,
 )
 from bpp.models import Praca_Doktorska
@@ -30,6 +31,7 @@ class Praca_DoktorskaSerializer(
     )
 
     slowa_kluczowe = TagListSerializerField()
+    slowa_kluczowe_eng = ListaSlowSerializerField()
 
     class Meta:
         model = Praca_Doktorska
@@ -67,6 +69,7 @@ class Praca_DoktorskaSerializer(
             "szczegoly",
             "uwagi",
             "slowa_kluczowe",
+            "slowa_kluczowe_eng",
             "strony",
             "tom",
             #

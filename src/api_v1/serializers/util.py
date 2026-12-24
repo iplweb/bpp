@@ -74,3 +74,16 @@ class WydawnictwoSerializerMixin(serializers.HyperlinkedModelSerializer):
         view_name="api_v1:nagroda-detail",
         read_only=True,
     )
+
+
+class ListaSlowSerializerField(serializers.ListField):
+    """Lista słów (``ArrayField``); brak słów to zawsze ``[]``, także gdy
+    kolumna jest pusta — tak samo jak ``slowa_kluczowe``."""
+
+    child = serializers.CharField()
+
+    def __init__(self, **kwargs):
+        super().__init__(**{"read_only": True, **kwargs})
+
+    def get_attribute(self, instance):
+        return super().get_attribute(instance) or []

@@ -3,6 +3,7 @@ from taggit.serializers import TagListSerializerField
 
 from api_v1.serializers.util import (
     AbsoluteUrlSerializerMixin,
+    ListaSlowSerializerField,
     Wydawnictwo_AutorSerializerMixin,
     WydawnictwoSerializerMixin,
 )
@@ -65,6 +66,7 @@ class Wydawnictwo_CiagleSerializer(
     serializers.HyperlinkedModelSerializer,
 ):
     slowa_kluczowe = TagListSerializerField()
+    slowa_kluczowe_eng = ListaSlowSerializerField()
 
     zrodlo = serializers.HyperlinkedRelatedField(
         view_name="api_v1:zrodlo-detail", read_only=True
@@ -135,6 +137,7 @@ class Wydawnictwo_CiagleSerializer(
             "szczegoly",
             "uwagi",
             "slowa_kluczowe",
+            "slowa_kluczowe_eng",
             "strony",
             "tom",
             #

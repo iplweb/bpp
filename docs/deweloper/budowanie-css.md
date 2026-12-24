@@ -156,7 +156,12 @@ Konfig trafia do CSS-a na dwa sposoby:
    z `Cache-Control: immutable`. Uczelnia dostaje `theme_name =
    "app-wlasny"`, a `bare.html` dołącza plik poza `{% compress %}`. Po
    aktualizacji BPP `manage.py odswiez_motywy` (entrypoint) przebudowuje
-   motywy z zapisanych ustawień.
+   motywy z zapisanych ustawień. Lokalnie robi to `run-site` przy każdym
+   starcie (hook `odswiez_motywy` w `src/django_bpp/runsite_hooks.py`,
+   zawsze wszystkie motywy), więc kopia bazy klienta ma wygląd z bieżącego
+   SCSS-a. Nieudana przebudowa nie zatrzymuje startu; ostrzeżenie
+   `bpp.W501` jest w logu serwera (`web`). Po zmianie SCSS-a bez restartu:
+   `grunt build` i `uv run bin/run-site-manage.py odswiez_motywy --wszystkie`.
 2. **Plik w repo**: `src/bpp/static/scss/motywy/<nazwa>.json`. Task Grunta
    `motywy` kompiluje go do `scss/app-<nazwa>.css`, a
    `django_bpp/motywy_z_konfiguracji.py` dopisuje motyw do `BPP_THEMES`.
