@@ -213,8 +213,8 @@ wybierają te same zmienne, co w aplikacji (`BPP_AI_BACKEND`, `BPP_AI_MODEL`,
 
 ### Porównanie modeli
 
-`src/ai_search/tests/test_porownanie_modeli.py` zadaje 48 pytań (także
-z literówkami, potocznych i takich, na które model ma odmówić) wszystkim
+`src/ai_search/tests/test_porownanie_modeli.py` zadaje 63 pytania
+(także z literówkami, potoczne i takie, na które model ma odmówić) wszystkim
 modelom, do których podano klucz, i zapisuje raport:
 
 ```bash
@@ -223,16 +223,23 @@ BPP_AI_POROWNANIE=/katalog/na/raport BPP_AI_POWTORZENIA=3 \
     uv run pytest src/ai_search/tests/test_porownanie_modeli.py -s
 ```
 
-Wybrane modele: `BPP_AI_MODELE="deepseek-flash mistral-5-flash"`. Wynik
-z 24.12.2026 (3 × 48 pytań, koszt wg cennika dostawcy):
+Wybrane modele: `BPP_AI_MODELE="deepseek-flash mistral-5-flash"`, wybrane grupy
+pytań: `BPP_AI_GRUPY="funkcje,nie funkcje"`. Pierwszych 48 pytań się nie zmienia,
+żeby wyniki dało się porównać w czasie. Pozostałe 15 sprawdza funkcje: czy ranking
+otwiera się z właściwymi parametrami i czy nie otwiera się bez potrzeby. Mistral
+przyjmuje ok. 13 pytań na minutę, więc 3 × 63 pytania trwają ok. 15 minut.
 
-| Model | Dobrze | USD za 1000 pytań |
-|---|---|---|
-| deepseek-flash | 138/144 | 0,33 |
-| mistral-5-flash (serwer w UE) | 138/144 | 0,93 |
-| claude-haiku-5-5 | 133/144 | 0,62 |
-| mistral-5-nano (serwer w UE) | 133/144 | 0,55 |
-| mistral-small-2603 (serwer w UE) | 126/144 | 4,79 |
+Wynik z 24–25.12.2026 (3 powtórzenia, koszt wg cennika dostawcy):
+
+| Model | 48 stałych pytań, przed funkcjami | po | 15 pytań o funkcje | USD za 1000 pytań |
+|---|---|---|---|---|
+| mistral-5-flash (serwer w UE) | 137/144 | 138/144 | 45/45 | 0,95 |
+| deepseek-flash | 138/144 | 138/144 | 45/45 | 0,35 |
+| mistral-5-nano (serwer w UE) | 133/144 | 136/144 | 45/45 | 0,50 |
+| claude-haiku-5-5 | 133/144 | 132/144 | 44/45 | 0,63 |
+| mistral-small-2603 (serwer w UE) | 126/144 | — | — | 4,79 |
+
+Różnice 1–3 odpowiedzi mieszczą się w losowości modeli.
 
 Wskazówki w `ai_search.prompts` powstały z pomyłek na tych samych pytaniach,
 więc na innych wynik może być trochę niższy.

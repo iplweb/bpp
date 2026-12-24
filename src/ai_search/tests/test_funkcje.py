@@ -165,10 +165,13 @@ def test_nieznana_funkcja_lub_parametr_odrzucone(funkcja):
         backends.DSLQuery(query=None, error=None, funkcja=funkcja)
 
 
-def test_stary_format_odpowiedzi_dziala():
-    assert backends.DSLQuery.model_validate_json(
-        '{"query": "rok = 2024", "error": null}'
-    ) == backends.DSLQuery(query="rok = 2024", error=None, funkcja=None)
+@pytest.mark.parametrize(
+    "odpowiedz", ['{"query": "rok = 2024", "error": null}', '{"query": "rok = 2024"}']
+)
+def test_odpowiedz_bez_pustych_pol_dziala(odpowiedz):
+    assert backends.DSLQuery.model_validate_json(odpowiedz) == backends.DSLQuery(
+        query="rok = 2024", error=None, funkcja=None
+    )
 
 
 def test_schemat_odpowiedzi_jest_scisly():

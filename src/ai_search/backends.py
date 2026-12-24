@@ -43,16 +43,21 @@ class DSLQuery(BaseModel):
     """Ustrukturyzowana odpowiedź modelu (``output_format`` / JSON schema)."""
 
     model_config = ConfigDict(extra="forbid", json_schema_extra=wszystkie_pola_wymagane)
-    query: str | None
-    error: str | None
-    #: Gotowa strona BPP zamiast zapytania. Pominięte pole = brak funkcji.
+    # Pominięte pole = null: modele bez JSON schema opuszczają puste pola.
+    query: str | None = None
+    error: str | None = None
+    #: Gotowa strona BPP zamiast zapytania.
     funkcja: Union[tuple(f.parametry for f in FUNKCJE.values())] | None = None  # noqa: UP007
 
 
-#: Kształt odpowiedzi dla modeli, które nie przyjmują JSON schema.
+#: Kształt odpowiedzi dla modeli, które nie przyjmują JSON schema. Przykład
+#: wziął się z pomiaru: DeepSeek pomijał warunki, których funkcja nie zna.
 OPIS_JSON = (
     'Odpowiedz obiektem JSON: {"query": string|null, "error": string|null, '
-    '"funkcja": object|null}.'
+    '"funkcja": object|null}.\n'
+    '"najlepsi autorzy książek po angielsku" -> {"query": null, "error": '
+    '"Ranking autorów nie umie wybrać tylko książek ani języka.", '
+    '"funkcja": null}'
 )
 
 
