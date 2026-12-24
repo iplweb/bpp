@@ -98,6 +98,35 @@ def is_free() -> bool:
     return Decimal(prices["input"]) == _ZERO and Decimal(prices["output"]) == _ZERO
 
 
+#: Typowe pytanie (zmierzone 24.12.2026 na bazie klienta, Mistral 5 Flash).
+#: Opis bazy zajmuje prawie całe wejście i zwykle jest w cache dostawcy.
+TYPOWE_WEJSCIE = 28_800
+TYPOWE_WEJSCIE_POZA_CACHE = 200
+TYPOWE_WYJSCIE = 160
+#: Claude dzieli ten sam tekst na ok. 1,5 raza więcej tokenów.
+MNOZNIK_TOKENOW_CLAUDE = Decimal("1.5")
+
+
+def ile_pytan(model: str, limit_pln: Decimal, kurs: Decimal) -> tuple[int, int]:
+    """Na ile pytań wystarczy limit: (bez cache, z cache). Szacunek."""
+    ceny = settings.BPP_AI_PRICING[model]
+    mnoznik = MNOZNIK_TOKENOW_CLAUDE if model.startswith("claude-") else Decimal(1)
+    z_cache = TYPOWE_WEJSCIE - TYPOWE_WEJSCIE_POZA_CACHE
+    bez = {"output_tokens": TYPOWE_WYJSCIE}
+    # Anthropic osobno liczy zapis do cache, pozostali mają mnożnik 1.
+    bez["cache_write_tokens"] = TYPOWE_WEJSCIE
+    zwykle = {
+        "input_tokens": TYPOWE_WEJSCIE_POZA_CACHE,
+        "cache_read_tokens": z_cache,
+        "output_tokens": TYPOWE_WYJSCIE,
+    }
+    dzis = date.today()
+    return tuple(
+        int(limit_pln / (cost_usd_from_usage(zuzycie, ceny, dzis) * mnoznik * kurs))
+        for zuzycie in (bez, zwykle)
+    )
+
+
 def _price(cfg: dict, key: str, at_date: date) -> Decimal:
     """Cena input/output per 1M tokenów, z uwzględnieniem intro-pricingu."""
     intro_until = cfg.get("intro_until")

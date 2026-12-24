@@ -277,3 +277,37 @@ def test_awaria_tlumaczenia_niesie_wynik():
         ):
             translator.translate("x", "rekord")
     assert exc.value.result.odpowiedzi == []
+
+
+@pytest.mark.parametrize(
+    "zestaw,klasa", [("mistral-5-flash", "closed"), ("inny", "open")]
+)
+def test_inny_model_zwiniety_gdy_nieuzywany(admin_client, uczelnia, zestaw, klasa):
+    _wlasny(uczelnia, zestaw=zestaw, model="mistral-small-2603")
+    tresc = admin_client.get(
+        reverse("admin:bpp_uczelnia_change", args=[uczelnia.pk])
+    ).content.decode()
+    sekcja = tresc[: tresc.index(">Inny model<")].rsplit("<fieldset", 1)[1]
+    assert f"grp-{klasa}" in sekcja
+
+
+def test_limit_pokazuje_liczbe_pytan(uczelnia, settings):
+    pomoc = (
+        UstawieniaAIForm(
+            instance=UstawieniaAI(uczelnia=uczelnia, limit_dzienny_pln=Decimal("20"))
+        )
+        .fields["limit_dzienny_pln"]
+        .help_text
+    )
+    assert "Puste = 10 zł" in pomoc
+    assert "20 zł wystarcza" in pomoc
+    assert "Mistral 5 Flash" in pomoc
+
+
+def test_ile_pytan_zgadza_sie_ze_zmierzonym_kosztem():
+    """Zmierzone: 0,0277 zł pierwsze pytanie, ok. 0,004 zł kolejne."""
+    bez_cache, z_cache = pricing.ile_pytan(
+        "mistral-5-flash", Decimal(10), Decimal("4.15")
+    )
+    assert 330 < bez_cache < 390
+    assert 2000 < z_cache < 2700

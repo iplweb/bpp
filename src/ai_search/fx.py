@@ -18,6 +18,14 @@ def _fetch_nbp() -> Decimal:
     return Decimal(str(mid)).quantize(Decimal("0.0001"))
 
 
+def ostatni_kurs() -> Decimal:
+    """Ostatni znany kurs, bez pytania NBP — do szacunków na ekranie."""
+    from ai_search.models import FxRate
+
+    ostatni = FxRate.latest()
+    return ostatni.rate if ostatni else Decimal(settings.BPP_AI_FX_FALLBACK)
+
+
 def usd_to_pln_rate() -> Decimal:
     """Kurs USD->PLN. Kolejność: cache Redis -> NBP -> DB FxRate -> stała.
 
@@ -48,7 +56,4 @@ def usd_to_pln_rate() -> Decimal:
         # TypeError = nie-lista/skalar w JSON — wszystko degraduje do fallbacku.
         logger.warning("NBP FX niedostępny (%s), używam fallbacku", exc)
 
-    last = FxRate.latest()
-    if last is not None:
-        return last.rate
-    return Decimal(settings.BPP_AI_FX_FALLBACK)
+    return ostatni_kurs()

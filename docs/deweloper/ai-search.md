@@ -67,7 +67,7 @@ Co warto wiedzieć o Mistralu (stan na 24.12.2026):
 | `BPP_AI_API_KEY` | `""` | Klucz API wybranego dostawcy. Pusty dla serwerów bez uwierzytelniania, np. Ollamy. |
 | `BPP_AI_MODEL` | `""` | Pusty = model domyślny: `mistral-5-flash`, `deepseek-flash` albo `claude-sonnet-5`. Dla `openai` wymagany (np. `qwen3:8b`). |
 | `BPP_AI_PRICE_INPUT` / `BPP_AI_PRICE_OUTPUT` | `""` | Cena modelu w dolarach za milion tokenów wejścia i wyjścia. Potrzebna dla modeli spoza cennika `BPP_AI_PRICING`; `0` i `0` = model darmowy. |
-| `BPP_AI_DAILY_BUDGET_PLN` / `BPP_AI_MONTHLY_BUDGET_PLN` | `20` / `300` | Twarde limity kosztu (PLN); po przekroczeniu `ai_search.budget.check_budget()` blokuje kolejne zapytania (widok zwraca 200 z komunikatem, nic nie loguje). |
+| `BPP_AI_DAILY_BUDGET_PLN` / `BPP_AI_MONTHLY_BUDGET_PLN` | `10` / `50` | Twarde limity kosztu (PLN); po przekroczeniu `ai_search.budget.check_budget()` blokuje kolejne zapytania (widok zwraca 200 z komunikatem, nic nie loguje). |
 | `BPP_AI_MAX_RETRIES` | `1` | Ile razy `translator.translate` ponawia zapytanie do modelu po błędzie składni DjangoQL (z konkretnym komunikatem błędu, linia/kolumna). |
 | `BPP_AI_LLM_TIMEOUT` | `30` | Limit czasu (s) odpowiedzi modelu. |
 | `BPP_AI_SCHEMA_CACHE_TTL` | `86400` | TTL (s) cache'a compact-schematu (`ai_search.schema_export`) wysyłanego jako część system prompta. |
@@ -151,6 +151,8 @@ tokenizerem OpenAI na bazie testowej — Mistral liczy tokeny trochę inaczej).
 Na `mistral-5-flash` w UE to ok. 0,001 USD (**poniżej grosza za pytanie**), gdy
 opis bazy jest w pamięci podręcznej dostawcy; pierwsze pytanie po przerwie
 kosztuje ok. 0,006 USD. Poprawka po błędzie składni to kolejne wywołanie.
+Przy limitach w ustawieniach uczelni widać, na ile pytań wystarczą
+(`pricing.ile_pytan`, zużycie zmierzone na bazie klienta 24.12.2026).
 
 `ai_search.pricing` ustala cenę modelu w tej kolejności:
 

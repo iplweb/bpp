@@ -1,11 +1,15 @@
 """Ustawienia wyszukiwania AI na stronie uczelni w adminie."""
 
+from decimal import Decimal
+
 from django import forms
 from django.conf import settings
 from django.contrib import admin
+from django.utils.html import format_html, format_html_join
 
+from ai_search import fx
 from ai_search.models import UstawieniaAI
-from ai_search.pricing import is_local_url
+from ai_search.pricing import ile_pytan, is_local_url
 
 #: Pola używane tylko przy zestawie „inny”.
 POLA_INNEGO = [
@@ -15,6 +19,35 @@ POLA_INNEGO = [
     "cena_wejscia_usd",
     "cena_wyjscia_usd",
 ]
+
+
+def _zaokraglij(liczba):
+    """Do dwóch cyfr znaczących — to szacunek, nie obietnica."""
+    rzad = 10 ** max(len(str(liczba)) - 2, 0)
+    return f"{liczba // rzad * rzad:,}".replace(",", "\u00a0")
+
+
+def _opis_limitu(limit, domyslny, kurs):
+    """Podpowiedź przy limicie: wartość domyślna i na ile pytań to starczy."""
+    kwota = domyslny if limit is None else limit
+    linie = format_html_join(
+        "",
+        "<br>• {}: {}–{}",
+        (
+            (
+                str(UstawieniaAI.Zestaw(model).label).split(" — ")[0],
+                *(_zaokraglij(n) for n in ile_pytan(model, kwota, kurs)),
+            )
+            for model in UstawieniaAI.ZESTAWY
+        ),
+    )
+    return format_html(
+        "Puste = {} zł (limit serwera). {} zł wystarcza na około tylu pytań "
+        "(mniej, gdy ktoś pyta raz na jakiś czas; więcej, gdy jedno po drugim):{}",
+        f"{domyslny.normalize():f}",
+        f"{kwota.normalize():f}",
+        linie,
+    )
 
 
 class UstawieniaAIForm(forms.ModelForm):
@@ -47,6 +80,15 @@ class UstawieniaAIForm(forms.ModelForm):
             pole.help_text = (
                 "Klucz jest zapisany i nie jest wyświetlany. Pozostaw puste, "
                 "aby go nie zmieniać. Zmiana dostawcy wymaga nowego klucza."
+            )
+
+        kurs = fx.ostatni_kurs()
+        for nazwa, domyslny in (
+            ("limit_dzienny_pln", settings.BPP_AI_DAILY_BUDGET_PLN),
+            ("limit_miesieczny_pln", settings.BPP_AI_MONTHLY_BUDGET_PLN),
+        ):
+            self.fields[nazwa].help_text = _opis_limitu(
+                getattr(self.instance, nazwa), Decimal(str(domyslny)), kurs
             )
 
     @staticmethod
@@ -111,6 +153,18 @@ class UstawieniaAIInline(admin.StackedInline):
             },
         ),
     )
+
+    def get_fieldsets(self, request, obj=None):
+        """„Inny model” zwinięty, chyba że jest używany albo formularz wrócił
+        z błędem (POST) — błąd nie może się schować."""
+        podstawowe, (nazwa, opcje) = super().get_fieldsets(request, obj)
+        uzywany = UstawieniaAI.objects.filter(
+            uczelnia=obj, zestaw=UstawieniaAI.Zestaw.INNY
+        ).exists()
+        otwarty = request.method == "POST" or uzywany
+        klasy = ("grp-collapse", "grp-open" if otwarty else "grp-closed")
+        return [podstawowe, (nazwa, {**opcje, "classes": klasy})]
+
     inline_classes = ("grp-collapse grp-open",)
     can_delete = False
     verbose_name = "Wyszukiwanie AI"
