@@ -16,46 +16,29 @@ from bpp.models import (
     Projekt_Autor,
 )
 
+from ..util.constrainty_inline import (
+    ConstraintyInlineFormMixin,
+    ConstraintyInlineFormSetMixin,
+)
 from .core import BaseBppAdminMixin
 from .helpers.fieldsets import ADNOTACJE_FIELDSET
 from .helpers.mixins import ZapiszZAdnotacjaMixin
 
 
-class Projekt_AutorForm(forms.ModelForm):
-    """Wyłącza walidację ``UniqueConstraint`` na poziomie pojedynczego wiersza.
-
-    Django 6.1 dodało ``BaseModelForm.validate_constraints()`` (w 5.2 ta
-    metoda jeszcze nie istniała) — każdy formularz sam odpytuje bazę o
-    naruszenie constraintów modelu. W inline'ie to daje fałszywy alarm przy
-    podmianie kierownika w jednym zapisie: stary wiersz jest oznaczony
-    ``DELETE``, ale wciąż siedzi w bazie, więc nowy kierownik „narusza"
-    ``projekt_jeden_kierownik``, choć po zapisie stan będzie poprawny.
-
-    Django koordynuje to między formularzami tylko dla unikalności —
-    ``BaseModelFormSet.validate_unique()`` odsiewa ``self.deleted_forms``.
-    Dla constraintów odpowiednika nie ma, więc odsiew robimy sami:
-    ``Projekt_AutorFormSet.clean()`` niżej liczy kierowników pomijając wiersze
-    z ``DELETE``, a constraint w bazie zostaje jako ostatnia linia obrony.
-    Netto: zachowanie sprzed 6.1, tyle że teraz świadomie.
-    """
-
-    def clean(self):
-        dane = super().clean()
-        # ``BaseModelForm.clean()`` ustawia tę flagę na True; gasimy ją po
-        # nim, ale przed ``_post_clean()``, które ją odczytuje.
-        self._validate_constraints = False
-        return dane
+class Projekt_AutorForm(ConstraintyInlineFormMixin, forms.ModelForm):
+    """Podmiana kierownika w jednym zapisie jest poprawna, choć stary wiersz
+    jeszcze siedzi w bazie — liczy ``Projekt_AutorFormSet``."""
 
 
-class Projekt_AutorFormSet(forms.BaseInlineFormSet):
+class Projekt_AutorFormSet(ConstraintyInlineFormSetMixin, forms.BaseInlineFormSet):
     """Duplikuje bazowy ``UniqueConstraint`` na „jeden kierownik na projekt”.
 
     Baza i tak nie przepuści dwóch kierowników, ale rzucony przez nią
     ``IntegrityError`` kończy się dla redaktora pięćsetką i utratą całego
     wypełnionego formularza. Tutaj ten sam warunek daje czytelny komunikat
-    walidacji. Constraint w bazie zostaje jako ostatnia linia obrony —
-    formset widzi wyłącznie własne wiersze, a dane wchodzą też importem
-    i przez ORM.
+    walidacji. Wiersze spoza formularza sprawdza
+    ``ConstraintyInlineFormSetMixin``, a constraint w bazie zostaje jako
+    ostatnia linia obrony — dane wchodzą też importem i przez ORM.
     """
 
     def clean(self):

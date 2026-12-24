@@ -29,10 +29,8 @@
 {# zmienił markup, przenieś zmiany tutaj (albo skasuj to nadpisanie, gdy #}
 {# grappelli zacznie samo używać filtra obcinającego). #}
 {# #}
-{# `perms_lacking` i `protected` renderujemy ŚWIADOMIE bez obcinania: to krótkie #}
-{# listy blokad, a w BPP niosą dopisywane ręcznie komunikaty (patrz #}
-{# `JednostkaAdmin.get_deleted_objects`, które dokłada je na KOŃCU listy). #}
-{# Obcięcie ukryłoby dokładnie tę informację, po którą użytkownik tu przyszedł. #}
+{# `perms_lacking` i `protected` renderujemy ŚWIADOMIE bez obcinania: to listy #}
+{# blokad, czyli dokładnie to, po co użytkownik tu przyszedł. #}
 {% block content %}
     <div class="g-d-c">
         {% if perms_lacking or protected %}

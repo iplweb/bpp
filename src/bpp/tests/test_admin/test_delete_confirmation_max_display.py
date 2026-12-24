@@ -18,10 +18,13 @@ Testy tutaj pilnują rzeczy, których łatwo NIE zauważyć:
    wypisywałaby wszystko. Dlatego testujemy przez klienta HTTP, na realnym
    łańcuchu szablonów, a nie przez ``assert admin.delete_confirmation_max_display``,
 3. obcinana jest WYŁĄCZNIE wyliczanka obiektów. Sekcja „Podsumowanie"
-   (pełne liczniki per model) i lista blokad ``protected`` (w BPP niosąca
-   ręcznie pisane komunikaty ``JednostkaAdmin.get_deleted_objects``) muszą
-   zostać nietknięte — inaczej obcinanie ukrywałoby informacje, po które
-   użytkownik na tę stronę przyszedł.
+   (pełne liczniki per model) i lista blokad ``protected`` muszą zostać
+   nietknięte — inaczej obcinanie ukrywałoby informacje, po które użytkownik
+   na tę stronę przyszedł.
+
+Testy strony używają modeli BEZ kosza: publikacje i autorzy mają własną
+stronę „Przenieś do kosza” (``admin/bpp/kosz_delete_confirmation.html``),
+która obiektów zależnych nie wylicza.
 """
 
 import re
@@ -34,13 +37,16 @@ from django.urls import reverse
 from django.utils.translation import ngettext
 from model_bakery import baker
 
+from bpp.admin.charakter_formalny import Charakter_FormalnyAdmin
 from bpp.admin.core import MAKSYMALNA_LICZBA_OBIEKTOW_NA_STRONIE_KASOWANIA
-from bpp.admin.jednostka import JednostkaAdmin
-from bpp.admin.wydawnictwo_ciagle import Wydawnictwo_CiagleAdmin
+from bpp.admin.projekt import ProjektAdmin
 from bpp.models import (
     Autor,
     BppUser,
+    Charakter_Formalny,
     Jednostka,
+    Projekt,
+    Projekt_Autor,
     Wydawnictwo_Ciagle,
     Wydawnictwo_Zwarte,
 )
@@ -71,19 +77,20 @@ def administracja_client(client, db):
 
 
 @pytest.fixture
-def ciagle_z_autorami(wydawnictwo_ciagle, jednostka) -> tuple[Wydawnictwo_Ciagle, list]:
-    """Rekord z ``LICZBA_AUTOROW`` powiązaniami autorów.
+def projekt_z_autorami(jednostka) -> tuple[Projekt, list]:
+    """Projekt z ``LICZBA_AUTOROW`` wykonawcami (kasowani kaskadą).
 
     Nazwiska są unikalne i „nieżyciowe", żeby dało się je jednoznacznie
-    wyszukać w HTML-u strony potwierdzenia (``Wydawnictwo_Ciagle_Autor.__str__``
+    wyszukać w HTML-u strony potwierdzenia (``Projekt_Autor.__str__``
     zaczyna się od ``str(autor)``)."""
+    projekt = baker.make(Projekt, tytul="Projekt testowy", jednostka=jednostka)
     nazwiska = []
     for i in range(LICZBA_AUTOROW):
         nazwisko = f"Obcinalski{i:02d}"
         autor = baker.make(Autor, nazwisko=nazwisko, imiona="Test")
-        wydawnictwo_ciagle.dodaj_autora(autor, jednostka)
+        Projekt_Autor.objects.create(projekt=projekt, autor=autor, rola="wykonawca")
         nazwiska.append(nazwisko)
-    return wydawnictwo_ciagle, nazwiska
+    return projekt, nazwiska
 
 
 def _widoczne(nazwiska: list[str], html: str) -> list[str]:
@@ -108,7 +115,7 @@ def _komunikat_o_ukrytych(html: str) -> int | None:
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(
-    "model", [Autor, Jednostka, Wydawnictwo_Ciagle, Wydawnictwo_Zwarte]
+    "model", [Autor, Jednostka, Projekt, Wydawnictwo_Ciagle, Wydawnictwo_Zwarte]
 )
 def test_opcja_przechodzi_walidacje_django(model):
     """Django waliduje tę opcję własnym checkiem (``admin.E041``: musi być
@@ -126,22 +133,22 @@ def test_wartosc_limitu_jest_ta_udokumentowana():
     filtra Django) — jeżeli ktoś ją zmienia, ma zaktualizować uzasadnienie
     przy stałej w ``bpp/admin/core.py``, a nie tylko liczbę."""
     assert MAKSYMALNA_LICZBA_OBIEKTOW_NA_STRONIE_KASOWANIA == 100
-    assert Wydawnictwo_CiagleAdmin.delete_confirmation_max_display == (
+    assert ProjektAdmin.delete_confirmation_max_display == (
         MAKSYMALNA_LICZBA_OBIEKTOW_NA_STRONIE_KASOWANIA
     )
 
 
 @pytest.mark.django_db
 def test_lista_obiektow_zaleznych_jest_obcinana(
-    administracja_client, ciagle_z_autorami
+    administracja_client, projekt_z_autorami
 ):
     """Realna strona potwierdzenia (szablon grappelli + nadpisanie BPP)
     pokazuje MNIEJ obiektów, niż jest do skasowania, i mówi ile ukryła."""
-    wydawnictwo, nazwiska = ciagle_z_autorami
-    url = reverse("admin:bpp_wydawnictwo_ciagle_delete", args=(wydawnictwo.pk,))
+    projekt, nazwiska = projekt_z_autorami
+    url = reverse("admin:bpp_projekt_delete", args=(projekt.pk,))
 
     with mock.patch.object(
-        Wydawnictwo_CiagleAdmin, "delete_confirmation_max_display", LIMIT_TESTOWY
+        ProjektAdmin, "delete_confirmation_max_display", LIMIT_TESTOWY
     ):
         html = administracja_client.get(url).content.decode()
 
@@ -157,16 +164,14 @@ def test_lista_obiektow_zaleznych_jest_obcinana(
 
 
 @pytest.mark.django_db
-def test_bez_limitu_lista_jest_pelna(administracja_client, ciagle_z_autorami):
+def test_bez_limitu_lista_jest_pelna(administracja_client, projekt_z_autorami):
     """Kontrola negatywna: ``None`` = „bez ograniczeń" (zachowanie sprzed
     Django 6.1). Bez tego testu poprzedni przechodziłby również wtedy, gdyby
     szablon gubił obiekty z zupełnie innego powodu."""
-    wydawnictwo, nazwiska = ciagle_z_autorami
-    url = reverse("admin:bpp_wydawnictwo_ciagle_delete", args=(wydawnictwo.pk,))
+    projekt, nazwiska = projekt_z_autorami
+    url = reverse("admin:bpp_projekt_delete", args=(projekt.pk,))
 
-    with mock.patch.object(
-        Wydawnictwo_CiagleAdmin, "delete_confirmation_max_display", None
-    ):
+    with mock.patch.object(ProjektAdmin, "delete_confirmation_max_display", None):
         html = administracja_client.get(url).content.decode()
 
     assert _widoczne(nazwiska, html) == nazwiska
@@ -174,38 +179,38 @@ def test_bez_limitu_lista_jest_pelna(administracja_client, ciagle_z_autorami):
 
 
 @pytest.mark.django_db
-def test_podsumowanie_pokazuje_pelne_liczniki(administracja_client, ciagle_z_autorami):
+def test_podsumowanie_pokazuje_pelne_liczniki(administracja_client, projekt_z_autorami):
     """Obcinamy wyliczankę, ale NIE liczniki.
 
     To jest cała przesłanka, dla której obcinanie jest bezpieczne: sekcja
     „Podsumowanie" nad listą (``model_count``) nadal podaje dokładnie, ile
     obiektów każdego typu zniknie."""
-    wydawnictwo, nazwiska = ciagle_z_autorami
-    url = reverse("admin:bpp_wydawnictwo_ciagle_delete", args=(wydawnictwo.pk,))
+    projekt, nazwiska = projekt_z_autorami
+    url = reverse("admin:bpp_projekt_delete", args=(projekt.pk,))
 
     with mock.patch.object(
-        Wydawnictwo_CiagleAdmin, "delete_confirmation_max_display", LIMIT_TESTOWY
+        ProjektAdmin, "delete_confirmation_max_display", LIMIT_TESTOWY
     ):
         html = administracja_client.get(url).content.decode()
 
-    etykieta = str(wydawnictwo.autorzy_set.model._meta.verbose_name_plural).capitalize()
+    etykieta = str(Projekt_Autor._meta.verbose_name_plural).capitalize()
     assert f"{etykieta}: {LICZBA_AUTOROW}" in html
 
 
 @pytest.mark.django_db
-def test_kasowanie_masowe_tez_obcina(administracja_client, ciagle_z_autorami):
+def test_kasowanie_masowe_tez_obcina(administracja_client, projekt_z_autorami):
     """``delete_selected`` renderuje INNY szablon
     (``admin/delete_selected_confirmation.html``) i to tam obcinanie boli
     najbardziej — zaznaczenie całej changelisty wciąga wszystkie kaskady
     naraz. Osobny szablon = osobny test."""
-    wydawnictwo, nazwiska = ciagle_z_autorami
+    projekt, nazwiska = projekt_z_autorami
 
     with mock.patch.object(
-        Wydawnictwo_CiagleAdmin, "delete_confirmation_max_display", LIMIT_TESTOWY
+        ProjektAdmin, "delete_confirmation_max_display", LIMIT_TESTOWY
     ):
         html = administracja_client.post(
-            reverse("admin:bpp_wydawnictwo_ciagle_changelist"),
-            {"action": "delete_selected", "_selected_action": [wydawnictwo.pk]},
+            reverse("admin:bpp_projekt_changelist"),
+            {"action": "delete_selected", "_selected_action": [projekt.pk]},
         ).content.decode()
 
     assert len(_widoczne(nazwiska, html)) < LICZBA_AUTOROW
@@ -213,18 +218,23 @@ def test_kasowanie_masowe_tez_obcina(administracja_client, ciagle_z_autorami):
 
 
 @pytest.mark.django_db
-def test_lista_blokad_nie_jest_obcinana(administracja_client, jednostka: Jednostka):
-    """``protected`` renderujemy BEZ obcinania — świadomie.
+def test_lista_blokad_nie_jest_obcinana(administracja_client):
+    """``protected`` renderujemy BEZ obcinania — świadomie: to lista rzeczy,
+    które użytkownik musi najpierw odpiąć."""
+    charakter = baker.make(Charakter_Formalny)
+    tytuly = [f"Blokująca praca {i}" for i in range(3)]
+    for tytul in tytuly:
+        baker.make(
+            Wydawnictwo_Ciagle, tytul_oryginalny=tytul, charakter_formalny=charakter
+        )
+    url = reverse("admin:bpp_charakter_formalny_delete", args=(charakter.pk,))
 
-    ``JednostkaAdmin.get_deleted_objects`` dokłada tam własny komunikat
-    („nie można usunąć, bo są przypięte…") na KOŃCU listy. Gdyby obcinanie
-    objęło też ``protected``, przy dłuższej liście blokad zniknąłby dokładnie
-    ten komunikat, który tłumaczy użytkownikowi, co ma zrobić."""
-    jednostka.dodaj_autora(baker.make(Autor))
-    url = reverse("admin:bpp_jednostka_delete", args=(jednostka.pk,))
-
-    # Limit 1 — gdyby dotyczył ``protected``, komunikat BPP wypadłby z listy.
-    with mock.patch.object(JednostkaAdmin, "delete_confirmation_max_display", 1):
+    # Limit 1 — gdyby dotyczył ``protected``, widać byłoby jeden tytuł.
+    with mock.patch.object(
+        Charakter_FormalnyAdmin, "delete_confirmation_max_display", 1
+    ):
         html = administracja_client.get(url).content.decode()
 
-    assert "nie można usunąć" in html
+    assert _widoczne(tytuly, html) == tytuly
+    # Kasowanie zablokowane: strona nie ma formularza potwierdzenia.
+    assert 'name="post"' not in html

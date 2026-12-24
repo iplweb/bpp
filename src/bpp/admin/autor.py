@@ -21,6 +21,10 @@ from ..models import (  # Publikacja_Habilitacyjna
     Jednostka,
     WybranaPublikacjaAutora,
 )
+from ..util.constrainty_inline import (
+    ConstraintyInlineFormMixin,
+    ConstraintyInlineFormSetMixin,
+)
 from ..util.edytor_biogramu import (
     PODPOWIEDZ_EDYTORA_BIOGRAMU,
     BiogramAdminField,
@@ -175,7 +179,7 @@ class Autor_AbsencjaInline(admin.TabularInline):
 # Autor_Jednostka
 
 
-class Autor_JednostkaInlineForm(forms.ModelForm):
+class Autor_JednostkaInlineForm(ConstraintyInlineFormMixin, forms.ModelForm):
     # Etykiety wybranych pozycji (``__str__``) czytają tytuł autora i uczelnię
     # jednostki — dołączamy je JOIN-em, zamiast czytać osobno w każdym
     # wierszu.
@@ -418,11 +422,21 @@ class WybranaPublikacjaAutoraInline(admin.TabularInline):
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
 
 
+class Identyfikator_AutoraForm(ConstraintyInlineFormMixin, forms.ModelForm):
+    pass
+
+
+class Identyfikator_AutoraFormSet(ConstraintyInlineFormSetMixin, BaseInlineFormSet):
+    pass
+
+
 class Identyfikator_AutoraInline(admin.TabularInline):
     """Identyfikatory w serwisach ze słownika „Typy identyfikatorów autorów”
     (FD#708). Wklejony adres profilu skraca do identyfikatora model."""
 
     model = Identyfikator_Autora
+    form = Identyfikator_AutoraForm
+    formset = Identyfikator_AutoraFormSet
     fk_name = "autor"
     extra = 0
     fields = ["typ", "wartosc"]
