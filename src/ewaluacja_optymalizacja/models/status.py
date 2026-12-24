@@ -15,22 +15,8 @@ from ewaluacja_common.przebiegi import PilnowanyPrzebiegMixin
 from .bariera import zajmij_slot_pod_bariera, zwolnij_slot
 
 
-class StatusOptymalizacjiZOdpinaniem(PilnowanyPrzebiegMixin, models.Model):
-    """
-    Singleton model śledzący status zadania optymalizacji z odpinaniem.
-    Używany do zapewnienia, że tylko jedno zadanie może być uruchomione naraz
-    oraz do przekierowania użytkownika do strony statusu działającego zadania.
-    """
-
-    # Strażnik przebiegów — patrz ``ewaluacja_common.przebiegi``.
-    ZADANIA_PRZEBIEGU = (
-        "ewaluacja_optymalizacja.tasks.optimization.optimize_and_unpin_task",
-        "ewaluacja_optymalizacja.tasks.optimization.solve_all_reported_disciplines",
-        "ewaluacja_optymalizacja.tasks.optimization.solve_single_discipline_task",
-        "ewaluacja_optymalizacja.tasks.optimization.finalize_browser_recalc",
-    )
-    NAZWA_PRZEBIEGU = "Optymalizacja z odpinaniem"
-    LIMIT_PRZEBIEGU_SEKUNDY = 3600 + 15 * 60
+class StatusSingleton(PilnowanyPrzebiegMixin, models.Model):
+    """Wspólne pola i metody singletonów statusu (jedyny wiersz ma ``pk=1``)."""
 
     w_trakcie = models.BooleanField(
         default=False,
@@ -60,9 +46,7 @@ class StatusOptymalizacjiZOdpinaniem(PilnowanyPrzebiegMixin, models.Model):
     )
 
     class Meta:
-        app_label = "ewaluacja_optymalizacja"
-        verbose_name = "Status optymalizacji z odpinaniem"
-        verbose_name_plural = "Status optymalizacji z odpinaniem"
+        abstract = True
 
     def __str__(self):
         if self.w_trakcie:
@@ -88,34 +72,78 @@ class StatusOptymalizacjiZOdpinaniem(PilnowanyPrzebiegMixin, models.Model):
         obj, created = cls.objects.get_or_create(pk=1)
         return obj
 
-    def rozpocznij(self, task_id):
-        """Oznacz rozpoczęcie zadania optymalizacji z odpinaniem."""
-        self.w_trakcie = True
-        self.task_id = task_id
-        self.data_rozpoczecia = timezone.now()
-        self.data_zakonczenia = None
-        self.ostatni_komunikat = "Rozpoczęto optymalizację z odpinaniem"
-        # Zapisz TYLKO pola tej operacji (atomowo), nie cały wiersz —
-        # inaczej gubilibyśmy współbieżne zmiany innych pól (lost update).
-        type(self).objects.filter(pk=1).update(
-            w_trakcie=self.w_trakcie,
-            task_id=self.task_id,
-            data_rozpoczecia=self.data_rozpoczecia,
-            data_zakonczenia=self.data_zakonczenia,
-            ostatni_komunikat=self.ostatni_komunikat,
-        )
+
+class StatusZadania(StatusSingleton):
+    """Singleton statusu prowadzony parą ``rozpocznij()``/``zakoncz()``.
+
+    ``rozpocznij()`` definiują podklasy, bo każda zapisuje inny zestaw pól.
+    ``StatusOdpinaniaWszystkich`` celowo stąd nie dziedziczy: jego slot
+    zdejmuje wyłącznie ``zwolnij_slot()``, sprawdzające ``task_id``.
+    """
+
+    class Meta:
+        abstract = True
+
+    def _zapisz_rozpoczecie(self, task_id, komunikat, **dodatkowe_pola):
+        """Ustaw pola rozpoczęcia na instancji i w bazie."""
+        pola = {
+            "w_trakcie": True,
+            "task_id": task_id,
+            "data_rozpoczecia": timezone.now(),
+            "data_zakonczenia": None,
+            "ostatni_komunikat": komunikat,
+            **dodatkowe_pola,
+        }
+        self._zapisz_pola(pola)
 
     def zakoncz(self, komunikat=""):
-        """Oznacz zakończenie zadania optymalizacji z odpinaniem."""
-        self.w_trakcie = False
-        self.data_zakonczenia = timezone.now()
-        self.ostatni_komunikat = komunikat or "Zakończono"
-        # Zapisz TYLKO pola tej operacji — task_id/data_rozpoczecia
-        # ustawione przez współbieżne rozpoczęcie muszą przetrwać.
-        type(self).objects.filter(pk=1).update(
-            w_trakcie=self.w_trakcie,
-            data_zakonczenia=self.data_zakonczenia,
-            ostatni_komunikat=self.ostatni_komunikat,
+        """Oznacz zakończenie zadania."""
+        # Bez pól ustawianych w ``rozpocznij`` (task_id, data_rozpoczecia,
+        # uczelnia, okres, punkty_przed): ustawione przez współbieżne
+        # rozpoczęcie muszą przetrwać.
+        self._zapisz_pola(
+            {
+                "w_trakcie": False,
+                "data_zakonczenia": timezone.now(),
+                "ostatni_komunikat": komunikat or "Zakończono",
+            }
+        )
+
+    def _zapisz_pola(self, pola):
+        # Zapisz TYLKO pola tej operacji (atomowo), nie cały wiersz —
+        # inaczej gubilibyśmy współbieżne zmiany innych pól (lost update).
+        for nazwa, wartosc in pola.items():
+            setattr(self, nazwa, wartosc)
+        type(self).objects.filter(pk=1).update(**pola)
+
+
+class StatusOptymalizacjiZOdpinaniem(StatusZadania):
+    """
+    Singleton model śledzący status zadania optymalizacji z odpinaniem.
+    Używany do zapewnienia, że tylko jedno zadanie może być uruchomione naraz
+    oraz do przekierowania użytkownika do strony statusu działającego zadania.
+    """
+
+    # Strażnik przebiegów — patrz ``ewaluacja_common.przebiegi``.
+    ZADANIA_PRZEBIEGU = (
+        "ewaluacja_optymalizacja.tasks.optimization.optimize_and_unpin_task",
+        "ewaluacja_optymalizacja.tasks.optimization.solve_all_reported_disciplines",
+        "ewaluacja_optymalizacja.tasks.optimization.solve_single_discipline_task",
+        "ewaluacja_optymalizacja.tasks.optimization.finalize_browser_recalc",
+    )
+    NAZWA_PRZEBIEGU = "Optymalizacja z odpinaniem"
+    LIMIT_PRZEBIEGU_SEKUNDY = 3600 + 15 * 60
+
+    class Meta:
+        app_label = "ewaluacja_optymalizacja"
+        verbose_name = "Status optymalizacji z odpinaniem"
+        verbose_name_plural = "Status optymalizacji z odpinaniem"
+
+    def rozpocznij(self, task_id):
+        """Oznacz rozpoczęcie zadania optymalizacji z odpinaniem."""
+        self._zapisz_rozpoczecie(
+            task_id,
+            "Rozpoczęto optymalizację z odpinaniem",
         )
 
     # Bariera bazodanowa (patrz models/bariera.py) — druga, niezależna od
@@ -136,7 +164,7 @@ class StatusOptymalizacjiZOdpinaniem(PilnowanyPrzebiegMixin, models.Model):
         )
 
 
-class StatusOptymalizacjiBulk(PilnowanyPrzebiegMixin, models.Model):
+class StatusOptymalizacjiBulk(StatusZadania):
     """
     Singleton model śledzący status zadania "Policz całą ewaluację".
     Używany do zapewnienia, że tylko jedno zadanie może być uruchomione naraz
@@ -152,17 +180,6 @@ class StatusOptymalizacjiBulk(PilnowanyPrzebiegMixin, models.Model):
     NAZWA_PRZEBIEGU = "Przeliczanie całej ewaluacji"
     LIMIT_PRZEBIEGU_SEKUNDY = 3600 + 15 * 60
 
-    w_trakcie = models.BooleanField(
-        default=False,
-        verbose_name="W trakcie",
-        help_text="Czy zadanie jest obecnie uruchomione",
-    )
-    task_id = models.CharField(
-        max_length=255,
-        blank=True,
-        default="",
-        verbose_name="ID zadania Celery",
-    )
     uczelnia = models.ForeignKey(
         Uczelnia,
         on_delete=models.CASCADE,
@@ -178,21 +195,6 @@ class StatusOptymalizacjiBulk(PilnowanyPrzebiegMixin, models.Model):
         verbose_name="Okres ewaluacji",
         help_text="Okres, którego dotyczy ostatnio uruchomione zadanie",
     )
-    data_rozpoczecia = models.DateTimeField(
-        null=True,
-        blank=True,
-        verbose_name="Data rozpoczęcia",
-    )
-    data_zakonczenia = models.DateTimeField(
-        null=True,
-        blank=True,
-        verbose_name="Data zakończenia",
-    )
-    ostatni_komunikat = models.TextField(
-        blank=True,
-        default="",
-        verbose_name="Ostatni komunikat",
-    )
     plik_zip_wszystkie_xls = models.FileField(
         upload_to="protected/ewaluacja_optymalizacja/",
         null=True,
@@ -206,62 +208,20 @@ class StatusOptymalizacjiBulk(PilnowanyPrzebiegMixin, models.Model):
         verbose_name = "Status optymalizacji bulk"
         verbose_name_plural = "Status optymalizacji bulk"
 
-    def __str__(self):
-        if self.w_trakcie:
-            return f"W trakcie (task_id: {self.task_id})"
-        elif self.data_zakonczenia:
-            return f"Zakończono: {self.data_zakonczenia.strftime('%Y-%m-%d %H:%M:%S')}"
-        return "Brak uruchomionych zadań"
-
-    def save(self, *args, **kwargs):
-        # Singleton - zawsze nadpisuj rekord o pk=1
-        self.pk = 1
-        super().save(*args, **kwargs)
-
-    @classmethod
-    def get_or_create(cls):
-        """Pobierz lub utwórz instancję singleton."""
-        obj, created = cls.objects.get_or_create(pk=1)
-        return obj
-
     def rozpocznij(self, task_id, uczelnia, okres=None):
         """Oznacz rozpoczęcie zadania bulk optimization."""
         # Usuń stary plik ZIP przed nową optymalizacją
         if self.plik_zip_wszystkie_xls:
             self.plik_zip_wszystkie_xls.delete(save=False)
 
-        self.w_trakcie = True
-        self.task_id = task_id
-        self.uczelnia = uczelnia
-        self.okres = okres
-        self.data_rozpoczecia = timezone.now()
-        self.data_zakonczenia = None
-        self.ostatni_komunikat = "Rozpoczęto optymalizację całej ewaluacji"
-        # Zapisz TYLKO pola tej operacji (atomowo), nie cały wiersz.
-        # ``delete(save=False)`` wyżej wyczyścił atrybut pliku na instancji —
-        # utrwalamy to również w bazie (plik_zip_wszystkie_xls=None).
-        type(self).objects.filter(pk=1).update(
-            w_trakcie=self.w_trakcie,
-            task_id=self.task_id,
-            uczelnia=self.uczelnia,
-            okres=self.okres,
-            data_rozpoczecia=self.data_rozpoczecia,
-            data_zakonczenia=self.data_zakonczenia,
-            ostatni_komunikat=self.ostatni_komunikat,
+        self._zapisz_rozpoczecie(
+            task_id,
+            "Rozpoczęto optymalizację całej ewaluacji",
+            uczelnia=uczelnia,
+            okres=okres,
+            # ``delete(save=False)`` wyżej wyczyścił atrybut pliku na instancji —
+            # utrwalamy to również w bazie.
             plik_zip_wszystkie_xls=self.plik_zip_wszystkie_xls.name or "",
-        )
-
-    def zakoncz(self, komunikat=""):
-        """Oznacz zakończenie zadania bulk optimization."""
-        self.w_trakcie = False
-        self.data_zakonczenia = timezone.now()
-        self.ostatni_komunikat = komunikat or "Zakończono"
-        # Zapisz TYLKO pola tej operacji — task_id/uczelnia/data_rozpoczecia
-        # ustawione przez współbieżne rozpoczęcie muszą przetrwać.
-        type(self).objects.filter(pk=1).update(
-            w_trakcie=self.w_trakcie,
-            data_zakonczenia=self.data_zakonczenia,
-            ostatni_komunikat=self.ostatni_komunikat,
         )
 
     def _przebieg_juz_zakonczony(self):
@@ -290,7 +250,7 @@ class StatusOptymalizacjiBulk(PilnowanyPrzebiegMixin, models.Model):
         return bool(raportowane) and raportowane <= skonczone
 
 
-class StatusUnpinningAnalyzy(PilnowanyPrzebiegMixin, models.Model):
+class StatusUnpinningAnalyzy(StatusZadania):
     """
     Singleton model śledzący status zadania analizy możliwości odpinania.
     Używany do zapewnienia, że tylko jedno zadanie może być uruchomione naraz
@@ -313,17 +273,6 @@ class StatusUnpinningAnalyzy(PilnowanyPrzebiegMixin, models.Model):
     NAZWA_PRZEBIEGU = "Analiza możliwości odpinania"
     LIMIT_PRZEBIEGU_SEKUNDY = 2 * 3600
 
-    w_trakcie = models.BooleanField(
-        default=False,
-        verbose_name="W trakcie",
-        help_text="Czy zadanie jest obecnie uruchomione",
-    )
-    task_id = models.CharField(
-        max_length=255,
-        blank=True,
-        default="",
-        verbose_name="ID zadania Celery",
-    )
     okres = models.ForeignKey(
         "ewaluacja_common.OkresEwaluacji",
         on_delete=models.PROTECT,
@@ -332,78 +281,22 @@ class StatusUnpinningAnalyzy(PilnowanyPrzebiegMixin, models.Model):
         verbose_name="Okres ewaluacji",
         help_text="Okres, którego dotyczy ostatnio uruchomione zadanie",
     )
-    data_rozpoczecia = models.DateTimeField(
-        null=True,
-        blank=True,
-        verbose_name="Data rozpoczęcia",
-    )
-    data_zakonczenia = models.DateTimeField(
-        null=True,
-        blank=True,
-        verbose_name="Data zakończenia",
-    )
-    ostatni_komunikat = models.TextField(
-        blank=True,
-        default="",
-        verbose_name="Ostatni komunikat",
-    )
 
     class Meta:
         app_label = "ewaluacja_optymalizacja"
         verbose_name = "Status analizy unpinning"
         verbose_name_plural = "Status analizy unpinning"
 
-    def __str__(self):
-        if self.w_trakcie:
-            return f"W trakcie (task_id: {self.task_id})"
-        elif self.data_zakonczenia:
-            return f"Zakończono: {self.data_zakonczenia.strftime('%Y-%m-%d %H:%M:%S')}"
-        return "Brak uruchomionych zadań"
-
-    def save(self, *args, **kwargs):
-        # Singleton - zawsze nadpisuj rekord o pk=1
-        self.pk = 1
-        super().save(*args, **kwargs)
-
-    @classmethod
-    def get_or_create(cls):
-        """Pobierz lub utwórz instancję singleton."""
-        obj, created = cls.objects.get_or_create(pk=1)
-        return obj
-
     def rozpocznij(self, task_id, okres=None):
         """Oznacz rozpoczęcie zadania analizy unpinning."""
-        self.w_trakcie = True
-        self.task_id = task_id
-        self.okres = okres
-        self.data_rozpoczecia = timezone.now()
-        self.data_zakonczenia = None
-        self.ostatni_komunikat = "Rozpoczęto analizę możliwości odpinania"
-        # Zapisz TYLKO pola tej operacji (atomowo), nie cały wiersz.
-        type(self).objects.filter(pk=1).update(
-            w_trakcie=self.w_trakcie,
-            task_id=self.task_id,
-            okres=self.okres,
-            data_rozpoczecia=self.data_rozpoczecia,
-            data_zakonczenia=self.data_zakonczenia,
-            ostatni_komunikat=self.ostatni_komunikat,
-        )
-
-    def zakoncz(self, komunikat=""):
-        """Oznacz zakończenie zadania analizy unpinning."""
-        self.w_trakcie = False
-        self.data_zakonczenia = timezone.now()
-        self.ostatni_komunikat = komunikat or "Zakończono"
-        # Zapisz TYLKO pola tej operacji — task_id/data_rozpoczecia
-        # ustawione przez współbieżne rozpoczęcie muszą przetrwać.
-        type(self).objects.filter(pk=1).update(
-            w_trakcie=self.w_trakcie,
-            data_zakonczenia=self.data_zakonczenia,
-            ostatni_komunikat=self.ostatni_komunikat,
+        self._zapisz_rozpoczecie(
+            task_id,
+            "Rozpoczęto analizę możliwości odpinania",
+            okres=okres,
         )
 
 
-class StatusDisciplineSwapAnalysis(PilnowanyPrzebiegMixin, models.Model):
+class StatusDisciplineSwapAnalysis(StatusZadania):
     """
     Singleton model śledzący status zadania analizy zamiany dyscyplin.
     Używany do zapewnienia, że tylko jedno zadanie może być uruchomione naraz
@@ -419,17 +312,6 @@ class StatusDisciplineSwapAnalysis(PilnowanyPrzebiegMixin, models.Model):
     NAZWA_PRZEBIEGU = "Analiza zamiany dyscyplin"
     LIMIT_PRZEBIEGU_SEKUNDY = 1800 + 15 * 60
 
-    w_trakcie = models.BooleanField(
-        default=False,
-        verbose_name="W trakcie",
-        help_text="Czy zadanie jest obecnie uruchomione",
-    )
-    task_id = models.CharField(
-        max_length=255,
-        blank=True,
-        default="",
-        verbose_name="ID zadania Celery",
-    )
     okres = models.ForeignKey(
         "ewaluacja_common.OkresEwaluacji",
         on_delete=models.PROTECT,
@@ -438,78 +320,22 @@ class StatusDisciplineSwapAnalysis(PilnowanyPrzebiegMixin, models.Model):
         verbose_name="Okres ewaluacji",
         help_text="Okres, którego dotyczy ostatnio uruchomione zadanie",
     )
-    data_rozpoczecia = models.DateTimeField(
-        null=True,
-        blank=True,
-        verbose_name="Data rozpoczęcia",
-    )
-    data_zakonczenia = models.DateTimeField(
-        null=True,
-        blank=True,
-        verbose_name="Data zakończenia",
-    )
-    ostatni_komunikat = models.TextField(
-        blank=True,
-        default="",
-        verbose_name="Ostatni komunikat",
-    )
 
     class Meta:
         app_label = "ewaluacja_optymalizacja"
         verbose_name = "Status analizy zamiany dyscyplin"
         verbose_name_plural = "Status analizy zamiany dyscyplin"
 
-    def __str__(self):
-        if self.w_trakcie:
-            return f"W trakcie (task_id: {self.task_id})"
-        elif self.data_zakonczenia:
-            return f"Zakończono: {self.data_zakonczenia.strftime('%Y-%m-%d %H:%M:%S')}"
-        return "Brak uruchomionych zadań"
-
-    def save(self, *args, **kwargs):
-        # Singleton - zawsze nadpisuj rekord o pk=1
-        self.pk = 1
-        super().save(*args, **kwargs)
-
-    @classmethod
-    def get_or_create(cls):
-        """Pobierz lub utwórz instancję singleton."""
-        obj, created = cls.objects.get_or_create(pk=1)
-        return obj
-
     def rozpocznij(self, task_id, okres=None):
         """Oznacz rozpoczęcie zadania analizy zamiany dyscyplin."""
-        self.w_trakcie = True
-        self.task_id = task_id
-        self.okres = okres
-        self.data_rozpoczecia = timezone.now()
-        self.data_zakonczenia = None
-        self.ostatni_komunikat = "Rozpoczęto analizę możliwości zamiany dyscyplin"
-        # Zapisz TYLKO pola tej operacji (atomowo), nie cały wiersz.
-        type(self).objects.filter(pk=1).update(
-            w_trakcie=self.w_trakcie,
-            task_id=self.task_id,
-            okres=self.okres,
-            data_rozpoczecia=self.data_rozpoczecia,
-            data_zakonczenia=self.data_zakonczenia,
-            ostatni_komunikat=self.ostatni_komunikat,
-        )
-
-    def zakoncz(self, komunikat=""):
-        """Oznacz zakończenie zadania analizy zamiany dyscyplin."""
-        self.w_trakcie = False
-        self.data_zakonczenia = timezone.now()
-        self.ostatni_komunikat = komunikat or "Zakończono"
-        # Zapisz TYLKO pola tej operacji — task_id/data_rozpoczecia
-        # ustawione przez współbieżne rozpoczęcie muszą przetrwać.
-        type(self).objects.filter(pk=1).update(
-            w_trakcie=self.w_trakcie,
-            data_zakonczenia=self.data_zakonczenia,
-            ostatni_komunikat=self.ostatni_komunikat,
+        self._zapisz_rozpoczecie(
+            task_id,
+            "Rozpoczęto analizę możliwości zamiany dyscyplin",
+            okres=okres,
         )
 
 
-class StatusPrzegladarkaRecalc(PilnowanyPrzebiegMixin, models.Model):
+class StatusPrzegladarkaRecalc(StatusZadania):
     """
     Singleton model śledzący status przeliczania z poziomu przeglądarki ewaluacji.
     Przechowuje również punkty przed zmianą do obliczenia diff.
@@ -529,12 +355,6 @@ class StatusPrzegladarkaRecalc(PilnowanyPrzebiegMixin, models.Model):
         verbose_name="W trakcie",
         help_text="Czy przeliczanie jest obecnie uruchomione",
     )
-    task_id = models.CharField(
-        max_length=255,
-        blank=True,
-        default="",
-        verbose_name="ID zadania Celery",
-    )
     uczelnia = models.ForeignKey(
         Uczelnia,
         on_delete=models.CASCADE,
@@ -550,21 +370,6 @@ class StatusPrzegladarkaRecalc(PilnowanyPrzebiegMixin, models.Model):
         verbose_name="Okres ewaluacji",
         help_text="Okres, którego dotyczy ostatnio uruchomione zadanie",
     )
-    data_rozpoczecia = models.DateTimeField(
-        null=True,
-        blank=True,
-        verbose_name="Data rozpoczęcia",
-    )
-    data_zakonczenia = models.DateTimeField(
-        null=True,
-        blank=True,
-        verbose_name="Data zakończenia",
-    )
-    ostatni_komunikat = models.TextField(
-        blank=True,
-        default="",
-        verbose_name="Ostatni komunikat",
-    )
     # Punkty przed akcją - do obliczenia diff w podsumowaniu
     punkty_przed = models.JSONField(
         default=dict,
@@ -577,57 +382,14 @@ class StatusPrzegladarkaRecalc(PilnowanyPrzebiegMixin, models.Model):
         verbose_name = "Status przeliczania przeglądarki"
         verbose_name_plural = "Status przeliczania przeglądarki"
 
-    def __str__(self):
-        if self.w_trakcie:
-            return f"W trakcie (task_id: {self.task_id})"
-        elif self.data_zakonczenia:
-            return f"Zakończono: {self.data_zakonczenia.strftime('%Y-%m-%d %H:%M:%S')}"
-        return "Brak uruchomionych zadań"
-
-    def save(self, *args, **kwargs):
-        # Singleton - zawsze nadpisuj rekord o pk=1
-        self.pk = 1
-        super().save(*args, **kwargs)
-
-    @classmethod
-    def get_or_create(cls):
-        """Pobierz lub utwórz instancję singleton."""
-        obj, created = cls.objects.get_or_create(pk=1)
-        return obj
-
     def rozpocznij(self, task_id, uczelnia, punkty_przed, okres=None):
         """Oznacz rozpoczęcie przeliczania z przeglądarki."""
-        self.w_trakcie = True
-        self.task_id = task_id
-        self.uczelnia = uczelnia
-        self.okres = okres
-        self.data_rozpoczecia = timezone.now()
-        self.data_zakonczenia = None
-        self.punkty_przed = punkty_przed
-        self.ostatni_komunikat = "Rozpoczęto przeliczanie ewaluacji"
-        # Zapisz TYLKO pola tej operacji (atomowo), nie cały wiersz.
-        type(self).objects.filter(pk=1).update(
-            w_trakcie=self.w_trakcie,
-            task_id=self.task_id,
-            uczelnia=self.uczelnia,
-            okres=self.okres,
-            data_rozpoczecia=self.data_rozpoczecia,
-            data_zakonczenia=self.data_zakonczenia,
-            punkty_przed=self.punkty_przed,
-            ostatni_komunikat=self.ostatni_komunikat,
-        )
-
-    def zakoncz(self, komunikat=""):
-        """Oznacz zakończenie przeliczania."""
-        self.w_trakcie = False
-        self.data_zakonczenia = timezone.now()
-        self.ostatni_komunikat = komunikat or "Zakończono"
-        # Zapisz TYLKO pola tej operacji — task_id/uczelnia/data_rozpoczecia/
-        # punkty_przed ustawione przez współbieżne rozpoczęcie muszą przetrwać.
-        type(self).objects.filter(pk=1).update(
-            w_trakcie=self.w_trakcie,
-            data_zakonczenia=self.data_zakonczenia,
-            ostatni_komunikat=self.ostatni_komunikat,
+        self._zapisz_rozpoczecie(
+            task_id,
+            "Rozpoczęto przeliczanie ewaluacji",
+            uczelnia=uczelnia,
+            punkty_przed=punkty_przed,
+            okres=okres,
         )
 
     def _przebieg_juz_zakonczony(self):
@@ -636,7 +398,7 @@ class StatusPrzegladarkaRecalc(PilnowanyPrzebiegMixin, models.Model):
         return False
 
 
-class StatusOdpinaniaWszystkich(PilnowanyPrzebiegMixin, models.Model):
+class StatusOdpinaniaWszystkich(StatusSingleton):
     """Singleton statusu zadania ``unpin_all_sensible_task``.
 
     Ten model powstał głównie po to, by ``unpin_all_sensible_task`` — obok
@@ -666,55 +428,10 @@ class StatusOdpinaniaWszystkich(PilnowanyPrzebiegMixin, models.Model):
     NAZWA_PRZEBIEGU = "Odpinanie sensownych możliwości"
     LIMIT_PRZEBIEGU_SEKUNDY = 7200 + 15 * 60
 
-    w_trakcie = models.BooleanField(
-        default=False,
-        verbose_name="W trakcie",
-        help_text="Czy zadanie jest obecnie uruchomione",
-    )
-    task_id = models.CharField(
-        max_length=255,
-        blank=True,
-        default="",
-        verbose_name="ID zadania Celery",
-    )
-    data_rozpoczecia = models.DateTimeField(
-        null=True,
-        blank=True,
-        verbose_name="Data rozpoczęcia",
-    )
-    data_zakonczenia = models.DateTimeField(
-        null=True,
-        blank=True,
-        verbose_name="Data zakończenia",
-    )
-    ostatni_komunikat = models.TextField(
-        blank=True,
-        default="",
-        verbose_name="Ostatni komunikat",
-    )
-
     class Meta:
         app_label = "ewaluacja_optymalizacja"
         verbose_name = "Status odpinania wszystkich sensownych"
         verbose_name_plural = "Status odpinania wszystkich sensownych"
-
-    def __str__(self):
-        if self.w_trakcie:
-            return f"W trakcie (task_id: {self.task_id})"
-        elif self.data_zakonczenia:
-            return f"Zakończono: {self.data_zakonczenia.strftime('%Y-%m-%d %H:%M:%S')}"
-        return "Brak uruchomionych zadań"
-
-    def save(self, *args, **kwargs):
-        # Singleton - zawsze nadpisuj rekord o pk=1
-        self.pk = 1
-        super().save(*args, **kwargs)
-
-    @classmethod
-    def get_or_create(cls):
-        """Pobierz lub utwórz instancję singleton."""
-        obj, created = cls.objects.get_or_create(pk=1)
-        return obj
 
     # Bariera bazodanowa — patrz komentarz przy StatusOptymalizacjiZOdpinaniem.
     # Próg zombie = time_limit zadania (7200s) + 15 min.

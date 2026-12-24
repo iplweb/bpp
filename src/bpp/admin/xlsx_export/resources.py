@@ -145,124 +145,58 @@ class Wydawnictwo_CiagleResource(Wydawnictwo_ResourceBase):
         export_order = WYDAWNICTWO_TYPOWY_EXPORT_ORDER
 
 
-class Wydawnictwo_ZwarteBibTeXResource(resources.ModelResource):
+class BibTeXDataset:
+    """Gotowa treść BibTeX w miejscu datasetu zwracanego przez ``export()``."""
+
+    def __init__(self, content):
+        self.content = content
+
+    def __str__(self):
+        return self.content
+
+
+class BibTeXResourceBase(resources.ModelResource):
+    """Eksport do BibTeX; podklasy podają tylko ``Meta.model``."""
+
+    def export(self, queryset=None, *args, **kwargs):
+        if queryset is None:
+            queryset = self.get_queryset()
+        return BibTeXDataset(export_to_bibtex(queryset))
+
+
+class Wydawnictwo_ZwarteBibTeXResource(BibTeXResourceBase):
     """Specialized resource for BibTeX export of Wydawnictwo_Zwarte."""
 
     class Meta:
         model = Wydawnictwo_Zwarte
 
-    def export(self, queryset=None, *args, **kwargs):
-        if queryset is None:
-            queryset = self.get_queryset()
 
-        # Convert queryset to BibTeX format
-        bibtex_content = export_to_bibtex(queryset)
-
-        # Create a simple dataset-like object for compatibility
-        class BibTeXDataset:
-            def __init__(self, content):
-                self.content = content
-
-            def __str__(self):
-                return self.content
-
-        return BibTeXDataset(bibtex_content)
-
-
-class Wydawnictwo_CiagleBibTeXResource(resources.ModelResource):
+class Wydawnictwo_CiagleBibTeXResource(BibTeXResourceBase):
     """Specialized resource for BibTeX export of Wydawnictwo_Ciagle."""
 
     class Meta:
         model = Wydawnictwo_Ciagle
 
-    def export(self, queryset=None, *args, **kwargs):
-        if queryset is None:
-            queryset = self.get_queryset()
 
-        # Convert queryset to BibTeX format
-        bibtex_content = export_to_bibtex(queryset)
-
-        # Create a simple dataset-like object for compatibility
-        class BibTeXDataset:
-            def __init__(self, content):
-                self.content = content
-
-            def __str__(self):
-                return self.content
-
-        return BibTeXDataset(bibtex_content)
-
-
-class PatentBibTeXResource(resources.ModelResource):
+class PatentBibTeXResource(BibTeXResourceBase):
     """Specialized resource for BibTeX export of Patent."""
 
     class Meta:
         model = Patent
 
-    def export(self, queryset=None, *args, **kwargs):
-        if queryset is None:
-            queryset = self.get_queryset()
 
-        # Convert queryset to BibTeX format
-        bibtex_content = export_to_bibtex(queryset)
-
-        # Create a simple dataset-like object for compatibility
-        class BibTeXDataset:
-            def __init__(self, content):
-                self.content = content
-
-            def __str__(self):
-                return self.content
-
-        return BibTeXDataset(bibtex_content)
-
-
-class Praca_DoktorskaBibTeXResource(resources.ModelResource):
+class Praca_DoktorskaBibTeXResource(BibTeXResourceBase):
     """Specialized resource for BibTeX export of Praca_Doktorska."""
 
     class Meta:
         model = Praca_Doktorska
 
-    def export(self, queryset=None, *args, **kwargs):
-        if queryset is None:
-            queryset = self.get_queryset()
 
-        # Convert queryset to BibTeX format
-        bibtex_content = export_to_bibtex(queryset)
-
-        # Create a simple dataset-like object for compatibility
-        class BibTeXDataset:
-            def __init__(self, content):
-                self.content = content
-
-            def __str__(self):
-                return self.content
-
-        return BibTeXDataset(bibtex_content)
-
-
-class Praca_HabilitacyjnaBibTeXResource(resources.ModelResource):
+class Praca_HabilitacyjnaBibTeXResource(BibTeXResourceBase):
     """Specialized resource for BibTeX export of Praca_Habilitacyjna."""
 
     class Meta:
         model = Praca_Habilitacyjna
-
-    def export(self, queryset=None, *args, **kwargs):
-        if queryset is None:
-            queryset = self.get_queryset()
-
-        # Convert queryset to BibTeX format
-        bibtex_content = export_to_bibtex(queryset)
-
-        # Create a simple dataset-like object for compatibility
-        class BibTeXDataset:
-            def __init__(self, content):
-                self.content = content
-
-            def __str__(self):
-                return self.content
-
-        return BibTeXDataset(bibtex_content)
 
 
 class AutorResource(resources.ModelResource):
