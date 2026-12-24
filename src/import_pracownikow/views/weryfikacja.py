@@ -187,19 +187,34 @@ class WeryfikacjaJednostekView(GroupRequiredMixin, WymagajUczelniZRequestuMixin,
         )
 
 
-class WeryfikacjaTytulowView(GroupRequiredMixin, WymagajUczelniZRequestuMixin, View):
-    """Ekran weryfikacji decyzji o tytułach (do utworzenia / auto-dopasowane).
+class _WeryfikacjaSlownikaView(GroupRequiredMixin, WymagajUczelniZRequestuMixin, View):
+    """Baza ekranów weryfikacji decyzji o tytułach, stopniach i stanowiskach.
 
-    Mirror ``WeryfikacjaJednostekView`` — tytuł nie ma drzewa ani wydziału,
+    Mirror ``WeryfikacjaJednostekView`` — słownik nie ma drzewa ani wydziału,
     więc prostszy. GET renderuje decyzje z kontrolkami (utwórz/mapuj/pomiń +
     edytowalne nazwa/skrót dla trybu ``brak`` + cel mapowania), POST zapisuje
     wszystkie decyzje naraz. Krok OPCJONALNY — import może iść z domyślnymi
     decyzjami (``akceptuj``), więc NIE bramkuje zatwierdzenia; służy do korekty
     przed commitem. Edycja tylko w stanie ``przeanalizowany`` (jak reszta
-    decyzji podglądu)."""
+    decyzji podglądu).
+
+    Podklasy różnią się tylko poniższymi atrybutami i szablonem."""
 
     group_required = GROUP_REQUIRED
-    template_name = "import_pracownikow/weryfikacja_tytulow.html"
+
+    model_decyzji = None
+    model_slownika = None
+    # Related names: decyzje na imporcie i wiersze importu na decyzji.
+    relacja_decyzji = None
+    relacja_wierszy = None
+    # Klucze obce decyzji do słownika.
+    pole_auto = None
+    pole_wybrane = None
+    nazwa_url = None
+
+    komunikat_tylko_podglad = None
+    komunikat_bez_celu = None
+    komunikat_zapisano = None
 
     @cached_property
     def parent_object(self):
@@ -210,292 +225,146 @@ class WeryfikacjaTytulowView(GroupRequiredMixin, WymagajUczelniZRequestuMixin, V
         return obj
 
     def _decyzje(self):
-        return (
-            self.parent_object.tytuly_do_decyzji.select_related(
-                "auto_tytul", "wybrany_tytul"
-            )
-            .annotate(liczba_osob=Count("wiersze_tytul", distinct=True))
+        """Decyzje z ujednoliconymi nazwami pól dla wspólnego szablonu:
+        ``auto_dopasowanie`` (rekord słownika albo None) i ``wybrane_id``."""
+        decyzje = list(
+            getattr(self.parent_object, self.relacja_decyzji)
+            .select_related(self.pole_auto, self.pole_wybrane)
+            .annotate(liczba_osob=Count(self.relacja_wierszy, distinct=True))
             .order_by("nazwa_zrodlowa")
+        )
+        for dec in decyzje:
+            dec.auto_dopasowanie = getattr(dec, self.pole_auto)
+            dec.wybrane_id = getattr(dec, f"{self.pole_wybrane}_id")
+        return decyzje
+
+    def _przekieruj_na_ekran(self):
+        return HttpResponseRedirect(
+            reverse(self.nazwa_url, kwargs={"pk": self.parent_object.pk})
         )
 
     def get(self, request, *args, **kwargs):
         parent = self.parent_object
-        decyzje = list(self._decyzje())
+        model = self.model_decyzji
+        decyzje = self._decyzje()
         ctx = {
             "parent_object": parent,
-            "decyzje_brak": [
-                d for d in decyzje if d.tryb == ImportPracownikowTytul.TRYB_BRAK
-            ],
+            "decyzje_brak": [d for d in decyzje if d.tryb == model.TRYB_BRAK],
             "decyzje_zgadywanie": [
-                d for d in decyzje if d.tryb == ImportPracownikowTytul.TRYB_ZGADYWANIE
+                d for d in decyzje if d.tryb == model.TRYB_ZGADYWANIE
             ],
-            "mapuj_opcje": Tytul.objects.all().order_by("skrot"),
+            "mapuj_opcje": self.model_slownika.objects.all().order_by("skrot"),
             "moze_edytowac": parent.stan == ImportPracownikow.STAN_PRZEANALIZOWANY,
-            "DECYZJA_AKCEPTUJ": ImportPracownikowTytul.DECYZJA_AKCEPTUJ,
-            "DECYZJA_MAPUJ": ImportPracownikowTytul.DECYZJA_MAPUJ,
-            "DECYZJA_POMIN": ImportPracownikowTytul.DECYZJA_POMIN,
+            "DECYZJA_AKCEPTUJ": model.DECYZJA_AKCEPTUJ,
+            "DECYZJA_MAPUJ": model.DECYZJA_MAPUJ,
+            "DECYZJA_POMIN": model.DECYZJA_POMIN,
         }
         return render(request, self.template_name, ctx)
 
     def post(self, request, *args, **kwargs):
         parent = self.parent_object
         if parent.stan != ImportPracownikow.STAN_PRZEANALIZOWANY:
-            return HttpResponseBadRequest(
-                "Decyzje o tytułach można zmieniać tylko w podglądzie."
-            )
-        prawidlowe = {
-            ImportPracownikowTytul.DECYZJA_AKCEPTUJ,
-            ImportPracownikowTytul.DECYZJA_MAPUJ,
-            ImportPracownikowTytul.DECYZJA_POMIN,
-        }
-        decyzje = list(parent.tytuly_do_decyzji.all())
-        # Walidacja jak przy jednostkach: „mapuj" bez wskazanego tytułu to cicha
+            return HttpResponseBadRequest(self.komunikat_tylko_podglad)
+        model = self.model_decyzji
+        decyzje = list(getattr(parent, self.relacja_decyzji).all())
+        # Walidacja jak przy jednostkach: „mapuj" bez wskazanego celu to cicha
         # pułapka — alarmuj i nie zapisuj, dopóki user nie wskaże celu.
         bez_celu = [
             dec.nazwa_zrodlowa
             for dec in decyzje
-            if request.POST.get(f"dec_{dec.pk}_decyzja")
-            == ImportPracownikowTytul.DECYZJA_MAPUJ
+            if request.POST.get(f"dec_{dec.pk}_decyzja") == model.DECYZJA_MAPUJ
             and not (request.POST.get(f"dec_{dec.pk}_wybrana") or "")
         ]
         if bez_celu:
-            messages.error(
-                request,
-                'Wybierz tytuł docelowy w kolumnie „Mapuj na" dla: '
-                + ", ".join(bez_celu),
-            )
-            return HttpResponseRedirect(
-                reverse("import_pracownikow:tytuly", kwargs={"pk": parent.pk})
-            )
+            messages.error(request, self.komunikat_bez_celu + ", ".join(bez_celu))
+            return self._przekieruj_na_ekran()
         for dec in decyzje:
-            pref = f"dec_{dec.pk}_"
-            decyzja = request.POST.get(pref + "decyzja")
-            if decyzja in prawidlowe:
-                dec.decyzja = decyzja
-            # isdigit guard: nienumeryczny pk z POST-a nie może wywrócić widoku
-            # (Tytul.objects.filter(pk="abc") → ValueError → 500). Pula UI dla
-            # tytułów to wszystkie Tytul, więc nie zawężamy querysetu — tylko
-            # bronimy przed nie-liczbą.
-            mapuj_id = (request.POST.get(pref + "wybrana") or "").strip()
-            dec.wybrany_tytul = (
-                Tytul.objects.filter(pk=int(mapuj_id)).first()
-                if mapuj_id.isdigit()
-                else None
-            )
-            update_fields = ["decyzja", "wybrany_tytul"]
-            # Nazwa/skrót edytowalne TYLKO dla „do utworzenia” (tryb brak) —
-            # dla zgadywania rozstrzyga auto_tytul/wybrany_tytul, nie tworzymy.
-            if dec.tryb == ImportPracownikowTytul.TRYB_BRAK:
-                nazwa = request.POST.get(pref + "nazwa")
-                if nazwa is not None:
-                    dec.nazwa_do_utworzenia = nazwa.strip()[:512]
-                    update_fields.append("nazwa_do_utworzenia")
-                skrot = request.POST.get(pref + "skrot")
-                if skrot is not None:
-                    dec.skrot_do_utworzenia = skrot.strip()[:128]
-                    update_fields.append("skrot_do_utworzenia")
-            dec.save(update_fields=update_fields)
-        messages.success(request, "Zapisano decyzje o tytułach.")
-        return HttpResponseRedirect(
-            reverse("import_pracownikow:tytuly", kwargs={"pk": parent.pk})
+            self._zapisz_decyzje(dec)
+        messages.success(request, self.komunikat_zapisano)
+        return self._przekieruj_na_ekran()
+
+    def _zapisz_decyzje(self, dec):
+        """Przenosi na decyzję wartości jej wiersza formularza i zapisuje ją."""
+        model = self.model_decyzji
+        dane = self.request.POST
+        pref = f"dec_{dec.pk}_"
+        decyzja = dane.get(pref + "decyzja")
+        if decyzja in {
+            model.DECYZJA_AKCEPTUJ,
+            model.DECYZJA_MAPUJ,
+            model.DECYZJA_POMIN,
+        }:
+            dec.decyzja = decyzja
+        # isdigit guard: nienumeryczny pk z POST-a nie może wywrócić widoku
+        # (filter(pk="abc") → ValueError → 500). Pula UI to cały słownik, więc
+        # nie zawężamy querysetu — tylko bronimy przed nie-liczbą.
+        mapuj_id = (dane.get(pref + "wybrana") or "").strip()
+        wybrany = (
+            self.model_slownika.objects.filter(pk=int(mapuj_id)).first()
+            if mapuj_id.isdigit()
+            else None
         )
+        setattr(dec, self.pole_wybrane, wybrany)
+        update_fields = ["decyzja", self.pole_wybrane]
+        # Nazwa/skrót edytowalne TYLKO dla „do utworzenia” (tryb brak) — dla
+        # zgadywania rozstrzyga auto-dopasowanie/wybór, nie tworzymy.
+        if dec.tryb == model.TRYB_BRAK:
+            nazwa = dane.get(pref + "nazwa")
+            if nazwa is not None:
+                dec.nazwa_do_utworzenia = nazwa.strip()[:512]
+                update_fields.append("nazwa_do_utworzenia")
+            skrot = dane.get(pref + "skrot")
+            if skrot is not None:
+                dec.skrot_do_utworzenia = skrot.strip()[:128]
+                update_fields.append("skrot_do_utworzenia")
+        dec.save(update_fields=update_fields)
 
 
-class WeryfikacjaStopniView(GroupRequiredMixin, WymagajUczelniZRequestuMixin, View):
-    """Ekran weryfikacji decyzji o stopniach służbowych (mirror
-    ``WeryfikacjaTytulowView``)."""
+class WeryfikacjaTytulowView(_WeryfikacjaSlownikaView):
+    """Ekran weryfikacji decyzji o tytułach."""
 
-    group_required = GROUP_REQUIRED
+    template_name = "import_pracownikow/weryfikacja_tytulow.html"
+    model_decyzji = ImportPracownikowTytul
+    model_slownika = Tytul
+    relacja_decyzji = "tytuly_do_decyzji"
+    relacja_wierszy = "wiersze_tytul"
+    pole_auto = "auto_tytul"
+    pole_wybrane = "wybrany_tytul"
+    nazwa_url = "import_pracownikow:tytuly"
+    komunikat_tylko_podglad = "Decyzje o tytułach można zmieniać tylko w podglądzie."
+    komunikat_bez_celu = 'Wybierz tytuł docelowy w kolumnie „Mapuj na" dla: '
+    komunikat_zapisano = "Zapisano decyzje o tytułach."
+
+
+class WeryfikacjaStopniView(_WeryfikacjaSlownikaView):
+    """Ekran weryfikacji decyzji o stopniach służbowych."""
+
     template_name = "import_pracownikow/weryfikacja_stopni.html"
-
-    @cached_property
-    def parent_object(self):
-        obj = get_object_or_404(ImportPracownikow, pk=self.kwargs["pk"])
-        if obj.owner_id != self.request.user.pk and not self.request.user.is_superuser:
-            raise Http404
-        self.sprawdz_uczelnie(obj)  # multi-hosted: obcy import → 404
-        return obj
-
-    def _decyzje(self):
-        return (
-            self.parent_object.stopnie_do_decyzji.select_related(
-                "auto_stopien", "wybrany_stopien"
-            )
-            .annotate(liczba_osob=Count("wiersze_stopien", distinct=True))
-            .order_by("nazwa_zrodlowa")
-        )
-
-    def get(self, request, *args, **kwargs):
-        parent = self.parent_object
-        decyzje = list(self._decyzje())
-        ctx = {
-            "parent_object": parent,
-            "decyzje_brak": [
-                d for d in decyzje if d.tryb == ImportPracownikowStopien.TRYB_BRAK
-            ],
-            "decyzje_zgadywanie": [
-                d for d in decyzje if d.tryb == ImportPracownikowStopien.TRYB_ZGADYWANIE
-            ],
-            "mapuj_opcje": StopienSluzbowy.objects.all().order_by("skrot"),
-            "moze_edytowac": parent.stan == ImportPracownikow.STAN_PRZEANALIZOWANY,
-            "DECYZJA_AKCEPTUJ": ImportPracownikowStopien.DECYZJA_AKCEPTUJ,
-            "DECYZJA_MAPUJ": ImportPracownikowStopien.DECYZJA_MAPUJ,
-            "DECYZJA_POMIN": ImportPracownikowStopien.DECYZJA_POMIN,
-        }
-        return render(request, self.template_name, ctx)
-
-    def post(self, request, *args, **kwargs):
-        parent = self.parent_object
-        if parent.stan != ImportPracownikow.STAN_PRZEANALIZOWANY:
-            return HttpResponseBadRequest(
-                "Decyzje o stopniach można zmieniać tylko w podglądzie."
-            )
-        prawidlowe = {
-            ImportPracownikowStopien.DECYZJA_AKCEPTUJ,
-            ImportPracownikowStopien.DECYZJA_MAPUJ,
-            ImportPracownikowStopien.DECYZJA_POMIN,
-        }
-        decyzje = list(parent.stopnie_do_decyzji.all())
-        bez_celu = [
-            dec.nazwa_zrodlowa
-            for dec in decyzje
-            if request.POST.get(f"dec_{dec.pk}_decyzja")
-            == ImportPracownikowStopien.DECYZJA_MAPUJ
-            and not (request.POST.get(f"dec_{dec.pk}_wybrana") or "")
-        ]
-        if bez_celu:
-            messages.error(
-                request,
-                'Wybierz stopień docelowy w kolumnie „Mapuj na" dla: '
-                + ", ".join(bez_celu),
-            )
-            return HttpResponseRedirect(
-                reverse("import_pracownikow:stopnie", kwargs={"pk": parent.pk})
-            )
-        for dec in decyzje:
-            pref = f"dec_{dec.pk}_"
-            decyzja = request.POST.get(pref + "decyzja")
-            if decyzja in prawidlowe:
-                dec.decyzja = decyzja
-            mapuj_id = (request.POST.get(pref + "wybrana") or "").strip()
-            dec.wybrany_stopien = (
-                StopienSluzbowy.objects.filter(pk=int(mapuj_id)).first()
-                if mapuj_id.isdigit()
-                else None
-            )
-            update_fields = ["decyzja", "wybrany_stopien"]
-            if dec.tryb == ImportPracownikowStopien.TRYB_BRAK:
-                nazwa = request.POST.get(pref + "nazwa")
-                if nazwa is not None:
-                    dec.nazwa_do_utworzenia = nazwa.strip()[:512]
-                    update_fields.append("nazwa_do_utworzenia")
-                skrot = request.POST.get(pref + "skrot")
-                if skrot is not None:
-                    dec.skrot_do_utworzenia = skrot.strip()[:128]
-                    update_fields.append("skrot_do_utworzenia")
-            dec.save(update_fields=update_fields)
-        messages.success(request, "Zapisano decyzje o stopniach służbowych.")
-        return HttpResponseRedirect(
-            reverse("import_pracownikow:stopnie", kwargs={"pk": parent.pk})
-        )
+    model_decyzji = ImportPracownikowStopien
+    model_slownika = StopienSluzbowy
+    relacja_decyzji = "stopnie_do_decyzji"
+    relacja_wierszy = "wiersze_stopien"
+    pole_auto = "auto_stopien"
+    pole_wybrane = "wybrany_stopien"
+    nazwa_url = "import_pracownikow:stopnie"
+    komunikat_tylko_podglad = "Decyzje o stopniach można zmieniać tylko w podglądzie."
+    komunikat_bez_celu = 'Wybierz stopień docelowy w kolumnie „Mapuj na" dla: '
+    komunikat_zapisano = "Zapisano decyzje o stopniach służbowych."
 
 
-class WeryfikacjaStanowiskView(GroupRequiredMixin, WymagajUczelniZRequestuMixin, View):
-    """Ekran weryfikacji decyzji o stanowiskach dydaktycznych (mirror
-    ``WeryfikacjaStopniView``)."""
+class WeryfikacjaStanowiskView(_WeryfikacjaSlownikaView):
+    """Ekran weryfikacji decyzji o stanowiskach dydaktycznych."""
 
-    group_required = GROUP_REQUIRED
     template_name = "import_pracownikow/weryfikacja_stanowisk.html"
-
-    @cached_property
-    def parent_object(self):
-        obj = get_object_or_404(ImportPracownikow, pk=self.kwargs["pk"])
-        if obj.owner_id != self.request.user.pk and not self.request.user.is_superuser:
-            raise Http404
-        self.sprawdz_uczelnie(obj)  # multi-hosted: obcy import → 404
-        return obj
-
-    def _decyzje(self):
-        return (
-            self.parent_object.stanowiska_do_decyzji.select_related(
-                "auto_stanowisko", "wybrane_stanowisko"
-            )
-            .annotate(liczba_osob=Count("wiersze_stanowisko", distinct=True))
-            .order_by("nazwa_zrodlowa")
-        )
-
-    def get(self, request, *args, **kwargs):
-        parent = self.parent_object
-        decyzje = list(self._decyzje())
-        ctx = {
-            "parent_object": parent,
-            "decyzje_brak": [
-                d for d in decyzje if d.tryb == ImportPracownikowStanowisko.TRYB_BRAK
-            ],
-            "decyzje_zgadywanie": [
-                d
-                for d in decyzje
-                if d.tryb == ImportPracownikowStanowisko.TRYB_ZGADYWANIE
-            ],
-            "mapuj_opcje": StanowiskoDydaktyczne.objects.all().order_by("skrot"),
-            "moze_edytowac": parent.stan == ImportPracownikow.STAN_PRZEANALIZOWANY,
-            "DECYZJA_AKCEPTUJ": ImportPracownikowStanowisko.DECYZJA_AKCEPTUJ,
-            "DECYZJA_MAPUJ": ImportPracownikowStanowisko.DECYZJA_MAPUJ,
-            "DECYZJA_POMIN": ImportPracownikowStanowisko.DECYZJA_POMIN,
-        }
-        return render(request, self.template_name, ctx)
-
-    def post(self, request, *args, **kwargs):
-        parent = self.parent_object
-        if parent.stan != ImportPracownikow.STAN_PRZEANALIZOWANY:
-            return HttpResponseBadRequest(
-                "Decyzje o stanowiskach można zmieniać tylko w podglądzie."
-            )
-        prawidlowe = {
-            ImportPracownikowStanowisko.DECYZJA_AKCEPTUJ,
-            ImportPracownikowStanowisko.DECYZJA_MAPUJ,
-            ImportPracownikowStanowisko.DECYZJA_POMIN,
-        }
-        decyzje = list(parent.stanowiska_do_decyzji.all())
-        bez_celu = [
-            dec.nazwa_zrodlowa
-            for dec in decyzje
-            if request.POST.get(f"dec_{dec.pk}_decyzja")
-            == ImportPracownikowStanowisko.DECYZJA_MAPUJ
-            and not (request.POST.get(f"dec_{dec.pk}_wybrana") or "")
-        ]
-        if bez_celu:
-            messages.error(
-                request,
-                'Wybierz stanowisko docelowe w kolumnie „Mapuj na" dla: '
-                + ", ".join(bez_celu),
-            )
-            return HttpResponseRedirect(
-                reverse("import_pracownikow:stanowiska", kwargs={"pk": parent.pk})
-            )
-        for dec in decyzje:
-            pref = f"dec_{dec.pk}_"
-            decyzja = request.POST.get(pref + "decyzja")
-            if decyzja in prawidlowe:
-                dec.decyzja = decyzja
-            mapuj_id = (request.POST.get(pref + "wybrana") or "").strip()
-            dec.wybrane_stanowisko = (
-                StanowiskoDydaktyczne.objects.filter(pk=int(mapuj_id)).first()
-                if mapuj_id.isdigit()
-                else None
-            )
-            update_fields = ["decyzja", "wybrane_stanowisko"]
-            if dec.tryb == ImportPracownikowStanowisko.TRYB_BRAK:
-                nazwa = request.POST.get(pref + "nazwa")
-                if nazwa is not None:
-                    dec.nazwa_do_utworzenia = nazwa.strip()[:512]
-                    update_fields.append("nazwa_do_utworzenia")
-                skrot = request.POST.get(pref + "skrot")
-                if skrot is not None:
-                    dec.skrot_do_utworzenia = skrot.strip()[:128]
-                    update_fields.append("skrot_do_utworzenia")
-            dec.save(update_fields=update_fields)
-        messages.success(request, "Zapisano decyzje o stanowiskach dydaktycznych.")
-        return HttpResponseRedirect(
-            reverse("import_pracownikow:stanowiska", kwargs={"pk": parent.pk})
-        )
+    model_decyzji = ImportPracownikowStanowisko
+    model_slownika = StanowiskoDydaktyczne
+    relacja_decyzji = "stanowiska_do_decyzji"
+    relacja_wierszy = "wiersze_stanowisko"
+    pole_auto = "auto_stanowisko"
+    pole_wybrane = "wybrane_stanowisko"
+    nazwa_url = "import_pracownikow:stanowiska"
+    komunikat_tylko_podglad = (
+        "Decyzje o stanowiskach można zmieniać tylko w podglądzie."
+    )
+    komunikat_bez_celu = 'Wybierz stanowisko docelowe w kolumnie „Mapuj na" dla: '
+    komunikat_zapisano = "Zapisano decyzje o stanowiskach dydaktycznych."
