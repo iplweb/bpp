@@ -115,7 +115,7 @@ def test_strona_pelnego_rekordu_nieznany_slug(client, uczelnia):
 @pytest.mark.django_db
 def test_strona_pelnego_rekordu_ukryty_status(client, praca, uczelnia, mocker):
     mocker.patch(
-        "bpp.views.browse.ukryte_statusy_dla",
+        "bpp.views.browse.rekord.ukryte_statusy_dla",
         return_value=[praca.status_korekty_id],
     )
     resp = client.get(_url_pelnego(praca))

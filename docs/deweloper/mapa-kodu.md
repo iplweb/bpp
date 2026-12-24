@@ -160,7 +160,7 @@ bpp/
 | `models/uczelnia.py` | University/institution configuration | ~8k |
 | `admin/` | Django admin customizations | 57k |
 | `admin/core.py` | Base admin mixins, author inline generator | ~15k |
-| `views/browse.py` | Public browse/list/detail views | ~10k |
+| `views/browse/` | Public browse/list/detail views (package, one module per topic) | ~25k |
 | `views/autocomplete/` | Select2 autocomplete endpoints | ~8k |
 
 **Domain Model Hierarchy**:

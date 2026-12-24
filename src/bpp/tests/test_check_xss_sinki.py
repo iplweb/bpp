@@ -203,7 +203,7 @@ def test_baseline_zglasza_nieuzyte_wpisy(tmp_path):
     [
         ("src/bpp/static/bpp/js/zapytanie.js", True),
         ("src/bpp/templates/browse/autor.html", True),
-        ("src/bpp/views/browse.py", True),
+        ("src/bpp/views/browse/rekord.py", True),
         ("src/bpp/tests/test_x.py", False),
         ("src/bpp/migrations/0001_initial.py", False),
         ("src/bpp/static/admin/js/vendor/jquery/jquery.js", False),
