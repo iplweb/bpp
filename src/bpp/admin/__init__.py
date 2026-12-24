@@ -55,6 +55,7 @@ from .core import (
     RestrictDeletionToAdministracjaGroupMixin,
 )
 from .dyscyplina_naukowa import Dyscyplina_NaukowaAdmin  # noqa
+from .inline_z_paczek import BppArticleAdmin, BppTagAdmin  # noqa
 from .jednostka import JednostkaAdmin  # NOQA
 from .jezyk_kody import (
     PUBLIKACJE_Z_JEZYKIEM,

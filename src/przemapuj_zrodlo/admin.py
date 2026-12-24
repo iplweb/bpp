@@ -121,11 +121,12 @@ class PrzemapowaZrodlaAdmin(LogBezUsuwaniaMixin, admin.ModelAdmin):
         elif obj.jest_cofniete:
             return format_html(
                 '<span class="admin-status--muted admin-status--italic">'
-                '<span class="fi-check"></span> Cofnięte'
-                "</span>"
+                '<span class="fi-check"></span> {}'
+                "</span>",
+                "Cofnięte",
             )
         else:
-            return format_html('<span class="admin-status--muted">-</span>')
+            return format_html('<span class="admin-status--muted">{}</span>', "-")
 
     akcje.short_description = "Akcje"
     akcje.allow_tags = True

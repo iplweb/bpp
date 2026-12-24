@@ -396,3 +396,33 @@ def test_admin_edycja_z_nieaktualnym_zasiegiem(
     )
     form = admin_app.get(url).forms["osiagniecie_artystyczne_form"]
     assert form.submit().status_code == 302
+
+
+@pytest.mark.django_db
+def test_autor_dopisany_w_miedzyczasie_to_blad_formularza(
+    client, uczelnia_ze_zglaszaniem, normal_django_user, slowniki, autor
+):
+    """Formularz otwarty, zanim ktoś inny dopisał tego samego autora — błąd
+    formularza, a nie 500 z constraintu (rekord, autor)."""
+    obj = Osiagniecie_Artystyczne.objects.create(
+        tytul="Spektakl",
+        dyscyplina=slowniki[0],
+        rodzaj=slowniki[1],
+        rok_realizacji=2025,
+        status=StatusOsiagniecia.ZWROCONE,
+        zglosil=normal_django_user,
+    )
+    obj.autorzy_set.create(autor=autor, kolejnosc=0)
+    client.force_login(normal_django_user)
+
+    dane = _post(*slowniki, autorzy=[])
+    for klucz in [k for k in dane if k.startswith("autorzy-")]:
+        del dane[klucz]
+    dane.update(
+        _formset_edycji("autorzy", [{"autor": autor.pk, "typ_autora": "EMPLOYEE"}], 0)
+    )
+    res = client.post(reverse("osiagniecia_artystyczne:edycja", args=(obj.pk,)), dane)
+
+    assert res.status_code == 200
+    assert res.context["formsety"][0]["formset"].non_form_errors()
+    assert obj.autorzy_set.count() == 1

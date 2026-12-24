@@ -17,20 +17,29 @@ from bpp.models import (
     Projekt_Autor,
 )
 
+from ..util.constrainty_inline import (
+    ConstraintyInlineFormMixin,
+    ConstraintyInlineFormSetMixin,
+)
 from .core import BaseBppAdminMixin
 from .helpers.fieldsets import ADNOTACJE_FIELDSET
 from .helpers.mixins import ZapiszZAdnotacjaMixin
 
 
-class Projekt_AutorFormSet(forms.BaseInlineFormSet):
+class Projekt_AutorForm(ConstraintyInlineFormMixin, forms.ModelForm):
+    """Podmiana kierownika w jednym zapisie jest poprawna, choć stary wiersz
+    jeszcze siedzi w bazie — liczy ``Projekt_AutorFormSet``."""
+
+
+class Projekt_AutorFormSet(ConstraintyInlineFormSetMixin, forms.BaseInlineFormSet):
     """Duplikuje bazowy ``UniqueConstraint`` na „jeden kierownik na projekt”.
 
     Baza i tak nie przepuści dwóch kierowników, ale rzucony przez nią
     ``IntegrityError`` kończy się dla redaktora pięćsetką i utratą całego
     wypełnionego formularza. Tutaj ten sam warunek daje czytelny komunikat
-    walidacji. Constraint w bazie zostaje jako ostatnia linia obrony —
-    formset widzi wyłącznie własne wiersze, a dane wchodzą też importem
-    i przez ORM.
+    walidacji. Wiersze spoza formularza sprawdza
+    ``ConstraintyInlineFormSetMixin``, a constraint w bazie zostaje jako
+    ostatnia linia obrony — dane wchodzą też importem i przez ORM.
     """
 
     def clean(self):
@@ -47,6 +56,7 @@ class Projekt_AutorFormSet(forms.BaseInlineFormSet):
 
 class Projekt_AutorInline(admin.StackedInline):
     model = Projekt_Autor
+    form = Projekt_AutorForm
     formset = Projekt_AutorFormSet
     extra = 1
     autocomplete_fields = ["autor"]
