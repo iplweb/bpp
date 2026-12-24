@@ -58,6 +58,45 @@ powtarzać poprzednich haseł ani pochodzić z list haseł, które wyciekły
 z innych serwisów. Najłatwiej: kilka przypadkowych słów, np.
 `kawa-rower-zegar-sosna`.
 
+## Logowanie dwuskładnikowe (2FA) {#2fa}
+
+Po włączeniu BPP oprócz hasła prosi o kod z telefonu albo klucz sprzętowy.
+Samo hasło, nawet wykradzione, nie wystarczy wtedy do zalogowania.
+
+Administrator może wymagać 2FA — wtedy po podaniu hasła BPP od razu otworzy
+stronę, na której dodasz aplikację albo klucz (kroki 2 i 3 poniżej).
+
+**Włączenie:**
+
+1. Otwórz **konto → mój profil** i w części **„Logowanie dwuskładnikowe”**
+   kliknij **„Włącz logowanie dwuskładnikowe”**. Podaj hasło.
+2. Wybierz:
+    - **„Sparuj aplikację”** — zeskanuj kod QR w aplikacji (Google
+      Authenticator, Microsoft Authenticator, Aegis…) i przepisz kod, który
+      pokaże, albo
+    - **„Dodaj klucz”** — nazwij klucz (np. YubiKey), włóż go do portu USB
+      i dotknij, gdy zacznie migać.
+3. Zapisz lub wydrukuj **10 kodów zapasowych**. BPP pokazuje je tylko raz.
+   Każdy zastępuje telefon lub klucz przy jednym logowaniu.
+
+Najlepiej mieć i aplikację, i klucz — wtedy utrata jednego nie blokuje konta.
+Kluczy może być kilka, najwyżej 20 na koncie.
+
+**Logowanie:** po podaniu hasła BPP samo wybiera sposób:
+
+- masz klucz — przeglądarka od razu o niego poprosi, wystarczy go dotknąć.
+  Jeśli nie poprosi, kliknij **„Użyj klucza sprzętowego”**. Nie masz go pod
+  ręką? Link pod spodem otwiera pole na kod z aplikacji albo kod zapasowy;
+- masz tylko aplikację — wpisz kod w sześć kratek. Po szóstej cyfrze wyśle
+  się sam. Kod zapasowy wpiszesz po kliknięciu **„Mam kod zapasowy”**.
+
+**Zgubiony telefon lub klucz:** zaloguj się kodem zapasowym, a potem w profilu
+sparuj nowy telefon albo usuń zgubiony klucz. Nie masz też kodów? Napisz do
+administratora BPP — może wyłączyć 2FA na Twoim koncie.
+
+**Kod nie działa?** Każdy kod działa raz i zmienia się co 30 sekund. Jeśli
+kolejne też są odrzucane, włącz w telefonie automatyczne ustawianie czasu.
+
 ## „Konto tymczasowo zablokowane”
 
 Po **10 nieudanych próbach** logowania BPP blokuje logowanie na to konto

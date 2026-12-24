@@ -1,5 +1,7 @@
 import json
 import logging
+import re
+from urllib.parse import unquote_plus
 
 from django.http import HttpResponse
 from django.urls import reverse
@@ -22,7 +24,8 @@ class MaliciousRequestBlockingMiddleware(MiddlewareMixin):
     - Common CMS admin panel probes (WordPress, phpMyAdmin, etc.)
     - Paths exceeding 1024 characters
     - Full URLs (path + query string) exceeding 8192 characters
-    - Nested ``?next=`` redirect chains produced by scanner bots
+    - Nested ``?next=`` redirect chains produced by scanner bots (the language
+      switcher may carry a single nested ``next``)
 
     Returns HTTP 444 (No Response) for blocked requests.
     """
@@ -43,6 +46,10 @@ class MaliciousRequestBlockingMiddleware(MiddlewareMixin):
     # length check exists to stop scanner-bot redirect chains, which
     # never target ``/api/``, so exempting API endpoints is safe.
     URL_LENGTH_WHITELIST_SUBSTRINGS = ("/api/",)
+
+    # Ile razy najwyżej dekodujemy ``next`` przełącznika języka, szukając
+    # kolejnych ogniw łańcucha (patrz ``_jezyk_z_jednym_zagniezdzeniem``).
+    MAX_NEXT_DECODE_ROUNDS = 10
 
     # Blocked file extensions (case-insensitive)
     BLOCKED_EXTENSIONS = (
@@ -197,8 +204,26 @@ class MaliciousRequestBlockingMiddleware(MiddlewareMixin):
         # but a re-redirected scanner trail does (``next=/login/?next=/foo``).
         next_param = request.GET.get("next", "")
         if next_param and "?next=" in next_param.lower():
+            if self._jezyk_z_jednym_zagniezdzeniem(request, next_param):
+                return None
             return ("nested_next", next_param[:100])
         return None
+
+    def _jezyk_z_jednym_zagniezdzeniem(self, request, next_param):
+        # Przełącznik języka przekazuje w ``next`` pełny adres bieżącej strony,
+        # a strona logowania ma w nim już własne ``next`` — jedno zagnieżdżenie
+        # jest tam poprawne. Kolejne ogniwa łańcucha są zwykle zakodowane
+        # wielokrotnie, więc przed liczeniem dekodujemy wartość do końca.
+        if request.path != reverse("set_language"):
+            return False
+        for _ in range(self.MAX_NEXT_DECODE_ROUNDS):
+            zdekodowany = unquote_plus(next_param)
+            if zdekodowany == next_param:
+                break
+            next_param = zdekodowany
+        else:
+            return False  # zakodowane głębiej, niż robi to przeglądarka
+        return len(re.findall(r"[?&]next=", next_param, re.IGNORECASE)) == 1
 
     def _check_pagination(self, request):
         # Check pagination parameter for SQL injection

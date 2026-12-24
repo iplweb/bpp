@@ -246,6 +246,55 @@ describe("ta sama reguła dla zdarzeń Sentry/GlitchTip", () => {
         expect(czyPominacSentry(inny, ORIGIN, HREF)).toBe(false);
     });
 
+    // BPP-FRONTEND-2E i -5L: Chrome na iOS wstrzykuje w stronę skrypt Tłumacza
+    // Google, a jego rekurencja wygląda jak błąd skryptu inline.
+    describe("rekurencja w skrypcie wstrzykniętym przez Chrome na iOS", () => {
+        const CHROME_IOS =
+            "Mozilla/5.0 (iPhone; CPU iPhone OS 26_6 like Mac OS X) " +
+            "AppleWebKit/605.1.15 (KHTML, like Gecko) " +
+            "CriOS/159.0.8154.57 Mobile/15E148 Safari/604.1";
+        const SAFARI =
+            "Mozilla/5.0 (iPhone; CPU iPhone OS 26_6 like Mac OS X) " +
+            "AppleWebKit/605.1.15 (KHTML, like Gecko) " +
+            "Version/26.6 Mobile/15E148 Safari/604.1";
+        const REKURENCJA = {
+            type: "RangeError",
+            value: "Maximum call stack size exceeded.",
+        };
+        const ramki = (adres) => [
+            { filename: adres, function: "Ck", lineno: 236, colno: 403 },
+            { filename: adres, function: "Ak", lineno: 236, colno: 70 },
+        ];
+
+        test("wszystkie ramki w dokumencie strony → pomiń", () => {
+            const e = zdarzenie(ramki(HREF), REKURENCJA);
+            expect(czyPominacSentry(e, ORIGIN, HREF, CHROME_IOS)).toBe(true);
+            expect(czyPominacSentry(e, ORIGIN, `${HREF}#opis`, CHROME_IOS)).toBe(true);
+        });
+
+        test("ramka z naszego pliku → raportuj", () => {
+            const e = zdarzenie(
+                [...ramki(HREF), { filename: `${ORIGIN}/static/a.js`, lineno: 3 }],
+                REKURENCJA,
+            );
+            expect(czyPominacSentry(e, ORIGIN, HREF, CHROME_IOS)).toBe(false);
+        });
+
+        test("inna przeglądarka, brak UA albo inny błąd → raportuj", () => {
+            const e = zdarzenie(ramki(HREF), REKURENCJA);
+            expect(czyPominacSentry(e, ORIGIN, HREF, SAFARI)).toBe(false);
+            expect(czyPominacSentry(e, ORIGIN, HREF)).toBe(false);
+            const inny = zdarzenie(ramki(HREF));
+            expect(czyPominacSentry(inny, ORIGIN, HREF, CHROME_IOS)).toBe(false);
+        });
+
+        test("panel /admin/ ma jeszcze własne skrypty inline → raportuj", () => {
+            const admin = `${ORIGIN}/admin/bpp/autor/`;
+            const e = zdarzenie(ramki(admin), REKURENCJA);
+            expect(czyPominacSentry(e, ORIGIN, admin, CHROME_IOS)).toBe(false);
+        });
+    });
+
     test("konkretny wyjątek bez lokalizacji → raportuj", () => {
         const e = zdarzenie([{ filename: HREF }], {
             type: "SyntaxError",

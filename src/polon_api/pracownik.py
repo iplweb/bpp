@@ -99,10 +99,10 @@ def stopien_lub_tytul(szczegoly) -> str | None:
     return str(wartosc).strip() if wartosc else None
 
 
-def zatrudnienie_na_dzien(szczegoly, dzien: date):
-    """``(od, do)`` zatrudnienia w instytucji obejmującego ``dzien`` albo
-    ``None``. Bieżące zatrudnienia: ``fromDate``/``toDate``; archiwalne
-    (``instArchiveEmployments``): ``dateFrom``/``dateTo``."""
+def _okresy_zatrudnienia(szczegoly) -> list[tuple]:
+    """``(od, do)`` wszystkich zatrudnień w instytucji. Bieżące:
+    ``fromDate``/``toDate``; archiwalne (``instArchiveEmployments``):
+    ``dateFrom``/``dateTo``."""
     okresy = []
     for z in szczegoly.get("zatrudnienia") or []:
         if isinstance(z, dict):
@@ -112,7 +112,22 @@ def zatrudnienie_na_dzien(szczegoly, dzien: date):
         for z in archiwalne.get("instArchiveEmployments") or []:
             if isinstance(z, dict):
                 okresy.append((z.get("dateFrom"), z.get("dateTo")))
-    pasujace = [(data(od), data(do)) for od, do in okresy if w_okresie(od, do, dzien)]
+    return [(data(od), data(do)) for od, do in okresy]
+
+
+def ostatnie_zatrudnienie(szczegoly):
+    """``(od, do)`` zatrudnienia, które trwa albo skończyło się najpóźniej."""
+    return max(
+        _okresy_zatrudnienia(szczegoly),
+        key=lambda o: (o[1] or date.max, o[0] or date.min),
+        default=None,
+    )
+
+
+def zatrudnienie_na_dzien(szczegoly, dzien: date):
+    """``(od, do)`` zatrudnienia w instytucji obejmującego ``dzien`` albo
+    ``None``."""
+    pasujace = [o for o in _okresy_zatrudnienia(szczegoly) if w_okresie(*o, dzien)]
     if not pasujace:
         return None
     return max(pasujace, key=lambda o: o[0] or date.min)
@@ -161,6 +176,10 @@ def stanowisko(warunek) -> str | None:
 
 @dataclass
 class WarunkiNaDzien:
+    #: czy w tym dniu obowiązują jakiekolwiek warunki zatrudnienia
+    sa: bool = False
+    #: same uproszczone warunki (w POL-on m.in. inne osoby prowadzące zajęcia)
+    uproszczone: bool = False
     wymiar_etatu: Decimal | None = None
     #: grupa w nazewnictwie raportu XLSX (patrz :data:`GRUPY_STANOWISK`)
     grupa_stanowisk: str | None = None
@@ -183,6 +202,8 @@ def warunki_na_dzien(szczegoly, dzien: date, instytucja_uuid=None) -> WarunkiNaD
     znane = [e for e in etaty if e is not None]
     glowny = max(zip(etaty, pasujace, strict=True), key=lambda p: p[0] or 0)[1]
     return WarunkiNaDzien(
+        sa=True,
+        uproszczone=all(w.get("isSimple") is True for w in pasujace),
         wymiar_etatu=sum(znane) if znane else None,
         grupa_stanowisk=grupa_stanowisk(glowny),
         grupa_etykieta=_etykieta(

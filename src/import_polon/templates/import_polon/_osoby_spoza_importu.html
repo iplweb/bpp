@@ -1,0 +1,120 @@
+{% load l10n %}{# Autorzy z dyscypliną w BPP na rok importu, których nie ma w danych z POL-on. #}
+{% if object.zrodlo == "polon_api" %}
+    <p>
+        Te osoby mają w BPP dyscyplinę na rok {{ object.rok }}, ale import nie
+        znalazł ich wśród osób zatrudnionych według POL-on{% if object.stan_danych_polon %} {{ object.stan_danych_polon.dzien|date:"j E Y" }}{% endif %}.
+        Zwykle odeszły z uczelni, ale może też brakować ich danych z POL-on
+        albo BPP nie rozpoznał osoby.
+        <strong>Import niczego u nich nie zmienia.</strong>
+        Osoba, która odeszła w ciągu roku, może mieć dyscyplinę za ten rok słusznie.
+    </p>
+    {% if object.dzialania_spoza_polon %}
+        <p>
+            Zaznacz osoby i wybierz pod tabelą, co z nimi zrobić.
+            <strong>„Sprawdzone, zostaw bez zmian”</strong> tylko zdejmuje osobę z tej listy.
+            <strong>„Zakończ zatrudnienie”</strong> wpisuje w BPP datę końca pracy; przed zapisem
+            zobaczysz jeszcze potwierdzenie.
+        </p>
+    {% endif %}
+{% else %}
+    <p>
+        Te osoby mają w BPP dyscyplinę na rok {{ object.rok }}, ale nie było ich
+        w importowanym pliku z POL-on.
+        <strong>Import niczego u nich nie zmienia.</strong>
+    </p>
+{% endif %}
+{% if spoza_importu %}
+    {% if object.dzialania_spoza_polon %}
+    <form method="post" id="spoza-form"
+          action="{% url "import_polon:importplikupolon-osoby-spoza" object.pk %}">
+        {% csrf_token %}
+    {% endif %}
+    <div class="bpp-tabela-szeroka"><table class="compact-table" id="osoby-spoza-importu">
+        <thead>
+            <tr>
+                {% if object.dzialania_spoza_polon %}<th>Zaznacz</th>{% endif %}
+                <th>Autor</th>
+                {% if object.zrodlo == "polon_api" %}<th>Zatrudnienie</th>{% endif %}
+                <th>Liczba prac w {{ object.rok }}</th>
+                <th>Dyscyplina</th>
+                <th>Subdyscyplina</th>
+                <th>Rodzaj autora</th>
+                <th>Wymiar etatu</th>
+                <th>Procent dyscypliny</th>
+                <th>Procent subdyscypliny</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for ad in spoza_importu %}
+                <tr>
+                    {% if object.dzialania_spoza_polon %}
+                        <td><input type="checkbox" name="autor" value="{{ ad.autor.pk|unlocalize }}"
+                                   aria-label="Zaznacz: {{ ad.autor }}"></td>
+                    {% endif %}
+                    <td><a href="{% url "bpp:browse_autor" ad.autor.pk %}">{{ ad.autor }}</a></td>
+                    {% if object.zrodlo == "polon_api" %}<td>{{ ad.zatrudnienie_opis|default:"" }}</td>{% endif %}
+                    <td>{{ ad.liczba_prac }}</td>
+                    <td>{{ ad.dyscyplina_naukowa|default:"" }}</td>
+                    <td>{{ ad.subdyscyplina_naukowa|default:"" }}</td>
+                    <td>{{ ad.rodzaj_autora|default:"" }}</td>
+                    <td>{{ ad.wymiar_etatu|default:"" }}</td>
+                    <td>{{ ad.procent_dyscypliny|default:"" }}</td>
+                    <td>{{ ad.procent_subdyscypliny|default:"" }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table></div>
+    {% if object.dzialania_spoza_polon %}
+        <div class="row">
+            <div class="medium-4 columns">
+                <label>Powód
+                    <select name="powod" required>
+                        <option value="">— wybierz —</option>
+                        {% for wartosc, etykieta in powody %}<option value="{{ wartosc }}">{{ etykieta }}</option>{% endfor %}
+                    </select>
+                </label>
+            </div>
+        </div>
+        <button type="submit" name="akcja" value="zostaw" class="button" data-wymaga-zaznaczenia>
+            <span class="fi-check"></span> Sprawdzone, zostaw bez zmian
+        </button>
+        <button type="submit" name="akcja" value="zakoncz" class="button alert" data-wymaga-zaznaczenia>
+            <span class="fi-calendar"></span> Zakończ zatrudnienie…
+        </button>
+        <span id="ile-spoza"></span>
+    </form>
+    {% endif %}
+{% elif spoza_zalatwione %}
+    <p>Wszystkie osoby z tej listy są załatwione.</p>
+{% else %}
+    <p>Nie ma takich osób.</p>
+{% endif %}
+{% if spoza_zalatwione %}
+    <h3>Załatwione ({{ spoza_zalatwione|length }})</h3>
+    <form method="post" id="zalatwione-form"
+          action="{% url "import_polon:importplikupolon-osoby-spoza" object.pk %}">
+        {% csrf_token %}
+        <div class="bpp-tabela-szeroka"><table class="compact-table" id="osoby-zalatwione">
+            <thead>
+                <tr><th>Zaznacz</th><th>Autor</th><th>Decyzja</th><th>Powód</th><th>Kto i kiedy</th><th>Zatrudnienie</th></tr>
+            </thead>
+            <tbody>
+                {% for ad in spoza_zalatwione %}
+                    <tr>
+                        <td>{% if ad.decyzja.decyzja == "bez_zmian" %}<input type="checkbox" name="autor"
+                                value="{{ ad.autor.pk|unlocalize }}" aria-label="Zaznacz: {{ ad.autor }}">{% endif %}</td>
+                        <td><a href="{% url "bpp:browse_autor" ad.autor.pk %}">{{ ad.autor }}</a></td>
+                        <td>{{ ad.decyzja.get_decyzja_display }}</td>
+                        <td>{{ ad.decyzja.get_powod_display }}</td>
+                        <td>{{ ad.decyzja.kto|default:"" }}, {{ ad.decyzja.utworzono|date:"j E Y, H:i" }}</td>
+                        <td>{{ ad.zatrudnienie_opis|default:"" }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table></div>
+        <p>Zakończenie zatrudnienia cofniesz przyciskiem „Cofnij ten zapis” na górze strony.</p>
+        <button type="submit" name="akcja" value="przywroc" class="button secondary" data-wymaga-zaznaczenia>
+            <span class="fi-arrow-up"></span> Przywróć na listę do załatwienia
+        </button>
+    </form>
+{% endif %}

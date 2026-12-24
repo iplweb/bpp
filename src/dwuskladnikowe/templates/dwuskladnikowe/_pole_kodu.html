@@ -1,0 +1,16 @@
+{% load i18n static %}
+{# Pole na kod. „kratki”: sześć kratek na cyfry (kod.js rysuje je pod jednym #}
+{# prawdziwym polem). „zapasowy”: link do zwykłego pola na kod zapasowy. #}
+<link rel="stylesheet" href="{% static 'dwuskladnikowe/css/drugi-krok.css' %}">
+<div{% if kratki %} class="kod-pole{% if blad %} kod-pole--blad{% endif %}" data-kod-kratki{% endif %}>
+    <input type="text" name="kod" id="id_kod" required maxlength="40"
+           autocomplete="one-time-code" autocapitalize="none" spellcheck="false"
+           {% if fokus %}autofocus{% endif %}>
+</div>
+{% if kratki and zapasowy %}
+    <p><button type="button" class="kod-przelacz" hidden data-kod-przelacz
+               data-etykieta-kratki="{% translate "Kod z aplikacji" %}"
+               data-etykieta-zapasowy="{% translate "Kod zapasowy" %}"
+               data-na-kratki="{% translate "Mam kod z aplikacji" %}"
+               data-na-zapasowy="{% translate "Mam kod zapasowy" %}"></button></p>
+{% endif %}

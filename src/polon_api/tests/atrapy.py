@@ -170,6 +170,9 @@ def szczegoly_pracownika(
             }
         ],
         "zatrudnienia_archiwalne": {"instArchiveEmployments": []},
+        "warunki_zatrudnienia_archiwalne": {},
+        "oswiadczenia_dyscypliny_archiwalne": {},
+        "oswiadczenia_n_archiwalne": {},
         "warunki_zatrudnienia": {
             "myInstEmploymentConditions": [
                 {

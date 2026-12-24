@@ -15,7 +15,8 @@ from .cofanie import cofnij, plan
 from .models import ZmianaZImportu
 
 
-def widok_cofniecia(request, imp, *, tytul, opis_importu, url_wynikow):
+def widok_cofniecia(request, imp, *, tytul, opis_importu, url_wynikow, co="import"):
+    """``co`` — co cofamy, do napisów: „import” albo „zapis”."""
     if imp.owner_id != request.user.pk:
         raise PermissionDenied
     if request.method == "POST":
@@ -29,7 +30,7 @@ def widok_cofniecia(request, imp, *, tytul, opis_importu, url_wynikow):
             pozycje = cofnij(imp, request.user, opis_importu)
             przywrocono = sum(1 for p in pozycje if p.do_przywrocenia)
             konfliktow = len(pozycje) - przywrocono
-            tekst = f"Cofnięto import: przywrócono {przywrocono} zmian."
+            tekst = f"Cofnięto {co}: przywrócono {przywrocono} zmian."
             if konfliktow:
                 messages.warning(
                     request,
@@ -53,6 +54,7 @@ def widok_cofniecia(request, imp, *, tytul, opis_importu, url_wynikow):
         {
             "imp": imp,
             "tytul": tytul,
+            "co": co,
             "url_wynikow": url_wynikow,
             # Konflikty na górze — to je trzeba obejrzeć (kolejność
             # wykonania cofnięcia ustala ``cofnij``, nie ta lista).

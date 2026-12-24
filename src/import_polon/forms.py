@@ -1,6 +1,7 @@
 import logging
 import os
 import tempfile
+from collections import Counter
 
 from crispy_forms.helper import FormHelper
 from crispy_forms.layout import ButtonHolder, Submit
@@ -27,7 +28,12 @@ from import_common.util import (
     sprawdz_plik_importu,
     sprawdz_rozmiar_pliku,
 )
-from import_polon.models import ImportPlikuAbsencji, ImportPlikuPolon
+from import_polon.models import (
+    ImportPlikuAbsencji,
+    ImportPlikuPolon,
+    RodzajZmiany,
+    WierszImportuPlikuPolon,
+)
 from import_polon.utils import (
     PREFIKS_KATALOGU_TYMCZASOWEGO,
     read_excel_or_csv_dataframe_guess_encoding,
@@ -352,9 +358,10 @@ class WierszImportuPlikuPolonFilterForm(forms.Form):
         label="Grupa stanowiska",
         choices=[("", "---------")],
     )
-    pokaz_tylko_roznice = forms.BooleanField(
+    rodzaj = forms.MultipleChoiceField(
         required=False,
-        label="Pokaż tylko różnice",
+        label="Rodzaj zmiany",
+        widget=forms.CheckboxSelectMultiple,
     )
 
     def __init__(self, *args, **kwargs):
@@ -362,24 +369,34 @@ class WierszImportuPlikuPolonFilterForm(forms.Form):
         super().__init__(*args, **kwargs)
 
         if queryset is not None:
-            # Get unique disciplines from both dyscyplina and subdyscyplina fields
+            # Tylko rodzaje, które w tym imporcie występują — z liczbą osób.
+            ile = Counter(
+                rodzaj
+                for rodzaje in queryset.filter(
+                    stan=WierszImportuPlikuPolon.Stan.ZMIANA
+                ).values_list("rodzaje_zmian", flat=True)
+                for rodzaj in rodzaje
+            )
+            self.fields["rodzaj"].choices = [
+                (wartosc, f"{etykieta} ({ile[wartosc]})")
+                for wartosc, etykieta in RodzajZmiany.choices
+                if ile[wartosc]
+            ]
+
+            # Dyscypliny z oświadczeń N i (osoby spoza N) z oświadczeń
+            # o dyscyplinach — tabela pokazuje jedne i drugie.
             dyscypliny = set()
-
-            # Add disciplines
-            dyscypliny.update(
-                queryset.exclude(dane_z_xls__DYSCYPLINA_N__isnull=True)
-                .exclude(dane_z_xls__DYSCYPLINA_N="")
-                .values_list("dane_z_xls__DYSCYPLINA_N", flat=True)
-                .distinct()
-            )
-
-            # Add subdisciplines
-            dyscypliny.update(
-                queryset.exclude(dane_z_xls__DYSCYPLINA_N_KOLEJNA__isnull=True)
-                .exclude(dane_z_xls__DYSCYPLINA_N_KOLEJNA="")
-                .values_list("dane_z_xls__DYSCYPLINA_N_KOLEJNA", flat=True)
-                .distinct()
-            )
+            for klucz in (
+                "DYSCYPLINA_N",
+                "DYSCYPLINA_N_KOLEJNA",
+                "OSWIADCZONA_DYSCYPLINA_PIERWSZA",
+                "OSWIADCZONA_DYSCYPLINA_DRUGA",
+            ):
+                dyscypliny.update(
+                    queryset.order_by()
+                    .values_list(f"dane_z_xls__{klucz}", flat=True)
+                    .distinct()
+                )
 
             # Remove empty values and sort
             dyscypliny = sorted([d for d in dyscypliny if d])

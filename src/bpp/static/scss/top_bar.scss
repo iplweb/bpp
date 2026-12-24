@@ -8,6 +8,11 @@
 @media screen and (max-width: 639px) {
     html, body {
         overflow-x: hidden;
+        // `hidden` na html i body naraz robi z body osobny kontener
+        // przewijania i psuje `position: sticky` (pasek menu odjeżdżał
+        // z treścią). `clip` ucina tak samo, bez tego skutku; `hidden`
+        // zostaje dla przeglądarek, które `clip` nie znają.
+        overflow-x: clip;
         width: 100%;
     }
 }
@@ -33,6 +38,23 @@ nav.sticky-header {
     // podmenu w pionie.
     // Pilnuje tego test src/integration_tests/test_strona_glowna_poziomy_scroll.py.
     overflow-x: clip;
+
+    // Telefon: pasek chowa się przy przewijaniu w dół i wraca przy ruchu
+    // w górę. Klasę na <html> ustawia pasek-gorny.js. Zapas 1rem chowa też
+    // cień paska. Tylko przesunięcie (bez visibility: hidden) — do pozycji
+    // paska dalej da się dojść klawiaturą, a fokus go pokazuje.
+    // Pilnuje tego test src/integration_tests/test_pasek_chowany_telefon.py.
+    @include bpp-ekran-telefonu {
+        transition: transform 0.25s ease-out;
+
+        html.bpp-pasek-schowany & {
+            transform: translateY(calc(-100% - 1rem));
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            transition: none;
+        }
+    }
 }
 
 // Wcięcie pozycji podmenu po najechaniu myszą. Tekst przesuwa się w prawo
@@ -359,8 +381,9 @@ $podmenu-cien: 0 4px 12px rgba(0, 0, 0, 0.15);
                 }
             }
 
-            // Kolumna środkowa, gdy jest trzecia (menu „integracje”).
-            &.column-2:has(~ ul.menu.vertical.column-3:has(li)) {
+            // Kolumna środkowa, gdy jest trzecia („redagowanie”, „integracje”).
+            // Bez `:has()` w `:has()` — przeglądarki odrzucają taką regułę.
+            &.column-2:has(~ ul.menu.vertical.column-3 > li) {
                 border-right: 1px solid rgba(0, 0, 0, 0.08);
                 border-radius: 0;
             }
@@ -695,6 +718,28 @@ $podmenu-cien: 0 4px 12px rgba(0, 0, 0, 0.15);
         }
 
         .menu-columns-wrapper ul.menu.vertical:has(li) ~ ul.menu.vertical:has(li) {
+            border-top: 1px solid rgba(0, 0, 0, 0.08);
+        }
+
+        // „redagowanie”: na szerokim ekranie „Rekordy” są w środku (pod
+        // kursorem), a jedna pod drugą — pierwsze, z kreską pod spodem.
+        .dropdown.menu > li.is-active > .menu-columns-wrapper:has(> .menu-kolumna-glowna),
+        .dropdown.menu > li.bpp-zwijanie > .menu-columns-wrapper:has(> .menu-kolumna-glowna) {
+            display: flex !important;  // `order` działa tylko we fleksie
+            flex-direction: column;
+        }
+
+        .menu-columns-wrapper ul.menu.vertical.menu-kolumna-glowna:has(li) {
+            order: -1;
+        }
+
+        .menu-columns-wrapper
+            ul.menu.vertical:has(li) ~ ul.menu.vertical.menu-kolumna-glowna:has(li) {
+            border-top: none;
+        }
+
+        .menu-columns-wrapper:has(> .menu-kolumna-glowna)
+            > ul.menu.vertical.column-1:has(li) {
             border-top: 1px solid rgba(0, 0, 0, 0.08);
         }
 

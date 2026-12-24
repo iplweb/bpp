@@ -47,6 +47,8 @@ from django_bpp.freshdesk import widget_token_view
 from django_bpp.health import health_check
 from django_bpp.jezyk import ustaw_jezyk
 from django_bpp.views import HTMXAwareLoginView
+from dwuskladnikowe.logowanie import ADRES_DRUGIEGO_KROKU
+from dwuskladnikowe.views import drugi_krok
 
 admin.autodiscover()
 
@@ -587,6 +589,12 @@ if settings.OIDC_LOGIN_ENABLED:
             include(("oidc_integration.urls", "oidc_integration")),
         ),
     ]
+
+
+urlpatterns += [
+    path(ADRES_DRUGIEGO_KROKU.lstrip("/"), drugi_krok, name="logowanie_2fa"),
+    path("bpp/profil/2fa/", include("dwuskladnikowe.urls")),
+]
 
 
 if settings.DJANGO_BPP_ENABLE_PROMETHEUS:

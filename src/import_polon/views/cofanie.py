@@ -2,15 +2,21 @@
 
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
+from django.utils import timezone
 
 from import_polon.cofanie_widok import widok_cofniecia
-from import_polon.models import ImportPlikuAbsencji, ImportPlikuPolon
+from import_polon.models import (
+    ImportPlikuAbsencji,
+    ImportPlikuPolon,
+    ZapisWybranychOsob,
+)
 
 from .plik_polon import BaseImportPlikuPolonMixin
 
-__all__ = ["cofnij_import_polon", "cofnij_import_absencji"]
+__all__ = ["cofnij_import_polon", "cofnij_zapis_wybranych", "cofnij_import_absencji"]
 
 
 def _sprawdz_grupe(user):
@@ -32,6 +38,33 @@ def cofnij_import_polon(request, pk):
         opis_importu=f"import dyscyplin {zrodlo} nr {imp.pk}, rok {imp.rok}",
         url_wynikow=reverse("import_polon:importplikupolon-results", args=[imp.pk]),
     )
+
+
+@login_required
+def cofnij_zapis_wybranych(request, pk):
+    _sprawdz_grupe(request.user)
+    zapis = get_object_or_404(
+        ZapisWybranychOsob.objects.select_related("parent"),
+        pk=pk,
+        parent__owner=request.user,
+    )
+    imp = zapis.parent
+    kiedy = timezone.localtime(zapis.utworzono)
+    with transaction.atomic():
+        odpowiedz = widok_cofniecia(
+            request,
+            zapis,
+            tytul=f"Cofnięcie zapisu z {kiedy:%Y-%m-%d %H:%M} (rok {imp.rok})",
+            opis_importu=(
+                f"zapis wybranych osób z importu dyscyplin z API POL-on "
+                f"nr {imp.pk}, rok {imp.rok}"
+            ),
+            co="zapis",
+            url_wynikow=reverse("import_polon:importplikupolon-results", args=[imp.pk]),
+        )
+        if request.method == "POST":
+            zapis.zwolnij_przywrocone()
+    return odpowiedz
 
 
 @login_required

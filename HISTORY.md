@@ -2,6 +2,64 @@
 
 <!-- towncrier release notes start -->
 
+## bpp 202612.1435 (2026-12-24)
+
+### Naprawione
+
+- „Anuluj” w pytaniu o potwierdzenie naprawdę wstrzymuje akcję. Dotąd w imporcie
+  dyscyplin z pliku XLS przycisk „zintegruj dane” zapisywał dane do bazy także po
+  wybraniu „Anuluj”, a „Wyczyść formularz” w wyszukiwarce mimo to czyścił
+  formularz. ([#anuluj-zatrzymuje-akcje](https://github.com/iplweb/bpp/issues/anuluj-zatrzymuje-akcje))
+- Zgłoszenia błędów z przeglądarki nie obejmują już błędu „Maximum call stack
+  size exceeded” ze skryptu Tłumacza Google, który Chrome na iPhonie i iPadzie
+  sam dokłada do strony. Błędy skryptów BPP są zgłaszane jak dotąd. ([#glitchtip-rekurencja-chrome-ios](https://github.com/iplweb/bpp/issues/glitchtip-rekurencja-chrome-ios))
+- Import dyscyplin z pliku XLS: wysłany plik jest od razu przetwarzany (strona
+  potrafiła zatrzymać się na stanie „nowy”), a po zakończeniu każdego etapu (odczytanie
+  kolumn, analiza pliku, integracja danych) sama przechodzi dalej. Dotąd trzeba
+  było ją samemu odświeżać. Gdy etapu nie uda się wykonać, strona mówi o tym
+  wprost i pozwala spróbować ponownie. ([#import-dyscyplin-przejscie](https://github.com/iplweb/bpp/issues/import-dyscyplin-przejscie))
+- Zmiana języka na stronie logowania działa także wtedy, gdy logowanie
+  otworzyło się samo przy wejściu na stronę wymagającą zalogowania (np. formularz
+  zgłaszania publikacji). Dotąd kliknięcie przełącznika języka kończyło się tam
+  pustą stroną. Teraz strona logowania pokazuje się w wybranym języku, a po
+  zalogowaniu użytkownik trafia tam, dokąd zmierzał. ([#jezyk-na-stronie-logowania](https://github.com/iplweb/bpp/issues/jezyk-na-stronie-logowania))
+- Liczba N obejmuje osoby, które odeszły z uczelni, za lata, w których pracowały. Wcześniej po wpisaniu daty zakończenia zatrudnienia osoba wypadała z liczby N za cały okres ewaluacji. Rok odejścia też się liczy, jeśli osoba ma za ten rok dyscyplinę i rodzaj autora N — ale tylko do średniej; liczba N na koniec okresu i próg 12 obejmują osoby zatrudnione 31 grudnia. Tak samo liczy strona „Weryfikuj bazę danych”, a w metrykach taka osoba ma swoją ostatnią jednostkę. Wyniki zmienią się dopiero po kliknięciu „Oblicz liczbę N”, także dla okresu 2022–2025. ([#liczba-n-osoby-ktore-odeszly](https://github.com/iplweb/bpp/issues/liczba-n-osoby-ktore-odeszly))
+- Odnośniki logowania w menu „zaloguj” (logowanie, logowanie ORCID, redagowanie
+  i inne) działają także na stronie logowania, która otworzyła się przy wejściu
+  na stronę wymagającą zalogowania. Dotąd kliknięcie kończyło się pustą stroną;
+  teraz po zalogowaniu użytkownik trafia tam, dokąd zmierzał. ([#menu-zaloguj-na-stronie-logowania](https://github.com/iplweb/bpp/issues/menu-zaloguj-na-stronie-logowania))
+- Strona główna modułu redagowania: gdy pobieranie wykresu zostanie przerwane (np. przejście na inną stronę i powrót, restart serwera), wykres sam próbuje wczytać się jeszcze dwa razy, zanim pokaże błąd. Przycisk „Spróbuj ponownie” ma cały napis, a nie tylko pierwsze litery. ([#pulpit-wykresy-ponowienie](https://github.com/iplweb/bpp/issues/pulpit-wykresy-ponowienie))
+- Import dyscyplin z API POL-on nie usuwa już dyscypliny autora, gdy pobranie danych z POL-on było niepełne. Wcześniej, jeśli nie udało się odczytać oświadczeń pracownika (np. z braku uprawnień konta w POL-on), BPP uznawało, że oświadczeń nie ma, i przy zapisie do bazy usuwało przypisanie dyscypliny za dany rok albo zmieniało rodzaj autora z N na Z. Teraz taka osoba ma na liście wyników komunikat „Niepełne dane z POL-on (nie pobrano: …)” i nic się u niej nie zmienia, także przy zapisie; nie trafia też na listę autorów, których nie ma w POL-on. Gdy dane są kompletne, a oświadczenia rzeczywiście brak, import działa jak dotychczas. ([#fd695](https://github.com/iplweb/bpp/issues/fd695))
+- Klucz sprzętowy (YubiKey) działa też na serwerach produkcyjnych: przycisk „Dodaj klucz” i „Użyj klucza sprzętowego” nie reagował, bo skrócony kod strony nie zawierał atrybutu, po którym skrypt szukał przycisku. Z tego samego powodu na innych formularzach (m.in. profil, konfigurator wyglądu) nie działało blokowanie przycisku na czas zapisu. ([#logowanie-2fa-klucz](https://github.com/iplweb/bpp/issues/logowanie-2fa-klucz))
+
+### Dokumentacja
+
+- Zrzuty ekranu w dokumentacji pokazują nowy układ menu „redagowanie”: „Rekordy” w środkowej kolumnie. ([#zrzuty-menu-srodek](https://github.com/iplweb/bpp/issues/zrzuty-menu-srodek))
+
+### Usprawnienie
+
+- Otwarcie zwykłej strony nie obciąża już bazy danych przy podłączaniu
+  powiadomień na żywo. Strony czekające na wynik operacji (np. importu) działają
+  jak dotąd: wynik dochodzi także wtedy, gdy operacja skończyła się, zanim
+  przeglądarka zdążyła się podłączyć. ([#gniazdo-bez-bazy](https://github.com/iplweb/bpp/issues/gniazdo-bez-bazy))
+- Menu „redagowanie” na górnym pasku: kolumna „Rekordy” (panel redagowania, autorzy, wydawnictwa, źródła) jest teraz w środku, prosto pod kursorem, a „Importy” po lewej stronie. Na telefonie „Rekordy” są nadal pierwsze. ([#menu-redagowanie-srodek](https://github.com/iplweb/bpp/issues/menu-redagowanie-srodek))
+- Strony publiczne na telefonie: pasek menu chowa się przy przewijaniu w dół i wraca przy pierwszym ruchu w górę — tak samo pionowo i poziomo. W poziomie okruszki nie są już przyklejone do góry ekranu, więc na treść zostaje więcej miejsca. Na komputerze i tablecie bez zmian. ([#pasek-menu-chowany-telefon](https://github.com/iplweb/bpp/issues/pasek-menu-chowany-telefon))
+- Serwer aplikacji mierzy, jak długo żądania czekają na wolne połączenie z bazą.
+  Minuta z czekaniem zostawia jedną linię w logu, a czekanie powtarzające się
+  przez kilka minut z rzędu — ostrzeżenie w monitoringu błędów, zanim
+  odwiedzający zaczną dostawać stronę „serwer chwilowo przeciążony”. ([#pomiar-puli-polaczen](https://github.com/iplweb/bpp/issues/pomiar-puli-polaczen))
+- Strona główna: przycisk „Ustawienia dla uczelni” pod nazwą uczelni prowadzi od razu do edycji bieżącej uczelni w panelu redagowania. Widzą go osoby, które mogą zmieniać dane uczelni. ([#skrot-ustawienia-uczelni](https://github.com/iplweb/bpp/issues/skrot-ustawienia-uczelni))
+- Wyniki importu dyscyplin z POL-on (z API i z pliku XLSX) są podzielone na zakładki z liczbą osób: „Zmiany”, „Do sprawdzenia”, „Pominięci”, „Bez zmian”, „Wszystkie” oraz osobna lista osób z dyscypliną w BPP, których nie ma w POL-on. Przy każdej zmianie widać wartość w BPP przed importem i po nim, a zmiany można filtrować według rodzaju (nowy wpis, dyscyplina, procent dyscypliny, wymiar etatu, rodzaj autora N/B/Z, usunięcie wpisu, ORCID). Filtr dyscypliny obejmuje teraz także osoby spoza liczby N. W imporcie z API wyniki podają dzień stanu i datę pobrania danych z POL-on, a przy osobach spoza POL-on — co wiadomo o ich zatrudnieniu. Osoba z oświadczeniem o dyscyplinach, której zatrudnienie trwa, ale warunki zatrudnienia w POL-on się skończyły (np. delegowanie), nie jest już błędem „Pole Wymiar etatu nie może być puste”: trafia do „Pominiętych” i nic się u niej nie zmienia. W imporcie z API można zapisać tylko wybrane osoby: zaznacza się je w zakładce „Zmiany” i zapisuje przyciskiem „Zapisz zaznaczone” pod tabelą, po potwierdzeniu listy osób i zmian. Pozostałe osoby można zapisać później, a każdy zapis cofnąć osobno („Cofnij ten zapis”). Jeśli dane osoby w BPP zmieniły się od przygotowania podglądu, BPP pomija ją i podaje powód. „Zaznacz wszystkie widoczne” nie obejmuje usunięć wpisu ani zmian rodzaju autora z N na inny. Import z pliku XLSX nadal zapisuje się w całości. Import dyscyplin, którego zmiany można jeszcze cofnąć, nie znika już z listy 10 ostatnich importów. Pusty procent subdyscypliny i 0 nie są już pokazywane jako zmiana, gdy osoba ma tylko jedną dyscyplinę. Importy dyscyplin i autorów z API domyślnie pomijają osoby, które mają w POL-on tylko uproszczone warunki zatrudnienia (np. inne osoby prowadzące zajęcia); opcję „Pomiń osoby z uproszczonymi warunkami zatrudnienia” można wyłączyć. W imporcie dyscyplin są one w zakładce „Pominięci”, a gdy mają dyscyplinę w POL-on albo w BPP — w „Do sprawdzenia”. Na liście osób z dyscypliną w BPP, których nie ma w POL-on, można zaznaczyć osoby i kliknąć „Sprawdzone, zostaw bez zmian” (osoba znika z listy także w następnych importach za ten rok, jej dane się nie zmieniają) albo „Zakończ zatrudnienie” (BPP wpisuje ostatni dzień pracy; można to cofnąć). ([#fd695](https://github.com/iplweb/bpp/issues/fd695))
+- Logowanie dwuskładnikowe (2FA). Na stronie „Mój profil” użytkownik może sparować aplikację w telefonie (kod QR), dodać klucz sprzętowy FIDO2, np. YubiKey, i dostaje 10 jednorazowych kodów zapasowych. Po włączeniu samo hasło nie wystarcza do zalogowania: dotyczy to formularza BPP, LDAP, modułu redagowania, ORCID i narzędzi administracyjnych (Grafana itd.), a API nie przyjmuje dla takiego konta loginu i hasła (HTTP Basic). Przy logowaniu przez Microsoft i Keycloak drugi składnik nadal ustawia uczelnia u dostawcy. Administrator może wyłączyć 2FA użytkownikowi, który stracił telefon, polem w formularzu użytkownika albo akcją na liście użytkowników. ([#logowanie-2fa](https://github.com/iplweb/bpp/issues/logowanie-2fa))
+- Logowanie dwuskładnikowe wymaga mniej klikania: na koncie z kluczem sprzętowym
+  przeglądarka prosi o klucz od razu po podaniu hasła (kod z aplikacji lub kod
+  zapasowy jest pod linkiem poniżej), a kod z aplikacji wpisuje się w sześć
+  kratek i wysyła się sam po szóstej cyfrze. ([#logowanie-2fa-jeden-krok](https://github.com/iplweb/bpp/issues/logowanie-2fa-jeden-krok))
+- Do jednego konta można dodać najwyżej 20 kluczy sprzętowych (logowanie
+  dwuskładnikowe). ([#logowanie-2fa-limit-kluczy](https://github.com/iplweb/bpp/issues/logowanie-2fa-limit-kluczy))
+- Administrator może wymagać logowania dwuskładnikowego (2FA). Dla całej instalacji: Administracja ➡ „Wymóg logowania dwuskładnikowego” (nikt, superużytkownicy, wszyscy z dostępem do modułu redagowania albo wszyscy użytkownicy; ustawia superużytkownik). Dla pojedynczych kont: pole „Wymagaj logowania dwuskładnikowego” w formularzu użytkownika i akcje na liście użytkowników. Kto nie ma jeszcze drugiego składnika, po podaniu hasła musi dodać aplikację w telefonie albo klucz sprzętowy, zanim przejdzie dalej. Wymóg działa od najbliższego logowania i nie dotyczy logowania przez Microsoft i Keycloak; API nie przyjmuje od takich kont loginu i hasła (HTTP Basic). ([#logowanie-2fa-wymog](https://github.com/iplweb/bpp/issues/logowanie-2fa-wymog))
+
+
 ## bpp 202612.1434 (2026-12-22)
 
 ### Naprawione

@@ -157,10 +157,11 @@ def test_widok_admina(admin_client, admin_user, model):
 
     url = reverse(f"admin:{app_label}_{model_name}_changelist")
 
-    res = admin_client.get(url)
+    # follow: lista modelu z jednym wpisem prowadzi od razu do niego (Wymog2FA).
+    res = admin_client.get(url, follow=True)
     assert res.status_code == 200, f"changelist failed for {model!r}"
 
-    res = admin_client.get(url + "?q=fafa")
+    res = admin_client.get(url + "?q=fafa", follow=True)
     assert res.status_code == 200, f"changelist query failed for {model!r}"
 
     request = RequestFactory().get("/")

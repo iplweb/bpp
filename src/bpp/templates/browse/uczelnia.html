@@ -45,6 +45,21 @@
                 {% endif %}
             </h2>
         </div>
+        {# Skrót do edycji bieżącej uczelni — dla osób, które mogą ją zmieniać. #}
+        {# Przyciski niżej („Wybierz jednostkę”) zależą od opcji uczelni. #}
+        {% if not article and request.user.is_staff and perms.bpp.change_uczelnia %}
+            <div class="large-12 cell">
+                <div class="admin-buttons-centered hide-for-print">
+                    <a target="_blank"
+                       href="{% url "admin:bpp_uczelnia_change" uczelnia.pk %}"
+                       class="button btn-settings"
+                       data-ustawienia-uczelni>
+                        <span class="fi-widget" aria-hidden="true"></span>
+                        {% translate "Ustawienia dla uczelni" %}
+                    </a>
+                </div>
+            </div>
+        {% endif %}
         <div class="large-12 cell">
             <div class="shaded-hr-div"></div>
         </div>

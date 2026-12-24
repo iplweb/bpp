@@ -204,6 +204,22 @@
             </button>
         </form>
 
+        <h3 id="logowanie-dwuskladnikowe"><span class="fi-lock"></span> {% translate "Logowanie dwuskładnikowe" %}</h3>
+        <div class="callout">
+            {% if dwuskladnikowe.wlaczone %}
+                <p>
+                    <span class="fi-check"></span> <strong>{% translate "Włączone." %}</strong>
+                    {% translate "Aplikacja w telefonie:" %} {% if dwuskladnikowe.aplikacja %}{% translate "tak" %}{% else %}{% translate "nie" %}{% endif %},
+                    {% translate "klucze sprzętowe:" %} {{ dwuskladnikowe.klucze|length }},
+                    {% translate "niewykorzystane kody zapasowe:" %} {{ dwuskladnikowe.kodow }}.
+                </p>
+                <a href="{% url 'dwuskladnikowe:panel' %}" class="button">{% translate "Zmień ustawienia" %}</a>
+            {% else %}
+                <p>{% translate "Wyłączone. Po włączeniu, oprócz hasła, BPP poprosi o kod z aplikacji w telefonie albo o klucz sprzętowy (np. YubiKey)." %}</p>
+                <a href="{% url 'dwuskladnikowe:panel' %}" class="button">{% translate "Włącz logowanie dwuskładnikowe" %}</a>
+            {% endif %}
+        </div>
+
         {% if oidc_login_enabled %}
             <h3><span class="fi-key"></span> Logowanie SSO</h3>
             {% if oidc_identities %}

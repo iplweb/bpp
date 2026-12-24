@@ -3,6 +3,8 @@
 // Breadcrumbs wrapper with sticky positioning
 // =============================================================================
 
+@import "tryb-telefonu";
+
 #breadcrumbs-wrapper {
   background-color: rgba(240, 240, 240, 0.85);
   border-bottom: 1px solid #d6d6d6;
@@ -15,6 +17,13 @@
   // Nad paskami sticky wewnątrz treści (np. .wydzial-nav, z-index 2),
   // pod top barem (nav.sticky-header, z-index 2000).
   z-index: 3;
+
+  // Telefon poziomo: mało miejsca w pionie, okruszki odjeżdżają z treścią
+  // (pionowo są w ogóle ukryte — `hide-for-small-only`).
+  @include bpp-ekran-telefonu {
+    position: static;
+  }
+
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 

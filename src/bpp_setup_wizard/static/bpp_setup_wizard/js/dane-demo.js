@@ -8,7 +8,8 @@
     var formularz = document.querySelector(".bpp-setup-wizard__form-generuj");
     if (formularz) {
         formularz.addEventListener("submit", function (ev) {
-            var btn = ev.target.querySelector("button[type=submit]");
+            // Na produkcji minifikacja HTML usuwa z <button> domyślne type="submit".
+            var btn = ev.target.querySelector('button:not([type]), [type="submit"]');
             if (btn.disabled) { ev.preventDefault(); return; }
             btn.disabled = true;
         });

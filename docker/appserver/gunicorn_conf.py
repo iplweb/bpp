@@ -100,14 +100,30 @@ def _zglos(nazwa):
         logging.getLogger("gunicorn.error").exception("Nie zgłoszono %s", nazwa)
 
 
+def _uruchom_pomiar_puli():
+    # Import dopiero w workerze: master nie ładuje Django.
+    try:
+        from django_bpp import pomiar_puli
+
+        return pomiar_puli.uruchom()
+    except Exception:
+        # Pomiar jest pomocniczy, nie może zatrzymać serwera.
+        logging.getLogger("gunicorn.error").exception("Brak pomiaru puli połączeń")
+        return None
+
+
 class BppServer(Server):
-    """Uvicorn zgłaszający do monitoringu otwarcie portu i zatrzymanie (INFO)."""
+    """Uvicorn zgłaszający do monitoringu otwarcie portu i zatrzymanie (INFO).
+
+    W każdym workerze uruchamia też pomiar czekania na połączenie z bazą.
+    """
 
     def __init__(self, config, *, pierwszy_worker):
         super().__init__(config)
         self._pierwszy_worker = pierwszy_worker
         self._sygnal = None
         self._zgloszenie_startu = None
+        self._pomiar_puli = None
 
     def handle_exit(self, sig, frame):
         # Tylko zapamiętanie: w handlerze sygnału nie wolno robić sieci ani
@@ -117,6 +133,8 @@ class BppServer(Server):
 
     async def startup(self, sockets=None):
         await super().startup(sockets=sockets)
+        if self.started:
+            self._pomiar_puli = _uruchom_pomiar_puli()
         # age == 1 to pierwszy worker od startu mastera; recyklowane mają więcej.
         if self.started and self._pierwszy_worker:
             # Referencja w atrybucie: pętla trzyma zadania tylko słabo.
@@ -125,6 +143,9 @@ class BppServer(Server):
             )
 
     async def shutdown(self, sockets=None):
+        if self._pomiar_puli is not None:
+            # Tylko sygnał dla wątku, bez czekania na niego.
+            self._pomiar_puli.zatrzymaj()
         zgloszenie = None
         if self._sygnal is not None and _pierwszy_zglaszajacy_wylaczenie():
             # Równolegle z zamykaniem: Docker po 10 s zabija kontener, a

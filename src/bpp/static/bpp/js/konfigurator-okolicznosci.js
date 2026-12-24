@@ -168,7 +168,8 @@
     }
 
     function zapisz(o, karta) {
-        var przycisk = karta.querySelector("[type=submit]");
+        // Na produkcji minifikacja HTML usuwa z <button> domyślne type="submit".
+        var przycisk = karta.querySelector('button:not([type]), [type="submit"]');
         przycisk.disabled = true;
         wyslij(stan.adres_zapisz, new FormData(karta))
             .then(function (odp) {

@@ -73,6 +73,12 @@ $lz-promien: $global-radius;
   $lz-promien: $cfg-promien;
 }
 
+:root {
+  // Kolor motywu dla arkuszy spoza SCSS (kratki na kod 2FA: drugi-krok.css).
+  // W trybie ciemnym pierwszeństwo ma --bpp-akcent.
+  --bpp-akcent-jasny: #{$lz-akcent};
+}
+
 .external-links-card {
   // Tryb ciemny: zmienne `--bpp-*` definiuje i motyw z trybem ciemnym
   // (_tryb-ciemny.scss), i konfigurator wyglądu (ZMIENNE_KOLOROW

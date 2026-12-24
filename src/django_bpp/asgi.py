@@ -11,9 +11,12 @@ django_asgi_app = get_asgi_application()
 # Te importy muszą biec po get_asgi_application(), żeby AppRegistry
 # było zainicjalizowane — liveops.routing importuje ORM modele.
 import liveops.routing  # noqa: E402
-from channels.auth import AuthMiddlewareStack  # noqa: E402
 from channels.routing import ProtocolTypeRouter, URLRouter  # noqa: E402
 from channels.security.websocket import AllowedHostsOriginValidator  # noqa: E402
+
+# Zamiast AuthMiddlewareStack: na zwykłej stronie bierze użytkownika z sesji
+# (CHANNELS_BROADCAST_SESSION_IDENTITY), bez zapytania do bazy.
+from channels_broadcast.auth import SessionIdentityMiddlewareStack  # noqa: E402
 
 # liveops.routing binduje ten sam path /asgi/notifications/ co
 # channels_broadcast, ale LiveOperationConsumer DZIEDZICZY po
@@ -40,7 +43,7 @@ application = ZamykajPolaczeniaWPuli(
         {
             "http": RouterHttp(_mcp_app, django_asgi_app, _mcp_start),
             "websocket": AllowedHostsOriginValidator(
-                AuthMiddlewareStack(URLRouter(websocket_urlpatterns))
+                SessionIdentityMiddlewareStack(URLRouter(websocket_urlpatterns))
             ),
             # ProtocolTypeRouter nie „nie obsługuje" lifespanu — po prostu nie
             # ma dla niego klucza i rzuca ValueError, który uvicorn loguje jako

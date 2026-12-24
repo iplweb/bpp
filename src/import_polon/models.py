@@ -1,11 +1,14 @@
 import logging
+import uuid
 
 from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelation
 from django.contrib.contenttypes.models import ContentType
+from django.contrib.postgres.fields import ArrayField
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import models
 from django.db.models import Count, Q
+from django.utils.dateparse import parse_date, parse_datetime
 from liveops.models import LiveOperation
 
 from bpp.fields import YearField
@@ -424,6 +427,10 @@ class ImportPlikuPolon(CofanieImportuMixin, _LiveopsResetMixin, LiveOperation):
         verbose_name="Ignoruj miejsce pracy",
         help_text="Pomiń walidację pola ZATRUDNIENIE (czy zaczyna się od nazwy uczelni)",
     )
+    # Tylko import z API — plik XLSX nie mówi, czy warunki są uproszczone.
+    pomin_uproszczone = models.BooleanField(
+        "Pomiń osoby z uproszczonymi warunkami zatrudnienia", default=False
+    )
     # Multi-hosted: uczelnia, DLA której robiony jest import. Ustawiana z
     # requestu (domena→Site→Uczelnia) przy tworzeniu importu. Zawęża walidację
     # ZATRUDNIENIE, dopasowanie autora i raport niezmatchowanych do jednej
@@ -502,6 +509,63 @@ class ImportPlikuPolon(CofanieImportuMixin, _LiveopsResetMixin, LiveOperation):
             ),
         }
 
+    @property
+    def stan_danych_polon(self):
+        """Dzień stanu i daty pobrania danych z API POL-on — do nagłówka
+        wyników; ``None`` dla importu z pliku i importów sprzed tego pola."""
+        api = ((self.result_context or {}).get("statystyki") or {}).get("polon_api")
+        if not api or not api.get("dzien_stanu"):
+            return None
+        od, do = (
+            parse_datetime(api[klucz]) if api.get(klucz) else None
+            for klucz in ("pobrano_od", "pobrano_do")
+        )
+        return {
+            "dzien": parse_date(api["dzien_stanu"]),
+            "pobrano": do,
+            # Część osób pobrano dużo wcześniej niż resztę.
+            "najstarsze": od if od and (do - od).days >= 1 else None,
+        }
+
+    @property
+    def zapis_przez_zaznaczanie(self):
+        """Z API zapisuje się wybrane osoby (:mod:`import_polon.zapis`),
+        z pliku — cały import."""
+        return (
+            self.zrodlo == self.Zrodlo.API
+            and self.finished_successfully
+            and not self.zapisz_zmiany_do_bazy
+        )
+
+    @property
+    def dzialania_spoza_polon(self):
+        """Czy na liście osób spoza POL-on można coś zrobić: tylko import
+        z API, w którym znamy uczelnię."""
+        return (
+            self.zrodlo == self.Zrodlo.API
+            and self.finished_successfully
+            and self.uczelnia_id is not None
+        )
+
+    def decyzje_spoza_polon(self):
+        return DecyzjaSpozaPolon.objects.filter(uczelnia=self.uczelnia, rok=self.rok)
+
+    @property
+    def niecofniete_zapisy(self):
+        """Zapisy wybranych osób, które da się jeszcze cofnąć."""
+        zmiany = ZmianaZImportu.objects.filter(
+            import_typ=ContentType.objects.get_for_model(ZapisWybranychOsob),
+            wynik_cofniecia="",
+        )
+        return self.zapisy.filter(pk__in=zmiany.values("import_id"))
+
+    @property
+    def ma_zmiany_do_cofniecia(self):
+        return (
+            self.zmiany_z_importu.filter(wynik_cofniecia="").exists()
+            or self.niecofniete_zapisy.exists()
+        )
+
     def get_details_set(self):
         return WierszImportuPlikuPolon.objects.filter(parent=self)
 
@@ -537,7 +601,11 @@ class ImportPlikuPolon(CofanieImportuMixin, _LiveopsResetMixin, LiveOperation):
         return (
             qs.exclude(autor_id__in=matched_authors)
             .select_related(
-                "autor", "dyscyplina_naukowa", "subdyscyplina_naukowa", "rodzaj_autora"
+                "autor",
+                "autor__tytul",
+                "dyscyplina_naukowa",
+                "subdyscyplina_naukowa",
+                "rodzaj_autora",
             )
             .annotate(
                 liczba_prac=Count(
@@ -549,7 +617,126 @@ class ImportPlikuPolon(CofanieImportuMixin, _LiveopsResetMixin, LiveOperation):
         )
 
 
+class ZapisWybranychOsob(CofanieImportuMixin, models.Model):
+    """Jedna partia osób zapisana z podglądu importu z API. Rdzeń importu
+    i cofanie traktują ją jak zapisany import: ma własne ``zmiany_z_importu``,
+    więc każdą partię cofa się osobno."""
+
+    class Rodzaj(models.TextChoices):
+        DYSCYPLINY = "dyscypliny", "zapis dyscyplin"
+        ZATRUDNIENIA = "zatrudnienia", "zakończenie zatrudnienia"
+
+    nazwa_url_cofniecia = "import_polon:zapis-cofnij"
+    zapisz_zmiany_do_bazy = True
+    finished_successfully = True
+    Zrodlo = ImportPlikuPolon.Zrodlo
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    parent = models.ForeignKey(
+        ImportPlikuPolon, on_delete=models.CASCADE, related_name="zapisy"
+    )
+    utworzono = models.DateTimeField(auto_now_add=True)
+    liczba_osob = models.PositiveIntegerField(default=0)
+    rodzaj = models.CharField(
+        max_length=16, choices=Rodzaj.choices, default=Rodzaj.DYSCYPLINY
+    )
+    zmiany_z_importu = _relacja_zmian()
+
+    class Meta:
+        verbose_name = "zapis wybranych osób z importu"
+        verbose_name_plural = "zapisy wybranych osób z importów"
+        ordering = ("-utworzono",)
+
+    def __str__(self):
+        return f"zapis z {self.utworzono:%Y-%m-%d %H:%M}, osób: {self.liczba_osob}"
+
+    def get_absolute_url(self):
+        return self.parent.get_absolute_url()
+
+    @property
+    def rok(self):
+        return self.parent.rok
+
+    @property
+    def zrodlo(self):
+        return self.parent.zrodlo
+
+    @property
+    def owner_id(self):
+        return self.parent.owner_id
+
+    def zwolnij_przywrocone(self):
+        """Po cofnięciu: osoby przywrócone w całości można zapisać ponownie."""
+        konflikty = self.zmiany_z_importu.filter(
+            wynik_cofniecia=ZmianaZImportu.Wynik.KONFLIKT, autor__isnull=False
+        )
+        self.wiersze.exclude(autor__in=konflikty.values("autor")).update(zapis=None)
+
+
+class DecyzjaSpozaPolon(models.Model):
+    """Osoba z dyscypliną w BPP za dany rok, której nie ma w POL-on, a którą
+    redaktor już załatwił — kolejne importy nie pokazują jej na liście „do
+    załatwienia”. Sam wpis niczego w danych autora nie zmienia."""
+
+    class Decyzja(models.TextChoices):
+        BEZ_ZMIAN = "bez_zmian", "zostaje bez zmian"
+        ZAKONCZONO = "zakonczono", "zakończono zatrudnienie"
+
+    class Powod(models.TextChoices):
+        SMIERC = "smierc", "śmierć"
+        EMERYTURA = "emerytura", "emerytura"
+        ZWOLNIENIE = "zwolnienie", "koniec umowy lub zwolnienie"
+        INNY = "inny", "inny"
+
+    autor = models.ForeignKey(Autor, on_delete=models.CASCADE, related_name="+")
+    uczelnia = models.ForeignKey(
+        "bpp.Uczelnia", on_delete=models.CASCADE, related_name="+"
+    )
+    rok = YearField()
+    decyzja = models.CharField(max_length=16, choices=Decyzja.choices)
+    powod = models.CharField("Powód", max_length=16, choices=Powod.choices)
+    kto = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="+",
+    )
+    utworzono = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "decyzja o osobie spoza POL-on"
+        verbose_name_plural = "decyzje o osobach spoza POL-on"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["autor", "uczelnia", "rok"],
+                name="import_polon_decyzja_spoza_polon_unikalna",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.autor}, {self.rok}: {self.get_decyzja_display()}"
+
+
+class RodzajZmiany(models.TextChoices):
+    """Co import zmienia u autora — do filtra „Rodzaj zmiany”."""
+
+    NOWY_WPIS = "nowy_wpis", "nowy wpis"
+    DYSCYPLINA = "dyscyplina", "dyscyplina"
+    PROCENT = "procent", "procent dyscypliny"
+    ETAT = "etat", "wymiar etatu"
+    RODZAJ_AUTORA = "rodzaj_autora", "rodzaj autora (N/B/Z)"
+    USUNIECIE = "usuniecie", "usunięcie wpisu"
+    ORCID = "orcid", "ORCID"
+    RECZNIE = "recznie", "do ręcznej poprawki"
+
+
 class WierszImportuPlikuPolon(models.Model):
+    class Stan(models.TextChoices):
+        ZMIANA = "zmiana", "Zmiany"
+        SPRAWDZ = "sprawdz", "Do sprawdzenia"
+        BEZ_ZMIAN = "bez_zmian", "Bez zmian"
+        POMINIETY = "pominiety", "Pominięci"
+
     parent = models.ForeignKey(ImportPlikuPolon, on_delete=models.CASCADE)
     dane_z_xls = models.JSONField(null=True, blank=True, encoder=DjangoJSONEncoder)
     nr_wiersza = models.PositiveSmallIntegerField()
@@ -572,8 +759,53 @@ class WierszImportuPlikuPolon(models.Model):
 
     rezultat = models.TextField(blank=True, default="")
 
+    #: Puste w importach sprzed wprowadzenia pola.
+    stan = models.CharField(max_length=16, choices=Stan.choices, blank=True, default="")
+    #: Lista ``{"rodzaj", "pole", "przed", "po"}`` — wartości jako tekst do
+    #: pokazania („BPP teraz → po zapisie”).
+    zmiany = models.JSONField(blank=True, default=list)
+    rodzaje_zmian = ArrayField(
+        models.CharField(max_length=16, choices=RodzajZmiany.choices),
+        blank=True,
+        default=list,
+    )
+
+    #: Partia, w której zapisano tę osobę (tylko import z API).
+    zapis = models.ForeignKey(
+        ZapisWybranychOsob,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="wiersze",
+    )
+    #: Dlaczego ostatnia próba zapisu pominęła tę osobę.
+    powod_pominiecia = models.TextField(blank=True, default="")
+
     class Meta:
         ordering = ("nr_wiersza",)
+
+    @property
+    def mozna_zapisac(self):
+        return (
+            self.stan == self.Stan.ZMIANA
+            and self.zapis_id is None
+            and self.autor_id is not None
+            and self.rodzaje_zmian != [RodzajZmiany.RECZNIE]
+        )
+
+    @property
+    def tylko_recznie(self):
+        """Usunięcia wpisu i wyjścia z N nie zaznacza „Zaznacz wszystkie
+        widoczne” — zabierają osobie sloty."""
+        return RodzajZmiany.USUNIECIE in self.rodzaje_zmian or any(
+            z["rodzaj"] == RodzajZmiany.RODZAJ_AUTORA and z["przed"] == "N"
+            for z in self.zmiany
+        )
+
+    @property
+    def rodzaje_zmian_etykiety(self):
+        etykiety = dict(RodzajZmiany.choices)
+        return [etykiety.get(r, r) for r in self.rodzaje_zmian]
 
 
 class ImportPolonOverride(models.Model):

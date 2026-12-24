@@ -27,6 +27,21 @@ urlpatterns = [
         views.cofnij_import_polon,
         name="importplikupolon-cofnij",
     ),
+    path(
+        "dane/<uuid:pk>/zapisz-zaznaczone/",
+        views.ZapiszWybraneView.as_view(),
+        name="importplikupolon-zapisz-zaznaczone",
+    ),
+    path(
+        "dane/<uuid:pk>/osoby-spoza-polon/",
+        views.OsobySpozaPolonView.as_view(),
+        name="importplikupolon-osoby-spoza",
+    ),
+    path(
+        "dane/zapis/<uuid:pk>/cofnij/",
+        views.cofnij_zapis_wybranych,
+        name="zapis-cofnij",
+    ),
     path("absencje/", views.PokazImportyAbsencji.as_view(), name="index-absencji"),
     path(
         "absencje/nowy/",

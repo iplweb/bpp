@@ -796,6 +796,9 @@ class ImportAutorowPolon(CofanieImportuMixin, LiveOperation):
         help_text="Zastąp tytuł autora w BPP tytułem z POL-on, gdy się "
         "różnią (domyślnie tylko uzupełniamy brakujący tytuł).",
     )
+    pomin_uproszczone = models.BooleanField(
+        "Pomiń osoby z uproszczonymi warunkami zatrudnienia", default=False
+    )
     zmiany_z_importu = GenericRelation(
         ZmianaZImportu, content_type_field="import_typ", object_id_field="import_id"
     )

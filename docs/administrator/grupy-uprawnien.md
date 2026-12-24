@@ -51,13 +51,13 @@ To pole nie daje innych uprawnień. Szczegóły:
 - **Nadawaj grupy uprzywilejowane tylko zaufanym osobom**, tak samo jak
   konto superużytkownika. Osobom, które mają wyłącznie redagować publikacje,
   wystarczy „wprowadzanie danych”.
-- **Uwierzytelnianie wieloskładnikowe (MFA).** BPP nie ma własnego drugiego
-  składnika logowania (TOTP, klucze sprzętowe). MFA można uzyskać przez
-  zewnętrznego dostawcę tożsamości — logowanie przez Microsoft 365, OIDC
-  albo [LDAP/ActiveDirectory](zaawansowane.md#konfiguracja-ldap-activedirectory)
-  — jeżeli wymusza je ten dostawca. Logowanie loginem i hasłem BPP pozostaje
-  przy tym dostępne, więc dla kont uprzywilejowanych warto korzystać
-  wyłącznie z logowania przez dostawcę z MFA i stosować
+- **Uwierzytelnianie wieloskładnikowe (MFA).** Osoby
+  z uprawnieniami uprzywilejowanymi powinny włączyć na swoich kontach
+  [logowanie dwuskładnikowe](metody-logowania.md#2fa). Superużytkownik może
+  go [wymagać](metody-logowania.md#wymog-2fa).
+  Przy logowaniu przez Microsoft 365 lub OIDC drugi składnik wymusza dostawca;
+  logowanie hasłem BPP pozostaje wtedy dostępne, więc dla kont z hasłem i tak
+  warto włączyć 2FA w BPP i stosować
   [politykę haseł](zaawansowane.md#polityka-haseł).
 - **Okresowo przeglądaj członków grup** — patrz
   [Przegląd członków grup](#przegląd-członków-grup) niżej.

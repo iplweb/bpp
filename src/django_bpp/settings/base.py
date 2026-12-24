@@ -469,6 +469,9 @@ MIDDLEWARE = [
     # redirect to a login page: anonymous HTMX requests get HX-Redirect to the
     # login page instead of a login form swapped into a fragment.
     "django_bpp.middleware.HtmxLoginRedirectMiddleware",
+    # Konto, które musi mieć 2FA, a jeszcze go nie ustawiło — tylko strony
+    # ustawień. Przed wszystkim, co pokazuje dane.
+    "dwuskladnikowe.middleware.Wymog2FAMiddleware",
     "bpp.middleware.SiteResolutionMiddleware",  # After auth - resolves Site/Uczelnia from hostname
     "bpp.middleware.UzytkownikHistoriiMiddleware",  # After auth - author of history entries
     "bpp.middleware.UzytkownikMonitoringuMiddleware",  # Po auth: kto w GlitchTipie
@@ -520,6 +523,11 @@ FIRST_RUN_WIZARD_SKIP_PREFIXES = (
     # Endpointy dev-only django-dev-helpers (/__autologin__/, /__dev_reload__/)
     # — autologin jest z definicji anonimowy, nie może trafić na logowanie.
     "/__",
+    # Drugi krok logowania: użytkownik jest tu jeszcze anonimowy, więc kreator
+    # odesłałby go z powrotem na logowanie.
+    "/accounts/login/2fa/",
+    # Wymuszone ustawianie 2FA — inaczej dwa middleware odsyłałyby do siebie.
+    "/bpp/profil/2fa/",
     # Licencje oprogramowania — publiczne także przed konfiguracją.
     "/licencje/",
 )
@@ -706,6 +714,7 @@ INSTALLED_APPS = [
     "pbn_integrator",
     "pbn_import",
     "orcid_integration",
+    "dwuskladnikowe",
     "komparator_pbn_udzialy",
     "komparator_publikacji_pbn",
     "admin_dashboard",
@@ -1459,7 +1468,7 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "oauth_mcp.authentication.StrictOAuth2Authentication",
         "rest_framework.authentication.SessionAuthentication",
-        "rest_framework.authentication.BasicAuthentication",
+        "api_v1.authentication.BasicAuthenticationBez2FA",
     ],
     # Globalny throttling pozostaje WYŁĄCZONY (mpasternak, 6.06.2020) — brak
     # DEFAULT_THROTTLE_CLASSES, więc większość endpointów nie jest limitowana.
@@ -1534,11 +1543,21 @@ CHANNELS_BROADCAST_ENABLE_ANONYMOUS = True
 # (extraChannels=[operation.pk]). Skutkiem braku było: dane importują się,
 # ale pasek postępu stoi i strona nie przekierowuje po zakończeniu —
 # użytkownik musiał ręcznie odświeżać. Autoryzator przepuszcza kanał-stronę
-# operacji wyłącznie jej właścicielowi. Kanały liveop.* jadą tokenem
-# (subscription_token) i omijają ten autoryzator.
+# operacji (i kanał importu dyscyplin) wyłącznie jej właścicielowi.
+# Kanały liveop.* jadą tokenem (subscription_token) i omijają ten autoryzator.
 CHANNELS_BROADCAST_SUBSCRIPTION_AUTHORIZER = (
     "long_running.authorizers.authorize_operation_channel"
 )
+
+# Gniazdo otwiera każda strona, więc na zwykłej stronie ma się łączyć bez
+# zapytań do bazy (po restarcie wszystkie otwarte karty łączą się naraz).
+# Zaległe powiadomienia (Notification) BPP zapisuje tylko dla kanałów
+# konkretnych operacji i tylko dla nich ich szukamy — wynik operacji
+# zakończonej, zanim przeglądarka się podłączyła, nadal dochodzi.
+CHANNELS_BROADCAST_REPLAY_AUDIENCE_CHANNELS = False
+# Nazwa użytkownika w sesji (Redis) zamiast czytania konta z bazy. Strona
+# czekająca na operację nadal sprawdza konto w bazie.
+CHANNELS_BROADCAST_SESSION_IDENTITY = True
 
 
 # django-compressor nazywa każdy plik wyjściowy 12-znakowym hashem jego
@@ -2410,6 +2429,13 @@ LOGGING = {
         # Czasy odczytu PDF: GROBID i dociąganie danych z CrossRef/PBN
         # (importer publikacji, „Zgłoś publikację”) — jedna linia na plik.
         "odczyt_pdf": {
+            "handlers": ["console"],
+            "level": "INFO",
+            "propagate": False,
+        },
+        # Czekanie na połączenie z puli (appserver) — jedna linia na minutę,
+        # tylko gdy ktoś czekał.
+        "django_bpp.pomiar_puli": {
             "handlers": ["console"],
             "level": "INFO",
             "propagate": False,
