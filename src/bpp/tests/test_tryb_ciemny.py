@@ -153,6 +153,13 @@ def test_zmienne_kolorow_zdefiniowane_w_obu_trybach_ciemnych():
     konfig = (
         KORZEN / "src" / "bpp" / "static" / "bpp" / "js" / "motyw-konfig.js"
     ).read_text()
+    # Akcent motywu dla trybu jasnego (external_links.scss) — w ciemnym celowo
+    # go nie ma, więc wolno go użyć tylko jako zapas pod --bpp-akcent.
+    if plik := uzyte.pop("--bpp-akcent-jasny", None):
+        tresc = (KORZEN / "src" / plik).read_text()
+        assert tresc.count("var(--bpp-akcent-jasny,") == tresc.count(
+            "var(--bpp-akcent, var(--bpp-akcent-jasny,"
+        )
     for nazwa, plik in uzyte.items():
         assert f"{nazwa}:" in reczny, f"{nazwa} ({plik}) brak w _tryb-ciemny.scss"
         assert f'"{nazwa}' in konfig, f"{nazwa} ({plik}) brak w motyw-konfig.js"
