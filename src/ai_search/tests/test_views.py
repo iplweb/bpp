@@ -336,3 +336,12 @@ def test_post_null_query_shows_error(staff_client, settings):
     assert r.status_code == 200
     assert "nieostre" in r.content.decode()
     assert AISearchQuery.objects.get().success is False
+
+
+@pytest.mark.parametrize("pytanie", ["a", "x" * 501])
+def test_formularz_odrzuca_za_krotkie_i_za_dlugie_pytanie(pytanie):
+    from ai_search.forms import AISearchForm
+
+    form = AISearchForm({"model": "rekord", "pytanie": pytanie})
+    assert not form.is_valid()
+    assert "pytanie" in form.errors

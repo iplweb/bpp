@@ -119,3 +119,44 @@ def test_budget_check_blocks_before_first_call():
     call.assert_not_called()
     assert res.budget_blocked is True
     assert res.error == "limit"
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "query",
+    [
+        "DROP TABLE bpp_autor",
+        "Oto zapytanie: rok = 2024",
+        "nie_ma_takiego_pola = 1",
+        'rok = "dwa tysiące"',
+        "rok = 2024 or " * 500 + "rok = 2024",
+    ],
+)
+def test_validate_query_odrzuca_smieci(query):
+    blad, _ = translator.validate_query(query, "rekord")
+    assert blad
+
+
+@pytest.mark.django_db
+def test_validate_query_probnie_wykonuje(monkeypatch):
+    """Zapytanie poprawne składniowo, które pada dopiero w bazie, też odpada."""
+    qs = mock.Mock()
+    qs.exists.side_effect = translator.OperationalError("statement timeout")
+    monkeypatch.setattr(
+        translator,
+        "wykonaj_zapytanie",
+        lambda *a: mock.Mock(queryset=qs, error=None),
+    )
+    blad, _ = translator.validate_query("rok = 2024", "rekord")
+    assert "za długo" in blad
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("puste", ["", "   "])
+def test_puste_zapytanie_to_odmowa(puste):
+    with mock.patch.object(
+        translator, "_call_model", return_value=_fake_response(puste)
+    ):
+        res = translator.translate("prace", "rekord")
+    assert res.query is None
+    assert res.error

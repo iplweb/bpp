@@ -2,7 +2,7 @@
 
 Wywołuje model przez ``ai_search.backends.get_backend()`` (patrz
 ``backends.py``) — waliduje zwrócone zapytanie realnym parserem DjangoQL
-(``apply_search`` + ``BppQLSchema``) i — jeśli składnia jest zła — ponawia
+(schemat edytora zapytań + próbne wykonanie) i — jeśli składnia jest zła — ponawia
 próbę, przekazując modelowi dokładny komunikat błędu (linia/kolumna),
 maksymalnie ``min(settings.BPP_AI_MAX_RETRIES, 2)`` razy — twardy limit 2
 ponowień, niezależnie od ustawienia.
@@ -12,16 +12,20 @@ import logging
 from dataclasses import dataclass, field
 
 from django.conf import settings
-from django.core.exceptions import FieldError, ValidationError
-from djangoql.exceptions import DjangoQLError
-from djangoql.queryset import apply_search
+from django.core.exceptions import FieldDoesNotExist, FieldError, ValidationError
+from django.db import DatabaseError, OperationalError
 
 from ai_search import backends, prompts, schema_export
-from bpp.djangoql_helpers import _error_location, _format_error_text
-from bpp.djangoql_schema import BppQLSchema
-from bpp.views.zapytanie import MODELS
+from bpp.djangoql_errors import format_error_text
+from bpp.util.statement_timeout import statement_timeout
+from bpp.views.zapytanie import wykonaj_zapytanie
 
 logger = logging.getLogger(__name__)
+
+#: Dłuższe „zapytanie” to śmieci od modelu, nie wyszukiwanie.
+MAX_QUERY_LENGTH = 2000
+#: Limit próbnego wykonania; taki sam jak w ``/api/v1/zapytanie/``.
+TRIAL_TIMEOUT_MS = 8000
 
 
 @dataclass
@@ -35,16 +39,32 @@ class TranslationResult:
 
 
 def validate_query(query: str, model_key: str):
-    """Zwraca ``(None, None)`` gdy zapytanie parsuje się poprawnie, inaczej
+    """Weryfikuje zapytanie od modelu, zanim zobaczy je użytkownik.
+
+    Parsuje je i sprawdza tym samym schematem, co edytor zapytań (nieznane
+    pola, typy), a potem próbnie wykonuje z limitem czasu — część błędów
+    wychodzi dopiero w bazie. Zwraca ``(None, None)`` albo
     ``(komunikat, {line, column, mark})``."""
-    model = MODELS[model_key]
+    if len(query) > MAX_QUERY_LENGTH:
+        return f"Zapytanie jest za długie (limit {MAX_QUERY_LENGTH} znaków).", None
     try:
-        apply_search(model.objects.all(), query, schema=BppQLSchema)
-        return None, None
-    except (DjangoQLError, FieldError, ValidationError, ValueError) as exc:
-        line, column, mark = _error_location(exc, query)
-        loc = {"line": line, "column": column, "mark": mark} if line else None
-        return _format_error_text(exc), loc
+        wynik = wykonaj_zapytanie(model_key, query)
+        if wynik.error:
+            return wynik.error, wynik.error_location
+        with statement_timeout(TRIAL_TIMEOUT_MS):
+            wynik.queryset.exists()
+    except OperationalError:
+        return "Zapytanie trwa za długo — uprość je.", None
+    except (
+        DatabaseError,
+        FieldDoesNotExist,
+        FieldError,
+        ValidationError,
+        ValueError,
+    ) as exc:
+        logger.warning("Zapytanie AI pada przy wykonaniu: %r", query, exc_info=True)
+        return f"Zapytania nie da się wykonać: {format_error_text(exc)}", None
+    return None, None
 
 
 def _call_model(system, messages) -> backends.LLMResult:
@@ -57,6 +77,18 @@ def _call_model(system, messages) -> backends.LLMResult:
 def _accumulate(total: dict, part: dict):
     for k, v in part.items():
         total[k] = total.get(k, 0) + v
+
+
+def tresc_poprawki(pytanie: str, query: str, err: str, loc: dict | None) -> str:
+    """Wiadomość zwrotna do modelu po błędzie składni jego zapytania."""
+    where = ""
+    if loc and loc.get("line"):
+        where = f" (linia {loc['line']}, kolumna {loc['column']})"
+    return (
+        f"{pytanie}\n\nPoprzednie zapytanie `{query}` zwróciło "
+        f"błąd DjangoQL: {err}{where}. Skoryguj i zwróć poprawne "
+        f"zapytanie."
+    )
 
 
 def translate(pytanie: str, model_key: str, budget_check=None) -> TranslationResult:
@@ -99,7 +131,7 @@ def translate(pytanie: str, model_key: str, budget_check=None) -> TranslationRes
             return result
 
         parsed = result_obj.parsed
-        if parsed.query is None:
+        if not (parsed.query or "").strip():
             result.query = None
             result.error = parsed.error or "Nie można wyrazić pytania w DSL."
             return result
@@ -116,12 +148,5 @@ def translate(pytanie: str, model_key: str, budget_check=None) -> TranslationRes
         result.error = err
         if attempt < max_retries:
             result.retried = True
-            where = ""
-            if loc and loc.get("line"):
-                where = f" (linia {loc['line']}, kolumna {loc['column']})"
-            content = (
-                f"{pytanie}\n\nPoprzednie zapytanie `{parsed.query}` zwróciło "
-                f"błąd DjangoQL: {err}{where}. Skoryguj i zwróć poprawne "
-                f"zapytanie."
-            )
+            content = tresc_poprawki(pytanie, parsed.query, err, loc)
     return result

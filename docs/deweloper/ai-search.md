@@ -152,6 +152,41 @@ Szacowany koszt na Mistralu: 0,06–0,12 USD (25–50 groszy). Innego dostawcę
 wybierają te same zmienne, co w aplikacji (`BPP_AI_BACKEND`, `BPP_AI_MODEL`,
 `BPP_AI_BASE_URL`).
 
+### Porównanie modeli
+
+`src/ai_search/tests/test_porownanie_modeli.py` zadaje 48 pytań (także
+z literówkami, potocznych i takich, na które model ma odmówić) wszystkim
+modelom, do których podano klucz, i zapisuje raport:
+
+```bash
+BPP_AI_POROWNANIE=/katalog/na/raport BPP_AI_POWTORZENIA=3 \
+    MISTRAL_API_KEY=... ANTHROPIC_API_KEY=... DEEPSEEK_API_KEY=... \
+    uv run pytest src/ai_search/tests/test_porownanie_modeli.py -s
+```
+
+Wybrane modele: `BPP_AI_MODELE="deepseek-flash mistral-5-flash"`. Wynik
+z 24.12.2026 (3 × 48 pytań, koszt wg cennika dostawcy):
+
+| Model | Dobrze | USD za 1000 pytań |
+|---|---|---|
+| deepseek-flash | 138/144 | 0,33 |
+| mistral-5-flash (serwer w UE) | 138/144 | 0,93 |
+| claude-haiku-5-5 | 133/144 | 0,62 |
+| mistral-5-nano (serwer w UE) | 133/144 | 0,55 |
+| mistral-small-2603 (serwer w UE) | 126/144 | 4,79 |
+
+Wskazówki w `ai_search.prompts` powstały z pomyłek na tych samych pytaniach,
+więc na innych wynik może być trochę niższy.
+
+## Weryfikacja zapytania od modelu
+
+Odpowiedź modelu nigdy nie trafia do użytkownika bez sprawdzenia
+(`ai_search.translator.validate_query`): parser DjangoQL, schemat edytora
+zapytań (nieznane pola i typy), a na końcu próbne wykonanie z limitem 8 s.
+Błąd wraca do modelu do poprawy; po wyczerpaniu prób użytkownik widzi
+komunikat, a nie zapytanie. Pytanie może mieć 3–500 znaków. DjangoQL tylko
+wyszukuje, więc nawet złośliwe pytanie nie zmieni danych.
+
 ## Inni dostawcy
 
 - **`anthropic`** — Claude przez natywny SDK, płatny. Wystarczy
