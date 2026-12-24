@@ -72,9 +72,9 @@ def _opis_trybu():
     return format_html(
         "• <b>według konfiguracji serwera</b> — wspólny klucz i model ustawione "
         "przez administratora serwera ({}); pola „Model AI” i „Klucz API” są "
-        "pomijane, a limit serwera jest wspólny dla wszystkich uczelni<br>"
+        "pomijane, a limit serwera jest wspólny dla wszystkich uczelni<br><br>"
         "• <b>własny klucz uczelni</b> — model wybrany niżej, na klucz i koszt "
-        "tej uczelni<br>"
+        "tej uczelni<br><br>"
         "• <b>wyłączone</b> — nikt w tej uczelni nie korzysta z wyszukiwania AI",
         stan,
     )
