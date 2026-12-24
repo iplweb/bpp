@@ -9,7 +9,6 @@ from deduplikator_autorow.models import (
 )
 from deduplikator_autorow.tasks import (
     _get_main_autor_from_osoba,
-    _get_user_by_id,
     _process_duplicate_info,
     cancel_scan,
     normalize_confidence,
@@ -59,27 +58,6 @@ def test_normalize_confidence_above_max():
 
     result = normalize_confidence(MAX_PEWNOSC + 100)
     assert result == 1.0
-
-
-@pytest.mark.django_db
-def test_get_user_by_id_success(admin_user):
-    """Test _get_user_by_id returns user when found."""
-    result = _get_user_by_id(admin_user.pk)
-    assert result == admin_user
-
-
-@pytest.mark.django_db
-def test_get_user_by_id_none():
-    """Test _get_user_by_id returns None when user_id is None."""
-    result = _get_user_by_id(None)
-    assert result is None
-
-
-@pytest.mark.django_db
-def test_get_user_by_id_not_found():
-    """Test _get_user_by_id returns None when user not found."""
-    result = _get_user_by_id(99999)
-    assert result is None
 
 
 @pytest.mark.django_db

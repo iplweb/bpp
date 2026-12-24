@@ -26,7 +26,12 @@ SCAN_STALE_AFTER = timedelta(hours=2)
 
 
 def group_required(*group_names):
-    """Decorator sprawdzający czy użytkownik należy do wymaganych grup"""
+    """Decorator sprawdzający czy użytkownik należy do wymaganych grup
+
+    Celowo osobny od ``bpp.permissions.group_required``: zamiast 403 pokazuje
+    komunikat i przekierowuje (brak grupy → strona główna, anonim → logowanie
+    bez ``next``).
+    """
 
     def decorator(view_func):
         def wrapper(request, *args, **kwargs):

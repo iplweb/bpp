@@ -1,7 +1,6 @@
 """Helper utilities used across deduplikator_autorow views.
 
 Contains:
-- ``group_required`` decorator (auth + group membership check)
 - session navigation helpers (``_get_excluded_authors_from_session``,
   ``_handle_*``)
 - duplicate-data builders (``_build_*``, ``_add_dyscypliny_to_duplicates``)
@@ -13,11 +12,6 @@ Contains:
 Public symbols re-exported via ``deduplikator_autorow.views`` for backward
 compatibility.
 """
-
-from functools import wraps
-
-from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
 
 from bpp.models import Autor
 from bpp.models.cache import Rekord
@@ -36,27 +30,6 @@ from ..utils.reason_display import enrich_reasons
 # Minimalny próg pewności do wyświetlania duplikatów
 # Duplikaty z pewnością poniżej tego progu nie będą pokazywane
 MIN_PEWNOSC_DO_WYSWIETLENIA = 50
-
-
-def group_required(group_name):
-    """
-    Decorator that requires user to be logged in and belong to a specific group.
-    """
-
-    def decorator(view_func):
-        @wraps(view_func)
-        @login_required
-        def wrapper(request, *args, **kwargs):
-            if (
-                not request.user.is_superuser
-                and not request.user.groups.filter(name=group_name).exists()
-            ):
-                raise PermissionDenied
-            return view_func(request, *args, **kwargs)
-
-        return wrapper
-
-    return decorator
 
 
 def _get_excluded_authors_from_session(request):

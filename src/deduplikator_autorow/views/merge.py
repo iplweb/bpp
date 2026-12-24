@@ -21,12 +21,13 @@ from bpp.const import GR_WPROWADZANIE_DANYCH
 from bpp.models import Autor, Uczelnia
 from bpp.models.cache import Rekord
 from bpp.models.soft_delete_log import SoftDeleteLog
+from bpp.permissions import group_required
 from bpp.zglaszanie_bledow import capture_exception
 
 from ..models import LogScalania
 from ..utils import scal_autora
 from ..utils.merge import BLAD_DUPLIKAT_JUZ_W_KOSZU, BLAD_SCALANIA_Z_SAMYM_SOBA
-from .helpers import _read_param, _resolve_autor_id, group_required
+from .helpers import _read_param, _resolve_autor_id
 
 PODPOWIEDZ_NIEAKTUALNA_LISTA = gettext_noop(
     "Lista duplikatów jest nieaktualna. Odśwież stronę, a jeśli ta para "

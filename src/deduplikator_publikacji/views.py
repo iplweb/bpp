@@ -1,9 +1,6 @@
 from datetime import timedelta
-from functools import wraps
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
@@ -11,29 +8,9 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from bpp.const import GR_WPROWADZANIE_DANYCH
+from bpp.permissions import group_required
 
 from .models import PublicationDuplicateCandidate, PublicationDuplicateScanRun
-
-
-def group_required(group_name):
-    """
-    Decorator that requires user to be logged in and belong to a specific group.
-    """
-
-    def decorator(view_func):
-        @wraps(view_func)
-        @login_required
-        def wrapper(request, *args, **kwargs):
-            if (
-                not request.user.is_superuser
-                and not request.user.groups.filter(name=group_name).exists()
-            ):
-                raise PermissionDenied
-            return view_func(request, *args, **kwargs)
-
-        return wrapper
-
-    return decorator
 
 
 def get_latest_completed_scan():
