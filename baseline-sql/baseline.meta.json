@@ -1,8 +1,9 @@
 {
-  "git_sha": "4b0c6ab235b0c6952d72cd635f1ba7e074849f08",
+  "git_sha": "a69f3d4288ee45dec781427b4b30f2d1d036bdaa",
   "last_migration": {
     "admin": "0003_logentry_add_action_flag_choices",
     "admin_dashboard": "0002_fd527_menu_typy_mnisw",
+    "ai_search": "0003_ustawienia_uczelni_i_odpowiedzi",
     "auth": "0012_alter_user_first_name_max_length",
     "axes": "0010_accessattemptexpiration",
     "bpp": "0597_wymog_2fa",
