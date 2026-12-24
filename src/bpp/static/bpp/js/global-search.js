@@ -561,7 +561,11 @@
         }
 
         // Check for "/" key (forward slash)
-        if (e.key === '/' && !$('#globalSearchModal').hasClass('show')) {
+        // WCAG 2.1.4: skrót jednoznakowy musi dać się wyłączyć
+        // (skroty-klawiszowe.js). Bez tego modułu — jak dotąd, włączony.
+        var skrotyWl = typeof window.bppSkrotyWlaczone !== 'function'
+            || window.bppSkrotyWlaczone();
+        if (e.key === '/' && skrotyWl && !$('#globalSearchModal').hasClass('show')) {
             e.preventDefault();
             openGlobalSearch(null, true); // Pass true to indicate keyboard trigger
         }
