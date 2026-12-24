@@ -1,8 +1,10 @@
 """Strony „Uzgodnij z PBN”: uprawnienia, multi-hosted, uruchamianie."""
 
 import io
+from datetime import datetime
 
 import pytest
+import time_machine
 from django.urls import reverse
 from django.utils import timezone
 from model_bakery import baker
@@ -470,21 +472,32 @@ def test_przycisk_pobierz_zleca_pobranie(
     zlecenia.assert_called_once_with(pobranie.pk)
 
 
-def test_raport_podaje_z_kiedy_byly_dane(client, redaktor, przebieg):
-    stare = _pobranie(przebieg, godzin_temu=50)
-    p = przebieg(tryb="podglad", status="zakonczone", zakres=stare.zakres)
+@pytest.mark.parametrize(
+    "teraz,opis",
+    [
+        ("2026-11-25T12:00:00+01:00", "2 dni temu"),
+        # Tuż po północy te same 50 godzin to już trzy dni kalendarzowe.
+        ("2026-11-25T00:30:00+01:00", "3 dni temu"),
+    ],
+)
+def test_raport_podaje_z_kiedy_byly_dane(client, redaktor, przebieg, teraz, opis):
+    """Zegar stoi: „N dni temu” liczy dni kalendarzowe, więc z prawdziwym
+    zegarem test padał między północą a 2:00."""
+    with time_machine.travel(datetime.fromisoformat(teraz), tick=False):
+        stare = _pobranie(przebieg, godzin_temu=50)
+        p = przebieg(tryb="podglad", status="zakonczone", zakres=stare.zakres)
+        strona = client.get(
+            reverse("pbn_uzgadnianie:szczegoly", args=[p.pk])
+        ).content.decode()
+        odp = client.get(reverse("pbn_uzgadnianie:raport_xlsx", args=[p.pk]))
 
-    strona = client.get(
-        reverse("pbn_uzgadnianie:szczegoly", args=[p.pk])
-    ).content.decode()
     assert "Przebieg pracował na danych z PBN" in strona
-    assert "2 dni temu" in strona
+    assert opis in strona
     assert "Dane są starsze niż" in strona
 
-    odp = client.get(reverse("pbn_uzgadnianie:raport_xlsx", args=[p.pk]))
     arkusz = load_workbook(io.BytesIO(odp.content))["Podsumowanie"]
     tekst = " ".join(str(w[0]) for w in arkusz.iter_rows(values_only=True) if w[0])
-    assert "profil instytucji" in tekst and "2 dni temu" in tekst
+    assert "profil instytucji" in tekst and opis in tekst
     assert "UWAGA: dane z PBN są starsze" in tekst
 
 
