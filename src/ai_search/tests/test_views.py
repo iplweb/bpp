@@ -2,11 +2,13 @@ from decimal import Decimal
 from unittest import mock
 
 import pytest
+from django.contrib.auth.models import Group
 from django.urls import reverse
 from pytest_django.asserts import assertRedirects
 
 from ai_search import translator
 from ai_search.models import AISearchQuery
+from bpp.const import GR_WPROWADZANIE_DANYCH
 
 
 @pytest.fixture
@@ -64,10 +66,32 @@ def test_not_configured_shows_instructions_for_staff(staff_client, settings):
     r = staff_client.get(reverse("ai_search:index"))
     assert r.status_code == 200
     body = r.content.decode()
-    assert "nie jest jeszcze skonfigurowana" in body
+    assert "Ta funkcja nie jest włączona" in body
     assert "BPP_AI_SEARCH_ENABLED" in body
     # to instrukcja, nie formularz
     assert "data-ai-search-form" not in body
+
+
+@pytest.mark.django_db
+def test_not_configured_mowi_gdzie_wlaczyc(
+    staff_client, client, settings, uczelnia, django_user_model
+):
+    """Superużytkownik dostaje link i powód, redaktor sam opis."""
+    settings.BPP_AI_SEARCH_ENABLED = False
+    link = reverse("admin:bpp_uczelnia_change", args=[uczelnia.pk]) + "#tab-ai"
+    powod = "ustaw zmienną BPP_AI_SEARCH_ENABLED=1"
+
+    tresc = staff_client.get(reverse("ai_search:index")).content.decode()
+    assert link in tresc
+    assert powod in tresc
+
+    redaktor = django_user_model.objects.create_user("redaktor", is_staff=True)
+    redaktor.groups.add(Group.objects.get_or_create(name=GR_WPROWADZANIE_DANYCH)[0])
+    client.force_login(redaktor)
+    tresc = client.get(reverse("ai_search:index")).content.decode()
+    assert "zakładka „AI”" in tresc
+    assert link not in tresc
+    assert powod not in tresc
 
 
 @pytest.mark.django_db
@@ -81,7 +105,7 @@ def test_not_configured_missing_key_shows_instructions(
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     r = staff_client.get(reverse("ai_search:index"))
     assert r.status_code == 200
-    assert "nie jest jeszcze skonfigurowana" in r.content.decode()
+    assert "Ta funkcja nie jest włączona" in r.content.decode()
 
 
 @pytest.mark.django_db
@@ -90,7 +114,7 @@ def test_not_configured_denies_anonymous(client, settings):
     settings.BPP_AI_SEARCH_ENABLED = False
     r = client.get(reverse("ai_search:index"))
     assert r.status_code in (302, 403)
-    assert "nie jest jeszcze skonfigurowana" not in r.content.decode()
+    assert "Ta funkcja nie jest włączona" not in r.content.decode()
 
 
 @pytest.mark.django_db
@@ -101,7 +125,7 @@ def test_not_configured_post_does_not_process_form(staff_client, settings):
         {"model": "rekord", "pytanie": "cokolwiek"},
     )
     assert r.status_code == 200
-    assert "nie jest jeszcze skonfigurowana" in r.content.decode()
+    assert "Ta funkcja nie jest włączona" in r.content.decode()
     assert AISearchQuery.objects.count() == 0
 
 

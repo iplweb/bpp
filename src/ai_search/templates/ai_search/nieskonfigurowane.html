@@ -1,90 +1,40 @@
 {% extends "base.html" %}
-{% block extratitle %}Szukaj własnymi słowami (AI) — konfiguracja{% endblock %}
+{% load i18n %}
+{% block extratitle %}{% translate "Szukaj własnymi słowami (AI)" %}{% endblock %}
 {% block content %}
 <div class="row">
   <div class="columns">
     <h1>
       <span class="fi-lightbulb" aria-hidden="true"></span>
-      Szukaj własnymi słowami (AI)
+      {% translate "Szukaj własnymi słowami (AI)" %}
     </h1>
 
     <div class="callout warning" role="status">
-      <p><strong>Ta funkcja nie jest jeszcze skonfigurowana.</strong></p>
-      <p>{{ state.reason }}</p>
+      <strong>{% translate "Ta funkcja nie jest włączona." %}</strong>
+      {% if request.user.is_superuser %}{{ state.reason }}{% endif %}
     </div>
 
-    <h2>Własny klucz uczelni</h2>
-    <p>
-      Superużytkownik może włączyć wyszukiwanie AI bez dostępu do serwera:
-      redagowanie → Uczelnia → zakładka „AI”. Wybiera tam
-      model z listy, wkleja klucz API i ustawia limity kosztów. Gdy na serwerze jest
-      kilka uczelni, każda ma swoje ustawienia.
-    </p>
-
-    <h2>Konfiguracja całego serwera</h2>
-    <p>
-      Ustaw poniższe zmienne środowiskowe serwera BPP i zrestartuj aplikację.
-      Konfiguracji dokonuje administrator instalacji (nie z poziomu tej strony).
-    </p>
-
-    <ol>
-      <li>
-        <p>Włącz funkcję:</p>
-        <pre><code>BPP_AI_SEARCH_ENABLED=1</code></pre>
-      </li>
-      <li>
-        <p>
-          Podaj klucz API firmy Mistral (Francja). To zalecany i domyślny
-          dostawca: jest tani, a pytania są przetwarzane w Unii Europejskiej.
-        </p>
-        <pre><code>BPP_AI_API_KEY=&lt;klucz API&gt;</code></pre>
-        <p>
-          Klucz załóż na płatnym planie i wyłącz w panelu Mistrala używanie
-          danych do ulepszania usług (Privacy → „Anonymous improvement data”),
-          bo pytania mogą zawierać nazwiska.
-        </p>
-      </li>
-      <li>
-        <p>
-          Opcjonalnie zmień dzienny i miesięczny limit kosztów (w złotych).
-          Po jego przekroczeniu wyszukiwanie AI przestaje działać do końca dnia
-          lub miesiąca.
-        </p>
-        <pre><code>BPP_AI_DAILY_BUDGET_PLN=10
-BPP_AI_MONTHLY_BUDGET_PLN=50</code></pre>
-      </li>
-    </ol>
-
-    <h2>Inni dostawcy</h2>
+    <h2>{% translate "Co umie" %}</h2>
+    <p>{% translate "Piszesz pytanie zwykłym zdaniem, a sztuczna inteligencja zamienia je na zapytanie i BPP od razu pokazuje wyniki. Literówki nie przeszkadzają. Przykłady:" %}</p>
     <ul>
-      <li>
-        <p>
-          <strong>DeepSeek</strong> — najtańszy płatny; pytania trafiają
-          na serwery w Chinach:
-        </p>
-        <pre><code>BPP_AI_BACKEND=deepseek
-BPP_AI_API_KEY=&lt;klucz API&gt;</code></pre>
-      </li>
-      <li>
-        <p><strong>Anthropic (Claude)</strong> — płatny:</p>
-        <pre><code>BPP_AI_BACKEND=anthropic
-BPP_AI_API_KEY=&lt;klucz API&gt;</code></pre>
-      </li>
-      <li>
-        <p>
-          <strong>Model na własnym serwerze</strong> (Ollama, llama.cpp, vLLM,
-          LM&nbsp;Studio…) — darmowy, dane nie opuszczają uczelni:
-        </p>
-        <pre><code>BPP_AI_BACKEND=openai
-BPP_AI_BASE_URL=http://localhost:11434/v1
-BPP_AI_MODEL=&lt;nazwa modelu&gt;</code></pre>
-      </li>
+      <li>{% translate "prace Kowalskiego z 2023 roku" %}</li>
+      <li>{% translate "artykuły po angielsku za co najmniej 100 punktów" %}</li>
+      <li>{% translate "publikacje bez DOI z lat 2021–2022" %}</li>
     </ul>
 
-    <p>
-      Pełny opis ustawień:
-      <code>docs/deweloper/ai-search.md</code>.
-    </p>
+    <h2>{% translate "Jak włączyć" %}</h2>
+    <p>{% translate "Włącza ją administrator, w jednym z dwóch miejsc:" %}</p>
+    <ul>
+      <li>
+        <strong>{% translate "dla uczelni" %}</strong> —
+        {% if request.user.is_superuser and uczelnia %}<a href="{% url "admin:bpp_uczelnia_change" uczelnia.pk %}#tab-ai">{% translate "redagowanie → Uczelnia → zakładka „AI”" %}</a>{% else %}{% translate "redagowanie → Uczelnia → zakładka „AI”" %}{% endif %}:
+        {% translate "wybiera model, wkleja klucz API i ustawia limity kosztów (jedno pytanie to zwykle mniej niż grosz)" %}
+      </li>
+      <li>
+        <strong>{% translate "dla całego serwera" %}</strong> —
+        {% translate "zmienne BPP_AI_SEARCH_ENABLED=1 i BPP_AI_API_KEY w konfiguracji serwera; pozostałe ustawienia opisuje docs/deweloper/ai-search.md" %}
+      </li>
+    </ul>
   </div>
 </div>
 {% endblock %}

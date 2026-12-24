@@ -16,6 +16,8 @@ import logging
 from django.conf import settings
 from lxml import etree
 
+from bpp.poczta import adres_administratora_oai
+from bpp.util.text import ZNAKI_NIEDOZWOLONE_W_XML
 from bpp.zglaszanie_bledow import capture_exception
 from cerif_export import const, identyfikatory
 from cerif_export.kontekst import KontekstSerializacji, Kursor
@@ -160,6 +162,7 @@ def odpowiedz(zadanie: Zadanie) -> etree._Element:
 
     try:
         argumenty = _splaszcz(zadanie.argumenty)
+        _sprawdz_znaki(argumenty)
         czasownik = _wyluskaj_czasownik(argumenty)
         pozostale = {k: v for k, v in argumenty.items() if k != "verb"}
         _sprawdz_nazwy_argumentow(czasownik, pozostale)
@@ -193,7 +196,7 @@ def _identify(zadanie, argumenty):
     _pod(identify, "repositoryName", uczelnia.nazwa)
     _pod(identify, "baseURL", zadanie.base_url)
     _pod(identify, "protocolVersion", "2.0")
-    _pod(identify, "adminEmail", _adres_administratora(uczelnia))
+    _pod(identify, "adminEmail", adres_administratora_oai(uczelnia))
     _pod(identify, "earliestDatestamp", _najstarszy_datestamp(uczelnia, rejestr))
     _pod(identify, "deletedRecord", const.DELETED_RECORD)
     _pod(identify, "granularity", const.GRANULARITY)
@@ -683,6 +686,14 @@ def _splaszcz(argumenty):
     return wynik
 
 
+def _sprawdz_znaki(argumenty):
+    """Argumenty wracają w odpowiedzi, a lxml rzuca na znakach sterujących."""
+    if ZNAKI_NIEDOZWOLONE_W_XML.search(argumenty.get("verb") or ""):
+        raise BlednyCzasownik("Niedozwolone znaki w argumencie verb")
+    if any(ZNAKI_NIEDOZWOLONE_W_XML.search(f"{k}{v}") for k, v in argumenty.items()):
+        raise BlednyArgument("Niedozwolone znaki w argumentach")
+
+
 def _wyluskaj_czasownik(argumenty):
     czasownik = argumenty.get("verb")
     if czasownik is None:
@@ -769,16 +780,3 @@ def _najstarszy_datestamp(uczelnia, rejestr):
     if isinstance(najstarszy, str):
         return najstarszy
     return na_datestamp(najstarszy)
-
-
-def _adres_administratora(uczelnia=None):
-    jawny = getattr(settings, "CERIF_EXPORT_ADMIN_EMAIL", "")
-    if jawny:
-        return jawny
-    admini = getattr(settings, "ADMINS", ())
-    if admini:
-        return admini[0][1]
-    # FD#672: nadawca tej uczelni (``DEFAULT_FROM_EMAIL_<SKROT>``), gdy jest.
-    from bpp.poczta import nadawca
-
-    return nadawca(uczelnia)
