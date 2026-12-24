@@ -1,0 +1,11 @@
+{% load url_helpers %}<a href="{% get_sort_url pole %}"
+   class="sort-link">
+    {{ etykieta }}{% if okres_pod_etykieta %}<br>({{ okres_pod_etykieta }}){% endif %}
+    {% if current_sort == pole %}
+        <i class="fi-arrow-down"></i>
+    {% elif current_sort == "-"|add:pole %}
+        <i class="fi-arrow-up"></i>
+    {% else %}
+        <i class="fi-arrows-expand" style="opacity: 0.3;"></i>
+    {% endif %}
+</a>
