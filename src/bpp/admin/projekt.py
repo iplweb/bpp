@@ -8,6 +8,7 @@ współdzielony między projektami i uzupełniany rzadko.
 
 from django import forms
 from django.contrib import admin
+from django.contrib.admin.widgets import AdminTextInputWidget
 
 from bpp.models import (
     Finansowanie,
@@ -53,17 +54,24 @@ class Projekt_AutorFormSet(ConstraintyInlineFormSetMixin, forms.BaseInlineFormSe
             raise forms.ValidationError("Projekt może mieć tylko jednego kierownika.")
 
 
-class Projekt_AutorInline(admin.TabularInline):
+class Projekt_AutorInline(admin.StackedInline):
     model = Projekt_Autor
     form = Projekt_AutorForm
     formset = Projekt_AutorFormSet
-    extra = 0
+    extra = 1
     autocomplete_fields = ["autor"]
 
 
-class FinansowanieInline(admin.TabularInline):
+class FinansowanieForm(forms.ModelForm):
+    class Meta:
+        # Waluta to trzyliterowy kod — bez pola na szerokość całego formularza.
+        widgets = {"waluta": AdminTextInputWidget(attrs={"style": "width: 50px"})}
+
+
+class FinansowanieInline(admin.StackedInline):
     model = Finansowanie
-    extra = 0
+    form = FinansowanieForm
+    extra = 1
     autocomplete_fields = ["instytucja"]
     fields = [
         "typ",

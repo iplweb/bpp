@@ -151,3 +151,27 @@ def test_uczelnia_admin_ma_przelacznik_kwot():
             break
     else:
         pytest.fail("Nie znaleziono fieldsetu z ustawieniami eksportu CERIF")
+
+
+@pytest.mark.django_db
+def test_puste_wiersze_nie_blokuja_zapisu_projektu(admin_client, jednostka):
+    """Formularz ma od razu pustą osobę i puste finansowanie — nietknięte
+    (z domyślną rolą, typem i walutą) nie mogą się zapisać ani zgłosić błędu."""
+    url = "/admin/bpp/projekt/add/"
+    dane = {"tytul": "Projekt bez zespołu"}
+    form = admin_client.get(url).context["adminform"].form
+    dane["status"] = form.get_initial_for_field(form.fields["status"], "status")
+    dane["jednostka"] = str(jednostka.pk)
+    for formset in admin_client.get(url).context["inline_admin_formsets"]:
+        fs = formset.formset
+        assert len(fs.forms) == 1
+        for pole in [*fs.management_form, *fs.forms[0]]:
+            wartosc = pole.value()
+            dane[pole.html_name] = "" if wartosc is None else str(wartosc)
+
+    res = admin_client.post(url, dane)
+
+    assert res.status_code == 302, res.context["errors"]
+    projekt = Projekt.objects.get(tytul="Projekt bez zespołu")
+    assert not projekt.projekt_autor_set.exists()
+    assert not projekt.finansowanie_set.exists()
