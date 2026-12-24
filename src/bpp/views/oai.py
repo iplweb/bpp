@@ -46,9 +46,12 @@ class CacheMetadata:
         return default
 
     def _get_subject(self, default):
-        if hasattr(self.orig, "slowa_kluczowe"):
-            return ", ".join(o.name for o in self.orig.slowa_kluczowe.all())
-        return default
+        # ``Rekord.slowa_kluczowe`` daje wiersze ``SlowaKluczoweView``, a nie
+        # tagi — stąd ``.tag.name``. Wynik to lista, nie napis: moai robi osobny
+        # ``dc:subject`` z każdego elementu.
+        slowa = [wiersz.tag.name for wiersz in self.orig.slowa_kluczowe.all()]
+        slowa += self.orig.slowa_kluczowe_eng or []
+        return list(dict.fromkeys(slowa))
 
     def _get_source(self, default):
         src = []
@@ -206,9 +209,12 @@ class BPPOAIDatabase:
                 "opis_bibliograficzny_autorzy_cache",
                 "charakter_formalny__nazwa_w_primo",
                 "www",
+                "slowa_kluczowe_eng",
             )
             .select_related("charakter_formalny", "jezyk")
-            .prefetch_related("zrodlo", "slowa_kluczowe")[offset : offset + batch_size]
+            .prefetch_related("zrodlo", "slowa_kluczowe__tag")[
+                offset : offset + batch_size
+            ]
         ):
             yield {
                 "id": get_dc_ident(
