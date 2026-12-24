@@ -37,7 +37,9 @@ w konfiguracji serwera; nie trafia on do stron ani do dziennika zapytań.
 
 Co warto wiedzieć o Mistralu (stan na 24.12.2026):
 
-- Domyślny model to `mistral-small-2603` (Mistral Small 4).
+- Domyślny model to `mistral-5-flash` (Mistral 5 Flash). Mistral oznacza go
+  jako „Public Preview”, więc nazwa i cena mogą się zmienić; poprzedni model
+  przywraca `BPP_AI_MODEL=mistral-small-2603`.
 - Domyślny adres `https://api.eu.mistral.ai/v1` przetwarza zapytania w UE
   i jest o 10% droższy. Główny adres `https://api.mistral.ai/v1` nie obiecuje
   miejsca przetwarzania. Na serwerze w UE działają tylko modele tam
@@ -46,7 +48,7 @@ Co warto wiedzieć o Mistralu (stan na 24.12.2026):
 
     ```bash
     curl -s https://api.eu.mistral.ai/v1/models \
-        -H "Authorization: Bearer $BPP_AI_API_KEY" | grep -o '"mistral-small[^"]*"'
+        -H "Authorization: Bearer $BPP_AI_API_KEY" | grep -o '"mistral-5[^"]*"'
     ```
 
 - Źródła: [cennik](https://docs.mistral.ai/inference/pricing),
@@ -60,10 +62,10 @@ Co warto wiedzieć o Mistralu (stan na 24.12.2026):
 |---|---|---|
 | `BPP_AI_SEARCH_ENABLED` | `False` | Włącza feature (link w menu + działający formularz). Gdy wyłączone **lub** brak poświadczeń aktywnego backendu, personel z dostępem do edytora zapytań widzi ekran instrukcji konfiguracji (zamiast 404), a pozycja w menu ma dopisek „(konfiguracja)". Niezalogowani/bez uprawnień: bez zmian (niewidoczne). |
 | `ANTHROPIC_API_KEY` | — | Klucz używany tylko przez `BPP_AI_BACKEND=anthropic`, gdy `BPP_AI_API_KEY` jest pusty. |
-| `BPP_AI_BACKEND` | `mistral` | `mistral`, `anthropic` albo `openai` (dowolny serwer zgodny z API OpenAI, lokalny lub w chmurze). Nieznana wartość to błąd konfiguracji. |
+| `BPP_AI_BACKEND` | `mistral` | `mistral`, `deepseek`, `anthropic` albo `openai` (dowolny serwer zgodny z API OpenAI, lokalny lub w chmurze). Nieznana wartość to błąd konfiguracji. |
 | `BPP_AI_BASE_URL` | `""` | Adres API. Wymagany dla `openai` (np. `http://localhost:11434/v1` dla Ollamy); dla `mistral` pusty = serwer w UE. |
 | `BPP_AI_API_KEY` | `""` | Klucz API wybranego dostawcy. Pusty dla serwerów bez uwierzytelniania, np. Ollamy. |
-| `BPP_AI_MODEL` | `""` | Pusty = model domyślny: `mistral-small-2603` albo `claude-sonnet-5`. Dla `openai` wymagany (np. `qwen3:8b`). |
+| `BPP_AI_MODEL` | `""` | Pusty = model domyślny: `mistral-5-flash`, `deepseek-flash` albo `claude-sonnet-5`. Dla `openai` wymagany (np. `qwen3:8b`). |
 | `BPP_AI_PRICE_INPUT` / `BPP_AI_PRICE_OUTPUT` | `""` | Cena modelu w dolarach za milion tokenów wejścia i wyjścia. Potrzebna dla modeli spoza cennika `BPP_AI_PRICING`; `0` i `0` = model darmowy. |
 | `BPP_AI_DAILY_BUDGET_PLN` / `BPP_AI_MONTHLY_BUDGET_PLN` | `20` / `300` | Twarde limity kosztu (PLN); po przekroczeniu `ai_search.budget.check_budget()` blokuje kolejne zapytania (widok zwraca 200 z komunikatem, nic nie loguje). |
 | `BPP_AI_MAX_RETRIES` | `1` | Ile razy `translator.translate` ponawia zapytanie do modelu po błędzie składni DjangoQL (z konkretnym komunikatem błędu, linia/kolumna). |
@@ -115,8 +117,9 @@ koszt tokenów input) nie rósł niekontrolowanie wraz z bazą.
 
 Każde pytanie wysyła ok. 22 tys. tokenów opisu bazy (przybliżenie, zmierzone
 tokenizerem OpenAI na bazie testowej — Mistral liczy tokeny trochę inaczej).
-Na `mistral-small-2603` w UE to ok. 0,004 USD, czyli **poniżej 2 groszy za
-pytanie**; poprawka po błędzie składni kosztuje drugie tyle.
+Na `mistral-5-flash` w UE to ok. 0,001 USD (**poniżej grosza za pytanie**), gdy
+opis bazy jest w pamięci podręcznej dostawcy; pierwsze pytanie po przerwie
+kosztuje ok. 0,006 USD. Poprawka po błędzie składni to kolejne wywołanie.
 
 `ai_search.pricing` ustala cenę modelu w tej kolejności:
 
@@ -133,9 +136,10 @@ Dla każdego płatnego modelu koszt trafia do dziennika zapytań (w dolarach
 i w złotych po kursie NBP), a limity `BPP_AI_DAILY_BUDGET_PLN`
 i `BPP_AI_MONTHLY_BUDGET_PLN` są sprawdzane przed każdym wywołaniem.
 
-Tokeny odczytane z pamięci podręcznej dostawcy są zapisywane osobno. Mistral
-nie podaje dla `mistral-small-2603` ceny takiego odczytu, więc liczymy pełną:
-koszt w dzienniku może być wyższy niż na fakturze, ale nie niższy.
+Tokeny odczytane z pamięci podręcznej dostawcy są zapisywane i wyceniane
+osobno. Gdy cena ma warianty, w cenniku jest wyższy (`deepseek-flash`: stawka
+szczytowa, `mistral-small-2603`: odczyt z cache po pełnej cenie), więc koszt
+w dzienniku może być wyższy niż na fakturze, ale nie niższy.
 
 ## Pomiar jakości
 
@@ -189,6 +193,10 @@ wyszukuje, więc nawet złośliwe pytanie nie zmieni danych.
 
 ## Inni dostawcy
 
+- **`deepseek`** — najtańszy płatny model, w pomiarze równie trafny jak
+  domyślny. Wystarczy `BPP_AI_BACKEND=deepseek` i klucz. Pytania
+  (czasem z nazwiskami) trafiają na serwery w Chinach, dlatego nie jest
+  domyślny; o jego użyciu decyduje uczelnia.
 - **`anthropic`** — Claude przez natywny SDK, płatny. Wystarczy
   `BPP_AI_BACKEND=anthropic` i klucz.
 - **`openai`** — dowolny serwer zgodny z OpenAI Chat Completions API

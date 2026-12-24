@@ -46,8 +46,8 @@ def _missing(backend: str) -> str:
             f"Nieznana wartość BPP_AI_BACKEND: „{backend}”. "
             f"Dozwolone: {', '.join(BACKENDS)}."
         )
-    if backend == "mistral" and not settings.BPP_AI_API_KEY:
-        return "Backend mistral wymaga klucza API — ustaw BPP_AI_API_KEY."
+    if backend in ("mistral", "deepseek") and not settings.BPP_AI_API_KEY:
+        return f"Backend {backend} wymaga klucza API — ustaw BPP_AI_API_KEY."
     if backend == "anthropic" and not _anthropic_api_key():
         return (
             "Backend anthropic wymaga klucza API — ustaw "

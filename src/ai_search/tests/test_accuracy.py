@@ -69,6 +69,11 @@ CASES = [
 @pytest.fixture
 def publikacje(standard_data, jednostka, denorms):
     """Kilka zmyślonych prac dobranych tak, by każde pytanie coś odsiewało."""
+    # Jak w prawdziwym BPP — modele chętnie filtrują po charakterze ogólnym.
+    ogolne = {str(v): k for k, v in Charakter_Formalny.charakter_ogolny.field.choices}
+    Charakter_Formalny.objects.filter(skrot="AC").update(
+        charakter_ogolny=ogolne["Artykuł"]
+    )
     kowalski = baker.make(
         Autor, imiona="Jan", nazwisko="Kowalski", orcid="0000-0000-0000-0001"
     )

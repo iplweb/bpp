@@ -1,9 +1,10 @@
 """Backendy LLM dla tłumacza pytań PL -> DjangoQL.
 
-Trzy backendy za wspólnym kontraktem ``call(system, messages) -> LLMResult``:
+Cztery backendy za wspólnym kontraktem ``call(system, messages) -> LLMResult``:
 
 - ``MistralBackend`` — domyślny: płatny model firmy Mistral (Francja) przez
   jej API zgodne z OpenAI, domyślnie z serwera w Unii Europejskiej.
+- ``DeepSeekBackend`` — najtańszy płatny model, serwery w Chinach.
 - ``AnthropicBackend`` — natywny SDK ``anthropic``, ``messages.parse`` ze
   structured output (``DSLQuery``), prompt caching (bloki ``system`` z
   ``cache_control``), thinking wyłączony. Płatny.
@@ -108,8 +109,26 @@ class OpenAICompatibleBackend:
         )
 
     def _extra_params(self, system_text: str) -> dict:
-        """Dodatkowe parametry żądania, właściwe dla danego dostawcy."""
+        """Parametry żądania właściwe dla danego dostawcy (nadpisują domyślne)."""
         return {}
+
+    def _response_format(self) -> dict:
+        return {
+            "type": "json_schema",
+            "json_schema": {
+                "name": "dsl_query",
+                "schema": DSLQuery.model_json_schema(),
+                "strict": True,
+            },
+        }
+
+    @staticmethod
+    def _text(content) -> str | None:
+        """Sama odpowiedź: modele rozumujące Mistrala zwracają listę części
+        (osobno rozumowanie, osobno tekst), pozostałe — zwykły tekst."""
+        if isinstance(content, list):
+            return "".join(c["text"] for c in content if c["type"] == "text")
+        return content
 
     @staticmethod
     def _extract_usage(usage) -> dict:
@@ -132,26 +151,20 @@ class OpenAICompatibleBackend:
     def call(self, system, messages) -> LLMResult:
         system_text = self._flatten_system(system)
         user_content = messages[-1]["content"]
-        resp = self._client().chat.completions.create(
-            model=active_model(),
-            max_tokens=500,
-            temperature=0,
-            messages=[
+        params = {
+            "model": active_model(),
+            "max_tokens": 500,
+            "temperature": 0,
+            "messages": [
                 {"role": "system", "content": system_text},
                 {"role": "user", "content": user_content},
             ],
-            response_format={
-                "type": "json_schema",
-                "json_schema": {
-                    "name": "dsl_query",
-                    "schema": DSLQuery.model_json_schema(),
-                    "strict": True,
-                },
-            },
+            "response_format": self._response_format(),
             **self._extra_params(system_text),
-        )
+        }
+        resp = self._client().chat.completions.create(**params)
         choice = resp.choices[0]
-        raw = choice.message.content
+        raw = self._text(choice.message.content)
         try:
             data = json.loads(raw)
             parsed = DSLQuery(**data)
@@ -165,19 +178,18 @@ class OpenAICompatibleBackend:
         )
 
 
-class MistralBackend(OpenAICompatibleBackend):
-    """API firmy Mistral — do włączenia wystarczy klucz ``BPP_AI_API_KEY``."""
+class CloudBackend(OpenAICompatibleBackend):
+    """Znany dostawca w chmurze: adres jest stały, wystarczy klucz API."""
 
-    # Adres europejski: tylko on gwarantuje przetwarzanie w UE. Główny
-    # ``api.mistral.ai`` nie obiecuje miejsca przetwarzania.
-    BASE_URL = "https://api.eu.mistral.ai/v1"
+    BASE_URL = ""
 
     def _client(self):
         from openai import OpenAI
 
         if not settings.BPP_AI_API_KEY:
             raise ImproperlyConfigured(
-                "Backend AI 'mistral' wymaga klucza API — ustaw BPP_AI_API_KEY."
+                f"Backend AI {active_backend_name()!r} wymaga klucza API — "
+                "ustaw BPP_AI_API_KEY."
             )
         return OpenAI(
             base_url=settings.BPP_AI_BASE_URL or self.BASE_URL,
@@ -185,25 +197,66 @@ class MistralBackend(OpenAICompatibleBackend):
             timeout=settings.BPP_AI_LLM_TIMEOUT,
         )
 
+
+class MistralBackend(CloudBackend):
+    """API firmy Mistral — do włączenia wystarczy klucz ``BPP_AI_API_KEY``."""
+
+    # Adres europejski: tylko on gwarantuje przetwarzanie w UE. Główny
+    # ``api.mistral.ai`` nie obiecuje miejsca przetwarzania.
+    BASE_URL = "https://api.eu.mistral.ai/v1"
+
     def _extra_params(self, system_text: str) -> dict:
-        # Bez rozumowania: przy max_tokens=500 zjadłoby miejsce na odpowiedź.
         # Klucz cache zależy tylko od stałej części promptu (bez pytania).
         skrot = hashlib.sha256(system_text.encode()).hexdigest()[:16]
-        return {
-            "reasoning_effort": "none",
-            "prompt_cache_key": f"bpp-ai-search-{skrot}",
-        }
+        params = {"prompt_cache_key": f"bpp-ai-search-{skrot}"}
+        if active_model().startswith("mistral-5"):
+            # Rozumowania nie da się tu wyłączyć, a temperatura inna niż 1
+            # jest odrzucana. Rozumowanie też zużywa max_tokens.
+            params |= {
+                "reasoning_effort": "low",
+                "temperature": 1.0,
+                "max_tokens": 2000,
+            }
+        elif not active_model().startswith("ministral"):  # te nie znają parametru
+            # Bez rozumowania: przy max_tokens=500 zjadłoby miejsce na odpowiedź.
+            params["reasoning_effort"] = "none"
+        return params
+
+
+class DeepSeekBackend(CloudBackend):
+    """API firmy DeepSeek (Chiny) — najtańsze, dane poza UE."""
+
+    BASE_URL = "https://api.deepseek.com"
+
+    def _response_format(self) -> dict:
+        # Dokumentacja DeepSeeka zna tylko ``json_object``; kształt odpowiedzi
+        # opisujemy w prompcie (niżej).
+        return {"type": "json_object"}
+
+    @staticmethod
+    def _flatten_system(system) -> str:
+        return (
+            OpenAICompatibleBackend._flatten_system(system)
+            + "\nOdpowiedz obiektem JSON: "
+            '{"query": string|null, "error": string|null}.'
+        )
+
+    def _extra_params(self, system_text: str) -> dict:
+        # Rozumowanie jest domyślnie włączone i zjadłoby max_tokens.
+        return {"extra_body": {"thinking": {"type": "disabled"}}}
 
 
 BACKENDS = {
     "mistral": MistralBackend,
+    "deepseek": DeepSeekBackend,
     "anthropic": AnthropicBackend,
     "openai": OpenAICompatibleBackend,
 }
 
 # Backend "openai" nie ma modelu domyślnego — zależy od serwera.
 DEFAULT_MODELS = {
-    "mistral": "mistral-small-2603",
+    "mistral": "mistral-5-flash",
+    "deepseek": "deepseek-flash",
     "anthropic": "claude-sonnet-5",
 }
 

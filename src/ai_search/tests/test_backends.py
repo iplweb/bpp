@@ -54,7 +54,8 @@ def test_active_backend_name_normalizes_but_does_not_guess(settings, value, expe
 @pytest.mark.parametrize(
     "backend,model,expected",
     [
-        ("mistral", "", "mistral-small-2603"),
+        ("mistral", "", "mistral-5-flash"),
+        ("deepseek", "", "deepseek-flash"),
         ("anthropic", "", "claude-sonnet-5"),
         ("openai", "", ""),
         ("mistral", "mistral-large-latest", "mistral-large-latest"),
@@ -252,9 +253,11 @@ def test_mistral_needs_only_api_key(settings):
     assert result.parsed.query == "rok = 2024"
     assert ctor.call_args.kwargs["base_url"] == "https://api.eu.mistral.ai/v1"
     assert ctor.call_args.kwargs["api_key"] == KLUCZ
-    assert kwargs["model"] == "mistral-small-2603"
+    assert kwargs["model"] == "mistral-5-flash"
     assert kwargs["response_format"]["type"] == "json_schema"
-    assert kwargs["reasoning_effort"] == "none"
+    assert kwargs["reasoning_effort"] == "low"
+    assert kwargs["temperature"] == 1.0
+    assert kwargs["max_tokens"] == 2000
     assert kwargs["prompt_cache_key"].startswith("bpp-ai-search-")
 
 
@@ -288,3 +291,49 @@ def test_openai_backend_does_not_send_mistral_params(settings):
     kwargs = fake_client.chat.completions.create.call_args.kwargs
     assert "reasoning_effort" not in kwargs
     assert "prompt_cache_key" not in kwargs
+
+
+@pytest.mark.parametrize(
+    "model,effort", [("mistral-small-2603", "none"), ("ministral-14b-2512", None)]
+)
+def test_mistral_starsze_modele(settings, model, effort):
+    settings.BPP_AI_BACKEND = "mistral"
+    settings.BPP_AI_MODEL = model
+    params = backends.MistralBackend()._extra_params("x")
+    assert params.get("reasoning_effort") == effort
+    assert "temperature" not in params
+
+
+def test_mistral_odpowiedz_z_rozumowaniem(settings):
+    """Mistral 5 zwraca listę części — rozumowanie nie może trafić do JSON-a."""
+    settings.BPP_AI_BACKEND = "mistral"
+    settings.BPP_AI_API_KEY = KLUCZ
+    tresc = [
+        {"type": "thinking", "thinking": [{"type": "text", "text": "hm"}]},
+        {"type": "text", "text": '{"query": "rok = 2024", "error": null}'},
+    ]
+    fake_client = mock.Mock()
+    fake_client.chat.completions.create.return_value = _fake_openai_response(tresc)
+    with mock.patch("openai.OpenAI", return_value=fake_client):
+        result = backends.get_backend().call(_system_blocks(), [{"content": "x"}])
+    assert result.parsed.query == "rok = 2024"
+
+
+def test_deepseek(settings):
+    settings.BPP_AI_BACKEND = "deepseek"
+    settings.BPP_AI_MODEL = ""
+    settings.BPP_AI_BASE_URL = ""
+    settings.BPP_AI_API_KEY = KLUCZ
+    fake_client = mock.Mock()
+    fake_client.chat.completions.create.return_value = _fake_openai_response(
+        '{"query": "rok = 2024", "error": null}'
+    )
+    with mock.patch("openai.OpenAI", return_value=fake_client) as ctor:
+        result = backends.get_backend().call(_system_blocks(), [{"content": "x"}])
+    kwargs = fake_client.chat.completions.create.call_args.kwargs
+    assert result.parsed.query == "rok = 2024"
+    assert ctor.call_args.kwargs["base_url"] == "https://api.deepseek.com"
+    assert kwargs["model"] == "deepseek-flash"
+    assert kwargs["response_format"] == {"type": "json_object"}
+    assert kwargs["extra_body"] == {"thinking": {"type": "disabled"}}
+    assert "JSON" in kwargs["messages"][0]["content"]

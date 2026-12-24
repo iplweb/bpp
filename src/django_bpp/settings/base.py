@@ -2550,13 +2550,13 @@ OAUTH2_PROVIDER = {
 # --- Wyszukiwanie przez AI (ai_search) ---
 BPP_AI_SEARCH_ENABLED = env("BPP_AI_SEARCH_ENABLED", default=False, cast=bool)
 # Dostawca modelu: "mistral" (domyślny; firma z UE, płatny), "anthropic"
-# (płatny) albo "openai" — dowolny serwer zgodny z API OpenAI, lokalny
+# (płatny), "deepseek" (najtańszy, dane poza UE) albo "openai" — dowolny serwer zgodny z API OpenAI, lokalny
 # (Ollama, llama.cpp, vLLM, LM Studio, LocalAI) lub w chmurze.
 BPP_AI_BACKEND = env("BPP_AI_BACKEND", default="mistral")
 # Puste = model domyślny dostawcy (ai_search.backends.DEFAULT_MODELS).
 BPP_AI_MODEL = env("BPP_AI_MODEL", default="")
 # Wymagane dla "openai" (np. http://localhost:11434/v1 dla Ollamy). Dla
-# "mistral" puste = serwer w Unii Europejskiej.
+# "mistral" puste = serwer w Unii Europejskiej, dla "deepseek" = jego API.
 BPP_AI_BASE_URL = env("BPP_AI_BASE_URL", default="")
 # Klucz API dostawcy (pusty dla serwerów bez uwierzytelniania, np. Ollamy).
 BPP_AI_API_KEY = env("BPP_AI_API_KEY", default="")
@@ -2578,6 +2578,22 @@ BPP_AI_MAX_FK_OPTIONS = env("BPP_AI_MAX_FK_OPTIONS", default=100, cast=int)
 # Cennik per model, USD za 1M tokenów. `intro_until` (ISO date) -> do tej daty
 # obowiązują ceny intro. cache_read/cache_write to mnożniki ceny input.
 BPP_AI_PRICING = {
+    # Cennik 24.12.2026: 0,21 / 0,60 USD, odczyt z cache 0,025; na serwerze
+    # w UE wszystko o 10% drożej. Mnożnik cache zaokrąglony w górę.
+    "mistral-5-flash": {
+        "input": "0.231",
+        "output": "0.66",
+        "cache_read_mult": "0.12",
+        "cache_write_mult": "1",
+    },
+    # Cennik 24.12.2026, stawka szczytowa (dni robocze 1-4 i 6-10 UTC); poza
+    # szczytem jest o połowę taniej, więc koszt w dzienniku bywa zawyżony.
+    "deepseek-flash": {
+        "input": "0.30",
+        "output": "1.20",
+        "cache_read_mult": "0.02",
+        "cache_write_mult": "1",
+    },
     # Cennik 24.12.2026: 0,15 / 0,60 USD, na serwerze w UE o 10% drożej.
     # Ceny odczytu z cache dla tego modelu Mistral nie podaje, więc liczymy
     # pełną — koszt w dzienniku może być zawyżony, nigdy zaniżony.
