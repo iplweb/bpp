@@ -28,5 +28,9 @@ serwer i nie trzeba się logować. Panel działa przy włączonym
 JavaScripcie. Bez niego zostają ustawienia przeglądarki i systemu:
 powiększenie strony (Ctrl +), wysoki kontrast, własne czcionki.
 
+Klawisz `/` otwiera wyszukiwarkę. Można go wyłączyć przyciskiem
+**Skróty klawiszowe** w stopce strony, np. gdy przeszkadza w sterowaniu
+głosem.
+
 Jeśli uczelnia ma deklarację dostępności (ustawienia uczelni w module
 redagowania), jej link jest na dole panelu i w stopce strony.

@@ -82,7 +82,7 @@
   // sekcji z nagłówkiem.
   &__bpp-id {
     font-size: 0.75rem;
-    color: #6c757d;
+    color: #636b73;
     margin: 0.5rem 0 0;
   }
 
@@ -116,7 +116,7 @@
     position: relative;
     min-width: 2.75rem;
     min-height: 2.75rem;
-    color: #7f8c8d;
+    color: #68706f;
     font-size: 0.85rem;
     cursor: copy;
 
@@ -159,7 +159,7 @@
   }
 
   &__id-value {
-    color: #7f8c8d;
+    color: #68706f;
     font-size: 0.9rem;
   }
 
@@ -206,7 +206,7 @@
   }
 
   &__search-subtitle {
-    color: #7f8c8d;
+    color: #68706f;
     margin: 0;
     font-size: 0.9rem;
   }
@@ -247,8 +247,10 @@
       font-size: 0.75rem;
     }
 
+    // WCAG 1.4.1: link w zdaniu nie może różnić się od tekstu samym kolorem.
     a {
       margin-left: 0.4rem;
+      text-decoration: underline;
     }
   }
 
@@ -441,7 +443,7 @@
   }
 
   &__embed-link {
-    color: #7f8c8d;
+    color: #68706f;
     font-size: 0.9rem;
   }
 

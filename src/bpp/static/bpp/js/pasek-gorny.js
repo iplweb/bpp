@@ -1,25 +1,12 @@
 /*
  * Pasek górny i okruszki (base.html, początek <body>):
  *
- * - klawisz „/” poza polem formularza otwiera globalne wyszukiwanie,
  * - adjustBreadcrumbsPosition() — położenie okruszków pod paskiem menu
  *   i zmienne CSS dla dodatkowych pasków sticky (wołana też z
  *   pasek-porad.js po zamknięciu porady),
  * - telefon: pasek menu chowa się przy przewijaniu w dół i wraca przy
  *   pierwszym ruchu w górę (klasa bpp-pasek-schowany na <html>).
  */
-document.addEventListener("DOMContentLoaded", function () {
-    document.addEventListener("keydown", function (e) {
-        // „/” poza polem tekstowym — zamiast szukania w stronie przeglądarki.
-        if (e.key === "/" && !$(e.target).is("input, textarea, select")) {
-            e.preventDefault();
-            if (typeof openGlobalSearch === "function") {
-                openGlobalSearch(null, true); // true = otwarte z klawiatury
-            }
-        }
-    });
-});
-
 function adjustBreadcrumbsPosition() {
     var topBar = document.querySelector("nav.sticky-header")
         || document.getElementById("example-menu");
