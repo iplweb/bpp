@@ -1,0 +1,69 @@
+# Jednorazowy DSpace do ręcznych testów integracji BPP ↔ DSpace (eksport,
+# pliki, wycofanie). Sam backend REST + baza + Solr, bez frontendu i proxy;
+# obrazy z wydanego dspace-iplweb (ghcr.io/iplweb). Uruchamiaj przez
+# `make dspace-test-up` (bin/dspace-test.sh), nie wprost.
+#
+# Nie jest częścią CI ani testów pytest. ~2 GB RAM, start ok. 2 minuty.
+
+x-dspace-env: &dspace-env
+  dspace__P__dir: /dspace
+  dspace__P__server__P__url: http://127.0.0.1:${DSPACE_TEST_PORT:-18080}/server
+  dspace__P__ui__P__url: http://127.0.0.1:${DSPACE_TEST_PORT:-18080}
+  dspace__P__server__P__ssr__P__url: http://backend:8080/server
+  db__P__url: jdbc:postgresql://db:5432/dspace
+  db__P__username: dspace
+  db__P__password: dspace-test
+  solr__P__server: http://solr:8983/solr
+  LOGGING_CONFIG: /dspace/config/log4j2-container.xml
+  TZ: Europe/Warsaw
+
+services:
+  db:
+    image: mirror.gcr.io/library/postgres:17
+    environment:
+      POSTGRES_DB: dspace
+      POSTGRES_USER: dspace
+      POSTGRES_PASSWORD: dspace-test
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dspace -d dspace"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  solr:
+    image: ghcr.io/iplweb/dspace-solr:${DSPACE_TEST_VERSION:-0.5.0-dspace10.2}
+    user: root  # entrypoint poprawia właściciela wolumenu i przechodzi na "solr"
+    volumes:
+      - solr_data:/var/solr/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8983/solr/search/admin/ping >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  backend:
+    image: ghcr.io/iplweb/dspace-backend:${DSPACE_TEST_VERSION:-0.5.0-dspace10.2}
+    environment:
+      <<: *dspace-env
+      JAVA_OPTS: -Xmx1g
+    ports:
+      - "127.0.0.1:${DSPACE_TEST_PORT:-18080}:8080"
+    volumes:
+      - assetstore:/dspace/assetstore
+    depends_on:
+      db: {condition: service_healthy}
+      solr: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/server/api >/dev/null"]
+      interval: 15s
+      timeout: 10s
+      start_period: 300s
+      retries: 10
+
+volumes:
+  pgdata:
+  solr_data:
+  assetstore:

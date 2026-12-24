@@ -15,6 +15,7 @@ from bpp.models import (
     Patent,
     Praca_Doktorska,
     Praca_Habilitacyjna,
+    Uczelnia,
     Wydawnictwo_Ciagle,
     Wydawnictwo_Zwarte,
 )
@@ -83,7 +84,11 @@ class Wydawnictwo_ResourceBase(resources.ModelResource):
     jezyk_orig = Field(attribute="jezyk_orig__skrot")
     charakter_formalny = Field(attribute="charakter_formalny__nazwa")
     status_korekty = Field(attribute="status_korekty__nazwa")
-    typ_kbn = Field(attribute="typ_kbn__nazwa")
+    # FD#527: nagłówki kolumn w pliku to ``typ_mnisw`` i ``punkty_mnisw``
+    # (dawniej ``typ_kbn`` / ``punkty_kbn``); pola modelu nazywają się po
+    # staremu. Eksport nie jest wczytywany z powrotem do BPP.
+    typ_kbn = Field(attribute="typ_kbn__nazwa", column_name="typ_mnisw")
+    punkty_kbn = Field(attribute="punkty_kbn", column_name="punkty_mnisw")
     openaccess_wersja_tekstu = Field(attribute="openaccess_wersja_tekstu__nazwa")
     openaccess_licencja = Field(attribute="openaccess_licencja__nazwa")
     openaccess_czas_publikacji = Field(attribute="openaccess_czas_publikacji__nazwa")
@@ -103,7 +108,11 @@ class Wydawnictwo_ResourceBase(resources.ModelResource):
     def dehydrate_pbn_url(self, obj):
         pbn_uid_id = getattr(obj, "pbn_uid_id", None)
         if pbn_uid_id:
-            return obj.pbn_uid.link_do_pbn()
+            # Multi-hosted: link do PBN uczelni eksportującego (z requestu);
+            # bez niej przy >1 uczelni link_do_pbn() zwraca None.
+            return obj.pbn_uid.link_do_pbn(
+                uczelnia=Uczelnia.objects.get_for_request(self.request)
+            )
 
     def get_site_url(self):
         return site_url_for_request(self.request)
@@ -136,124 +145,58 @@ class Wydawnictwo_CiagleResource(Wydawnictwo_ResourceBase):
         export_order = WYDAWNICTWO_TYPOWY_EXPORT_ORDER
 
 
-class Wydawnictwo_ZwarteBibTeXResource(resources.ModelResource):
+class BibTeXDataset:
+    """Gotowa treść BibTeX w miejscu datasetu zwracanego przez ``export()``."""
+
+    def __init__(self, content):
+        self.content = content
+
+    def __str__(self):
+        return self.content
+
+
+class BibTeXResourceBase(resources.ModelResource):
+    """Eksport do BibTeX; podklasy podają tylko ``Meta.model``."""
+
+    def export(self, queryset=None, *args, **kwargs):
+        if queryset is None:
+            queryset = self.get_queryset()
+        return BibTeXDataset(export_to_bibtex(queryset))
+
+
+class Wydawnictwo_ZwarteBibTeXResource(BibTeXResourceBase):
     """Specialized resource for BibTeX export of Wydawnictwo_Zwarte."""
 
     class Meta:
         model = Wydawnictwo_Zwarte
 
-    def export(self, queryset=None, *args, **kwargs):
-        if queryset is None:
-            queryset = self.get_queryset()
 
-        # Convert queryset to BibTeX format
-        bibtex_content = export_to_bibtex(queryset)
-
-        # Create a simple dataset-like object for compatibility
-        class BibTeXDataset:
-            def __init__(self, content):
-                self.content = content
-
-            def __str__(self):
-                return self.content
-
-        return BibTeXDataset(bibtex_content)
-
-
-class Wydawnictwo_CiagleBibTeXResource(resources.ModelResource):
+class Wydawnictwo_CiagleBibTeXResource(BibTeXResourceBase):
     """Specialized resource for BibTeX export of Wydawnictwo_Ciagle."""
 
     class Meta:
         model = Wydawnictwo_Ciagle
 
-    def export(self, queryset=None, *args, **kwargs):
-        if queryset is None:
-            queryset = self.get_queryset()
 
-        # Convert queryset to BibTeX format
-        bibtex_content = export_to_bibtex(queryset)
-
-        # Create a simple dataset-like object for compatibility
-        class BibTeXDataset:
-            def __init__(self, content):
-                self.content = content
-
-            def __str__(self):
-                return self.content
-
-        return BibTeXDataset(bibtex_content)
-
-
-class PatentBibTeXResource(resources.ModelResource):
+class PatentBibTeXResource(BibTeXResourceBase):
     """Specialized resource for BibTeX export of Patent."""
 
     class Meta:
         model = Patent
 
-    def export(self, queryset=None, *args, **kwargs):
-        if queryset is None:
-            queryset = self.get_queryset()
 
-        # Convert queryset to BibTeX format
-        bibtex_content = export_to_bibtex(queryset)
-
-        # Create a simple dataset-like object for compatibility
-        class BibTeXDataset:
-            def __init__(self, content):
-                self.content = content
-
-            def __str__(self):
-                return self.content
-
-        return BibTeXDataset(bibtex_content)
-
-
-class Praca_DoktorskaBibTeXResource(resources.ModelResource):
+class Praca_DoktorskaBibTeXResource(BibTeXResourceBase):
     """Specialized resource for BibTeX export of Praca_Doktorska."""
 
     class Meta:
         model = Praca_Doktorska
 
-    def export(self, queryset=None, *args, **kwargs):
-        if queryset is None:
-            queryset = self.get_queryset()
 
-        # Convert queryset to BibTeX format
-        bibtex_content = export_to_bibtex(queryset)
-
-        # Create a simple dataset-like object for compatibility
-        class BibTeXDataset:
-            def __init__(self, content):
-                self.content = content
-
-            def __str__(self):
-                return self.content
-
-        return BibTeXDataset(bibtex_content)
-
-
-class Praca_HabilitacyjnaBibTeXResource(resources.ModelResource):
+class Praca_HabilitacyjnaBibTeXResource(BibTeXResourceBase):
     """Specialized resource for BibTeX export of Praca_Habilitacyjna."""
 
     class Meta:
         model = Praca_Habilitacyjna
-
-    def export(self, queryset=None, *args, **kwargs):
-        if queryset is None:
-            queryset = self.get_queryset()
-
-        # Convert queryset to BibTeX format
-        bibtex_content = export_to_bibtex(queryset)
-
-        # Create a simple dataset-like object for compatibility
-        class BibTeXDataset:
-            def __init__(self, content):
-                self.content = content
-
-            def __str__(self):
-                return self.content
-
-        return BibTeXDataset(bibtex_content)
 
 
 class AutorResource(resources.ModelResource):
@@ -305,6 +248,7 @@ class JednostkaResource(resources.ModelResource):
             "pokazuj_opis",
             "email",
             "www",
+            "telefon",
             "pbn_id",
             "pbn_uid",
             "zarzadzaj_automatycznie",

@@ -1,11 +1,13 @@
 from dal import autocomplete
 from django import forms
 from django.contrib import admin
+from django.contrib.admin.utils import unquote
 from django.core.exceptions import ValidationError
 from django.forms.models import BaseInlineFormSet
-from dynamic_admin_columns.mixins import DynamicColumnsMixin
+from reversion_compare.admin import CompareVersionAdmin
 
 from bpp.admin.helpers.djangoql import BppDjangoQLSearchMixin
+from bpp.admin.helpers.dynamic_columns import BppDynamicColumnsMixin
 from ewaluacja_liczba_n.models import IloscUdzialowDlaAutoraZaRok
 from pbn_api.models import Scientist
 
@@ -15,9 +17,25 @@ from ..models import (  # Publikacja_Habilitacyjna
     Autor_Dyscyplina,
     Autor_Jednostka,
     Dyscyplina_Naukowa,
+    Identyfikator_Autora,
     Jednostka,
+    WybranaPublikacjaAutora,
 )
-from .actions import ustaw_pokazuj_false, ustaw_pokazuj_true
+from ..util.edytor_biogramu import (
+    PODPOWIEDZ_EDYTORA_BIOGRAMU,
+    BiogramAdminField,
+    BiogramFormMixin,
+    TytulBiogramuInput,
+)
+from ..util.kadrowanie import ZdjecieAutoraField, ZdjecieAutoraFormMixin
+from ..wersjonowanie import przelicz_aktualna_jednostke
+from .actions import (
+    pobierz_odpowiedniki_autorow_z_pbn_w_tle,
+    pokaz_autorow_wszedzie,
+    ukryj_autorow_wszedzie,
+    ustaw_pokazuj_false,
+    ustaw_pokazuj_true,
+)
 from .core import BaseBppAdminMixin
 from .filters import (
     AutorZmarlFilter,
@@ -30,9 +48,26 @@ from .filters import (
     PBNIDObecnyFilter,
     WydzialAutoraFilter,
 )
+from .helpers import WspolneListyWyboruFormSetMixin
+from .helpers.autocomplete_zbiorczo import (
+    AutocompleteZbiorczoFormSetMixin,
+    ModelSelect2Zbiorczo,
+)
 from .helpers.fieldsets import ADNOTACJE_FIELDSET, ZapiszZAdnotacjaMixin
+from .helpers.funkcja_kierownika import (
+    BlokadaWlasnegoKierownikaFormSetMixin,
+    ustaw_uzytkownika,
+)
+from .helpers.mixins import BppSoftDeleteAdminMixin
+from .helpers.okresy_pracy import OkresyPracyFormSetMixin
 from .helpers.site_filtered import SiteFilteredAdminMixin
+from .helpers.wersje import HistoriaWersjiMixin
 from .helpers.widgets import CHARMAP_SINGLE_LINE
+from .helpers.wyszukiwanie import (
+    WyszukiwaniePomijaPolaLiczboweMixin,
+    WyszukiwanieTrygramoweMixin,
+)
+from .helpers.zdjecie import ZdjecieAutoraAdminInput
 from .xlsx_export import resources
 from .xlsx_export.mixins import EksportDanychMixin
 
@@ -65,12 +100,12 @@ class IloscUdzialowDlaAutoraZaRokInline(admin.TabularInline):
 class Autor_DyscyplinaInlineForm(forms.ModelForm):
     dyscyplina_naukowa = forms.ModelChoiceField(
         queryset=Dyscyplina_Naukowa.objects.all(),
-        widget=autocomplete.ModelSelect2(url="bpp:dyscyplina-autocomplete"),
+        widget=ModelSelect2Zbiorczo(url="bpp:dyscyplina-autocomplete"),
     )
 
     subdyscyplina_naukowa = forms.ModelChoiceField(
         queryset=Dyscyplina_Naukowa.objects.all(),
-        widget=autocomplete.ModelSelect2(url="bpp:dyscyplina-autocomplete"),
+        widget=ModelSelect2Zbiorczo(url="bpp:dyscyplina-autocomplete"),
         required=False,
     )
 
@@ -95,9 +130,21 @@ class Autor_DyscyplinaInlineForm(forms.ModelForm):
             self.fields["rok"].disabled = True
 
 
+class Autor_DyscyplinaInlineFormSet(
+    AutocompleteZbiorczoFormSetMixin,
+    WspolneListyWyboruFormSetMixin,
+    BaseInlineFormSet,
+):
+    # Wiersz na każdy rok: dyscyplina i subdyscyplina jednym zapytaniem na
+    # formset, lista rodzajów autora wspólna dla wierszy.
+    pola_autocomplete_zbiorczo = ("dyscyplina_naukowa", "subdyscyplina_naukowa")
+    pola_ze_wspolna_lista = ("rodzaj_autora",)
+
+
 class Autor_DyscyplinaInline(admin.TabularInline):
     model = Autor_Dyscyplina
     form = Autor_DyscyplinaInlineForm
+    formset = Autor_DyscyplinaInlineFormSet
     extra = 1
     fields = (
         "rok",
@@ -108,6 +155,15 @@ class Autor_DyscyplinaInline(admin.TabularInline):
         "subdyscyplina_naukowa",
         "procent_subdyscypliny",
     )
+
+    def get_queryset(self, request):
+        # Nagłówek wiersza (``Autor_Dyscyplina.__str__``) czyta dyscyplinę
+        # i subdyscyplinę — JOIN zamiast odczytów w każdym wierszu.
+        return (
+            super()
+            .get_queryset(request)
+            .select_related("dyscyplina_naukowa", "subdyscyplina_naukowa")
+        )
 
 
 class Autor_AbsencjaInline(admin.TabularInline):
@@ -120,14 +176,17 @@ class Autor_AbsencjaInline(admin.TabularInline):
 
 
 class Autor_JednostkaInlineForm(forms.ModelForm):
+    # Etykiety wybranych pozycji (``__str__``) czytają tytuł autora i uczelnię
+    # jednostki — dołączamy je JOIN-em, zamiast czytać osobno w każdym
+    # wierszu.
     autor = forms.ModelChoiceField(
-        queryset=Autor.objects.all(),
-        widget=autocomplete.ModelSelect2(url="bpp:autor-autocomplete"),
+        queryset=Autor.objects.select_related("tytul"),
+        widget=ModelSelect2Zbiorczo(url="bpp:autor-autocomplete"),
     )
 
     jednostka = forms.ModelChoiceField(
-        queryset=Jednostka.objects.all(),
-        widget=autocomplete.ModelSelect2(url="bpp:jednostka-autocomplete"),
+        queryset=Jednostka.objects.select_related("uczelnia"),
+        widget=ModelSelect2Zbiorczo(url="bpp:jednostka-autocomplete"),
     )
 
     class Meta:
@@ -142,10 +201,17 @@ class Autor_JednostkaInlineForm(forms.ModelForm):
             "podstawowe_miejsce_pracy",
             "grupa_pracownicza",
             "wymiar_etatu",
+            "telefon",
         ]
 
 
-class Autor_JednostkaInlineFormSet(BaseInlineFormSet):
+class Autor_JednostkaInlineFormSet(
+    BlokadaWlasnegoKierownikaFormSetMixin,
+    OkresyPracyFormSetMixin,
+    AutocompleteZbiorczoFormSetMixin,
+    WspolneListyWyboruFormSetMixin,
+    BaseInlineFormSet,
+):
     """Pilnuje przyjaznie (na poziomie formularza, zanim cokolwiek trafi do
     bazy), zeby autor mial najwyzej jedno podstawowe miejsce pracy.
 
@@ -175,12 +241,29 @@ class Autor_JednostkaInlineFormSet(BaseInlineFormSet):
                 "tylko przy jednym powiązaniu (przy pozostałych 'Nie' lub puste)."
             )
 
+    # Słowniki — ta sama lista w każdym wierszu zatrudnienia.
+    pola_ze_wspolna_lista = (
+        "funkcja",
+        "stanowisko",
+        "grupa_pracownicza",
+        "wymiar_etatu",
+    )
+
+    # Wybrana jednostka (i autor, gdy pole nie jest kluczem formsetu):
+    # jedno zapytanie na formset zamiast jednego na wiersz zatrudnienia.
+    pola_autocomplete_zbiorczo = ("autor", "jednostka")
+
 
 class Autor_JednostkaInline(admin.TabularInline):
     model = Autor_Jednostka
     form = Autor_JednostkaInlineForm
     formset = Autor_JednostkaInlineFormSet
     extra = 1
+
+    def get_formset(self, request, obj=None, **kwargs):
+        # Blokada funkcji „kierownik” we własnych zatrudnieniach potrzebuje
+        # użytkownika (helpers/funkcja_kierownika.py).
+        return ustaw_uzytkownika(super().get_formset(request, obj, **kwargs), request)
 
     def get_queryset(self, request):
         # FD#390: ten inline jest współdzielony przez AutorAdmin i
@@ -191,7 +274,14 @@ class Autor_JednostkaInline(admin.TabularInline):
         # autora z aktywnej kadry tamtej uczelni). Nie-superuser widzi i edytuje
         # tylko wpisy bieżącej uczelni. W JednostkaAdmin to no-op — jednostka
         # rodzica i tak należy do jego uczelni. Superuser — bez zawężenia.
-        qs = super().get_queryset(request)
+        # ``select_related``: nagłówek wiersza (``Autor_Jednostka.__str__``)
+        # czyta autora z tytułem, jednostkę i funkcję — bez JOIN-ów to
+        # osobne odczyty w każdym wierszu.
+        qs = (
+            super()
+            .get_queryset(request)
+            .select_related("autor__tytul", "jednostka", "funkcja")
+        )
         if request.user.is_superuser:
             return qs
         uczelnia = getattr(request, "_uczelnia", None)
@@ -203,7 +293,16 @@ class Autor_JednostkaInline(admin.TabularInline):
 # Autorzy
 
 
-class AutorForm(forms.ModelForm):
+class AutorForm(
+    ZdjecieAutoraFormMixin,
+    BiogramFormMixin,
+    forms.ModelForm,
+):
+    biogram = BiogramAdminField(
+        help_text="Notka biograficzna pokazywana na podstronie autora. "
+        + PODPOWIEDZ_EDYTORA_BIOGRAMU,
+    )
+
     pbn_uid = forms.ModelChoiceField(
         label="Odpowiednik w PBN",
         required=False,
@@ -224,36 +323,167 @@ class AutorForm(forms.ModelForm):
             "stopien_sluzbowy",
             "pseudonim",
             "aktualna_funkcja",
-            "pokazuj",
+            "pokazuj_na_stronie_jednostki",
+            "pokazuj_w_rankingu",
+            "pokazuj_w_wyszukiwaniu",
+            "pokazuj_w_indeksie",
+            "pokazuj_w_api",
+            "pokazuj_strone_autora",
             "email",
             "www",
+            "telefon",
             "plec",
             "urodzony",
             "zmarl",
-            "opis",
-            "pokazuj_opis",
+            "zdjecie",
+            "biogram_tytul",
+            "biogram",
             "poprzednie_nazwiska",
             "pokazuj_poprzednie_nazwiska",
             "orcid",
             "orcid_w_pbn",
             "expertus_id",
             "system_kadrowy_id",
+            "polon_id",
             "pbn_uid",
             "adnotacje",
         ]
-        widgets = {"imiona": CHARMAP_SINGLE_LINE, "nazwisko": CHARMAP_SINGLE_LINE}
+        field_classes = {"zdjecie": ZdjecieAutoraField}
+        widgets = {
+            "imiona": CHARMAP_SINGLE_LINE,
+            "nazwisko": CHARMAP_SINGLE_LINE,
+            "zdjecie": ZdjecieAutoraAdminInput,
+            "biogram_tytul": TytulBiogramuInput(attrs={"class": "vTextField"}),
+        }
+
+
+#: Modele publikacji (źródła ``Rekord``), które można wskazać jako wybraną
+#: publikację autora.
+MODELE_WYBRANYCH_PUBLIKACJI = [
+    "wydawnictwo_ciagle",
+    "wydawnictwo_zwarte",
+    "praca_doktorska",
+    "praca_habilitacyjna",
+    "patent",
+]
+
+
+class WybranaPublikacjaAutoraFormSet(BaseInlineFormSet):
+    """Każdy wiersz musi wskazywać pracę z dorobku edytowanego autora
+    (ta sama reguła co w self-service pickerze)."""
+
+    def clean(self):
+        super().clean()
+        from bpp.models import Rekord
+
+        for form in self.forms:
+            if not hasattr(form, "cleaned_data") or not form.cleaned_data:
+                continue
+            if self.can_delete and self._should_delete_form(form):
+                continue
+            ct = form.cleaned_data.get("content_type")
+            object_id = form.cleaned_data.get("object_id")
+            if ct is None or object_id is None:
+                continue
+            nalezy = (
+                self.instance.pk is not None
+                and Rekord.objects.prace_autora(self.instance)
+                .filter(pk=[ct.pk, object_id])
+                .exists()
+            )
+            if not nalezy:
+                form.add_error(
+                    "object_id",
+                    "Wskazana publikacja nie należy do dorobku tego autora.",
+                )
+
+
+class WybranaPublikacjaAutoraInline(admin.TabularInline):
+    # Relacja do Autora to zwykły FK `autor`; content_type+object_id wskazują
+    # polimorficzną publikację (GenericForeignKey). W Fazie 1 edycja ręczna;
+    # przyjazny picker dostarcza self-service edytor z Fazy 2.
+    model = WybranaPublikacjaAutora
+    formset = WybranaPublikacjaAutoraFormSet
+    fk_name = "autor"
+    extra = 0
+    fields = ["content_type", "object_id", "kolejnosc"]
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if db_field.name == "content_type":
+            from django.contrib.contenttypes.models import ContentType
+
+            kwargs["queryset"] = ContentType.objects.filter(
+                app_label="bpp", model__in=MODELE_WYBRANYCH_PUBLIKACJI
+            )
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
+
+class Identyfikator_AutoraInline(admin.TabularInline):
+    """Identyfikatory w serwisach ze słownika „Typy identyfikatorów autorów”
+    (FD#708). Wklejony adres profilu skraca do identyfikatora model."""
+
+    model = Identyfikator_Autora
+    fk_name = "autor"
+    extra = 0
+    fields = ["typ", "wartosc"]
+    verbose_name = "profil w innym serwisie"
+    verbose_name_plural = (
+        "Profile w innych serwisach (listę serwisów ustawia się w „Typy "
+        "identyfikatorów autorów”)"
+    )
 
 
 class AutorAdmin(
     SiteFilteredAdminMixin,
     BppDjangoQLSearchMixin,
+    WyszukiwaniePomijaPolaLiczboweMixin,
+    WyszukiwanieTrygramoweMixin,
     ZapiszZAdnotacjaMixin,
     EksportDanychMixin,
     BaseBppAdminMixin,
-    DynamicColumnsMixin,
-    admin.ModelAdmin,
+    BppDynamicColumnsMixin,
+    # Soft-delete: OSTATNI mixin z własnym ``get_queryset`` (nie woła
+    # ``super()``) — patrz docstring BppSoftDeleteAdminMixin. Stoi przed
+    # ``HistoriaWersjiMixin``, który zgodnie ze swoim docstringiem musi być
+    # tuż przed ``VersionAdmin`` (żaden z nich nie nadpisuje get_queryset).
+    BppSoftDeleteAdminMixin,
+    HistoriaWersjiMixin,
+    CompareVersionAdmin,
 ):
     uczelnia_field_path = "aktualna_jednostka__uczelnia"
+
+    def save_model(self, request, obj, form, change):
+        # ``Autor.save()`` scala przylegające okresy pracy. Tu robimy to
+        # dopiero w ``save_related``, na stanie PO zapisie „Powiązań
+        # autor-jednostka”: scalanie przed formsetem kasowało wiersz, który
+        # formset potem zapisywał (500 albo zgubiony okres; GlitchTip BPP-57).
+        obj._odloz_defragmentacje = True
+        try:
+            super().save_model(request, obj, form, change)
+        finally:
+            obj._odloz_defragmentacje = False
+
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        # Jednostek, w których użytkownik właśnie zmieniał okresy, nie
+        # scalamy — np. celowo zamknięty okres i nowy od następnego dnia
+        # (inna funkcja) zniknąłby zaraz po zapisie. Resztę jak dotąd.
+        edytowane = set()
+        for formset in formsets:
+            if formset.model is not Autor_Jednostka:
+                continue
+            for obj in (
+                list(formset.new_objects)
+                + list(formset.deleted_objects)
+                + [obj for obj, _pola in formset.changed_objects]
+            ):
+                edytowane.add(obj.jednostka_id)
+            for f in formset.initial_forms:
+                if f.has_changed() and "jednostka" in f.changed_data:
+                    edytowane.add(f.initial.get("jednostka"))
+        autor = form.instance
+        for jednostka in autor.jednostki.exclude(pk__in=edytowane):
+            autor.defragmentuj_jednostke(jednostka)
 
     def filter_queryset_for_uczelnia(self, qs, uczelnia):
         # FD#390: autor jest edytowalny w panelu uczelni, jeśli był z nią
@@ -289,7 +519,13 @@ class AutorAdmin(
     form = AutorForm
     autocomplete_fields = ["pbn_uid"]
     resource_classes = [resources.AutorResource]
-    actions = [ustaw_pokazuj_true, ustaw_pokazuj_false]
+    actions = [
+        ustaw_pokazuj_true,
+        ustaw_pokazuj_false,
+        pokaz_autorow_wszedzie,
+        ukryj_autorow_wszedzie,
+        pobierz_odpowiedniki_autorow_z_pbn_w_tle,
+    ]
 
     list_display_always = ["nazwisko", "imiona"]
 
@@ -309,8 +545,14 @@ class AutorAdmin(
         "adnotacje",
         "aktualna_jednostka",
         "aktualna_funkcja",
-        "pokazuj",
+        "pokazuj_na_stronie_jednostki",
+        "pokazuj_w_rankingu",
+        "pokazuj_w_wyszukiwaniu",
+        "pokazuj_w_indeksie",
+        "pokazuj_w_api",
+        "pokazuj_strone_autora",
         "www",
+        "telefon",
         "plec",
         "urodzony",
         "zmarl",
@@ -345,6 +587,8 @@ class AutorAdmin(
         Autor_DyscyplinaInline,
         Autor_AbsencjaInline,
         IloscUdzialowDlaAutoraZaRokInline,
+        WybranaPublikacjaAutoraInline,
+        Identyfikator_AutoraInline,
     ]
     list_filter = [
         JednostkaFilter,
@@ -355,7 +599,12 @@ class AutorAdmin(
         PBN_UID_IDObecnyFilter,
         "plec",
         AutorZmarlFilter,
-        "pokazuj",
+        "pokazuj_strone_autora",
+        "pokazuj_w_wyszukiwaniu",
+        "pokazuj_w_indeksie",
+        "pokazuj_na_stronie_jednostki",
+        "pokazuj_w_rankingu",
+        "pokazuj_w_api",
         MaEmailFilter,
         MaWWWFilter,
         MaSystemKadrowyIDFilter,
@@ -367,6 +616,7 @@ class AutorAdmin(
         "poprzednie_nazwiska",
         "email",
         "www",
+        "telefon",
         "id",
         "pbn_id",
         "system_kadrowy_id",
@@ -385,17 +635,33 @@ class AutorAdmin(
                     "tytul",
                     "stopien_sluzbowy",
                     "pseudonim",
-                    "pokazuj",
                     "pokazuj_siec_powiazan",
                     "email",
                     "www",
+                    "telefon",
                     "orcid",
                     "orcid_w_pbn",
                     "pbn_id",
                     "pbn_uid",
                     "system_kadrowy_id",
+                    "polon_id",
                     "aktualna_jednostka",
                 )
+            },
+        ),
+        (
+            "Widoczność",
+            {
+                "description": "Schowanie strony autora wymaga wcześniejszego "
+                "wyłączenia pokazywania w wyszukiwaniu i w indeksie.",
+                "fields": (
+                    "pokazuj_strone_autora",
+                    "pokazuj_w_wyszukiwaniu",
+                    "pokazuj_w_indeksie",
+                    "pokazuj_na_stronie_jednostki",
+                    "pokazuj_w_rankingu",
+                    "pokazuj_w_api",
+                ),
             },
         ),
         (
@@ -407,6 +673,17 @@ class AutorAdmin(
                     "zmarl",
                     "poprzednie_nazwiska",
                     "pokazuj_poprzednie_nazwiska",
+                ),
+            },
+        ),
+        (
+            "Profil na podstronie autora",
+            {
+                "classes": ("grp-collapse grp-closed",),
+                "fields": (
+                    "zdjecie",
+                    "biogram_tytul",
+                    "biogram",
                 ),
             },
         ),
@@ -568,6 +845,14 @@ class AutorAdmin(
                 kwargs["initial"] = inline_initial_data
 
         return kwargs
+
+    def revision_view(self, request, object_id, version_id, extra_context=None):
+        response = super().revision_view(request, object_id, version_id, extra_context)
+        if request.method == "POST" and response.status_code == 302:
+            # Wersja niesie historyczną aktualną jednostkę — przelicz ją
+            # z bieżących wpisów zatrudnienia (te nie są przywracane).
+            przelicz_aktualna_jednostke(unquote(object_id))
+        return response
 
     def get_actions(self, request):
         """Override to customize action descriptions."""

@@ -1,0 +1,621 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) 2026 THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-18 02:11+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: en\n"
+"Language-Team: en <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: bpp/static/bpp/js/autor-identyfikatory.js:53
+msgid "Skopiowano"
+msgstr "Copied"
+
+#: bpp/static/bpp/js/autor-identyfikatory.js:54
+msgid "Nie udało się skopiować"
+msgstr "Copying failed"
+
+#: bpp/static/bpp/js/bibtex.js:25
+msgid "Pokaż BibTeX"
+msgstr "Show BibTeX"
+
+#: bpp/static/bpp/js/bibtex.js:43
+msgid "Ładowanie..."
+msgstr "Loading..."
+
+#: bpp/static/bpp/js/bibtex.js:66
+msgid "Błąd podczas pobierania BibTeX"
+msgstr "Error while downloading BibTeX"
+
+#: bpp/static/bpp/js/bibtex.js:72
+msgid "Ukryj BibTeX (błąd)"
+msgstr "Hide BibTeX (error)"
+
+#: bpp/static/bpp/js/bibtex.js:110 bpp/static/bpp/js/multiseek-wyniki.js:47
+msgid "Nie można skopiować do schowka. Proszę zaznacz tekst i skopiuj ręcznie (Ctrl+C)."
+msgstr "Cannot copy to the clipboard. Please select the text and copy it manually (Ctrl+C)."
+
+#: bpp/static/bpp/js/blokada-wysylania.js:38
+msgid "Błąd, pliku nie pobrano. Spróbuj ponownie."
+msgstr "Error: the file was not downloaded. Please try again."
+
+#: bpp/static/bpp/js/blokada-wysylania.js:40
+msgid ""
+"Błąd, pliku nie pobrano. Brak dostępu — jeśli sesja wygasła, zaloguj się ponownie "
+"(np. w nowej karcie) i spróbuj jeszcze raz."
+msgstr ""
+"Error: the file was not downloaded. Access denied — if your session has expired, log "
+"in again (e.g. in a new tab) and try once more."
+
+#: bpp/static/bpp/js/blokada-wysylania.js:159
+msgid "Przygotowuję…"
+msgstr "Preparing…"
+
+#: bpp/static/bpp/js/blokada-wysylania.js:193
+msgid "Zamknij komunikat"
+msgstr "Close message"
+
+#: bpp/static/bpp/js/cookielaw-pasek.js:39
+msgid "Ustawienia ciasteczek w Chrome"
+msgstr "Cookie settings in Chrome"
+
+#: bpp/static/bpp/js/cookielaw-pasek.js:46
+msgid "Ustawienia ciasteczek w Firefoksie"
+msgstr "Cookie settings in Firefox"
+
+#: bpp/static/bpp/js/cookielaw-pasek.js:55
+msgid "Ustawienia ciasteczek w Edge"
+msgstr "Cookie settings in Edge"
+
+#: bpp/static/bpp/js/cookielaw-pasek.js:62
+msgid "Ustawienia ciasteczek w Operze"
+msgstr "Cookie settings in Opera"
+
+#: bpp/static/bpp/js/cookielaw-pasek.js:69
+msgid "Ustawienia ciasteczek w Safari"
+msgstr "Cookie settings in Safari"
+
+#: bpp/static/bpp/js/cookielaw-pasek.js:96
+msgid "Otwiera się w nowej karcie"
+msgstr "Opens in a new tab"
+
+#: bpp/static/bpp/js/event-handlers.js:209
+msgid "Pokaż mniej"
+msgstr "Show less"
+
+#: bpp/static/bpp/js/event-handlers.js:212
+msgid "Pokaż więcej"
+msgstr "Show more"
+
+#: bpp/static/bpp/js/event-handlers.js:254
+msgid "Nieznany błąd"
+msgstr "Unknown error"
+
+#: bpp/static/bpp/js/funkcja-dnia.js:19
+msgid "Wyszukiwarka zaawansowana"
+msgstr "Advanced search"
+
+#: bpp/static/bpp/js/funkcja-dnia.js:20
+msgid ""
+"Potężne narzędzie do przeszukiwania bazy publikacji według wielu kryteriów: autor, "
+"tytuł, rok wydania, jednostka, typ publikacji i wiele innych. Pozwala na tworzenie "
+"złożonych zapytań z operatorami logicznymi."
+msgstr ""
+"A powerful tool for searching the publication database by many criteria: author, "
+"title, year of publication, unit, publication type and many more. It lets you build "
+"complex queries with logical operators."
+
+#: bpp/static/bpp/js/funkcja-dnia.js:25
+msgid "Formularz wyszukiwania (Multiseek)"
+msgstr "Search form (Multiseek)"
+
+#: bpp/static/bpp/js/funkcja-dnia.js:26
+msgid ""
+"Zaawansowany kreator zapytań umożliwiający budowanie skomplikowanych wyszukiwań krok "
+"po kroku. Idealne narzędzie do precyzyjnego filtrowania wyników według dowolnych "
+"kombinacji parametrów."
+msgstr ""
+"An advanced query builder for building complex searches step by step. The ideal tool "
+"for precise filtering of results by any combination of parameters."
+
+#: bpp/static/bpp/js/funkcja-dnia.js:31
+msgid "Przeglądanie jednostek"
+msgstr "Browsing units"
+
+#: bpp/static/bpp/js/funkcja-dnia.js:32
+msgid ""
+"Hierarchiczny widok struktury organizacyjnej uczelni. Pozwala na nawigację po "
+"wydziałach, instytutach i katedrach wraz z przypisanymi do nich publikacjami."
+msgstr ""
+"A hierarchical view of the institution's organisational structure. It lets you "
+"navigate faculties, institutes and departments together with their publications."
+
+#: bpp/static/bpp/js/funkcja-dnia.js:37
+msgid "Przeglądanie autorów"
+msgstr "Browsing authors"
+
+#: bpp/static/bpp/js/funkcja-dnia.js:38
+msgid ""
+"Alfabetyczna lista wszystkich autorów w systemie. Umożliwia szybkie znalezienie "
+"profilu autora i przeglądanie jego dorobku naukowego."
+msgstr ""
+"An alphabetical list of all authors in the system. It lets you quickly find an "
+"author's profile and browse their research output."
+
+#: bpp/static/bpp/js/funkcja-dnia.js:43
+msgid "Przeglądanie źródeł"
+msgstr "Browsing sources"
+
+#: bpp/static/bpp/js/funkcja-dnia.js:44
+msgid ""
+"Kompletna lista czasopism naukowych i źródeł publikacji. Zawiera informacje o "
+"punktacji, współczynnikach wpływu oraz przynależności do list ministerialnych."
+msgstr ""
+"A complete list of journals and publication sources, with information on points, "
+"impact factors and inclusion in the ministerial lists."
+
+#: bpp/static/bpp/js/funkcja-dnia.js:49
+msgid "Ranking autorów"
+msgstr "Author ranking"
+
+#: bpp/static/bpp/js/funkcja-dnia.js:50
+msgid ""
+"Zestawienie najbardziej produktywnych naukowców według różnych kryteriów: liczby "
+"publikacji, punktacji, cytowań. Pozwala na analizę dorobku w wybranych okresach."
+msgstr ""
+"A list of the most productive researchers by various criteria: number of "
+"publications, points, citations. It lets you analyse research output in selected "
+"periods."
+
+#: bpp/static/bpp/js/funkcja-dnia.js:59
+msgid "Komparator PBN"
+msgstr "PBN comparator"
+
+#: bpp/static/bpp/js/funkcja-dnia.js:60
+msgid ""
+"Narzędzie do porównywania danych lokalnych z Polską Bibliografią Naukową. Pomaga "
+"wykryć różnice i synchronizować informacje o publikacjach między systemami."
+msgstr ""
+"A tool for comparing local data with the Polish Scholarly Bibliography (PBN). It "
+"helps detect differences and synchronise publication data between the systems."
+
+#: bpp/static/bpp/js/funkcja-dnia.js:65
+msgid "Eksport do PBN"
+msgstr "Export to PBN"
+
+#: bpp/static/bpp/js/funkcja-dnia.js:66
+msgid ""
+"Funkcja eksportująca wybrane publikacje do formatu zgodnego z Polską Bibliografią "
+"Naukową. Automatyzuje proces raportowania publikacji do systemu ministerialnego."
+msgstr ""
+"Exports selected publications in a format compatible with the Polish Scholarly "
+"Bibliography (PBN). It automates reporting publications to the ministerial system."
+
+#: bpp/static/bpp/js/funkcja-dnia.js:71
+msgid "Import z systemu POLON"
+msgstr "Import from POL-on"
+
+#: bpp/static/bpp/js/funkcja-dnia.js:72
+msgid ""
+"Moduł importujący dane o publikacjach bezpośrednio z systemu POL-on. Oszczędza czas "
+"przy wprowadzaniu danych już istniejących w systemie ministerialnym."
+msgstr ""
+"A module that imports publication data directly from the POL-on system. It saves time"
+" when entering data that already exists in the ministerial system."
+
+#: bpp/static/bpp/js/funkcja-dnia.js:77
+msgid "Raport slotów - Ewaluacja"
+msgstr "Slot report - Evaluation"
+
+#: bpp/static/bpp/js/funkcja-dnia.js:78
+msgid ""
+"Kompleksowy raport slotów publikacyjnych dla potrzeb ewaluacji jednostek naukowych. "
+"Automatycznie wylicza punkty i sloty zgodnie z obowiązującymi przepisami."
+msgstr ""
+"A comprehensive report of publication slots for the evaluation of research units. It "
+"calculates points and slots automatically according to the current regulations."
+
+#: bpp/static/bpp/js/funkcja-dnia.js:83
+msgid "Raport slotów autora"
+msgstr "Author slot report"
+
+#: bpp/static/bpp/js/funkcja-dnia.js:84
+msgid ""
+"Indywidualny raport pokazujący wkład punktowy i sloty konkretnego autora. Pomocny "
+"przy ocenach pracowniczych i awansach naukowych."
+msgstr ""
+"An individual report showing the points and slots of a given author. Useful for staff"
+" appraisals and academic promotions."
+
+#: bpp/static/bpp/js/funkcja-dnia.js:89
+msgid "Raport slotów zerowy"
+msgstr "Zero slot report"
+
+#: bpp/static/bpp/js/funkcja-dnia.js:90
+msgid ""
+"Specjalny raport identyfikujący publikacje bez przypisanych slotów lub z zerowymi "
+"punktami. Pomaga w wykrywaniu błędów i uzupełnianiu brakujących danych."
+msgstr ""
+"A special report that finds publications without slots or with zero points. It helps "
+"detect errors and fill in missing data."
+
+#: bpp/static/bpp/js/funkcja-dnia.js:95
+msgid "Komparator udziałów PBN"
+msgstr "PBN share comparator"
+
+#: bpp/static/bpp/js/funkcja-dnia.js:96
+msgid ""
+"Narzędzie porównujące udziały procentowe autorów w publikacjach między systemem "
+"lokalnym a PBN. Wykrywa i pomaga korygować niezgodności w deklaracjach autorskich."
+msgstr ""
+"A tool comparing authors' percentage shares in publications between the local system "
+"and PBN. It detects and helps correct inconsistencies in authorship statements."
+
+#: bpp/static/bpp/js/funkcja-dnia.js:101
+msgid "Zgłoś publikację"
+msgstr "Submit a publication"
+
+#: bpp/static/bpp/js/funkcja-dnia.js:102
+msgid ""
+"Formularz do zgłaszania nowych publikacji do bazy. Umożliwia autorom samodzielne "
+"wprowadzanie swoich prac do systemu bibliograficznego."
+msgstr ""
+"A form for submitting new publications to the database. It lets authors add their own"
+" works to the bibliography themselves."
+
+#: bpp/static/bpp/js/funkcja-dnia.js:107
+msgid "Oświadczenia autorów"
+msgstr "Author statements"
+
+#: bpp/static/bpp/js/funkcja-dnia.js:108
+msgid ""
+"System zarządzania oświadczeniami dotyczącymi przypisania publikacji do dyscyplin "
+"naukowych. Kluczowe dla prawidłowej ewaluacji jednostek."
+msgstr ""
+"Management of statements on assigning publications to scientific disciplines. "
+"Essential for a correct evaluation of units."
+
+#: bpp/static/bpp/js/funkcja-dnia.js:113
+msgid "Import list ministerialnych"
+msgstr "Import of ministerial lists"
+
+#: bpp/static/bpp/js/funkcja-dnia.js:114
+msgid ""
+"Narzędzie do aktualizacji punktów i dyscyplin czasopism według wykazu czasopism "
+"MNiSW. Wczytuje plik wykazu, pokazuje podgląd zmian i zapisuje je w źródłach."
+msgstr ""
+"A tool for updating journal points and disciplines according to the MNiSW journal "
+"list. It reads the list file, previews the changes and saves them in the sources."
+
+#: bpp/static/bpp/js/funkcja-dnia.js:119
+msgid "Import list IF"
+msgstr "Import of IF lists"
+
+#: bpp/static/bpp/js/funkcja-dnia.js:120
+msgid ""
+"Moduł importujący współczynniki Impact Factor z baz Clarivate Analytics. Aktualizuje "
+"wartości IF dla czasopism w systemie."
+msgstr ""
+"A module importing Impact Factor values from Clarivate Analytics. It updates the IF "
+"values of journals in the system."
+
+#: bpp/static/bpp/js/funkcja-dnia.js:125
+msgid "Import dyscyplin"
+msgstr "Import of disciplines"
+
+#: bpp/static/bpp/js/funkcja-dnia.js:126
+msgid ""
+"Funkcja importująca i aktualizująca słownik dyscyplin naukowych zgodnie z "
+"klasyfikacją ministerialną."
+msgstr ""
+"Imports and updates the dictionary of scientific disciplines according to the "
+"ministerial classification."
+
+#: bpp/static/bpp/js/funkcja-dnia.js:131
+msgid "Rozbieżności dyscyplin"
+msgstr "Discipline discrepancies"
+
+#: bpp/static/bpp/js/funkcja-dnia.js:132
+msgid ""
+"Raport wykrywający niezgodności w przypisaniu publikacji do dyscyplin naukowych. "
+"Pomaga w weryfikacji poprawności deklaracji."
+msgstr ""
+"A report finding inconsistencies in the assignment of publications to scientific "
+"disciplines. It helps verify the statements."
+
+#: bpp/static/bpp/js/funkcja-dnia.js:137
+msgid "Rozbieżności punktacji/kwartyli"
+msgstr "Points/quartile discrepancies"
+
+#: bpp/static/bpp/js/funkcja-dnia.js:138
+msgid ""
+"Porównanie Impact Factor, punktów MNiSW i kwartyli (Scopus/WoS) między źródłami a "
+"pracami; umożliwia ustawienie wartości pracy wg źródła."
+msgstr ""
+"Compares Impact Factor, MNiSW points and quartiles (Scopus/WoS) between sources and "
+"works; lets you set a work's values from its source."
+
+#: bpp/static/bpp/js/funkcja-dnia.js:143
+msgid "Nowe raporty"
+msgstr "New reports"
+
+#: bpp/static/bpp/js/funkcja-dnia.js:144
+msgid ""
+"Zaawansowany moduł raportowania z możliwością tworzenia własnych zestawień i eksportu"
+" danych do różnych formatów."
+msgstr ""
+"An advanced reporting module for creating your own reports and exporting data to "
+"various formats."
+
+#: bpp/static/bpp/js/funkcja-dnia.js:149
+msgid "Zmiana hasła"
+msgstr "Change password"
+
+#: bpp/static/bpp/js/funkcja-dnia.js:150
+msgid ""
+"Panel zmiany hasła do konta w systemie BPP. Regularna zmiana hasła zwiększa "
+"bezpieczeństwo Twoich danych."
+msgstr ""
+"Change the password of your BPP account. Changing your password regularly keeps your "
+"data safer."
+
+#: bpp/static/bpp/js/funkcja-dnia.js:155
+msgid "Import pracowników"
+msgstr "Import of employees"
+
+#: bpp/static/bpp/js/funkcja-dnia.js:156
+msgid ""
+"Masowy import danych o pracownikach z plików Excel lub CSV. Przyspiesza proces "
+"wprowadzania nowych autorów do systemu."
+msgstr ""
+"Bulk import of employee data from Excel or CSV files. It speeds up adding new authors"
+" to the system."
+
+#: bpp/static/bpp/js/funkcja-dnia.js:201
+msgid "Odkryj tę funkcję"
+msgstr "Discover this feature"
+
+#: bpp/static/bpp/js/global-search.js:263
+msgid "Wpisz minimum 3 znaki"
+msgstr "Type at least 3 characters"
+
+#: bpp/static/bpp/js/global-search.js:311
+msgid "Błąd podczas wyszukiwania"
+msgstr "Search error"
+
+#: bpp/static/bpp/js/global-search.js:328
+msgid "Brak wyników"
+msgstr "No results"
+
+#: bpp/static/bpp/js/praca-mono.js:176
+msgid "Kliknij aby rozwinąć, ponownie aby skopiować"
+msgstr "Click to expand, click again to copy"
+
+#: bpp/static/bpp/js/praca-mono.js:182
+msgid "Kliknij aby skopiować do schowka"
+msgstr "Click to copy to the clipboard"
+
+#: bpp/static/bpp/js/praca-mono.js:230
+#, python-format
+msgid "Wszystkie rekordy (%(liczba)s)"
+msgstr "All records (%(liczba)s)"
+
+#: bpp/static/bpp/js/praca-mono.js:233
+#, python-format
+msgid "Znaleziono %(widoczne)s z %(wszystkie)s rekordów"
+msgstr "Found %(widoczne)s of %(wszystkie)s records"
+
+# | msgid "Kliknij aby skopiować do schowka"
+#: bpp/static/bpp/js/praca-mono.js:290
+msgid "Nie można skopiować do schowka."
+msgstr "Cannot copy to the clipboard."
+
+#: bpp/static/bpp/js/przycisk-udostepnij.js:211
+#, python-format
+msgid "Nie udało się skopiować: %(co)s"
+msgstr "Could not copy: %(co)s"
+
+#: bpp/static/bpp/js/przycisk-udostepnij.js:220
+#: bpp/static/bpp/js/przycisk-udostepnij.js:228
+#, python-format
+msgid "Skopiowano %(co)s"
+msgstr "Copied: %(co)s"
+
+#: bpp/static/bpp/js/przycisk-udostepnij.js:230
+msgid "Tekst zaznaczony — skopiuj go (Ctrl+C)"
+msgstr "Text selected — copy it (Ctrl+C)"
+
+#: bpp/static/bpp/js/przycisk-udostepnij.js:235
+msgid "link"
+msgstr "link"
+
+#: bpp/static/bpp/js/przycisk-udostepnij.js:239
+msgid "opis bibliograficzny"
+msgstr "bibliographic description"
+
+#: bpp/static/bpp/js/radon-profil.js:24
+msgid "zł"
+msgstr "PLN"
+
+#: bpp/static/bpp/js/radon-profil.js:92
+msgid "Stopnie i tytuły"
+msgstr "Degrees and titles"
+
+#: bpp/static/bpp/js/radon-profil.js:97
+msgid "Projekty naukowe"
+msgstr "Research projects"
+
+#: bpp/static/bpp/js/radon-profil.js:109
+msgid "Patenty i prawa ochronne"
+msgstr "Patents and protection rights"
+
+#: bpp/static/bpp/js/radon-profil.js:118
+msgid "Osiągnięcia artystyczne"
+msgstr "Artistic achievements"
+
+#: bpp/static/bpp/js/token-wyszukiwania.js:28
+msgid "Nie udało się przygotować wyszukiwania. Odśwież stronę i spróbuj ponownie."
+msgstr "Could not prepare the search. Refresh the page and try again."
+
+#: bpp/static/bpp/js/tryb-kolorow.js:36
+msgid "Przełącz na tryb ciemny"
+msgstr "Switch to dark mode"
+
+#: bpp/static/bpp/js/tryb-kolorow.js:37
+msgid "Przełącz na tryb jasny"
+msgstr "Switch to light mode"
+
+# FD 669: kreator „Zgłoś publikację” (odczyt pliku PDF).
+
+msgid "tytuł"
+msgstr "title"
+
+msgid "rok"
+msgstr "year"
+
+msgid "link (DOI)"
+msgstr "link (DOI)"
+
+msgid "wydawnictwo nadrzędne"
+msgstr "parent publication"
+
+msgid "Nie udało się odczytać pliku."
+msgstr "The file could not be read."
+
+#, python-format
+msgid "Uzupełniono z pliku: %(pola)s. Sprawdź, czy dane są poprawne."
+msgstr "Filled in from the file: %(pola)s. Please check that the details are correct."
+
+msgid "Nie udało się odczytać danych z tego pliku — uzupełnij pola ręcznie."
+msgstr "No data could be read from this file — please fill in the fields manually."
+
+#, python-format
+msgid "Pola wypełnione wcześniej zostawiono bez zmian: %(pola)s."
+msgstr "Fields filled in earlier were left unchanged: %(pola)s."
+
+#, python-format
+msgid "Brakujące dane pobrano po DOI z: %(zrodla)s."
+msgstr "Missing details were retrieved by DOI from: %(zrodla)s."
+
+#, python-format
+msgid "rozpoznani w bazie: %(autorzy)s (sprawdź jednostki i dyscypliny)"
+msgstr "recognised in the database: %(autorzy)s (check their units and disciplines)"
+
+#, python-format
+msgid "spoza bazy: %(autorzy)s (sprawdź imiona i nazwiska)"
+msgstr "not in the database: %(autorzy)s (check their names)"
+
+#, python-format
+msgid "Autorów z pliku wpiszemy w następnym kroku, w kolejności z pliku — %(autorzy)s."
+msgstr "Authors from the file will be entered in the next step, in the order given in the file — %(autorzy)s."
+
+msgid "Plik dołączono do zgłoszenia."
+msgstr "The file has been attached to the submission."
+
+msgid "Przy otwartym dostępie plików nie dołączamy do zgłoszenia — wystarczy link do publikacji."
+msgstr "For open access, files are not attached to the submission — a link to the publication is enough."
+
+msgid "Nie udało się odczytać pliku — uzupełnij dane ręcznie."
+msgstr "The file could not be read — please fill in the details manually."
+
+msgid "Upuść plik PDF — dołączymy go i uzupełnimy dane"
+msgstr "Drop a PDF file — we will attach it and fill in the details"
+
+msgid "Upuszczony plik nie jest plikiem PDF."
+msgstr "The dropped file is not a PDF file."
+
+msgid "Wybrany plik nie jest plikiem PDF."
+msgstr "The selected file is not a PDF file."
+
+#, python-format
+msgid "Odczytano plik „%(plik)s”. Przechodzę do sprawdzenia danych…"
+msgstr "The file “%(plik)s” has been read. Moving on to checking the details…"
+
+msgid "Nie udało się odczytać pliku — spróbuj ponownie albo wypełnij zgłoszenie ręcznie."
+msgstr "The file could not be read — please try again or fill in the submission manually."
+
+msgid "Upuść plik PDF — odczytamy dane i dołączymy plik do zgłoszenia"
+msgstr "Drop a PDF file — we will read the details and attach the file to the submission"
+
+#, python-format
+msgid "Wysyłam plik „%(plik)s”… "
+msgstr "Uploading the file “%(plik)s”… "
+
+msgid "Wysyłanie pliku"
+msgstr "Uploading the file"
+
+#, python-format
+msgid "Plik wysłany — analizuję dane z pliku „%(plik)s”…"
+msgstr "File uploaded — analysing the data in “%(plik)s”…"
+
+msgid "To może potrwać kilkanaście sekund."
+msgstr "This may take 10–20 seconds."
+
+msgid "Upuść plik PDF"
+msgstr "Drop a PDF file"
+# FD 669 — raporty i przegląd serwera testowego
+msgid "Błąd: "
+msgstr "Error: "
+
+msgid "Błąd pobierania danych: "
+msgstr "Error fetching data: "
+
+msgid "Wszystkie źródła"
+msgstr "All sources"
+
+msgid "%(n)s wybrane"
+msgid_plural "%(n)s wybrane"
+msgstr[0] "%(n)s selected"
+msgstr[1] "%(n)s selected"
+
+msgid "Źródła"
+msgstr "Sources"
+
+msgid "Wydawcy"
+msgstr "Publishers"
+
+msgid "Pokaż prace"
+msgstr "Show works"
+
+msgid "Pokaż sieć powiązań"
+msgstr "Show co-authorship network"
+
+msgid "Pokaż sieć powiązań (3D)"
+msgstr "Show co-authorship network (3D)"
+
+msgid "Zobacz w PBN"
+msgstr "See in PBN"
+
+msgid "Zobacz w ORCID"
+msgstr "See in ORCID"
+
+msgid "%(n)s wspólna publikacja"
+msgid_plural "%(n)s wspólnych publikacji"
+msgstr[0] "%(n)s joint publication"
+msgstr[1] "%(n)s joint publications"
+
+msgid "Opcje zaawansowane"
+msgstr "Advanced options"
+
+msgid "Widok 3D jest niedostępny w tej przeglądarce."
+msgstr "The 3D view is not available in this browser."
+
+msgid "Rysowanie sieci w 3D wymaga WebGL-a, którego nie udało się tutaj uruchomić. Najczęstsze przyczyny to wyłączona akceleracja sprzętowa, praca przez zdalny pulpit albo starsza karta graficzna."
+msgstr "Drawing the network in 3D requires WebGL, which could not be started here. The most common causes are disabled hardware acceleration, working over a remote desktop, or an older graphics card."
+
+msgid "Przejdź do widoku 2D"
+msgstr "Go to the 2D view"
+
+msgid "Upuść plik PDF, aby odczytać z niego dane publikacji"
+msgstr "Drop a PDF file to read the publication data from it"

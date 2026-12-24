@@ -1,9 +1,11 @@
 """Helper utilities for PBN importer."""
 
+import contextvars
 import copy
 import logging
-from datetime import date
+from contextlib import contextmanager
 
+from bpp.const import NAZWA_ZRODLA_ZASTEPCZEGO_PBN
 from bpp.models import (
     Czas_Udostepnienia_OpenAccess,
     Dyscyplina_Naukowa,
@@ -15,6 +17,8 @@ from bpp.models import (
     Wersja_Tekstu_OpenAccess,
     Zrodlo,
 )
+from pbn_api.adapters.wydawnictwo import PBN_MIESIACE
+from pbn_api.daty import data_z_pbn
 from pbn_api.models import Journal
 from pbn_integrator.utils import zapisz_mongodb
 
@@ -283,9 +287,9 @@ def pobierz_lub_utworz_zrodlo(
 
     if pbn_zrodlo_id is None:
         return Zrodlo.objects.get_or_create(
-            nazwa="Brak źródła po stronie PBN",
+            nazwa=NAZWA_ZRODLA_ZASTEPCZEGO_PBN,
             skrot="BPBN",
-            rodzaj=Rodzaj_Zrodla.objects.get(nazwa="źródło nieindeksowane"),
+            rodzaj=Rodzaj_Zrodla.nieindeksowane(),
         )[0]
 
     try:
@@ -296,7 +300,7 @@ def pobierz_lub_utworz_zrodlo(
 
         # Create cache locally if not provided
         if rodzaj_periodyk is None:
-            rodzaj_periodyk = Rodzaj_Zrodla.objects.get(nazwa="periodyk")
+            rodzaj_periodyk = Rodzaj_Zrodla.periodyk()
         if dyscypliny_cache is None:
             dyscypliny_cache = {d.nazwa: d for d in Dyscyplina_Naukowa.objects.all()}
 
@@ -507,46 +511,80 @@ def _importuj_openaccess_daty(ret, oa_json):
 
     reldate = oa_json.pop("releaseDate", None)
     if reldate:
-        reldate = reldate.split("T")[0]
-        ret.openaccess_data_opublikowania = date.fromisoformat(reldate)
+        # FD#741: ``2025-12-19T23:00:00Z`` to 20 grudnia czasu polskiego.
+        ret.openaccess_data_opublikowania = data_z_pbn(reldate)
         oa_json.pop("releaseDateYear", None)
         oa_json.pop("releaseDateMonth", None)
         return
 
-    if "releaseDateYear" in oa_json and "releaseDateMonth" in oa_json:
-        strMonth = {
-            "JANUARY": 1,
-            "FEBRUARY": 2,
-            "MARCH": 3,
-            "APRIL": 4,
-            "MAY": 5,
-            "JUNE": 6,
-            "JULY": 7,
-            "AUGUST": 8,
-            "SEPTEMBER": 9,
-            "OCTOBER": 10,
-            "NOVEMBER": 11,
-            "DECEMBER": 12,
-        }
+    # Freshdesk #281: miesiąc i rok zapisujemy w osobnych polach — bez
+    # zmyślania dnia 1 (taka data wracałaby potem do PBN jako pełna data).
+    rok = oa_json.pop("releaseDateYear", None)
+    miesiac = oa_json.pop("releaseDateMonth", None)
+    if rok is None:
+        return
 
-        assert ret.openaccess_data_opublikowania is None
-
-        reldate_year = oa_json.pop("releaseDateYear")
-        if reldate_year is None:
-            logger.info("bez zartow BLAD DDATY")
-        else:
-            ret.openaccess_data_opublikowania = date(
-                int(reldate_year),
-                strMonth.get(oa_json.pop("releaseDateMonth")),
-                1,
-            )
-
-    if "releaseDateYear" in oa_json:  # sam rok
-        ret.openaccess_data_opublikowania = date(
-            int(oa_json.pop("releaseDateYear")),
-            1,
-            1,
+    if not miesiac:
+        # Sam rok (stare dane PBN). Dziś PBN odrzuca taki zapis („pełna data
+        # albo miesiąc i rok jest wymagana”), a BPP nie przyjmuje samego
+        # roku w formularzu — nie zmyślamy miesiąca ani dnia, tylko
+        # pomijamy datę. Redakcja uzupełni ją przed wysyłką do PBN (raport
+        # kompletności POL-on pokaże brak daty udostępnienia OA).
+        logger.warning(
+            "PBN podaje sam rok udostępnienia OA (%s) bez miesiąca dla %r — "
+            "pomijam, data udostępnienia do uzupełnienia ręcznie",
+            rok,
+            ret,
         )
+        return
+
+    try:
+        numer_miesiaca = PBN_MIESIACE.index(miesiac) + 1
+    except ValueError as err:
+        raise ValueError(
+            f"Nieznany miesiąc udostępnienia OpenAccess z PBN: {miesiac=}"
+        ) from err
+
+    ret.openaccess_rok_udostepnienia = int(rok)
+    ret.openaccess_miesiac_udostepnienia = numer_miesiaca
+
+
+#: Opcjonalny „wybieracz wersji” dla importu — patrz ``importuj_z_wersji``.
+_wybieracz_wersji = contextvars.ContextVar("pbn_importer_wybieracz_wersji")
+
+
+@contextmanager
+def importuj_z_wersji(wybieracz):
+    """W bloku importer bierze dane z wersji wskazanej przez ``wybieracz``.
+
+    ``wybieracz(pbn_publication)`` zwraca element listy ``versions`` (słownik
+    z kluczem ``object``), z którego ma powstać rekord BPP, albo ``None`` —
+    wtedy zostaje wersja bieżąca (``current``). Działa także dla książki
+    nadrzędnej rozdziału importowanej „przy okazji”.
+
+    Po co: uczelnia przypina na swoim profilu w PBN konkretną wersję
+    publikacji; wersja bieżąca w repozytorium mogła zostać zmieniona przez
+    kogoś innego (FD#511). Poza blokiem importer działa jak dotąd.
+    """
+    token = _wybieracz_wersji.set(wybieracz)
+    try:
+        yield
+    finally:
+        _wybieracz_wersji.reset(token)
+
+
+def wersja_do_importu(pbn_publication):
+    """Wersja publikacji PBN, z której importer buduje rekord BPP.
+
+    Domyślnie wersja bieżąca; w bloku ``importuj_z_wersji`` — ta, którą
+    wskaże wybieracz (o ile wskaże).
+    """
+    wybieracz = _wybieracz_wersji.get(None)
+    if wybieracz is not None:
+        wersja = wybieracz(pbn_publication)
+        if wersja is not None:
+            return wersja
+    return pbn_publication.current_version
 
 
 def get_or_download_publication(mongoId, client):

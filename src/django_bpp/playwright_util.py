@@ -127,7 +127,7 @@ def select_select2_autocomplete(
             f"Kliknięcie w element Select2 nie powiodło się, fallback do "
             f"JS-clicku (element_id={element_id})",
             logger=logger,
-            do_rollbar=False,
+            do_monitoringu=False,
         )
         page.locator(select_selector).evaluate(
             """element => {
@@ -189,7 +189,7 @@ def select_select2_autocomplete(
             f"Brak opcji Select2 zawierającej szukaną frazę, fallback do "
             f"Enter na pierwszym wyniku (value={value!r})",
             logger=logger,
-            do_rollbar=False,
+            do_monitoringu=False,
         )
         # No option literally containing the search term — fall back to
         # selecting the first/highlighted result via Enter.
@@ -204,7 +204,7 @@ def select_select2_autocomplete(
         zaloguj_polkniety_wyjatek(
             "Dropdown Select2 nie zamknął się sam, wymuszam zamknięcie przez JS",
             logger=logger,
-            do_rollbar=False,
+            do_monitoringu=False,
         )
         # Force close if still open
         page.evaluate("django.jQuery('.select2-hidden-accessible').select2('close')")
@@ -241,7 +241,7 @@ def set_select2_value(
 
     Czekamy na klasę ``select2-hidden-accessible``, a NIE tylko na
     ``state="attached"``. Dla wierszy formsetu dodanych dynamicznie (przycisk
-    „dodaj autora" / ``#add-form``) django-autocomplete-light inicjalizuje
+    „Dodaj autora z bazy” / ``#dodaj-autora-z-bazy``) django-autocomplete-light inicjalizuje
     widget dopiero w callbacku ``MutationObserver``
     (``autocomplete_light.js``) — czyli asynchronicznie PO wstawieniu
     ``<select>`` do DOM. Sam ``attached`` przepuszcza więc okno, w którym
@@ -301,4 +301,24 @@ def proper_click_element(page: Page, selector: str):
             element.scrollIntoView();
             element.click();
         }"""
+    )
+
+
+def przejdz_do_zakladki(page: Page, slug: str, timeout: int = 10000):
+    """Kliknij zakładkę formularza edycji (grappelli ``grp_tabs``).
+
+    Formularze publikacji w adminie są podzielone na zakładki; pola
+    w nieaktywnej zakładce są w DOM-ie, ale niewidoczne, więc Playwright
+    nie może ich wypełnić ani kliknąć. Test przełącza zakładkę tak jak
+    użytkownik — klikiem w nagłówek — i czeka, aż panel będzie widoczny.
+
+    Slugi (``bpp/admin/helpers/zakladki.py``): ``opis``, ``autorzy``,
+    ``punktacja-i-ewaluacja``, ``identyfikatory-i-linki``,
+    ``tytuy-i-streszczenia``, ``granty-i-nagrody`` (patent: ``granty``),
+    ``repozytorium``, ``adnotacje``.
+    """
+    zakladka = page.locator(f'a[data-grp-tab="{slug}"]')
+    zakladka.click(timeout=timeout)
+    page.locator(f'[data-grp-tab-panel="{slug}"].grp-tab-active').wait_for(
+        state="visible", timeout=timeout
     )

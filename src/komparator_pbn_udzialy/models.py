@@ -2,6 +2,7 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.db import models
 from django.db.models import CASCADE, SET_NULL
+from django.utils.translation import gettext, gettext_noop
 
 
 class RozbieznoscDyscyplinPBN(models.Model):
@@ -120,10 +121,12 @@ class BrakAutoraWPublikacji(models.Model):
     TYP_BRAK_POWIAZANIA = "brak_powiazania"
     TYP_BRAK_PUBLIKACJI = "brak_publikacji"
 
+    # gettext_noop: w definicji pola (i migracjach) zostaje polski tekst,
+    # tłumaczy dopiero ``get_typ_display`` przy wyświetlaniu.
     TYP_CHOICES = [
-        (TYP_BRAK_AUTORA_W_BPP, "Autor nie istnieje w BPP"),
-        (TYP_BRAK_POWIAZANIA, "Autor nie jest powiązany z publikacją"),
-        (TYP_BRAK_PUBLIKACJI, "Publikacja nie istnieje w BPP"),
+        (TYP_BRAK_AUTORA_W_BPP, gettext_noop("Autor nie istnieje w BPP")),
+        (TYP_BRAK_POWIAZANIA, gettext_noop("Autor nie jest powiązany z publikacją")),
+        (TYP_BRAK_PUBLIKACJI, gettext_noop("Publikacja nie istnieje w BPP")),
     ]
 
     # Oświadczenie PBN, które spowodowało wykrycie problemu
@@ -197,6 +200,13 @@ class BrakAutoraWPublikacji(models.Model):
         typ_display = self.get_typ_display()
         return f"{typ_display}: {scientist_name} - '{pub_title}...'"
 
+    def get_typ_display(self):
+        """Etykieta typu w języku interfejsu (zastępuje metodę Django)."""
+        etykieta = dict(self.TYP_CHOICES).get(self.typ)
+        if etykieta is None:
+            return self.typ
+        return gettext(etykieta)
+
     def get_typ_display_css_class(self):
         """Zwraca klasę CSS dla typu."""
         return {
@@ -232,7 +242,7 @@ class ProblemWrapper:
     @property
     def typ_display(self):
         if self.is_discrepancy:
-            return "Różne dyscypliny"
+            return gettext("Różne dyscypliny")
         return self.obj.get_typ_display()
 
     @property

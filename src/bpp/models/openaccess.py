@@ -1,6 +1,6 @@
 from django.db import models
 
-from bpp.models.abstract import NazwaISkrot
+from bpp.models.abstract import NazwaAngielska, NazwaISkrot, SkrotAngielski
 
 COAR_ACCESS_RIGHT_HELP_TEXT = (
     "Pełny identyfikator prawa dostępu ze słownika COAR Access Rights, np. "
@@ -10,7 +10,7 @@ COAR_ACCESS_RIGHT_HELP_TEXT = (
 )
 
 
-class Tryb_OpenAccess_Wydawnictwo_Ciagle(NazwaISkrot):
+class Tryb_OpenAccess_Wydawnictwo_Ciagle(NazwaISkrot, NazwaAngielska, SkrotAngielski):
     coar_access_right = models.CharField(
         "Prawo dostępu wg COAR",
         max_length=200,
@@ -26,7 +26,7 @@ class Tryb_OpenAccess_Wydawnictwo_Ciagle(NazwaISkrot):
         app_label = "bpp"
 
 
-class Tryb_OpenAccess_Wydawnictwo_Zwarte(NazwaISkrot):
+class Tryb_OpenAccess_Wydawnictwo_Zwarte(NazwaISkrot, NazwaAngielska, SkrotAngielski):
     coar_access_right = models.CharField(
         "Prawo dostępu wg COAR",
         max_length=200,
@@ -42,7 +42,7 @@ class Tryb_OpenAccess_Wydawnictwo_Zwarte(NazwaISkrot):
         app_label = "bpp"
 
 
-class Czas_Udostepnienia_OpenAccess(NazwaISkrot):
+class Czas_Udostepnienia_OpenAccess(NazwaISkrot, NazwaAngielska, SkrotAngielski):
     class Meta:
         verbose_name = "czas udostępnienia OpenAccess"
         verbose_name_plural = "czasy udostępnienia OpenAccess"
@@ -50,7 +50,7 @@ class Czas_Udostepnienia_OpenAccess(NazwaISkrot):
         app_label = "bpp"
 
 
-class Licencja_OpenAccess(NazwaISkrot):
+class Licencja_OpenAccess(NazwaISkrot, NazwaAngielska, SkrotAngielski):
     uri = models.URLField(
         "Adres URI licencji",
         max_length=512,
@@ -81,7 +81,7 @@ class Licencja_OpenAccess(NazwaISkrot):
             return self.skrot.lower().replace("cc-", "")
 
 
-class Wersja_Tekstu_OpenAccess(NazwaISkrot):
+class Wersja_Tekstu_OpenAccess(NazwaISkrot, NazwaAngielska, SkrotAngielski):
     class Meta:
         verbose_name = "wersja tekstu OpenAccess"
         verbose_name_plural = "wersje tekstu OpenAccess"

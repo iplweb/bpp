@@ -14,6 +14,8 @@ do konkretnego autora na pojedynczym wierszu autorstwa; płaska, wstępnie
 przefiltrowana lista prac tego nie wyraża.
 """
 
+from django.utils.translation import gettext_noop
+
 # --- Wspólna tabela + kolumny ------------------------------------------------
 
 TABELA_LABEL = "Publikacje autorów"
@@ -44,7 +46,12 @@ KOLUMNY = [
         position=1,
         sortable=True,
         attr_name="tytul_oryginalny",
-        template="{{ record.opis_bibliograficzny_cache|safe }}",
+        # FD#525: opis jest linkiem do strony rekordu. W eksporcie link
+        # znika (XLSX: strip_html_on_export, DOCX: nh3 nie przepuszcza <a>).
+        template=(
+            '<a href="{{ record.get_absolute_url }}">'
+            "{{ record.opis_bibliograficzny_cache|safe }}</a>"
+        ),
         attrs=None,
         display_totals=True,
         strip_html_on_export=True,
@@ -76,7 +83,7 @@ KOLUMNY = [
         footer_template="{{ value }}",
     ),
     dict(
-        label="Typ KBN",
+        label="Typ MNiSW",
         position=5,
         sortable=True,
         attr_name="typ_kbn",
@@ -324,25 +331,25 @@ SEKCJE = [
 RAPORTY = [
     {
         "slug": "raport-autorow",
-        "title": "Raport autorów",
+        "title": gettext_noop("Raport autorów"),
         "field": "autor",
         "naglowek": "Raport autora",
     },
     {
         "slug": "raport-jednostek",
-        "title": "Raport jednostek",
+        "title": gettext_noop("Raport jednostek"),
         "field": "jednostka",
         "naglowek": "Raport jednostki",
     },
     {
         "slug": "raport-wydzialow",
-        "title": "Raport wydziałów",
+        "title": gettext_noop("Raport wydziałów"),
         "field": "wydzial",
         "naglowek": "Raport wydziału",
     },
     {
         "slug": "raport-uczelni",
-        "title": "Raport uczelni",
+        "title": gettext_noop("Raport uczelni"),
         "field": None,
         "naglowek": "Raport uczelni",
     },

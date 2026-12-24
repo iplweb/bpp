@@ -1,9 +1,10 @@
 from django.contrib.admin import SimpleListFilter
 
-from bpp.admin.filters import SimpleNotNullFilter
+from bpp.admin.filters import BiezacaUczelniaFilter, SimpleNotNullFilter
 from bpp.models import Autor, Wydawca, Zrodlo
 from bpp.models.cache import Rekord
 from bpp.models.jednostka import Jednostka
+from pbn_api.uczelnia_scope import q_naukowcy_pbn_uczelni, q_publikacje_pbn_uczelni
 
 
 class OdpowiednikWBPPFilter(SimpleListFilter):
@@ -148,3 +149,17 @@ class MaEISSNFilter(SimpleNotNullFilter):
 class MaDOIFilter(SimpleNotNullFilter):
     title = "Rekord ma DOI"
     parameter_name = "doi"
+
+
+class PublikacjaPBNBiezacejUczelniFilter(BiezacaUczelniaFilter):
+    """Publikacje PBN bieżącej uczelni (reguła: ``q_publikacje_pbn_uczelni``)."""
+
+    def zawez(self, queryset, uczelnia):
+        return queryset.filter(q_publikacje_pbn_uczelni(uczelnia))
+
+
+class NaukowiecPBNBiezacejUczelniFilter(BiezacaUczelniaFilter):
+    """Naukowcy PBN bieżącej uczelni (reguła: ``q_naukowcy_pbn_uczelni``)."""
+
+    def zawez(self, queryset, uczelnia):
+        return queryset.filter(q_naukowcy_pbn_uczelni(uczelnia))

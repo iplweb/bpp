@@ -8,10 +8,15 @@ URL format determines which API is used:
 import re
 from urllib.parse import urlparse
 
+from django.utils.translation import gettext as _
+
+from bpp.util.bezpieczny_http import json_odpowiedzi
+
 from . import (
     DataProvider,
     FetchedPublication,
     InputMode,
+    dolacz_redaktorow,
     register_provider,
 )
 from .dspace_common import (
@@ -28,6 +33,7 @@ from .dspace_common import (
     _parse_year,
     _resolve_url,
 )
+from .www.network import _https_only, url_transport_error
 
 UUID_RE = re.compile(
     r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}"
@@ -71,6 +77,10 @@ def _parse_dspace7_url(
     if "://" not in url:
         url = "https://" + url
 
+    url = _https_only(url)
+    if url is None:
+        return None
+
     try:
         parsed = urlparse(url)
     except ValueError:
@@ -112,6 +122,10 @@ def _parse_handle_url(
     if "://" not in url:
         url = "https://" + url
 
+    url = _https_only(url)
+    if url is None:
+        return None
+
     try:
         parsed = urlparse(url)
     except ValueError:
@@ -150,6 +164,19 @@ def _parse_dspace_url(
     return None
 
 
+def _autorzy_i_redaktorzy(metadata, publication_type):
+    """Autorzy + redaktorzy (``dc.contributor.editor``) książki — FD#619.
+
+    Dla rozdziałów redaktorzy dotyczą książki nadrzędnej i są pomijani
+    (``dolacz_redaktorow`` decyduje po typie).
+    """
+    return dolacz_redaktorow(
+        _parse_dspace_authors(metadata),
+        _parse_dspace_authors(metadata, "dc.contributor.editor"),
+        publication_type,
+    )
+
+
 def _fetch_dspace7(base_url: str, uuid: str) -> FetchedPublication | None:
     """Fetch publication from DSpace 7+ REST API."""
     # SSRF-guard: base_url pochodzi wprost z URL-a użytkownika. safe_get
@@ -163,19 +190,24 @@ def _fetch_dspace7(base_url: str, uuid: str) -> FetchedPublication | None:
     if resp is None:
         return None
 
-    data = resp.json()
+    try:
+        data = json_odpowiedzi(resp)
+    except ValueError:
+        return None
+    if not isinstance(data, dict):
+        return None
     metadata = _normalize_metadata(data.get("metadata", []))
 
     title = _get_dc_value(metadata, "dc.title")
     if not title:
         return None
 
-    authors = _parse_dspace_authors(metadata)
     year = _parse_year(_get_dc_value(metadata, "dc.date.issued"))
     volume, issue, pages = _extract_volume_issue_pages(metadata)
 
     dc_type = _get_dc_value(metadata, "dc.type")
     publication_type = DSPACE_TYPE_MAP.get(dc_type.lower()) if dc_type else None
+    authors = _autorzy_i_redaktorzy(metadata, publication_type)
 
     doi = _extract_doi(metadata)
     extra = _build_extra_data(metadata)
@@ -214,14 +246,18 @@ def _fetch_dspace6(base_url: str, handle: str) -> FetchedPublication | None:
     if resp is None:
         return None
 
-    data = resp.json()
+    try:
+        data = json_odpowiedzi(resp)
+    except ValueError:
+        return None
+    if not isinstance(data, dict):
+        return None
     metadata = data.get("metadata", [])
 
     title = _get_dc_value(metadata, "dc.title")
     if not title:
         return None
 
-    authors = _parse_dspace_authors(metadata)
     year = _parse_year(_get_dc_value(metadata, "dc.date.issued"))
 
     # DSpace 6: try explicit fields first,
@@ -234,6 +270,7 @@ def _fetch_dspace6(base_url: str, handle: str) -> FetchedPublication | None:
 
     dc_type = _get_dc_value(metadata, "dc.type")
     publication_type = DSPACE_TYPE_MAP.get(dc_type.lower()) if dc_type else None
+    authors = _autorzy_i_redaktorzy(metadata, publication_type)
 
     doi = _extract_doi(metadata)
 
@@ -289,7 +326,7 @@ class DSpaceProvider(DataProvider):
 
     @property
     def identifier_label(self) -> str:
-        return "Adres strony WWW w repozytorium DSpace"
+        return _("Adres strony WWW w repozytorium DSpace")
 
     @property
     def icon(self) -> str:
@@ -297,7 +334,7 @@ class DSpaceProvider(DataProvider):
 
     @property
     def landing_caption(self) -> str:
-        return "Pobierz dane z repozytorium DSpace po adresie strony."
+        return _("Pobierz dane z repozytorium DSpace po adresie strony.")
 
     @property
     def input_mode(self) -> str:
@@ -305,7 +342,7 @@ class DSpaceProvider(DataProvider):
 
     @property
     def input_placeholder(self) -> str:
-        return (
+        return _(
             "https://repozytorium.example.edu.pl"
             "/items/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
             " lub /handle/123456789/123"
@@ -313,8 +350,9 @@ class DSpaceProvider(DataProvider):
 
     @property
     def input_help_text(self) -> str:
-        return (
-            "Wklej URL publikacji z repozytorium DSpace. "
+        return _(
+            "Wklej URL publikacji z repozytorium DSpace (tylko https, "
+            "port 443). "
             "Obsługiwane formaty: "
             "/items/{uuid} (DSpace 7+) oraz "
             "/handle/{prefix}/{suffix} (DSpace 6)"
@@ -328,6 +366,9 @@ class DSpaceProvider(DataProvider):
         if version == "7":
             return f"{base_url}/items/{ident}"
         return f"{base_url}/handle/{ident}"
+
+    def identifier_error(self, identifier: str) -> str | None:
+        return url_transport_error(identifier)
 
     def fetch(self, identifier: str) -> FetchedPublication | None:
         parsed = _parse_dspace_url(identifier)

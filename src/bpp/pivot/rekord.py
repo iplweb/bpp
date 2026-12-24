@@ -4,6 +4,8 @@ Historycznie to jedyny konsument silnika (`bpp.pivot.core`) — strona
 multiseeka i strona „Wyszukiwanie zapytaniem" (`postac=pivot`, model=rekord)
 dzielą ten sam rejestr."""
 
+from django.utils.translation import gettext_lazy as _
+
 from bpp.pivot.core import PivotDimension, PivotMetric
 from bpp.pivot.core import zbuduj_pivot as _zbuduj_pivot
 
@@ -13,43 +15,43 @@ DEFAULT_METRIC = "liczba"
 # UWAGA: expr dla wymiarów FK to "<pole>_id" — values() zwraca surowe id,
 # etykiety dociągamy hurtowo w zbuduj_pivot (label_kind="fk").
 DIMENSIONS: dict[str, PivotDimension] = {
-    "rok": PivotDimension("rok", "Rok", "rok"),
+    "rok": PivotDimension("rok", _("Rok"), "rok"),
     "charakter_formalny": PivotDimension(
         "charakter_formalny",
-        "Charakter formalny",
+        _("Charakter formalny"),
         "charakter_formalny_id",
         label_kind="fk",
         fk_model="bpp.Charakter_Formalny",
     ),
     "charakter_ogolny": PivotDimension(
         "charakter_ogolny",
-        "Charakter ogólny (rodzaj)",
+        _("Charakter ogólny (rodzaj)"),
         "charakter_formalny__charakter_ogolny",
         label_kind="choices_charakter_ogolny",
     ),
     "typ_kbn": PivotDimension(
         "typ_kbn",
-        "Typ MNiSW/MEiN",
+        _("Typ MNiSW"),
         "typ_kbn_id",
         label_kind="fk",
         fk_model="bpp.Typ_KBN",
     ),
     "koszyk_pk": PivotDimension(
         "koszyk_pk",
-        "Koszyk punktów PK",
+        _("Koszyk punktów PK"),
         "punkty_kbn",
         label_kind="pk_bucket",
     ),
     "jezyk": PivotDimension(
         "jezyk",
-        "Język",
+        _("Język"),
         "jezyk_id",
         label_kind="fk",
         fk_model="bpp.Jezyk",
     ),
     "zrodlo": PivotDimension(
         "zrodlo",
-        "Źródło",
+        _("Źródło"),
         "zrodlo_id",
         allow_column=False,
         label_kind="fk",
@@ -57,7 +59,7 @@ DIMENSIONS: dict[str, PivotDimension] = {
     ),
     "jednostka": PivotDimension(
         "jednostka",
-        "Jednostka",
+        _("Jednostka"),
         "autorzy__jednostka_id",
         allow_column=False,
         autorzy=True,
@@ -66,7 +68,7 @@ DIMENSIONS: dict[str, PivotDimension] = {
     ),
     "dyscyplina": PivotDimension(
         "dyscyplina",
-        "Dyscyplina naukowa",
+        _("Dyscyplina naukowa"),
         "autorzy__dyscyplina_naukowa_id",
         autorzy=True,
         label_kind="fk",
@@ -74,7 +76,7 @@ DIMENSIONS: dict[str, PivotDimension] = {
     ),
     "autor": PivotDimension(
         "autor",
-        "Autor",
+        _("Autor"),
         "autorzy__autor_id",
         allow_column=False,
         autorzy=True,
@@ -84,14 +86,16 @@ DIMENSIONS: dict[str, PivotDimension] = {
 }
 
 METRICS: dict[str, PivotMetric] = {
-    "liczba": PivotMetric("liczba", "Liczba prac", None),
-    "punkty_kbn": PivotMetric("punkty_kbn", "Σ punkty PK", "punkty_kbn"),
-    "impact_factor": PivotMetric("impact_factor", "Σ Impact Factor", "impact_factor"),
+    "liczba": PivotMetric("liczba", _("Liczba prac"), None),
+    "punkty_kbn": PivotMetric("punkty_kbn", _("Σ punkty PK"), "punkty_kbn"),
+    "impact_factor": PivotMetric(
+        "impact_factor", _("Σ Impact Factor"), "impact_factor"
+    ),
     "liczba_cytowan": PivotMetric(
-        "liczba_cytowan", "Σ liczba cytowań", "liczba_cytowan"
+        "liczba_cytowan", _("Σ liczba cytowań"), "liczba_cytowan"
     ),
     "punktacja_wewnetrzna": PivotMetric(
-        "punktacja_wewnetrzna", "Σ punktacja wewnętrzna", "punktacja_wewnetrzna"
+        "punktacja_wewnetrzna", _("Σ punktacja wewnętrzna"), "punktacja_wewnetrzna"
     ),
 }
 

@@ -7,6 +7,12 @@
 2.  Jeżeli daną pracę uda się dopasować do odpowiedniego algorytmu kalkulacji punktów,
     użytkownik otrzyma komunikat na górze ekranu. Podobnie otrzyma komunikat, jeżeli nie da
     się takiej publikacji dopasować.
+    Wyjątek: praca z 0 punktów MNiSW (np. podręcznik, który nie jest monografią
+    naukową) nie jest punktowana. Po zapisie system pokazuje żółte ostrzeżenie
+    „Praca … ma 0 punktów MNiSW, więc nie jest punktowana — punkty dla dyscyplin
+    nie będą liczone”, a nie czerwony błąd dopasowania. Praca, która ma punkty
+    większe od zera, ale nie pasuje do żadnej grupy (np. 7 punktów za monografię),
+    nadal dostaje czerwony komunikat o błędzie.
 3.  Reguły dla poszczególnych typów prac - warunki, które musi spełnić dany rekord, aby
     został włączony algorytm - opisane są poniżej.
 4.  W chwili tworzenia niniejszej dokumentacji system powinien liczyć punkty dla prac
@@ -118,10 +124,19 @@ Gdy system aktualizuje już istniejącego pracownika:
 - obliczenia dokonywane są wewnętrznie z precyzją zmiennoprzecinkową, następnie
   prezentowane są zaokrąglone z dokładnością do 4 miejsc po przecinku,
 - w poniższych wzorach matematycznych litery oznaczają:
-  - PK: punkty MNiSW/MEiN, wcześniej zwane *punkty KBN*
+  - PK: punkty MNiSW, wcześniej zwane *punkty KBN*
   - k: liczba autorów/redaktorów dla rekordu z danej dyscypliny, którzy mają w powiązaniu rekordu
     z autorem wybraną daną dyscyplinę oraz zaznaczone pole *Afiliuje* na *tak*,
   - m: liczba wszystkich autorów rekordu.
+- wartości √(k/m) i k/m są zaokrąglane do **czterech miejsc po przecinku** (połówki w górę)
+  **zanim** zostaną pomnożone przez punkty — zgodnie z § 13 ust. 6 rozporządzenia w sprawie
+  ewaluacji jakości działalności naukowej („Wartości liczb √k/m i k/m ustala się z dokładnością
+  do czterech miejsc po przecinku”). Przykład: redakcja monografii za 20 pkt, 6 redaktorów,
+  1 z danej dyscypliny: √(1/6) = 0,4082, więc PKd = 20 × 0,4082 = 8,1640 (a nie 8,1650,
+  co wyszłoby z niezaokrąglonego pierwiastka). Tak samo dla k/m: artykuł za 20 pkt,
+  7 autorów, 1 z danej dyscypliny: k/m = 1/7 = 0,1429, więc PKd = 20 × 0,1429 = 2,8580
+  (a nie 2,8571, co wyszłoby z dzielenia 20 / 7). Wyniki (punkty, sloty) zapisywane są
+  z dokładnością do czterech miejsc po przecinku.
 
 ### Próg nr 1
 
@@ -173,14 +188,20 @@ $$
 Slot dla autora:
 
 $$
-slot_{Aut} = \sqrt  { \frac{k}{m} } * \frac {1}{k}
+slot_{Aut} = \max \left( \sqrt  { \frac{k}{m} }, 0.1 \right) * \frac {1}{k}
 $$
 
 Slot dla dyscypliny:
 
 $$
-slot_{d} = \sqrt  { \frac{k}{m} }
+slot_{d} = \max \left( \sqrt  { \frac{k}{m} }, 0.1 \right)
 $$
+
+Slot (udział jednostkowy) wynika z punktów już podniesionych do minimum 10%, zgodnie
+z § 16 ust. 2 rozporządzenia (U = P/Pc × 1/k). Przykład: artykuł za 70 pkt, 150 autorów,
+1 z danej dyscypliny: √(1/150) = 0,0816 < 0,1, więc PKd = 7,0000, a slot dyscypliny
+i slot autora wynoszą 0,1000 (a nie 0,0816). Przy 2 autorach z dyscypliny slot
+każdego z nich to 0,0500.
 
 ### Próg nr 3
 
@@ -203,23 +224,26 @@ $$
 Slot dla autora:
 
 $$
-slot_{Aut} = { \frac{1}{m} }
+slot_{Aut} = \max \left( \frac{k}{m}, 0.1 \right) * \frac {1}{k}
 $$
 
 Slot dla dyscypliny:
 
 $$
-slot_{d} = { \frac{1}{m * k} }
+slot_{d} = \max \left( \frac{k}{m}, 0.1 \right)
 $$
+
+Tak jak w progu 2, slot wynika z punktów podniesionych do minimum 10%: np. 20 pkt,
+12 autorów, 1 z dyscypliny: k/m = 0,0833, więc PKd = 2,0000, a slot 0,1000.
 
 ## Wydawnictwa ciągłe
 
 1.  Charakter formalny rekordu nie ma znaczenia
-2.  Dla zakresu lat 2017-2018, punkty MNiSW/MEiN muszą wynosić odpowoednio:
+2.  Dla zakresu lat 2017-2018, punkty MNiSW muszą wynosić odpowoednio:
     - powyżej 30 dla progu 1. algorytmu
     - 20 lub 25 dla progu 2. algorytmu
     - poniżej 20 i powyżej zera dla progu 3. algorytmu
-3.  Dla zakresu lat 2019-2021, punkty MNiSW/MEiN muszą wynosić odpowiednio:
+3.  Dla zakresu lat 2019-2021, punkty MNiSW muszą wynosić odpowiednio:
     - 200, 140, 100 dla progu 1. algorytmu
     - 70 lub 40 dla progu 2. algorytmu
     - mniejsze lub równe jak 20 ale powyżej zera dla progu 3. algorytmu
@@ -234,39 +258,39 @@ $$
     wszystkie powiązane osoby będą miały typ "redaktor", taki rekord będzie traktowany jako redakcja,
     jeżeli "autor" - to autorstwo i tak dalej.
 3.  Charakter dla slotów = refereat:
-    - punkty MNiSW/MEiN = 15 oraz powiązanie z zewnętrzną bazą danych - nazwa bazy danych
+    - punkty MNiSW = 15 oraz powiązanie z zewnętrzną bazą danych - nazwa bazy danych
       dowolna, skrót nazwy bazy danych równy "WOS". Powiązanie z zewnętrzną baza danych
       można dodać dla każdego rekordu, korzystając z formularza na końcu strony edycji
       rekordu - próg 3. algorytmu,
-    - punkty MNiSW/MEiN 200, 140, 100 - próg 1. algorytmu,
-    - punkty MNiSW/MEiN 70, 40 - próg 2. algorytmu,
-    - punkty MNiSW/MEiN równe 20:
+    - punkty MNiSW 200, 140, 100 - próg 1. algorytmu,
+    - punkty MNiSW 70, 40 - próg 2. algorytmu,
+    - punkty MNiSW równe 20:
       - gdy wydawca na dany rok ma poziom równy 1: próg 2. algorytmu
       - gdy wydawca nieokreślony lub inny poziom: próg 3. algorytmu
-    - punkty MNiSW/MEiN równe 50 i poziom wydawcy równe 2: próg 1. algorytmu
-    - punkty MNiSW/MEiN równe 5: próg 3. algorytmu
+    - punkty MNiSW równe 50 i poziom wydawcy równe 2: próg 1. algorytmu
+    - punkty MNiSW równe 5: próg 3. algorytmu
 4.  Charakter dla slotów = książka lub rozdział:
     - poziom wydawcy równy 2 oraz:
 
-      - autorstwo + książka + punkty MNiSW/MEiN = (200 lub 100), lub
-      - redakcja + książka + punkty MNiSW/MEiN = (100 lub 50), lub
-      - rozdział + punkty MNiSW/MEiN = (50 lub 25)
+      - autorstwo + książka + punkty MNiSW = (200 lub 100), lub
+      - redakcja + książka + punkty MNiSW = (100 lub 50), lub
+      - rozdział + punkty MNiSW = (50 lub 25)
 
       ... da w rezultacie próg 1. algorytmu
 
     - poziom wydawcy równy 1 oraz:
 
-      - autorstwo + książka + punkty MNiSW/MEiN = (80 lub 40 lub 100), lub
-      - redakcja + książka + punkty MNiSW/MEiN = (20 lub 10), lub
-      - rozdział + punkty MNiSW/MEiN = (20 lub 10)
+      - autorstwo + książka + punkty MNiSW = (80 lub 40 lub 100), lub
+      - redakcja + książka + punkty MNiSW = (20 lub 10), lub
+      - rozdział + punkty MNiSW = (20 lub 10)
 
       ... da w rezultacie próg 2. algorytmu
 
     - poziom wydawcy inny lub bez określenia wydawcy oraz:
 
-      - książka + autorstwo + punkty MNiSW/MEiN = (20 lub 10), lub
-      - książka + redakcja + punkty MNiSW/MEiN = (5 lub 2.5), lub
-      - rozdział + punkty MNiSW/MEiN = (5 lub 2.5)
+      - książka + autorstwo + punkty MNiSW = (20 lub 10), lub
+      - książka + redakcja + punkty MNiSW = (5 lub 2.5), lub
+      - rozdział + punkty MNiSW = (5 lub 2.5)
 
       ... da w rezultacie próg 3. algorytmu.
 
@@ -290,6 +314,16 @@ Dla dyscyplin będących w grupie HST (nauki humanistyczne, nauki społeczne, te
 - jeżeli publikacja zawiera dyscypliny HST oraz dyscypliny "zwykłe", wpisujemy punktację bazową;
   system w takim przypadku zwiększy o 1.5x punktację bazową dla dyscyplin HST przy obliczeniach
   punktacji za slot.
+
+Wartości zwiększone dla publikacji wyłącznie z dyscyplinami HST:
+
+| Rodzaj | Wydawca poziom II | Wydawca poziom I | Wydawca spoza wykazu |
+|---|---|---|---|
+| Monografia (autorstwo) | 300 (zamiast 200) | 120 (zamiast 80) | 20 |
+| Redakcja monografii | 150 (zamiast 100) | 40 (zamiast 20) | 10 (zamiast 5) |
+| Rozdział | 75 (zamiast 50) | 20 | 5 |
+
+Te same progi podpowiada importer publikacji w kroku „Punktacja”.
 
 W ten sposób może dochodzić do rozbieżności w raportach, gdy zbierana (sumowana) jest punktacja PK całego rekordu
 nie zaś punktacja slotu.

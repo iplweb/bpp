@@ -1,9 +1,11 @@
-{% load pagination_tags %}
+{% load i18n pagination_tags %}
 <div class="multiseek-pagination-wrapper">
     <ul class="menu hide-for-print" style="margin-bottom: 0;">
-        <li><a href="#"><i class="fi-database"></i> Razem: {{ paginator_count }}</a></li>
+        <li><a href="#"><i class="fi-database"></i> {% translate "Razem:" %} {{ paginator_count }}</a></li>
         {% if not is_live %}
-            <li><a href=".."><i class="fi-arrow-left"></i> Powrót</a>
+            {# Formularz wyszukiwarki z bieżącym zapytaniem (z sesji) — np. po #}
+            {# „Pokaż wszystkie prace” ze strony autora, żeby dodać filtry. #}
+            <li><a href="{% url "multiseek:index" %}"><i class="fi-magnifying-glass"></i> {% translate "Zawęź w wyszukiwarce" %}</a>
             </li>
         {% endif %}
         {% if paginator_count > 0 and paginator_count < max_rows %}
@@ -11,21 +13,21 @@
                 {% if request.GET.all != "1" %}
                     <li>
                         <a target="_blank" href="/multiseek/results/?all=1"><i class="fi-page-multiple"></i>
-                            Wyświetl wszystkie</a>
+                            {% translate "Wyświetl wszystkie" %}</a>
                     </li>
                 {% endif %}
                 <li>
                     <a target="_blank"
                        href="/multiseek/results/?all=1&print=1{% if print_removed %}&print-removed=1{% endif %}"><i
-                            class="fi-print"></i> Drukuj</a>
+                            class="fi-print"></i> {% translate "Drukuj" %}</a>
                 </li>
             {% else %}
                 {% if request.GET.all != "1" and paginator.num_pages > 1 %}
-                    <li><a href="?all=1"><i class="fi-page-multiple"></i> Wyświetl wszystkie</a></li>
+                    <li><a href="?all=1"><i class="fi-page-multiple"></i> {% translate "Wyświetl wszystkie" %}</a></li>
                 {% endif %}
                 <li>
                     <a href="?all=1&print=1{% if print_removed %}&print-removed=1{% endif %}"><i
-                            class="fi-print"></i> Drukuj</a>
+                            class="fi-print"></i> {% translate "Drukuj" %}</a>
                 </li>
             {% endif %}
         {% endif %}
@@ -39,11 +41,38 @@
                 <button type="button" class="button dropdown"
                         data-toggle="multiseek-export-menu{% if magellan %}-bottom{% endif %}"
                         aria-haspopup="menu">
-                    <i class="fi-download"></i> Eksport
+                    <i class="fi-download"></i> {% translate "Eksport" %}
+                </button>
+            </li>
+        {% endif %}
+        {% if not is_live and rodzaje_raportu|length > 1 %}
+            {# Zmiana rodzaju raportu bez wracania do formularza wyszukiwarki. #}
+            <li>
+                <button type="button" class="button dropdown"
+                        data-toggle="multiseek-widok-menu{% if magellan %}-bottom{% endif %}"
+                        aria-haspopup="menu">
+                    <i class="fi-layout"></i> {% translate "Widok" %}{% for rodzaj in rodzaje_raportu %}{% if rodzaj.id == report_type %}: {{ rodzaj.nazwa }}{% endif %}{% endfor %}
                 </button>
             </li>
         {% endif %}
     </ul>
+    {% if not is_live and rodzaje_raportu|length > 1 %}
+        <div class="dropdown-pane multiseek-widok-menu" id="multiseek-widok-menu{% if magellan %}-bottom{% endif %}"
+             data-dropdown data-auto-focus="true">
+            <form method="post" data-bez-blokady action="{% url "multiseek-rodzaj-raportu" %}">
+                {% csrf_token %}
+                <ul class="menu vertical" style="margin-bottom:0;">
+                    {% for rodzaj in rodzaje_raportu %}
+                        <li>
+                            <button type="submit" name="raport" value="{{ rodzaj.id }}"
+                                    class="multiseek-widok-menu__pozycja{% if rodzaj.id == report_type %} multiseek-widok-menu__pozycja--aktywna{% endif %}"
+                                    {% if rodzaj.id == report_type %}aria-current="true"{% endif %}>{{ rodzaj.nazwa|capfirst }}</button>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </form>
+        </div>
+    {% endif %}
     {% if request.user.is_authenticated and paginator_count > 0 and paginator_count <= multiseek_export_max_rows %}
         {% url "multiseek-export" "csv" as multiseek_export_csv_url %}
         {% url "multiseek-export" "xlsx" as multiseek_export_xlsx_url %}
@@ -57,37 +86,44 @@
              data-dropdown data-auto-focus="true">
             <ul class="menu vertical" style="margin-bottom:0;">
                 <li>
-                    <a href="{{ multiseek_export_csv_url }}{% if print_removed %}?print-removed=1{% endif %}">
+                    <a data-pobieranie href="{{ multiseek_export_csv_url }}{% if print_removed %}?print-removed=1{% endif %}">
                         <i class="fi-download"></i> CSV
                     </a>
                 </li>
                 <li>
-                    <a href="{{ multiseek_export_xlsx_url }}{% if print_removed %}?print-removed=1{% endif %}">
-                        <i class="fi-download"></i> XLS: dane
+                    <a data-pobieranie href="{{ multiseek_export_xlsx_url }}{% if print_removed %}?print-removed=1{% endif %}">
+                        <i class="fi-download"></i> {% translate "XLS: dane" %}
                     </a>
                 </li>
                 <li>
-                    <a href="{{ multiseek_export_xlsx_url }}?wariant=opis{% if print_removed %}&print-removed=1{% endif %}">
-                        <i class="fi-download"></i> XLS: opis bibliograficzny
+                    <a data-pobieranie href="{{ multiseek_export_xlsx_url }}?wariant=opis{% if print_removed %}&print-removed=1{% endif %}">
+                        <i class="fi-download"></i> {% translate "XLS: opis bibliograficzny" %}
                     </a>
                 </li>
                 {# Eksport DOKUMENTU (odwzorowuje aktualny report_type). #}
                 {# BibTeX-view: .bib zamiast HTML/DOCX (D3). #}
                 {% if report_type == "bibtex" %}
                 <li>
-                    <a href="{{ multiseek_export_bib_url }}{% if print_removed %}?print-removed=1{% endif %}">
+                    <a data-pobieranie href="{{ multiseek_export_bib_url }}{% if print_removed %}?print-removed=1{% endif %}">
                         <i class="fi-download"></i> BibTeX (.bib)
                     </a>
                 </li>
                 {% else %}
                 <li>
-                    <a href="{{ multiseek_export_html_url }}{% if print_removed %}?print-removed=1{% endif %}">
+                    <a data-pobieranie href="{{ multiseek_export_html_url }}{% if print_removed %}?print-removed=1{% endif %}">
                         <i class="fi-download"></i> HTML
                     </a>
                 </li>
+                {# FD#444: kartka A4 pionowo albo poziomo — orientację #}
+                {# dopisuje do pliku nowe_raporty.docx_export. #}
                 <li>
-                    <a href="{{ multiseek_export_docx_url }}{% if print_removed %}?print-removed=1{% endif %}">
-                        <i class="fi-download"></i> DOCX (Word)
+                    <a data-pobieranie href="{{ multiseek_export_docx_url }}?orientacja=portrait{% if print_removed %}&print-removed=1{% endif %}">
+                        <i class="fi-download"></i> {% translate "MS Word (portret)" %}
+                    </a>
+                </li>
+                <li>
+                    <a data-pobieranie href="{{ multiseek_export_docx_url }}?orientacja=landscape{% if print_removed %}&print-removed=1{% endif %}">
+                        <i class="fi-download"></i> {% translate "MS Word (pejzaż)" %}
                     </a>
                 </li>
                 {% endif %}

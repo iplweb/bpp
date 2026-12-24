@@ -2,6 +2,7 @@
 
 from collections.abc import Iterable
 
+from django.utils.translation import gettext_lazy as _
 from multiseek.logic import DateQueryObject
 
 from bpp.multiseek_registry.mixins import BppMultiseekVisibilityMixin
@@ -10,7 +11,7 @@ from .constants import NULL_VALUE
 
 
 class DataUtworzeniaQueryObject(BppMultiseekVisibilityMixin, DateQueryObject):
-    label = "Data utworzenia"
+    label = _("Data utworzenia")
     field_name = "utworzono"
     public = False
 
@@ -24,6 +25,6 @@ class DataUtworzeniaQueryObject(BppMultiseekVisibilityMixin, DateQueryObject):
 
 
 class OstatnioZmieniony(DataUtworzeniaQueryObject):
-    label = "Ostatnio zmieniony"
+    label = _("Ostatnio zmieniony")
     field_name = "ostatnio_zmieniony"
     public = False

@@ -1,0 +1,41 @@
+{% load i18n %}
+{# Punkty za monografię / rozdział / redakcję w jednym okresie ewaluacji. #}
+{# Oczekuje: ewaluacja = punkty_ewaluacji_wydawcy(wydawca). #}
+{% with a=ewaluacja.aktualne %}
+<div class="callout punkty-ewaluacji">
+    <div class="punkty-ewaluacji__naglowek">
+        <i class="fi-trophy autor-page__icon--mr-sm"></i>{% blocktranslate with od=ewaluacja.od do=ewaluacja.do %}Ewaluacja {{ od }}–{{ do }}{% endblocktranslate %}
+        {% if ewaluacja.w_wykazie %}
+            · {% translate a.nazwa %} ({{ a.rok }})
+        {% elif ewaluacja.brak_wykazu %}
+            · {% translate "wykaz wydawnictw za ten okres nie został jeszcze wczytany" %}
+        {% else %}
+            · {% translate "wydawca spoza wykazu" %}
+        {% endif %}
+    </div>
+    {% if ewaluacja.brak_wykazu %}
+    <p class="punkty-ewaluacji__przypis">
+        {% blocktranslate trimmed with od=ewaluacja.od do=ewaluacja.do %}Punkty pojawią się po wczytaniu wykazu wydawnictw za lata {{ od }}–{{ do }}.{% endblocktranslate %}
+    </p>
+    {% else %}
+    <p class="punkty-ewaluacji__glowne">
+        {% blocktranslate trimmed with monografia=a.monografia rozdzial=a.rozdzial redakcja=a.redakcja %}
+        Jeden autor:
+        monografia <strong class="punkty-ewaluacji__liczba">{{ monografia }} pkt</strong>
+        · rozdział <strong class="punkty-ewaluacji__liczba">{{ rozdzial }} pkt</strong>
+        · redakcja monografii <strong class="punkty-ewaluacji__liczba">{{ redakcja }} pkt</strong>
+        {% endblocktranslate %}
+    </p>
+    {% if ewaluacja.w_wykazie %}
+        <ul class="punkty-ewaluacji__lata">
+            {% for wpis in ewaluacja.lata %}
+                <li><span>{{ wpis.rok }}</span> {% translate wpis.nazwa %}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    <p class="punkty-ewaluacji__przypis">
+        {% translate "Poziom z wykazu wydawnictw; przy kilku autorach punkty dzielą się wg zasad ewaluacji." %}
+    </p>
+    {% endif %}
+</div>
+{% endwith %}

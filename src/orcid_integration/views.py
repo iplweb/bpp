@@ -11,6 +11,10 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 
 from bpp.models import Uczelnia
+from django_bpp.csp import dopusc_wysylke_formularza
+from django_bpp.external_auth import ORCID_BACKEND
+from dwuskladnikowe.logika import ma_drugi_skladnik
+from dwuskladnikowe.logowanie import rozpocznij_drugi_krok
 
 from .client import OrcidClient
 from .models import ORCIDIdentity
@@ -43,18 +47,25 @@ class ORCIDLinkInitView(LoginRequiredMixin, View):
         jako linkowanie."""
         _clear_orcid_link_session(request)
 
+    def _strona(self, request, kontekst):
+        odpowiedz = render(request, self.template_name, kontekst)
+        # Formularz kończy się przekierowaniem do ORCID (CSP form-action).
+        uczelnia = Uczelnia.objects.get_for_request(request)
+        if uczelnia is not None:
+            dopusc_wysylke_formularza(odpowiedz, uczelnia.orcid_base_url)
+        return odpowiedz
+
     def get(self, request):
         self._clear_stale_link_flags(request)
-        return render(request, self.template_name, {})
+        return self._strona(request, {})
 
     def post(self, request):
         self._clear_stale_link_flags(request)
         user = request.user
         password = request.POST.get("password", "")
         if not user.has_usable_password() or not user.check_password(password):
-            return render(
+            return self._strona(
                 request,
-                self.template_name,
                 {"error": "Nieprawidłowe hasło lub konto bez hasła lokalnego."},
             )
         request.session["orcid_link_mode"] = True
@@ -210,11 +221,10 @@ def orcid_callback(request):
             },
         )
 
-    login(
-        request,
-        user,
-        backend="orcid_integration.backends.OrcidAuthenticationBackend",
-    )
-
     next_url = _safe_next_url(request.session.pop("orcid_next", "/"), request)
+    # ORCID to konto prywatne, którego uczelnia nie kontroluje — nie zwalnia
+    # z drugiego składnika ustawionego w BPP.
+    if ma_drugi_skladnik(user):
+        return rozpocznij_drugi_krok(request, user, next_url, backend=ORCID_BACKEND)
+    login(request, user, backend=ORCID_BACKEND)
     return redirect(next_url)

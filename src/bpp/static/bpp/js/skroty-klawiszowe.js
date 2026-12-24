@@ -57,7 +57,10 @@
         function odswiez() {
             var wl = bppSkrotyWlaczone();
             el.setAttribute("aria-pressed", wl ? "true" : "false");
-            el.textContent = wl ? ETYKIETA_WL : ETYKIETA_WYL;
+            // Etykiety w języku strony daje szablon (base_footer.html).
+            el.textContent = wl
+                ? el.getAttribute("data-etykieta-wl") || ETYKIETA_WL
+                : el.getAttribute("data-etykieta-wyl") || ETYKIETA_WYL;
         }
 
         el.addEventListener("click", function () {
@@ -67,6 +70,13 @@
 
         odswiez();
     }
+
+    // Skrypt stoi w <head>, a przełącznik w stopce (base_footer.html).
+    document.addEventListener("DOMContentLoaded", function () {
+        bppPodepnijPrzelacznikSkrotow(
+            document.getElementById("bpp-przelacznik-skrotow")
+        );
+    });
 
     window.bppSkrotyWlaczone = bppSkrotyWlaczone;
     window.bppUstawSkroty = bppUstawSkroty;

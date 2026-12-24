@@ -7,13 +7,15 @@ from django.contrib import messages
 from django.http import JsonResponse
 from django.shortcuts import redirect
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
 from bpp.const import GR_WPROWADZANIE_DANYCH
+from bpp.permissions import group_required
 from pbn_downloader_app.freshness import is_pbn_people_data_fresh
 
 from ..models import DuplicateScanRun
-from .helpers import get_running_scan, group_required
+from .helpers import get_running_scan, okres_pk_dla_skanu
 
 
 @group_required(GR_WPROWADZANIE_DANYCH)
@@ -25,18 +27,22 @@ def start_scan_view(request):
     from ..tasks import scan_for_duplicates
 
     # Check if PBN people data is fresh
-    pbn_data_fresh, pbn_stale_message, _ = is_pbn_people_data_fresh()
+    pbn_data_fresh, pbn_stale_message, _ostatnie = is_pbn_people_data_fresh()
     if not pbn_data_fresh:
         messages.warning(
             request,
-            f"Uruchamiasz skanowanie na nieaktualnych danych PBN: "
-            f"{pbn_stale_message}. Wyniki mogą być nieaktualne.",
+            _(
+                "Uruchamiasz skanowanie na nieaktualnych danych PBN: "
+                "%(powod)s. Wyniki mogą być nieaktualne."
+            )
+            % {"powod": pbn_stale_message},
         )
 
     # Check if scan is already running
     if get_running_scan():
         messages.warning(
-            request, "Skanowanie jest już w trakcie. Poczekaj na jego zakończenie."
+            request,
+            _("Skanowanie jest już w trakcie. Poczekaj na jego zakończenie."),
         )
         return redirect("deduplikator_autorow:duplicate_authors")
 
@@ -52,21 +58,26 @@ def start_scan_view(request):
     # z beata pomiędzy jednym a drugim zapytaniem.)
     zadany_task_id = str(uuid4())
     result = scan_for_duplicates.apply_async(
-        kwargs={"user_id": request.user.pk}, task_id=zadany_task_id
+        kwargs={"user_id": request.user.pk, "okres_pk": okres_pk_dla_skanu(request)},
+        task_id=zadany_task_id,
     )
 
     if result.id != zadany_task_id:
         messages.warning(
             request,
-            "Skanowanie duplikatów już trwa — to uruchomienie zostało "
-            "pominięte. Odśwież stronę, aby zobaczyć postęp trwającego "
-            "skanowania.",
+            _(
+                "Skanowanie duplikatów już trwa — to uruchomienie zostało "
+                "pominięte. Odśwież stronę, aby zobaczyć postęp trwającego "
+                "skanowania."
+            ),
         )
     else:
         messages.success(
             request,
-            "Skanowanie duplikatów zostało uruchomione w tle. "
-            "Odśwież stronę za chwilę, aby zobaczyć postęp.",
+            _(
+                "Skanowanie duplikatów zostało uruchomione w tle. "
+                "Odśwież stronę za chwilę, aby zobaczyć postęp."
+            ),
         )
     return redirect("deduplikator_autorow:duplicate_authors")
 
@@ -81,11 +92,11 @@ def cancel_scan_view(request):
 
     running_scan = get_running_scan()
     if not running_scan:
-        messages.warning(request, "Brak aktywnego skanowania do anulowania.")
+        messages.warning(request, _("Brak aktywnego skanowania do anulowania."))
         return redirect("deduplikator_autorow:duplicate_authors")
 
     cancel_scan.delay(running_scan.pk)
-    messages.success(request, "Skanowanie zostało oznaczone do anulowania.")
+    messages.success(request, _("Skanowanie zostało oznaczone do anulowania."))
     return redirect("deduplikator_autorow:duplicate_authors")
 
 

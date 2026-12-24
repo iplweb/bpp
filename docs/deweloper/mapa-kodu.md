@@ -82,7 +82,7 @@ graph TB
 
 | Component | Technology |
 |-----------|------------|
-| **Backend** | Python 3.10-3.14, Django |
+| **Backend** | Python 3.11.5-3.14, Django |
 | **Database** | PostgreSQL with custom SQL functions |
 | **Cache** | Redis (sessions, ORM caching, locks) |
 | **Task Queue** | Celery + Redis |
@@ -129,7 +129,11 @@ bpp/
 │   ├── import_*/                 # Data Import (~100k tokens total)
 │   │   ├── import_pracownikow/   # Employee import
 │   │   ├── import_dyscyplin/     # Discipline import
-│   │   └── import_polon/         # POLON system import
+│   │   └── import_polon/         # POLON system import (XLSX)
+│   │
+│   ├── polon_api/                # POL-on 2 raw data dump (per-user tokens, versioned records, admin, Celery);
+│   │                             # HTTP client = package polon2-client
+│   │                             # (github.com/iplweb/polon2-client)
 │   │
 │   └── [30+ supporting apps]     # Various features
 │
@@ -153,10 +157,11 @@ bpp/
 | `models/wydawnictwo_ciagle.py` | Journal article publications | ~12k |
 | `models/wydawnictwo_zwarte.py` | Book/monograph publications | ~10k |
 | `models/jednostka.py` | Organizational units (MPTT tree) | ~5k |
-| `models/uczelnia.py` | University/institution configuration | ~8k |
+| `models/uczelnia.py` | University/institution model: manager, `clean()`/`save()`, remaining fields | ~8k |
+| `models/uczelnia_mixins/` | Abstract parts of `Uczelnia`: OAI domain, look, units, public display, integrations | ~18k |
 | `admin/` | Django admin customizations | 57k |
 | `admin/core.py` | Base admin mixins, author inline generator | ~15k |
-| `views/browse.py` | Public browse/list/detail views | ~10k |
+| `views/browse/` | Public browse/list/detail views (package, one module per topic) | ~25k |
 | `views/autocomplete/` | Select2 autocomplete endpoints | ~8k |
 
 **Domain Model Hierarchy**:
@@ -220,6 +225,7 @@ sequenceDiagram
 | `pbn_api/models/` | PBN entity mirrors (Scientist, Publication, Journal) |
 | `pbn_api/adapters/` | BPP → PBN JSON conversion |
 | `pbn_import/` | Step-based import orchestration with WebSocket progress |
+| `pbn_uzgadnianie/` | „Uzgodnij z PBN”: odświeżenie kopii profilu instytucji → utworzenie/powiązanie brakujących rekordów (importerem `pbn_integrator`) → raport różnic; podgląd = to samo w wycofywanej transakcji |
 | `pbn_export_queue/` | Background export queue with retry strategies |
 
 **Import Steps** (in order):
@@ -304,6 +310,8 @@ graph LR
 | `notifications/` | WebSocket notifications | `Notification`, `NotificationsConsumer` |
 | `ranking_autorow/` | Author rankings | Ranking views and calculations |
 | `nowe_raporty/` | Modern reporting interface | Report forms and exports |
+| `mcp_server/` | Hosted MCP server for AI assistants (wraps `bpp-mcp` in-process) | `KontekstZadania`, `StartMcp` |
+| `oauth_mcp/` | OAuth 2.1 auth server backing `/mcp/auth` (DCR + PKCE) | — (no own models) |
 
 ---
 
@@ -511,6 +519,8 @@ from bpp.admin.helpers.fieldsets import (
 | `/api/v1/` | REST API | Read-only API |
 | `/multiseek/` | Multiseek | Advanced search |
 | `/pbn_import/` | ImportDashboard | PBN import interface |
+| `/mcp/` | StronaMcp | Human-readable MCP connection instructions |
+| `/mcp`, `/mcp/auth` | `mcp_server.routing.RouterHttp` (ASGI, not Django URLconf) | Streamable-HTTP MCP endpoint — public / OAuth-required; 404 when `Uczelnia.mcp_wlaczone` is off |
 
 ---
 
@@ -520,11 +530,18 @@ Key environment variables (via `.env`):
 ```
 DJANGO_BPP_DB_NAME, DJANGO_BPP_DB_USER, DJANGO_BPP_DB_PASSWORD
 DJANGO_BPP_DB_HOST, DJANGO_BPP_DB_PORT
-DJANGO_BPP_REDIS_HOST, DJANGO_BPP_REDIS_PORT
+DJANGO_BPP_DB_POOL (pula połączeń psycopg 3; tylko appserver), DJANGO_BPP_DB_POOL_MIN_SIZE/_MAX_SIZE/_TIMEOUT/_MAX_LIFETIME
+DJANGO_BPP_DB_POOL_RETRY_AFTER (domyślnie 30)  # wyczerpana pula -> 503 + Retry-After, bez zgłoszenia (django_bpp.pula_polaczen)
+DJANGO_BPP_REDIS_HOST, DJANGO_BPP_REDIS_PORT, DJANGO_BPP_REDIS_PASSWORD
 DJANGO_BPP_REDIS_DB_BROKER, DJANGO_BPP_REDIS_DB_CELERY
 DJANGO_BPP_SECRET_KEY
 ROLLBAR_ACCESS_TOKEN (optional)         # Rollbar serwerowy (post_server_item) — sekretny
 ROLLBAR_CLIENT_ACCESS_TOKEN (optional)  # Rollbar front-end (post_client_item) — publiczny
+SENTRY_DSN (optional)                   # Sentry/GlitchTip serwerowy; pusty = wyłączony
+SENTRY_CLIENT_DSN (optional)            # Sentry/GlitchTip front-end — publiczny; pusty = wyłączony
+SENTRY_ENVIRONMENT (optional)           # domyślnie jak Rollbar (production/staging/…)
+SENTRY_TRACES_SAMPLE_RATE (optional)    # domyślnie 0 = bez śledzenia wydajności
+SENTRY_SEND_DEFAULT_PII (optional)      # domyślnie False
 MICROSOFT_AUTH_CLIENT_ID (optional)
 AUTH_LDAP_SERVER_URI (optional)
 ```
@@ -543,6 +560,95 @@ samego projektu — nie wolno ich mylić:
   Rollbar wyłączony (no-op). Wpisywany w `.env` (wzorzec w `.env.example`).
   Token `post_client_item` generuje się w dashboardzie Rollbara:
   Project Settings → Project Access Tokens.
+
+### Zgłaszanie błędów — Rollbar i/lub Sentry (GlitchTip)
+
+Błędy serwerowe trafiają do **każdego skonfigurowanego** backendu:
+
+- **Rollbar** — gdy ustawiony `ROLLBAR_ACCESS_TOKEN`,
+- **Sentry / GlitchTip** — gdy ustawiony `SENTRY_DSN` (oficjalne
+  `sentry-sdk`; GlitchTip mówi protokołem Sentry).
+
+Oba mogą działać równolegle (okres przejściowy). Wyłączenie Rollbara =
+usunięcie `ROLLBAR_ACCESS_TOKEN`; bez `SENTRY_DSN` BPP działa jak dotąd (sam
+Rollbar).
+
+| Zmienna | Domyślnie | Znaczenie |
+|---|---|---|
+| `SENTRY_DSN` | (pusta) | DSN projektu w GlitchTip; pusty = Sentry wyłączony |
+| `SENTRY_CLIENT_DSN` | (pusta) | DSN dla błędów z przeglądarki; publiczny (w HTML), nigdy nie brany z `SENTRY_DSN`; pusty = nic się nie ładuje |
+| `SENTRY_ENVIRONMENT` | jak Rollbar | `development`, `production` albo `staging` (gdy `DJANGO_BPP_ENABLE_TEST_CONFIGURATION`) |
+| `SENTRY_TRACES_SAMPLE_RATE` | `0` | ułamek żądań do śledzenia wydajności; `0` = wyłączone |
+| `SENTRY_SEND_DEFAULT_PII` | `False` | czy wysyłać dane użytkownika, IP, ciasteczka |
+
+W kodzie **nie wołamy** `rollbar.report_*` ani `sentry_sdk.capture_*`
+bezpośrednio — tylko `bpp.zglaszanie_bledow.capture_exception()` /
+`capture_message()` (sygnatury zbliżone do Rollbara: `extra_data` → `extra`).
+Do „połykanych" wyjątków służy `bpp.util.zaloguj_polkniety_wyjatek`
+(parametr `do_monitoringu`).
+
+Co łapie Sentry bez udziału kodu: nieobsłużone wyjątki widoków
+(`DjangoIntegration`), błędy zadań Celery (`CeleryIntegration`) i wpisy
+ERROR z loggerów z handlerem `sentry` w `LOGGING` (dziś: `denorm_queue`).
+Inicjalizacja i filtry: `src/bpp/sentry_config.py` — wyciszenia z
+`django_bpp.rollbar_filters` (np. `DJANGO_BPP_ROLLBAR_IGNORE_SMTP_AUTH_ERRORS`)
+obowiązują oba backendy. Zdarzenia z `manage.py shell` / `shell_plus`
+(ręczne i maszynowe skrypty `-c "…"`) `before_send` odrzuca — uruchamiający
+i tak widzi traceback, a na stderr dostaje ostrzeżenie „Pominięto zgłoszenie…”.
+Do sprawdzenia wysyłki z shella: `BPP_SENTRY_WYSYLAJ_Z_SHELLA=1` (na serwerze
+`docker compose exec -e BPP_SENTRY_WYSYLAJ_Z_SHELLA=1 appserver …`). Zdarzenia
+z pozostałych poleceń `manage.py` mają tag `polecenie` (np. `polecenie:pbn_wyslij` w wyszukiwarce GlitchTipa).
+
+Dane osobowe w zdarzeniach Sentry czyszczą dwie warstwy: `zamaz_pola_wrazliwe`
+w `before_send` (po nazwie klucza, rekurencyjnie: hasła, tokeny, ciasteczka —
+także w treści żądań POST; dawniej `EventScrubber` z SDK, usunięty
+w sentry-sdk 3.0, którego następca `data_collection` nie czyści treści
+żądań) i silnik Relay z Sentry
+(pakiet `sentry-relay`, w procesie, bez osobnej usługi) — po **wartości**:
+e-maile, adresy IP, PESEL, numery kont (także `PL61 1090 …` ze spacjami),
+karty, tokeny `Bearer`, hasła w URL-ach, klucze PEM. Działa też na zmiennych
+lokalnych ramek (`repr` obiektów), komunikatach wyjątków i breadcrumbs;
+kodu źródłowego ramek i ścieżek plików celowo nie rusza. Reguły:
+`KONFIGURACJA_PII` w `sentry_config.py`. Relay po cichu ignoruje nieznaną
+nazwę reguły, a błędny selektor wyłącza całe czyszczenie — każda reguła ma
+przypadek w `test_sentry_dane_osobowe.py` (tam też lista identyfikatorów,
+które muszą przejść nietknięte: ORCID, DOI, ISBN, ISSN, id PBN). Gdy Relay
+się wysypie, zdarzenie i tak idzie (oczyszczone samą warstwą 1) z tagiem
+`bpp_pii_relay=blad` — szukaj go w GlitchTipie po aktualizacji pakietu.
+
+**Sprawdzenie na żywo** (po aktualizacji sentry-sdk, zmianie
+`sentry_config.py` albo GlitchTipa): `python src/manage.py test_sentry`
+(na serwerze `docker compose exec appserver python src/manage.py test_sentry`).
+Polecenie wysyła do środowiska `test` (bez alertów produkcyjnych) zgłoszenie
+„TEST czyszczenia danych osobowych [znacznik]” z fałszywym PESEL-em,
+e-mailem, hasłem, IBAN-em, kartą, IP i tokenami w komunikacie, zmiennych
+ramek, `extra`, breadcrumbs i nagłówkach, i wypisuje te wartości — żadnej
+nie może być w zdarzeniu w GlitchTipie. Ten sam scenariusz z atrapą
+transportu sprawdza w CI `test_polecenie_test_sentry.py`.
+
+#### Błędy z przeglądarki
+
+Front-end zgłasza błędy JavaScriptu do każdego skonfigurowanego backendu:
+Rollbara (`ROLLBAR_CLIENT_ACCESS_TOKEN`) i Sentry/GlitchTip
+(`SENTRY_CLIENT_DSN`). Skrypty wchodzą wcześnie w `<head>`: oba w `base.html`,
+a w panelu administracyjnym (`admin/base.html`) tylko Sentry/GlitchTip — Rollbar
+JS nigdy tam nie był ładowany.
+
+- `bledy-przegladarki-entry.js` → `dist/bledy-przegladarki.js` (Grunt:
+  `esbuildBledyPrzegladarki`; `@sentry/browser` z npm, bez CDN). Konfigurację
+  podaje context processor `bpp.context_processors.sentry` przez `json_script`.
+- `filtry-bledow.js` — wspólna reguła odsiewania szumu (obce skrypty,
+  zgłoszenia bez treści) dla obu backendów.
+- `czyszczenie-zdarzen.js` — dane osobowe. `sentry-relay` działa w procesie
+  serwera i zdarzeń z przeglądarki nie widzi, więc czyścimy w `beforeSend`:
+  wartości parametrów i fragmenty URL-i, tokeny w ścieżkach, ciasteczka, pola
+  wrażliwe po nazwie oraz e-maile, IP, PESEL, konta, karty i tokeny po wartości
+  (także w breadcrumbs). Gdy czyszczenie się wysypie, idzie zdarzenie okrojone do
+  typu wyjątku, z tagiem `bpp_pii=blad`. Zmieniając `KONFIGURACJA_PII`, zmień też
+  ten plik; testy: `tests/js/czyszczenie-zdarzen.test.js`.
+- SDK v11 **nie ma** `sendDefaultPii`, a `dataCollection` domyślnie zbiera
+  wszystko — wyłączamy je jawnie. Bez session replay, śledzenia wydajności,
+  sesji i breadcrumbs z konsoli.
 
 ---
 

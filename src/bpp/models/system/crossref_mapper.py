@@ -50,6 +50,20 @@ class Crossref_Mapper(models.Model):
         "bpp.Charakter_Formalny", on_delete=models.CASCADE, null=True, blank=True
     )
 
+    # FD#639: typ MNiSW podpowiadany przy imporcie publikacji danego typu
+    # CrossRef (importer publikacji, „Pobierz z CrossRef" w adminie).
+    # SET_NULL: usunięcie typu MNiSW nie może skasować wiersza mapowania.
+    typ_kbn_bpp = models.ForeignKey(
+        "bpp.Typ_KBN",
+        verbose_name="Typ MNiSW",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        limit_choices_to={"ukryty": False},
+        help_text="Typ MNiSW ustawiany automatycznie przy imporcie prac "
+        "tego typu CrossRef. Puste — typ MNiSW wybiera operator.",
+    )
+
     jest_wydawnictwem_zwartym = models.BooleanField(
         "Jest wydawnictwem zwartym",
         default=False,

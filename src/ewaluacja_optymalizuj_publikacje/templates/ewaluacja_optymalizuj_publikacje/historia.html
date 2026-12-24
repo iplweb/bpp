@@ -1,28 +1,29 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load prace %}
 
 {% block title %}Historia optymalizacji - {{ publikacja.tytul_oryginalny|truncatewords:10 }}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "multiseek:index" %}">Wyszukiwanie</a></li>
+    <li><a href="{% url "multiseek:index" %}">{% translate "Wyszukiwanie" %}</a></li>
     <li><a href="{% url "bpp:browse_praca_by_slug" publikacja.slug %}">{{ publikacja.tytul_oryginalny|truncatewords_html:15|safe_tytul }}</a></li>
-    <li><a href="{% url "ewaluacja_optymalizuj_publikacje:optymalizuj" publikacja.slug %}">Optymalizuj</a></li>
-    <li class="current">Historia</li>
+    <li><a href="{% url "ewaluacja_optymalizuj_publikacje:optymalizuj" publikacja.slug %}">{% translate "Optymalizuj" %}</a></li>
+    <li class="current">{% translate "Historia" %}</li>
 {% endblock %}
 
 {% block extrahead %}
 <style>
     .history-card {
-        border: 1px solid #ddd;
+        border: 1px solid var(--bpp-ramka, #ddd);
         border-radius: 8px;
         padding: 20px;
         margin-bottom: 20px;
-        background: #f9f9f9;
+        background: var(--bpp-tlo-pow-2, #f9f9f9);
     }
 
     .change-item {
-        background: white;
+        background: var(--bpp-tlo-pow, white);
         padding: 15px;
         margin: 10px 0;
         border-left: 4px solid #667eea;
@@ -37,20 +38,20 @@
     }
 
     .value-before {
-        background: #ffe5e5;
+        background: var(--bpp-tlo-blad, #ffe5e5);
         padding: 10px;
         border-radius: 4px;
     }
 
     .value-after {
-        background: #e5ffe5;
+        background: var(--bpp-tlo-sukces, #e5ffe5);
         padding: 10px;
         border-radius: 4px;
     }
 
     .change-arrow {
         font-size: 1.5em;
-        color: #667eea;
+        color: var(--bpp-tekst-przygaszony, #667eea);
         text-align: center;
         padding: 10px;
     }

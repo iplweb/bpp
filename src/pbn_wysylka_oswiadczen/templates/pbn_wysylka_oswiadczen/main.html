@@ -1,11 +1,12 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 
 {% block title %}Wysyłka oświadczeń do PBN - {{ block.super }}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li class="current">Wysyłka oświadczeń do PBN</li>
+    <li class="current">{% translate "Wysyłka oświadczeń do PBN" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -39,17 +40,17 @@
                 <div class="row">
                     <div class="medium-6 columns">
                         <label for="rok_od">Rok od:</label>
-                        <input type="number" id="rok_od" name="rok_od" value="{{ rok_od }}" min="2000" max="2100">
+                        <input type="number" id="rok_od" name="rok_od" value="{{ rok_od }}" min="{{ okres_ewaluacji.rok_od }}" max="{{ okres_ewaluacji.rok_do }}">
                     </div>
                     <div class="medium-6 columns">
                         <label for="rok_do">Rok do:</label>
-                        <input type="number" id="rok_do" name="rok_do" value="{{ rok_do }}" min="2000" max="2100">
+                        <input type="number" id="rok_do" name="rok_do" value="{{ rok_do }}" min="{{ okres_ewaluacji.rok_od }}" max="{{ okres_ewaluacji.rok_do }}">
                     </div>
                 </div>
                 <div class="row">
                     <div class="medium-12 columns">
                         <label for="tytul">Tytul (zawiera):</label>
-                        <input type="text" id="tytul" name="tytul" value="{{ tytul }}" placeholder="Wpisz fragment tytulu...">
+                        <input type="text" id="tytul" name="tytul" value="{{ tytul }}" placeholder="{% translate "Wpisz fragment tytułu..." %}">
                     </div>
                 </div>
                 <div class="row">
@@ -95,25 +96,27 @@
             <div class="button-group">
                 <button id="start-fresh-btn" class="button success"
                         hx-post="{% url 'pbn_wysylka_oswiadczen:start' %}"
-                        hx-vals='{"rok_od": "{{ rok_od }}", "rok_do": "{{ rok_do }}", "tytul": "{{ tytul }}", "tylko_odpiete": "{{ tylko_odpiete|yesno:"true,false" }}", "resume_mode": "false"}'
+                        {# xss-ok: escapejs daje poprawne escapy JSON (\u0022), atrybut nie da się domknąć #}
+                        hx-vals='{"rok_od": "{{ rok_od|escapejs }}", "rok_do": "{{ rok_do|escapejs }}", "tytul": "{{ tytul|escapejs }}", "tylko_odpiete": "{{ tylko_odpiete|yesno:"true,false" }}", "resume_mode": "false"}'
                         hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
                         hx-swap="none"
-                        hx-on:htmx:after-request="handleStartResponse(event)">
+                        data-po-odpowiedzi="start">
                     <span class="fi-play"></span> Wyślij wybrane rekordy
                 </button>
 
                 {% if can_resume %}
                 <button id="resume-btn" class="button warning"
                         hx-post="{% url 'pbn_wysylka_oswiadczen:start' %}"
-                        hx-vals='{"rok_od": "{{ rok_od }}", "rok_do": "{{ rok_do }}", "tytul": "{{ tytul }}", "tylko_odpiete": "{{ tylko_odpiete|yesno:"true,false" }}", "resume_mode": "true"}'
+                        {# xss-ok: escapejs daje poprawne escapy JSON (\u0022), atrybut nie da się domknąć #}
+                        hx-vals='{"rok_od": "{{ rok_od|escapejs }}", "rok_do": "{{ rok_do|escapejs }}", "tytul": "{{ tytul|escapejs }}", "tylko_odpiete": "{{ tylko_odpiete|yesno:"true,false" }}", "resume_mode": "true"}'
                         hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
                         hx-swap="none"
-                        hx-on:htmx:after-request="handleStartResponse(event)">
+                        data-po-odpowiedzi="start">
                     <span class="fi-fast-forward"></span> Kontynuuj
                 </button>
                 {% endif %}
 
-                <a href="{% url 'pbn_wysylka_oswiadczen:export-excel' %}?rok_od={{ rok_od }}&rok_do={{ rok_do }}&tytul={{ tytul|urlencode }}&tylko_odpiete={{ tylko_odpiete|yesno:"true,false" }}" class="button secondary">
+                <a data-pobieranie href="{% url 'pbn_wysylka_oswiadczen:export-excel' %}?rok_od={{ rok_od }}&rok_do={{ rok_do }}&tytul={{ tytul|urlencode }}&tylko_odpiete={{ tylko_odpiete|yesno:"true,false" }}" class="button secondary">
                     <span class="fi-page-export"></span> Eksportuj do Excel
                 </a>
             </div>
@@ -126,7 +129,8 @@
     </div>
 
     <div class="large-6 columns">
-        <div id="task-status-panel">
+        <div id="task-status-panel"
+             data-status-url="{% url 'pbn_wysylka_oswiadczen:status-partial' %}">
             {% include "pbn_wysylka_oswiadczen/_task_status.html" %}
         </div>
     </div>
@@ -147,64 +151,6 @@
     </div>
 </div>
 
-<script>
-var statusPollingInterval = null;
-
-function refreshStatusPanel() {
-    htmx.ajax('GET', '{% url "pbn_wysylka_oswiadczen:status-partial" %}', {target: '#task-status-panel', swap: 'innerHTML'});
-}
-
-function startStatusPolling() {
-    // Refresh immediately
-    refreshStatusPanel();
-
-    // Clear any existing interval
-    if (statusPollingInterval) {
-        clearInterval(statusPollingInterval);
-    }
-
-    // Start polling every 3 seconds
-    statusPollingInterval = setInterval(function() {
-        // Only poll if there's a running or pending task
-        if (document.querySelector('.task-running')) {
-            refreshStatusPanel();
-        } else {
-            // Task finished, stop polling
-            clearInterval(statusPollingInterval);
-            statusPollingInterval = null;
-        }
-    }, 3000);
-}
-
-function handleStartResponse(event) {
-    var errorContainer = document.getElementById('start-error');
-    var errorMessage = document.getElementById('start-error-message');
-
-    try {
-        var response = JSON.parse(event.detail.xhr.response);
-        if (response.success) {
-            // Hide any previous error
-            errorContainer.style.display = 'none';
-            // Start polling
-            startStatusPolling();
-        } else {
-            // Show error message
-            errorMessage.textContent = response.error || 'Wystapil nieznany blad';
-            errorContainer.style.display = 'block';
-        }
-    } catch (e) {
-        // If response is not JSON, show generic error
-        errorMessage.textContent = 'Blad komunikacji z serwerem';
-        errorContainer.style.display = 'block';
-    }
-}
-
-// Also start polling on page load if there's an active task
-document.addEventListener('DOMContentLoaded', function() {
-    if (document.querySelector('.task-running')) {
-        startStatusPolling();
-    }
-});
-</script>
+<script src="{% static 'pbn_wysylka_oswiadczen/js/main.js' %}"></script>
 
 {% endblock %}

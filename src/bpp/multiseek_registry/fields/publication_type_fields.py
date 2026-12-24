@@ -1,6 +1,8 @@
 """Publication type and format query objects."""
 
+from django.contrib.contenttypes.models import ContentType
 from django.db.models import Q
+from django.utils.translation import gettext_lazy as _
 from mptt.forms import TreeNodeChoiceFieldMixin
 from mptt.settings import DEFAULT_LEVEL_INDICATOR
 from multiseek.logic import (
@@ -16,14 +18,16 @@ from multiseek.logic import (
 
 from bpp import const
 from bpp.models import Autorzy, Charakter_Formalny, Typ_Odpowiedzialnosci
+from bpp.models.cache.rekord import NAZWY_TYPOW_REKORDU
 from bpp.models.konferencja import Konferencja
 from bpp.multiseek_registry.mixins import BppMultiseekVisibilityMixin
 
 from .constants import UNION, UNION_OPS_ALL
+from .factories import TlumaczoneWartosciMixin, obiekt_slownika
 
 
 class Typ_OdpowiedzialnosciQueryObject(BppMultiseekVisibilityMixin, QueryObject):
-    label = "Typ odpowiedzialności"
+    label = _("Typ odpowiedzialności")
     type = VALUE_LIST
     values = Typ_Odpowiedzialnosci.objects.all()
     ops = [EQUAL, DIFFERENT, UNION]
@@ -33,7 +37,11 @@ class Typ_OdpowiedzialnosciQueryObject(BppMultiseekVisibilityMixin, QueryObject)
     public = False
 
     def value_from_web(self, value):
-        return Typ_Odpowiedzialnosci.objects.filter(nazwa=value).first()
+        return obiekt_slownika(Typ_Odpowiedzialnosci.objects.all(), value)
+
+    def value_to_web(self, value):
+        obj = obiekt_slownika(Typ_Odpowiedzialnosci.objects.all(), value)
+        return value if obj is None else str(obj)
 
     def real_query(self, value, operation):
         if operation in EQUALITY_OPS_ALL:
@@ -52,16 +60,13 @@ class Typ_OdpowiedzialnosciQueryObject(BppMultiseekVisibilityMixin, QueryObject)
         return ret
 
 
-class TypRekorduObject(BppMultiseekVisibilityMixin, ValueListQueryObject):
-    label = "Typ rekordu"
+class TypRekorduObject(
+    TlumaczoneWartosciMixin, BppMultiseekVisibilityMixin, ValueListQueryObject
+):
+    label = _("Typ rekordu")
     field_name = "typ_rekordu"
-    values = ["publikacje", "streszczenia", "inne"]
+    values = [_("publikacje"), _("streszczenia"), _("inne")]
     ops = [EQUAL, DIFFERENT]
-
-    def value_from_web(self, value):
-        if value not in self.values:
-            return
-        return value
 
     def real_query(self, value, operation):
         if value == "publikacje":
@@ -81,6 +86,7 @@ class TypRekorduObject(BppMultiseekVisibilityMixin, ValueListQueryObject):
         return q
 
     def to_djangoql(self, value, operation):
+        value = self.value_from_web(value)  # polskie brzmienie (FD 669)
         neg = str(operation) in {str(o) for o in DIFFERENT_ALL}
         if value == "publikacje":
             frag = "charakter_formalny.publikacja = True"
@@ -98,16 +104,46 @@ class TypRekorduObject(BppMultiseekVisibilityMixin, ValueListQueryObject):
         return frag
 
 
-class CharakterOgolnyQueryObject(BppMultiseekVisibilityMixin, ValueListQueryObject):
-    label = "Charakter formalny ogólny"
-    field_name = "charakter_formalny_ogolny"
-    values = ["artykuł", "rozdział", "książka", "inne"]
+class RodzajWydawnictwaQueryObject(
+    TlumaczoneWartosciMixin, BppMultiseekVisibilityMixin, ValueListQueryObject
+):
+    """Rodzaj rekordu w bazie: wydawnictwo ciągłe, zwarte, patent, praca
+    doktorska, praca habilitacyjna — czyli tabela, z której rekord pochodzi.
+
+    Tym samym kryterium liczą liczniki strony głównej („Artykuły”, „Książki
+    i rozdziały”…), więc liczba na liczniku zgadza się z liczbą wyników po
+    kliknięciu w niego."""
+
+    label = _("Rodzaj wydawnictwa")
+    field_name = "rodzaj_wydawnictwa"
+    values = list(NAZWY_TYPOW_REKORDU.values())
     ops = [EQUAL, DIFFERENT]
 
-    def value_from_web(self, value):
-        if value not in self.values:
-            return
-        return value
+    #: polskie brzmienie wartości → nazwa modelu (ContentType w ``id[0]``).
+    _MODELE = {str(nazwa): model for model, nazwa in NAZWY_TYPOW_REKORDU.items()}
+
+    def real_query(self, value, operation):
+        model = self._MODELE.get(value)
+        if model is None:
+            raise NotImplementedError()
+        ct = ContentType.objects.get_by_natural_key("bpp", model)
+        q = Q(id__0=ct.pk)
+        if operation == DIFFERENT:
+            return ~q
+        return q
+
+    def to_djangoql(self, value, operation):
+        # DjangoQL nie widzi typu rekordu (ContentType w kluczu złożonym).
+        return None
+
+
+class CharakterOgolnyQueryObject(
+    TlumaczoneWartosciMixin, BppMultiseekVisibilityMixin, ValueListQueryObject
+):
+    label = _("Charakter formalny ogólny")
+    field_name = "charakter_formalny_ogolny"
+    values = [_("artykuł"), _("rozdział"), _("książka"), _("inne")]
+    ops = [EQUAL, DIFFERENT]
 
     def real_query(self, value, operation):
         if value == "artykuł":
@@ -142,6 +178,7 @@ class CharakterOgolnyQueryObject(BppMultiseekVisibilityMixin, ValueListQueryObje
     }
 
     def to_djangoql(self, value, operation):
+        value = self.value_from_web(value)  # polskie brzmienie (FD 669)
         kod = self._DJANGOQL_OGOLNY.get(value)
         if kod is None:
             return None
@@ -153,7 +190,7 @@ class CharakterFormalnyQueryObject(
     BppMultiseekVisibilityMixin, TreeNodeChoiceFieldMixin, ValueListQueryObject
 ):
     field_name = "charakter_formalny"
-    label = "Charakter formalny"
+    label = _("Charakter formalny")
 
     start_level = 0
 
@@ -169,6 +206,21 @@ class CharakterFormalnyQueryObject(
         return Charakter_Formalny.objects.filter(
             nazwa=value.lstrip("-").lstrip(" ")
         ).first()
+
+    def value_to_web(self, value):
+        """Zmapuj zapisaną wartość na DOKŁADNĄ etykietę z listy wyboru.
+
+        Pole jest typu VALUE_LIST — widget multiseeka ustawia ``select.val()``,
+        więc zapisana wartość musi równać się jednej z opcji (``values``), a te
+        są etykietami MPTT z prefiksem poziomu (i wiodącą spacją). Gdy w boxie
+        ląduje samo ``nazwa`` (np. z „klik w charakter" na stronie autora),
+        bez tego mapowania select nie trafia w żadną opcję i pole jest puste —
+        mimo że samo wyszukiwanie działa (``value_from_web`` zdejmuje prefiks).
+        """
+        obj = self.value_from_web(value)
+        if obj is None:
+            return value
+        return self.label_from_instance(obj)
 
     def __init__(self, *args, **kwargs):
         ValueListQueryObject.__init__(self, *args, **kwargs)
@@ -222,15 +274,12 @@ class CharakterFormalnyQueryObject(
         return f'charakter_z_podrzednymi__rel {rel_op} "{label} [{obj.pk}]"'
 
 
-class RodzajKonferenckjiQueryObject(BppMultiseekVisibilityMixin, ValueListQueryObject):
-    label = "Rodzaj konferencji"
+class RodzajKonferenckjiQueryObject(
+    TlumaczoneWartosciMixin, BppMultiseekVisibilityMixin, ValueListQueryObject
+):
+    label = _("Rodzaj konferencji")
     field_name = "rodzaj_konferencji"
-    values = ["krajowa", "międzynarodowa", "lokalna"]
-
-    def value_from_web(self, value):
-        if value not in self.values:
-            return
-        return value
+    values = [_("krajowa"), _("międzynarodowa"), _("lokalna")]
 
     def real_query(self, value, operation):
         if value == "krajowa":
@@ -252,6 +301,7 @@ class RodzajKonferenckjiQueryObject(BppMultiseekVisibilityMixin, ValueListQueryO
     }
 
     def to_djangoql(self, value, operation):
+        value = self.value_from_web(value)  # polskie brzmienie (FD 669)
         tk = self._DJANGOQL_TK.get(value)
         if tk is None:
             return None

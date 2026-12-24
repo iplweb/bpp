@@ -8,15 +8,18 @@ autocomplete used by the search bar.
 import sys
 import traceback
 
-import rollbar
 from django.contrib import messages
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views.decorators.http import require_http_methods
 
 from bpp.const import GR_WPROWADZANIE_DANYCH
 from bpp.models import Autor
 from bpp.models.cache import Rekord
+from bpp.permissions import group_required
+from bpp.zglaszanie_bledow import capture_exception
 from pbn_downloader_app.freshness import is_pbn_people_data_fresh
 from pbn_downloader_app.models import PbnDownloadTask
 
@@ -27,6 +30,7 @@ from ..models import (
     NotADuplicate,
 )
 from ..utils.counters import get_latest_usable_scan
+from ..utils.teksty_js import teksty_js
 from .helpers import (
     MIN_PEWNOSC_DO_WYSWIETLENIA,
     _add_dyscypliny_to_duplicates,
@@ -34,7 +38,7 @@ from .helpers import (
     _calculate_year_range,
     _get_next_candidate_group,
     get_running_scan,
-    group_required,
+    lata_okresu,
 )
 
 TEMPLATE_DUPLICATE_AUTHORS = "deduplikator_autorow/duplicate_authors.html"
@@ -90,7 +94,22 @@ def _build_base_context(request, running_scan, completed_scan, mode):
         "pbn_data_fresh": pbn_data_fresh,
         "pbn_stale_message": pbn_stale_message,
         "pbn_last_download": pbn_last_download,
+        "teksty_js": teksty_js(),
     }
+
+
+def _add_okres_context(request, context, completed_scan):
+    """Lata wybranego okresu (dyscypliny, linki do prac) i — gdy ostatnie
+    skanowanie liczyło priorytet dla innego okresu — ten okres, żeby
+    pokazać ostrzeżenie."""
+    rok_od, rok_do = lata_okresu(request)
+    context["rok_od"] = rok_od
+    context["rok_do"] = rok_do
+    okres_skanu = completed_scan.okres if completed_scan else None
+    context["okres_skanu"] = okres_skanu
+    context["okres_skanu_inny"] = okres_skanu is not None and (
+        (okres_skanu.rok_od, okres_skanu.rok_do) != (rok_od, rok_do)
+    )
 
 
 def _add_pending_counts(context, completed_scan, confidence_band):
@@ -189,8 +208,11 @@ def _apply_confidence_band(
     return candidates_for_author
 
 
-def _build_main_author_context(context, glowny_autor, candidates_for_author):
-    """Uzupełnij kontekst danymi głównego autora i jego duplikatów."""
+def _build_main_author_context(
+    context, glowny_autor, candidates_for_author, rok_od, rok_do
+):
+    """Uzupełnij kontekst danymi głównego autora i jego duplikatów
+    (dyscypliny z lat ``rok_od``–``rok_do`` — wybrany okres ewaluacji)."""
     from bpp.models import Autor_Dyscyplina
 
     context["glowny_autor"] = glowny_autor
@@ -226,13 +248,13 @@ def _build_main_author_context(context, glowny_autor, candidates_for_author):
     # Get main author's publications and disciplines
     context["glowny_autor_dyscypliny"] = (
         Autor_Dyscyplina.objects.filter(
-            autor=glowny_autor, rok__gte=2022, rok__lte=2025
+            autor=glowny_autor, rok__gte=rok_od, rok__lte=rok_do
         )
         .select_related("dyscyplina_naukowa", "subdyscyplina_naukowa")
         .order_by("rok")
     )
 
-    _add_dyscypliny_to_duplicates(duplikaty_z_publikacjami)
+    _add_dyscypliny_to_duplicates(duplikaty_z_publikacjami, rok_od, rok_do)
 
     glowny_autor_qs = Rekord.objects.prace_autora(glowny_autor)
     context["glowne_publikacje"] = glowny_autor_qs[:500]
@@ -264,14 +286,22 @@ def duplicate_authors_view(request):
     confidence_threshold_frac = MIN_PEWNOSC_DO_WYSWIETLENIA / 100.0
 
     context = _build_base_context(request, running_scan, completed_scan, mode)
+    _add_okres_context(request, context, completed_scan)
 
     # If no completed scan, show "run scan first" message
     if not completed_scan:
         if running_scan:
             messages.info(
                 request,
-                f"Skanowanie w toku: {running_scan.progress_percent}% "
-                f"({running_scan.authors_scanned}/{running_scan.total_authors_to_scan} autorów)",
+                _(
+                    "Skanowanie w toku: %(procent)s%% "
+                    "(%(zeskanowano)s/%(wszystkich)s autorów)"
+                )
+                % {
+                    "procent": running_scan.progress_percent,
+                    "zeskanowano": running_scan.authors_scanned,
+                    "wszystkich": running_scan.total_authors_to_scan,
+                },
             )
         return render(request, TEMPLATE_DUPLICATE_AUTHORS, context)
 
@@ -302,11 +332,20 @@ def duplicate_authors_view(request):
         if context["pending_candidates_count"] == 0:
             messages.info(
                 request,
-                "Brak duplikatów do sprawdzenia. Wszystkie zostały już przetworzone.",
+                _(
+                    "Brak duplikatów do sprawdzenia. Wszystkie zostały już "
+                    "przetworzone."
+                ),
             )
         return render(request, TEMPLATE_DUPLICATE_AUTHORS, context)
 
-    _build_main_author_context(context, glowny_autor, candidates_for_author)
+    _build_main_author_context(
+        context,
+        glowny_autor,
+        candidates_for_author,
+        context["rok_od"],
+        context["rok_do"],
+    )
     return render(request, TEMPLATE_DUPLICATE_AUTHORS, context)
 
 
@@ -336,7 +375,11 @@ def mark_non_duplicate(request):
         return redirect("deduplikator_autorow:duplicate_authors")
 
     if not scientist_pk:
-        return _respond(False, "Brak wymaganego parametru: scientist_pk", status=400)
+        return _respond(
+            False,
+            _("Brak wymaganego parametru: %(parametr)s") % {"parametr": "scientist_pk"},
+            status=400,
+        )
 
     try:
         autor = Autor.objects.get(pk=scientist_pk)
@@ -346,24 +389,34 @@ def mark_non_duplicate(request):
         )
 
         if created:
-            return _respond(True, f"Autor {autor} oznaczony jako nie-duplikat.")
+            return _respond(
+                True,
+                _("Autor %(autor)s oznaczony jako nie-duplikat.") % {"autor": autor},
+            )
         return _respond(
-            True, f"Autor {autor} był już oznaczony jako nie-duplikat.", level="info"
+            True,
+            _("Autor %(autor)s był już oznaczony jako nie-duplikat.")
+            % {"autor": autor},
+            level="info",
         )
 
     except Autor.DoesNotExist:
-        return _respond(False, "Nie znaleziono autora o podanym ID.", status=404)
+        return _respond(False, _("Nie znaleziono autora o podanym ID."), status=404)
     except Exception:
         traceback.print_exc()
-        rollbar.report_exc_info(sys.exc_info())
+        capture_exception(sys.exc_info())
         return _respond(
             False,
-            "Wystąpił wewnętrzny błąd podczas oznaczania autora. Spróbuj ponownie później.",
+            _(
+                "Wystąpił wewnętrzny błąd podczas oznaczania autora. Spróbuj "
+                "ponownie później."
+            ),
             status=500,
         )
 
 
 @group_required(GR_WPROWADZANIE_DANYCH)
+@require_http_methods(["POST"])
 def reset_skipped_authors(request):
     """
     Widok do resetowania listy pominiętych autorów i rozpoczęcia od początku.
@@ -381,7 +434,10 @@ def reset_skipped_authors(request):
         request.session.modified = True
         messages.success(
             request,
-            "Lista pominiętych autorów i historia nawigacji zostały wyczyszczone. Rozpoczynasz od początku.",
+            _(
+                "Lista pominiętych autorów i historia nawigacji zostały "
+                "wyczyszczone. Rozpoczynasz od początku."
+            ),
         )
 
     return redirect("deduplikator_autorow:duplicate_authors")
@@ -396,7 +452,13 @@ def reset_not_duplicates(request):
         count = NotADuplicate.objects.count()
         NotADuplicate.objects.all().delete()
         _trigger_rescan_after_reset(
-            request, f"Zresetowano {count} autorów oznaczonych jako nie-duplikat"
+            request,
+            ngettext(
+                "Zresetowano %(count)s autora oznaczonego jako nie-duplikat",
+                "Zresetowano %(count)s autorów oznaczonych jako nie-duplikat",
+                count,
+            )
+            % {"count": count},
         )
     return redirect("deduplikator_autorow:duplicate_authors")
 
@@ -454,7 +516,11 @@ def mark_candidate_not_duplicate(request):
         return redirect("deduplikator_autorow:duplicate_authors")
 
     if not candidate_id:
-        return _respond(False, "Brak wymaganego parametru: candidate_id", status=400)
+        return _respond(
+            False,
+            _("Brak wymaganego parametru: %(parametr)s") % {"parametr": "candidate_id"},
+            status=400,
+        )
 
     try:
         candidate = DuplicateCandidate.objects.get(pk=candidate_id)
@@ -469,14 +535,17 @@ def mark_candidate_not_duplicate(request):
 
         return _respond(
             True,
-            f"Autor {candidate.duplicate_autor_name} oznaczony jako nie-duplikat.",
+            _("Autor %(autor)s oznaczony jako nie-duplikat.")
+            % {"autor": candidate.duplicate_autor_name},
         )
 
     except DuplicateCandidate.DoesNotExist:
-        return _respond(False, "Nie znaleziono kandydata o podanym ID.", status=404)
+        return _respond(False, _("Nie znaleziono kandydata o podanym ID."), status=404)
     except Exception:
         traceback.print_exc()
-        rollbar.report_exc_info(sys.exc_info())
+        capture_exception(sys.exc_info())
         return _respond(
-            False, "Wystąpił wewnętrzny błąd podczas oznaczania kandydata.", status=500
+            False,
+            _("Wystąpił wewnętrzny błąd podczas oznaczania kandydata."),
+            status=500,
         )

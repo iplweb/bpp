@@ -8,21 +8,23 @@ repos:
       # A lower pin here caused pre-commit to accept an I001 layout that
       # ruff 0.15.x (used by CI) rejected — the diff was invisible
       # locally until GitHub Actions failed.
-      rev: v0.16.1
+      rev: v0.17.8
       hooks:
         - id: ruff
           args: ["--fix", "--exit-non-zero-on-fix"]
         - id: ruff-format
 
     - repo: https://github.com/astral-sh/uv-pre-commit
-      # Trzymaj z grubsza w parze z wersją uv w użyciu (obecnie 0.11.14).
+      # Trzymaj w parze z wersją uv w CI, w Dockerfile (obecnie 0.13.5) i w
+      # bin/prepare-developer-machine/lib.sh, gdzie razem z UV_VERSION trzeba
+      # zmienić UV_INSTALLER_SHA256.
       # Hook bundluje własne uv — nowszy pin potrafi przepisać uv.lock do
       # nowszego formatu wewnętrznego (churn), więc celowo pinujemy tag
       # najbliższy uv-owi z tego środowiska zamiast "latest". Domyślny
       # scope hooka to ^(uv\.lock|pyproject\.toml|uv\.toml)$ — NIE poszerzać.
       # Gwarantuje, że każdy commit dotykający deps ma spójny uv.lock;
       # autorytatywnym gate'em (nie do obejścia) jest job `lockfile` w CI.
-      rev: 0.11.15
+      rev: 0.13.5
       hooks:
         - id: uv-lock
 
@@ -73,18 +75,31 @@ repos:
             # `mkdocs build --strict` parsuje plik bez problemu.
             exclude: ^(docker-compose\.test\.ci\.yml|mkdocs\.yml)$
         -   id: check-toml
+        # `src/cerif_export/tests/xsd/` to VENDOROWANE schematy XSD (profil
+        # OpenAIRE CERIF 1.2 + koperta OAI-PMH 2.0) — kopie plików cudzych,
+        # pobrane wprost od wydawcy. Nie normalizujemy w nich białych znaków:
+        # plik ma zostać porównywalny bajt-w-bajt z upstreamem, żeby przy
+        # podbiciu wersji diff pokazywał ZMIANY SCHEMATU, a nie nasze
+        # przeformatowanie. Wyjątek nie obejmuje naszego pliku spinającego
+        # `oai-pmh-z-profilem.xsd` — ten piszemy sami.
         -   id: end-of-file-fixer
-            exclude: ^baseline-sql/baseline\.sql$
+            exclude: &wylaczone_z_bialych_znakow |
+              (?x)^(
+                baseline-sql/baseline\.sql$
+                | src/cerif_export/tests/xsd/(?!oai-pmh-z-profilem\.xsd).*\.xsd$
+              )
         -   id: trailing-whitespace
-            exclude: ^baseline-sql/baseline\.sql$
+            exclude: *wylaczone_z_bialych_znakow
         -   id: mixed-line-ending
-            exclude: ^baseline-sql/baseline\.sql$
+            exclude: *wylaczone_z_bialych_znakow
         -   id: check-added-large-files
             args: ['--maxkb=500']
             # .test_durations to celowy, generowany plik danych pytest-split
             # (~450K, rosnie z liczba testow — same dlugie node-id dominuja
             # rozmiar). Hook ma lapac PRZYPADKOWE bloby, nie ten plik.
-            exclude: ^\.test_durations$
+            # THIRD_PARTY_LICENSES.txt (~1,8 MB) to generowane teksty licencji
+            # skladnikow zewnetrznych (bin/ci/third-party-licenses.py).
+            exclude: ^(\.test_durations|THIRD_PARTY_LICENSES\.txt)$
         -   id: check-merge-conflict
         -   id: check-case-conflict
         -   id: debug-statements
@@ -98,7 +113,7 @@ repos:
         # language: python → izolowany, stdlib-only venv (bez uv sync).
         - id: django-comments-jednoliniowe
           name: Django {# #} jednoliniowe (inaczej tekst wycieka do HTML)
-          entry: python bin/check-django-template-comments.py
+          entry: python bin/ci/check-django-template-comments.py
           language: python
           files: \.html$
           exclude: |
@@ -110,11 +125,58 @@ repos:
               | src/bpp/static/500\.html$
             )
 
+        # Nowe miejsca, w których dane mogą trafić do strony jako HTML
+        # (innerHTML, .html(), |safe, mark_safe...). Istniejące wystąpienia
+        # są w bin/ci/xss-sinki-baseline.json; świadomy wyjątek: komentarz
+        # `xss-ok: <powód>`. Wykluczenia plików (vendor, testy, migracje)
+        # siedzą w samym skrypcie, żeby CI (--wszystkie) liczyło to samo.
+        # Opis: docs/deweloper/ochrona-przed-xss.md.
+        - id: xss-sinki
+          name: "XSS: nowe wstawki danych jako HTML (JS, szablony, Python)"
+          entry: python bin/ci/check-xss-sinki.py
+          language: python
+          files: \.(js|html|py)$
+
+        # Nowy JavaScript, który zablokuje ostra polityka CSP (bez
+        # 'unsafe-inline'/'unsafe-eval'): <script> bez src, on*=,
+        # javascript:, eval. Istniejące miejsca (głównie /admin/) są
+        # w bin/ci/csp-inline-baseline.json; świadomy wyjątek: komentarz
+        # `csp-ok: <powód>`. Opis: docs/deweloper/csp.md.
+        - id: csp-inline
+          name: "CSP: nowy JavaScript inline (script, on*=, javascript:, eval)"
+          entry: python bin/ci/check-csp-inline.py
+          language: python
+          files: \.(js|html|py)$
+
+        # Ruff jest przypięty w DWÓCH miejscach, które muszą być równe:
+        # `ruff==X` w extrze [dev] w pyproject.toml (to ruff z `uv run
+        # ruff`) ORAZ `rev: vX` przy astral-sh/ruff-pre-commit wyżej (to
+        # ruff, którego odpala pre-commit i job CI "Lint changed files").
+        # pre-commit NIE używa ruffa z pyproject — buduje własne izolowane
+        # środowisko z wheela dla tagu spod `rev:`, więc to dwa różne
+        # binaria. Rozjazd = "przechodzi lokalnie, pada w CI" (zdarzyło
+        # się już: niższy `rev` przepuścił układ I001 odrzucony przez CI).
+        # Dependabot podbija TYLKO pin w pyproject (śledzi ekosystem `uv`,
+        # nie `pre-commit`), więc bez tej bramki każdy bump ruffa je
+        # rozjeżdża. Zamienia zasadę pilnowaną komentarzem na zasadę
+        # pilnowaną przez build. language: python → stdlib-only venv.
+        - id: ruff-piny-zsynchronizowane
+          name: "ruff: pin w pyproject == rev w .pre-commit-config"
+          entry: python bin/ci/check-ruff-pin-sync.py
+          language: python
+          pass_filenames: false
+          always_run: true
+
         - id: trufflehog
           name: TruffleHog
           description: Detect secrets in your data.
-          entry: bash -c 'trufflehog git file://. --since-commit HEAD --only-verified --fail --no-update'
+          # Jeden proces na commit (pass_filenames: false) i wspólny limit RAM przez
+          # ~/.config/systemd/user/trufflehog.slice (chezmoi); bez systemd (CI, macOS)
+          # biegnie zwykłe wywołanie.
+          entry: bash -c 't="trufflehog git file://. --since-commit HEAD --only-verified --fail --no-update --concurrency=6"; if command -v systemd-run >/dev/null && [ -S "${XDG_RUNTIME_DIR:-/nonexistent}/bus" ]; then exec systemd-run --user --scope --quiet --collect --slice=trufflehog.slice $t; else exec $t; fi'
           language: system
+          pass_filenames: false
+          require_serial: true
           stages: ["pre-commit", "pre-push"]
 
         # Lint CAŁEGO zakresu gałęzi (origin/dev..HEAD) tym samym ruff-em co
@@ -125,20 +187,28 @@ repos:
         # CI (--from-ref/--to-ref, ten sam przypięty ruff), więc "przechodzi
         # lokalnie, pada w CI" znika. Nie da się tego złapać na pre-commit:
         # commit widzi tylko swoje staged pliki, nie cały zakres gałęzi.
+        #
+        # Fetch BEZ --depth (inaczej niż w CI): w zwykłym klonie płytki fetch
+        # ucina historię całego repo, wspólną dla wszystkich worktree.
         - id: ruff-zakres-galezi
           name: ruff + ruff-format na zakresie origin/dev..HEAD (jak CI)
-          entry: bash -c 'git fetch --no-tags -q --depth=100 origin dev || true; pre-commit run ruff --from-ref origin/dev --to-ref HEAD --show-diff-on-failure && pre-commit run ruff-format --from-ref origin/dev --to-ref HEAD --show-diff-on-failure'
+          entry: bash -c 'git fetch --no-tags -q origin dev || echo "Nie udało się odświeżyć origin/dev — sprawdzam względem lokalnej kopii." >&2; pre-commit run ruff --from-ref origin/dev --to-ref HEAD --show-diff-on-failure && pre-commit run ruff-format --from-ref origin/dev --to-ref HEAD --show-diff-on-failure'
           language: system
           stages: ["pre-push"]
           pass_filenames: false
           always_run: true
 
-#    - repo: https://github.com/gitguardian/ggshield
-#      rev: v1.43.0
-#      hooks:
-#        - id: ggshield
-#          language: python
-#          stages: [commit]
+    # GitGuardian secret detection — the same engine as the GitGuardian
+    # check on GitHub, so secrets get caught before the commit instead of
+    # as an alert on the PR. Needs auth: `uvx ggshield auth login` once per
+    # machine (token lands in ~/.config/ggshield/), or GITGUARDIAN_API_KEY.
+    # False positives: `ggshield secret ignore --last-found` → .gitguardian.yaml.
+    - repo: https://github.com/gitguardian/ggshield
+      rev: v1.56.1
+      hooks:
+        - id: ggshield
+          language_version: python3
+          stages: [pre-commit]
 
     - repo: https://github.com/rhysd/actionlint
       rev: v1.7.8

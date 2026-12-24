@@ -348,11 +348,17 @@ def test_przeglad_callout_nadpisywania_widoczny_przy_on(admin_client, admin_user
     resp = admin_client.get(_przeglad_url(parent))
     html = resp.content.decode("utf-8")
     assert "Włączono nadpisywanie dat zatrudnienia" in html
-    # NADPISANE musi być w confirm-owym onsubmit formularza zapisu osób —
-    # nie wystarczy, że jest gdzieś na stronie (np. sam callout).
-    match = re.search(r'onsubmit="([^"]*)"', html)
+    # NADPISANE musi być w pytaniu (data-confirm) przycisku zapisu osób —
+    # nie wystarczy, że jest gdzieś na stronie (np. sam callout). Bez
+    # onsubmit: atrybuty on* blokuje CSP.
+    match = re.search(r'data-confirm="([^"]*Kontynuować zapis\?)"', html)
     assert match is not None
     assert "NADPISANE" in match.group(1)
+    assert "onsubmit=" not in html
+    # Cała strona przeglądu bez JS blokowanego przez ostrą CSP.
+    from integration_tests.xss.test_csp_bez_inline import skrypty_inline
+
+    assert skrypty_inline(html) == []
 
 
 @pytest.mark.django_db
@@ -427,3 +433,19 @@ def test_integruj_wiersz_kolizja_izolowana_oznacza_wiersz_bledny():
     assert "nakładają się" in row.log_zmian["blad"][0]
     aj.refresh_from_db()
     assert aj.rozpoczal_prace == date(2026, 7, 19)  # nic nie zapisano
+
+
+@pytest.mark.django_db
+def test_integruj_wiersz_pomija_autora_w_koszu():
+    """Autor dopasowany w analizie trafił do kosza przed zapisem — wiersz jest
+    pomijany z powodem w audycie, a rekordy autora zostają nietknięte (dawniej
+    ``Autor.DoesNotExist`` albo zapis do rekordu z kosza)."""
+    row, aj = _scenariusz_tytulowy(nadpisuj=True)
+    row.autor.delete()
+
+    assert _integruj_wiersz(row) is False
+
+    row.refresh_from_db()
+    aj.refresh_from_db()
+    assert row.log_zmian["blad"] == ["Pominięto autora w koszu"]
+    assert aj.rozpoczal_prace == date(2026, 7, 19)

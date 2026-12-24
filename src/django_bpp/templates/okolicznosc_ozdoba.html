@@ -1,0 +1,2 @@
+{% load static %}{# Ozdoba okolicznościowa na pasku menu (bpp/okolicznosci.py). #}
+{% if OKOLICZNOSC.grafika_url %}<img src="{{ OKOLICZNOSC.grafika_url }}" alt="" class="bpp-okolicznosc-ozdoba">{% elif OKOLICZNOSC.rodzaj == "boze_narodzenie" %}{% include "okolicznosc_boze_narodzenie.html" %}{% elif OKOLICZNOSC.rok %}{% include "okolicznosc_nowy_rok.html" %}{% elif OKOLICZNOSC.ozdoba %}<img src="{% static OKOLICZNOSC.ozdoba %}" alt="" class="bpp-okolicznosc-ozdoba">{% endif %}

@@ -192,10 +192,11 @@
 {% else %}
 <div class="callout warning">
     <p>Nie znaleziono możliwości odpinania dla wybranych filtrów.</p>
-    <p>
-        <a href="{% url 'ewaluacja_optymalizacja:analyze-unpinning' %}" class="button">
+    <form method="post" action="{% url 'ewaluacja_optymalizacja:analyze-unpinning' %}">
+        {% csrf_token %}
+        <button type="submit" class="button">
             <span class="fi-refresh"></span> Uruchom analizę
-        </a>
-    </p>
+        </button>
+    </form>
 </div>
 {% endif %}

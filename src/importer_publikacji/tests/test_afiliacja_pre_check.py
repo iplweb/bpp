@@ -60,7 +60,9 @@ def test_create_blokuje_gdy_autor_afiliuje_do_wydzialu(authed_client, jednostka)
     jednostka.save()
     session = _sesja_z_autorem(user, jednostka)
 
-    with patch("importer_publikacji.views.wizard.create_publication_task") as mock_task:
+    with patch(
+        "importer_publikacji.views.wizard.tworzenie.create_publication_task"
+    ) as mock_task:
         url = reverse("importer_publikacji:create", kwargs={"session_id": session.pk})
         response = client.post(url, {})
 
@@ -77,7 +79,9 @@ def test_create_ok_gdy_zwykla_jednostka(authed_client, jednostka):
     client, user = authed_client
     session = _sesja_z_autorem(user, jednostka)
 
-    with patch("importer_publikacji.views.wizard.create_publication_task") as mock_task:
+    with patch(
+        "importer_publikacji.views.wizard.tworzenie.create_publication_task"
+    ) as mock_task:
         mock_task.delay.return_value.id = "create-task-uuid"
         url = reverse("importer_publikacji:create", kwargs={"session_id": session.pk})
         client.post(url, {})
@@ -96,7 +100,9 @@ def test_create_ok_gdy_jednostka_obca(
     client, user = authed_client
     session = _sesja_z_autorem(user, obca_jednostka, uczelnia=uczelnia_z_obca_jednostka)
 
-    with patch("importer_publikacji.views.wizard.create_publication_task") as mock_task:
+    with patch(
+        "importer_publikacji.views.wizard.tworzenie.create_publication_task"
+    ) as mock_task:
         mock_task.delay.return_value.id = "create-task-uuid"
         url = reverse("importer_publikacji:create", kwargs={"session_id": session.pk})
         client.post(url, {})

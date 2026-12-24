@@ -1,0 +1,70 @@
+{% load i18n importer_tags %}
+{# Potwierdzenie ponownego utworzenia pracy z sesji, która już ją utworzyła. #}
+{% kroki_importu session "done" as kroki %}
+<div class="importer-kroki-ramka">
+    {% include "importer_publikacji/partials/_zakladki_krokow.html" %}
+</div>
+<div class="callout warning" id="ponowne-utworzenie">
+    <h4>
+        <span class="fi-alert"></span>
+        {% translate "Ta sesja utworzyła już pracę" %}
+    </h4>
+    {% if stan_pracy == "istnieje" %}
+        <p>
+            {% if session.created_record_admin_url %}
+                {% blocktranslate trimmed with adres=session.created_record_admin_url %}
+                Z tej sesji importu utworzono pracę
+                <a href="{{ adres }}">{{ record }}</a>.
+                {% endblocktranslate %}
+            {% else %}
+                {% blocktranslate trimmed %}
+                Z tej sesji importu utworzono pracę
+                <strong>{{ record }}</strong>.
+                {% endblocktranslate %}
+            {% endif %}
+            {% blocktranslate trimmed %}
+            Praca nadal jest w BPP — ponowne utworzenie da drugi rekord tej
+            samej pracy.
+            {% endblocktranslate %}
+        </p>
+    {% elif stan_pracy == "kosz" %}
+        <p>
+            {% blocktranslate trimmed %}
+            Z tej sesji importu utworzono pracę <strong>{{ record }}</strong>,
+            która jest w koszu. Zamiast tworzyć ją ponownie możesz ją
+            przywrócić z kosza.
+            {% endblocktranslate %}
+        </p>
+    {% else %}
+        <p>
+            {% blocktranslate trimmed with id=session.created_record_id %}
+            Praca utworzona z tej sesji importu (ID {{ id }})
+            już nie istnieje w BPP.
+            {% endblocktranslate %}
+        </p>
+    {% endif %}
+    <p><strong>{% translate "Utworzyć ją ponownie z danych tej sesji?" %}</strong></p>
+
+    <form method="post"
+          action="{% url 'importer_publikacji:create' session.pk %}"
+          class="importer-pasek-akcji__formularz">
+        {% csrf_token %}
+        <input type="hidden" name="potwierdz_ponowne" value="1">
+        <button type="submit" class="button alert" id="importer-utworz-ponownie">
+            <span class="fi-plus"></span>
+            {% translate "Utwórz pracę ponownie" %}
+        </button>
+        {% if show_save_and_pbn %}
+            <button type="submit" name="_create_and_pbn" class="button hollow alert">
+                <span class="fi-plus"></span>
+                {% translate "Utwórz ponownie i dodaj do kolejki eksportu PBN" %}
+            </button>
+        {% endif %}
+        {% if anuluj_url %}
+            <a href="{{ anuluj_url }}" class="button secondary">
+                <span class="fi-arrow-left"></span>
+                {% translate "Nie twórz — wróć" %}
+            </a>
+        {% endif %}
+    </form>
+</div>

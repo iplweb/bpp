@@ -17,7 +17,7 @@ from bpp.views.api import (
     UploadPunktacjaZrodlaView,
     const,
 )
-from bpp.views.api.pbn_get_by_parameter import GetPBNPublicationsByISBN
+from bpp.views.api.pbn_odpowiednik import PobierzOdpowiednikPublikacjiView
 from bpp.views.api.pubmed import GetPubmedIDView, get_data_from_ncbi
 from fixtures.pbn_api import pbn_pageable_json, pbn_publication_json
 
@@ -82,7 +82,7 @@ def test_GetPubmedIDView_post_jeden_rezultat(rf, mocker):
 
 
 @pytest.mark.django_db
-def test_GetPBNPublicationsByISBN_jedna_praca(
+def test_pobierz_z_pbn_po_isbn_jedna_praca(
     rf, pbn_uczelnia, pbn_client, admin_user, wydawnictwo_nadrzedne
 ):
     ROK = 123
@@ -99,7 +99,7 @@ def test_GetPBNPublicationsByISBN_jedna_praca(
     wydawnictwo_nadrzedne.tytul_oryginalny = TYTUL_REKORDU
     wydawnictwo_nadrzedne.save()
 
-    req = rf.post("/", data=dict(t=ISBN, rok="2021"))
+    req = rf.post("/", data=dict(isbn=ISBN, rok="2021", tytul_oryginalny=TYTUL_REKORDU))
     req.user = admin_user
     # Multi-hosted: jawnie ustawiamy uczelnię requestu (NIE ma get_default).
     req._uczelnia = pbn_uczelnia
@@ -109,13 +109,15 @@ def test_GetPBNPublicationsByISBN_jedna_praca(
     )
     pbn_client.transport.return_values[f"/api/v1/publications/id/{UID_REKORDU}"] = pub1
 
-    res = GetPBNPublicationsByISBN(request=req).post(req)
+    res = json.loads(PobierzOdpowiednikPublikacjiView.as_view()(req).content)
 
-    assert json.loads(res.content)["id"] == UID_REKORDU
+    # Rekord znaleziony; formularz nie podaje rodzaju rekordu, więc trafia
+    # na listę do wyboru zamiast od razu do pola (FD#515).
+    assert [k["id"] for k in res["kandydaci"]] == [UID_REKORDU]
 
 
 @pytest.mark.django_db
-def test_GetPBNPublicationsByISBN_wiele_isbn(
+def test_pobierz_z_pbn_po_isbn_wiele_rekordow(
     rf, pbn_uczelnia, pbn_client, admin_user, wydawnictwo_nadrzedne
 ):
     ROK = 123
@@ -135,7 +137,7 @@ def test_GetPBNPublicationsByISBN_wiele_isbn(
     wydawnictwo_nadrzedne.tytul_oryginalny = TYTUL_REKORDU
     wydawnictwo_nadrzedne.save()
 
-    req = rf.post("/", data=dict(t=ISBN, rok="2021"))
+    req = rf.post("/", data=dict(isbn=ISBN, rok="2021", tytul_oryginalny=TYTUL_REKORDU))
     req.user = admin_user
     # Multi-hosted: jawnie ustawiamy uczelnię requestu (NIE ma get_default).
     req._uczelnia = pbn_uczelnia
@@ -146,14 +148,25 @@ def test_GetPBNPublicationsByISBN_wiele_isbn(
     pbn_client.transport.return_values[f"/api/v1/publications/id/{UID_REKORDU}"] = pub1
     pbn_client.transport.return_values[f"/api/v1/publications/id/{UID_REKORDU}2"] = pub2
 
-    res = GetPBNPublicationsByISBN(request=req).post(req)
+    res = json.loads(PobierzOdpowiednikPublikacjiView.as_view()(req).content)
 
-    assert json.loads(res.content)["id"] == UID_REKORDU
+    # Kilka rekordów PBN — nic nie jest wstawiane samo, redaktor wybiera
+    # właściwy rekord z listy pod przyciskiem (FD#622, FD#515).
+    assert res["status"] == "do_wyboru"
+    assert "id" not in res
+    assert {k["id"] for k in res["kandydaci"]} == {UID_REKORDU, UID_REKORDU + "2"}
 
 
 @pytest.fixture
 def ojv():
     return OstatniaJednostkaIDyscyplinaView()
+
+
+def _anonim(request):
+    from django.contrib.auth.models import AnonymousUser
+
+    request.user = AnonymousUser()
+    return request
 
 
 def test_ostatnia_jednostka_view(autor, jednostka, rf, ojv, dyscyplina1):
@@ -163,7 +176,7 @@ def test_ostatnia_jednostka_view(autor, jednostka, rf, ojv, dyscyplina1):
         rok=2000, autor=autor, dyscyplina_naukowa=dyscyplina1
     )
 
-    fr = rf.post("/", data=dict(autor_id=autor.pk, rok=2000))
+    fr = _anonim(rf.post("/", data=dict(autor_id=autor.pk, rok=2000)))
     res = ojv.post(fr)
     res = json.loads(res.content)
     assert "jednostka_id" in res
@@ -182,7 +195,7 @@ def test_ostatnia_jednostka_view_dwie_dysc(
         subdyscyplina_naukowa=dyscyplina2,
     )
 
-    fr = rf.post("/", data=dict(autor_id=autor.pk, rok=2000))
+    fr = _anonim(rf.post("/", data=dict(autor_id=autor.pk, rok=2000)))
     res = ojv.post(fr)
     res = json.loads(res.content)
     assert "jednostka_id" in res
@@ -192,54 +205,42 @@ def test_ostatnia_jednostka_view_dwie_dysc(
 def test_ostatnia_jednostka_view_rok_empty(autor, jednostka, rf, ojv):
     jednostka.dodaj_autora(autor)
 
-    fr = rf.post("/", data=dict(autor_id=autor.pk, rok=""))
+    fr = _anonim(rf.post("/", data=dict(autor_id=autor.pk, rok="")))
     res = ojv.post(fr)
     res = json.loads(res.content)
     assert "jednostka_id" in res
     assert "dyscyplina_id" not in res
 
 
+@pytest.mark.django_db
 def test_ostatnia_jednostka_errors_autor_null(rf, ojv):
-    fr = rf.post("/", data=dict(autor_id=""))
+    fr = _anonim(rf.post("/", data=dict(autor_id="")))
     res = ojv.post(fr)
     assert json.loads(res.content)["status"] == "error"
 
 
 @pytest.mark.django_db
 def test_ostatnia_jednostka_errors_autor_404(rf, ojv):
-    fr = rf.post("/", data=dict(autor_id=10))
+    fr = _anonim(rf.post("/", data=dict(autor_id=10)))
     res = ojv.post(fr)
     assert json.loads(res.content)["status"] == "error"
 
 
 @pytest.mark.django_db
 def test_ostatnia_jednostka_errors_autor_404_2(rf, ojv):
-    fr = rf.post("/", data=dict(autor_id="heyyy"))
+    fr = _anonim(rf.post("/", data=dict(autor_id="heyyy")))
     res = ojv.post(fr)
     assert json.loads(res.content)["status"] == "error"
 
 
 def test_ostatnia_jednostka_errors_autor_bez_dysc(rf, ojv, autor):
-    fr = rf.post("/", data=dict(autor_id=autor.pk))
+    fr = _anonim(rf.post("/", data=dict(autor_id=autor.pk)))
     res = ojv.post(fr)
 
     res = json.loads(res.content)
     assert res["jednostka_id"] is None
     assert res["nazwa"] is None
     assert res["status"] == "ok"
-
-
-def test_ustaw_orcid_autora(csrf_exempt_django_admin_app, autor_jan_kowalski):
-    ORCID = "1" * 19
-
-    assert autor_jan_kowalski.orcid != ORCID
-    csrf_exempt_django_admin_app.post(
-        reverse("bpp:api_ustaw_orcid"),
-        params={"autor": autor_jan_kowalski.pk, "orcid": ORCID},
-    )
-
-    autor_jan_kowalski.refresh_from_db()
-    assert autor_jan_kowalski.orcid == ORCID
 
 
 # =============================================================================
@@ -267,11 +268,18 @@ def test_rok_habilitacji_view():
     assert str(CURRENT_YEAR) in res.content.decode()
     assert json.loads(res.content)["rok"] == CURRENT_YEAR
 
-    h.delete()
+    h.delete()  # od fazy 02 MIĘKKO
     res = rhv.post(request)
     assert res.status_code == 404
     assert "Habilitacja" in res.content.decode()
 
+    # ⚠️ Soft-delete ZOSTAWIA wiersz, a `Praca_Habilitacyjna.autor` to O2O
+    # z PROTECT — więc dopóki habilitacja siedzi w koszu, autora nie da się
+    # skasować (`ProtectedError`). To NIE jest regresja: rekord nadal
+    # istnieje i nie wolno go osierocić. Ten test sprawdza ścieżki 404
+    # widoku, a nie semantykę kasowania, więc usuwamy habilitację trwale,
+    # żeby dojść do gałęzi „nie ma autora".
+    h.hard_delete()
     a.delete()
     res = rhv.post(request)
     assert res.status_code == 404
@@ -480,6 +488,95 @@ def test_ostatnia_jednostka_nie_wymaga_tokenu_csrf(autor, jednostka):
     client = Client(enforce_csrf_checks=True)
     url = reverse("bpp:api_ostatnia_jednostka_i_dyscyplina")
     response = client.post(url, data={"autor_id": autor.pk, "rok": CURRENT_YEAR})
+
+    assert response.status_code == 200
+    assert json.loads(response.content)["jednostka_id"] == jednostka.pk
+
+
+@pytest.fixture
+def ukryty_autor_z_jednostka_i_dyscyplina(uczelnia, autor, jednostka, dyscyplina1):
+    jednostka.dodaj_autora(autor)
+    Autor_Dyscyplina.objects.create(
+        rok=CURRENT_YEAR, autor=autor, dyscyplina_naukowa=dyscyplina1
+    )
+    uczelnia.podpowiadaj_dyscypliny = True
+    uczelnia.save()
+    autor.pokazuj_w_wyszukiwaniu = False
+    autor.save()
+    return autor
+
+
+def _ostatnia_jednostka(client, autor):
+    return client.post(
+        reverse("bpp:api_ostatnia_jednostka_i_dyscyplina"),
+        data={"autor_id": autor.pk, "rok": CURRENT_YEAR},
+    )
+
+
+@pytest.mark.django_db
+def test_ostatnia_jednostka_ukryty_autor_dla_anonima(
+    client, ukryty_autor_z_jednostka_i_dyscyplina, jednostka, dyscyplina1
+):
+    response = _ostatnia_jednostka(client, ukryty_autor_z_jednostka_i_dyscyplina)
+
+    assert response.status_code == 200
+    dane = json.loads(response.content)
+    assert dane["status"] == "error"
+    assert jednostka.nazwa not in response.content.decode()
+    assert dyscyplina1.nazwa not in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_ostatnia_jednostka_ukryty_autor_dla_redaktora(
+    client,
+    wprowadzanie_danych_user,
+    ukryty_autor_z_jednostka_i_dyscyplina,
+    jednostka,
+    dyscyplina1,
+):
+    """Regresja ``autorform_dependant.js`` w module redakcyjnym: redaktor
+    dostaje podpowiedź także dla autora ukrytego w wyszukiwaniu."""
+    client.force_login(wprowadzanie_danych_user)
+
+    response = _ostatnia_jednostka(client, ukryty_autor_z_jednostka_i_dyscyplina)
+
+    dane = json.loads(response.content)
+    assert dane["jednostka_id"] == jednostka.pk
+    assert dane["dyscyplina_id"] == dyscyplina1.pk
+
+
+@pytest.mark.django_db
+def test_ostatnia_jednostka_wylaczony_formularz_zgloszen_403(
+    client, uczelnia, autor, jednostka
+):
+    from bpp.models.fields import OpcjaWyswietlaniaField
+
+    jednostka.dodaj_autora(autor)
+    uczelnia.pokazuj_formularz_zglaszania_publikacji = (
+        OpcjaWyswietlaniaField.POKAZUJ_NIGDY
+    )
+    uczelnia.save()
+
+    response = _ostatnia_jednostka(client, autor)
+
+    assert response.status_code == 403
+    assert jednostka.nazwa not in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_ostatnia_jednostka_wylaczony_formularz_redaktor_dostaje_dane(
+    client, wprowadzanie_danych_user, uczelnia, autor, jednostka
+):
+    from bpp.models.fields import OpcjaWyswietlaniaField
+
+    jednostka.dodaj_autora(autor)
+    uczelnia.pokazuj_formularz_zglaszania_publikacji = (
+        OpcjaWyswietlaniaField.POKAZUJ_NIGDY
+    )
+    uczelnia.save()
+    client.force_login(wprowadzanie_danych_user)
+
+    response = _ostatnia_jednostka(client, autor)
 
     assert response.status_code == 200
     assert json.loads(response.content)["jednostka_id"] == jednostka.pk

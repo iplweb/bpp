@@ -7,7 +7,7 @@ from pbn_client.utils import mask_secret
 
 from bpp.models import BppUser, Uczelnia
 from pbn_api.client import BppPBNClient, RequestsTransport
-from pbn_api.reporting import rollbar_reporter
+from pbn_api.reporting import bpp_reporter
 
 
 def komunikat_bledu(exc):
@@ -125,11 +125,17 @@ class PBNBaseCommand(BaseCommand):
                 )
             )
         if options.get("user_token") is None:
-            if uczelnia is not None and uczelnia.pbn_api_user_id is not None:
-                options["user_token"] = uczelnia.pbn_api_user.pbn_token
+            # Token PBN jest osobny dla każdej uczelni — bierzemy token
+            # wybranego konta dla aplikacji PBN rozwiązanej uczelni.
+            if uczelnia is None:
+                options["user_token"] = None
+            elif uczelnia.pbn_api_user_id is not None:
+                options["user_token"] = uczelnia.pbn_api_user.pbn_token_dla(uczelnia)
             else:
                 user = BppUser.objects.first()
-                options["user_token"] = user.pbn_token if user is not None else None
+                options["user_token"] = (
+                    user.pbn_token_dla(uczelnia) if user is not None else None
+                )
 
     def get_client(
         self, app_id=None, app_token=None, base_url=None, user_token=None, verbose=False
@@ -167,7 +173,7 @@ class PBNBaseCommand(BaseCommand):
                 "PBN_CLIENT_HTTP_TIMEOUT",
                 pbn_defaults.PBN_CLIENT_HTTP_TIMEOUT,
             ),
-            reporter=rollbar_reporter,
+            reporter=bpp_reporter,
         )
         if verbose:
             # Tokeny maskowane (uwaga #4) — verbose zostaje w CI/logach.

@@ -7,6 +7,8 @@ Tests cover:
 - Iterator utilities
 """
 
+import operator
+from multiprocessing.pool import ThreadPool
 from unittest.mock import Mock, patch
 
 import pytest
@@ -60,22 +62,14 @@ class TestIteratorUtilities:
             pytest.skip("istarmap not available")
 
     def test_istarmap_functionality(self):
-        """Should provide star-args mapping functionality"""
-        from pbn_integrator.utils.istarmap import istarmap
+        """Rozpakowuje krotki na argumenty i zachowuje kolejność wyników."""
+        # Import modułu dokłada metodę ``istarmap`` do ``multiprocessing.Pool``.
+        from pbn_integrator.utils import istarmap  # noqa: F401
 
-        def add(a, b):
-            return a + b
+        with ThreadPool(2) as pool:
+            result = list(pool.istarmap(operator.sub, [(1, 2), (30, 4), (5, 6)]))
 
-        # Create mock iterable
-        args_list = [(1, 2), (3, 4), (5, 6)]
-
-        # Should handle mapping operation
-        try:
-            result = list(istarmap(add, args_list))
-            assert len(result) > 0
-        except Exception:
-            # May fail if not fully implemented, but import succeeds
-            pass
+        assert result == [-1, 26, -1]
 
 
 # ============================================================================
@@ -182,25 +176,28 @@ class TestThreadedPageGetterFunction:
         except ImportError:
             pytest.skip("threaded_page_getter function not available")
 
-    def test_threaded_page_getter_function_with_urls(self):
-        """Should fetch multiple URLs with threading"""
-        from pbn_integrator.utils.threaded_page_getter import threaded_page_getter
+    def test_threaded_page_getter_function_downloads_all_pages(self):
+        """Pobiera każdą stronę i przetwarza każdy jej element."""
+        from pbn_integrator.utils.threaded_page_getter import (
+            ThreadedPageGetter,
+            threaded_page_getter,
+        )
 
-        urls = ["http://example.com/page1", "http://example.com/page2"]
-        mock_model = Mock()
+        class Strony:
+            total_pages = 3
 
-        with patch("requests.get") as mock_get:
-            mock_response = Mock(status_code=200, text="page content")
-            mock_get.return_value = mock_response
+            def fetch_page(self, numer):
+                return [f"{numer}a", f"{numer}b"]
 
-            # Function should handle URL list
-            try:
-                threaded_page_getter(urls=urls, cls=mock_model, max_workers=2)
-                # Should complete without exception
-                assert True
-            except Exception:
-                # May fail due to dependencies, but import works
-                pass
+        przetworzone = []
+
+        class Zbieracz(ThreadedPageGetter):
+            def process_element(self, element):
+                przetworzone.append(element)
+
+        threaded_page_getter(Mock(), Strony(), klass=Zbieracz, no_threads=2)
+
+        assert sorted(przetworzone) == ["0a", "0b", "1a", "1b", "2a", "2b"]
 
 
 # ============================================================================

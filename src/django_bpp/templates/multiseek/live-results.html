@@ -1,39 +1,34 @@
 {% extends "bare.html" %}
+{% load i18n %}
 
 {% load compress %}
 {% load static %}
 {% load static %}
 
 {% block extratitle %}
-    Rezultat wyszukiwania
+    {% translate "Rezultat wyszukiwania" %}
 {% endblock %}
 
 {% block extrahead %}
-    <script type="text/javascript">
-        /* multiseek.js config */
-        var djangoLanguageCode = '{{ LANGUAGE_CODE }}';
-        var multiseekDateFormat = 'yyyy-mm-dd';
-        var multiseekDateWeekStart = 1;
-    </script>
+    {# multiseek.removeFromResults() wysyła POST z tokenem CSRF z data-csrf. #}
+    <script src="{% static 'bpp/js/multiseek-ustawienia.js' %}" data-jezyk="{{ LANGUAGE_CODE }}" data-csrf="{{ csrf_token }}"></script>
     <script src="{% static 'multiseek/js/multiseek.js' %}"></script>
 
+    {# Tylko układ — kolory tła daje motyw ($body-background), także ciemny. #}
     <style>
         html, body {
             height: auto;
             min-height: 100%;
             margin: 0;
             padding: 0;
-            background-color: white;
         }
 
         body {
             display: block;
-            background-color: red;
             padding-bottom: 20px;
         }
 
         .content-wrapper {
-            background-color: white;
             min-height: 100vh;
         }
     </style>

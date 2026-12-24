@@ -7,33 +7,29 @@ from celery_singleton import DuplicateTaskError
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import redirect
 from django.urls import reverse
+from django.views.decorators.http import require_POST
 
 from bpp.models import Uczelnia
+from ewaluacja_common.okres import okres_dla_request
+
+from .helpers import (
+    _format_estimated_time,
+    kontekst_przerwanego_przebiegu,
+    render_postepu,
+)
 
 logger = logging.getLogger(__name__)
 
 
-def _format_estimated_time(seconds):
-    """Format estimated time in seconds to human-readable string."""
-    if seconds >= 3600:
-        hours = int(seconds // 3600)
-        minutes = int((seconds % 3600) // 60)
-        return f"{hours} godz. {minutes} min"
-    elif seconds >= 60:
-        minutes = int(seconds // 60)
-        return f"{minutes} min"
-    else:
-        return "< 1 min"
-
-
 @login_required
+@require_POST
 def analyze_discipline_swap_opportunities(request):
     """
     Uruchamia zadanie analizy możliwości zamiany dyscyplin.
 
-    Analizuje publikacje z lat 2022-2025 gdzie zamiana dyscypliny
+    Analizuje publikacje z lat wybranego okresu ewaluacji, gdzie zamiana dyscypliny
     autora z głównej na subdyscyplinę (lub odwrotnie) zwiększa
     całkowitą punktację.
     """
@@ -47,7 +43,7 @@ def analyze_discipline_swap_opportunities(request):
         return redirect("ewaluacja_optymalizacja:index")
 
     # Sprawdź czy zadanie już działa
-    status = StatusDisciplineSwapAnalysis.get_or_create()
+    status = StatusDisciplineSwapAnalysis.aktualny()
     if status.w_trakcie and status.task_id:
         messages.info(
             request,
@@ -59,8 +55,9 @@ def analyze_discipline_swap_opportunities(request):
         )
 
     # Uruchom zadanie
+    okres = okres_dla_request(request)
     try:
-        task = analyze_discipline_swap_task.delay(uczelnia.pk)
+        task = analyze_discipline_swap_task.delay(uczelnia.pk, okres_pk=okres.pk)
     except DuplicateTaskError:
         messages.error(
             request, "Zadanie analizy zamiany dyscyplin jest już uruchomione."
@@ -68,6 +65,11 @@ def analyze_discipline_swap_opportunities(request):
         return redirect("ewaluacja_optymalizacja:index")
 
     logger.info(f"Started discipline swap analysis task: {task.id}")
+
+    # Status zapisujemy już przy zleceniu (zadanie ustawi go ponownie, gdy
+    # ruszy): inaczej zadanie, które nigdy nie wystartowało, nie zostawia
+    # śladu i strażnik przebiegów nie ma czego anulować.
+    status.rozpocznij(task_id=str(task.id), okres=okres)
 
     messages.info(
         request,
@@ -101,8 +103,14 @@ def discipline_swap_status(request, task_id):
         f"task.info={task_info}"
     )
 
+    przerwany = kontekst_przerwanego_przebiegu(StatusDisciplineSwapAnalysis, task_id)
+
+    # Zadanie padło w trakcie albo nie działa usługa zadań w tle
+    if przerwany:
+        context.update(przerwany)
+
     # Jeśli zadanie się nie zakończyło
-    if not task.ready():
+    elif not task.ready():
         context["task_state"] = "PROGRESS"
         context["task_ready"] = False
         context["info"] = task_info
@@ -148,16 +156,9 @@ def discipline_swap_status(request, task_id):
 
         return redirect("ewaluacja_optymalizacja:discipline-swap-list")
 
-    # Dla HTMX request zwróć tylko partial
-    if request.headers.get("HX-Request"):
-        return render(
-            request,
-            "ewaluacja_optymalizacja/_discipline_swap_progress.html",
-            context,
-        )
-
-    return render(
+    return render_postepu(
         request,
+        "ewaluacja_optymalizacja/_discipline_swap_progress.html",
         "ewaluacja_optymalizacja/discipline_swap_status.html",
         context,
     )

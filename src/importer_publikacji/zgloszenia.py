@@ -4,7 +4,7 @@ Jedno miejsce z regułami „które zgłoszenie domyka ta sesja importu" —
 używane przez zadanie Celery (auto-wiązanie + zapis zwrotny), przez widok
 wyboru kandydata, przez walidację jawnego wyboru (ukryte pole ``zgloszenie``
 w ``FetchForm``) oraz przez prefill dyscyplin. Reguły siedzą tutaj, żeby
-``views/wizard.py``, ``tasks.py`` i pozostałe widoki ich nie powielały.
+``views/wizard/``, ``tasks.py`` i pozostałe widoki ich nie powielały.
 
 Zasady (spec ``docs/superpowers/specs/2026-07-22-zgloszenie-zaimportowane-\
 przez-importer-design.md``):
@@ -30,13 +30,79 @@ wyścig transakcji.
 """
 
 import logging
+from urllib.parse import urlencode
 
 from django.db.models import Q
+from django.http import QueryDict
+from django.urls import reverse
 from django.utils import timezone
 
 from import_common.normalization import extract_doi_from_url, normalize_doi
 
 logger = logging.getLogger(__name__)
+
+#: Limit długości zapamiętanych filtrów listy zgłoszeń — zgodny
+#: z ``ImportSession.powrot_do_zgloszen.max_length``.
+MAKS_DLUGOSC_FILTROW = 2000
+
+
+def moze_czytac_zgloszenia(user):
+    """Czy ``user`` może czytać zgłoszenia publikacji (dane, autorzy).
+
+    Ta sama reguła, co w formularzu rekordu z ``?numer_zgloszenia=``
+    i w adminie zgłoszeń: superużytkownik albo prawo ``view``/``change``
+    do ``Zgloszenie_Publikacji`` (grupa „zgłoszenia publikacji”). Sam
+    dostęp do importera (grupa „wprowadzanie danych”) nie wystarcza."""
+    from bpp.admin.zglos_publikacje_helpers import (
+        moze_czytac_zgloszenia as _moze_czytac,
+    )
+
+    return _moze_czytac(user)
+
+
+def moze_przyjmowac_zgloszenia(user):
+    """Czy ``user`` może oznaczyć zgłoszenie jako przyjęte (zmiana stanu,
+    e-mail do zgłaszającego) i dołączyć jego pliki do rekordu — prawo
+    ``change`` do ``Zgloszenie_Publikacji``, jak w formularzu rekordu."""
+    from bpp.admin.zglos_publikacje_helpers import (
+        moze_przyjmowac_zgloszenia as _moze_przyjmowac,
+    )
+
+    return _moze_przyjmowac(user)
+
+
+def normalizuj_filtry_listy_zgloszen(surowe):
+    """Querystring filtrów listy zgłoszeń, przepisany na nowo (FD#482).
+
+    Wartość przyjeżdża z ukrytego pola formularza, więc jest niezaufana.
+    Rozbieramy ją na pary klucz–wartość i kodujemy od zera: wynik jest
+    zawsze samym querystringiem (``/``, ``#`` i ``?`` lądują zakodowane),
+    a :func:`url_powrotu_do_zgloszen` dokleja go do adresu z ``reverse()``
+    — przekierowania poza listę zgłoszeń nie da się nim zbudować.
+
+    Za długie filtry dają ``""`` (lista bez filtrów): powrót ma działać,
+    a nie wywracać import.
+    """
+    if not surowe:
+        return ""
+    wynik = urlencode(list(QueryDict(surowe).lists()), doseq=True)
+    if len(wynik) > MAKS_DLUGOSC_FILTROW:
+        logger.info(
+            "Filtry listy zgłoszeń za długie (%d znaków) — powrót bez filtrów.",
+            len(wynik),
+        )
+        return ""
+    return wynik
+
+
+def url_powrotu_do_zgloszen(session):
+    """Adres „Wróć do zgłoszeń" dla sesji importu albo ``None`` (FD#482)."""
+    if session.powrot_do_zgloszen is None:
+        return None
+    url = reverse("admin:zglos_publikacje_zgloszenie_publikacji_changelist")
+    if session.powrot_do_zgloszen:
+        url += "?" + session.powrot_do_zgloszen
+    return url
 
 
 def _wykluczone_statusy():
@@ -171,8 +237,12 @@ def _pk_pasujacych_po_doi(qs, doi):
     }
 
 
-def kandydaci_dla_sesji(session):
+def kandydaci_dla_sesji(session, user=None):
     """Zgłoszenia, które ta sesja importu mogłaby domknąć.
+
+    ``user`` — kto o nie pyta (widok wyboru: zalogowany operator); domyślnie
+    twórca sesji (auto-wiązanie w zadaniu, baner). Bez prawa do czytania
+    zgłoszeń (:func:`moze_czytac_zgloszenia`) lista jest pusta.
 
     Zwraca ``QuerySet`` (możliwie pusty — nigdy ``None``), żeby wołający
     mógł go bezpiecznie filtrować (walidacja wyboru operatora,
@@ -199,6 +269,9 @@ def kandydaci_dla_sesji(session):
     if not doi:
         return Zgloszenie_Publikacji.objects.none()
 
+    if not moze_czytac_zgloszenia(user if user is not None else session.created_by):
+        return Zgloszenie_Publikacji.objects.none()
+
     zgrubne = _dozwolone_zgloszenia(session.uczelnia_id).filter(
         Q(doi__icontains=doi) | Q(strona_www__icontains=doi)
     )
@@ -207,7 +280,7 @@ def kandydaci_dla_sesji(session):
     ).prefetch_related("zgloszenie_publikacji_autor_set")
 
 
-def zgloszenie_dozwolone(pk, uczelnia):
+def zgloszenie_dozwolone(pk, uczelnia, user):
     """Zgłoszenie, które wolno związać z sesją importu tej uczelni.
 
     Zwraca obiekt albo ``None``. Egzekwuje te same reguły co
@@ -220,11 +293,14 @@ def zgloszenie_dozwolone(pk, uczelnia):
     (brak mapowania Site→Uczelnia — wtedy filtr per-uczelnia jest no-opem,
     dokładnie jak w :func:`kandydaci_dla_sesji`).
 
+    ``user`` musi mieć prawo do czytania zgłoszeń
+    (:func:`moze_czytac_zgloszenia`) — inaczej ``None``.
+
     Wartość niepoprawna (śmieć w ukrytym polu, ręcznie podrasowany URL)
     daje ``None``, nie wyjątek: wiązanie jest opcjonalne, więc nie może
     zablokować importu.
     """
-    if not pk:
+    if not pk or not moze_czytac_zgloszenia(user):
         return None
 
     try:
@@ -278,8 +354,12 @@ def zwiaz_automatycznie(session):
     return True
 
 
-def oznacz_jako_zaimportowane(session, record):
+def oznacz_jako_zaimportowane(session, record, user=None):
     """Zapis zwrotny na zgłoszeniu po udanym imporcie. Idempotentny.
+
+    ``user`` — kto tworzy rekord (domyślnie twórca sesji). Bez prawa do
+    przyjmowania zgłoszeń (:func:`moze_przyjmowac_zgloszenia`) zgłoszenie
+    zostaje nieoznaczone — do domknięcia przez osobę z tym prawem.
 
     Zwraca ``True``, gdy zgłoszenie zostało oznaczone; ``False``, gdy
     pominięto (brak wiązania, zgłoszenie soft-usunięte, albo jego status
@@ -306,16 +386,29 @@ def oznacz_jako_zaimportowane(session, record):
     (prosta droga do duplikatu). Pole jest ``unique``, ale ``null=True``,
     więc wiele ``NULL``-i współistnieje bez konfliktu.
 
-    Bez własnego ``transaction.atomic()``: pojedynczy ``UPDATE`` jest
-    atomowy sam z siebie, a wołający (``tasks.create_publication_task``)
-    i tak dokłada swój blok — zagnieżdżenie tworzyłoby tylko zbędny
-    savepoint.
+    Oznaczenie i jego wpis w historii zgłoszenia (FD#587) idą w jednej,
+    własnej transakcji — poza zatwierdzeniem sesji importu
+    (``tasks._oznacz_zgloszenie_nie_wywracajac_importu`` woła to już po
+    utworzeniu rekordu i łapie błędy, żeby nie wywrócić importu).
     """
     from django.contrib.contenttypes.models import ContentType
+    from django.db import transaction
 
+    from bpp.wersjonowanie import zmiana_rekordu
     from zglos_publikacje.models import Zgloszenie_Publikacji
 
     if not session.zgloszenie_id:
+        return False
+
+    operator = user if user is not None else session.created_by
+    if not moze_przyjmowac_zgloszenia(operator):
+        logger.info(
+            "Użytkownik %s nie ma prawa do przyjmowania zgłoszeń — pomijam "
+            "oznaczanie zgłoszenia %s (sesja importu %s).",
+            operator,
+            session.zgloszenie_id,
+            session.pk,
+        )
         return False
 
     # Dostęp przez FK idzie ``_base_manager``, który NIE filtruje
@@ -336,22 +429,35 @@ def oznacz_jako_zaimportowane(session, record):
         return False
 
     teraz = timezone.now()
-    zaktualizowane = (
-        Zgloszenie_Publikacji.objects.filter(pk=session.zgloszenie_id)
-        .exclude(status__in=_wykluczone_statusy())
-        .update(
-            status=Zgloszenie_Publikacji.Statusy.ZAIMPORTOWANY,
-            zaimportowano=teraz,
-            zaimportowal_id=session.created_by_id,
-            content_type=ContentType.objects.get_for_model(record),
-            object_id=record.pk,
-            kod_do_edycji=None,
-            # ``.update()`` omija ``auto_now``, a ``Meta.ordering`` sortuje po
-            # tym polu — bez jawnego ustawienia świeżo zaimportowane
-            # zgłoszenie zostawałoby ze starą datą na dole listy.
-            ostatnio_zmieniony=teraz,
+    # Historia zgłoszenia (FD#587): wersja „przed” i „po” oznaczeniu —
+    # z operatorem, który uruchomił import. Gdy warunkowy UPDATE nic nie
+    # zmieni, wpisu nie ma (``pomin``).
+    # Jedna transakcja na oznaczenie i jego historię: bez niej awaria zapisu
+    # wersji zostawiłaby zgłoszenie oznaczone, ale bez historii — a ponowienie
+    # już by jej nie uzupełniło (status ZAIMPORTOWANY wyklucza kolejny zapis).
+    with (
+        transaction.atomic(),
+        zmiana_rekordu(
+            session.created_by, zgl, f"Zaimportowano jako rekord: {record}"
+        ) as zmiana,
+    ):
+        zaktualizowane = (
+            Zgloszenie_Publikacji.objects.filter(pk=session.zgloszenie_id)
+            .exclude(status__in=_wykluczone_statusy())
+            .update(
+                status=Zgloszenie_Publikacji.Statusy.ZAIMPORTOWANY,
+                zaimportowano=teraz,
+                zaimportowal_id=session.created_by_id,
+                content_type=ContentType.objects.get_for_model(record),
+                object_id=record.pk,
+                kod_do_edycji=None,
+                # ``.update()`` omija ``auto_now``, a ``Meta.ordering`` sortuje
+                # po tym polu — bez jawnego ustawienia świeżo zaimportowane
+                # zgłoszenie zostawałoby ze starą datą na dole listy.
+                ostatnio_zmieniony=teraz,
+            )
         )
-    )
+        zmiana.pomin = not zaktualizowane
 
     if not zaktualizowane:
         # Status czytamy ŚWIEŻO — ``zgl.status`` niesie stan sprzed pracy
@@ -378,4 +484,22 @@ def oznacz_jako_zaimportowane(session, record):
         session.pk,
         record.pk,
     )
+
+    # Mantis 1288: mail do zgłaszającego z linkiem do rekordu. Task nie ma
+    # requestu — domena z Site uczelni sesji (albo bieżącego Site).
+    from zglos_publikacje.powiadomienia import wyslij_powiadomienie_o_przyjeciu
+
+    zgl.refresh_from_db()
+    site_url = _domena_dla_sesji(session)
+    transaction.on_commit(lambda: wyslij_powiadomienie_o_przyjeciu(zgl, site_url))
     return True
+
+
+def _domena_dla_sesji(session):
+    """Domena serwisu dla linków w mailu wysyłanym z taska importu."""
+    from django.contrib.sites.models import Site
+
+    uczelnia = getattr(session, "uczelnia", None)
+    if uczelnia is not None and uczelnia.site_id:
+        return uczelnia.site.domain
+    return Site.objects.get_current().domain

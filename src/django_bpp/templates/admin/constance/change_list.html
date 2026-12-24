@@ -1,6 +1,6 @@
 {% extends "admin/base_site.html" %}
 
-{% load admin_list i18n grp_tags admin_urls %}
+{% load admin_list i18n grp_tags admin_urls static %}
 
 {% block stylesheets %}
     {{ block.super }}
@@ -43,53 +43,7 @@
     {{ media.js }}
     {% url 'admin:jsi18n' as jsi18nurl %}
     <script type="text/javascript" src="{{ jsi18nurl|default:'../../jsi18n/'}}"></script>
-    <script type="text/javascript" charset="utf-8">
-        (function($) {
-            $(document).ready(function() {
-                // Initialize collapsible fieldsets
-                $("#grp-content-container .grp-collapse").grp_collapsible();
-
-                // Initialize date/time pickers
-                grappelli.initDateAndTimePicker();
-
-                // HACK: get rid of currently/change with URL-fields
-                $('p.url').each(function() {
-                    $(this).find("a").remove();
-                    var text = $(this).html();
-                    text = text.replace(/^\w*: /, "");
-                    text = text.replace(/<br>.*: /, "");
-                    $(this).html(text);
-                });
-
-                // Reset to default functionality
-                $('#grp-changelist.grp-editable').on('click', '.reset-link', function(e) {
-                    e.preventDefault();
-
-                    var field = $('#' + this.dataset.fieldId);
-                    var fieldType = this.dataset.fieldType;
-
-                    if (fieldType === 'checkbox') {
-                        field.prop('checked', this.dataset.default === 'true');
-                    } else if (fieldType === 'date') {
-                        var defaultDate = new Date(this.dataset.default * 1000);
-                        $('#' + this.dataset.fieldId).val(
-                            defaultDate.strftime(get_format('DATE_INPUT_FORMATS')[0])
-                        );
-                    } else if (fieldType === 'datetime') {
-                        var defaultDate = new Date(this.dataset.default * 1000);
-                        $('#' + this.dataset.fieldId + '_0').val(
-                            defaultDate.strftime(get_format('DATE_INPUT_FORMATS')[0])
-                        );
-                        $('#' + this.dataset.fieldId + '_1').val(
-                            defaultDate.strftime(get_format('TIME_INPUT_FORMATS')[0])
-                        );
-                    } else {
-                        field.val(this.dataset.default);
-                    }
-                });
-            });
-        })(grp.jQuery);
-    </script>
+    <script type="text/javascript" src="{% static 'bpp/js/admin-constance.js' %}"></script>
 {% endblock %}
 
 {% block bodyclass %}grp-change-list{% endblock %}

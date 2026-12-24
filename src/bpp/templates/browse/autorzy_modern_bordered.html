@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% load columns %}
 
 {% block extratitle %}
-    Indeks autorów{% if wybrana != None %} - litera {{ wybrana }}{% endif %}
+    {% translate "Indeks autorów" %}{% if wybrana != None %} - {% blocktranslate %}litera {{ wybrana }}{% endblocktranslate %}{% endif %}
 {% endblock %}
 
 {% block breadcrumbs %}
@@ -11,14 +12,14 @@
     <li {% if wybrana == None %}class="current"{% endif %}>
         {% if wybrana != None %}
             <a href="{% url "bpp:browse_autorzy" %}">
-        {% endif %}Autorzy
+        {% endif %}{% translate "Autorzy" %}
         {% if wybrana != None %}
             </a>
         {% endif %}
     </li>
 
     {% if wybrana != None %}
-        <li class="current">litera {{ wybrana }}</li>
+        <li class="current">{% blocktranslate %}litera {{ wybrana }}{% endblocktranslate %}</li>
     {% endif %}
 {% endblock %}
 
@@ -31,15 +32,15 @@
         <div class="grid-x grid-margin-x align-middle">
             <div class="cell auto">
                 <h2>
-                    <i class="fi-torsos-all"></i>Indeks autorów
-                    {% if wybrana %} - litera {{ wybrana }}{% endif %}
+                    <i class="fi-torsos-all"></i>{% translate "Indeks autorów" %}
+                    {% if wybrana %} - {% blocktranslate %}litera {{ wybrana }}{% endblocktranslate %}{% endif %}
                 </h2>
                 {% if paginator %}
                     <p class="autorzy-subtitle">
                         {% if object_list %}
-                            Wyświetlono {{ object_list|length }} z {{ paginator.count }} autorów
+                            {% blocktranslate trimmed count liczba=paginator.count with wyswietlono=object_list|length %}Wyświetlono {{ wyswietlono }} z {{ liczba }} autora{% plural %}Wyświetlono {{ wyswietlono }} z {{ liczba }} autorów{% endblocktranslate %}
                         {% else %}
-                            Brak autorów do wyświetlenia
+                            {% translate "Brak autorów do wyświetlenia" %}
                         {% endif %}
                     </p>
                 {% endif %}
@@ -59,10 +60,10 @@
                     </span>
                     <input type="text"
                            name="search"
-                           placeholder="Wpisz początek nazwiska i wciśnij ENTER..."
+                           placeholder="{% translate "Wpisz początek nazwiska i wciśnij ENTER..." %}"
                            value="{{ flt|default:'' }}"
                            class="input-group-field autorzy-search-input"
-                           id="search_form_input"/>
+                           id="search_form_input" autofocus/>
                 </div>
             </form>
         </div>
@@ -78,7 +79,7 @@
                     <!-- All Authors Button -->
                     <a href="{{ browse_autorzy }}"
                        class="autorzy-letter-pill {% if wybrana == None %}active{% endif %}">
-                        Wszyscy
+                        {% translate "Wszyscy" %}
                     </a>
 
                     <!-- Letter Buttons -->
@@ -102,10 +103,9 @@
 
     <!-- Authors Grid - VERSION 2: BORDERED CARDS -->
     {% if object_list %}
-        <div class="grid-x grid-margin-x">
-            {% for col in object_list|columns:3 %}
-                <div class="large-4 medium-6 small-12 cell">
-                    {% for item in col %}
+        {# Kolumny CSS (1–3 zależnie od szerokości), kolejność alfabetyczna w dół kolumn. #}
+        <div class="bpp-indeks-kolumny">
+            {% for item in object_list %}
                         <!-- Author Card -->
                         <div class="autorzy-author-card">
                             <!-- Author Icon -->
@@ -115,31 +115,33 @@
 
                             <div class="autorzy-author-name">
                                 <a href="{% url "bpp:browse_autor" item.slug %}">
-                                    {{ item.get_full_name_surname_first }}
+                                    {# Zalogowani widzą poprzednie nazwiska zawsze (opis pola „Pokazuj poprzednie nazwiska”). #}
+                                    {% if request.user.is_authenticated %}{{ item.get_full_name_surname_first_z_poprzednimi }}{% else %}{{ item.get_full_name_surname_first }}{% endif %}
                                 </a>
+                                {% if pokazuj_skrot_uczelni and item.aktualna_jednostka %}
+                                    <span class="autorzy-author-uczelnia">({{ item.aktualna_jednostka.uczelnia.skrot }})</span>
+                                {% endif %}
                             </div>
 
                             {% if item.aktualna_jednostka %}
                                 <div class="autorzy-author-institution">
                                     <i class="fi-home"></i>
-                                    {{ item.aktualna_jednostka.nazwa }}
+                                    {{ item.aktualna_jednostka.nazwa_wyswietlana }}
                                 </div>
                             {% endif %}
                         </div>
                     {% endfor %}
-                </div>
-            {% endfor %}
         </div>
     {% else %}
         <div class="callout warning autorzy-no-results">
             <h4>
-                <i class="fi-alert"></i>Nie znaleziono autorów
+                <i class="fi-alert"></i>{% translate "Nie znaleziono autorów" %}
             </h4>
             <p>
-                Brak autorów spełniających podane kryteria wyszukiwania.
+                {% translate "Brak autorów spełniających podane kryteria wyszukiwania." %}
             </p>
             <a href="{% url "bpp:browse_autorzy" %}" class="button autorzy-back-button">
-                <i class="fi-arrow-left"></i>Pokaż wszystkich autorów
+                <i class="fi-arrow-left"></i>{% translate "Pokaż wszystkich autorów" %}
             </a>
         </div>
     {% endif %}
@@ -148,16 +150,16 @@
     {% if is_paginated %}
         <div class="autorzy-pagination">
             <div class="autorzy-pagination-info">
-                Strona {{ page_obj.number }} z {{ paginator.num_pages }}
-                ({{ paginator.count }} {% if paginator.count == 1 %}autor{% elif paginator.count < 5 %}autorów{% else %}autorów{% endif %})
+                {% blocktranslate trimmed with numer=page_obj.number stron=paginator.num_pages %}Strona {{ numer }} z {{ stron }}{% endblocktranslate %}
+                ({% blocktranslate trimmed count liczba=paginator.count %}{{ liczba }} autor{% plural %}{{ liczba }} autorów{% endblocktranslate %})
             </div>
 
-            <ul class="pagination" role="navigation" aria-label="Pagination">
+            <ul class="pagination" role="navigation" aria-label="{% translate "Stronicowanie" %}">
                 {% if page_obj.has_previous %}
                     <li>
                         <a href="?page={{ page_obj.previous_page_number }}{% if flt %}&search={{ flt }}{% endif %}{% if wybrana %}&literka={{ wybrana }}{% endif %}"
                            class="autorzy-nav-btn">
-                            <i class="fi-arrow-left"></i>Poprzednia
+                            <i class="fi-arrow-left"></i>{% translate "Poprzednia" %}
                         </a>
                     </li>
                 {% endif %}
@@ -196,7 +198,7 @@
                     <li>
                         <a href="?page={{ page_obj.next_page_number }}{% if flt %}&search={{ flt }}{% endif %}{% if wybrana %}&literka={{ wybrana }}{% endif %}"
                            class="autorzy-nav-btn">
-                            Następna<i class="fi-arrow-right"></i>
+                            {% translate "Następna" %}<i class="fi-arrow-right"></i>
                         </a>
                     </li>
                 {% endif %}
@@ -204,10 +206,5 @@
         </div>
     {% endif %}
 
-    <script type="text/javascript">
-        $(document).ready(function(){
-            $("#search_form_input").focus();
-        });
-    </script>
 </div><!-- /autorzy-modern -->
 {% endblock %}

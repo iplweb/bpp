@@ -1,4 +1,6 @@
 {% extends "zglos_publikacje/step_base.html" %}
+{% load i18n %}
+{% load static %}
 
 {% block wizard_buttons %}{% endblock %}
 
@@ -9,85 +11,29 @@
     {% if form.captcha %}
         <div class="zglos-captcha">
             <p class="zglos-captcha-lead">
-                Zweryfikuj się, aby wybrać rodzaj publikacji.
+                {% translate "Zweryfikuj się, aby wybrać rodzaj publikacji." %}
             </p>
             {{ form.captcha }}
             <p class="zglos-captcha-hint">
                 <span class="fi-lock" aria-hidden="true"></span>
-                Jesteś niezalogowany —
-                <a href="{% url "login_form" %}?next={{ request.get_full_path|urlencode }}">zaloguj się</a>,
-                aby pominąć tę weryfikację.
+                {% translate "Jesteś niezalogowany —" %}
+                <a href="{% url "login_form" %}?next={{ request.get_full_path|urlencode }}">{% translate "zaloguj się" %}</a>,
+                {% if pdf_po_zalogowaniu %}
+                    {% translate "aby pominąć tę weryfikację i zacząć zgłoszenie od pliku PDF — dane publikacji odczytamy z pliku." %}
+                {% else %}
+                    {% translate "aby pominąć tę weryfikację." %}
+                {% endif %}
             </p>
         </div>
 
         <div class="zglos-gated">
-            <h3>Wybierz rodzaj publikacji</h3>
+            <h3>{% translate "Wybierz rodzaj publikacji" %}</h3>
             {% include "zglos_publikacje/_tile_grid_rodzaj.html" %}
         </div>
     {% else %}
-        <h3>Wybierz rodzaj publikacji</h3>
+        <h3>{% translate "Wybierz rodzaj publikacji" %}</h3>
         {% include "zglos_publikacje/_tile_grid_rodzaj.html" %}
     {% endif %}
 
-    <script>
-        (function() {
-            var tiles = document.querySelectorAll('.tile-card');
-            var form = document.getElementById('form-container');
-            tiles.forEach(function(tile) {
-                tile.addEventListener('click', function() {
-                    var radio = tile.querySelector('input[type="radio"]');
-                    if (radio) {
-                        radio.checked = true;
-                        form.submit();
-                    }
-                });
-
-                tile.addEventListener('keydown', function(e) {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        var radio = tile.querySelector('input[type="radio"]');
-                        if (radio) {
-                            radio.checked = true;
-                            form.submit();
-                        }
-                    }
-
-                    var currentIndex = Array.prototype.indexOf.call(tiles, tile);
-                    var newIndex;
-                    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
-                        e.preventDefault();
-                        newIndex = (currentIndex + 1) % tiles.length;
-                        tiles[newIndex].focus();
-                    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-                        e.preventDefault();
-                        newIndex = (currentIndex - 1 + tiles.length) % tiles.length;
-                        tiles[newIndex].focus();
-                    }
-                });
-            });
-
-            // Gating ALTCHA: kafelki (w .zglos-gated) odsłaniamy dopiero po
-            // statechange:verified. Odsłanianie jednokierunkowe — raz revealed
-            // zostaje (expired/error nie chowa; refetchonexpire liczy nowy PoW,
-            // a serwer i tak odrzuci POST na wygasłym challenge).
-            var gated = document.querySelector('.zglos-gated');
-            var widget = document.querySelector('altcha-widget');
-            if (gated && widget) {
-                var reveal = function() { gated.classList.add('revealed'); };
-                widget.addEventListener('statechange', function(e) {
-                    if (e.detail && e.detail.state === 'verified') {
-                        reveal();
-                    }
-                });
-                // Pas bezpieczeństwa na wyścig „verified przed listenerem":
-                // jeśli hidden input ALTCHA jest już wypełniony, odsłoń od razu.
-                // Pole nazywa się `captcha` (AltchaField), więc input ma
-                // id="id_captcha" i jest rodzeństwem elementu altcha-widget.
-                var hidden = document.getElementById('id_captcha');
-                if (hidden && hidden.value) {
-                    reveal();
-                }
-            }
-        })();
-    </script>
+    <script src="{% static 'bpp/js/zglos-rodzaj.js' %}"></script>
 {% endblock %}

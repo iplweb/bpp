@@ -1,3 +1,4 @@
+{% load i18n %}
 {% if DJANGO_BPP_ENABLE_TEST_CONFIGURATION %}
     <style>
         /* Subtle test server indicator */
@@ -49,6 +50,6 @@
         }
     </style>
     <div class="test-server-watermark hide-on-print">
-        <span class="fi-alert"></span> SERWER TESTOWY - ZMIANY MOGĄ ZOSTAĆ NADPISANE BEZ OSTRZEŻENIA
+        <span class="fi-alert"></span> {% translate "SERWER TESTOWY - ZMIANY MOGĄ ZOSTAĆ NADPISANE BEZ OSTRZEŻENIA" %}
     </div>
 {% endif %}

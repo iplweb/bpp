@@ -1,37 +1,37 @@
 {% extends "base.html" %}
+{% load i18n %}
 
-{% block title %}Utwórz nowy snapshot odpięć{% endblock %}
+{% block title %}{% translate "Utwórz nowy snapshot odpięć" %}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url 'snapshot_odpiec:index' %}">Snapshoty odpiętych dyscyplin</a></li>
-    <li class="current">Nowy snapshot</li>
+    <li><a href="{% url 'snapshot_odpiec:index' %}">{% translate "Snapshoty odpiętych dyscyplin" %}</a></li>
+    <li class="current">{% translate "Nowy snapshot" %}</li>
 {% endblock %}
 
 {% block content %}
 <div class="row">
     <div class="medium-12 columns">
-        <h2>Utwórz nowy snapshot odpięć</h2>
+        <h2>{% translate "Utwórz nowy snapshot odpięć" %}</h2>
 
         <div class="callout primary">
             <p>
                 Operacja zapisze aktualny stan przypięć/odpięć dyscyplin
-                wszystkich publikacji w postaci snapshotu, który będzie
+                publikacji z lat okresu ewaluacji <strong>{{ okres_ewaluacji }}</strong> w postaci snapshotu, który będzie
                 można później zaaplikować, aby przywrócić ten stan.
             </p>
             <p>
-                Snapshot zostanie oznaczony adnotacją „utworzony ręcznie”
-                i przypisany do bieżącego użytkownika.
+                {% translate "Snapshot zostanie oznaczony adnotacją „utworzony ręcznie” i przypisany do bieżącego użytkownika." %}
             </p>
         </div>
 
         <form method="post" id="nowy-confirm">
             {% csrf_token %}
             <button type="submit" class="button warning">
-                <span class="fi-camera"></span> Tak, utwórz snapshot
+                <span class="fi-camera"></span> {% translate "Tak, utwórz snapshot" %}
             </button>
             <a href="{% url 'snapshot_odpiec:index' %}" class="button secondary">
-                Anuluj
+                {% translate "Anuluj" %}
             </a>
         </form>
     </div>

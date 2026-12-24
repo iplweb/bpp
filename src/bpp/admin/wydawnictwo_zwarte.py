@@ -2,8 +2,9 @@ from dal import autocomplete
 from django import forms
 from django.contrib import admin, messages
 from django.core.exceptions import ValidationError
-from dynamic_admin_columns.mixins import DynamicColumnsMixin
+from django.utils.html import format_html
 from mptt.forms import TreeNodeChoiceField
+from reversion_compare.admin import CompareVersionAdmin
 from taggit.forms import TextareaTagWidget
 
 from bpp.admin import helpers
@@ -18,11 +19,20 @@ from bpp.admin.filters import (
     OstatnioZmienionePrzezFilter,
     PBN_UID_IDObecnyFilter,
     PBNStatusFilter,
+    PublikacjaBiezacejUczelniFilter,
     UtworzonePrzezFilter,
 )
 from bpp.admin.helpers import fieldsets
 from bpp.admin.helpers.djangoql import BppDjangoQLSearchMixin
+from bpp.admin.helpers.dynamic_columns import BppDynamicColumnsMixin
+from bpp.admin.helpers.openaccess import OpenAccessDataUdostepnieniaFormMixin
+from bpp.admin.helpers.pbn_api.uprawnienia import WysylkaDoPBNAdminMixin
 from bpp.admin.helpers.widgets import COMMA_DECIMAL_FIELD_OVERRIDE
+from bpp.admin.helpers.wyszukiwanie import (
+    WyszukiwanieBezDistinctMixin,
+    WyszukiwaniePomijaPolaLiczboweMixin,
+    WyszukiwanieTrygramoweMixin,
+)
 from bpp.models import (
     Charakter_Formalny,
     Wydawca,
@@ -34,13 +44,15 @@ from bpp.models import (
 )
 from bpp.models.konferencja import Konferencja
 from bpp.models.seria_wydawnicza import Seria_Wydawnicza
-from crossref_bpp.mixins import AdminCrossrefAPIMixin, AdminCrossrefPBNAPIMixin
+from crossref_bpp.mixins import StaryCrossrefNaImporterMixin
 from dspace_api.actions import wyslij_do_dspace, wyslij_do_dspace_w_tle
 from dspace_api.admin_mixins import DSpaceLinkAdminMixin
 from import_common.normalization import normalize_isbn
+from importer_publikacji.wzbogacanie.admin import WzbogacanieRekorduAdminMixin
 from pbn_api.models import Publication
 
 from .actions import (
+    pobierz_odpowiedniki_z_pbn_w_tle,
     ustaw_po_korekcie,
     ustaw_przed_korekta,
     ustaw_w_trakcie_korekty,
@@ -48,18 +60,29 @@ from .actions import (
     wyslij_do_pbn_w_tle,
 )
 from .core import BaseBppAdminMixin, KolumnyZeSkrotamiMixin, generuj_inline_dla_autorow
-from .crossref_api_helpers import (
-    KorzystaZCrossRefAPIStreszczenieInlineMixin,
-    UzupelniajWstepneDanePoCrossRefAPIMixin,
+from .element_repozytorium import (
+    Element_RepozytoriumInline,
+    Element_RepozytoriumKoszInline,
 )
-from .element_repozytorium import Element_RepozytoriumInline
 from .grant import Grant_RekorduInline
 from .helpers import (
     poszukaj_duplikatu_pola_www_i_ewentualnie_zmien,
     sprawdz_duplikaty_www_doi,
 )
+from .helpers import zakladki as z
 from .helpers.constance_field_mixin import ConstanceScoringFieldsMixin
-from .helpers.mixins import OptionalPBNSaveMixin, RestrictDeletionWhenPBNUIDSetMixin
+from .helpers.mixins import (
+    BlokujRekordPrzedZapisemMixin,
+    BppSoftDeleteAdminMixin,
+    OdroczPunktyDyscyplinMixin,
+    OptionalPBNSaveMixin,
+    RestrictDeletionWhenPBNUIDSetMixin,
+)
+from .helpers.ukryte_slowniki import (
+    FormularzZUkrytymiSlownikami,
+    ZachowajUkrytaPozycjeSlownikaMixin,
+)
+from .helpers.wersje import HistoriaWersjiMixin
 from .nagroda import NagrodaInline
 
 # Proste tabele
@@ -71,19 +94,27 @@ from .zglos_publikacje_helpers import UzupelniajWstepneDanePoNumerzeZgloszeniaMi
 
 class Wydawnictwo_Zwarte_TytulInline(admin.StackedInline):
     model = Wydawnictwo_Zwarte_Tytul
+    form = FormularzZUkrytymiSlownikami
     extra = 0
     fields = ["jezyk", "kod_jezyka_pbn", "tytul"]
 
 
-class Wydawnictwo_Zwarte_StreszczenieInline(
-    KorzystaZCrossRefAPIStreszczenieInlineMixin, admin.StackedInline
-):
+class Wydawnictwo_Zwarte_StreszczenieInline(admin.StackedInline):
     model = Wydawnictwo_Zwarte_Streszczenie
+    form = FormularzZUkrytymiSlownikami
     extra = 0
     fields = ["jezyk_streszczenia", "streszczenie"]
 
 
-class Wydawnictwo_ZwarteAdmin_Baza(BaseBppAdminMixin, admin.ModelAdmin):
+class Wydawnictwo_ZwarteAdmin_Baza(
+    WysylkaDoPBNAdminMixin,
+    OdroczPunktyDyscyplinMixin,
+    BlokujRekordPrzedZapisemMixin,
+    BaseBppAdminMixin,
+    # Historia zmian (FD#587): tuż przed terminalną klasą admina.
+    HistoriaWersjiMixin,
+    CompareVersionAdmin,
+):
     formfield_overrides = {
         **helpers.widgets.NIZSZE_TEXTFIELD_Z_MAPA_ZNAKOW,
         **COMMA_DECIMAL_FIELD_OVERRIDE,
@@ -95,6 +126,7 @@ class Wydawnictwo_ZwarteAdmin_Baza(BaseBppAdminMixin, admin.ModelAdmin):
         ustaw_przed_korekta,
         wyslij_do_pbn,
         wyslij_do_pbn_w_tle,
+        pobierz_odpowiedniki_z_pbn_w_tle,
         wyslij_do_dspace,
         wyslij_do_dspace_w_tle,
     ]
@@ -156,6 +188,7 @@ class Wydawnictwo_ZwarteAdmin_Baza(BaseBppAdminMixin, admin.ModelAdmin):
         PBN_UID_IDObecnyFilter,
         PBNStatusFilter,
         BezJakichkolwiekDyscyplinFilter,
+        PublikacjaBiezacejUczelniFilter,
     ]
 
     # Usunąć przed wcomitowaniem
@@ -190,6 +223,8 @@ class Wydawnictwo_ZwarteAdmin_Baza(BaseBppAdminMixin, admin.ModelAdmin):
 
 
 class Wydawnictwo_ZwarteForm(
+    ZachowajUkrytaPozycjeSlownikaMixin,
+    OpenAccessDataUdostepnieniaFormMixin,
     helpers.mixins.Wycinaj_W_z_InformacjiMixin,
     CleanDOIWWWPublicWWWMixin,
     forms.ModelForm,
@@ -406,6 +441,7 @@ class Wydawnictwo_ZwarteForm(
             "pubmed_id",
             "pmc_id",
             "doi",
+            "dane_badawcze",
             "recenzowana",
             "impact_factor",
             "punkty_kbn",
@@ -440,7 +476,6 @@ class Wydawnictwo_ZwarteForm(
             "openaccess_licencja",
             "openaccess_czas_publikacji",
             "openaccess_ilosc_miesiecy",
-            "openaccess_data_opublikowania",
             "liczba_cytowan",
             "numer_odbitki",
             "nie_eksportuj_przez_api",
@@ -481,35 +516,35 @@ class Wydawnictwo_Zwarte_Zewnetrzna_Baza_DanychInline(admin.StackedInline):
     form = Wydawnictwo_Zwarte_Zewnetrzna_Baza_DanychForm
 
 
+Wydawnictwo_Zwarte_AutorInline = generuj_inline_dla_autorow(Wydawnictwo_Zwarte_Autor)
+
+
 class Wydawnictwo_ZwarteAdmin(
+    z.ZakladkiFormularzaMixin,
+    # Pierwszy: stare adresy „Pobierz z CrossRef” → importer publikacji.
+    StaryCrossrefNaImporterMixin,
+    WzbogacanieRekorduAdminMixin,
     DSpaceLinkAdminMixin,
     ConstanceScoringFieldsMixin,
     BppDjangoQLSearchMixin,
+    # Po DjangoQL: obejmuje zwykłe wyszukiwanie (patrz docstring mixinu).
+    WyszukiwanieBezDistinctMixin,
+    WyszukiwaniePomijaPolaLiczboweMixin,
+    WyszukiwanieTrygramoweMixin,
     KolumnyZeSkrotamiMixin,
     helpers.mixins.AdnotacjeZDatamiOrazPBNMixin,
     OptionalPBNSaveMixin,
     EksportDanychZFormatowanieMixin,
     ExportActionsMixin,
     UzupelniajWstepneDanePoNumerzeZgloszeniaMixin,
-    UzupelniajWstepneDanePoCrossRefAPIMixin,
-    DynamicColumnsMixin,
-    AdminCrossrefAPIMixin,
-    AdminCrossrefPBNAPIMixin,
+    BppDynamicColumnsMixin,
     RestrictDeletionWhenPBNUIDSetMixin,
+    # OSTATNI przed baza terminalna — patrz docstring BppSoftDeleteAdminMixin.
+    BppSoftDeleteAdminMixin,
     Wydawnictwo_ZwarteAdmin_Baza,
 ):
     change_list_template = "admin/bpp/wydawnictwo_zwarte/change_list.html"
     import_export_change_list_template = "admin/bpp/wydawnictwo_zwarte/change_list.html"
-
-    crossref_templates = {
-        "form": "admin/bpp/wydawnictwo_zwarte/crossref_pobierz.html",
-        "show": "admin/bpp/wydawnictwo_zwarte/crossref_pokaz.html",
-    }
-
-    crossref_pbn_templates = {
-        "form": "admin/bpp/wydawnictwo_zwarte/crossref_pbn_pobierz.html",
-        "show": "admin/bpp/wydawnictwo_zwarte/crossref_pbn_pokaz.html",
-    }
 
     form = Wydawnictwo_ZwarteForm
     djangoql_completion_enabled_by_default = False
@@ -519,13 +554,47 @@ class Wydawnictwo_ZwarteAdmin(
     bibtex_resource_class = resources.Wydawnictwo_ZwarteBibTeXResource
 
     inlines = (
-        generuj_inline_dla_autorow(Wydawnictwo_Zwarte_Autor),
+        Wydawnictwo_Zwarte_AutorInline,
         NagrodaInline,
         Wydawnictwo_Zwarte_Zewnetrzna_Baza_DanychInline,
         Grant_RekorduInline,
         Element_RepozytoriumInline,
+        Element_RepozytoriumKoszInline,
         Wydawnictwo_Zwarte_TytulInline,
         Wydawnictwo_Zwarte_StreszczenieInline,
+    )
+    # Zakładki formularza (``grp_tabs``, django-grappelli) — patrz
+    # ``helpers/zakladki.py``; użytkownik może je wyłączyć w profilu.
+    grp_tabs = (
+        (z.ZAKLADKA_OPIS, ("Wydawnictwo zwarte", z.SERIA, z.TYP, z.POZOSTALE)),
+        (z.ZAKLADKA_AUTORZY, (Wydawnictwo_Zwarte_AutorInline, z.PRZED_PO_AUTORACH)),
+        (
+            z.ZAKLADKA_PUNKTACJA,
+            (z.PUNKTACJA, z.POLA_PBN, z.PRACA_WYBITNA, z.OPLATA),
+        ),
+        (
+            z.ZAKLADKA_IDENTYFIKATORY,
+            (
+                z.IDENTYFIKATORY,
+                z.ADRESY_WWW,
+                z.OPENACCESS,
+                Wydawnictwo_Zwarte_Zewnetrzna_Baza_DanychInline,
+            ),
+        ),
+        (
+            z.ZAKLADKA_TYTULY,
+            (Wydawnictwo_Zwarte_TytulInline, Wydawnictwo_Zwarte_StreszczenieInline),
+        ),
+        (z.ZAKLADKA_GRANTY, (Grant_RekorduInline, NagrodaInline)),
+        (
+            z.ZAKLADKA_REPOZYTORIUM,
+            (
+                z.REPOZYTORIUM_DSPACE,
+                Element_RepozytoriumInline,
+                Element_RepozytoriumKoszInline,
+            ),
+        ),
+        (z.ZAKLADKA_ADNOTACJE, (z.ADNOTACJE, z.EKSPORT_DO_API)),
     )
 
     list_filter = Wydawnictwo_ZwarteAdmin_Baza.list_filter + [
@@ -574,14 +643,15 @@ class Wydawnictwo_ZwarteAdmin(
             },
         ),
         fieldsets.SERIA_WYDAWNICZA_FIELDSET,
-        fieldsets.EKSTRA_INFORMACJE_WYDAWNICTWO_ZWARTE_FIELDSET,
+        fieldsets.IDENTYFIKATORY_WYDAWNICTWO_FIELDSET,
+        fieldsets.ADRESY_WWW_FIELDSET,
+        fieldsets.OPENACCESS_FIELDSET,
         fieldsets.MODEL_TYPOWANY_FIELDSET,
-        fieldsets.MODEL_PUNKTOWANY_FIELDSET,
+        fieldsets.MODEL_PUNKTOWANY_Z_LICZBA_CYTOWAN_FIELDSET,
         fieldsets.POZOSTALE_MODELE_WYDAWNICTWO_ZWARTE_FIELDSET,
         fieldsets.ADNOTACJE_Z_DATAMI_ORAZ_PBN_FIELDSET,
         fieldsets.MODEL_OPCJONALNIE_NIE_EKSPORTOWANY_DO_API_FIELDSET,
         fieldsets.MODEL_Z_POLAMI_EWALUACJI_PBN_FIELDSET,
-        fieldsets.OPENACCESS_FIELDSET,
         fieldsets.PRACA_WYBITNA_FIELDSET,
         fieldsets.PRZED_PO_LISCIE_AUTOROW_FIELDSET,
         fieldsets.MODEL_Z_OPLATA_ZA_PUBLIKACJE_FIELDSET,
@@ -603,7 +673,11 @@ class Wydawnictwo_ZwarteAdmin(
         ):
             messages.warning(
                 request,
-                f'Punkty dla dyscyplin dla "{helpers.link_do_obiektu(obj)}" nie będą liczone, gdyż jest to ani książka, ani rozdział',
+                format_html(
+                    'Punkty dla dyscyplin dla "{}" nie będą liczone, gdyż jest '
+                    "to ani książka, ani rozdział",
+                    helpers.link_do_obiektu(obj),
+                ),
             )
         else:
             helpers.pbn_api.gui.sprobuj_policzyc_sloty(request, obj)

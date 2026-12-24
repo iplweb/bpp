@@ -1,30 +1,57 @@
+import os
+
 from django.core.exceptions import ImproperlyConfigured
 from django_minify_html.middleware import MinifyHtmlMiddleware
 
+from django_bpp.minifikacja import (
+    MINIFY_ARGS,
+    minifikuj_odpowiedz,
+    powinna_byc_zminifikowana,
+)
+
+from .altcha_key_guard import altcha_klucz_niebezpieczny_placeholder
 from .base import *  # noqa
 from .base import (  # noqa
+    ALTCHA_HMAC_KEY,
+    ALTCHA_HMAC_KEY_UNSET,
     DJANGO_BPP_ENABLE_TEST_CONFIGURATION,
     DJANGO_BPP_HOSTNAMES,
     INSTALLED_APPS,
     MIDDLEWARE,
-    REDIS_HOST,
-    REDIS_PORT,
+    REDIS_URL,
     ROLLBAR,
     SECRET_KEY,
     SECRET_KEY_UNSET,
+    ZGLOS_CAPTCHA_ENABLED,
     env,
 )
-from .secret_key_guard import secret_key_niebezpieczny_placeholder
+from .secret_key_guard import secret_key_niebezpieczny_placeholder, tryb_buildu
 
 # Fail-closed: produkcja NIE wstaje z placeholderem SECRET_KEY (patrz
 # secret_key_guard). Odpala się przy imporcie ustawień, więc gate'uje web,
 # celery i migrate — nie tylko komendy z system-checkami.
-if secret_key_niebezpieczny_placeholder(SECRET_KEY, unset_sentinel=SECRET_KEY_UNSET):
+if secret_key_niebezpieczny_placeholder(
+    SECRET_KEY,
+    unset_sentinel=SECRET_KEY_UNSET,
+    build_stage=tryb_buildu(os.environ),
+):
     raise ImproperlyConfigured(
         "DJANGO_BPP_SECRET_KEY nie jest ustawiony lub to placeholder — "
         "produkcja nie wystartuje z publicznie znanym kluczem (ryzyko "
         "forgowania sesji i tokenów resetu hasła). Ustaw realny klucz "
         "(auto-gen w bpp-deploy; ręcznie: `openssl rand -hex 50`)."
+    )
+
+# Fail-closed: włączona CAPTCHA z publicznie znanym kluczem HMAC nie chroni
+# formularza — produkcja w takiej konfiguracji nie wstaje. Przy wyłączonej
+# CAPTCHA (domyślnie, także w buildzie obrazu) klucz nie jest używany.
+if ZGLOS_CAPTCHA_ENABLED and altcha_klucz_niebezpieczny_placeholder(
+    ALTCHA_HMAC_KEY, unset_sentinel=ALTCHA_HMAC_KEY_UNSET
+):
+    raise ImproperlyConfigured(
+        "ZGLOS_CAPTCHA_ENABLED jest włączone, ale ALTCHA_HMAC_KEY nie jest "
+        "ustawiony lub to placeholder. Ustaw realny klucz (auto-gen "
+        "w bpp-deploy; ręcznie: `openssl rand -hex 32`) albo wyłącz CAPTCHA."
     )
 
 DEBUG = False
@@ -36,27 +63,22 @@ COMPRESS_OFFLINE = False
 
 
 class BppMinifyHtmlMiddleware(MinifyHtmlMiddleware):
-    # keep_input_type_text_attr: Foundation 6 stylizuje <input> selektorem
-    # input[type="text"]; bez atrybutu (minifier usuwa go jako domyślny
-    # per HTML5) selektor się nie dopasowuje i pole traci styling.
-    # keep_closing_tags: treści z BD (np. <jats:p> w abstraktach) po zrzuceniu
-    # opcjonalnych </li>, </p> łamią DOM i rozbijają layout (m.in. stopkę).
-    minify_args = {
-        "minify_css": True,
-        "minify_js": True,
-        "keep_input_type_text_attr": True,
-        "keep_closing_tags": True,
-    }
+    # Uzasadnienie argumentów i obsługi JS: django_bpp/minifikacja.py.
+    minify_args = MINIFY_ARGS
+
+    def maybe_minify(self, request, response):
+        # Strony z ``cache_publiczny`` przychodzą już zminifikowane (minifikacja
+        # raz, przed zapisem do cache'a) — ``powinna_byc_zminifikowana`` je
+        # pomija.
+        minifikuj_odpowiedz(request, response, self.minify_args)
 
     def should_minify(self, request, response):
-        # HTMX swap-uje fragmenty przez hx-swap="innerHTML"; minify-html jest
-        # zaprojektowane do pełnych dokumentów (z <html>/<body>) i na samych
-        # fragmentach potrafi rozjechać strukturę DOM (m.in. usuwa puste
-        # elementy, restrukturyzuje listy). Skutek: stopka strony lądowała
-        # między pagerem a tabelą po htmx-owym refreshu /pbn_export_queue.
-        if request.headers.get("HX-Request") == "true":
-            return False
-        return super().should_minify(request, response)
+        return powinna_byc_zminifikowana(request, response)
+
+
+#: ``cache_publiczny`` minifikuje strony przed zapisem do cache'a (patrz
+#: ``BppMinifyHtmlMiddleware``) — trafienie w cache nie minifikuje ich znowu.
+BPP_MINIFIKACJA_HTML = True
 
 
 MIDDLEWARE = [
@@ -69,7 +91,7 @@ CACHES = {
     "default": {
         "BACKEND": "django_redis.cache.RedisCache",
         "LOCATION": [
-            f"redis://{REDIS_HOST}:{REDIS_PORT}",  # noqa
+            REDIS_URL,
         ],
         "OPTIONS": {
             "DB": env("DJANGO_BPP_REDIS_DB_CACHE"),  # noqa
@@ -86,7 +108,7 @@ CACHES = {
     "constance_cache": {
         "BACKEND": "django_redis.cache.RedisCache",
         "LOCATION": [
-            f"redis://{REDIS_HOST}:{REDIS_PORT}/8",  # DB 8 for constance
+            f"{REDIS_URL}/8",  # DB 8 for constance
         ],
         "OPTIONS": {
             "CONNECTION_POOL_CLASS": "redis.BlockingConnectionPool",
@@ -130,8 +152,9 @@ CACHEOPS = {
     # daje ten cache z powrotem, z automatyczną inwalidacją przy zapisie
     # Site (czego ręczny cache.set z TTL by nie zapewnił).
     "sites.site": {"ops": ("get", "fetch", "count", "exists")},
-    # Filtr szablonowy `has_group` robi Group.objects.get(name=...) przy
-    # każdym wywołaniu — a wywołuje się go w szablonach wielokrotnie.
+    # Grupy zalogowanego użytkownika (``cached_groups`` w filtrze
+    # szablonowym ``has_group`` i w sprawdzaniu uprawnień) oraz odczyty grup
+    # po nazwie — wiele razy na żądanie.
     "auth.group": {"ops": ("get", "fetch", "count", "exists")},
     # Słowniki: małe, rzadko zmieniane, a odpytywane jako FK praktycznie
     # z każdej publikacji. Cacheops inwaliduje je przy zapisie, więc edycja
@@ -178,7 +201,9 @@ if (
     and ".dummy." not in EMAIL_BACKEND  # noqa
     and ".locmem." not in EMAIL_BACKEND  # noqa
 ):
-    # Użyj djcelery_email wyłacznie gdy ustawiony jest "prawdziwy" backend
+    # Użyj djcelery_email wyłacznie gdy ustawiony jest "prawdziwy" backend;
+    # worker wysyła przez backend z EMAIL_URL (FD#672: SMTPUczelniBackend).
+    CELERY_EMAIL_BACKEND = EMAIL_BACKEND  # noqa
     EMAIL_BACKEND = "djcelery_email.backends.CeleryEmailBackend"
     INSTALLED_APPS.append("djcelery_email")  # noqa
 
@@ -194,3 +219,6 @@ ROLLBAR["environment"] = "production"  # noqa
 
 if DJANGO_BPP_ENABLE_TEST_CONFIGURATION:  # noqa
     ROLLBAR["environment"] = "staging"  # noqa
+
+# Sentry/GlitchTip: domyślnie to samo środowisko co Rollbar.
+SENTRY_ENVIRONMENT = env("SENTRY_ENVIRONMENT") or ROLLBAR["environment"]

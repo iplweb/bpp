@@ -166,3 +166,21 @@ stworz_obiekty_dla_raportow_func = _stworz_obiekty_dla_raportow
 autor = autor_publikacji
 ciagle = ciagle_publikacja
 zwarte = zwarte_publikacja
+
+
+def komunikaty_ze_strony(html):
+    """Komunikaty flash z bloku JSON ``#bpp-komunikaty`` (base.html).
+
+    Zwraca ``(lista_slownikow, surowy_tekst_bloku)``; surowy tekst pozwala
+    sprawdzić, że nic z komunikatu nie wyłamuje się z bloku ``<script>``.
+    """
+    import json
+    import re
+
+    blok = re.search(
+        r'<script id="bpp-komunikaty" type="application/json">(.*?)</script>',
+        html,
+        re.DOTALL,
+    )
+    assert blok is not None, "brak bloku #bpp-komunikaty na stronie"
+    return json.loads(blok.group(1)), blok.group(1)

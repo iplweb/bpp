@@ -17,7 +17,11 @@ class Command(BaseCommand):
         self.stdout.write(f"Użytkownicy bez autora: {users.count()}")
 
         for user in users:
-            user.sprobuj_dopasowac_autora()
+            # Ta sama reguła co przy wejściu na profil: konta OpenID Connect
+            # dopasowuje wyłącznie backend przy logowaniu (z oceną, czy
+            # claimom można ufać) — domyślne flagi dopasowałyby je po samym
+            # imieniu i nazwisku.
+            user.dopasuj_autora_przy_wejsciu()
             user.refresh_from_db()
             if user.autor_id:
                 self.stdout.write(self.style.SUCCESS(f"  {user} -> {user.autor}"))

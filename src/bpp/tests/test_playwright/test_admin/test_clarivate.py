@@ -5,7 +5,9 @@ from unittest.mock import Mock
 
 import pytest
 from django.urls import reverse
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
+
+from django_bpp.playwright_util import przejdz_do_zakladki
 
 pytestmark = [pytest.mark.slow, pytest.mark.playwright]
 
@@ -43,6 +45,8 @@ def page_z_wydawnictwem(admin_page: Page, live_server, wydawnictwo_ciagle):
     admin_page.wait_for_load_state("domcontentloaded")
     # Disable onbeforeunload handler early
     admin_page.evaluate("window.onbeforeunload = function(e) {};")
+    # Liczba cytowań jest w zakładce „Punktacja i ewaluacja”.
+    przejdz_do_zakladki(admin_page, "punktacja-i-ewaluacja")
     return admin_page
 
 
@@ -71,6 +75,8 @@ def test_admin_get_wos_information_clarivate_brak_danych(page_z_wydawnictwem, de
     # Verify the dialog mentions DOI
     assert len(dialog_messages) > 0
     assert "DOI" in dialog_messages[0]
+    # Po komunikacie formularz sam przechodzi do pola DOI w innej zakładce.
+    expect(page.locator("#id_doi")).to_be_visible()
 
 
 @pytest.mark.django_db(transaction=True)
@@ -85,7 +91,9 @@ def test_admin_get_wos_information_clarivate_pmid(
     page = page_z_wydawnictwem
 
     # Fill in the pubmed_id field
+    przejdz_do_zakladki(page, "identyfikatory-i-linki")
     page.fill("#id_pubmed_id", "31337")
+    przejdz_do_zakladki(page, "punktacja-i-ewaluacja")
 
     # Scroll to and click the button
     elem = page.locator("#id_liczba_cytowan_get")
@@ -122,7 +130,9 @@ def test_admin_get_wos_information_clarivate_err(uczelnia, page_z_wydawnictwem, 
     page.on("dialog", handle_dialog)
 
     # Fill in the pubmed_id field
+    przejdz_do_zakladki(page, "identyfikatory-i-linki")
     page.fill("#id_pubmed_id", "31337")
+    przejdz_do_zakladki(page, "punktacja-i-ewaluacja")
 
     # Scroll to and click the button
     elem = page.locator("#id_liczba_cytowan_get")
@@ -157,7 +167,9 @@ def test_admin_get_wos_information_clarivate_misconfigured(
     page.on("dialog", handle_dialog)
 
     # Fill in the pubmed_id field
+    przejdz_do_zakladki(page, "identyfikatory-i-linki")
     page.fill("#id_pubmed_id", "31337")
+    przejdz_do_zakladki(page, "punktacja-i-ewaluacja")
 
     # Scroll to and click the button
     elem = page.locator("#id_liczba_cytowan_get")

@@ -292,6 +292,21 @@ def normalize_nazwa_dyscypliny(s):
     return remove_extra_spaces(fix_spaces_before_dots_and_commas(s))
 
 
+def normalize_numer_zeszytu(s: str | None) -> str | None:
+    """Numer zeszytu bez „0”, którym Crossref oznacza tryb ciągły (FD#742).
+
+    Artykuły publikowane na bieżąco w ramach tomu mają w Crossrefie
+    ``issue: "0"``; to nie jest numer zeszytu i nie powinien trafiać ani
+    do BPP, ani do PBN („Numer czasopisma: 0”).
+    """
+    if s is None:
+        return None
+    s = str(s).strip()
+    if not s or re.fullmatch(r"0+", s):
+        return None
+    return s
+
+
 def normalize_isbn(isbn: str) -> str | None:
     if isbn is None or not isinstance(isbn, str) or not isbn:
         return
@@ -348,6 +363,36 @@ def normalize_doi(s: str) -> None | str:
         .replace("dx.doi.org/", "")
         .replace("doi.org/", "")
     )
+
+
+#: DOI, który wolno wstawić do ścieżki lub zapytania API (CrossRef,
+#: DataCite, PubMed): drukowalne ASCII bez spacji. Znaki, które zmieniałyby
+#: znaczenie adresu albo wyszukiwania, są odrzucane osobno.
+_DOI_DO_ZAPYTANIA_RE = re.compile(r"10\.\d{4,9}/[\x21-\x7e]{1,300}")
+_DOI_ZNAKI_ZABRONIONE = frozenset('"\\?#%')
+
+
+class NiepoprawnyDOI(ValueError):
+    """DOI nie nadaje się do użycia w zapytaniu do zewnętrznego API."""
+
+
+def doi_do_zapytania(doi: str | None) -> str:
+    """Sprawdź DOI przed wstawieniem go do adresu lub zapytania API.
+
+    DOI może pochodzić od użytkownika albo z pobranej treści (BibTeX, strona
+    WWW, rekord DSpace) — nie ufamy żadnemu z tych źródeł. Odrzucamy:
+    wszystko poza wzorcem ``10.<rejestrant>/<sufiks>`` z drukowalnego ASCII,
+    znaki ``" \\ ? # %`` (zmiana zapytania, kotwicy, podwójne kodowanie) oraz
+    segmenty ścieżki ``.`` i ``..`` (wyjście poza ``/works/`` czy
+    ``/dois/``). Zwraca DOI bez zmian; rzuca :class:`NiepoprawnyDOI`.
+    """
+    if not isinstance(doi, str) or not _DOI_DO_ZAPYTANIA_RE.fullmatch(doi):
+        raise NiepoprawnyDOI(f"Niepoprawny DOI: {str(doi)[:100]!r}")
+    if _DOI_ZNAKI_ZABRONIONE.intersection(doi):
+        raise NiepoprawnyDOI(f"DOI zawiera niedozwolony znak: {doi[:100]!r}")
+    if any(segment in (".", "..") for segment in doi.split("/")):
+        raise NiepoprawnyDOI(f"DOI zawiera segment „..”: {doi[:100]!r}")
+    return doi
 
 
 # Wzorzec DOI wg ISO 26324 / DOI handbook: prefiks "10." + rejestrant +

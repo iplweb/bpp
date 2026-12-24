@@ -13,6 +13,7 @@ from bpp.models.praca_habilitacyjna import Praca_Habilitacyjna
 from bpp.models.struktura import Uczelnia
 from bpp.models.wydawnictwo_ciagle import Wydawnictwo_Ciagle
 from bpp.models.wydawnictwo_zwarte import Wydawnictwo_Zwarte
+from bpp.util.ukryte_statusy import statusy_ukryte_w_dowolnej_uczelni
 
 
 class BppSitemap(Sitemap):
@@ -75,10 +76,43 @@ class AutorSitemap(AlphabeticBppSitemap):
     url_obj_field = "slug"
     title_field = "nazwisko"
 
+    def items(self):
+        # Autor ze schowaną stroną zwraca 404 — nie podsuwamy go robotom.
+        qs = Autor.objects.filter(pokazuj_strone_autora=True)
+        # FD#640: autor spoza uczelni ma tylko prostą stronę informacyjną
+        # (noindex) — do mapy go nie dajemy. Mapa jest wspólna dla wszystkich
+        # hostów, więc pomijamy tylko autorów obcych dla KAŻDEJ uczelni.
+        uczelnie = list(Uczelnia.objects.all())
+        if uczelnie:
+            obcy_wszedzie = Autor.objects.all()
+            for uczelnia in uczelnie:
+                obcy_wszedzie = obcy_wszedzie.filter(
+                    pk__in=Autor.objects.spoza_uczelni(uczelnia).values("pk")
+                )
+            qs = qs.exclude(pk__in=obcy_wszedzie.values("pk"))
+        if self.litera:
+            qs = qs.filter(nazwisko__istartswith=self.litera)
+        return list(qs)
+
 
 class PracaBppSitemap(AlphabeticBppSitemap):
+    def items(self):
+        # Rekordy o statusach korekty ukrytych w podglądzie zwracają anonimowi
+        # 404 — nie podsuwamy ich robotom. Mapa jest wspólna dla wszystkich
+        # hostów, więc (fail-closed) pomijamy statusy ukryte w KTÓREJKOLWIEK
+        # uczelni.
+        qs = self.klass.objects.all()
+        statusy = statusy_ukryte_w_dowolnej_uczelni("podglad")
+        if statusy:
+            qs = qs.exclude(status_korekty_id__in=statusy)
+        if self.litera:
+            qs = qs.filter(**{self.title_field + "__istartswith": self.litera})
+        return list(qs)
+
     def location(self, obj):
-        return reverse(self.url, args=(str(self.klass.__name__).lower(), obj.pk))
+        # Adres kanoniczny (ze slugiem) — ten sam co ``<link rel="canonical">``
+        # na stronie rekordu; adres ``rekord/<typ>,<id>/`` dawałby 301.
+        return obj.get_absolute_url()
 
 
 class Wydawnictwo_CiagleSitemap(PracaBppSitemap):

@@ -1,18 +1,19 @@
-{% extends "base.html" %}{% load render_table from django_tables2 %}
+{% extends "base.html" %}{% load i18n %}
+{% load render_table from django_tables2 %}
 
 {% block extratitle %}
-    Raport slotów - ewaluacja
+    {% translate "Raport slotów - ewaluacja" %}
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li>ewaluacja</li>
-    <li class="current">Raport ewaluacja - upoważnienia</li>
+    <li>{% translate "ewaluacja" %}</li>
+    <li class="current">{% translate "Raport ewaluacja - upoważnienia" %}</li>
 {% endblock %}
 
 {% block content %}
-    <h1>Raport ewaluacja - upoważnienia</h1>
-    <a href="?_export=xlsx&od_roku={{ od_roku }}&do_roku={{ do_roku }}&upowaznienie_pbn={{ upowaznienie_pbn }}"><i class="fi-page-export-csv"></i> pobierz XLS</a>
+    <h1>{% translate "Raport ewaluacja - upoważnienia" %}</h1>
+    <a data-pobieranie href="?_export=xlsx&od_roku={{ od_roku }}&do_roku={{ do_roku }}&upowaznienie_pbn={{ upowaznienie_pbn }}"><i class="fi-page-export-csv"></i> {% translate "pobierz XLS" %}</a>
 
     <style>
         form.filtry input[type=number] {
@@ -24,23 +25,23 @@
         <form action="" method="get" class="filtry">
             <table>
                 <tr>
-                    <td>Filtruj po nazwisku autora:</td>
-                    <td>Filtruj po dyscyplinie rekordu:</td>
+                    <td>{% translate "Filtruj po nazwisku autora:" %}</td>
+                    <td>{% translate "Filtruj po dyscyplinie rekordu:" %}</td>
                     <td></td>
                 </tr>
                 <tr>
                     <td>{{ filter.form.autorzy__autor__nazwisko }}</td>
                     <td>{{ filter.form.autorzy__dyscyplina_naukowa }}</td>
 
-                    <td><input type="submit" value="Filtruj"/>
+                    <td><input type="submit" value="{% translate "Filtruj" %}"/>
 
                         <input type="hidden" name="od_roku" value="{{ od_roku }}"/>
                         <input type="hidden" name="do_roku" value="{{ do_roku }}"/>
                         <input type="hidden" name="upowaznienie_pbn" value="{{ upowaznienie_pbn }}"/>
                         <input type="hidden" name="_export" value="html"/>
 
-                        <input type="reset" value="Usuń filtry" data-open-url="?od_roku={{ od_roku }}&do_roku={{ do_roku }}&upowaznienie_pbn={{ upowaznienie_pbn }}&_export=html" data-target="_self"/>
-                        <input type="button" value="Pobierz XLS" data-open-url="?{{ export_link }}" data-target="_self"/>
+                        <input type="reset" value="{% translate "Usuń filtry" %}" data-open-url="?od_roku={{ od_roku }}&do_roku={{ do_roku }}&upowaznienie_pbn={{ upowaznienie_pbn }}&_export=html" data-target="_self"/>
+                        <a class="button small" data-pobieranie href="?{{ export_link }}">{% translate "Pobierz XLS" %}</a>
                     </td>
                 </tr>
             </table>

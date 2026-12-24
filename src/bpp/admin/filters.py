@@ -7,6 +7,11 @@ from django.db.models import Count, F, IntegerField, Max, Q
 from django.db.models.functions import Cast
 from pbn_client.const import ACTIVE, DELETED
 
+from bpp.konta_bez_uczelni import (
+    FILTR_PARAMETR,
+    FILTR_WARTOSC_BRAK,
+    konta_staff_bez_uczelni,
+)
 from bpp.models import BppUser, Uczelnia, Wydawnictwo_Zwarte
 from bpp.models.struktura import Jednostka
 
@@ -642,3 +647,69 @@ class JednostkaNadrzednaFilter(SimpleListFilter):
     @property
     def media(self):
         return self.get_form().media
+
+
+class KontaStaffBezUczelniFilter(SimpleListFilter):
+    """Konta staff (aktywne, bez superuserów) bez przypisanych uczelni.
+
+    Reguła: ``bpp.konta_bez_uczelni.konta_staff_bez_uczelni``.
+    """
+
+    parameter_name = FILTR_PARAMETR
+    title = "dostęp do uczelni"
+
+    def lookups(self, request, model_admin):
+        return [(FILTR_WARTOSC_BRAK, "brak przypisania (staff, aktywne)")]
+
+    def queryset(self, request, queryset):
+        if self.value() == FILTR_WARTOSC_BRAK:
+            return queryset.filter(pk__in=konta_staff_bez_uczelni().values("pk"))
+        return queryset
+
+
+class BiezacaUczelniaFilter(SimpleListFilter):
+    """„Tylko bieżąca uczelnia” — w instalacji wielouczelnianej zawęża listę
+    do rekordów uczelni z requestu (domena). Kafelki pulpitu komparatora PBN
+    linkują z ``?uczelnia=biezaca``, żeby lista pokazywała te same rekordy,
+    co licznik (FD#720). W instalacji z jedną uczelnią filtra nie ma.
+
+    Klasy pochodne definiują ``zawez(queryset, uczelnia)``.
+    """
+
+    title = "uczelnia"
+    parameter_name = "uczelnia"
+    WARTOSC = "biezaca"
+
+    def __init__(self, request, params, model, model_admin):
+        # ``SimpleListFilter.__init__`` woła ``lookups`` przed ``has_output``
+        # i nie zapisuje ``request``; uczelnię ustalamy raz.
+        self.request = request
+        self.uczelnia = Uczelnia.objects.get_for_request(request)
+        super().__init__(request, params, model, model_admin)
+
+    def has_output(self):
+        from bpp.util.uczelnia_scope import tylko_jedna_uczelnia
+
+        return self.uczelnia is not None and not tylko_jedna_uczelnia()
+
+    def lookups(self, request, model_admin):
+        if self.uczelnia is None:
+            return []
+        return [(self.WARTOSC, f"tylko {self.uczelnia.skrot}")]
+
+    def queryset(self, request, queryset):
+        if self.value() == self.WARTOSC and self.has_output():
+            return self.zawez(queryset, self.uczelnia)
+        return queryset
+
+    def zawez(self, queryset, uczelnia):
+        raise NotImplementedError
+
+
+class PublikacjaBiezacejUczelniFilter(BiezacaUczelniaFilter):
+    """Wydawnictwa z co najmniej jednym autorem z jednostki bieżącej uczelni."""
+
+    def zawez(self, queryset, uczelnia):
+        from bpp.util.uczelnia_scope import scope_publikacje_do_uczelni
+
+        return scope_publikacje_do_uczelni(queryset, uczelnia)

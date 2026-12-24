@@ -3,18 +3,20 @@
 from collections import OrderedDict
 
 from dal_select2_queryset_sequence.views import Select2QuerySetSequenceView
+from django.contrib.auth import get_permission_codename
 from django.contrib.auth.mixins import UserPassesTestMixin
 from django.db.models import IntegerField
 from django.db.models.expressions import RawSQL
 from django.db.models.query_utils import Q
 from django.utils.html import escape, format_html
 from django.utils.text import capfirst
+from django.utils.translation import gettext_lazy as _
 from queryset_sequence import QuerySetSequence
 
 from bpp.models import Uczelnia
 from bpp.models.autor import Autor
-from bpp.permissions import moze_wprowadzac_dane
 from bpp.models.cache import Rekord
+from bpp.models.jednostka import Jednostka
 from bpp.models.konferencja import Konferencja
 from bpp.models.patent import Patent
 from bpp.models.praca_doktorska import Praca_Doktorska
@@ -22,9 +24,11 @@ from bpp.models.praca_habilitacyjna import Praca_Habilitacyjna
 from bpp.models.profile import BppUser
 from bpp.models.wydawnictwo_ciagle import Wydawnictwo_Ciagle
 from bpp.models.wydawnictwo_zwarte import Wydawnictwo_Zwarte
+from bpp.models.zrodlo import Zrodlo
+from bpp.permissions import moze_wprowadzac_dane
+from bpp.util.isbn import adnotacje_isbn, warunek_po_isbn
 from bpp.util.orm import build_fulltext_search_query
-from import_common.core import normalized_db_isbn
-from import_common.normalization import normalize_isbn
+from bpp.util.ukryte_statusy import wyklucz_ukryte_statusy
 
 from .mixins import SanitizedAutocompleteMixin
 from .search_services import (
@@ -36,6 +40,7 @@ from .search_services import (
     globalne_wyszukiwanie_zrodla,
     jest_pbn_uid,
 )
+from .ustawienia import UstawienieUczelni, wyszukaj_ustawienia_uczelni
 
 
 class StaffRequired(UserPassesTestMixin):
@@ -88,6 +93,16 @@ class DjangoModel:
         return self.verbose_name
 
 
+#: Nazwy grup wyników publicznego wyszukiwania (FD 669) — polskie msgid
+#: równe dotychczasowym ``verbose_name`` modeli.
+NAZWY_GRUP_WYSZUKIWANIA = {
+    Autor: _("Autor"),
+    Jednostka: _("Jednostka"),
+    Zrodlo: _("Źródło"),
+    Rekord: _("Rekord"),
+}
+
+
 class GlobalNavigationAutocomplete(
     SanitizedAutocompleteMixin, Select2QuerySetSequenceView
 ):
@@ -101,15 +116,43 @@ class GlobalNavigationAutocomplete(
         # zwykłe pola tekstowe bez sanityzacji — MUSZĄ być zescapowane, inaczej
         # <script> w nazwisku wykonuje się u każdego, kto wpisze frazę.
         if isinstance(result, Autor):
-            if result.aktualna_funkcja_id is not None:
-                return format_html("{}, {}", str(result), result.aktualna_funkcja.nazwa)
-            return escape(str(result))
+            # Mantis 1311: funkcję pokazujemy tylko, gdy ma się wyświetlać
+            # za nazwiskiem — jak na stronie autora i jednostki.
+            funkcja = (
+                result.aktualna_funkcja
+                if result.aktualna_funkcja_id is not None
+                else None
+            )
+            if funkcja is not None and funkcja.pokazuj_za_nazwiskiem:
+                etykieta = format_html("{}, {}", str(result), funkcja.nazwa_wyswietlana)
+            else:
+                etykieta = escape(str(result))
+            # FD#706: skrót uczelni przy autorze (ustawienie uczelni).
+            if getattr(self, "_ze_skrotem_uczelni", False):
+                jednostka = result.aktualna_jednostka
+                if jednostka is not None:
+                    etykieta = format_html(
+                        "{} ({})", etykieta, jednostka.uczelnia.skrot
+                    )
+            return etykieta
         elif isinstance(result, Rekord):
             # opis_bibliograficzny_cache jest budowany z pól sanityzowanych
             # (tytuły + informacje/szczegoly/uwagi czyszczone w clean()), więc
             # renderujemy jako HTML — zawiera zamierzone <i>/<sub> itp.
             return result.opis_bibliograficzny_cache
         return escape(str(result))
+
+    def get_model_name(self, model):
+        """Nazwa grupy wyników w języku strony (FD 669).
+
+        Domyślnie DAL bierze ``verbose_name`` modelu — po polsku w każdym
+        języku. Grupy publicznego wyszukiwania tłumaczymy tutaj; tekst
+        polski zostaje taki jak dotąd.
+        """
+        nazwa = NAZWY_GRUP_WYSZUKIWANIA.get(model)
+        if nazwa is not None:
+            return nazwa
+        return super().get_model_name(model)
 
     def get_results(self, context):
         """Return a list of results usable by Select2.
@@ -127,6 +170,9 @@ class GlobalNavigationAutocomplete(
             {
                 "id": None,
                 "text": capfirst(self.get_model_name(model)),
+                # Stały klucz grupy (np. do ikony w JS) — niezależny od
+                # języka, w którym jest ``text``.
+                "klucz": model._meta.model_name,
                 "children": [
                     {
                         "id": self.get_result_value(result),
@@ -157,23 +203,17 @@ class GlobalNavigationAutocomplete(
         ftx = scope_rekord_do_uczelni(Rekord.objects.fulltext_filter(self.q), uczelnia)
 
         qry = Q(pk__in=Rekord.objects.filter(doi__iexact=self.q).values_list("pk"))
-        qry |= Q(pk__in=Rekord.objects.filter(isbn__iexact=self.q))
+        if (warunek_isbn := warunek_po_isbn(self.q, "isbn", "e_isbn")) is not None:
+            qry |= Q(
+                pk__in=Rekord.objects.annotate(**adnotacje_isbn("isbn", "e_isbn"))
+                .filter(warunek_isbn)
+                .values_list("pk")
+            )
         if jest_pbn_uid(self.q):
             qry |= Q(pk__in=Rekord.objects.filter(pbn_uid_id=self.q).values_list("pk"))
         glowny = scope_rekord_do_uczelni(
             Rekord.objects.filter(qry).only("tytul_oryginalny"), uczelnia
         )
-
-        # Rekordy o statusie ukrytym na poziomie "podglad" są niedostępne dla
-        # wszystkich POZA użytkownikami z uprawnieniami redaktorskimi
-        # (moze_wprowadzac_dane) — zwykłe zalogowane konto ich nie znajdzie,
-        # spójnie z gate'em na stronie szczegółów rekordu (PracaView).
-        if hasattr(self, "request") and not moze_wprowadzac_dane(self.request.user):
-            uczelnia_status = Uczelnia.objects.get_for_request(self.request)
-            if uczelnia_status is not None:
-                ukryte = uczelnia_status.ukryte_statusy("podglad")
-                ftx = ftx.exclude(status_korekty_id__in=ukryte)
-                glowny = glowny.exclude(status_korekty_id__in=ukryte)
 
         rekordy = [ftx, glowny]
 
@@ -192,6 +232,14 @@ class GlobalNavigationAutocomplete(
                     uczelnia,
                 )
             )
+
+        # Rekordy o statusie ukrytym na poziomie "podglad" są niedostępne dla
+        # wszystkich POZA użytkownikami z uprawnieniami redaktorskimi
+        # (moze_wprowadzac_dane) — spójnie z gate'em na stronie szczegółów
+        # rekordu (PracaView). Wykluczenie nakładamy na WSZYSTKIE querysety
+        # (także na wyszukiwanie po numerze rekordu).
+        if hasattr(self, "request"):
+            rekordy = [wyklucz_ukryte_statusy(qs, self.request) for qs in rekordy]
         return rekordy
 
     def get_queryset(self):
@@ -205,7 +253,21 @@ class GlobalNavigationAutocomplete(
 
         querysets = []
         globalne_wyszukiwanie_jednostki(querysets, self.q, uczelnia=uczelnia)
-        globalne_wyszukiwanie_autora(querysets, self.q, uczelnia=uczelnia)
+        request = getattr(self, "request", None)
+        user = getattr(request, "user", None)
+        uczelnia_strony = (
+            Uczelnia.objects.get_for_request(request) if request is not None else None
+        )
+        self._ze_skrotem_uczelni = bool(
+            uczelnia_strony and uczelnia_strony.pokazuj_skrot_uczelni_przy_autorach
+        )
+        globalne_wyszukiwanie_autora(
+            querysets,
+            self.q,
+            uczelnia=uczelnia,
+            tylko_wyszukiwalni=user is None or not moze_wprowadzac_dane(user),
+            ze_skrotem_uczelni=self._ze_skrotem_uczelni,
+        )
         globalne_wyszukiwanie_zrodla(querysets, self.q)
         querysets.extend(self._rekord_querysets(uczelnia))
 
@@ -223,10 +285,11 @@ class AdminNavigationAutocomplete(
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.django_items = []
+        self.ustawienia = []
 
     def get_result_value(self, result):
         """Get the value to use for the result's ID."""
-        if isinstance(result, DjangoApp | DjangoModel):
+        if isinstance(result, DjangoApp | DjangoModel | UstawienieUczelni):
             return result.pk
         return super().get_result_value(result)
 
@@ -238,6 +301,10 @@ class AdminNavigationAutocomplete(
             if result.is_add_action:
                 return f"➕ Dodaj {result.verbose_name.lower()}"
             return f"📄 {result.verbose_name}"
+        elif isinstance(result, UstawienieUczelni):
+            # Etykiety pól i nazwy sekcji to stałe z kodu, ale nazwa uczelni
+            # pochodzi z bazy — escapujemy całość.
+            return format_html("⚙️ {}", str(result))
 
         # Publikacje - wyświetl opis_bibliograficzny_cache
         elif isinstance(
@@ -278,7 +345,26 @@ class AdminNavigationAutocomplete(
             groups.setdefault(type(result), [])
             groups[type(result)].append(result)
 
-        results = [
+        results = []
+
+        # Ustawienia uczelni na samej górze: trafień jest mało i są precyzyjne,
+        # a pod długą listą publikacji nikt by ich nie zauważył.
+        if self.ustawienia:
+            results.append(
+                {
+                    "id": None,
+                    "text": "Ustawienia uczelni",
+                    "children": [
+                        {
+                            "id": self.get_result_value(ustawienie),
+                            "text": self.get_result_label(ustawienie),
+                        }
+                        for ustawienie in self.ustawienia
+                    ],
+                }
+            )
+
+        results += [
             {
                 "id": None,
                 "text": capfirst(self.get_model_name(model)),
@@ -334,6 +420,17 @@ class AdminNavigationAutocomplete(
                 )
 
         return results
+
+    def _moze_ogladac(self, model):
+        user = getattr(getattr(self, "request", None), "user", None)
+        if user is None:
+            return False
+        opts = model._meta
+        return user.has_perm(
+            f"{opts.app_label}.{get_permission_codename('view', opts)}"
+        ) or user.has_perm(
+            f"{opts.app_label}.{get_permission_codename('change', opts)}"
+        )
 
     def _check_model_permissions(self, user, app_label, model_name):
         """Check permissions for a model and return permission dict."""
@@ -508,18 +605,20 @@ class AdminNavigationAutocomplete(
         ]:
             query_filter = self._build_publication_filter(klass)
 
-            # Handle ISBN normalization if applicable
-            annotate_isbn = False
-            if hasattr(klass, "isbn"):
-                ni = normalize_isbn(self.q)
-                if len(ni) < 20:
-                    query_filter |= Q(normalized_isbn=ni)
-                    annotate_isbn = True
+            # ISBN: porównanie po formie znormalizowanej PO OBU STRONACH.
+            # W bazie numery zapisane są tak, jak wpisał je użytkownik — raz
+            # z myślnikami, raz ze spacjami, raz bez niczego — więc samo
+            # zdjęcie separatorów z wpisanego tekstu nie wystarcza. Szukamy
+            # też po ``e_isbn`` i po odpowiedniku ISBN-10/ISBN-13, bo rekord
+            # bywa zapisany w innej długości niż ta, którą pamięta użytkownik.
+            pola_isbn = [pole for pole in ("isbn", "e_isbn") if hasattr(klass, pole)]
+            warunek_isbn = warunek_po_isbn(self.q, *pola_isbn) if pola_isbn else None
 
-            if annotate_isbn:
-                qset = klass.objects.annotate(
-                    normalized_isbn=normalized_db_isbn
-                ).filter(query_filter)
+            if warunek_isbn is not None:
+                query_filter |= warunek_isbn
+                qset = klass.objects.annotate(**adnotacje_isbn(*pola_isbn)).filter(
+                    query_filter
+                )
             else:
                 qset = klass.objects.filter(query_filter)
 
@@ -556,8 +655,17 @@ class AdminNavigationAutocomplete(
         # Add publication querysets
         self._add_publication_querysets(querysets)
 
+        # ``StaffRequired`` wpuszcza każdego pracownika — podpowiedzi danego
+        # modelu (publikacje, autorzy, użytkownicy, rekordy PBN…) dostaje
+        # tylko ten, kto może oglądać jego listę w adminie (prawo ``view``
+        # albo ``change``; superużytkownik ma wszystkie).
+        querysets = [qs for qs in querysets if self._moze_ogladac(qs.model)]
+
         # Store Django apps and models separately (don't add to QuerySetSequence)
         self.django_items = self.get_django_apps_and_models()
+        self.ustawienia = wyszukaj_ustawienia_uczelni(
+            getattr(self, "request", None), self.q
+        )
 
         ret = QuerySetSequence(*querysets)
         return self.mixup_querysets(ret)

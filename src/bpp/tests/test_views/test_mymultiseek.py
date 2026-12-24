@@ -121,7 +121,7 @@ def test_remove_from_removed_after_json_session_roundtrip(client):
     session[MULTISEEK_SESSION_KEY_REMOVED] = [[3, 1]]  # post-JSON roundtrip
     session.save()
 
-    response = client.get(reverse("remove_from_removed_results", kwargs={"pk": "3_1"}))
+    response = client.post(reverse("remove_from_removed_results", kwargs={"pk": "3_1"}))
     assert response.status_code == 200
 
     # Po wywołaniu session ma zostać bez tego id (usunięte)
@@ -130,16 +130,122 @@ def test_remove_from_removed_after_json_session_roundtrip(client):
 
 
 @pytest.mark.django_db
-def test_remove_by_hand_twice_does_not_500(client):
+def test_remove_by_hand_twice_does_not_500(client, denorms):
     """Dwa kolejne wywołania remove_from_results nie 500-ują.
 
     Po pierwszym wywołaniu sesja ma [[id1, id2]] (JSON-serialized tuple).
     Drugie wywołanie musi poprawnie odczytać i znormalizować.
     """
-    url = reverse("remove_from_results", kwargs={"pk": "3_7"})
-    assert client.get(url).status_code == 200
+    praca = any_ciagle()
+    denorms.flush()
+    rekord = Rekord.objects.get_original(praca)
+    pk = "_".join(str(x) for x in rekord.pk)
+    url = reverse("remove_from_results", kwargs={"pk": pk})
+    assert client.post(url).status_code == 200
     # Drugie wywołanie (to samo pk) — niech nie wybuchnie
-    assert client.get(url).status_code == 200
+    assert client.post(url).status_code == 200
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "nazwa", ["remove_from_results", "remove_from_removed_results"]
+)
+def test_remove_by_hand_get_nic_nie_zmienia(client, nazwa):
+    """Zmiana listy wykluczeń tylko przez POST — GET dostaje 405."""
+    session = client.session
+    session[MULTISEEK_SESSION_KEY_REMOVED] = [[3, 1]]
+    session.save()
+
+    assert client.get(reverse(nazwa, kwargs={"pk": "3_1"})).status_code == 405
+    assert client.session[MULTISEEK_SESSION_KEY_REMOVED] == [[3, 1]]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "podglad, cel", [("", "multiseek:results"), ("1", "live-results")]
+)
+def test_reenable_removed_post(client, podglad, cel):
+    session = client.session
+    session[MULTISEEK_SESSION_KEY_REMOVED] = [[3, 1]]
+    session.save()
+
+    res = client.post(
+        reverse("bpp-multiseek-reenable-removed-ids"), {"podglad": podglad}
+    )
+
+    assert res.status_code == 302
+    assert res["Location"] == reverse(cel)
+    assert client.session[MULTISEEK_SESSION_KEY_REMOVED] == []
+
+
+@pytest.mark.django_db
+def test_reenable_removed_get_nic_nie_zmienia(client):
+    session = client.session
+    session[MULTISEEK_SESSION_KEY_REMOVED] = [[3, 1]]
+    session.save()
+
+    res = client.get(reverse("bpp-multiseek-reenable-removed-ids"))
+
+    assert res.status_code == 302
+    assert client.session[MULTISEEK_SESSION_KEY_REMOVED] == [[3, 1]]
+
+
+def _pk_rekordu(praca):
+    rekord = Rekord.objects.get_original(praca)
+    return "_".join(str(x) for x in rekord.pk), [list(rekord.pk)]
+
+
+@pytest.mark.django_db
+def test_remove_by_hand_odpowiedz_tworzona_per_zadanie(client, denorms):
+    """Każde żądanie dostaje własny obiekt odpowiedzi.
+
+    Middleware sesji dopisuje ciasteczko do zwróconej odpowiedzi; gdyby
+    była współdzielona, ciasteczko sesji jednego użytkownika trafiłoby do
+    odpowiedzi drugiego.
+    """
+    from django.test import Client
+
+    pierwsza, druga = any_ciagle(), any_ciagle()
+    denorms.flush()
+    pk_jeden, _ = _pk_rekordu(pierwsza)
+    pk_dwa, lista_dwa = _pk_rekordu(druga)
+
+    drugi = Client()
+    url_jeden = reverse("remove_from_results", kwargs={"pk": pk_jeden})
+    url_dwa = reverse("remove_from_results", kwargs={"pk": pk_dwa})
+
+    odp_jeden = client.post(url_jeden)
+    ciastko_jeden = odp_jeden.cookies[settings.SESSION_COOKIE_NAME].value
+    odp_dwa = drugi.post(url_dwa)
+
+    assert odp_jeden is not odp_dwa
+    assert json.loads(odp_jeden.content) == {"status": "OK"}
+    assert odp_jeden["Content-Type"] == "application/json"
+    assert odp_jeden.cookies[settings.SESSION_COOKIE_NAME].value == ciastko_jeden
+    assert odp_dwa.cookies[settings.SESSION_COOKIE_NAME].value != ciastko_jeden
+
+    odp_trzy = client.post(
+        reverse("remove_from_removed_results", kwargs={"pk": pk_jeden})
+    )
+    assert odp_trzy is not odp_jeden
+    assert odp_trzy is not odp_dwa
+    assert client.session[MULTISEEK_SESSION_KEY_REMOVED] == []
+    assert drugi.session[MULTISEEK_SESSION_KEY_REMOVED] == lista_dwa
+
+
+@pytest.mark.django_db
+def test_remove_by_hand_limit_listy_zwraca_400(client, denorms):
+    praca = any_ciagle()
+    denorms.flush()
+    pk, _ = _pk_rekordu(praca)
+
+    session = client.session
+    session[MULTISEEK_SESSION_KEY_REMOVED] = [[3, n] for n in range(2048)]
+    session.save()
+
+    response = client.post(reverse("remove_from_results", kwargs={"pk": pk}))
+
+    assert response.status_code == 400
 
 
 @pytest.mark.django_db
@@ -147,6 +253,18 @@ def test_multiseek_export_requires_login(client):
     response = client.get(reverse("multiseek-export", kwargs={"export_format": "csv"}))
     assert response.status_code == 302
     assert settings.LOGIN_URL in response["Location"]
+
+
+@pytest.mark.django_db
+def test_multiseek_export_tylko_get(logged_in_client):
+    """Eksport przyjmuje tylko GET (bez efektów ubocznych poza odczytem
+    zapytania z własnej sesji). Trasa nie jest ``csrf_exempt`` — POST bez
+    tokenu odrzuca już middleware CSRF (patrz ``test_multiseek_csrf``)."""
+    from bpp.views.mymultiseek import MyMultiseekExport
+
+    assert MyMultiseekExport.http_method_names == ["get"]
+    url = reverse("multiseek-export", kwargs={"export_format": "csv"})
+    assert logged_in_client.post(url).status_code == 405
 
 
 @pytest.mark.django_db
@@ -428,13 +546,13 @@ def test_export_dane_csv_ma_zrodlo_i_typ_mnisw(
     header = text.splitlines()[0]
     cols = header.split(",")
     assert cols[2] == "zrodlo"
-    assert cols[8] == "typ_mnisw_mein"
+    assert cols[8] == "typ_mnisw"
     assert cols[6] == "bpp_id"  # BPP ID nadal przed typ_rekordu (kol. 8)
     assert cols[7] == "typ_rekordu"
 
     rows = list(csv.DictReader(io.StringIO(text)))
     assert rows[0]["zrodlo"] == multiseek_export_rekord.zrodlo.nazwa
-    assert rows[0]["typ_mnisw_mein"] == multiseek_export_rekord.typ_kbn.nazwa
+    assert rows[0]["typ_mnisw"] == multiseek_export_rekord.typ_kbn.nazwa
 
 
 @pytest.mark.django_db
@@ -476,7 +594,7 @@ def test_export_dane_xlsx_ma_zrodlo_i_typ_mnisw(
     ws = wb.active
     headers = [c.value for c in ws[1]]
     assert headers[2] == "Źródło"
-    assert headers[8] == "Typ MNiSW/MEiN"
+    assert headers[8] == "Typ MNiSW"
     assert headers[6] == "BPP ID"
     assert headers[7] == "Typ rekordu"
 
@@ -788,7 +906,7 @@ def test_multiseek_export_html_tabela(logged_in_client, multiseek_export_rekord)
     assert response.status_code == 200
     content = response.content.decode("utf-8")
     assert "<table" in content
-    assert "Typ MNiSW/MEiN" in content
+    assert "Typ MNiSW" in content
 
 
 @pytest.mark.django_db
@@ -1050,3 +1168,151 @@ def test_multiseek_export_html_print_removed_nie_crashuje(
 
     assert response.status_code == 200
     assert response["Content-Type"] == "text/html; charset=utf-8"
+
+
+# --- FD#444: czcionka/orientacja wydruku raportu i DOCX pionowo/poziomo ---
+
+
+def _docx_document_xml(content: bytes) -> str:
+    import zipfile
+
+    with zipfile.ZipFile(io.BytesIO(content)) as zf:
+        return zf.read("word/document.xml").decode("utf-8")
+
+
+@pytest.mark.django_db
+def test_fd444_wydruk_ma_czcionke_z_uczelni_domyslnie_9pt(
+    logged_in_client, multiseek_export_rekord
+):
+    """Wydruk raportu bierze wielkość czcionki z Uczelni (domyślnie 9 pt —
+    rozmiar sprzed przebudowy stylów wydruku), bez wymuszania orientacji."""
+    _set_multiseek_title_filter(logged_in_client, report_type=TABLE_REPORT_TYPE)
+
+    content = logged_in_client.get(reverse("live-results")).content.decode("utf-8")
+
+    styl = re.search(
+        r'<style id="multiseek-wydruk-uczelni">(.*?)</style>', content, re.S
+    )
+    assert styl is not None
+    assert "font-size: 9pt" in styl.group(1)
+    assert "@page" not in styl.group(1)
+
+
+@pytest.mark.django_db
+def test_fd444_wydruk_pejzaz_i_czcionka_ulamkowa(
+    logged_in_client, multiseek_export_rekord, jednostka
+):
+    uczelnia = jednostka.uczelnia
+    uczelnia.wydruk_wyszukiwania_czcionka = Decimal("10.5")
+    uczelnia.wydruk_wyszukiwania_orientacja = "landscape"
+    uczelnia.save()
+    _set_multiseek_title_filter(logged_in_client, report_type=TABLE_REPORT_TYPE)
+
+    with translation.override("pl"):
+        content = logged_in_client.get(reverse("live-results")).content.decode("utf-8")
+
+    # Kropka, nie „10,5pt” z lokalizacji — tego przeglądarka nie zrozumie.
+    assert "font-size: 10.5pt" in content
+    assert "@page { size: A4 landscape; }" in content
+
+
+def test_fd444_css_wydruku_wyszukiwania_bez_bazy():
+    from bpp.models import Uczelnia
+
+    uczelnia = Uczelnia(
+        wydruk_wyszukiwania_czcionka=Decimal("9.0"),
+        wydruk_wyszukiwania_orientacja="portrait",
+    )
+    css = uczelnia.css_wydruku_wyszukiwania()
+
+    assert css.startswith("@media print {")
+    assert "@page { size: A4 portrait; }" in css
+    assert "font-size: 9pt !important" in css
+
+
+@pytest.mark.django_db
+def test_fd444_menu_eksportu_ma_word_portret_i_pejzaz(
+    logged_in_client, multiseek_export_rekord
+):
+    _set_multiseek_title_filter(logged_in_client, report_type=LIST_REPORT_TYPE)
+
+    content = logged_in_client.get(reverse("live-results")).content.decode("utf-8")
+
+    docx = reverse("multiseek-export", kwargs={"export_format": "docx"})
+    assert f"{docx}?orientacja=portrait" in content
+    assert f"{docx}?orientacja=landscape" in content
+    assert "MS Word (portret)" in content
+    assert "MS Word (pejzaż)" in content
+
+
+@pytest.mark.django_db
+def test_fd444_eksport_docx_przekazuje_orientacje_i_marginesy(
+    logged_in_client, multiseek_export_rekord, jednostka, monkeypatch
+):
+    wywolania = []
+
+    def fake_html_to_docx(html, **kw):
+        wywolania.append(kw)
+        return b"DOCXSENTINEL"
+
+    monkeypatch.setattr("nowe_raporty.docx_export.html_to_docx", fake_html_to_docx)
+    uczelnia = jednostka.uczelnia
+    uczelnia.wydruk_margines_lewo = "0.5cm"
+    uczelnia.save()
+    _set_multiseek_title_filter(logged_in_client, report_type=LIST_REPORT_TYPE)
+    url = reverse("multiseek-export", kwargs={"export_format": "docx"})
+
+    logged_in_client.get(url + "?orientacja=landscape")
+    logged_in_client.get(url)  # bez parametru i bez ustawienia: jak dawniej
+    logged_in_client.get(url + "?orientacja=<script>")  # śmieć = jak brak
+
+    assert wywolania[0]["orientacja"] == "landscape"
+    assert wywolania[0]["marginesy"]["left"] == "0.5cm"
+    assert wywolania[1] == {"orientacja": None, "marginesy": None}
+    assert wywolania[2] == {"orientacja": None, "marginesy": None}
+
+
+@pytest.mark.django_db
+def test_fd444_eksport_docx_domyslna_orientacja_z_uczelni(
+    logged_in_client, multiseek_export_rekord, jednostka, monkeypatch
+):
+    wywolania = []
+    monkeypatch.setattr(
+        "nowe_raporty.docx_export.html_to_docx",
+        lambda html, **kw: wywolania.append(kw) or b"DOCXSENTINEL",
+    )
+    uczelnia = jednostka.uczelnia
+    uczelnia.wydruk_wyszukiwania_orientacja = "landscape"
+    uczelnia.save()
+    _set_multiseek_title_filter(logged_in_client, report_type=LIST_REPORT_TYPE)
+    url = reverse("multiseek-export", kwargs={"export_format": "docx"})
+
+    logged_in_client.get(url)
+    logged_in_client.get(url + "?orientacja=portrait")
+
+    assert wywolania[0]["orientacja"] == "landscape"
+    assert wywolania[1]["orientacja"] == "portrait"
+
+
+@pytest.mark.skipif(not _pandoc_available(), reason="pandoc niedostępny")
+@pytest.mark.django_db
+def test_fd444_eksport_docx_pejzaz_ma_orient_landscape_w_sectpr(
+    logged_in_client, multiseek_export_rekord
+):
+    _set_multiseek_title_filter(logged_in_client, report_type=TABLE_REPORT_TYPE)
+    url = reverse("multiseek-export", kwargs={"export_format": "docx"})
+
+    poziomo = _docx_document_xml(
+        logged_in_client.get(url + "?orientacja=landscape").content
+    )
+    pionowo = _docx_document_xml(
+        logged_in_client.get(url + "?orientacja=portrait").content
+    )
+
+    pgsz_poziomo = re.search(r"<w:pgSz [^>]*/>", poziomo).group(0)
+    assert 'w:orient="landscape"' in pgsz_poziomo
+    # A4 poziomo: szerokość 297 mm (16838 twipów), wysokość 210 mm.
+    assert 'w:w="1683' in pgsz_poziomo
+    pgsz_pionowo = re.search(r"<w:pgSz [^>]*/>", pionowo).group(0)
+    assert 'w:orient="landscape"' not in pgsz_pionowo
+    assert 'w:h="1683' in pgsz_pionowo

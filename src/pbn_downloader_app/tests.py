@@ -25,7 +25,7 @@ User = get_user_model()
 
 def _authorized_request(path):
     """Zbuduj request z użytkownikiem mającym ważny token PBN i uprawnienia."""
-    from unittest.mock import MagicMock
+    from bpp.models import Uczelnia
 
     factory = RequestFactory()
     request = factory.post(path)
@@ -36,10 +36,9 @@ def _authorized_request(path):
     request.user = user
     request.session = {}
 
-    pbn_user = MagicMock()
-    pbn_user.pbn_token = "valid-token"
-    pbn_user.pbn_token_possibly_valid.return_value = True
-    user.get_pbn_user = lambda: pbn_user
+    # Prawdziwy token konta dla aplikacji PBN uczelni z requestu.
+    uczelnia = Uczelnia.objects.get_for_request(request)
+    user.zapisz_pbn_token(uczelnia, "valid-token")
     return request, user
 
 
@@ -188,12 +187,6 @@ def test_start_pbn_download_view_no_token():
     user.groups.add(group)
     request.user = user
     request.session = {}
-
-    # Mock get_pbn_user method
-    class MockPbnUser:
-        pbn_token = None
-
-    user.get_pbn_user = lambda: MockPbnUser()
 
     view = StartPbnDownloadView()
     response = view.post(request)
@@ -357,12 +350,6 @@ def test_start_people_download_view_no_token():
     request.user = user
     request.session = {}
 
-    # Mock get_pbn_user method
-    class MockPbnUser:
-        pbn_token = None
-
-    user.get_pbn_user = lambda: MockPbnUser()
-
     view = StartPbnPeopleDownloadView()
     response = view.post(request)
 
@@ -478,12 +465,6 @@ def test_start_journals_download_view_no_token():
     user.groups.add(group)
     request.user = user
     request.session = {}
-
-    # Mock get_pbn_user method
-    class MockPbnUser:
-        pbn_token = None
-
-    user.get_pbn_user = lambda: MockPbnUser()
 
     view = StartJournalsDownloadView()
     response = view.post(request)

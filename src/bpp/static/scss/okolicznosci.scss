@@ -1,0 +1,136 @@
+// =============================================================================
+// Nakładki okolicznościowe: żałoba, święta, własna okazja (bpp/okolicznosci.py)
+// =============================================================================
+//
+// Osobny plik, dołączany w bare.html tylko, gdy nakładka jest aktywna. Działa
+// z każdym motywem, więc nie zna jego kolorów (currentColor, przezroczyste
+// tło) i nie zmienia wysokości paska menu.
+
+@media screen {
+  // Filtr MUSI stać na elemencie html: na każdym innym zmienia punkt
+  // odniesienia dla position: fixed i rozjeżdża przyklejone paski oraz okna.
+  html[data-okolicznosc-szarosci] {
+    filter: grayscale(1);
+  }
+}
+
+// Ozdoba stoi w miejscu logo BPP i jest od niego większa; ujemne marginesy
+// zjadają nadwyżkę, więc pasek nie rośnie. flex: none, bo link „BPP” i pasek
+// na telefonie są elementami flex.
+.bpp-okolicznosc-ozdoba {
+  flex: none;
+  width: auto;
+  max-width: 9rem;
+  height: 40px;
+  margin-top: -8px;
+  margin-bottom: -8px;
+  object-fit: contain;
+  vertical-align: middle;
+}
+
+.title-bar .bpp-okolicznosc-ozdoba {
+  margin-left: 0.5rem;
+  margin-right: 0.5rem;
+}
+
+// Fajerwerki (Nowy Rok) rozbłyskują, a lampki na choince zmieniają kolory
+// przez niecałe 5 sekund po wejściu na stronę i zostają. Dłuższy ruch wymagałby przycisku „zatrzymaj”
+// (WCAG 2.2.2). Bez ruchu, gdy odwiedzający go ograniczył.
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-dostepnosc-ruch]) .bpp-fajerwerk {
+    animation: bpp-fajerwerk 1.4s ease-out 3 backwards;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  html:not([data-dostepnosc-ruch]) .bpp-fajerwerk--2 {
+    animation-delay: 0.3s;
+  }
+
+  html:not([data-dostepnosc-ruch]) .bpp-fajerwerk--3 {
+    animation-delay: 0.6s;
+  }
+
+  // Ujemne opóźnienia: lampki od razu mają różne kolory.
+  html:not([data-dostepnosc-ruch]) .bpp-lampka {
+    animation: bpp-lampka 1.6s linear 3;
+  }
+
+  html:not([data-dostepnosc-ruch]) .bpp-lampka--2 {
+    animation-delay: -0.4s;
+  }
+
+  html:not([data-dostepnosc-ruch]) .bpp-lampka--3 {
+    animation-delay: -0.8s;
+  }
+
+  html:not([data-dostepnosc-ruch]) .bpp-lampka--4 {
+    animation-delay: -1.2s;
+  }
+}
+
+@keyframes bpp-lampka {
+  0%,
+  100% {
+    fill: #ff4d58;
+  }
+
+  25% {
+    fill: #ffc52e;
+  }
+
+  50% {
+    fill: #4db8ff;
+  }
+
+  75% {
+    fill: #ff8ad1;
+  }
+}
+
+@keyframes bpp-fajerwerk {
+  from {
+    transform: scale(0.1);
+    opacity: 0;
+  }
+
+  45%,
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+// Zamiast logo BPP (motyw z konfiguratora też steruje jego widocznością, stąd
+// !important). Logo uczelni zostaje. Przy wysokim kontraście ozdób nie ma,
+// więc logo wraca — poza żałobą, której kir zostaje.
+html:not([data-kontrast="wysoki"]) .bpp-okolicznosc-ozdoba ~ .bpp-logo,
+html[data-okolicznosc="zaloba"] .bpp-okolicznosc-ozdoba ~ .bpp-logo {
+  display: none !important;
+}
+
+.bpp-okolicznosc-komunikat {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid currentColor;
+  text-align: center;
+  font-size: 1.1rem;
+}
+
+html[data-okolicznosc="zaloba"] .bpp-okolicznosc-komunikat {
+  border-color: #000;
+  background: #000;
+  color: #fff;
+}
+
+// Wysoki kontrast: bez ozdób; zostaje kir i komunikat.
+html[data-kontrast="wysoki"]:not([data-okolicznosc="zaloba"])
+  .bpp-okolicznosc-ozdoba {
+  display: none;
+}
+
+@media print {
+  .bpp-okolicznosc-ozdoba {
+    display: none;
+  }
+}

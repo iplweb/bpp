@@ -1,0 +1,6 @@
+{% extends "admin/change_list.html" %}
+{# Przycisk „Pliki PDF”: przesłane do importera PDF-y (admin_pliki_pdf). #}
+{% block object-tools-items %}
+    {{ block.super }}
+    <li><a href="{% url 'admin:importer_publikacji_pliki_pdf' %}">📄 Pliki PDF</a></li>
+{% endblock %}

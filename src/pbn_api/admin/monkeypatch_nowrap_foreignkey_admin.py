@@ -1,3 +1,4 @@
+from django.contrib.admin.templatetags import admin_list
 from django.utils.safestring import mark_safe
 
 
@@ -15,12 +16,11 @@ def monkeypatched_results(cl):
             yield ResultList(
                 None,
                 [
+                    # xss-ok: komórki z items_for_result to już bezpieczny HTML
                     mark_safe(x.replace(' nowrap"', '"'))
                     for x in items_for_result(cl, res, None)
                 ],
             )
 
-
-from django.contrib.admin.templatetags import admin_list
 
 admin_list.results = monkeypatched_results

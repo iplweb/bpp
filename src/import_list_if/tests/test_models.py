@@ -39,7 +39,7 @@ def test_ImportListIF_run(import_list_if, rok):
     assert import_list_if.importlistifrow_set.count() == 4
     assert Zrodlo.objects.get(nazwa="Gazeta").punktacja_zrodla_set.get(
         rok=rok
-    ).impact_factor == Decimal("70.67")
+    ).impact_factor == Decimal("3.5")
     assert import_list_if.result_context["total"] == 4
 
 

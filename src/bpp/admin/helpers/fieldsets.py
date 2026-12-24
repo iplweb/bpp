@@ -24,7 +24,18 @@ ADNOTACJE_Z_DATAMI_ORAZ_PBN_FIELDSET = (
     "Adnotacje",
     {
         "classes": ("grp-collapse grp-closed",),
-        "fields": AdnotacjeZDatamiOrazPBNMixin.readonly_fields + ("adnotacje",),
+        "fields": AdnotacjeZDatamiOrazPBNMixin.readonly_fields
+        + ("adnotacje", "numer_odbitki"),
+    },
+)
+
+# Prace doktorskie i habilitacyjne.
+ADNOTACJE_Z_DATAMI_ORAZ_ODBITKA_FIELDSET = (
+    "Adnotacje",
+    {
+        "classes": ("grp-collapse grp-closed",),
+        "fields": AdnotacjeZDatamiMixin.readonly_fields
+        + ("adnotacje", "numer_odbitki"),
     },
 )
 
@@ -38,6 +49,9 @@ OPENACCESS_FIELDSET = (
             "openaccess_wersja_tekstu",
             "openaccess_czas_publikacji",
             "openaccess_ilosc_miesiecy",
+            # Jedno pole formularza (FD#281) zamiast data/miesiąc/rok
+            # modelu — zob. ``bpp.admin.helpers.openaccess``.
+            "openaccess_data_udostepnienia",
         ),
     },
 )
@@ -93,9 +107,10 @@ MODEL_Z_PUBMEDID = ("pubmed_id", "pmc_id")
 
 MODEL_Z_DOI = ("doi",)
 
-MODEL_Z_LICZBA_CYTOWAN = ("liczba_cytowan",)
+# FD#707: link do surowych danych badawczych (np. RepOD).
+MODEL_Z_DANYMI_BADAWCZYMI = ("dane_badawcze",)
 
-MODEL_Z_MIEJSCEM_PRZECHOWYWANIA = ("numer_odbitki",)
+MODEL_Z_LICZBA_CYTOWAN = ("liczba_cytowan",)
 
 MODEL_Z_ROKIEM = ("rok",)
 
@@ -119,10 +134,6 @@ MODEL_PUNKTOWANY = MODEL_PUNKTOWANY_BAZA + ("weryfikacja_punktacji",)
 MODEL_PUNKTOWANY_Z_KWARTYLAMI_BAZA = MODEL_PUNKTOWANY_BAZA + (
     "kwartyl_w_scopus",
     "kwartyl_w_wos",
-)
-
-MODEL_PUNKTOWANY_Z_KWARTYLAMI = MODEL_PUNKTOWANY_Z_KWARTYLAMI_BAZA + (
-    "weryfikacja_punktacji",
 )
 
 MODEL_Z_INFORMACJA_Z = ("informacja_z",)
@@ -152,7 +163,21 @@ MODEL_PUNKTOWANY_WYDAWNICTWO_CIAGLE_FIELDSET = (
     "Punktacja",
     {
         "classes": ("",),
-        "fields": MODEL_PUNKTOWANY_Z_KWARTYLAMI + ("uzupelnij_punktacje",),
+        "fields": MODEL_PUNKTOWANY_Z_KWARTYLAMI_BAZA
+        + MODEL_Z_LICZBA_CYTOWAN
+        + ("weryfikacja_punktacji", "uzupelnij_punktacje"),
+    },
+)
+
+# Wydawnictwa zwarte, prace doktorskie i habilitacyjne (patenty nie mają
+# liczby cytowań).
+MODEL_PUNKTOWANY_Z_LICZBA_CYTOWAN_FIELDSET = (
+    "Punktacja",
+    {
+        "classes": ("",),
+        "fields": MODEL_PUNKTOWANY_BAZA
+        + MODEL_Z_LICZBA_CYTOWAN
+        + ("weryfikacja_punktacji",),
     },
 )
 
@@ -233,42 +258,34 @@ PRZED_PO_LISCIE_AUTOROW_FIELDSET = (
     },
 )
 
-EKSTRA_INFORMACJE_WYDAWNICTWO_CIAGLE_FIELDSET = (
-    "Ekstra informacje",
+# Zakładka „Identyfikatory i linki”: DOI przed odpowiednikiem w PBN, bo
+# przycisk „Pobierz z PBN” szuka po DOI (i po adresach WWW z sekcji niżej).
+IDENTYFIKATORY_WYDAWNICTWO_FIELDSET = (
+    "Identyfikatory",
     {
         "classes": ("grp-collapse",),
-        "fields": MODEL_Z_PBN_UID
-        + MODEL_Z_ISSN
-        + MODEL_Z_WWW
-        + MODEL_Z_PUBMEDID
-        + MODEL_Z_DOI
-        + MODEL_Z_LICZBA_CYTOWAN
-        + MODEL_Z_MIEJSCEM_PRZECHOWYWANIA,
+        "fields": MODEL_Z_DOI + MODEL_Z_PBN_UID + MODEL_Z_PUBMEDID + MODEL_Z_ISSN,
     },
 )
 
-EKSTRA_INFORMACJE_WYDAWNICTWO_ZWARTE_FIELDSET = (
-    "Ekstra informacje",
+IDENTYFIKATORY_DOKTORSKA_HABILITACYJNA_FIELDSET = (
+    "Identyfikatory",
     {
         "classes": ("grp-collapse",),
-        "fields": MODEL_Z_PBN_UID
-        + MODEL_Z_ISSN
-        + MODEL_Z_WWW
-        + MODEL_Z_PUBMEDID
-        + MODEL_Z_DOI
-        + MODEL_Z_LICZBA_CYTOWAN
-        + MODEL_Z_MIEJSCEM_PRZECHOWYWANIA,
+        "fields": MODEL_Z_DOI + MODEL_Z_PUBMEDID,
     },
 )
 
-EKSTRA_INFORMACJE_DOKTORSKA_HABILITACYJNA_FIELDSET = (
-    "Ekstra informacje",
+ADRESY_WWW_FIELDSET = (
+    "Adresy WWW",
     {
         "classes": ("grp-collapse",),
-        "fields": MODEL_Z_WWW
-        + MODEL_Z_PUBMEDID
-        + MODEL_Z_DOI
-        + MODEL_Z_LICZBA_CYTOWAN
-        + MODEL_Z_MIEJSCEM_PRZECHOWYWANIA,
+        "fields": (
+            "public_www",
+            "public_dostep_dnia",
+            "www",
+            "dostep_dnia",
+        )
+        + MODEL_Z_DANYMI_BADAWCZYMI,
     },
 )

@@ -1,0 +1,15 @@
+{% extends "dwuskladnikowe/_strona.html" %}
+{% load i18n %}
+
+{% block tresc %}
+    <h2>{% translate "Kody zapasowe" %}</h2>
+    <div class="callout warning">
+        {% translate "Zapisz lub wydrukuj te kody teraz — nie pokażemy ich drugi raz. Każdy zastępuje telefon lub klucz przy jednym logowaniu. Nie trzymaj ich w tym samym miejscu co hasło." %}
+    </div>
+    <div class="callout">
+        <ul class="no-bullet">
+            {% for kod in kody %}<li><code>{{ kod }}</code></li>{% endfor %}
+        </ul>
+    </div>
+    <a href="{{ dalej }}" class="button">{% translate "Kody zapisane, dalej" %}</a>
+{% endblock %}

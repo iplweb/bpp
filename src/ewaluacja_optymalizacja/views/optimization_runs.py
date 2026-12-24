@@ -5,6 +5,9 @@ import logging
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, render
+from django.utils.text import Truncator
+
+from ewaluacja_common.okres import okres_dla_request
 
 from ..models import OptimizationRun
 from .helpers import _calculate_liczba_n_stats, _get_discipline_pin_stats
@@ -17,9 +20,12 @@ def run_list(request):
     """
     Lista wszystkich wykonanych optymalizacji
     """
-    runs = OptimizationRun.objects.select_related(
-        "dyscyplina_naukowa", "uczelnia"
-    ).order_by("-started_at")
+    okres = okres_dla_request(request)
+    runs = (
+        OptimizationRun.objects.select_related("dyscyplina_naukowa", "uczelnia")
+        .filter(okres=okres)
+        .order_by("-started_at")
+    )
 
     # Dla każdego run oblicz procent slotów poza N oraz statystyki przypięć
     runs_with_stats = []
@@ -32,12 +38,14 @@ def run_list(request):
         run.outside_n_slots_pct = stats["non_n_slots_pct"]
 
         # Dodaj statystyki przypięć dla dyscypliny
-        run.pin_stats = _get_discipline_pin_stats(run.dyscyplina_naukowa)
+        run.pin_stats = _get_discipline_pin_stats(run.dyscyplina_naukowa, okres)
 
         runs_with_stats.append(run)
 
     return render(
-        request, "ewaluacja_optymalizacja/run_list.html", {"runs": runs_with_stats}
+        request,
+        "ewaluacja_optymalizacja/run_list.html",
+        {"runs": runs_with_stats, "okres": okres},
     )
 
 
@@ -68,7 +76,9 @@ def run_detail(request, pk):
     autor_ids = [ar.autor_id for ar in author_results]
     existing_metrics = set(
         MetrykaAutora.objects.filter(
-            autor_id__in=autor_ids, dyscyplina_naukowa=run.dyscyplina_naukowa
+            autor_id__in=autor_ids,
+            dyscyplina_naukowa=run.dyscyplina_naukowa,
+            okres_id=run.okres_id,
         ).values_list("autor_id", flat=True)
     )
 
@@ -112,7 +122,8 @@ def discipline_comparison(request):
     # Get latest run for each discipline
 
     latest_runs = {}
-    all_runs = OptimizationRun.objects.filter(status="completed")
+    okres = okres_dla_request(request)
+    all_runs = OptimizationRun.objects.filter(status="completed", okres=okres)
 
     for run in all_runs:
         disc_id = run.dyscyplina_naukowa_id
@@ -134,21 +145,23 @@ def discipline_comparison(request):
         stats["run_id"] = run.pk
         stats["started_at"] = run.started_at
 
-        # Convert Decimal values to proper float strings for JavaScript
-        # This ensures we get dots instead of commas regardless of locale
-        stats["n_points_js"] = str(float(stats["n_points"]))
-        stats["non_n_points_js"] = str(float(stats["non_n_points"]))
-        stats["n_slots_js"] = str(float(stats["n_slots"]))
-        stats["non_n_slots_js"] = str(float(stats["non_n_slots"]))
-        stats["n_slots_pct_js"] = str(float(stats["n_slots_pct"]))
-        stats["non_n_slots_pct_js"] = str(float(stats["non_n_slots_pct"]))
-        stats["low_mono_pct_js"] = str(float(stats["low_mono_pct"]))
-        stats["non_n_and_low_mono_pct_js"] = str(float(stats["non_n_and_low_mono_pct"]))
-
         discipline_stats.append(stats)
+
+    # Dane wykresów (Plotly) dla json_script — liczby jako float, nazwy
+    # skrócone jak dawny filtr truncatechars:30.
+    wykresy = {
+        "dyscypliny": [Truncator(s["discipline"]).chars(30) for s in discipline_stats],
+        "n_slots_pct": [float(s["n_slots_pct"]) for s in discipline_stats],
+        "non_n_slots_pct": [float(s["non_n_slots_pct"]) for s in discipline_stats],
+        "low_mono_pct": [float(s["low_mono_pct"]) for s in discipline_stats],
+        "n_points": [float(s["n_points"]) for s in discipline_stats],
+        "non_n_points": [float(s["non_n_points"]) for s in discipline_stats],
+    }
 
     context = {
         "discipline_stats": discipline_stats,
+        "wykresy": wykresy,
+        "okres": okres,
     }
 
     return render(

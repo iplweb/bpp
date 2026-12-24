@@ -1,0 +1,55 @@
+// =============================================================================
+// Logo uczelni na pasku menu (top_bar.html, FD#746)
+// =============================================================================
+//
+// Plik, kadr i wygląd ustawia się w module redagowania (Uczelnia → „Logo
+// i nawigacja”, bpp/util/logo_pasek.py). <img> ma atrybut `hidden` —
+// pokazuje go dopiero motyw z konfiguratora wyglądu z włączonym „Logo
+// uczelni na pasku menu” (_app-konfig.scss). Tu tylko wymiary i kształt —
+// bez kolorów, żeby tryb ciemny (przetworzCss) nie miał tu nic do zmiany.
+
+.bpp-logo-uczelni {
+  height: 28px;
+  width: auto;
+  max-width: 14rem;
+  object-fit: contain;
+  vertical-align: middle;
+  margin-right: 0.4rem;
+}
+
+.bpp-logo-uczelni--ramka-male {
+  border-radius: 4px;
+}
+
+.bpp-logo-uczelni--ramka-duze {
+  border-radius: 10px;
+}
+
+// Koło: kwadratowy wycinek ze środka logo (kadr wybiera, co w nim widać).
+.bpp-logo-uczelni--ramka-kolo {
+  width: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+// Na ciemnym pasku: osobny plik zamiast zwykłego logo albo filtr. Motyw
+// z konfiguratora włącza to przy ciemnym kolorze paska (_app-konfig.scss),
+// a w trybie ciemnym te same reguły dokłada motyw-konfig.js
+// (regulyLogoNaCiemnym) — trzymaj obie listy razem.
+@mixin logo-uczelni-na-ciemnym {
+  .top-bar .bpp-strona-glowna .bpp-logo-uczelni--tylko-jasny {
+    display: none;
+  }
+
+  .top-bar .bpp-strona-glowna .bpp-logo-uczelni--tylko-ciemny {
+    display: inline-block;
+  }
+
+  .top-bar .bpp-strona-glowna .bpp-logo-uczelni--sylwetka {
+    filter: brightness(0) invert(1);
+  }
+
+  .top-bar .bpp-strona-glowna .bpp-logo-uczelni--odwrocone {
+    filter: invert(1) hue-rotate(180deg);
+  }
+}

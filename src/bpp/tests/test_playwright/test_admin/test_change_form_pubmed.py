@@ -5,6 +5,7 @@ from django.urls import reverse
 from playwright.sync_api import Page
 
 from bpp.views.api import const
+from django_bpp.playwright_util import przejdz_do_zakladki
 
 
 @pytest.mark.parametrize(
@@ -45,6 +46,7 @@ def test_change_form_pubmed_brak_takiej_pracy(
     admin_page.once("dialog", handle_dialog)
 
     # Click the button
+    przejdz_do_zakladki(admin_page, "identyfikatory-i-linki")
     admin_page.click("#id_pubmed_id_get")
 
     # Wait for dialog to be captured by the handler. We must use Playwright's

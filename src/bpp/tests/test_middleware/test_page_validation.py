@@ -582,6 +582,45 @@ class TestMaliciousRequestBlockingMiddleware:
         self.middleware.process_request(request)
         assert "nested_next" in caplog.text
 
+    # Przełącznik języka: dopuszczone jedno zagnieżdżenie ``next``
+    @pytest.mark.parametrize(
+        "powrot",
+        [
+            "/accounts/login/?next=/zglos_publikacje/nowe_zgloszenie/",
+            "/accounts/login/?next=/bpp/autorzy/%3Fq%3Dkowalski",
+        ],
+    )
+    def test_przelacznik_jezyka_jedno_zagniezdzenie_przechodzi(self, powrot):
+        request = self.factory.get("/jezyk/", {"language": "en", "next": powrot})
+        assert self.middleware.process_request(request) is None
+
+    @pytest.mark.parametrize(
+        "powrot",
+        [
+            # Kolejne ogniwo jawne, zakodowane raz i zakodowane wielokrotnie.
+            "/accounts/login/?next=/accounts/login/?next=/foo/",
+            "/accounts/login/?next=/accounts/login/%3Fnext%3D/foo/",
+            "/accounts/login/?next=/accounts/login/%25253FNEXT%25253D/foo/",
+            "/accounts/login/?next=/accounts/login/%3Fa%3D1%26next%3D/foo/",
+            # Zakodowane głębiej, niż sprawdzamy — też blokujemy.
+            "/accounts/login/?next=/a/%" + "25" * 50 + "3Fnext=/foo/",
+        ],
+    )
+    def test_przelacznik_jezyka_dluzszy_lancuch_zablokowany(self, powrot):
+        request = self.factory.get("/jezyk/", {"language": "en", "next": powrot})
+        response = self.middleware.process_request(request)
+        assert response is not None
+        assert response.status_code == 444
+
+    @pytest.mark.parametrize(
+        "sciezka", ["/accounts/login/", "/jezyk/cos/", "/cos/jezyk/", "/"]
+    )
+    def test_jedno_zagniezdzenie_poza_przelacznikiem_zablokowane(self, sciezka):
+        request = self.factory.get(sciezka, {"next": "/accounts/login/?next=/foo/"})
+        response = self.middleware.process_request(request)
+        assert response is not None
+        assert response.status_code == 444
+
     # Legitimate Paths (Should NOT Be Blocked)
     def test_django_admin_allowed(self):
         """Test: Django admin should be allowed"""

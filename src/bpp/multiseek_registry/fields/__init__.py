@@ -97,6 +97,7 @@ from .publication_type_fields import (
     CharakterFormalnyQueryObject,
     CharakterOgolnyQueryObject,
     RodzajKonferenckjiQueryObject,
+    RodzajWydawnictwaQueryObject,
     Typ_OdpowiedzialnosciQueryObject,
     TypRekorduObject,
 )
@@ -110,6 +111,7 @@ from .string_fields import (
     SzczegolyQueryObject,
     TytulPracyQueryObject,
     UwagiQueryObject,
+    WydawcaQueryObject,
     ZrodloQueryObject,
 )
 
@@ -144,10 +146,12 @@ multiseek_fields = [
     JezykQueryObject(),
     RokQueryObject(),
     TypRekorduObject(),
+    RodzajWydawnictwaQueryObject(),
     CharakterFormalnyQueryObject(),
     CharakterOgolnyQueryObject(),
     TypKBNQueryObject(),
     ZrodloQueryObject(),
+    WydawcaQueryObject(),
     WydawnictwoNadrzedneQueryObject(),
     PierwszeNazwiskoIImie(),
     PierwszaJednostkaQueryObject(),
@@ -227,6 +231,7 @@ __all__ = [
     "UwagiQueryObject",
     "ORCIDQueryObject",
     "ZrodloQueryObject",
+    "WydawcaQueryObject",
     # Date fields
     "DataUtworzeniaQueryObject",
     "OstatnioZmieniony",
@@ -255,6 +260,7 @@ __all__ = [
     # Publication type fields
     "Typ_OdpowiedzialnosciQueryObject",
     "TypRekorduObject",
+    "RodzajWydawnictwaQueryObject",
     "CharakterOgolnyQueryObject",
     "CharakterFormalnyQueryObject",
     "RodzajKonferenckjiQueryObject",

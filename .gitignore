@@ -139,6 +139,7 @@ src/bpp/static/bpp/scss/*.css
 src/bpp/static/bpp/scss/*.css.map
 src/bpp/static/bpp/css/admin-themes.css
 src/bpp/static/bpp/css/admin-filter-panel.css
+src/bpp/static/bpp/css/admin-print.css
 src/bpp/static/scss/*.css
 src/bpp/static/scss/*.css.map
 src/przemapuj_zrodla_pbn/static/przemapuj_zrodla_pbn/css/przemapuj-zrodla.css
@@ -235,3 +236,16 @@ test-results/
 
 # create_demo_data: ulotne manifesty (domyślnie zapisywane w CWD)
 demo_data_manifest_*.json
+
+# Profil pamieci workerow xdist (per maszyna, pytest-xdist-memory)
+.pytest-xdist-memory.json
+# Najlepsze -n per maszyna (make xdist-bench) + logi benchmarku
+.pytest-xdist-bench.json
+.pytest-xdist-bench-logs/
+
+# Added by ggshield
+.cache_ggshield
+ci-motyw-kompilator/
+/demo-dump/
+.dspace-test/
+/csp-skan-admin.json

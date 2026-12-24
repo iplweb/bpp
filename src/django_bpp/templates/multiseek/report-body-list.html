@@ -10,10 +10,12 @@
         <li class="multiseek-row" id="multiseek-row-{{ element.js_safe_pk }}">
             <span class="multiseek-element">
                 {% if export_mode %}
+                    {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
                     {{ element.opis_bibliograficzny_cache|safe }}
                 {% else %}
                     <a href="{% url "bpp:browse_praca" element.id.0 element.id.1 %}"
                        target="_top">
+                        {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
                         {{ element.opis_bibliograficzny_cache|safe }}
 
                     </a>
@@ -25,7 +27,7 @@
                         {# żeby uwagi były wyróżnione też w HTML/DOCX. #}
                         <b>{{ element.uwagi }}</b>
                     {% else %}
-                    <span style="color: red;">
+                    <span style="color: var(--bpp-tekst-blad, red);">
             {{ element.uwagi }}
             </span>
                     {% endif %}
@@ -44,14 +46,16 @@
         {% if pokaz_edycje and element.admin_url %}
             <span class="zapytanie-edytuj">
                 <a href="{{ element.admin_url }}" target="_blank"
-                   title="Edytuj w panelu administracyjnym">
+                   title="{% translate "Edytuj w panelu administracyjnym" %}">
                     <span class="fi-page-edit" aria-hidden="true"></span>
                 </a>
             </span>
         {% endif %}
         </li>
-        {% empty %}
-            <li style="text-align: center; color: #6c757d; padding: 20px;">{% trans "No elements" %}</li>
         {% endfor %}
     </ol>
+    {# Poza <ol>: każdy <li> dostaje z CSS numer, więc komunikat byłby pozycją „0.". #}
+    {% if not object_list %}
+        <p style="text-align: center; color: var(--bpp-tekst-przygaszony, #6c757d); padding: 20px;">{% trans "No elements" %}</p>
+    {% endif %}
 </div>

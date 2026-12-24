@@ -1,0 +1,14 @@
+{# Pasek postępu kreatora pierwszego uruchomienia (FD#499). #}
+{# Renderuje go tag {% postep_kreatora "<krok>" %} z bpp_setup_wizard.templatetags — #}
+{# lista kroków zależy od ścieżki (z danymi demo albo z własną uczelnią). #}
+<nav class="bpp-setup-wizard__progress" aria-label="Postęp konfiguracji">
+    <p class="bpp-setup-wizard__progress-label">Krok {{ numer }} z {{ liczba_krokow }}</p>
+    <ol class="bpp-setup-wizard__progress-list">
+        {% for krok in kroki %}
+            <li class="bpp-setup-wizard__progress-item{% if krok.aktualny %} bpp-setup-wizard__progress-item--current{% elif krok.zrobiony %} bpp-setup-wizard__progress-item--done{% endif %}"
+                {% if krok.aktualny %}aria-current="step"{% endif %}>
+                {{ krok.etykieta }}
+            </li>
+        {% endfor %}
+    </ol>
+</nav>

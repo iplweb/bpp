@@ -1,26 +1,31 @@
 {% extends "base.html" %}
+{% load i18n prace %}
+{% load bezpieczny_url %}
 
 {% block extratitle %}
-    Deklaracja dostępności
+    {% translate "Deklaracja dostępności" %}
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "bpp:browse_deklaracja_dostepnosci" %}">Deklaracja dostępności</a></li>
+    <li><a href="{% url "bpp:browse_deklaracja_dostepnosci" %}">{% translate "Deklaracja dostępności" %}</a></li>
 {% endblock %}
 
 {% block content %}
 
     {% if uczelnia.pokazuj_deklaracje_dostepnosci == 1 %}
-    Przekierowuję na stronę
-    <a href="{{ uczelnia.deklaracja_dostepnosci_url }}">{{ uczelnia.deklaracja_dostepnosci_url }}</a>
-    <script>
-        location.href = '{{ uczelnia.deklaracja_dostepnosci_url }}';
-    </script>
+    {% with url=uczelnia.deklaracja_dostepnosci_url|bezpieczny_url %}
+    {% if url %}
+    {% translate "Przekierowuję na stronę" %}
+    <a href="{{ url }}">{{ url }}</a>
+    {# Przekierowanie bez skryptu (ostra CSP). Adres przeszedł przez bezpieczny_url. #}
+    <meta http-equiv="refresh" content="0; url={{ url }}">
+    {% endif %}
+    {% endwith %}
     {% endif %}
 
     {% if uczelnia.pokazuj_deklaracje_dostepnosci == 2 %}
-    {{ uczelnia.deklaracja_dostepnosci_tekst|safe }}
+    {{ uczelnia.deklaracja_dostepnosci_tekst|safe_opis }}
     {% endif %}
 
 {% endblock %}

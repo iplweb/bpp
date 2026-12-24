@@ -12,6 +12,10 @@ Widoki ``long_running`` (``LongRunningSingleObjectChannelSubscriberMixin``,
 publikuje do grupy ``str(pk)``. Ten autoryzator wpina się w to: przepuszcza
 subskrypcję kanału-strony wyłącznie WŁAŚCICIELOWI operacji o danym pk.
 
+Ustawienie przyjmuje jeden autoryzator, a import dyscyplin nie jest operacją
+``long_running`` i ma kanały o innej nazwie — o nie pytamy
+``import_dyscyplin.authorizers``.
+
 Podpiąć w settings::
 
     CHANNELS_BROADCAST_SUBSCRIPTION_AUTHORIZER = (
@@ -21,6 +25,7 @@ Podpiąć w settings::
 
 import uuid
 
+from import_dyscyplin.authorizers import authorize_import_dyscyplin_channel
 from long_running.models import Operation
 
 
@@ -43,6 +48,9 @@ def authorize_operation_channel(user, channel_name) -> bool:
     """Zwróć ``True``, gdy ``user`` jest właścicielem operacji o pk
     == ``channel_name``.
 
+    Kanał importu dyscyplin (nie-UUID) rozstrzyga
+    ``authorize_import_dyscyplin_channel``.
+
     Kanał-strona operacji to goły UUID. Autoryzujemy subskrypcję tylko gdy:
 
     * ``user`` jest zalogowany, oraz
@@ -60,7 +68,7 @@ def authorize_operation_channel(user, channel_name) -> bool:
         uuid.UUID(str(channel_name))
     except (ValueError, TypeError, AttributeError):
         # Nazwa kanału nie jest UUID-em → to nie kanał-strona operacji.
-        return False
+        return authorize_import_dyscyplin_channel(user, channel_name)
 
     return any(
         model.objects.filter(pk=channel_name, owner=user).exists()

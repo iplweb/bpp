@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block extratitle %}
     {{ title }}
@@ -18,7 +19,7 @@
         {% load user_in_group %}{% if request.user.is_superuser or request.user|has_group:"raporty" %}
             <div class="hide-for-print" style="margin-top: 10px; margin-bottom: 15px;">
                 <a target="_blank" href="{% url "admin:flexible_reports_report_change" report.pk %}" class="edit-button">
-                    <i class="fi-page-edit" style="margin-right: 4px; font-size: 0.8rem;"></i>{{ text|default:"otwórz do edycji" }}
+                    <i class="fi-page-edit" style="margin-right: 4px; font-size: 0.8rem;"></i>{% translate "otwórz do edycji" as otworz_do_edycji %}{{ text|default:otworz_do_edycji }}
                 </a>
             </div>
         {% endif %}
@@ -43,10 +44,10 @@
                 list-style: none;
                 cursor: pointer;
                 padding: 0.5rem;
-                background-color: #f4f4f4;
-                border: 1px solid #ddd;
+                background-color: var(--bpp-tlo-pow-2, #f4f4f4);
+                border: 1px solid var(--bpp-ramka, #ddd);
                 border-radius: 3px;
-                color: #333;
+                color: var(--bpp-tekst, #333);
                 font-weight: 600;
                 transition: background-color 0.3s;
             }
@@ -67,7 +68,7 @@
             }
 
             details.opcje-zaawansowane > summary:hover {
-                background-color: #e8e8e8;
+                background-color: var(--bpp-tlo-hover, #e8e8e8);
             }
 
             details.opcje-zaawansowane[open] > summary {
@@ -76,9 +77,9 @@
 
             .opcje-zaawansowane__body {
                 padding: 1rem;
-                border: 1px solid #ddd;
+                border: 1px solid var(--bpp-ramka, #ddd);
                 border-top: none;
-                background-color: #fafafa;
+                background-color: var(--bpp-tlo-pow-2, #fafafa);
             }
 
             /* Poza fieldsetem Foundation nie wymusza border-box na float-gridzie,

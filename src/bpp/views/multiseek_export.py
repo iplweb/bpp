@@ -51,6 +51,9 @@ MULTISEEK_RENDER_TABLE_FIELDS = (
     "typ_kbn",
     "charakter_formalny__nazwa",
     "typ_kbn__nazwa",
+    # FD 669: ``__str__`` słowników czyta ``nazwa_en`` (wersja angielska).
+    "charakter_formalny__nazwa_en",
+    "typ_kbn__nazwa_en",
 )
 
 MULTISEEK_EXPORT_HEADERS = (
@@ -62,7 +65,7 @@ MULTISEEK_EXPORT_HEADERS = (
     "pk",
     "bpp_id",
     "typ_rekordu",
-    "typ_mnisw_mein",
+    "typ_mnisw",
     "id_rekordu",
     "pbn_uid_id",
     "link_do_bpp_url",
@@ -79,7 +82,7 @@ MULTISEEK_EXPORT_XLSX_HEADERS = (
     "PK",
     "BPP ID",
     "Typ rekordu",
-    "Typ MNiSW/MEiN",
+    "Typ MNiSW",
     "ID rekordu",
     "PBN UID",
     "Link do BPP",
@@ -105,7 +108,7 @@ MULTISEEK_EXPORT_OPIS_XLSX_HEADERS = (
     "IF",
     "PK",
     "Charakter",
-    "Typ MNiSW/MEiN",
+    "Typ MNiSW",
 )
 
 MULTISEEK_EXPORT_OPIS_FIELDS = (
@@ -315,15 +318,16 @@ def html_export_response(document_html, report_title):
     return response
 
 
-def docx_export_response(document_html, report_title):
+def docx_export_response(document_html, report_title, orientacja=None, marginesy=None):
     """Eksport DOCX — konwersja przez nowe_raporty.docx_export.html_to_docx.
 
     Ścieżka pierwsza (i produkcyjna) to pandoc; przy twardej awarii fallback
     na dockerowy html2docx. DocxConversionError propaguje (500) — nie tłumimy.
+    ``orientacja`` (``portrait``/``landscape``) ustawia kartkę A4 (FD#444).
     """
     from nowe_raporty.docx_export import html_to_docx
 
-    content = html_to_docx(document_html)
+    content = html_to_docx(document_html, orientacja=orientacja, marginesy=marginesy)
     response = HttpResponse(
         content,
         content_type=(
@@ -646,11 +650,15 @@ def autor_xlsx_export_response(queryset, request, report_title):
     return response
 
 
-def _pivot_export_rows(pivot_result):
+def _pivot_export_rows(pivot_result, widok=None):
     """Wiersze eksportu macierzy pivota: nagłówek (etykieta wiersza +
     etykiety kolumn + RAZEM), wiersze danych, wiersz RAZEM. Puste komórki
-    → "" (pusty string), nie None."""
-    t = pivot_result.as_table()
+    → "" (pusty string), nie None.
+
+    `widok` (PivotWidok) steruje wyłącznie KOLEJNOŚCIĄ — wywołujący ma
+    obowiązek podać go po `bez_stronicowania()`, bo plik ma zawierać pełną
+    macierz, nie widoczną stronę."""
+    t = pivot_result.as_table(widok)
     yield [t["row_header"], *t["col_headers"], "RAZEM"]
     for row in t["rows"]:
         cells = ["" if c is None else c for c in row["cells"]]
@@ -659,11 +667,11 @@ def _pivot_export_rows(pivot_result):
     yield ["RAZEM", *col_totals, t["grand_total"]]
 
 
-def pivot_csv_export_response(pivot_result, request, report_title):
+def pivot_csv_export_response(pivot_result, request, report_title, widok=None):
     """Eksport CSV tabeli krzyżowej (macierz, nie lista rekordów)."""
     output = io.StringIO()
     writer = csv.writer(output)
-    for row in _pivot_export_rows(pivot_result):
+    for row in _pivot_export_rows(pivot_result, widok):
         writer.writerow(_sanitize_spreadsheet_row(row))
 
     response = HttpResponse(output.getvalue(), content_type="text/csv; charset=utf-8")
@@ -674,7 +682,7 @@ def pivot_csv_export_response(pivot_result, request, report_title):
     return response
 
 
-def pivot_xlsx_export_response(pivot_result, request, report_title):
+def pivot_xlsx_export_response(pivot_result, request, report_title, widok=None):
     """Eksport XLSX tabeli krzyżowej (macierz z sumami brzegowymi)."""
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Font, PatternFill
@@ -684,7 +692,7 @@ def pivot_xlsx_export_response(pivot_result, request, report_title):
     workbook = Workbook()
     worksheet = workbook.active
     worksheet.title = _xlsx_worksheet_title(report_title)
-    for row in _pivot_export_rows(pivot_result):
+    for row in _pivot_export_rows(pivot_result, widok):
         worksheet.append(sanitize_xlsx_row(row))
 
     header_fill = PatternFill("solid", fgColor="1F4E78")
@@ -762,5 +770,35 @@ def document_export_response(
         request=request,
     )
     if export_format == "docx":
-        return docx_export_response(document_html, report_title)
+        orientacja, marginesy = strona_docx_dla_requestu(request)
+        return docx_export_response(
+            document_html, report_title, orientacja=orientacja, marginesy=marginesy
+        )
     return html_export_response(document_html, report_title)
+
+
+def strona_docx_dla_requestu(request):
+    """Orientacja i marginesy kartki eksportu DOCX (FD#444).
+
+    Parametr ``?orientacja=portrait|landscape`` (pozycje „MS Word (portret)”
+    / „MS Word (pejzaż)” w menu eksportu) wygrywa; bez niego obowiązuje
+    ustawienie Uczelni. Pusta orientacja = plik bez zmian strony (zachowanie
+    sprzed FD#444), wtedy marginesów też nie ruszamy.
+    """
+    from bpp.models.uczelnia import ORIENTACJE_WYDRUKU
+
+    uczelnia = Uczelnia.objects.get_for_request(request)
+    orientacja = request.GET.get("orientacja", "")
+    if orientacja not in ORIENTACJE_WYDRUKU:
+        orientacja = getattr(uczelnia, "wydruk_wyszukiwania_orientacja", "") or ""
+    if not orientacja:
+        return None, None
+    marginesy = None
+    if uczelnia is not None:
+        marginesy = {
+            "top": uczelnia.wydruk_margines_gora,
+            "bottom": uczelnia.wydruk_margines_dol,
+            "left": uczelnia.wydruk_margines_lewo,
+            "right": uczelnia.wydruk_margines_prawo,
+        }
+    return orientacja, marginesy

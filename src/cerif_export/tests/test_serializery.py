@@ -31,6 +31,7 @@ from cerif_export.cerif import (
 )
 from cerif_export.kontekst import KontekstSerializacji
 from cerif_export.providers import provider_dla_setu
+from cerif_export.tests.pomocnicze import strona_zywych
 
 KATALOG_XSD = pathlib.Path(__file__).parent / "xsd"
 NAMESPACE = "cerif.example.org"
@@ -81,7 +82,7 @@ def sprawdz(schemat, element):
 
 def kontekst_setu(uczelnia, set_spec):
     provider = provider_dla_setu(set_spec)
-    obiekty, _ = provider.strona(uczelnia, rozmiar=1000)
+    obiekty, _ = strona_zywych(provider, uczelnia, rozmiar=1000)
     kontekst = KontekstSerializacji(
         namespace=NAMESPACE,
         uczelnia=uczelnia,
@@ -213,7 +214,7 @@ def test_niewidoczna_encja_osadzona_bez_identyfikatora(
     To jest dokładnie ten przypadek, na którym łatwo złamać integralność
     referencyjną: kusi, żeby wypisać identyfikator, bo obiekt jest pod ręką.
     """
-    ukryty = fabryka_autorow("Ukryty", pokazuj=False)
+    ukryty = fabryka_autorow("Ukryty", pokazuj_w_api=False)
     fabryka_wydawnictw(Wydawnictwo_Ciagle, autor=ukryty)
 
     obiekty, kontekst = kontekst_setu(uczelnia, const.SET_PUBLICATIONS)

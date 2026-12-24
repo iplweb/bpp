@@ -1,18 +1,19 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 
-{% block extratitle %}Sieć powiązań 3D — {{ autor }}{% endblock %}
+{% block extratitle %}{% translate "Sieć powiązań 3D" %} — {{ autor }}{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "bpp:browse_autorzy" %}">Autorzy</a></li>
+    <li><a href="{% url "bpp:browse_autorzy" %}">{% translate "Autorzy" %}</a></li>
     <li><a href="{{ autor.get_absolute_url }}">{{ autor }}</a></li>
-    <li><a href="{% url "bpp:browse_autor_powiazania" autor.pk %}">Sieć powiązań</a></li>
+    <li><a href="{% url "bpp:browse_autor_powiazania" autor.pk %}">{% translate "Sieć powiązań" %}</a></li>
     <li class="current">3D</li>
 {% endblock %}
 
 {% block content %}
-    <h1>Sieć powiązań 3D — {{ autor }}</h1>
+    <h1>{% translate "Sieć powiązań 3D" %} — {{ autor }}</h1>
 
     {# --- kontrolki (kompaktowe) --- #}
     <div class="graf-controls"
@@ -20,57 +21,57 @@
                 gap: 8px 24px;">
         <div>
             <label for="siec3d-topn" style="display: block;">
-                Maks. współautorów na węzeł: <span id="siec3d-topn-label">10</span>
+                {% translate "Maks. współautorów na węzeł:" %} <span id="siec3d-topn-label">10</span>
             </label>
             <input type="range" id="siec3d-topn" autocomplete="off"
                    min="3" max="20" value="10" step="1">
         </div>
         <div>
             <label for="siec3d-glebokosc" style="display: block;">
-                Głębokość sieci: <span id="siec3d-glebokosc-label">2</span>
+                {% translate "Głębokość sieci:" %} <span id="siec3d-glebokosc-label">2</span>
             </label>
             <input type="range" id="siec3d-glebokosc" autocomplete="off"
                    min="1" max="10" value="2" step="1">
         </div>
         <div>
             <label for="siec3d-uklad" style="display: block;">
-                Układ 3D
+                {% translate "Układ 3D" %}
             </label>
             <select id="siec3d-uklad" autocomplete="off"
                     style="margin: 0; height: 2.4rem;">
-                <option value="sila">Siłowy (chmura)</option>
-                <option value="drzewo">Drzewo (radialne)</option>
-                <option value="warstwy">Warstwy (poziomy)</option>
-                <option value="sfery">Sferyczne powłoki</option>
+                <option value="sila">{% translate "Siłowy (chmura)" %}</option>
+                <option value="drzewo">{% translate "Drzewo (radialne)" %}</option>
+                <option value="warstwy">{% translate "Warstwy (poziomy)" %}</option>
+                <option value="sfery">{% translate "Sferyczne powłoki" %}</option>
             </select>
         </div>
         <div>
             <label for="siec3d-metryka" style="display: block;">
-                Wielkość koła wg
+                {% translate "Wielkość koła wg" %}
             </label>
             <select id="siec3d-metryka" autocomplete="off"
                     style="margin: 0; height: 2.4rem;">
-                <option value="works">Liczby prac</option>
-                <option value="if">Sumarycznego IF</option>
-                <option value="pk">Sumarycznego PK</option>
+                <option value="works">{% translate "Liczby prac" %}</option>
+                <option value="if">{% translate "Sumarycznego IF" %}</option>
+                <option value="pk">{% translate "Sumarycznego PK" %}</option>
             </select>
         </div>
-        <div title="Pokaż nazwiska najważniejszych autorów (top 25 wg metryki)">
-            <label style="display: block;">Etykiety</label>
+        <div title="{% translate "Pokaż nazwiska najważniejszych autorów (top 25 wg metryki)" %}">
+            <label style="display: block;">{% translate "Etykiety" %}</label>
             <label style="display: block; margin: 0; height: 2.4rem;
                           line-height: 2.4rem;">
                 <input type="checkbox" id="siec3d-etykiety-chk" autocomplete="off"
                        style="margin: 0 4px 0 0;">
-                Pokaż nazwiska
+                {% translate "Pokaż nazwiska" %}
             </label>
         </div>
         <button type="button" id="siec3d-zaawansowane-toggle"
                 class="button small secondary" style="margin: 0; height: 2.4rem;">
-            <span class="fi-widget"></span> Opcje zaawansowane ▾
+            <span class="fi-widget"></span> {% translate "Opcje zaawansowane" %} ▾
         </button>
         <a href="{% url 'bpp:browse_autor_powiazania' autor.pk %}"
            class="button small secondary" style="margin: 0; height: 2.4rem;">
-            <span class="fi-arrow-left"></span> Widok 2D
+            <span class="fi-arrow-left"></span> {% translate "Widok 2D" %}
         </a>
     </div>
 
@@ -78,51 +79,53 @@
     <div id="siec3d-zaawansowane"
          style="display: none; flex-wrap: wrap; align-items: flex-end;
                 gap: 8px 24px; margin-top: 8px; padding: 10px;
-                background: #f7f7f7; border: 1px solid #e3e3e3;
+                background: var(--bpp-tlo-pow-2, #f7f7f7); border: 1px solid var(--bpp-ramka, #e3e3e3);
                 border-radius: 4px;">
         <div>
-            <label style="display: block;">Rok (od–do)</label>
+            <label style="display: block;">{% translate "Rok (od–do)" %}</label>
             <input type="number" id="siec3d-rok-od" autocomplete="off"
-                   placeholder="od"
+                   placeholder="{% translate "od" %}"
                    style="margin: 0; height: 2.4rem; width: 104px;">
             <input type="number" id="siec3d-rok-do" autocomplete="off"
-                   placeholder="do"
+                   placeholder="{% translate "do" %}"
                    style="margin: 0; height: 2.4rem; width: 104px;">
         </div>
-        <div title="Pokaż tylko współautorów z aktualną jednostką w tej uczelni">
+        <div title="{% translate "Pokaż tylko współautorów z aktualną jednostką w tej uczelni" %}">
             <label style="display: block; margin: 0;">
                 <input type="checkbox" id="siec3d-zatrudnieni-chk" autocomplete="off"
                        style="margin: 0 4px 0 0;">
-                Tylko aktualnie zatrudnieni
+                {% translate "Tylko aktualnie zatrudnieni" %}
             </label>
-            <span style="display: block; font-size: 12px; color: #666;">
-                współautorzy z bieżącej uczelni
+            <span style="display: block; font-size: 12px; color: var(--bpp-tekst-przygaszony, #666);">
+                {% translate "współautorzy z bieżącej uczelni" %}
             </span>
         </div>
-        <div title="Pokaż powiązania między widocznymi autorami (poza drzewem)">
+        <div title="{% translate "Pokaż powiązania między widocznymi autorami (poza drzewem)" %}">
             <label style="display: block; margin: 0;">
                 <input type="checkbox" id="siec3d-wewnetrzne-chk" autocomplete="off"
                        style="margin: 0 4px 0 0;">
-                Powiązania w grupie
+                {% translate "Powiązania w grupie" %}
             </label>
             <label for="siec3d-wewn-prog"
-                   style="display: block; font-size: 12px; color: #666;">
-                od <span id="siec3d-wewn-prog-label">1</span> wspólnych prac
+                   style="display: block; font-size: 12px; color: var(--bpp-tekst-przygaszony, #666);">
+                {% translate "od" %} <span id="siec3d-wewn-prog-label">1</span> {% translate "wspólnych prac" %}
             </label>
             <input type="range" id="siec3d-wewn-prog" autocomplete="off"
                    min="1" max="10" value="1" step="1">
         </div>
         <button type="button" id="siec3d-odswiez" class="button small"
                 style="margin: 0;">
-            <span class="fi-refresh"></span> Odśwież układ
+            <span class="fi-refresh"></span> {% translate "Odśwież układ" %}
         </button>
     </div>
-    <small style="display: block; color: #666; margin: 6px 0 12px;">
+    <small style="display: block; color: var(--bpp-tekst-przygaszony, #666); margin: 6px 0 12px;">
+        {% blocktranslate trimmed %}
         Obracaj scenę przeciągając tło, przybliżaj kółkiem myszy. Najedź na
         węzeł, aby zobaczyć autora; kliknij, aby dolecieć kamerą i otworzyć
         link do jego strony. Złapany węzeł można przeciągać — układ reaguje
         sprężyście. Kolor węzła odpowiada poziomowi sieci, wielkość — wybranej
         metryce, grubość linii — liczbie wspólnych publikacji.
+        {% endblocktranslate %}
     </small>
 
     <div id="siec3d-wrapper" style="position: relative;">
@@ -134,11 +137,11 @@
              {# UWAGA: bez myślnika przed "2d" — `data-url-2d` mapowałoby się #}
              {# na dataset["url-2d"], bo po myślniku stoi cyfra, nie litera. #}
              data-url2d="{% url 'bpp:browse_autor_powiazania' autor.pk %}"
-             style="width: 100%; height: 78vh; border: 1px solid #ccc;
+             style="width: 100%; height: 78vh; border: 1px solid var(--bpp-ramka, #ccc);
                     background: #0b1020;"></div>
         <div id="siec3d-info"
              style="position: absolute; top: 10px; left: 10px; display: none;
-                    background: rgba(255,255,255,.95); border: 1px solid #ddd;
+                    background: var(--bpp-tlo-pow, rgba(255,255,255,.95)); border: 1px solid var(--bpp-ramka, #ddd);
                     border-radius: 4px; padding: 8px 10px; font-size: 13px;
                     max-width: 280px; z-index: 1001;"></div>
     </div>

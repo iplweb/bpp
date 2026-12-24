@@ -1,12 +1,15 @@
+{% load i18n %}
     {% if uczelnia.wydruk_logo %}
         <table class="show-for-print" border="0" style="border:none !important;" cellpadding="0" cellspacing="0">
             <tr>
                 <td><img width="{{ uczelnia.wydruk_logo_szerokosc }}"
                          src="/media/{{ uczelnia.logo_www }}"
-                         alt="Logo {{ uczelnia.nazwa_dopelniacz }}"
+                         alt="{% blocktranslate with uczelnia=uczelnia.nazwa_dopelniacz %}Logo {{ uczelnia }}{% endblocktranslate %}"
                 /></td>
-                <td><h4>Bibliografia Publikacji Pracowników<br/>
-                    {{ uczelnia.nazwa_dopelniacz }}</h4></td>
+                {% get_current_language as jezyk_strony %}
+                <td><h4>{% if jezyk_strony == "en" %}{{ uczelnia.nazwa_dopelniacz }}<br/>
+                    {{ nazwa_systemu }}{% else %}{{ nazwa_systemu }}<br/>
+                    {{ uczelnia.nazwa_dopelniacz }}{% endif %}</h4></td>
             </tr>
         </table>
     {% endif %}

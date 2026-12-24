@@ -54,6 +54,26 @@ def test_autor_recent_publications_endpoint():
 
 
 @pytest.mark.django_db
+def test_autor_recent_publications_rekord_url_prowadzi_do_typowanego_detalu():
+    """``id`` pozycji to ``"(content_type_id, pk)"``, a numery ContentType są
+    per-baza — konsument API (np. bpp-mcp) nie miał jak ustalić typu rekordu
+    i pobrać jego detalu. ``rekord_url`` wskazuje typowany detal, jak w
+    ``/szukaj/``."""
+    client = APIClient()
+    autor = baker.make(Autor, nazwisko="Testowy", imiona="Jan")
+    publikacja = baker.make(Wydawnictwo_Ciagle, tytul_oryginalny="Z adresem")
+    baker.make(Wydawnictwo_Ciagle_Autor, rekord=publikacja, autor=autor)
+
+    url = reverse("api_v1:recent_author_publications-detail", kwargs={"pk": autor.pk})
+    publikacje = client.get(url).json()["publications"]
+
+    assert len(publikacje) == 1
+    assert publikacje[0]["rekord_url"] == (
+        f"http://testserver/api/v1/wydawnictwo_ciagle/{publikacja.pk}/"
+    )
+
+
+@pytest.mark.django_db
 def test_autor_recent_publications_no_publications():
     """Test the endpoint when author has no publications."""
     client = APIClient()
@@ -180,7 +200,8 @@ def test_autor_recent_publications_limit_param():
     client = APIClient()
 
     autor = baker.make(Autor, nazwisko="Limit", imiona="Leon")
-    for i in range(30):
+    # Domyślny limit to 25 — 26 prac wystarcza, żeby go przekroczyć.
+    for i in range(26):
         publikacja = baker.make(Wydawnictwo_Ciagle, tytul_oryginalny=f"Praca {i}")
         baker.make(Wydawnictwo_Ciagle_Autor, rekord=publikacja, autor=autor)
 
@@ -225,10 +246,10 @@ def test_autor_recent_publications_zawiera_rok():
 
 @pytest.mark.django_db
 def test_autor_recent_publications_niewidoczny_autor_404():
-    """Autor oznaczony jako niewidoczny (pokazuj=False) nie ma embedu → 404."""
+    """Autor oznaczony jako niewidoczny (pokazuj_w_api=False) nie ma embedu → 404."""
     client = APIClient()
 
-    autor = baker.make(Autor, nazwisko="Ukryty", imiona="Urban", pokazuj=False)
+    autor = baker.make(Autor, nazwisko="Ukryty", imiona="Urban", pokazuj_w_api=False)
     publikacja = baker.make(Wydawnictwo_Ciagle, tytul_oryginalny="Niewidoczna")
     baker.make(Wydawnictwo_Ciagle_Autor, rekord=publikacja, autor=autor)
 

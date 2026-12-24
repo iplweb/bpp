@@ -5,13 +5,17 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 from django.utils.functional import cached_property
+from django.utils.translation import gettext_lazy
 from django.views.generic import ListView
 from django_filters.views import FilterMixin
 from django_tables2 import RequestConfig, SingleTableMixin
 from formdefaults.helpers import FormDefaultsMixin
 from liveops.views import CreateLiveOperationView, RestartView
 
-from bpp.views.mixins import UczelniaSettingRequiredMixin
+from bpp.views.mixins import (
+    PrzekierujGdyPustaListaMixin,
+    UczelniaSettingRequiredMixin,
+)
 from django_bpp.version import VERSION
 from nowe_raporty.views import BaseRaportAuthMixin
 from raport_slotow.filters import (
@@ -55,7 +59,9 @@ class _LiveopsNoPermissionCompatMixin:
         )
 
 
-class ListaRaportSlotowUczelnia(BaseRaportAuthMixin, FormDefaultsMixin, ListView):
+class ListaRaportSlotowUczelnia(
+    PrzekierujGdyPustaListaMixin, BaseRaportAuthMixin, FormDefaultsMixin, ListView
+):
     """Lista raportów bieżącego użytkownika (owner-scoped).
 
     Dawniej long_running.LongRunningOperationsView (który dodatkowo KASOWAŁ
@@ -65,8 +71,9 @@ class ListaRaportSlotowUczelnia(BaseRaportAuthMixin, FormDefaultsMixin, ListView
     """
 
     uczelnia_attr = "pokazuj_raport_slotow_uczelnia"
-    title = "Raport slotów - uczelnia"
+    title = gettext_lazy("Raport slotów - uczelnia")
     model = RaportSlotowUczelnia
+    url_gdy_pusta = "raport_slotow:utworz-raport-slotow-uczelnia"
 
     def get_queryset(self):
         return RaportSlotowUczelnia.objects.filter(owner=self.request.user).order_by(
@@ -88,7 +95,7 @@ class UtworzRaportSlotowUczelnia(
     template_name = "raport_slotow/index.html"
     form_class = UtworzRaportSlotowUczelniaForm
     uczelnia_attr = "pokazuj_raport_slotow_uczelnia"
-    title = "Raport slotów - uczelnia"
+    title = gettext_lazy("Raport slotów - uczelnia")
     model = RaportSlotowUczelnia
 
     def form_valid(self, form):

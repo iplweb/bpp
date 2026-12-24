@@ -2,9 +2,9 @@ from dal import autocomplete
 from django import forms
 from django.contrib import admin
 from django.forms.utils import flatatt
-from django.utils.safestring import mark_safe
-from dynamic_admin_columns.mixins import DynamicColumnsMixin
+from django.utils.html import format_html
 from mptt.forms import TreeNodeChoiceField
+from reversion_compare.admin import CompareVersionAdmin
 from taggit.forms import TextareaTagWidget
 
 from bpp.admin.filters import (
@@ -15,14 +15,17 @@ from bpp.admin.filters import (
     OstatnioZmienionePrzezFilter,
     PBN_UID_IDObecnyFilter,
     PBNStatusFilter,
+    PublikacjaBiezacejUczelniFilter,
     UtworzonePrzezFilter,
     ZrodloUsunieteWPBNFilter,
 )
 from bpp.admin.helpers.djangoql import BppDjangoQLSearchMixin
+from bpp.admin.helpers.dynamic_columns import BppDynamicColumnsMixin
 from bpp.admin.helpers.fieldsets import (
     ADNOTACJE_Z_DATAMI_ORAZ_PBN_FIELDSET,
+    ADRESY_WWW_FIELDSET,
     DWA_TYTULY,
-    EKSTRA_INFORMACJE_WYDAWNICTWO_CIAGLE_FIELDSET,
+    IDENTYFIKATORY_WYDAWNICTWO_FIELDSET,
     MODEL_PUNKTOWANY_WYDAWNICTWO_CIAGLE_FIELDSET,
     MODEL_TYPOWANY_FIELDSET,
     MODEL_Z_ROKIEM,
@@ -33,11 +36,22 @@ from bpp.admin.helpers.fieldsets import (
     PRZED_PO_LISCIE_AUTOROW_FIELDSET,
     AdnotacjeZDatamiOrazPBNMixin,
 )
-from bpp.admin.helpers.mixins import DomyslnyStatusKorektyMixin
+from bpp.admin.helpers.mixins import (
+    BlokujRekordPrzedZapisemMixin,
+    DomyslnyStatusKorektyMixin,
+    OdroczPunktyDyscyplinMixin,
+)
+from bpp.admin.helpers.openaccess import OpenAccessDataUdostepnieniaFormMixin
 from bpp.admin.helpers.pbn_api.gui import sprobuj_policzyc_sloty
+from bpp.admin.helpers.pbn_api.uprawnienia import WysylkaDoPBNAdminMixin
 from bpp.admin.helpers.widgets import (
     COMMA_DECIMAL_FIELD_OVERRIDE,
     NIZSZE_TEXTFIELD_Z_MAPA_ZNAKOW,
+)
+from bpp.admin.helpers.wyszukiwanie import (
+    WyszukiwanieBezDistinctMixin,
+    WyszukiwaniePomijaPolaLiczboweMixin,
+    WyszukiwanieTrygramoweMixin,
 )
 from bpp.admin.nagroda import NagrodaInline
 from bpp.models import (  # Publikacja_Habilitacyjna
@@ -54,13 +68,15 @@ from bpp.models import (  # Publikacja_Habilitacyjna
 # Proste tabele
 from bpp.models.konferencja import Konferencja
 from bpp.models.wydawnictwo_ciagle import Wydawnictwo_Ciagle_Autor
-from crossref_bpp.mixins import AdminCrossrefAPIMixin, AdminCrossrefPBNAPIMixin
+from crossref_bpp.mixins import StaryCrossrefNaImporterMixin
 from dspace_api.actions import wyslij_do_dspace, wyslij_do_dspace_w_tle
 from dspace_api.admin_mixins import DSpaceLinkAdminMixin
+from importer_publikacji.wzbogacanie.admin import WzbogacanieRekorduAdminMixin
 from pbn_api.models import Publication
 
 from . import BaseBppAdminMixin
 from .actions import (
+    pobierz_odpowiedniki_z_pbn_w_tle,
     ustaw_po_korekcie,
     ustaw_przed_korekta,
     ustaw_w_trakcie_korekty,
@@ -68,25 +84,34 @@ from .actions import (
     wyslij_do_pbn_w_tle,
 )
 from .core import KolumnyZeSkrotamiMixin, generuj_inline_dla_autorow
-from .crossref_api_helpers import (
-    KorzystaZCrossRefAPIStreszczenieInlineMixin,
-    UzupelniajWstepneDanePoCrossRefAPIMixin,
-)
 
 # Widget do automatycznego uzupełniania punktacji wydawnictwa ciągłego
-from .element_repozytorium import Element_RepozytoriumInline
+from .element_repozytorium import (
+    Element_RepozytoriumInline,
+    Element_RepozytoriumKoszInline,
+)
 from .grant import Grant_RekorduInline
 from .helpers import (
     poszukaj_duplikatu_pola_www_i_ewentualnie_zmien,
     sprawdz_duplikaty_www_doi,
 )
+from .helpers import zakladki as z
 from .helpers.constance_field_mixin import ConstanceScoringFieldsMixin
 from .helpers.fieldsets import (
     MODEL_OPCJONALNIE_NIE_EKSPORTOWANY_DO_API_FIELDSET,
     MODEL_Z_OPLATA_ZA_PUBLIKACJE_FIELDSET,
     MODEL_Z_POLAMI_EWALUACJI_PBN_FIELDSET,
 )
-from .helpers.mixins import OptionalPBNSaveMixin, RestrictDeletionWhenPBNUIDSetMixin
+from .helpers.mixins import (
+    BppSoftDeleteAdminMixin,
+    OptionalPBNSaveMixin,
+    RestrictDeletionWhenPBNUIDSetMixin,
+)
+from .helpers.ukryte_slowniki import (
+    FormularzZUkrytymiSlownikami,
+    ZachowajUkrytaPozycjeSlownikaMixin,
+)
+from .helpers.wersje import HistoriaWersjiMixin
 from .xlsx_export import resources
 from .xlsx_export.mixins import EksportDanychZFormatowanieMixin, ExportActionsMixin
 from .zglos_publikacje_helpers import UzupelniajWstepneDanePoNumerzeZgloszeniaMixin
@@ -104,8 +129,10 @@ class Button(forms.Widget):
     def render(self, name, value, attrs=None, renderer=None):
         final_attrs = self.build_attrs(self.attrs, dict(type="button", name=name))
 
-        return mark_safe(
-            f'<input type="button"{flatatt(final_attrs)} value="{final_attrs["label"]}" />'
+        return format_html(
+            '<input type="button"{} value="{}" />',
+            flatatt(final_attrs),
+            final_attrs["label"],
         )
 
 
@@ -126,7 +153,12 @@ class CleanDOIWWWPublicWWWMixin:
         return v
 
 
-class Wydawnictwo_CiagleForm(CleanDOIWWWPublicWWWMixin, forms.ModelForm):
+class Wydawnictwo_CiagleForm(
+    ZachowajUkrytaPozycjeSlownikaMixin,
+    OpenAccessDataUdostepnieniaFormMixin,
+    CleanDOIWWWPublicWWWMixin,
+    forms.ModelForm,
+):
     zrodlo = forms.ModelChoiceField(
         queryset=Zrodlo.objects.all(),
         widget=autocomplete.ModelSelect2(url="bpp:admin-zrodlo-autocomplete"),
@@ -192,6 +224,7 @@ class Wydawnictwo_CiagleForm(CleanDOIWWWPublicWWWMixin, forms.ModelForm):
             "pubmed_id",
             "pmc_id",
             "doi",
+            "dane_badawcze",
             "recenzowana",
             "impact_factor",
             "punkty_kbn",
@@ -227,7 +260,6 @@ class Wydawnictwo_CiagleForm(CleanDOIWWWPublicWWWMixin, forms.ModelForm):
             "openaccess_licencja",
             "openaccess_czas_publikacji",
             "openaccess_ilosc_miesiecy",
-            "openaccess_data_opublikowania",
             "liczba_cytowan",
             "numer_odbitki",
             "nie_eksportuj_przez_api",
@@ -252,14 +284,14 @@ class Wydawnictwo_Ciagle_Zewnetrzna_Baza_DanychForm(forms.ModelForm):
 
 class Wydawnictwo_Ciagle_TytulInline(admin.StackedInline):
     model = Wydawnictwo_Ciagle_Tytul
+    form = FormularzZUkrytymiSlownikami
     extra = 0
     fields = ["jezyk", "kod_jezyka_pbn", "tytul"]
 
 
-class Wydawnictwo_Ciagle_StreszczenieInline(
-    KorzystaZCrossRefAPIStreszczenieInlineMixin, admin.StackedInline
-):
+class Wydawnictwo_Ciagle_StreszczenieInline(admin.StackedInline):
     model = Wydawnictwo_Ciagle_Streszczenie
+    form = FormularzZUkrytymiSlownikami
     extra = 0
     fields = ["jezyk_streszczenia", "streszczenie"]
 
@@ -270,36 +302,41 @@ class Wydawnictwo_Ciagle_Zewnetrzna_Baza_DanychInline(admin.StackedInline):
     form = Wydawnictwo_Ciagle_Zewnetrzna_Baza_DanychForm
 
 
+Wydawnictwo_Ciagle_AutorInline = generuj_inline_dla_autorow(Wydawnictwo_Ciagle_Autor)
+
+
 class Wydawnictwo_CiagleAdmin(
+    z.ZakladkiFormularzaMixin,
+    # Pierwszy: stare adresy „Pobierz z CrossRef” → importer publikacji.
+    StaryCrossrefNaImporterMixin,
+    WysylkaDoPBNAdminMixin,
+    WzbogacanieRekorduAdminMixin,
+    OdroczPunktyDyscyplinMixin,
+    BlokujRekordPrzedZapisemMixin,
     DSpaceLinkAdminMixin,
     ConstanceScoringFieldsMixin,
     BppDjangoQLSearchMixin,
+    # Po DjangoQL: obejmuje zwykłe wyszukiwanie (patrz docstring mixinu).
+    WyszukiwanieBezDistinctMixin,
+    WyszukiwaniePomijaPolaLiczboweMixin,
+    WyszukiwanieTrygramoweMixin,
     OptionalPBNSaveMixin,
     KolumnyZeSkrotamiMixin,
     AdnotacjeZDatamiOrazPBNMixin,
     BaseBppAdminMixin,
     UzupelniajWstepneDanePoNumerzeZgloszeniaMixin,
-    UzupelniajWstepneDanePoCrossRefAPIMixin,
-    AdminCrossrefAPIMixin,
-    AdminCrossrefPBNAPIMixin,
     EksportDanychZFormatowanieMixin,
     ExportActionsMixin,
-    DynamicColumnsMixin,
+    BppDynamicColumnsMixin,
     RestrictDeletionWhenPBNUIDSetMixin,
-    admin.ModelAdmin,
+    # OSTATNI przed ModelAdmin — patrz docstring BppSoftDeleteAdminMixin.
+    BppSoftDeleteAdminMixin,
+    # Historia zmian (FD#587): tuż przed terminalną klasą admina.
+    HistoriaWersjiMixin,
+    CompareVersionAdmin,
 ):
     change_list_template = "admin/bpp/wydawnictwo_ciagle/change_list.html"
     import_export_change_list_template = "admin/bpp/wydawnictwo_ciagle/change_list.html"
-
-    crossref_templates = {
-        "form": "admin/bpp/wydawnictwo_ciagle/crossref_pobierz.html",
-        "show": "admin/bpp/wydawnictwo_ciagle/crossref_pokaz.html",
-    }
-
-    crossref_pbn_templates = {
-        "form": "admin/bpp/wydawnictwo_ciagle/crossref_pbn_pobierz.html",
-        "show": "admin/bpp/wydawnictwo_ciagle/crossref_pbn_pokaz.html",
-    }
 
     resource_classes = [resources.Wydawnictwo_CiagleResource]
     bibtex_resource_class = resources.Wydawnictwo_CiagleBibTeXResource
@@ -318,6 +355,7 @@ class Wydawnictwo_CiagleAdmin(
         ustaw_przed_korekta,
         wyslij_do_pbn,
         wyslij_do_pbn_w_tle,
+        pobierz_odpowiedniki_z_pbn_w_tle,
         wyslij_do_dspace,
         wyslij_do_dspace_w_tle,
     ]
@@ -386,6 +424,7 @@ class Wydawnictwo_CiagleAdmin(
         PBNStatusFilter,
         ZrodloUsunieteWPBNFilter,
         BezJakichkolwiekDyscyplinFilter,
+        PublikacjaBiezacejUczelniFilter,
     ]
 
     autocomplete_fields = [
@@ -406,27 +445,63 @@ class Wydawnictwo_CiagleAdmin(
                 + MODEL_Z_ROKIEM
             },
         ),
-        EKSTRA_INFORMACJE_WYDAWNICTWO_CIAGLE_FIELDSET,
+        IDENTYFIKATORY_WYDAWNICTWO_FIELDSET,
+        ADRESY_WWW_FIELDSET,
+        OPENACCESS_FIELDSET,
         MODEL_TYPOWANY_FIELDSET,
         MODEL_PUNKTOWANY_WYDAWNICTWO_CIAGLE_FIELDSET,
         POZOSTALE_MODELE_WYDAWNICTWO_CIAGLE_FIELDSET,
         ADNOTACJE_Z_DATAMI_ORAZ_PBN_FIELDSET,
         MODEL_OPCJONALNIE_NIE_EKSPORTOWANY_DO_API_FIELDSET,
         MODEL_Z_POLAMI_EWALUACJI_PBN_FIELDSET,
-        OPENACCESS_FIELDSET,
         PRACA_WYBITNA_FIELDSET,
         PRZED_PO_LISCIE_AUTOROW_FIELDSET,
         MODEL_Z_OPLATA_ZA_PUBLIKACJE_FIELDSET,
     )
 
     inlines = (
-        generuj_inline_dla_autorow(Wydawnictwo_Ciagle_Autor),
+        Wydawnictwo_Ciagle_AutorInline,
         NagrodaInline,
         Wydawnictwo_Ciagle_Zewnetrzna_Baza_DanychInline,
         Grant_RekorduInline,
         Element_RepozytoriumInline,
+        Element_RepozytoriumKoszInline,
         Wydawnictwo_Ciagle_TytulInline,
         Wydawnictwo_Ciagle_StreszczenieInline,
+    )
+
+    # Zakładki formularza (``grp_tabs``, django-grappelli) — patrz
+    # ``helpers/zakladki.py``; użytkownik może je wyłączyć w profilu.
+    grp_tabs = (
+        (z.ZAKLADKA_OPIS, ("Wydawnictwo ciągłe", z.TYP, z.POZOSTALE)),
+        (z.ZAKLADKA_AUTORZY, (Wydawnictwo_Ciagle_AutorInline, z.PRZED_PO_AUTORACH)),
+        (
+            z.ZAKLADKA_PUNKTACJA,
+            (z.PUNKTACJA, z.POLA_PBN, z.PRACA_WYBITNA, z.OPLATA),
+        ),
+        (
+            z.ZAKLADKA_IDENTYFIKATORY,
+            (
+                z.IDENTYFIKATORY,
+                z.ADRESY_WWW,
+                z.OPENACCESS,
+                Wydawnictwo_Ciagle_Zewnetrzna_Baza_DanychInline,
+            ),
+        ),
+        (
+            z.ZAKLADKA_TYTULY,
+            (Wydawnictwo_Ciagle_TytulInline, Wydawnictwo_Ciagle_StreszczenieInline),
+        ),
+        (z.ZAKLADKA_GRANTY, (Grant_RekorduInline, NagrodaInline)),
+        (
+            z.ZAKLADKA_REPOZYTORIUM,
+            (
+                z.REPOZYTORIUM_DSPACE,
+                Element_RepozytoriumInline,
+                Element_RepozytoriumKoszInline,
+            ),
+        ),
+        (z.ZAKLADKA_ADNOTACJE, (z.ADNOTACJE, z.EKSPORT_DO_API)),
     )
 
     def zrodlo_col(self, obj):

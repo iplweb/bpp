@@ -1,12 +1,13 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load humanize %}
 
 {% block title %}Status przeliczania metryk i analizy odpinania{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url 'ewaluacja_optymalizacja:index' %}">Optymalizacja ewaluacji</a></li>
-    <li class="current">Status przeliczania i analizy</li>
+    <li><a href="{% url 'ewaluacja_optymalizacja:index' %}">{% translate "Optymalizacja ewaluacji" %}</a></li>
+    <li class="current">{% translate "Status przeliczania i analizy" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -70,8 +71,8 @@
         </div>
 
         {% if not task_ready and not error %}
-        <div style="margin-top: 3rem; padding-top: 2rem; border-top: 1px solid #ccc;">
-            <p class="text-muted" style="font-size: 0.85rem; color: #666;">
+        <div style="margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--bpp-ramka, #ccc);">
+            <p class="text-muted" style="font-size: 0.85rem; color: var(--bpp-tekst-przygaszony, #666);">
                 Jeśli zadanie się zawiesiło i nie kończy,
                 możesz je anulować poniższym przyciskiem.
             </p>

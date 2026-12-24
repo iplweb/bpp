@@ -2,9 +2,9 @@
 
 from braces.views import GroupRequiredMixin, LoginRequiredMixin
 from dal import autocomplete
+from django import http
 from django.contrib.postgres.search import TrigramSimilarity
 from django.db.models.query_utils import Q
-from django.utils.safestring import mark_safe
 from queryset_sequence import QuerySetSequence
 from taggit.models import Tag
 
@@ -26,7 +26,7 @@ from pbn_api.models import Publisher
 from .base import (
     NazwaMixin,
     NazwaTrigramMixin,
-    autocomplete_create_error,
+    utworz_lub_istniejacy,
 )
 from .mixins import SanitizedAutocompleteMixin
 
@@ -152,7 +152,24 @@ class WydawcaAutocomplete(
     qset = Wydawca.objects.all()
 
     def create_object(self, text):
-        return self.get_queryset().create(nazwa=text.strip())
+        return utworz_lub_istniejacy(
+            Wydawca,
+            text.strip(),
+            # Unikaty „nazwa” i „slug” (slug liczony z nazwy) — baza zgłasza
+            # ten, który sprawdzi pierwszy.
+            ("bpp_wydawca_nazwa_key", "bpp_wydawca_slug_966f7806_uniq"),
+        )
+
+
+class PublicWydawcaAutocomplete(
+    SanitizedAutocompleteMixin, NazwaTrigramMixin, autocomplete.Select2QuerySetView
+):
+    """Publiczny autocomplete wydawców (pole „Wydawca” w multiseeku).
+
+    Bez logowania i bez tworzenia rekordów. Tylko wydawcy „główni” — alias
+    i tak jest rozwijany przez ``WydawcaQueryObject`` do wydawcy z aliasami."""
+
+    qset = Wydawca.objects.filter(alias_dla=None)
 
 
 class PublisherAutocomplete(
@@ -194,6 +211,11 @@ class Seria_WydawniczaAutocomplete(
 
     create_field = "nazwa"
     qset = Seria_Wydawnicza.objects.all()
+
+    def create_object(self, text):
+        return utworz_lub_istniejacy(
+            Seria_Wydawnicza, text.strip(), ("bpp_seria_wydawnicza_nazwa_key",)
+        )
 
 
 class OrganPrzyznajacyNagrodyAutocomplete(
@@ -310,18 +332,26 @@ class ZrodloAutocomplete(GroupRequiredMixin, PublicZrodloAutocomplete):
                     # Using Foundation Icon for ministry/government building
                     parts.append("🏛️ MNiSW")
 
-        return mark_safe(" ".join(parts))
+        # Zwykły tekst: widżety tych podpowiedzi nie mają data-html, więc
+        # select2 wstawia etykietę jako tekst (bez mark_safe).
+        return " ".join(parts)
 
     def create_object(self, text):
         try:
-            rz = Rodzaj_Zrodla.objects.get(nazwa="periodyk")
+            rz = Rodzaj_Zrodla.periodyk()
         except Rodzaj_Zrodla.DoesNotExist:
-            return autocomplete_create_error(
-                "Nie można utworzyć źródła - brak zdefiniowanego"
-                " rodzaju źródła 'periodyk'"
+            return http.JsonResponse(
+                {
+                    "error": "Nie można utworzyć źródła: w słowniku „Rodzaje "
+                    "źródeł” brakuje rodzaju „periodyk”."
+                }
             )
 
-        return self.get_queryset().create(nazwa=text.strip(), rodzaj=rz)
+        # Nazwa źródła nie jest unikalna; kolizja sluga znaczy, że równoległe
+        # żądanie właśnie dodało źródło (AutoSlugField nie widział go przed COMMIT).
+        return utworz_lub_istniejacy(
+            Zrodlo, text.strip(), ("bpp_zrodlo_slug_key",), rodzaj=rz
+        )
 
 
 class ZrodloAutocompleteNoCreate(ZrodloAutocomplete):
