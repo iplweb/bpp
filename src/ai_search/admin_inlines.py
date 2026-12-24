@@ -6,8 +6,11 @@ from django import forms
 from django.conf import settings
 from django.contrib import admin
 from django.utils.html import format_html, format_html_join
+from django.utils.safestring import mark_safe
 
-from ai_search import fx
+from ai_search import fx, ustawienia
+from ai_search.backends import active_model
+from ai_search.config import is_configured
 from ai_search.models import UstawieniaAI
 from ai_search.pricing import ile_pytan, is_local_url
 
@@ -27,26 +30,53 @@ def _zaokraglij(liczba):
     return f"{liczba // rzad * rzad:,}".replace(",", "\u00a0")
 
 
-def _opis_limitu(limit, domyslny, kurs):
-    """Podpowiedź przy limicie: wartość domyślna i na ile pytań to starczy."""
+def _opis_limitu(limit, domyslny, kurs, wybrany):
+    """Podpowiedź przy limicie: wartość domyślna i na ile pytań to starczy.
+
+    Szacunek jest dla każdego modelu, ale widać tylko ten wybrany na liście —
+    przełącza je ``admin-szacunek-pytan.js``."""
     kwota = domyslny if limit is None else limit
-    linie = format_html_join(
+    szacunki = format_html_join(
         "",
-        "<br>• {}: {}–{}",
+        '<span data-ai-szacunek="{}"{}><br>{}: {} zł wystarcza na około {}–{} '
+        "pytań (mniej, gdy ktoś pyta raz na jakiś czas; więcej, gdy jedno po "
+        "drugim).</span>",
         (
             (
-                str(UstawieniaAI.Zestaw(model).label).split(" — ")[0],
-                *(_zaokraglij(n) for n in ile_pytan(model, kwota, kurs)),
+                model.value,
+                "" if model.value == wybrany else mark_safe(" hidden"),
+                _nazwa(model),
+                f"{kwota.normalize():f}",
+                *(_zaokraglij(n) for n in ile_pytan(model.value, kwota, kurs)),
             )
             for model in UstawieniaAI.ZESTAWY
         ),
     )
     return format_html(
-        "Puste = {} zł (limit serwera). {} zł wystarcza na około tylu pytań "
-        "(mniej, gdy ktoś pyta raz na jakiś czas; więcej, gdy jedno po drugim):{}",
-        f"{domyslny.normalize():f}",
-        f"{kwota.normalize():f}",
-        linie,
+        "Puste = {} zł (limit serwera).{}", f"{domyslny.normalize():f}", szacunki
+    )
+
+
+def _nazwa(zestaw):
+    return str(zestaw.label).split(" — ")[0]
+
+
+def _opis_trybu():
+    """Co znaczy każda pozycja listy „Wyszukiwanie AI”."""
+    with ustawienia.dla_uczelni(None):
+        stan = (
+            f"teraz model {active_model()}"
+            if is_configured()
+            else "teraz serwer nie ma skonfigurowanego AI, więc wyszukiwanie nie działa"
+        )
+    return format_html(
+        "• <b>według konfiguracji serwera</b> — wspólny klucz i model ustawione "
+        "przez administratora serwera ({}); pola „Model AI” i „Klucz API” są "
+        "pomijane, a limit serwera jest wspólny dla wszystkich uczelni<br>"
+        "• <b>własny klucz uczelni</b> — model wybrany niżej, na klucz i koszt "
+        "tej uczelni<br>"
+        "• <b>wyłączone</b> — nikt w tej uczelni nie korzysta z wyszukiwania AI",
+        stan,
     )
 
 
@@ -64,8 +94,12 @@ class UstawieniaAIForm(forms.ModelForm):
         widgets = {
             "klucz_api": forms.PasswordInput(
                 render_value=False, attrs={"autocomplete": "new-password"}
-            )
+            ),
+            "zestaw": forms.Select(attrs={"data-ai-model": ""}),
         }
+
+    class Media:
+        js = ("ai_search/js/admin-szacunek-pytan.js",)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -82,13 +116,15 @@ class UstawieniaAIForm(forms.ModelForm):
                 "aby go nie zmieniać. Zmiana dostawcy wymaga nowego klucza."
             )
 
+        self.fields["tryb"].help_text = _opis_trybu()
         kurs = fx.ostatni_kurs()
+        wybrany = str(self["zestaw"].value())
         for nazwa, domyslny in (
             ("limit_dzienny_pln", settings.BPP_AI_DAILY_BUDGET_PLN),
             ("limit_miesieczny_pln", settings.BPP_AI_MONTHLY_BUDGET_PLN),
         ):
             self.fields[nazwa].help_text = _opis_limitu(
-                getattr(self.instance, nazwa), Decimal(str(domyslny)), kurs
+                getattr(self.instance, nazwa), Decimal(str(domyslny)), kurs, wybrany
             )
 
     @staticmethod

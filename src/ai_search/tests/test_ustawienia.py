@@ -300,8 +300,25 @@ def test_limit_pokazuje_liczbe_pytan(uczelnia, settings):
         .help_text
     )
     assert "Puste = 10 zł" in pomoc
-    assert "20 zł wystarcza" in pomoc
-    assert "Mistral 5 Flash" in pomoc
+    assert "Mistral 5 Flash: 20 zł wystarcza" in pomoc
+    # Widać tylko wybrany model, pozostałe czekają ukryte na zmianę wyboru.
+    assert '"mistral-5-flash"><br>' in pomoc
+    assert pomoc.count(" hidden>") == len(UstawieniaAI.ZESTAWY) - 1
+
+
+def test_opis_trybu_podaje_model_serwera(uczelnia, settings):
+    settings.BPP_AI_SEARCH_ENABLED = True
+    settings.BPP_AI_BACKEND = "mistral"
+    settings.BPP_AI_MODEL = "mistral-5-nano"
+    settings.BPP_AI_API_KEY = "k"
+
+    def opis():
+        formularz = UstawieniaAIForm(instance=UstawieniaAI(uczelnia=uczelnia))
+        return formularz.fields["tryb"].help_text
+
+    assert "teraz model mistral-5-nano" in opis()
+    settings.BPP_AI_SEARCH_ENABLED = False
+    assert "nie ma skonfigurowanego AI" in opis()
 
 
 def test_ile_pytan_zgadza_sie_ze_zmierzonym_kosztem():
