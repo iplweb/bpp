@@ -56,9 +56,9 @@ def test_mistral_cost_includes_cached_tokens(settings):
         "output_tokens": 100_000,
         "cache_read_tokens": 600_000,
     }
-    # (0,4 + 0,6) * 0,165 + 0,1 * 0,66
+    # 0,4 * 0,231 + 0,6 * 0,231 * 0,12 + 0,1 * 0,66
     cost = cost_usd_from_usage(usage, pricing.active_prices(), date(2026, 12, 24))
-    assert cost == Decimal("0.231000")
+    assert cost == Decimal("0.175032")
 
 
 @pytest.mark.parametrize(

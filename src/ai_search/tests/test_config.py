@@ -118,3 +118,10 @@ def test_openai_without_model_not_configured(mistral):
     state = config.configuration_state()
     assert state.configured is False
     assert "BPP_AI_MODEL" in state.reason
+
+
+def test_deepseek_wymaga_tylko_klucza(mistral):
+    mistral.BPP_AI_BACKEND = "deepseek"
+    assert config.is_configured() is True
+    mistral.BPP_AI_API_KEY = ""
+    assert "deepseek" in config.configuration_state().reason

@@ -209,6 +209,8 @@ def test_paid_cloud_logs_cost_and_budget_blocks_next(staff_client, settings, bac
     """Płatna chmura: koszt trafia do dziennika, a po przekroczeniu limitu
     kolejne pytanie nie dochodzi już do modelu."""
     _paid_cloud(settings, backend)
+    if backend == "mistral":  # model o cenie, na której policzono wynik niżej
+        settings.BPP_AI_MODEL = "mistral-small-2603"
     settings.BPP_AI_DAILY_BUDGET_PLN = "0.01"
     usage = {"input_tokens": 2_000, "output_tokens": 100, "cache_read_tokens": 20_000}
     res = translator.TranslationResult(query="rok = 2024", usage=usage, attempts=1)
@@ -336,3 +338,12 @@ def test_post_null_query_shows_error(staff_client, settings):
     assert r.status_code == 200
     assert "nieostre" in r.content.decode()
     assert AISearchQuery.objects.get().success is False
+
+
+@pytest.mark.parametrize("pytanie", ["a", "x" * 501])
+def test_formularz_odrzuca_za_krotkie_i_za_dlugie_pytanie(pytanie):
+    from ai_search.forms import AISearchForm
+
+    form = AISearchForm({"model": "rekord", "pytanie": pytanie})
+    assert not form.is_valid()
+    assert "pytanie" in form.errors

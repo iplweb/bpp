@@ -13,6 +13,10 @@ class AISearchForm(forms.Form):
     )
     pytanie = forms.CharField(
         label=_("Zadaj pytanie po polsku"),
+        # Wystarcza na każde sensowne pytanie, a wklejony artykuł odpada
+        # przed płatnym wywołaniem modelu.
+        min_length=3,
+        max_length=500,
         widget=forms.Textarea(
             attrs={
                 "rows": 3,

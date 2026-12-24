@@ -228,6 +228,32 @@ class _MyTaggableManager(_TaggableManager):
         return self._build_prefetch_queryset(instances)
 
 
+class _SlowaKluczoweRekordu(TaggableManager):
+    """``TaggableManager`` łączony przez widok ``SlowaKluczoweView``.
+
+    Taggit dla własnej tabeli łączącej szuka w niej klucza obcego
+    ``content_object``; widok nazywa go ``rekord``. Bez tego nadpisania każde
+    złączenie po słowach kluczowych (``filter(slowa_kluczowe__name=…)``,
+    DjangoQL ``slowa_kluczowe.name ~ "…"``) kończyło się
+    ``FieldDoesNotExist``.
+    """
+
+    def _get_mm_case_path_info(self, direct=False, filtered_relation=None):
+        do_rekordu = self.through._meta.get_field("rekord")
+        do_slowa = self.through._meta.get_field(self.m2m_reverse_field_name())
+        if direct:
+            skad, dokad = do_rekordu, do_slowa
+        else:
+            skad, dokad = do_slowa, do_rekordu
+        return [
+            *skad.get_reverse_path_info(filtered_relation=filtered_relation),
+            *dokad.get_path_info(filtered_relation=filtered_relation),
+        ]
+
+    def m2m_column_name(self):
+        return self.through._meta.get_field("rekord").column
+
+
 class RekordBase(
     ModelPunktowanyBaza,
     ModelZOpisemBibliograficznym,
@@ -261,7 +287,7 @@ class RekordBase(
     wydawnictwo_nadrzedne = models.ForeignKey(
         "bpp.Wydawnictwo_Zwarte", null=True, on_delete=DO_NOTHING
     )
-    slowa_kluczowe = TaggableManager(
+    slowa_kluczowe = _SlowaKluczoweRekordu(
         "Słowa kluczowe",
         through=SlowaKluczoweView,
         blank=True,
