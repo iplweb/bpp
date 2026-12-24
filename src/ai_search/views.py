@@ -1,0 +1,148 @@
+import logging
+from decimal import Decimal
+from urllib.parse import urlencode
+
+import rollbar
+from django.http import HttpResponseRedirect
+from django.shortcuts import render
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.views.generic import FormView
+
+from ai_search import backends, budget, config, fx, pricing, translator, ustawienia
+from ai_search.forms import AISearchForm
+from ai_search.informacja import informacja
+from ai_search.models import AISearchQuery
+from bpp.models import Uczelnia
+from bpp.views.zapytanie import WprowadzanieDanychOrSuperuserMixin
+
+logger = logging.getLogger(__name__)
+
+
+class ZapytanieAIView(WprowadzanieDanychOrSuperuserMixin, FormView):
+    """Formularz „zapytaj po polsku" — tłumaczy pytanie na DjangoQL przez
+    LLM i przekierowuje do istniejącego edytora zapytań z gotowym DSL-em."""
+
+    raise_exception = False  # niezalogowany -> formularz logowania
+    template_name = "ai_search/zapytanie_ai.html"
+    form_class = AISearchForm
+
+    def dispatch(self, request, *args, **kwargs):
+        with ustawienia.dla_uczelni(Uczelnia.objects.get_for_request(request)):
+            return super().dispatch(request, *args, **kwargs)
+
+    def get(self, request, *args, **kwargs):
+        if not config.is_configured():
+            return self._render_instrukcje()
+        return super().get(request, *args, **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        if not config.is_configured():
+            return self._render_instrukcje()
+        return super().post(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(informacja=informacja(), **kwargs)
+
+    def _render_instrukcje(self):
+        """Ekran instrukcji konfiguracji zamiast formularza, gdy AI nie jest
+        skonfigurowane. Dostęp (login + staff/superuser) jest już wymuszony
+        przez ``WprowadzanieDanychOrSuperuserMixin`` w ``dispatch()``, więc
+        użytkownicy niezalogowani i bez uprawnień tu nie trafiają (dostają
+        odpowiednio redirect na logowanie / 403) — instrukcję widzi tylko
+        personel mogący korzystać z edytora zapytań."""
+        return render(
+            self.request,
+            "ai_search/nieskonfigurowane.html",
+            {"state": config.configuration_state()},
+        )
+
+    def form_valid(self, form):
+        model_key = form.cleaned_data["model"]
+        pytanie = form.cleaned_data["pytanie"].strip()
+        platny = not pricing.is_free()
+
+        if platny:
+            status = budget.check_budget()
+            if not status.ok:
+                return self.render_to_response(
+                    self.get_context_data(form=form, blad=status.reason)
+                )
+
+        try:
+            result = translator.translate(
+                pytanie,
+                model_key,
+                budget_check=budget.check_budget if platny else None,
+            )
+        except Exception as exc:  # błędy SDK/sieci — log + generyczny komunikat
+            rollbar.report_exc_info()
+            logger.exception("Błąd tłumaczenia AI")
+            result = getattr(exc, "result", None) or translator.TranslationResult()
+            result.query = None
+            # Sam rodzaj błędu: treść błędu dostawcy bywa z fragmentem klucza.
+            result.error = f"Awaria usługi AI: {exc}"
+            self._log(result, model_key, pytanie)
+            return self.render_to_response(
+                self.get_context_data(
+                    form=form,
+                    blad=_(
+                        "Usługa AI jest chwilowo niedostępna. Spróbuj "
+                        "później lub użyj „szukaj zapytaniem”."
+                    ),
+                )
+            )
+
+        self._log(result, model_key, pytanie)
+
+        if result.budget_blocked:
+            # Budżet wyczerpał się W TRAKCIE bounded-retry, po co najmniej
+            # jednej płatnej próbie — w odróżnieniu od pre-checku wyżej
+            # (tam: brak wywołania, brak logu), tu koszt już poniesiony
+            # jest zalogowany przez self._log() powyżej.
+            return self.render_to_response(
+                self.get_context_data(form=form, blad=result.error)
+            )
+
+        if result.query:
+            self.request.session["ai_search_last_question"] = pytanie
+            params = urlencode({"model": model_key, "query": result.query})
+            return HttpResponseRedirect(f"{reverse('bpp:zapytanie')}?{params}")
+
+        return self.render_to_response(
+            self.get_context_data(
+                form=form,
+                blad=result.error or _("Nie udało się przetłumaczyć pytania."),
+            )
+        )
+
+    def _log(self, result, model_key, pytanie):
+        rate = cost_usd = Decimal("0")
+        if not pricing.is_free():
+            rate = fx.usd_to_pln_rate()
+            cost_usd = pricing.cost_usd_from_usage(
+                result.usage, pricing.active_prices(), timezone.localdate()
+            )
+        biezace = ustawienia.biezace()
+        AISearchQuery.objects.create(
+            uczelnia_id=biezace.uczelnia_id,
+            dostawca=backends.active_backend_name(),
+            wlasny_klucz=biezace.wlasny_klucz,
+            odpowiedzi=result.odpowiedzi,
+            user=self.request.user if self.request.user.is_authenticated else None,
+            model=backends.active_model(),
+            pytanie=pytanie,
+            wygenerowany_query=result.query or "",
+            wybrany_model_danych=model_key,
+            input_tokens=result.usage.get("input_tokens", 0),
+            output_tokens=result.usage.get("output_tokens", 0),
+            cache_read_tokens=result.usage.get("cache_read_tokens", 0),
+            cache_write_tokens=result.usage.get("cache_write_tokens", 0),
+            cost_usd=cost_usd,
+            fx_rate=rate,
+            cost_pln=(cost_usd * rate).quantize(Decimal("0.0001")),
+            success=bool(result.query),
+            error=result.error,
+            retried=result.retried,
+        )

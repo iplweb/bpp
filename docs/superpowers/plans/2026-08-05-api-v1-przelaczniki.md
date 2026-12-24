@@ -439,8 +439,7 @@ KOMUNIKAT_GRUPA = (
     "Ta część REST API została wyłączona przez administratora tego serwisu."
 )
 KOMUNIKAT_ZALOGOWANI = (
-    "REST API tego serwisu jest dostępne wyłącznie dla zalogowanych "
-    "użytkowników."
+    "REST API tego serwisu jest dostępne wyłącznie dla zalogowanych użytkowników."
 )
 
 
@@ -498,9 +497,7 @@ class BramkaApiV1(BasePermission):
         if not uczelnia.api_v1_wlaczone:
             raise NotFound({"detail": KOMUNIKAT_GLOWNY, "powod": "api_wylaczone"})
 
-        if self.grupa is not None and not uczelnia.api_v1_grupa_wlaczona(
-            self.grupa
-        ):
+        if self.grupa is not None and not uczelnia.api_v1_grupa_wlaczona(self.grupa):
             raise self._grupa_wylaczona()
 
         if uczelnia.api_v1_tylko_zalogowani and not request.user.is_authenticated:
@@ -828,9 +825,7 @@ def test_root_ukrywa_endpointy_wylaczonych_grup(client, uczelnia):
 
 
 @pytest.mark.django_db
-def test_root_przy_wszystkich_grupach_wylaczonych_zwraca_samo_info(
-    client, uczelnia
-):
+def test_root_przy_wszystkich_grupach_wylaczonych_zwraca_samo_info(client, uczelnia):
     uczelnia.api_v1_dane_bibliograficzne = False
     uczelnia.api_v1_wyszukiwanie = False
     uczelnia.api_v1_kafelki = False
@@ -1081,13 +1076,15 @@ cross-origin mglisty błąd sieciowy zamiast czytelnego 404."
 Skasuj blok (linie 318–324):
 
 ```python
-        (
-            "REST API",
-            {
-                "classes": ("grp-collapse grp-closed",),
-                "fields": ("api_v1_wlaczone",),
-            },
-        ),
+(
+    (
+        "REST API",
+        {
+            "classes": ("grp-collapse grp-closed",),
+            "fields": ("api_v1_wlaczone",),
+        },
+    ),
+)
 ```
 
 - [ ] **Step 2: Wstaw rozbudowany fieldset przed „OAI-PMH dla Primo (/oai/)"**
@@ -1095,20 +1092,22 @@ Skasuj blok (linie 318–324):
 Bezpośrednio przed blokiem `("OAI-PMH dla Primo (/oai/)", …)`:
 
 ```python
-        (
-            "REST API (/api/v1/)",
-            {
-                "classes": ("grp-collapse grp-closed",),
-                "fields": (
-                    "api_v1_wlaczone",
-                    "api_v1_tylko_zalogowani",
-                    "api_v1_dane_bibliograficzne",
-                    "api_v1_wyszukiwanie",
-                    "api_v1_kafelki",
-                    "api_v1_narzedzia_redaktorskie",
-                ),
-            },
-        ),
+(
+    (
+        "REST API (/api/v1/)",
+        {
+            "classes": ("grp-collapse grp-closed",),
+            "fields": (
+                "api_v1_wlaczone",
+                "api_v1_tylko_zalogowani",
+                "api_v1_dane_bibliograficzne",
+                "api_v1_wyszukiwanie",
+                "api_v1_kafelki",
+                "api_v1_narzedzia_redaktorskie",
+            ),
+        },
+    ),
+)
 ```
 
 Powstaje spójny blok interfejsów wyjściowych: PBN API → REST API → OAI-PMH → CERIF.

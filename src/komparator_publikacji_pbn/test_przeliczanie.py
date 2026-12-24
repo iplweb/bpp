@@ -214,7 +214,8 @@ def test_lista_stronicowana_w_bazie_i_stan_na(
     # w CI wychodzi o jedno więcej (jak na dev: lokalnie 41, limit 42).
     # +1: włączone okoliczności w wyglądzie (bpp.okolicznosci) — na produkcji
     # z cache'a, w testach cache jest wyłączony (DummyCache).
-    with django_assert_max_num_queries(45):
+    # W tym jedno na ustawienia AI uczelni (pozycja w menu redaktora).
+    with django_assert_max_num_queries(46):
         pierwsza = admin_client.get(URL)
     druga = admin_client.get(URL, {"page": 2})
 

@@ -57,7 +57,6 @@ bpp.rekord:
   public_dostep_dnia                           date?  "Dostęp dnia (wolny dostęp)" — Data wolnego dostępu do strony WWW.
   public_www                                   str  "Adres WWW (wolny dostęp)"
   punktacja_snip                               float
-  punktacja_wewnetrzna                         float  "Punktacja wewnętrzna"
   punkty_kbn                                   float  "punkty MNiSW"
   recenzowana                                  bool
   rok                                          int
@@ -345,7 +344,6 @@ bpp.wydawnictwo_zwarte:
   public_www                                   str  "Adres WWW (wolny dostęp)"
   pubmed_id                                    int?
   punktacja_snip                               float
-  punktacja_wewnetrzna                         float  "Punktacja wewnętrzna"
   punkty_kbn                                   float  "punkty MNiSW"
   recenzowana                                  bool
   redakcja                                     str
@@ -642,7 +640,6 @@ bpp.wydawnictwo_ciagle:
   public_www                                   str  "Adres WWW (wolny dostęp)"
   pubmed_id                                    int?
   punktacja_snip                               float
-  punktacja_wewnetrzna                         float  "Punktacja wewnętrzna"
   punkty_kbn                                   float  "punkty MNiSW"
   recenzowana                                  bool
   restored_at                                  datetime?
@@ -719,7 +716,6 @@ bpp.praca_doktorska:
   public_www                                   str  "Adres WWW (wolny dostęp)"
   pubmed_id                                    int?
   punktacja_snip                               float
-  punktacja_wewnetrzna                         float  "Punktacja wewnętrzna"
   punkty_kbn                                   float  "punkty MNiSW"
   recenzowana                                  bool
   redakcja                                     str
@@ -786,7 +782,6 @@ bpp.praca_habilitacyjna:
   public_www                                   str  "Adres WWW (wolny dostęp)"
   pubmed_id                                    int?
   punktacja_snip                               float
-  punktacja_wewnetrzna                         float  "Punktacja wewnętrzna"
   punkty_kbn                                   float  "punkty MNiSW"
   recenzowana                                  bool
   redakcja                                     str
@@ -876,7 +871,6 @@ bpp.patent:
   public_dostep_dnia                           date?  "Dostęp dnia (wolny dostęp)" — Data wolnego dostępu do strony WWW.
   public_www                                   str  "Adres WWW (wolny dostęp)"
   punktacja_snip                               float
-  punktacja_wewnetrzna                         float  "Punktacja wewnętrzna"
   punkty_kbn                                   float  "punkty MNiSW"
   recenzowana                                  bool
   restored_at                                  datetime?

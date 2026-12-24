@@ -48,6 +48,7 @@ repos:
           # pojedyncze H020 empty-tag. Pre-existing na dev, follow-up
           # PR rozwiaze refactorem href-y do jednego wezla
           # `<a href="?{% if x %}{{x}}&{% endif %}sort=...">`.
+          # 504.html: strona błędu z obrazkiem pod stałym adresem /static/ (D004).
           exclude: |
             (?x)^(
               node_modules/
@@ -55,6 +56,7 @@ repos:
               | .*/staticroot/
               | src/django_bpp/static/500\.html$
               | src/bpp/static/500\.html$
+              | src/bpp/templates/504\.html$
               | src/rozbieznosci_if/templates/rozbieznosci_if/index\.html$
               | src/rozbieznosci_pk/templates/rozbieznosci_pk/index\.html$
               | src/snapshot_odpiec/templates/snapshot_odpiec/snapshotodpiec_list\.html$

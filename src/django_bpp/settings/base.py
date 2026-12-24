@@ -432,6 +432,7 @@ TEMPLATES = [
                 "bpp.context_processors.countdown.countdown_context",
                 "nowe_raporty.menu.raporty_menu",
                 "django_bpp.jezyk.kontekst_jezyka",
+                "ai_search.context_processors.ai_search_flags",
             ],
         },
     },
@@ -613,6 +614,7 @@ INSTALLED_APPS = [
     # dal 3.3.0-release, musi być naprawiony o ten błąd:
     # https://github.com/yourlabs/django-autocomplete-light/issues/981
     "bpp",
+    "ai_search",
     "crossref_bpp",
     "pbn_api",
     "dspace_api",
@@ -1120,6 +1122,13 @@ CELERYBEAT_SCHEDULE = {
     "oauth-mcp-usun-osierocone-rejestracje-dcr": {
         "task": "oauth_mcp.tasks.usun_osierocone_aplikacje_oauth",
         "schedule": crontab(hour=1, minute=45),  # Daily at 1:45 AM
+    },
+    # Odśwież cache'owany, zwarty opis schematu (dla LLM) wyszukiwania przez
+    # AI — zawiera suggest_options z bazy (wartości słownikowe), więc bez
+    # regeneracji trzymałby stare dane aż do wygaśnięcia TTL.
+    "ai-search-regenerate-schemas": {
+        "task": "ai_search.tasks.regenerate_schemas",
+        "schedule": crontab(hour=3, minute=45),  # Daily at 3:45 AM
     },
     # Siatka bezpieczeństwa dla importu POLON/absencji z pliku zabezpieczonego
     # hasłem: odszyfrowaną kopię kasuje sam przebieg importu, ale nie gdy
@@ -2536,4 +2545,84 @@ OAUTH2_PROVIDER = {
     "RESOURCE_SERVER_TOKEN_RESOURCE_VALIDATOR": (
         "oauth_mcp.audience.waliduj_audience_po_originie"
     ),
+}
+
+# --- Wyszukiwanie przez AI (ai_search) ---
+BPP_AI_SEARCH_ENABLED = env("BPP_AI_SEARCH_ENABLED", default=False, cast=bool)
+# Dostawca modelu: "mistral" (domyślny; firma z UE, płatny), "anthropic"
+# (płatny), "deepseek" (najtańszy, dane poza UE) albo "openai" — dowolny
+# serwer zgodny z API OpenAI, lokalny (Ollama, llama.cpp, vLLM, LM Studio, LocalAI) lub w chmurze.
+BPP_AI_BACKEND = env("BPP_AI_BACKEND", default="mistral")
+# Puste = model domyślny dostawcy (ai_search.backends.DEFAULT_MODELS).
+BPP_AI_MODEL = env("BPP_AI_MODEL", default="")
+# Wymagane dla "openai" (np. http://localhost:11434/v1 dla Ollamy). Dla
+# "mistral" puste = serwer w Unii Europejskiej, dla "deepseek" = jego API.
+BPP_AI_BASE_URL = env("BPP_AI_BASE_URL", default="")
+# Klucz API dostawcy (pusty dla serwerów bez uwierzytelniania, np. Ollamy).
+BPP_AI_API_KEY = env("BPP_AI_API_KEY", default="")
+# Ceny modelu spoza BPP_AI_PRICING: USD za 1M tokenów wejścia i wyjścia.
+# "0" i "0" = darmowy. Model bez znanej ceny nie zostanie uruchomiony
+# (wyjątek: serwer lokalny jest darmowy bez ustawiania czegokolwiek).
+BPP_AI_PRICE_INPUT = env("BPP_AI_PRICE_INPUT", default="", cast=str)
+BPP_AI_PRICE_OUTPUT = env("BPP_AI_PRICE_OUTPUT", default="", cast=str)
+BPP_AI_DAILY_BUDGET_PLN = env("BPP_AI_DAILY_BUDGET_PLN", default="10", cast=str)
+BPP_AI_MONTHLY_BUDGET_PLN = env("BPP_AI_MONTHLY_BUDGET_PLN", default="50", cast=str)
+BPP_AI_MAX_RETRIES = env("BPP_AI_MAX_RETRIES", default=1, cast=int)
+BPP_AI_LLM_TIMEOUT = env("BPP_AI_LLM_TIMEOUT", default=30, cast=int)
+BPP_AI_SCHEMA_CACHE_TTL = env("BPP_AI_SCHEMA_CACHE_TTL", default=86400, cast=int)
+BPP_AI_FX_CACHE_TTL = env("BPP_AI_FX_CACHE_TTL", default=86400, cast=int)
+BPP_AI_FX_FALLBACK = env("BPP_AI_FX_FALLBACK", default="4.5", cast=str)
+# Próg kardynalności dla wartości relacji-słowników w opisie schematu dla
+# LLM (0 = brak wartości).
+BPP_AI_MAX_FK_OPTIONS = env("BPP_AI_MAX_FK_OPTIONS", default=100, cast=int)
+# Cennik per model, USD za 1M tokenów. `intro_until` (ISO date) -> do tej daty
+# obowiązują ceny intro. cache_read/cache_write to mnożniki ceny input.
+BPP_AI_PRICING = {
+    # Cennik 24.12.2026: 0,21 / 0,60 USD, odczyt z cache 0,025; na serwerze
+    # w UE wszystko o 10% drożej. Mnożnik cache zaokrąglony w górę.
+    "mistral-5-flash": {
+        "input": "0.231",
+        "output": "0.66",
+        "cache_read_mult": "0.12",
+        "cache_write_mult": "1",
+    },
+    # Cennik 24.12.2026: 0,105 / 0,30 USD, cache 0,0125; UE o 10% drożej.
+    "mistral-5-nano": {
+        "input": "0.1155",
+        "output": "0.33",
+        "cache_read_mult": "0.12",
+        "cache_write_mult": "1",
+    },
+    "claude-haiku-5-5": {
+        "input": "0.10",
+        "output": "0.50",
+        "cache_read_mult": "0.1",
+        "cache_write_mult": "1.25",
+    },
+    # Cennik 24.12.2026, stawka szczytowa (dni robocze 1-4 i 6-10 UTC); poza
+    # szczytem jest o połowę taniej, więc koszt w dzienniku bywa zawyżony.
+    "deepseek-flash": {
+        "input": "0.30",
+        "output": "1.20",
+        "cache_read_mult": "0.02",
+        "cache_write_mult": "1",
+    },
+    # Cennik 24.12.2026: 0,15 / 0,60 USD, na serwerze w UE o 10% drożej.
+    # Ceny odczytu z cache dla tego modelu Mistral nie podaje, więc liczymy
+    # pełną — koszt w dzienniku może być zawyżony, nigdy zaniżony.
+    "mistral-small-2603": {
+        "input": "0.165",
+        "output": "0.66",
+        "cache_read_mult": "1",
+        "cache_write_mult": "1",
+    },
+    "claude-sonnet-5": {
+        "input": "3.0",
+        "output": "15.0",
+        "intro_input": "2.0",
+        "intro_output": "10.0",
+        "intro_until": "2026-08-31",
+        "cache_read_mult": "0.1",
+        "cache_write_mult": "1.25",
+    },
 }

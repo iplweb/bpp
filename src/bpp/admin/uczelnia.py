@@ -14,6 +14,7 @@ from django.urls import path, reverse
 from django.utils.html import format_html, format_html_join
 from reversion_compare.admin import CompareVersionAdmin
 
+from ai_search.admin_inlines import UstawieniaAIInline
 from dspace_api.admin_inlines import Mapowanie_Pola_DSpaceInline
 from ewaluacja_liczba_n.models import LiczbaNDlaUczelni
 from pbn_api.exceptions import PraceSerwisoweException
@@ -803,6 +804,7 @@ class UczelniaAdmin(
         LiczbaNDlaUczelniInline,
         Mapowanie_Pola_DSpaceInline,
         PolonInstytucjaInline,
+        UstawieniaAIInline,
     ]
 
     # Zakładki formularza (django-grappelli, ``grp_tabs``): tytuły fieldsetów
@@ -839,6 +841,9 @@ class UczelniaAdmin(
         ("PBN", ("PBN API",)),
         # Para z instytucją w API POL-on 2 (zmiana = usunięcie pary).
         ("POL-on", (PolonInstytucjaInline,)),
+        # Wyszukiwanie AI (tylko superużytkownik) i dostęp asystentów AI do
+        # danych — uczelnia, która nie chce AI, ma oba wyłączniki obok siebie.
+        ("AI", (UstawieniaAIInline, "Serwer MCP dla asystentów AI (/mcp)")),
         # Konfiguracja DSpace z mapowaniem pól — osobna zakładka, bo
         # tabela mapowania jest duża i ginęła między innymi integracjami.
         (
@@ -853,7 +858,6 @@ class UczelniaAdmin(
             "Udostępnianie danych",
             (
                 "REST API (/api/v1/)",
-                "Serwer MCP dla asystentów AI (/mcp)",
                 "OAI-PMH dla Primo (/oai/)",
                 "Eksport CERIF / OpenAIRE (/cerif-oai/)",
             ),
@@ -881,7 +885,12 @@ class UczelniaAdmin(
             inlines = [
                 i
                 for i in inlines
-                if i not in (Mapowanie_Pola_DSpaceInline, PolonInstytucjaInline)
+                if i
+                not in (
+                    Mapowanie_Pola_DSpaceInline,
+                    PolonInstytucjaInline,
+                    UstawieniaAIInline,
+                )
             ]
         if obj is None or LiczbaNDlaUczelniInline not in inlines:
             return inlines

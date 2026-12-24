@@ -158,7 +158,8 @@ def test_liczba_zapytan_nie_rosnie_z_liczba_wierszy(
     # a 9 to lista: liczba uczelni, liczba wyników, 2× statystyki, klucze
     # strony, po jednym zapytaniu na tabelę problemów i na typ pracy.
     # Zapytanie na wiersz dałoby tu co najmniej 50 więcej.
-    with django_assert_max_num_queries(45):
+    # W tym jedno na ustawienia AI uczelni (pozycja w menu redaktora).
+    with django_assert_max_num_queries(46):
         response = client_with_group.get(URL)
 
     assert len(response.context["problemy"]) == NA_STRONE

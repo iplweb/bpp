@@ -1032,6 +1032,14 @@ msgstr "Error 403"
 msgid "Brak uprawnień"
 msgstr "Access denied"
 
+#: src/bpp/templates/403.html
+msgid ""
+"Ta strona jest dostępna tylko dla zalogowanych użytkowników z odpowiednimi "
+"uprawnieniami. Zaloguj się, aby ją zobaczyć."
+msgstr ""
+"This page is available only to logged-in users with the appropriate "
+"permissions. Log in to view it."
+
 #: bpp/templates/403.html:21
 msgid ""
 "Nie masz uprawnień do wyświetlenia tej strony. Jeśli uważasz, że powinieneś mieć "
@@ -16731,3 +16739,153 @@ msgstr "Keyboard shortcuts: on"
 #: django_bpp/templates/base_footer.html
 msgid "Skróty klawiszowe: wyłączone"
 msgstr "Keyboard shortcuts: off"
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "Szukaj własnymi słowami (AI)"
+msgstr "Search in your own words (AI)"
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid ""
+"Zadaj pytanie po polsku — zamienimy je na zapytanie i pokażemy wyniki."
+msgstr ""
+"Ask a question in Polish — we will turn it into a query and show the results."
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "Zanim zapytasz"
+msgstr "Before you ask"
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+#, python-format
+msgid "Odpowiada model AI: <strong>%(model)s</strong>. Może się pomylić — sprawdź wygenerowane zapytanie nad wynikami."
+msgstr "Your question is answered by the AI model <strong>%(model)s</strong>. It can make mistakes — check the generated query above the results."
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "Razem z pytaniem wysyłamy opis budowy bazy (nazwy pól i wartości list, np. języki, konferencje, tytuły książek). Nie wysyłamy Twojego loginu ani wyników wyszukiwania."
+msgstr "Along with the question we send a description of the database structure (field names and list values, e.g. languages, conferences, book titles). We do not send your login or the search results."
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "Zapisujemy pytanie, odpowiedź modelu, koszt, datę i Twój login. Ten dziennik widzą administratorzy BPP."
+msgstr "We record the question, the model’s answer, the cost, the date and your login. This log is visible to BPP administrators."
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "Nie wpisuj danych poufnych, np. numeru PESEL ani informacji o zdrowiu."
+msgstr "Do not enter confidential data, such as national ID numbers or health information."
+
+#: ai_search/informacja.py
+msgid "Pytanie jest wysyłane do firmy Anthropic (USA), poza Unię Europejską."
+msgstr "The question is sent to Anthropic (USA), outside the European Union."
+
+#: ai_search/informacja.py
+msgid "Pytanie jest wysyłane do firmy Mistral (Francja), na serwer w Unii Europejskiej."
+msgstr "The question is sent to Mistral (France), to a server in the European Union."
+
+#: ai_search/informacja.py
+msgid "Pytanie jest wysyłane do firmy DeepSeek (Chiny), poza Unię Europejską."
+msgstr "The question is sent to DeepSeek (China), outside the European Union."
+
+#: ai_search/informacja.py
+msgid "Pytanie trafia na serwer w sieci lokalnej, a nie do zewnętrznej firmy."
+msgstr "The question goes to a server on the local network, not to an external company."
+
+#: ai_search/informacja.py
+#, python-format
+msgid "Pytanie jest wysyłane na serwer %(host)s. Może on być poza Unią Europejską."
+msgstr "The question is sent to the server %(host)s. It may be outside the European Union."
+
+#: ai_search/templates/ai_search/nieskonfigurowane.html
+msgid "Ta funkcja nie jest włączona."
+msgstr "This feature is not enabled."
+
+#: ai_search/templates/ai_search/nieskonfigurowane.html
+msgid "Co umie"
+msgstr "What it can do"
+
+#: ai_search/templates/ai_search/nieskonfigurowane.html
+msgid "Piszesz pytanie zwykłym zdaniem, a sztuczna inteligencja zamienia je na zapytanie i BPP od razu pokazuje wyniki. Literówki nie przeszkadzają. Przykłady:"
+msgstr "You write a question as an ordinary sentence in Polish, artificial intelligence turns it into a query and BPP shows the results right away. Typos are fine. Examples:"
+
+#: ai_search/templates/ai_search/nieskonfigurowane.html
+msgid "prace Kowalskiego z 2023 roku"
+msgstr "“prace Kowalskiego z 2023 roku” (works by Kowalski from 2023)"
+
+#: ai_search/templates/ai_search/nieskonfigurowane.html
+msgid "artykuły po angielsku za co najmniej 100 punktów"
+msgstr "“artykuły po angielsku za co najmniej 100 punktów” (articles in English worth at least 100 points)"
+
+#: ai_search/templates/ai_search/nieskonfigurowane.html
+msgid "publikacje bez DOI z lat 2021–2022"
+msgstr "“publikacje bez DOI z lat 2021–2022” (publications without a DOI from 2021–2022)"
+
+#: ai_search/templates/ai_search/nieskonfigurowane.html
+msgid "Jak włączyć"
+msgstr "How to enable it"
+
+#: ai_search/templates/ai_search/nieskonfigurowane.html
+msgid "Włącza ją administrator, w jednym z dwóch miejsc:"
+msgstr "An administrator enables it in one of two places:"
+
+#: ai_search/templates/ai_search/nieskonfigurowane.html
+msgid "dla uczelni"
+msgstr "for the institution"
+
+#: ai_search/templates/ai_search/nieskonfigurowane.html
+msgid "redagowanie → Uczelnia → zakładka „AI”"
+msgstr "editing → Uczelnia → “AI” tab"
+
+#: ai_search/templates/ai_search/nieskonfigurowane.html
+msgid "wybiera model, wkleja klucz API i ustawia limity kosztów (jedno pytanie to zwykle mniej niż grosz)"
+msgstr "selects a model, pastes an API key and sets cost limits (one question usually costs less than PLN 0.01)"
+
+#: ai_search/templates/ai_search/nieskonfigurowane.html
+msgid "dla całego serwera"
+msgstr "for the whole server"
+
+#: ai_search/templates/ai_search/nieskonfigurowane.html
+msgid "zmienne BPP_AI_SEARCH_ENABLED=1 i BPP_AI_API_KEY w konfiguracji serwera; pozostałe ustawienia opisuje docs/deweloper/ai-search.md"
+msgstr "the BPP_AI_SEARCH_ENABLED=1 and BPP_AI_API_KEY variables in the server configuration; other settings are described in docs/deweloper/ai-search.md"
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "Wygenerowane zapytanie:"
+msgstr "Generated query:"
+
+#: ai_search/forms.py
+msgid "Model do przeszukania"
+msgstr "Data to search"
+
+#: ai_search/forms.py
+msgid "Zadaj pytanie po polsku"
+msgstr "Ask a question in Polish"
+
+#: ai_search/views.py
+msgid ""
+"Usługa AI jest chwilowo niedostępna. Spróbuj później lub użyj „szukaj "
+"zapytaniem”."
+msgstr ""
+"The AI service is temporarily unavailable. Try again later or use “search by "
+"query”."
+
+#: ai_search/views.py
+msgid "Nie udało się przetłumaczyć pytania."
+msgstr "The question could not be translated."
+
+#: ai_search/budget.py
+msgid ""
+"Dzienny limit kosztów AI został osiągnięty. Spróbuj jutro lub użyj „szukaj "
+"zapytaniem”."
+msgstr ""
+"The daily AI cost limit has been reached. Try tomorrow or use “search by "
+"query”."
+
+#: ai_search/budget.py
+msgid ""
+"Miesięczny limit kosztów AI został osiągnięty. Użyj „szukaj zapytaniem”."
+msgstr ""
+"The monthly AI cost limit has been reached. Use “search by query”."
+
+#: django_bpp/templates/top_bar.html
+msgid "własnymi słowami"
+msgstr "in your own words"
+
+#: django_bpp/templates/top_bar.html
+msgid "(konfiguracja)"
+msgstr "(setup)"

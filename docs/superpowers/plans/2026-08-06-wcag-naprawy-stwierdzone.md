@@ -181,9 +181,7 @@ def test_oznacz_jezyk_zwraca_safestring():
     [("en", '<span lang="en">Tytuł</span>'), ("", "Tytuł")],
 )
 def test_oznacz_jezyk_dziala_w_szablonie(kod, oczekiwany):
-    tpl = Template(
-        "{% load prace %}{{ tytul|oznacz_jezyk:jezyk }}"
-    )
+    tpl = Template("{% load prace %}{{ tytul|oznacz_jezyk:jezyk }}")
     wynik = tpl.render(Context({"tytul": "Tytuł", "jezyk": FakeJezyk(kod)}))
     assert wynik == oczekiwany
 ```
@@ -354,9 +352,7 @@ def test_script_nadal_usuwany_wraz_z_trescia():
 
 def test_link_autora_nadal_dziala():
     # Regresja: rozszerzenie allowlisty nie może zepsuć wariantu z linkami.
-    wynik = safe_opis_bibliograficzny_html(
-        '<a href="/bpp/autor/1/">Kowalski Jan</a>'
-    )
+    wynik = safe_opis_bibliograficzny_html('<a href="/bpp/autor/1/">Kowalski Jan</a>')
     assert 'href="/bpp/autor/1/"' in wynik
 
 
@@ -534,9 +530,7 @@ def test_mono_bez_atrybutu_gdy_kod_pusty(wydawnictwo_ciagle, jezyk_bez_kodu):
 
 
 @pytest.mark.django_db
-def test_mono_przeklad_zostaje_poza_znacznikiem(
-    wydawnictwo_ciagle, jezyk_angielski
-):
+def test_mono_przeklad_zostaje_poza_znacznikiem(wydawnictwo_ciagle, jezyk_angielski):
     # Znacznik obejmuje WYŁĄCZNIE tytuł oryginalny. Wspólny <span> na bloku
     # "oryginalny (przekład)" oznaczyłby jednym językiem dwa różne języki.
     wydawnictwo_ciagle.tytul_oryginalny = "Effects of X"
@@ -805,9 +799,7 @@ def test_znacznik_w_wariancie_praca_tabela(wydawnictwo_ciagle, jezyk_angielski):
 
 
 @pytest.mark.django_db
-def test_kursywa_w_tytule_przezywa_obok_znacznika(
-    wydawnictwo_ciagle, jezyk_angielski
-):
+def test_kursywa_w_tytule_przezywa_obok_znacznika(wydawnictwo_ciagle, jezyk_angielski):
     wydawnictwo_ciagle.tytul_oryginalny = "Role of <i>Candida</i> in X"
     wydawnictwo_ciagle.tytul = ""
     wydawnictwo_ciagle.jezyk = jezyk_angielski

@@ -852,16 +852,19 @@ def _build_llm_fk_options():
 #: (``urodzony`` — filtr ``=``/zakres jako wyrocznia po dacie urodzenia) —
 #: poza zasięgiem agenta. Świadomie zachowane (decyzja): ``system_kadrowy_id``,
 #: ``pbn_uid`` (trawersacja do PBN), ``poprzednie_nazwiska``.
+#:
+#: ``punktacja_wewnetrzna`` jest ukryta z innego powodu: uczelnie jej nie
+#: używają, a modele AI myliły ją z punktami ministerialnymi (``punkty_kbn``).
 _LLM_HIDDEN_FIELDS_LABELS = {
     "bpp.Autor": {"email", "telefon", "adnotacje", "urodzony"},
     "bpp.Autor_Jednostka": {"telefon"},
     "bpp.Jednostka": {"email"},
-    "bpp.Rekord": {"adnotacje"},
-    "bpp.Wydawnictwo_Ciagle": {"adnotacje"},
-    "bpp.Wydawnictwo_Zwarte": {"adnotacje"},
-    "bpp.Patent": {"adnotacje"},
-    "bpp.Praca_Doktorska": {"adnotacje"},
-    "bpp.Praca_Habilitacyjna": {"adnotacje"},
+    "bpp.Rekord": {"adnotacje", "punktacja_wewnetrzna"},
+    "bpp.Wydawnictwo_Ciagle": {"adnotacje", "punktacja_wewnetrzna"},
+    "bpp.Wydawnictwo_Zwarte": {"adnotacje", "punktacja_wewnetrzna"},
+    "bpp.Patent": {"adnotacje", "punktacja_wewnetrzna"},
+    "bpp.Praca_Doktorska": {"adnotacje", "punktacja_wewnetrzna"},
+    "bpp.Praca_Habilitacyjna": {"adnotacje", "punktacja_wewnetrzna"},
 }
 
 

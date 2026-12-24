@@ -96,6 +96,7 @@ def test_superuser_administracja_ma_uslugi_docker():
     m = _menu_for(u)
     admin = _child(m, "Administracja")
     labels = [str(c.title) for c in admin.children]
+    assert "Dziennik zapytań AI" in labels
     assert "Grafana" in labels
     assert "Dozzle (logi)" in labels
     assert "Flower (Celery)" in labels
