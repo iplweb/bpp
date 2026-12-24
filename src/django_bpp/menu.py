@@ -181,7 +181,8 @@ ZGLOSZENIA_PUBLIKACJI_URL = "/admin/zglos_publikacje/zgloszenie_publikacji/"
 
 OSIAGNIECIA_ARTYSTYCZNE_URL = "/admin/osiagniecia_artystyczne/osiagniecie_artystyczne/"
 
-# Pierwsza kolumna „Wprowadzania danych”: autorzy, źródła, rekordy.
+# Pierwsza kolumna „Wprowadzania danych”: autorzy, źródła, publikacje.
+# Kolumny mają być mniej więcej równej długości (pilnuje tego test_menu.py).
 REDAKTOR_MENU_1 = [
     ("Autorzy", "/admin/bpp/autor/"),
     ("Profile autorów", "/admin/bpp/profilautora/"),
@@ -202,15 +203,16 @@ REDAKTOR_MENU_1 = [
     ("Wydawnictwa ciągłe", "/admin/bpp/wydawnictwo_ciagle/"),
     ("Wydawnictwa zwarte", "/admin/bpp/wydawnictwo_zwarte/"),
     ("Prace doktorskie", "/admin/bpp/praca_doktorska/"),
+]
+
+# Druga kolumna „Wprowadzania danych”: dalszy ciąg rekordów, potem dyscypliny,
+# odpowiedniki, zgłoszenia.
+REDAKTOR_MENU_2 = [
     ("Prace habilitacyjne", "/admin/bpp/praca_habilitacyjna/"),
     ("Patenty", "/admin/bpp/patent/"),
     ("Projekty", "/admin/bpp/projekt/"),
     # FD 697: także zgłoszenia osiągnięć od pracowników (status „zgłoszone”).
     ("Osiągnięcia artystyczne", OSIAGNIECIA_ARTYSTYCZNE_URL),
-]
-
-# Druga kolumna „Wprowadzania danych”: dyscypliny, odpowiedniki, zgłoszenia.
-REDAKTOR_MENU_2 = [
     ("Powiązania autorów z dyscyplinami", "/admin/bpp/autor_dyscyplina/"),
     (
         "Rozbieżności dyscyplin",

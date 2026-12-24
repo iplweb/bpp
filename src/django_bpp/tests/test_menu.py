@@ -318,8 +318,10 @@ def test_wprowadzanie_danych_w_dwoch_kolumnach():
     u = baker.make("bpp.BppUser", is_superuser=True, is_staff=True)
     redaktor = _child(_menu_for(u), "Wprowadzanie danych")
     assert "has-columns" in redaktor.css_classes
-    kolumny = {c.css_classes[0] for c in redaktor.children}
-    assert kolumny == {"column-1", "column-2"}
+    kolumny = [c.css_classes[0] for c in redaktor.children]
+    assert set(kolumny) == {"column-1", "column-2"}
+    # Bez długiej lewej kolumny i pustego miejsca po prawej.
+    assert abs(kolumny.count("column-1") - kolumny.count("column-2")) <= 2
 
 
 @pytest.mark.django_db
