@@ -490,8 +490,12 @@ def _post_fetch(client, **extra):
     dane.update(extra)
 
     with (
-        patch("importer_publikacji.views.wizard.fetch_session_task") as mock_task,
-        patch("importer_publikacji.views.wizard.get_provider") as mock_provider,
+        patch(
+            "importer_publikacji.views.wizard.pobieranie.fetch_session_task"
+        ) as mock_task,
+        patch(
+            "importer_publikacji.views.wizard.pobieranie.get_provider"
+        ) as mock_provider,
     ):
         from importer_publikacji.providers import InputMode
 

@@ -99,7 +99,9 @@ def test_utworz_bez_potwierdzenia_gdy_praca_juz_powstala(
         last_failed_stage="create",
     )
 
-    with patch("importer_publikacji.views.wizard.create_publication_task") as task:
+    with patch(
+        "importer_publikacji.views.wizard.tworzenie.create_publication_task"
+    ) as task:
         response = importer_client.post(_url("create", session))
 
     assert response.status_code == 302
@@ -156,7 +158,9 @@ def test_potwierdzone_ponowne_utworzenie_zakonczonej_sesji(
 ):
     session = _sesja(importer_user, ImportSession.Status.COMPLETED, praca)
 
-    with patch("importer_publikacji.views.wizard.create_publication_task") as task:
+    with patch(
+        "importer_publikacji.views.wizard.tworzenie.create_publication_task"
+    ) as task:
         task.delay.return_value.id = "ponowne-zadanie"
         response = importer_client.post(
             _url("create", session), {"potwierdz_ponowne": "1"}
