@@ -1,10 +1,12 @@
 """Dekorator ``bpp.permissions.group_required``."""
 
+import json
+
 import pytest
 from django.conf import settings
 from django.contrib.auth.models import AnonymousUser, Group
 from django.core.exceptions import PermissionDenied
-from django.http import HttpResponse
+from django.http import JsonResponse
 from django.shortcuts import resolve_url
 from django.utils.decorators import method_decorator
 from django.views import View
@@ -17,13 +19,13 @@ GRUPA = "grupa testowa"
 @group_required(GRUPA)
 def widok_funkcyjny(request, *args, **kwargs):
     """Opis widoku."""
-    return HttpResponse(f"ok {args} {kwargs}")
+    return JsonResponse({"args": args, "kwargs": kwargs})
 
 
 @method_decorator(group_required(GRUPA), name="dispatch")
 class WidokKlasowy(View):
     def get(self, request, *args, **kwargs):
-        return HttpResponse(f"ok {args} {kwargs}")
+        return JsonResponse({"args": args, "kwargs": kwargs})
 
 
 class WidokPotomny(WidokKlasowy):
@@ -72,7 +74,7 @@ def test_group_required_czlonek_grupy_przechodzi(widok, rf, uzytkownik):
 
     odpowiedz = widok(_request(rf, uzytkownik), 7, slug="x")
 
-    assert odpowiedz.content.decode() == "ok (7,) {'slug': 'x'}"
+    assert json.loads(odpowiedz.content) == {"args": [7], "kwargs": {"slug": "x"}}
 
 
 @pytest.mark.django_db
