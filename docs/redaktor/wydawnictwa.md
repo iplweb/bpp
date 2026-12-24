@@ -111,6 +111,10 @@ rozdzieloną średnikami albo przecinkami. Jeżeli jest w niej choć jeden
 średnik, przecinek należy do słowa — tak wpisuje się np. nazwy związków:
 `2,4-D; glyphosate`.
 
+Podczas pisania, od drugiej litery, pole podpowiada słowa użyte już w innych
+rekordach. Wybór podpowiedzi zmienia tylko to słowo, w którym stoi kursor;
+można też wpisać słowo, którego jeszcze nie ma.
+
 W wyszukiwaniu zapytaniem pole nazywa się `slowa_kluczowe_eng`, np.
 `slowa_kluczowe_eng ~ "cancer"` znajdzie prace, w których którekolwiek
 z angielskich słów zawiera „cancer”.

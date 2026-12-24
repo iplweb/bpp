@@ -6,9 +6,31 @@ po średniku oraz lookupy szukające w pojedynczych słowach.
 
 import re
 
+from django import forms
 from django.contrib.postgres.fields import ArrayField
 from django.contrib.postgres.forms import SimpleArrayField
 from django.db.models import Lookup
+from django.urls import reverse_lazy
+
+
+class PoleSlowZPodpowiedziami(forms.TextInput):
+    """Zwykłe pole tekstowe; w module redagowania skrypt podpowiada słowa użyte
+    już w innych rekordach. Bez skryptu działa jak dotąd."""
+
+    def __init__(self, attrs=None):
+        super().__init__(
+            {
+                "class": "vTextField",
+                "autocomplete": "off",
+                "data-podpowiedzi-slow": reverse_lazy(
+                    "bpp:slowa-kluczowe-eng-podpowiedzi"
+                ),
+                **(attrs or {}),
+            }
+        )
+
+    class Media:
+        js = ("bpp/js/admin-podpowiedzi-slow.js",)
 
 
 class ListaSlowFormField(SimpleArrayField):
@@ -19,6 +41,8 @@ class ListaSlowFormField(SimpleArrayField):
     przecinek należy wtedy do słowa (``2,4-D; glyphosate``). Bez średnika
     dzielimy po przecinkach.
     """
+
+    widget = PoleSlowZPodpowiedziami
 
     def prepare_value(self, value):
         if not isinstance(value, list):
