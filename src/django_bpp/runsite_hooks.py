@@ -13,6 +13,9 @@ Callable wskazane w `runsite.toml`:
   zamyka kolejke eksportu do PBN przyniesiona z kopia bazy
   (`pbn_bezpiecznik_lokalnej_kopii`).
 
+- :func:`odswiez_motywy` — `[[hooks.post_migrate]]`, zawsze: przebudowuje
+  motywy z konfiguratora wygladu z biezacego SCSS.
+
 - :func:`fetch_pbn_token` — odpalany jako `[[hooks.post_superuser]]` z
   dynamicznym CLI flagiem `--get-pbn-token-from`. Pobiera po SSH
   konfiguracje aplikacji PBN i token uzytkownika
@@ -29,8 +32,17 @@ from __future__ import annotations
 
 import io
 import logging
+import subprocess
+from pathlib import Path
 
 logger = logging.getLogger(__name__)
+
+#: Slad po nieudanej przebudowie motywow. run-site porzuca wyjscie hookow,
+#: ktore sie udaly, a hook z bledem zatrzymuje stack — ostrzezenie wypisuje
+#: wiec system check `bpp.W501` w logu runservera (`bpp/checks.py`).
+PLIK_BLEDU_MOTYWOW = (
+    Path(__file__).resolve().parents[2] / ".run-site" / "blad-motywow.txt"
+)
 
 #: Wartosci `--pbn-automaty`, ktore odblokowuja automaty wysylki do PBN.
 WARTOSCI_WLACZ = frozenset({"wlacz", "włącz", "tak", "1", "on"})
@@ -124,6 +136,29 @@ def zabezpiecz_lokalna_kopie(ctx: dict) -> None:
     except CommandError as exc:
         logger.warning("[runsite-hook] PBN bezpiecznik: %s", exc)
     _zaloguj_wyjscie("PBN bezpiecznik", wyjscie)
+
+
+def odswiez_motywy(ctx: dict) -> None:
+    """Przebuduj motywy z konfiguratora wygladu z biezacego SCSS.
+
+    `wszystkie=True`, bo lokalnie wersja BPP nie zmienia sie miedzy
+    commitami: bez tego zmiana SCSS nie weszlaby do motywu przy `--reuse`.
+    Baza bez motywow — komenda od razu konczy.
+
+    Awaria (np. brak Node'a) nie zatrzymuje stacku: zostaje stary CSS,
+    a ostrzezenie pokazuje runserver (patrz `PLIK_BLEDU_MOTYWOW`).
+    """
+    from django.core.management import CommandError, call_command
+
+    PLIK_BLEDU_MOTYWOW.unlink(missing_ok=True)
+    wyjscie = io.StringIO()
+    try:
+        call_command("odswiez_motywy", wszystkie=True, stdout=wyjscie)
+    except (CommandError, subprocess.TimeoutExpired) as exc:
+        logger.warning("[runsite-hook] Motywy: %s", exc)
+        PLIK_BLEDU_MOTYWOW.parent.mkdir(exist_ok=True)
+        PLIK_BLEDU_MOTYWOW.write_text(str(exc), encoding="utf-8")
+    _zaloguj_wyjscie("Motywy", wyjscie)
 
 
 def fetch_pbn_token(ctx: dict) -> None:

@@ -4,7 +4,7 @@
 # `src/bpp/management/commands/run_site.py` + helpers). Cala ta logika
 # zostala wyniesiona do zewnetrznego pakietu `run-site`. Tutaj zostaje
 # tylko konfiguracja + BPP-specific hooki (clear_password_policy,
-# zabezpiecz_lokalna_kopie, fetch_pbn_token) w `src/django_bpp/runsite_hooks.py`.
+# zabezpiecz_lokalna_kopie, odswiez_motywy, fetch_pbn_token) w `src/django_bpp/runsite_hooks.py`.
 #
 # Uruchomienie:
 #     uv run run-site run                        # default: open browser, with celery
@@ -142,6 +142,15 @@ dest = "pbn_automaty"
 metavar = "wlacz|wstrzymaj"
 default = "wstrzymaj"
 help = "Automaty wysylki do PBN (kolejka, watchdog, kosz). Domyslnie `wstrzymaj`: lokalna instancja niczego nie wysyla sama. `wlacz` = swiadomie testujesz wysylke z kolejki na PRAWDZIWYM PBN. Stan mozna tez przelaczyc w trakcie na stronie kolejki eksportu PBN."
+
+# Motyw z konfiguratora wygladu to skompilowany CSS w bazie, wiec kopia bazy
+# klienta (i kontener z `--reuse`) przynosi CSS ze starszego SCSS. Na serwerze
+# przebudowuje go entrypoint-appserver.sh, tutaj ten hook. Wymaga assetow
+# (`make assets` z pre_containers) i zmigrowanej bazy. Bez `timeout`: jego
+# przekroczenie zatrzymaloby stack, a kompilator ma wlasny limit na motyw.
+[[hooks.post_migrate]]
+type = "django"
+callable = "django_bpp.runsite_hooks:odswiez_motywy"
 
 # Opcjonalne pobranie konfiguracji aplikacji PBN + tokenu uzytkownika
 # z serwera przez SSH. Triggered tylko gdy uzytkownik poda
