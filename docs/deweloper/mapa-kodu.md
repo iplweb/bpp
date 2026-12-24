@@ -157,7 +157,8 @@ bpp/
 | `models/wydawnictwo_ciagle.py` | Journal article publications | ~12k |
 | `models/wydawnictwo_zwarte.py` | Book/monograph publications | ~10k |
 | `models/jednostka.py` | Organizational units (MPTT tree) | ~5k |
-| `models/uczelnia.py` | University/institution configuration | ~8k |
+| `models/uczelnia.py` | University/institution model: manager, `clean()`/`save()`, remaining fields | ~8k |
+| `models/uczelnia_mixins/` | Abstract parts of `Uczelnia`: OAI domain, look, units, public display, integrations | ~18k |
 | `admin/` | Django admin customizations | 57k |
 | `admin/core.py` | Base admin mixins, author inline generator | ~15k |
 | `views/browse.py` | Public browse/list/detail views | ~10k |
