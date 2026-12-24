@@ -3,6 +3,7 @@ from taggit.serializers import TagListSerializerField
 
 from api_v1.serializers.util import (
     AbsoluteUrlSerializerMixin,
+    ListaSlowSerializerField,
     WydawnictwoSerializerMixin,
 )
 from bpp.models import Praca_Habilitacyjna
@@ -14,6 +15,7 @@ class Praca_HabilitacyjnaSerializer(
     serializers.HyperlinkedModelSerializer,
 ):
     slowa_kluczowe = TagListSerializerField()
+    slowa_kluczowe_eng = ListaSlowSerializerField()
 
     autor = serializers.HyperlinkedRelatedField(
         view_name="api_v1:autor-detail", read_only=True
@@ -63,6 +65,7 @@ class Praca_HabilitacyjnaSerializer(
             "szczegoly",
             "uwagi",
             "slowa_kluczowe",
+            "slowa_kluczowe_eng",
             "strony",
             "tom",
             #
