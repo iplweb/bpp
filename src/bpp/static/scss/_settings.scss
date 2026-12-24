@@ -69,7 +69,9 @@
 // ---------
 
 // `!default` przy kilku zmiennych: motywy z konfiguracji (motywy/*.json,
-// app-konfig) ustawiają je PRZED importem tego pliku. Dla app-blue bez zmian.
+// app-konfig) i motywy ręczne (_settings_*.scss) ustawiają je PRZED importem
+// tego pliku. Uwaga: `util/util` (wyżej) ustawia już $global-font-size: 100%,
+// więc 92% stąd nie działa — motyw, który chce 92%, ustawia je sam.
 $global-font-size: 92% !default;
 $global-width: rem-calc(1200);
 $global-lineheight: 1.5;

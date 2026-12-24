@@ -19,6 +19,31 @@ Three theme files in `src/bpp/static/scss/`:
 
 Each theme imports: settings -> common.scss -> components -> Foundation framework.
 
+Ustawienia Foundation są w jednym pliku, `_settings.scss` (motyw niebieski).
+`_settings_<motyw>.scss` zawiera tylko to, czym motyw się różni (rozmiar
+tekstu, paleta, tło), a na końcu `@import "settings";`:
+
+```scss
+$global-font-size: 92%;
+$foundation-palette: (
+  primary: #b41906,
+  secondary: #045595,
+  success: #3adb76,
+  warning: #ffae00,
+  alert: #df1a17,
+);
+$body-background: #f5f8ff;
+
+@import "settings";
+```
+
+Nadpisania muszą stać **przed** importem, a zmienna musi mieć w
+`_settings.scss` `!default` — bez niego nadpisanie zostanie po cichu
+zignorowane. Paletę podaj w całości (mapa nie jest scalana z domyślną).
+`$global-font-size` podawaj zawsze: `_settings.scss` importuje najpierw
+`util/util` Foundation, które ustawia 100%, więc `92% !default` z tego pliku
+już nie zadziała.
+
 ## Common.scss
 
 Location: `src/bpp/static/scss/common.scss`
