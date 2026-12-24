@@ -187,7 +187,9 @@ def test_post_translate_raises_shows_friendly_error(staff_client, settings):
     assert r.status_code == 200
     assert "chwilowo niedostępna" in r.content.decode()
     report.assert_called_once()
-    assert AISearchQuery.objects.count() == 0
+    log = AISearchQuery.objects.get()
+    assert log.success is False
+    assert "Awaria" in log.error
 
 
 @pytest.mark.django_db

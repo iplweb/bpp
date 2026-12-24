@@ -10,9 +10,10 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.generic import FormView
 
-from ai_search import backends, budget, config, fx, pricing, translator
+from ai_search import backends, budget, config, fx, pricing, translator, ustawienia
 from ai_search.forms import AISearchForm
 from ai_search.models import AISearchQuery
+from bpp.models import Uczelnia
 from bpp.views.zapytanie import WprowadzanieDanychOrSuperuserMixin
 
 logger = logging.getLogger(__name__)
@@ -25,6 +26,10 @@ class ZapytanieAIView(WprowadzanieDanychOrSuperuserMixin, FormView):
     raise_exception = False  # niezalogowany -> formularz logowania
     template_name = "ai_search/zapytanie_ai.html"
     form_class = AISearchForm
+
+    def dispatch(self, request, *args, **kwargs):
+        with ustawienia.dla_uczelni(Uczelnia.objects.get_for_request(request)):
+            return super().dispatch(request, *args, **kwargs)
 
     def get(self, request, *args, **kwargs):
         if not config.is_configured():
@@ -67,9 +72,14 @@ class ZapytanieAIView(WprowadzanieDanychOrSuperuserMixin, FormView):
                 model_key,
                 budget_check=budget.check_budget if platny else None,
             )
-        except Exception:  # błędy SDK/sieci — log + generyczny komunikat
+        except Exception as exc:  # błędy SDK/sieci — log + generyczny komunikat
             rollbar.report_exc_info()
             logger.exception("Błąd tłumaczenia AI")
+            result = getattr(exc, "result", None) or translator.TranslationResult()
+            result.query = None
+            # Sam rodzaj błędu: treść błędu dostawcy bywa z fragmentem klucza.
+            result.error = f"Awaria usługi AI: {exc}"
+            self._log(result, model_key, pytanie)
             return self.render_to_response(
                 self.get_context_data(
                     form=form,
@@ -110,7 +120,12 @@ class ZapytanieAIView(WprowadzanieDanychOrSuperuserMixin, FormView):
             cost_usd = pricing.cost_usd_from_usage(
                 result.usage, pricing.active_prices(), timezone.localdate()
             )
+        biezace = ustawienia.biezace()
         AISearchQuery.objects.create(
+            uczelnia_id=biezace.uczelnia_id,
+            dostawca=backends.active_backend_name(),
+            wlasny_klucz=biezace.wlasny_klucz,
+            odpowiedzi=result.odpowiedzi,
             user=self.request.user if self.request.user.is_authenticated else None,
             model=backends.active_model(),
             pytanie=pytanie,

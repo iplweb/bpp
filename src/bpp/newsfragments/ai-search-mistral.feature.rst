@@ -4,4 +4,7 @@ na zapytanie i od razu pokazuje wyniki. Domyślnie wyłączone. Aby je włączy�
 administrator podaje klucz API francuskiej firmy Mistral — pytania są
 przetwarzane w Unii Europejskiej, a jedno kosztuje poniżej grosza. Koszty
 ogranicza limit dzienny i miesięczny, który działa u każdego płatnego
-dostawcy. Można też użyć modelu DeepSeek, Claude albo modelu na własnym serwerze.
+dostawcy. Każda uczelnia
+może mieć własnego dostawcę, klucz i limity (redagowanie: Uczelnia → zakładka
+„Wyszukiwanie AI”), a dziennik zapisuje pytania, odpowiedzi modelu i ich koszt.
+Można też użyć modelu DeepSeek, Claude albo modelu na własnym serwerze.

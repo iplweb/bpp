@@ -113,6 +113,37 @@ Polecenie drukuje też liczbę znaków na stderr (`# rekord: 1234 znaków`) —
 przydatne przy dostrajaniu `BPP_AI_MAX_FK_OPTIONS`, żeby schemat (a więc i
 koszt tokenów input) nie rósł niekontrolowanie wraz z bazą.
 
+## Wiele uczelni
+
+Uczelnia → zakładka „Wyszukiwanie AI” (tylko superużytkownik) ma trzy tryby:
+
+- **według konfiguracji serwera** (domyślny): zmienne `BPP_AI_*`;
+- **własny klucz uczelni**: gotowy model z listy (Mistral 5 Flash, DeepSeek
+  Flash, Mistral 5 Nano, Claude Haiku 5.5) albo „inny” z własnym rodzajem API,
+  nazwą modelu, adresem i cenami, do tego klucz (szyfrowany w bazie,
+  niewyświetlany). Działa także przy `BPP_AI_SEARCH_ENABLED=0`. Uczelnia nie
+  dziedziczy wtedy po serwerze klucza, adresu ani cen — klucz jednego dostawcy
+  nie może trafić do drugiego;
+- **wyłączone**.
+
+| Klucz | Limit serwera (`BPP_AI_*_BUDGET_PLN`) | Limit uczelni |
+|---|---|---|
+| serwera | wspólny dla wszystkich uczelni | może tylko zaostrzyć |
+| własny | używany, gdy uczelnia nie poda swojego | zastępuje limit serwera |
+
+Kod czyta ustawienia przez `ai_search.ustawienia.biezace()`; uczelnię ustala
+widok (`ustawienia.dla_uczelni`).
+
+## Dziennik
+
+Admin → „zapytania AI”: uczelnia, użytkownik, pytanie, wynikowe zapytanie,
+dostawca i model, czyj klucz, tokeny, koszt w USD i PLN. Pole „odpowiedzi
+modelu” ma dosłowne odpowiedzi ze wszystkich prób, także odrzucone przez BPP
+(z powodem). Awaria usługi też zostawia wpis, z kosztem prób, które zdążyły się
+udać; tokenów próby zakończonej błędem dostawca nie podaje. Pytanie zatrzymane
+limitem, zanim wywołano model, nie zostawia wpisu. Bez uprawnień
+superużytkownika widać tylko pytania swojej uczelni.
+
 ## Koszty
 
 Każde pytanie wysyła ok. 22 tys. tokenów opisu bazy (przybliżenie, zmierzone

@@ -32,6 +32,8 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from pydantic import BaseModel, ConfigDict, ValidationError
 
+from ai_search import ustawienia
+
 logger = logging.getLogger(__name__)
 
 
@@ -50,6 +52,11 @@ class LLMResult:
     parsed: DSLQuery
     usage: dict = field(default_factory=dict)
     stop_reason: str | None = None
+    #: Dosłowna odpowiedź modelu — do dziennika.
+    raw: str = ""
+
+
+BEZ_PARAMETRU_THINKING = frozenset({"claude-sonnet-5-6"})
 
 
 class AnthropicBackend:
@@ -60,7 +67,7 @@ class AnthropicBackend:
         # OpenAICompatibleBackend i z ai_search.config); puste -> None ->
         # SDK sięga do zmiennej środowiskowej ANTHROPIC_API_KEY.
         return anthropic.Anthropic(
-            api_key=settings.BPP_AI_API_KEY or None,
+            api_key=ustawienia.biezace().api_key or None,
             timeout=settings.BPP_AI_LLM_TIMEOUT,
         )
 
@@ -74,10 +81,17 @@ class AnthropicBackend:
         }
 
     def call(self, system, messages) -> LLMResult:
+        model = active_model()
+        # Sonnet 5.6 odrzuca jawne wyłączenie rozumowania; domyślnie nie rozumuje.
+        params = (
+            {}
+            if model in BEZ_PARAMETRU_THINKING
+            else {"thinking": {"type": "disabled"}}
+        )
         resp = self._client().messages.parse(
-            model=active_model(),
+            model=model,
             max_tokens=500,
-            thinking={"type": "disabled"},
+            **params,
             system=system,
             messages=messages,
             output_format=DSLQuery,
@@ -86,6 +100,7 @@ class AnthropicBackend:
             parsed=resp.parsed_output,
             usage=self._extract_usage(resp),
             stop_reason=getattr(resp, "stop_reason", None),
+            raw=resp.parsed_output.model_dump_json() if resp.parsed_output else "",
         )
 
 
@@ -95,7 +110,7 @@ class OpenAICompatibleBackend:
     def _client(self):
         from openai import OpenAI
 
-        if not settings.BPP_AI_BASE_URL:
+        if not ustawienia.biezace().base_url:
             raise ImproperlyConfigured(
                 "Backend AI ustawiony na 'openai' (BPP_AI_BACKEND), ale "
                 "BPP_AI_BASE_URL jest puste — ustaw BPP_AI_BASE_URL na adres "
@@ -103,8 +118,8 @@ class OpenAICompatibleBackend:
                 "(np. http://localhost:11434/v1 dla Ollama)."
             )
         return OpenAI(
-            base_url=settings.BPP_AI_BASE_URL,
-            api_key=settings.BPP_AI_API_KEY or "not-needed",
+            base_url=ustawienia.biezace().base_url,
+            api_key=ustawienia.biezace().api_key or "not-needed",
             timeout=settings.BPP_AI_LLM_TIMEOUT,
         )
 
@@ -175,6 +190,7 @@ class OpenAICompatibleBackend:
             parsed=parsed,
             usage=self._extract_usage(resp.usage),
             stop_reason=choice.finish_reason,
+            raw=raw or "",
         )
 
 
@@ -186,14 +202,14 @@ class CloudBackend(OpenAICompatibleBackend):
     def _client(self):
         from openai import OpenAI
 
-        if not settings.BPP_AI_API_KEY:
+        if not ustawienia.biezace().api_key:
             raise ImproperlyConfigured(
                 f"Backend AI {active_backend_name()!r} wymaga klucza API — "
                 "ustaw BPP_AI_API_KEY."
             )
         return OpenAI(
-            base_url=settings.BPP_AI_BASE_URL or self.BASE_URL,
-            api_key=settings.BPP_AI_API_KEY,
+            base_url=ustawienia.biezace().base_url or self.BASE_URL,
+            api_key=ustawienia.biezace().api_key,
             timeout=settings.BPP_AI_LLM_TIMEOUT,
         )
 
@@ -269,12 +285,12 @@ def active_backend_name() -> str:
     zmian i NIE jest zastępowana innym dostawcą: ``config`` pokazuje ją jako
     błąd konfiguracji, a ``get_backend()`` podnosi wyjątek — inaczej literówka
     wysłałaby pytania i klucz API do niewłaściwej firmy."""
-    return (settings.BPP_AI_BACKEND or "").strip().lower() or "mistral"
+    return (ustawienia.biezace().backend or "").strip().lower() or "mistral"
 
 
 def active_model() -> str:
     """Model z ``BPP_AI_MODEL``, a gdy pusty — domyślny dla backendu."""
-    return settings.BPP_AI_MODEL or DEFAULT_MODELS.get(active_backend_name(), "")
+    return ustawienia.biezace().model or DEFAULT_MODELS.get(active_backend_name(), "")
 
 
 def get_backend():

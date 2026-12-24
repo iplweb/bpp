@@ -2550,8 +2550,8 @@ OAUTH2_PROVIDER = {
 # --- Wyszukiwanie przez AI (ai_search) ---
 BPP_AI_SEARCH_ENABLED = env("BPP_AI_SEARCH_ENABLED", default=False, cast=bool)
 # Dostawca modelu: "mistral" (domyślny; firma z UE, płatny), "anthropic"
-# (płatny), "deepseek" (najtańszy, dane poza UE) albo "openai" — dowolny serwer zgodny z API OpenAI, lokalny
-# (Ollama, llama.cpp, vLLM, LM Studio, LocalAI) lub w chmurze.
+# (płatny), "deepseek" (najtańszy, dane poza UE) albo "openai" — dowolny
+# serwer zgodny z API OpenAI, lokalny (Ollama, llama.cpp, vLLM, LM Studio, LocalAI) lub w chmurze.
 BPP_AI_BACKEND = env("BPP_AI_BACKEND", default="mistral")
 # Puste = model domyślny dostawcy (ai_search.backends.DEFAULT_MODELS).
 BPP_AI_MODEL = env("BPP_AI_MODEL", default="")
@@ -2585,6 +2585,19 @@ BPP_AI_PRICING = {
         "output": "0.66",
         "cache_read_mult": "0.12",
         "cache_write_mult": "1",
+    },
+    # Cennik 24.12.2026: 0,105 / 0,30 USD, cache 0,0125; UE o 10% drożej.
+    "mistral-5-nano": {
+        "input": "0.1155",
+        "output": "0.33",
+        "cache_read_mult": "0.12",
+        "cache_write_mult": "1",
+    },
+    "claude-haiku-5-5": {
+        "input": "0.10",
+        "output": "0.50",
+        "cache_read_mult": "0.1",
+        "cache_write_mult": "1.25",
     },
     # Cennik 24.12.2026, stawka szczytowa (dni robocze 1-4 i 6-10 UTC); poza
     # szczytem jest o połowę taniej, więc koszt w dzienniku bywa zawyżony.

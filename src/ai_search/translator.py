@@ -36,6 +36,17 @@ class TranslationResult:
     attempts: int = 0
     retried: bool = False
     budget_blocked: bool = False
+    #: Każda odpowiedź modelu z tokenami i powodem odrzucenia — do dziennika.
+    odpowiedzi: list = field(default_factory=list)
+
+
+class AwariaTlumaczenia(Exception):
+    """Wyjątek w trakcie tłumaczenia. ``result`` niesie to, co zdążyło się
+    wydarzyć — wcześniejsze, już opłacone próby muszą trafić do dziennika."""
+
+    def __init__(self, result, przyczyna):
+        super().__init__(type(przyczyna).__name__)
+        self.result = result
 
 
 def validate_query(query: str, model_key: str):
@@ -99,12 +110,23 @@ def translate(pytanie: str, model_key: str, budget_check=None) -> TranslationRes
     obiekt z atrybutami ``.ok``/``.reason`` (np. ``budget.check_budget``).
     Jest sprawdzany na POCZĄTKU każdej iteracji pętli — także przed każdym
     retry — żeby budżet wyczerpany W TRAKCIE bounded-retry przerwał dalsze
-    (płatne) wywołania modelu."""
+    (płatne) wywołania modelu.
+
+    Wyjątek (sieć, SDK) wychodzi jako ``AwariaTlumaczenia``."""
+    result = TranslationResult()
+    try:
+        _tlumacz(result, pytanie, model_key, budget_check)
+    except Exception as exc:
+        raise AwariaTlumaczenia(result, exc) from exc
+    return result
+
+
+def _tlumacz(result, pytanie, model_key, budget_check):
+    """Pętla prób; uzupełnia ``result``."""
     system = prompts.build_system(schema_export.schema_for_llm(model_key), model_key)
     # cap 2 per spec (domyślnie 1, ale niezależnie od ustawienia max. 2 retry)
     max_retries = min(settings.BPP_AI_MAX_RETRIES, 2)
     total_usage: dict = {}
-    result = TranslationResult()
     content = pytanie
 
     for attempt in range(max_retries + 1):
@@ -118,30 +140,33 @@ def translate(pytanie: str, model_key: str, budget_check=None) -> TranslationRes
                 # ustawiony przez poprzednią (udaną) iterację, nie jest już
                 # miarodajny: żadne wywołanie w TEJ iteracji się nie odbyło.
                 result.retried = False
-                return result
+                return
 
         result.attempts = attempt + 1
         result_obj = _call_model(system, [{"role": "user", "content": content}])
         _accumulate(total_usage, result_obj.usage)
         result.usage = total_usage
+        wpis = {"odpowiedz": result_obj.raw, "tokeny": result_obj.usage}
+        result.odpowiedzi.append(wpis)
 
         if result_obj.stop_reason == "refusal":
             result.query = None
             result.error = "Model odmówił odpowiedzi na to pytanie."
-            return result
+            return
 
         parsed = result_obj.parsed
         if not (parsed.query or "").strip():
             result.query = None
             result.error = parsed.error or "Nie można wyrazić pytania w DSL."
-            return result
+            return
 
         err, loc = validate_query(parsed.query, model_key)
         if err is None:
             result.query = parsed.query
             result.error = None
-            return result
+            return
 
+        wpis["odrzucono"] = err
         # Błąd składni — przygotuj feedback do modelu i ponów (jeśli
         # został budżet prób).
         result.query = None
@@ -149,4 +174,3 @@ def translate(pytanie: str, model_key: str, budget_check=None) -> TranslationRes
         if attempt < max_retries:
             result.retried = True
             content = tresc_poprawki(pytanie, parsed.query, err, loc)
-    return result

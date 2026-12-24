@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 
 from django.conf import settings
 
-from ai_search import backends
+from ai_search import backends, ustawienia
 
 _MILLION = Decimal("1000000")
 
@@ -43,8 +43,8 @@ def is_local_url(url: str) -> bool:
 
 def _prices_from_env() -> dict | None:
     raw = {
-        "BPP_AI_PRICE_INPUT": settings.BPP_AI_PRICE_INPUT.strip(),
-        "BPP_AI_PRICE_OUTPUT": settings.BPP_AI_PRICE_OUTPUT.strip(),
+        "BPP_AI_PRICE_INPUT": ustawienia.biezace().price_input.strip(),
+        "BPP_AI_PRICE_OUTPUT": ustawienia.biezace().price_output.strip(),
     }
     if not any(raw.values()):
         return None
@@ -78,7 +78,7 @@ def active_prices() -> dict:
     if prices is not None:
         return prices
     if backends.active_backend_name() == "openai" and is_local_url(
-        settings.BPP_AI_BASE_URL
+        ustawienia.biezace().base_url
     ):
         return _FREE
     model = backends.active_model()

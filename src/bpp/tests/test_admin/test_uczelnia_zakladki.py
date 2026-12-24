@@ -49,6 +49,7 @@ def test_formularz_uczelni_ma_zakladki(admin_client, uczelnia):
         "ewaluacja",
         "pbn",
         "pol-on",
+        "wyszukiwanie-ai",
         "dspace",
         "udostepnianie-danych",
         "integracje",
