@@ -1847,24 +1847,13 @@ msgstr "Search by query"
 msgid "Szukaj zapytaniem (DjangoQL)"
 msgstr "Search by query (DjangoQL)"
 
-#: bpp/templates/bpp/zapytanie.html:263
+#: bpp/templates/bpp/zapytanie.html
 msgid ""
-"<strong>Podgląd technologiczny.</strong> Ta funkcja jest udostępniona w ramach "
-"<em>podglądu technologicznego</em> &mdash; pozwala przeszukiwać rekordy i autorów "
-"zapytaniami w języku"
+"Wyszukiwanie rekordów i autorów zapytaniami w języku "
+"<a href=\"https://github.com/ivelum/djangoql\" target=\"_blank\" rel=\"noopener\">DjangoQL</a>."
 msgstr ""
-"<strong>Technology preview.</strong> This feature is available as a <em>technology "
-"preview</em> &mdash; it lets you search records and authors with queries in the"
-
-#: bpp/templates/bpp/zapytanie.html:264
-msgid ""
-", podobnie jak w panelu administracyjnym Django. Interfejs i zakres dostępnych pól "
-"mogą się zmieniać. Jeśli coś nie działa albo masz pomysł na ulepszenie &mdash; daj "
-"znac."
-msgstr ""
-" language, as in the Django admin panel. The interface and the range of available "
-"fields may change. If something does not work or you have an idea for an improvement "
-"&mdash; let us know."
+"Search records and authors with queries in the "
+"<a href=\"https://github.com/ivelum/djangoql\" target=\"_blank\" rel=\"noopener\">DjangoQL</a> language."
 
 #: bpp/templates/bpp/zapytanie.html:297
 msgid "Składnia DjangoQL &mdash; rozwiń pomoc i przykłady"
