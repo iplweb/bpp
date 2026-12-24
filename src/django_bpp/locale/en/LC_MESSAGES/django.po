@@ -10361,8 +10361,8 @@ msgstr[1] "collecting the best works up to %(slot)s slots"
 msgid "Na każdym węźle pokazujemy najpierw współautorów z największą liczbą wspólnych publikacji. Klik w węzeł dowija jego dalszych współautorów."
 msgstr "On each node we first show the co-authors with the largest number of joint publications. Clicking a node expands its further co-authors."
 
-msgid "Najedź na węzeł, aby zobaczyć autora; najedź na linię, aby zobaczyć liczbę wspólnych publikacji. Kliknij węzeł, aby rozwinąć jego współautorów i otworzyć menu akcji. Wielkość koła odpowiada wybranej metryce (liczba prac / IF / PK), a grubość linii — liczbie wspólnych publikacji."
-msgstr "Hover over a node to see the author; hover over a line to see the number of joint publications. Click a node to expand its co-authors and open the action menu. The circle size reflects the chosen metric (number of works / IF / PK), and the line thickness — the number of joint publications."
+msgid "Najedź na węzeł, aby zobaczyć autora; najedź na linię, aby zobaczyć liczbę wspólnych publikacji. Kliknij węzeł, aby rozwinąć jego współautorów i otworzyć menu akcji."
+msgstr "Hover over a node to see the author; hover over a line to see the number of joint publications. Click a node to expand its co-authors and open the action menu."
 
 msgid "Pokazano część sieci — przy tej głębokości i liczbie współautorów sieć przekroczyła limit węzłów. Zmniejsz głębokość lub liczbę współautorów, aby zobaczyć węższy, pełny wycinek."
 msgstr "Only part of the network is shown — at this depth and number of co-authors the network exceeded the node limit. Reduce the depth or the number of co-authors to see a narrower, complete section."
@@ -16687,3 +16687,47 @@ msgstr "Key"
 #: dwuskladnikowe/templates/dwuskladnikowe/drugi_krok_admin.html
 msgid "Klucz sprzętowy"
 msgstr "Hardware key"
+
+#: powiazania_autorow/templates/powiazania_autorow/graf.html
+msgid "Wielkość koła odpowiada wybranej metryce (liczba prac / IF / PK), a grubość linii — liczbie wspólnych publikacji."
+msgstr "The circle size reflects the chosen metric (number of works / IF / PK), and the line thickness — the number of joint publications."
+
+#: powiazania_autorow/templates/powiazania_autorow/graf.html
+msgid "Graf powiązań autorów. Strzałki przesuwają widok, plus przybliża, minus oddala, klawisz Home dopasowuje graf do ekranu."
+msgstr "Author connections graph. Arrow keys pan the view, plus zooms in, minus zooms out, Home fits the graph to the screen."
+
+#: powiazania_autorow/templates/powiazania_autorow/graf.html
+msgid "Przesuń widok w górę"
+msgstr "Pan up"
+
+#: powiazania_autorow/templates/powiazania_autorow/graf.html
+msgid "Przesuń widok w dół"
+msgstr "Pan down"
+
+#: powiazania_autorow/templates/powiazania_autorow/graf.html
+msgid "Przesuń widok w lewo"
+msgstr "Pan left"
+
+#: powiazania_autorow/templates/powiazania_autorow/graf.html
+msgid "Przesuń widok w prawo"
+msgstr "Pan right"
+
+#: powiazania_autorow/templates/powiazania_autorow/graf.html
+msgid "Dopasuj graf do ekranu"
+msgstr "Fit graph to screen"
+
+#: powiazania_autorow/templates/powiazania_autorow/graf.html
+msgid "Przybliż"
+msgstr "Zoom in"
+
+#: powiazania_autorow/templates/powiazania_autorow/graf.html
+msgid "Oddal"
+msgstr "Zoom out"
+
+#: django_bpp/templates/base_footer.html
+msgid "Skróty klawiszowe: włączone"
+msgstr "Keyboard shortcuts: on"
+
+#: django_bpp/templates/base_footer.html
+msgid "Skróty klawiszowe: wyłączone"
+msgstr "Keyboard shortcuts: off"
