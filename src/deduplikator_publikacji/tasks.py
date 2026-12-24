@@ -8,6 +8,8 @@ from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
 from django.utils import timezone
 
+from bpp.util.orm import uzytkownik_lub_none
+
 logger = get_task_logger(__name__)
 
 # How often to update progress (every N publications)
@@ -128,20 +130,6 @@ def _calculate_match_similarity(publication, match, scan_run):
         similarity = getattr(match, "podobienstwo", similarity)
 
     return similarity, match_reasons
-
-
-def _get_user_by_id(user_id):
-    """Get user by ID, returning None if not found."""
-    if not user_id:
-        return None
-
-    from bpp.models.profile import BppUser
-
-    try:
-        return BppUser.objects.get(pk=user_id)
-    except BppUser.DoesNotExist:
-        logger.warning(f"User with ID {user_id} not found, continuing without user")
-        return None
 
 
 def _get_publications_to_scan(year_from, year_to):
@@ -473,7 +461,7 @@ def scan_for_duplicates(
         f"ignore_isbn={ignore_isbn}, ignore_zrodlo={ignore_zrodlo}"
     )
 
-    user = _get_user_by_id(user_id)
+    user = uzytkownik_lub_none(user_id, logger)
 
     scan_run = PublicationDuplicateScanRun.objects.create(
         status=PublicationDuplicateScanRun.Status.RUNNING,

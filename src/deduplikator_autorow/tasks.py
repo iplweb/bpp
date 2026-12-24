@@ -9,6 +9,7 @@ from celery.utils.log import get_task_logger
 from django.db import connection, transaction
 from django.utils import timezone
 
+from bpp.util.orm import uzytkownik_lub_none
 from django_bpp.celery_tasks import GlobalSingleton
 from django_bpp.db_locks import advisory_lock_id
 
@@ -81,28 +82,6 @@ def normalize_confidence(raw_score: int) -> float:
     shifted = raw_score - MIN_PEWNOSC
     total_range = MAX_PEWNOSC - MIN_PEWNOSC
     return max(0.0, min(1.0, shifted / total_range))
-
-
-def _get_user_by_id(user_id):
-    """
-    Get user by ID, returning None if not found.
-
-    Args:
-        user_id: The user ID to look up
-
-    Returns:
-        BppUser instance or None
-    """
-    if not user_id:
-        return None
-
-    from bpp.models.profile import BppUser
-
-    try:
-        return BppUser.objects.get(pk=user_id)
-    except BppUser.DoesNotExist:
-        logger.warning(f"User with ID {user_id} not found, continuing without user")
-        return None
 
 
 def okres_skanu(okres_pk=None):
@@ -663,7 +642,7 @@ def scan_for_duplicates(
 
     logger.info("Starting duplicate scan task (combined PBN + general)...")
 
-    user = _get_user_by_id(user_id)
+    user = uzytkownik_lub_none(user_id, logger)
     scan_run = _przejmij_slot_skanu(
         user, self.request.id or "", okres=okres_skanu(okres_pk)
     )
