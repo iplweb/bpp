@@ -5,6 +5,7 @@ import json
 import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
+from django.core.exceptions import PermissionDenied
 from django.test import RequestFactory
 
 from bpp.models import Wydawnictwo_Ciagle
@@ -58,12 +59,8 @@ def test_main_view_requires_group():
     request.user = user
     request.session = {}
 
-    try:
-        response = PbnWysylkaOswiadczenMainView.as_view()(request)
-        assert response.status_code in [302, 403]
-    except Exception:
-        # Expected - permission denied
-        pass
+    with pytest.raises(PermissionDenied):
+        PbnWysylkaOswiadczenMainView.as_view()(request)
 
 
 @pytest.mark.django_db

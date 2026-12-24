@@ -133,36 +133,8 @@ class BPPOAIDatabase:
                 "hidden": False,
             }
 
-        return
-
-        row = self._sets.select(self._sets.c.set_id == oai_id).execute().fetchone()
-
-        if row is None:
-            return
-
-    # mpasternak, 24.02.2021 -- czy ten kod w ogóle był uzywany?
-    # def get_setrefs(self, oai_id, include_hidden_sets=False):
-    #     return [1]
-    #
-    #     set_ids = []
-    #     query = sql.select([self._setrefs.c.set_id])
-    #     query.append_whereclause(self._setrefs.c.record_id == oai_id)
-    #     if not include_hidden_sets:
-    #         query.append_whereclause(
-    #             sql.and_(
-    #                 self._sets.c.set_id == self._setrefs.c.set_id,
-    #                 self._sets.c.hidden == include_hidden_sets,
-    #             )
-    #         )
-    #
-    #     for row in query.execute():
-    #         set_ids.append(row[0])
-    #     set_ids.sort()
-    #     return set_ids
-
     def record_count(self):
         return self.original.count()
-        return self.original.objects.all().count()
 
     def set_count(self):
         return 1

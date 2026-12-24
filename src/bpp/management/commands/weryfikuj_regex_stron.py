@@ -15,9 +15,6 @@ class Command(BaseCommand):
                 .exclude(szczegoly=None)
                 .filter(rok__gte=2010)
             )
-        total = q.count()
-        ret = []
-        cnt = 0
         for elem in q.only("pk", "tytul_oryginalny", "szczegoly"):
             cnt = False
             for bp in BRAK_PAGINACJI:

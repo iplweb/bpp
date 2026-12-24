@@ -1,8 +1,6 @@
-import django_filters
 from rest_framework import viewsets
 
 from api_v1.serializers.openaccess import Czas_Udostepnienia_OpenAccess_Serializer
-
 from bpp.models import Czas_Udostepnienia_OpenAccess
 
 

@@ -18,21 +18,6 @@ from raport_slotow.uczelnia_helper import uczelnia_dla_odczytu
 logger = logging.getLogger(__name__)
 
 
-def _cache_rekord_objects(opportunities_qs):
-    """Preload Rekord objects to avoid N+1 queries."""
-    from bpp.models import Rekord
-
-    all_opportunities = list(opportunities_qs)
-    rekord_ids = [opp.rekord_id for opp in all_opportunities]
-    rekordy = {r.pk: r for r in Rekord.objects.filter(pk__in=rekord_ids)}
-
-    # Attach rekord objects to opportunities
-    for opp in all_opportunities:
-        opp._cached_rekord = rekordy.get(opp.rekord_id)
-
-    return all_opportunities
-
-
 def _parse_int_filter(value):
     """Parse integer filter value, return None if invalid."""
     if not value:

@@ -1,8 +1,8 @@
 from rest_framework import serializers
 
 # Serializers define the API representation.
-from api_v1.serializers.util import AbsoluteUrlSerializerMixin, ChoicesSerializerField
-from bpp.models import Zrodlo, Rodzaj_Zrodla
+from api_v1.serializers.util import AbsoluteUrlSerializerMixin
+from bpp.models import Rodzaj_Zrodla, Zrodlo
 
 
 class Rodzaj_ZrodlaSerializer(serializers.ModelSerializer):
