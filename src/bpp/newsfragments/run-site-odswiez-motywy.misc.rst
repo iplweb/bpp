@@ -1,0 +1,1 @@
+``run-site`` przy starcie przebudowuje motywy z konfiguratora wyglądu, więc lokalna kopia bazy klienta nie pokazuje już wyglądu z dnia backupu. Nieudana przebudowa nie zatrzymuje startu, a ostrzeżenie ``bpp.W501`` pojawia się w logu serwera.
