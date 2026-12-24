@@ -503,7 +503,7 @@ header#grp-header #grp-navigation ul#grp-user-tools {
 }
 
 /* -------------------------------------------------------------------------------- */
-/* Two-column menu layout for "Dane systemowe" */
+/* Menu w kolumnach: „Wprowadzanie danych” (2), „Dane systemowe” (3) */
 /* -------------------------------------------------------------------------------- */
 
 /* Hide the dropdown by default.
@@ -566,6 +566,27 @@ header#grp-header #grp-navigation ul#grp-user-tools {
 
 #grp-navigation ul#navigation-menu li.has-columns ul li.column-2 {
     grid-column: 2;
+}
+
+#grp-navigation ul#navigation-menu li.has-columns ul li.column-3 {
+    grid-column: 3;
+}
+
+#grp-navigation ul#navigation-menu li.has-3-columns ul {
+    grid-template-columns: 250px 250px 250px;
+    width: 750px !important;
+}
+
+/* Trzy kolumny otwarte od swojego przycisku wystawałyby za prawą krawędź
+   węższego okna — tam menu zaczyna się przy lewej krawędzi paska. */
+@media (min-width: 768px) and (max-width: 1200px) {
+    #grp-navigation ul#navigation-menu li.has-3-columns {
+        position: static;
+    }
+
+    #grp-navigation ul#navigation-menu li.has-3-columns ul {
+        left: 5px !important;
+    }
 }
 
 #grp-navigation ul#navigation-menu li.has-columns ul li a {
