@@ -113,7 +113,6 @@ def has_changed(instance, field_or_fields):
     try:
         original = get_copy_from_db(instance)
     except instance.__class__.DoesNotExist:
-        return True
         # Jeżeli w bazie danych nie ma tego obiektu, no to bankowo
         # się zmienił...
         return True

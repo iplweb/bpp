@@ -12,20 +12,9 @@ from bpp.models import Uczelnia
 from ewaluacja_common.okres import okres_dla_request
 from raport_slotow.uczelnia_helper import uczelnia_dla_odczytu
 
+from .helpers import _format_estimated_time
+
 logger = logging.getLogger(__name__)
-
-
-def _format_estimated_time(seconds):
-    """Format estimated time in seconds to human-readable string."""
-    if seconds >= 3600:
-        hours = int(seconds // 3600)
-        minutes = int((seconds % 3600) // 60)
-        return f"{hours} godz. {minutes} min"
-    elif seconds >= 60:
-        minutes = int(seconds // 60)
-        return f"{minutes} min"
-    else:
-        return "< 1 min"
 
 
 def _handle_unpinning_task_in_progress(

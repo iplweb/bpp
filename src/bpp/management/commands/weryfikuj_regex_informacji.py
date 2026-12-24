@@ -12,9 +12,6 @@ class Command(BaseCommand):
             .exclude(informacje=None)
             .filter(rok__gte=2010)
         )
-        total = q.count()
-        ret = []
-        cnt = 0
         for elem in q.only("pk", "tytul_oryginalny", "informacje"):
             parsed = parsed_informacje_regex.match(elem.informacje)
             if parsed is None or parsed.groupdict()["rok"] is None:
