@@ -1,4 +1,5 @@
 from django import forms
+from django.utils.translation import gettext_lazy as _
 
 from bpp.views.zapytanie import MODEL_CHOICES, MODEL_REKORD
 
@@ -8,10 +9,10 @@ class AISearchForm(forms.Form):
         choices=MODEL_CHOICES,
         widget=forms.RadioSelect,
         initial=MODEL_REKORD,
-        label="Model do przeszukania",
+        label=_("Model do przeszukania"),
     )
     pytanie = forms.CharField(
-        label="Zadaj pytanie po polsku",
+        label=_("Zadaj pytanie po polsku"),
         widget=forms.Textarea(
             attrs={
                 "rows": 3,

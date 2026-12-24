@@ -4,6 +4,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.db.models import Sum
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from ai_search.models import AISearchQuery
 
@@ -38,13 +39,17 @@ def check_budget() -> BudgetStatus:
     if spent_today() >= daily:
         return BudgetStatus(
             ok=False,
-            reason="Dzienny limit kosztów AI został osiągnięty. "
-            "Spróbuj jutro lub użyj „szukaj zapytaniem”.",
+            reason=_(
+                "Dzienny limit kosztów AI został osiągnięty. "
+                "Spróbuj jutro lub użyj „szukaj zapytaniem”."
+            ),
         )
     if spent_this_month() >= monthly:
         return BudgetStatus(
             ok=False,
-            reason="Miesięczny limit kosztów AI został osiągnięty. "
-            "Użyj „szukaj zapytaniem”.",
+            reason=_(
+                "Miesięczny limit kosztów AI został osiągnięty. "
+                "Użyj „szukaj zapytaniem”."
+            ),
         )
     return BudgetStatus(ok=True)

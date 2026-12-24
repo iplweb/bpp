@@ -23,6 +23,7 @@ def _ai_configured(settings):
     lokalnego. Testy poniżej ćwiczą ścieżkę działającego formularza (wymaga
     ``config.is_configured() == True``). Testy „nieskonfigurowane" jawnie
     nadpisują flagę/klucz."""
+    settings.BPP_AI_BACKEND = "anthropic"
     settings.BPP_AI_API_KEY = "test-anthropic-key"
     settings.BPP_AI_BASE_URL = "http://localhost:11434/v1"
 
@@ -176,30 +177,67 @@ def test_post_translate_raises_shows_friendly_error(staff_client, settings):
 
 
 @pytest.mark.django_db
-def test_post_pricing_keyerror_logs_zero_cost(staff_client, settings):
+def test_post_unknown_price_does_not_call_model(staff_client, settings):
+    """Model bez ceny: żadnego wywołania i żadnego wpisu „za darmo”."""
     settings.BPP_AI_SEARCH_ENABLED = True
-    res = translator.TranslationResult(
-        query="rok = 2024", usage={"input_tokens": 10, "output_tokens": 5}, attempts=1
-    )
-    with (
-        mock.patch("ai_search.views.translator.translate", return_value=res),
-        mock.patch("ai_search.views.fx.usd_to_pln_rate", return_value=Decimal("4.1")),
-        mock.patch(
-            "ai_search.views.pricing.cost_usd_from_usage",
-            side_effect=KeyError("nieznany-model"),
-        ),
-        mock.patch("ai_search.views.rollbar.report_exc_info") as report,
-    ):
+    settings.BPP_AI_MODEL = "model-bez-ceny"
+    with mock.patch("ai_search.views.translator.translate") as translate_mock:
         r = staff_client.post(
             reverse("ai_search:index"),
             {"model": "rekord", "pytanie": "publikacje z 2024"},
         )
-    assert r.status_code == 302
-    report.assert_called_once()
+    assert r.status_code == 200
+    assert "BPP_AI_PRICE_INPUT" in r.content.decode()
+    translate_mock.assert_not_called()
+    assert AISearchQuery.objects.count() == 0
+
+
+def _paid_cloud(settings, backend):
+    settings.BPP_AI_SEARCH_ENABLED = True
+    settings.BPP_AI_BACKEND = backend
+    settings.BPP_AI_BASE_URL = ""
+    if backend == "openai":
+        settings.BPP_AI_BASE_URL = "https://api.example.com/v1"
+        settings.BPP_AI_MODEL = "jakis-model"
+        settings.BPP_AI_PRICE_INPUT = "0.165"
+        settings.BPP_AI_PRICE_OUTPUT = "0.66"
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("backend", ["mistral", "openai"])
+def test_paid_cloud_logs_cost_and_budget_blocks_next(staff_client, settings, backend):
+    """Płatna chmura: koszt trafia do dziennika, a po przekroczeniu limitu
+    kolejne pytanie nie dochodzi już do modelu."""
+    _paid_cloud(settings, backend)
+    settings.BPP_AI_DAILY_BUDGET_PLN = "0.01"
+    usage = {"input_tokens": 2_000, "output_tokens": 100, "cache_read_tokens": 20_000}
+    res = translator.TranslationResult(query="rok = 2024", usage=usage, attempts=1)
+    dane = {"model": "rekord", "pytanie": "publikacje z 2024"}
+    with (
+        mock.patch("ai_search.views.translator.translate", return_value=res) as tr,
+        mock.patch("ai_search.views.fx.usd_to_pln_rate", return_value=Decimal("4")),
+    ):
+        r = staff_client.post(reverse("ai_search:index"), dane)
+        assert r.status_code == 302
+        assert tr.call_args.kwargs["budget_check"] is not None
+        r = staff_client.post(reverse("ai_search:index"), dane)
+    assert r.status_code == 200
+    assert "limit" in r.content.decode().lower()
+    assert tr.call_count == 1
     log = AISearchQuery.objects.get()
-    assert log.success is True
-    assert log.cost_usd == Decimal("0")
-    assert log.cost_pln == Decimal("0")
+    # 22000 * 0,165/1M + 100 * 0,66/1M = 0,003696 USD
+    assert log.cost_usd == Decimal("0.003696")
+    assert log.cost_pln == Decimal("0.0148")
+    assert log.cache_read_tokens == 20_000
+
+
+@pytest.mark.django_db
+def test_api_key_never_in_html(staff_client, settings):
+    settings.BPP_AI_API_KEY = "taj" + "ny-klucz"
+    for enabled in (True, False):
+        settings.BPP_AI_SEARCH_ENABLED = enabled
+        r = staff_client.get(reverse("ai_search:index"))
+        assert settings.BPP_AI_API_KEY not in r.content.decode()
 
 
 @pytest.mark.django_db
@@ -209,6 +247,7 @@ def test_post_openai_backend_skips_budget_and_logs_zero_cost(staff_client, setti
     wołania pricing/fx (nieistotny cennik dla modelu lokalnego)."""
     settings.BPP_AI_SEARCH_ENABLED = True
     settings.BPP_AI_BACKEND = "openai"
+    settings.BPP_AI_MODEL = "qwen3:8b"
     settings.BPP_AI_DAILY_BUDGET_PLN = "0"  # budżet "wyczerpany" — ma być ignorowany
     res = translator.TranslationResult(
         query="rok = 2024", usage={"input_tokens": 10, "output_tokens": 5}, attempts=1
@@ -241,10 +280,7 @@ def test_post_miscased_backend_is_treated_as_anthropic_budget_applies(
     staff_client, settings
 ):
     """Literówka w BPP_AI_BACKEND (np. 'Anthropic' zamiast 'anthropic') NIE
-    MOŻE ominąć budżetu — to jest sedno FIX 1: `get_backend()` i widok mają
-    być zgodne, więc dla dowolnej wartości ≠ dokładnie 'openai' widok musi
-    zablokować zapytanie pre-checkiem budżetu, dokładnie jak dla
-    'anthropic' (patrz test_post_blocked_by_budget)."""
+    MOŻE ominąć budżetu (patrz test_post_blocked_by_budget)."""
     settings.BPP_AI_SEARCH_ENABLED = True
     settings.BPP_AI_BACKEND = "Anthropic"  # zła wielkość liter - literówka
     settings.BPP_AI_DAILY_BUDGET_PLN = "0"  # budżet "wyczerpany"

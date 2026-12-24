@@ -2549,16 +2549,22 @@ OAUTH2_PROVIDER = {
 
 # --- Wyszukiwanie przez AI (ai_search) ---
 BPP_AI_SEARCH_ENABLED = env("BPP_AI_SEARCH_ENABLED", default=False, cast=bool)
-BPP_AI_MODEL = env("BPP_AI_MODEL", default="claude-sonnet-5")
-# Backend LLM: "anthropic" (natywny SDK, domyślny, płatny, budżet PLN) albo
-# "openai" (lokalny/self-hosted serwer OpenAI-compatible — Ollama, llama.cpp,
-# vLLM, LM Studio, LocalAI — darmowy, budżet nieaktywny).
-BPP_AI_BACKEND = env("BPP_AI_BACKEND", default="anthropic")
-# Dla backendu "openai": adres API zgodny z OpenAI (np.
-# http://localhost:11434/v1 dla Ollama).
+# Dostawca modelu: "mistral" (domyślny; firma z UE, płatny), "anthropic"
+# (płatny) albo "openai" — dowolny serwer zgodny z API OpenAI, lokalny
+# (Ollama, llama.cpp, vLLM, LM Studio, LocalAI) lub w chmurze.
+BPP_AI_BACKEND = env("BPP_AI_BACKEND", default="mistral")
+# Puste = model domyślny dostawcy (ai_search.backends.DEFAULT_MODELS).
+BPP_AI_MODEL = env("BPP_AI_MODEL", default="")
+# Wymagane dla "openai" (np. http://localhost:11434/v1 dla Ollamy). Dla
+# "mistral" puste = serwer w Unii Europejskiej.
 BPP_AI_BASE_URL = env("BPP_AI_BASE_URL", default="")
-# Dla backendu "openai": klucz API (puste dla serwerów bez auth, np. Ollama).
+# Klucz API dostawcy (pusty dla serwerów bez uwierzytelniania, np. Ollamy).
 BPP_AI_API_KEY = env("BPP_AI_API_KEY", default="")
+# Ceny modelu spoza BPP_AI_PRICING: USD za 1M tokenów wejścia i wyjścia.
+# "0" i "0" = darmowy. Model bez znanej ceny nie zostanie uruchomiony
+# (wyjątek: serwer lokalny jest darmowy bez ustawiania czegokolwiek).
+BPP_AI_PRICE_INPUT = env("BPP_AI_PRICE_INPUT", default="", cast=str)
+BPP_AI_PRICE_OUTPUT = env("BPP_AI_PRICE_OUTPUT", default="", cast=str)
 BPP_AI_DAILY_BUDGET_PLN = env("BPP_AI_DAILY_BUDGET_PLN", default="20", cast=str)
 BPP_AI_MONTHLY_BUDGET_PLN = env("BPP_AI_MONTHLY_BUDGET_PLN", default="300", cast=str)
 BPP_AI_MAX_RETRIES = env("BPP_AI_MAX_RETRIES", default=1, cast=int)
@@ -2572,6 +2578,15 @@ BPP_AI_MAX_FK_OPTIONS = env("BPP_AI_MAX_FK_OPTIONS", default=100, cast=int)
 # Cennik per model, USD za 1M tokenów. `intro_until` (ISO date) -> do tej daty
 # obowiązują ceny intro. cache_read/cache_write to mnożniki ceny input.
 BPP_AI_PRICING = {
+    # Cennik 24.12.2026: 0,15 / 0,60 USD, na serwerze w UE o 10% drożej.
+    # Ceny odczytu z cache dla tego modelu Mistral nie podaje, więc liczymy
+    # pełną — koszt w dzienniku może być zawyżony, nigdy zaniżony.
+    "mistral-small-2603": {
+        "input": "0.165",
+        "output": "0.66",
+        "cache_read_mult": "1",
+        "cache_write_mult": "1",
+    },
     "claude-sonnet-5": {
         "input": "3.0",
         "output": "15.0",

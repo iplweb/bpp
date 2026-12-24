@@ -1,9 +1,6 @@
 """Tłumacz pytań w języku polskim na zapytania DjangoQL (LLM + walidacja).
 
-Wywołuje model przez ``ai_search.backends.get_backend()`` — natywny SDK
-``anthropic`` (``messages.parse`` z ustrukturyzowanym ``output_format=
-DSLQuery``) albo dowolny lokalny serwer zgodny z OpenAI Chat Completions API
-(backend wybierany przez ``ai_search.backends.active_backend_name()``, patrz
+Wywołuje model przez ``ai_search.backends.get_backend()`` (patrz
 ``backends.py``) — waliduje zwrócone zapytanie realnym parserem DjangoQL
 (``apply_search`` + ``BppQLSchema``) i — jeśli składnia jest zła — ponawia
 próbę, przekazując modelowi dokładny komunikat błędu (linia/kolumna),
@@ -53,9 +50,7 @@ def validate_query(query: str, model_key: str):
 def _call_model(system, messages) -> backends.LLMResult:
     """Pojedyncze wywołanie modelu (wydzielone dla testowalności).
 
-    Deleguje do backendu wybranego przez ``settings.BPP_AI_BACKEND``
-    (``ai_search.backends.get_backend``) — natywny Anthropic albo dowolny
-    lokalny serwer zgodny z OpenAI Chat Completions API."""
+    Deleguje do backendu wybranego przez ``settings.BPP_AI_BACKEND``."""
     return backends.get_backend().call(system, messages)
 
 

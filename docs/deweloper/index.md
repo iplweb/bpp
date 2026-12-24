@@ -37,5 +37,5 @@ repozytorium. Poniższe strony rozwijają wybrane tematy:
   diagnostyka niestabilnego testu.
 - [Czekanie na połączenie z bazą (pula)](pula-polaczen.md) — jak czytać linię
   w logu appservera i ostrzeżenie w GlitchTipie.
-- [Wyszukiwanie przez AI](ai-search.md) — feature „zapytaj po polsku"
-  (NL->DjangoQL), env-vary, koszty, cache schematu.
+- [Wyszukiwanie przez AI](ai-search.md) — „zapytaj po polsku"
+  (zamiana pytania na zapytanie DjangoQL): włączenie, koszty, dostawcy.

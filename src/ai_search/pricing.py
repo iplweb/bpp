@@ -1,9 +1,101 @@
+import ipaddress
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
+from urllib.parse import urlsplit
 
 from django.conf import settings
 
+from ai_search import backends
+
 _MILLION = Decimal("1000000")
+
+
+_ZERO = Decimal("0")
+_FREE = {
+    "input": "0",
+    "output": "0",
+    "cache_read_mult": "1",
+    "cache_write_mult": "1",
+}
+
+
+class UnknownPriceError(Exception):
+    """Nie wiadomo, ile kosztuje model — nie wolno uznać go za darmowy."""
+
+
+def is_local_url(url: str) -> bool:
+    """Czy adres wskazuje serwer własny: ``localhost``, adres prywatny albo
+    nazwa bez kropki (np. kontener ``ollama`` w sieci Dockera)."""
+    try:
+        host = (urlsplit(url).hostname or "").rstrip(".")
+    except ValueError:  # np. niedomknięty nawias w adresie IPv6
+        return False
+    if not host:
+        return False
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return "." not in host or host.endswith(
+            (".localhost", ".local", ".internal", ".lan")
+        )
+    return ip.is_private or ip.is_loopback
+
+
+def _prices_from_env() -> dict | None:
+    raw = {
+        "BPP_AI_PRICE_INPUT": settings.BPP_AI_PRICE_INPUT.strip(),
+        "BPP_AI_PRICE_OUTPUT": settings.BPP_AI_PRICE_OUTPUT.strip(),
+    }
+    if not any(raw.values()):
+        return None
+    for name, value in raw.items():
+        try:
+            price = Decimal(value)
+        except InvalidOperation:
+            price = None
+        if price is None or not price.is_finite() or price < 0:
+            raise UnknownPriceError(
+                f"{name} musi być liczbą nieujemną z kropką dziesiętną "
+                "(dolary za milion tokenów); ustaw obie ceny: "
+                "BPP_AI_PRICE_INPUT i BPP_AI_PRICE_OUTPUT."
+            )
+    # Zniżki na cache nie znamy, więc liczymy bez niej (raczej za dużo niż za
+    # mało). Zapis do cache nalicza osobno tylko Anthropic: 1,25 ceny wejścia.
+    return {
+        "input": raw["BPP_AI_PRICE_INPUT"],
+        "output": raw["BPP_AI_PRICE_OUTPUT"],
+        "cache_read_mult": "1",
+        "cache_write_mult": "1.25",
+    }
+
+
+def active_prices() -> dict:
+    """Cennik aktywnego modelu: ceny podane w konfiguracji, potem serwer
+    lokalny (darmowy), potem ``BPP_AI_PRICING``.
+
+    Podnosi ``UnknownPriceError``, gdy ceny nie da się ustalić."""
+    prices = _prices_from_env()
+    if prices is not None:
+        return prices
+    if backends.active_backend_name() == "openai" and is_local_url(
+        settings.BPP_AI_BASE_URL
+    ):
+        return _FREE
+    model = backends.active_model()
+    try:
+        return settings.BPP_AI_PRICING[model]
+    except KeyError:
+        raise UnknownPriceError(
+            f"Nieznana cena modelu „{model}” — bez niej nie da się pilnować "
+            "limitu kosztów. Ustaw BPP_AI_PRICE_INPUT i BPP_AI_PRICE_OUTPUT "
+            "(dolary za milion tokenów; 0 i 0 = model darmowy)."
+        ) from None
+
+
+def is_free() -> bool:
+    """Czy aktywny model jest darmowy (wtedy budżet i kurs są zbędne)."""
+    prices = active_prices()
+    return Decimal(prices["input"]) == _ZERO and Decimal(prices["output"]) == _ZERO
 
 
 def _price(cfg: dict, key: str, at_date: date) -> Decimal:
@@ -14,18 +106,16 @@ def _price(cfg: dict, key: str, at_date: date) -> Decimal:
     return Decimal(cfg[key])
 
 
-def cost_usd_from_usage(usage: dict, model: str, at_date: date) -> Decimal:
+def cost_usd_from_usage(usage: dict, prices: dict, at_date: date) -> Decimal:
     """Koszt (USD, Decimal) danego wywołania na podstawie usage i cennika.
 
     ``usage`` klucze: input_tokens, output_tokens, cache_read_tokens,
-    cache_write_tokens. Podnosi KeyError dla nieznanego modelu — brak ceny to
-    błąd, nie cichy koszt zero (patrz spec, KRYT. #1).
+    cache_write_tokens; ``prices`` — cennik z ``active_prices()``.
     """
-    cfg = settings.BPP_AI_PRICING[model]
-    in_price = _price(cfg, "input", at_date)
-    out_price = _price(cfg, "output", at_date)
-    read_mult = Decimal(cfg["cache_read_mult"])
-    write_mult = Decimal(cfg["cache_write_mult"])
+    in_price = _price(prices, "input", at_date)
+    out_price = _price(prices, "output", at_date)
+    read_mult = Decimal(prices["cache_read_mult"])
+    write_mult = Decimal(prices["cache_write_mult"])
 
     total = (
         Decimal(usage.get("input_tokens", 0)) * in_price

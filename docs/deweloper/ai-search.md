@@ -2,41 +2,89 @@
 
 Formularz „zapytaj po polsku" (`ai_search.views.ZapytanieAIView`) tłumaczy
 pytanie w języku naturalnym (PL) na zapytanie [DjangoQL](https://github.com/ivelum/djangoql)
-przy pomocy modelu Anthropic Claude, a następnie przekierowuje do
+przy pomocy modelu językowego (domyślnie Mistral), a następnie przekierowuje do
 istniejącego edytora zapytań (`bpp:zapytanie`) z gotowym DSL-em. Aplikacja
 loguje każde zapytanie wraz z kosztem w `ai_search.models.AISearchQuery`
 (admin: read-only, `/admin/ai_search/aisearchquery/`).
+
+Funkcja jest domyślnie wyłączona.
+
+## Włączenie krok po kroku (Mistral)
+
+Zalecanym i domyślnym dostawcą jest [Mistral](https://mistral.ai/) — firma
+z Francji, z tanim modelem i serwerem w Unii Europejskiej.
+
+1. Załóż konto w panelu Mistrala i włącz **płatny plan** (rozliczenie za
+   zużycie). Nie używaj planu darmowego: Mistral zastrzega sobie w nim prawo
+   do trenowania modeli na pytaniach, a w pytaniach mogą być nazwiska.
+2. W panelu administracyjnym (`admin.mistral.ai`) wejdź w **Privacy**
+   i wyłącz **„Anonymous improvement data”**. Zrób to także na płatnym
+   planie: dokumentacja Mistrala nie mówi, jakie jest tam ustawienie
+   początkowe.
+3. Utwórz klucz API.
+4. Ustaw na serwerze BPP dwie zmienne i zrestartuj aplikację:
+
+    ```bash
+    BPP_AI_SEARCH_ENABLED=1
+    BPP_AI_API_KEY=<klucz API>
+    ```
+
+5. Otwórz „szukaj → przez sztuczną inteligencję”. Jeśli czegoś brakuje,
+   strona napisze czego.
+
+Model, adres i limity kosztów mają wartości domyślne. Klucz trzymaj wyłącznie
+w konfiguracji serwera; nie trafia on do stron ani do dziennika zapytań.
+
+Co warto wiedzieć o Mistralu (stan na 24.12.2026):
+
+- Domyślny model to `mistral-small-2603` (Mistral Small 4).
+- Domyślny adres `https://api.eu.mistral.ai/v1` przetwarza zapytania w UE
+  i jest o 10% droższy. Główny adres `https://api.mistral.ai/v1` nie obiecuje
+  miejsca przetwarzania. Na serwerze w UE działają tylko modele tam
+  utrzymywane, a Mistral nie publikuje ich listy, więc dostępność modelu
+  sprawdź własnym kluczem:
+
+    ```bash
+    curl -s https://api.eu.mistral.ai/v1/models \
+        -H "Authorization: Bearer $BPP_AI_API_KEY" | grep -o '"mistral-small[^"]*"'
+    ```
+
+- Źródła: [cennik](https://docs.mistral.ai/inference/pricing),
+  [serwery regionalne](https://docs.mistral.ai/inference/regional-inference),
+  [dane a trenowanie](https://help.mistral.ai/en/articles/347617-do-you-use-my-user-data-to-train-your-artificial-intelligence-models),
+  [wyłączenie](https://help.mistral.ai/en/articles/455207-can-i-opt-out-of-my-input-or-output-data-being-used-for-training).
 
 ## Zmienne środowiskowe
 
 | Zmienna | Domyślna | Znaczenie |
 |---|---|---|
 | `BPP_AI_SEARCH_ENABLED` | `False` | Włącza feature (link w menu + działający formularz). Gdy wyłączone **lub** brak poświadczeń aktywnego backendu, personel z dostępem do edytora zapytań widzi ekran instrukcji konfiguracji (zamiast 404), a pozycja w menu ma dopisek „(konfiguracja)". Niezalogowani/bez uprawnień: bez zmian (niewidoczne). |
-| `ANTHROPIC_API_KEY` | — | Klucz API Anthropic. Alternatywa dla `BPP_AI_API_KEY` (to drugie ma pierwszeństwo); SDK `anthropic` czyta `ANTHROPIC_API_KEY` ze środowiska jako fallback. |
-| `BPP_AI_BACKEND` | `anthropic` | `anthropic` (natywny SDK, płatny, budżet PLN) albo `openai` (lokalny/self-hosted serwer OpenAI-compatible — darmowy, budżet nieaktywny). Patrz [„Modele lokalne"](#modele-lokalne) niżej. |
-| `BPP_AI_BASE_URL` | `""` | Tylko dla `BPP_AI_BACKEND=openai` — adres API zgodny z OpenAI (np. `http://localhost:11434/v1` dla Ollama). |
-| `BPP_AI_API_KEY` | `""` | Klucz API. Dla `openai` — klucz lokalnego serwera (pusty dla serwerów bez auth, np. Ollama). Dla `anthropic` — jednolita alternatywa dla `ANTHROPIC_API_KEY` (jeśli ustawione, ma pierwszeństwo). |
-| `BPP_AI_MODEL` | `claude-sonnet-5` | Model używany do tłumaczenia NL->DSL. Dla `anthropic` musi mieć wpis w `BPP_AI_PRICING` (cennik) w `settings/base.py`; dla `openai` to nazwa modelu na lokalnym serwerze (np. `qwen3:8b`). |
+| `ANTHROPIC_API_KEY` | — | Klucz używany tylko przez `BPP_AI_BACKEND=anthropic`, gdy `BPP_AI_API_KEY` jest pusty. |
+| `BPP_AI_BACKEND` | `mistral` | `mistral`, `anthropic` albo `openai` (dowolny serwer zgodny z API OpenAI, lokalny lub w chmurze). Nieznana wartość to błąd konfiguracji. |
+| `BPP_AI_BASE_URL` | `""` | Adres API. Wymagany dla `openai` (np. `http://localhost:11434/v1` dla Ollamy); dla `mistral` pusty = serwer w UE. |
+| `BPP_AI_API_KEY` | `""` | Klucz API wybranego dostawcy. Pusty dla serwerów bez uwierzytelniania, np. Ollamy. |
+| `BPP_AI_MODEL` | `""` | Pusty = model domyślny: `mistral-small-2603` albo `claude-sonnet-5`. Dla `openai` wymagany (np. `qwen3:8b`). |
+| `BPP_AI_PRICE_INPUT` / `BPP_AI_PRICE_OUTPUT` | `""` | Cena modelu w dolarach za milion tokenów wejścia i wyjścia. Potrzebna dla modeli spoza cennika `BPP_AI_PRICING`; `0` i `0` = model darmowy. |
 | `BPP_AI_DAILY_BUDGET_PLN` / `BPP_AI_MONTHLY_BUDGET_PLN` | `20` / `300` | Twarde limity kosztu (PLN); po przekroczeniu `ai_search.budget.check_budget()` blokuje kolejne zapytania (widok zwraca 200 z komunikatem, nic nie loguje). |
 | `BPP_AI_MAX_RETRIES` | `1` | Ile razy `translator.translate` ponawia zapytanie do modelu po błędzie składni DjangoQL (z konkretnym komunikatem błędu, linia/kolumna). |
-| `BPP_AI_LLM_TIMEOUT` | `30` | Timeout (s) klienta `anthropic.Anthropic`. |
+| `BPP_AI_LLM_TIMEOUT` | `30` | Limit czasu (s) odpowiedzi modelu. |
 | `BPP_AI_SCHEMA_CACHE_TTL` | `86400` | TTL (s) cache'a compact-schematu (`ai_search.schema_export`) wysyłanego jako część system prompta. |
 | `BPP_AI_FX_CACHE_TTL` | `86400` | TTL (s) cache'a kursu USD->PLN (NBP). |
 | `BPP_AI_FX_FALLBACK` | `4.5` | Kurs awaryjny, gdy NBP i cache/Redis zawiodą (patrz też `ai_search.models.FxRate` — trwały fallback ostatniego znanego kursu). |
 | `BPP_AI_MAX_FK_OPTIONS` | `100` | Powyżej tego progu `describe_schema_for_llm` nie wypisuje pojedynczych wartości `suggest_options` dla pola FK/wyboru (schemat rośnie liniowo z liczbą opcji). |
 
-## Dane wysyłane do Anthropic
+## Dane wysyłane do dostawcy modelu
 
 Do modelu trafia (jako część system prompta, patrz `ai_search.prompts` +
 `ai_search.schema_export`):
 
 - **treść pytania użytkownika** (pole `pytanie`),
-- **compact schema** modelu „rekord" lub „autor" — nazwy pól, typy, oraz
-  **`suggested_values`/`suggest_options` — realne wartości z bazy**
-  (np. lista źródeł, dyscyplin, jednostek) dla pól słownikowych, ograniczona
-  przez `BPP_AI_MAX_FK_OPTIONS`. To są **dane z produkcyjnej bazy BPP**, nie
-  dane osobowe pracowników/autorów per se, ale przy konfiguracji progu warto
-  pamiętać, że treść trafia do zewnętrznego API (Anthropic).
+- **opis pól** modelu „rekord" lub „autor" — nazwy, typy oraz wartości
+  standardowych słowników (np. charaktery formalne, języki, dyscypliny),
+  ograniczone przez `BPP_AI_MAX_FK_OPTIONS`. Nazwiska autorów, tytuły prac,
+  nazwy jednostek i źródeł z bazy **nie** są wysyłane.
+
+Nazwiska trafiają do dostawcy tylko wtedy, gdy użytkownik wpisze je w pytaniu.
 
 Schemat jest cache'owany (`django.core.cache`, klucz
 `ai_search:schema:<model_key>`) i odświeżany:
@@ -65,45 +113,58 @@ koszt tokenów input) nie rósł niekontrolowanie wraz z bazą.
 
 ## Koszty
 
-`ai_search.pricing.cost_usd_from_usage` liczy koszt (USD) na podstawie
-`usage` zwróconego przez SDK (`input_tokens`, `output_tokens`,
-`cache_read_tokens`, `cache_write_tokens`) i cennika `BPP_AI_PRICING` w
-`settings/base.py` (per model, z opcjonalnym intro-pricingiem do daty).
-Nieznany model w cenniku podnosi `KeyError` — widok łapie ten wyjątek,
-zgłasza do Rollbar i loguje wpis z `cost_usd=0`/`cost_pln=0` zamiast cichego
-zera bez śladu w monitoringu.
+Każde pytanie wysyła ok. 22 tys. tokenów opisu bazy (przybliżenie, zmierzone
+tokenizerem OpenAI na bazie testowej — Mistral liczy tokeny trochę inaczej).
+Na `mistral-small-2603` w UE to ok. 0,004 USD, czyli **poniżej 2 groszy za
+pytanie**; poprawka po błędzie składni kosztuje drugie tyle.
 
-To dotyczy wyłącznie backendu `anthropic` — dla `BPP_AI_BACKEND=openai`
-(model lokalny) widok w ogóle pomija pre-check budżetu i cennik/FX; koszt
-jest zawsze logowany jako `0` (patrz sekcja niżej).
+`ai_search.pricing` ustala cenę modelu w tej kolejności:
+
+1. `BPP_AI_PRICE_INPUT` i `BPP_AI_PRICE_OUTPUT`, jeśli są ustawione;
+2. backend `openai` na serwerze własnym (`localhost`, adres prywatny, nazwa
+   bez kropki, końcówki `.local`, `.internal`, `.lan`) — darmowy;
+3. cennik `BPP_AI_PRICING` w `settings/base.py`.
+
+Gdy ceny nie da się ustalić, funkcja **nie działa** i pokazuje ekran
+konfiguracji — nieznana cena nigdy nie oznacza „za darmo”. Jeśli na własnym
+serwerze stoi pośrednik do płatnej chmury, podaj ceny ręcznie.
+
+Dla każdego płatnego modelu koszt trafia do dziennika zapytań (w dolarach
+i w złotych po kursie NBP), a limity `BPP_AI_DAILY_BUDGET_PLN`
+i `BPP_AI_MONTHLY_BUDGET_PLN` są sprawdzane przed każdym wywołaniem.
+
+Tokeny odczytane z pamięci podręcznej dostawcy są zapisywane osobno. Mistral
+nie podaje dla `mistral-small-2603` ceny takiego odczytu, więc liczymy pełną:
+koszt w dzienniku może być wyższy niż na fakturze, ale nie niższy.
+
+## Pomiar jakości
+
+`src/ai_search/tests/test_accuracy.py` zadaje modelowi 16 typowych pytań,
+wykonuje otrzymane zapytania na zmyślonych publikacjach i sprawdza, czy
+znalazły to, co powinny. Wywołania są płatne, więc pomiar trzeba włączyć:
+
+```bash
+BPP_AI_ACCURACY=1 BPP_AI_API_KEY=<klucz API> \
+    uv run pytest src/ai_search/tests/test_accuracy.py -s
+```
+
+Szacowany koszt na Mistralu: 0,06–0,12 USD (25–50 groszy). Innego dostawcę
+wybierają te same zmienne, co w aplikacji (`BPP_AI_BACKEND`, `BPP_AI_MODEL`,
+`BPP_AI_BASE_URL`).
+
+## Inni dostawcy
+
+- **`anthropic`** — Claude przez natywny SDK, płatny. Wystarczy
+  `BPP_AI_BACKEND=anthropic` i klucz.
+- **`openai`** — dowolny serwer zgodny z OpenAI Chat Completions API
+  i obsługujący odpowiedzi w formacie `json_schema`: lokalny
+  ([Ollama](https://ollama.com/),
+  [llama.cpp](https://github.com/ggml-org/llama.cpp),
+  [vLLM](https://github.com/vllm-project/vllm),
+  [LM Studio](https://lmstudio.ai/), [LocalAI](https://localai.io/)) albo
+  w chmurze (wtedy podaj ceny).
 
 ## Modele lokalne
-
-### Backendy
-
-`ai_search.backends.get_backend()` wybiera implementację wg
-`settings.BPP_AI_BACKEND`:
-
-- **`anthropic`** (domyślny) — natywny SDK `anthropic`, `messages.parse`
-  z ustrukturyzowanym `output_format`, prompt caching (blok `system` z
-  `cache_control: ephemeral`) i pełny cennik/budżet PLN
-  (`ai_search.budget`, `ai_search.pricing`, `ai_search.fx`).
-- **`openai`** — dowolny lokalny/self-hosted serwer zgodny z OpenAI Chat
-  Completions API: [Ollama](https://ollama.com/),
-  [llama.cpp/llama-server](https://github.com/ggml-org/llama.cpp),
-  [vLLM](https://github.com/vllm-project/vllm),
-  [LM Studio](https://lmstudio.ai/), [LocalAI](https://localai.io/) — ten
-  sam backend obsługuje wszystkie, wystarczy inny `BPP_AI_BASE_URL`.
-  Prosi model o JSON zgodny ze schematem `DSLQuery`
-  (`response_format={"type": "json_schema", ...}`, `strict: True`),
-  `temperature=0`. Darmowy: widok (`ai_search.views.ZapytanieAIView`)
-  pomija pre-check budżetu, nie przekazuje `budget_check` do
-  `translator.translate`, i loguje `cost_usd=0`/`fx_rate=0`/`cost_pln=0`
-  bez wołania `pricing`/`fx` (model lokalny i tak nie ma wpisu w
-  `BPP_AI_PRICING`).
-
-Konfiguracja: `BPP_AI_BACKEND` / `BPP_AI_BASE_URL` / `BPP_AI_API_KEY` /
-`BPP_AI_MODEL` (patrz tabela zmiennych środowiskowych wyżej).
 
 ### Przykład: Ollama
 

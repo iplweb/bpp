@@ -16731,3 +16731,63 @@ msgstr "Keyboard shortcuts: on"
 #: django_bpp/templates/base_footer.html
 msgid "Skróty klawiszowe: wyłączone"
 msgstr "Keyboard shortcuts: off"
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "Szukaj przez AI"
+msgstr "Search with AI"
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "Szukaj przez sztuczną inteligencję"
+msgstr "Search with artificial intelligence"
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid ""
+"Zadaj pytanie po polsku — zamienimy je na zapytanie i pokażemy wyniki."
+msgstr ""
+"Ask a question in Polish — we will turn it into a query and show the results."
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "Wygenerowane zapytanie:"
+msgstr "Generated query:"
+
+#: ai_search/forms.py
+msgid "Model do przeszukania"
+msgstr "Data to search"
+
+#: ai_search/forms.py
+msgid "Zadaj pytanie po polsku"
+msgstr "Ask a question in Polish"
+
+#: ai_search/views.py
+msgid ""
+"Usługa AI jest chwilowo niedostępna. Spróbuj później lub użyj „szukaj "
+"zapytaniem”."
+msgstr ""
+"The AI service is temporarily unavailable. Try again later or use “search by "
+"query”."
+
+#: ai_search/views.py
+msgid "Nie udało się przetłumaczyć pytania."
+msgstr "The question could not be translated."
+
+#: ai_search/budget.py
+msgid ""
+"Dzienny limit kosztów AI został osiągnięty. Spróbuj jutro lub użyj „szukaj "
+"zapytaniem”."
+msgstr ""
+"The daily AI cost limit has been reached. Try tomorrow or use “search by "
+"query”."
+
+#: ai_search/budget.py
+msgid ""
+"Miesięczny limit kosztów AI został osiągnięty. Użyj „szukaj zapytaniem”."
+msgstr ""
+"The monthly AI cost limit has been reached. Use “search by query”."
+
+#: django_bpp/templates/top_bar.html
+msgid "przez sztuczną inteligencję"
+msgstr "with artificial intelligence"
+
+#: django_bpp/templates/top_bar.html
+msgid "(konfiguracja)"
+msgstr "(setup)"

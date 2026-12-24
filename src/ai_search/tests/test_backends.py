@@ -6,6 +6,8 @@ from django.core.exceptions import ImproperlyConfigured
 
 from ai_search import backends
 
+KLUCZ = "zmyslony" + "-klucz"
+
 
 def test_get_backend_default_is_anthropic(settings):
     settings.BPP_AI_BACKEND = "anthropic"
@@ -17,9 +19,15 @@ def test_get_backend_openai(settings):
     assert isinstance(backends.get_backend(), backends.OpenAICompatibleBackend)
 
 
-def test_get_backend_unknown_falls_back_to_anthropic(settings):
+def test_get_backend_mistral(settings):
+    settings.BPP_AI_BACKEND = "mistral"
+    assert isinstance(backends.get_backend(), backends.MistralBackend)
+
+
+def test_get_backend_unknown_raises(settings):
     settings.BPP_AI_BACKEND = "cos-nieznanego"
-    assert isinstance(backends.get_backend(), backends.AnthropicBackend)
+    with pytest.raises(ImproperlyConfigured, match="cos-nieznanego"):
+        backends.get_backend()
 
 
 def test_active_backend_name_openai_exact(settings):
@@ -28,13 +36,34 @@ def test_active_backend_name_openai_exact(settings):
 
 
 @pytest.mark.parametrize(
-    "value", ["Anthropic", " anthropic", "claude", "cos-nieznanego", ""]
+    "value,expected",
+    [
+        ("Anthropic", "anthropic"),
+        (" openai", "openai"),
+        ("", "mistral"),
+        ("claude", "claude"),
+    ],
 )
-def test_active_backend_name_anything_else_is_anthropic(settings, value):
-    """Literówka lub nieznana wartość MUSI trafić na bezpieczną (płatną +
-    budżetowaną) ścieżkę anthropic, nigdy na darmową openai-ścieżkę."""
+def test_active_backend_name_normalizes_but_does_not_guess(settings, value, expected):
+    """Literówka nie może po cichu wybrać innego dostawcy — dostałby cudzy
+    klucz API i pytania użytkowników."""
     settings.BPP_AI_BACKEND = value
-    assert backends.active_backend_name() == "anthropic"
+    assert backends.active_backend_name() == expected
+
+
+@pytest.mark.parametrize(
+    "backend,model,expected",
+    [
+        ("mistral", "", "mistral-small-2603"),
+        ("anthropic", "", "claude-sonnet-5"),
+        ("openai", "", ""),
+        ("mistral", "mistral-large-latest", "mistral-large-latest"),
+    ],
+)
+def test_active_model(settings, backend, model, expected):
+    settings.BPP_AI_BACKEND = backend
+    settings.BPP_AI_MODEL = model
+    assert backends.active_model() == expected
 
 
 def _system_blocks():
@@ -77,13 +106,16 @@ def test_anthropic_backend_call_maps_usage_and_stop_reason(settings):
     assert call_kwargs["output_format"] is backends.DSLQuery
 
 
-def _fake_openai_response(content: str, finish_reason="stop"):
+def _fake_openai_response(content: str, finish_reason="stop", cached=None):
     resp = mock.Mock()
     choice = mock.Mock()
     choice.message.content = content
     choice.finish_reason = finish_reason
     resp.choices = [choice]
-    resp.usage = mock.Mock(prompt_tokens=50, completion_tokens=10)
+    details = None if cached is None else mock.Mock(cached_tokens=cached)
+    resp.usage = mock.Mock(
+        prompt_tokens=50, completion_tokens=10, prompt_tokens_details=details
+    )
     return resp
 
 
@@ -163,7 +195,7 @@ def test_openai_backend_empty_base_url_raises_clear_config_error(settings):
 def test_openai_backend_uses_api_key_when_set(settings):
     settings.BPP_AI_BACKEND = "openai"
     settings.BPP_AI_BASE_URL = "http://localhost:8000/v1"
-    settings.BPP_AI_API_KEY = "sk-real-key"
+    settings.BPP_AI_API_KEY = KLUCZ
     fake_resp = _fake_openai_response(
         json.dumps({"query": "rok = 2024", "error": None})
     )
@@ -175,7 +207,7 @@ def test_openai_backend_uses_api_key_when_set(settings):
             _system_blocks(), [{"role": "user", "content": "x"}]
         )
 
-    assert ctor.call_args.kwargs["api_key"] == "sk-real-key"
+    assert ctor.call_args.kwargs["api_key"] == KLUCZ
 
 
 @pytest.mark.parametrize("bad_content", ["nie-json", "{niepoprawny json", "[]"])
@@ -196,3 +228,63 @@ def test_openai_backend_call_invalid_json_returns_meaningful_error(
 
     assert result.parsed.query is None
     assert "niepoprawny JSON" in result.parsed.error
+
+
+def _call_mistral(settings, **resp_kwargs):
+    settings.BPP_AI_BACKEND = "mistral"
+    settings.BPP_AI_MODEL = ""
+    settings.BPP_AI_API_KEY = KLUCZ
+    fake_client = mock.Mock()
+    fake_client.chat.completions.create.return_value = _fake_openai_response(
+        json.dumps({"query": "rok = 2024", "error": None}), **resp_kwargs
+    )
+    with mock.patch("openai.OpenAI", return_value=fake_client) as ctor:
+        result = backends.get_backend().call(
+            _system_blocks(), [{"role": "user", "content": "x"}]
+        )
+    return result, ctor, fake_client.chat.completions.create.call_args.kwargs
+
+
+def test_mistral_needs_only_api_key(settings):
+    """Sam klucz wystarcza: adres w UE i model mają wartości domyślne."""
+    settings.BPP_AI_BASE_URL = ""
+    result, ctor, kwargs = _call_mistral(settings)
+    assert result.parsed.query == "rok = 2024"
+    assert ctor.call_args.kwargs["base_url"] == "https://api.eu.mistral.ai/v1"
+    assert ctor.call_args.kwargs["api_key"] == KLUCZ
+    assert kwargs["model"] == "mistral-small-2603"
+    assert kwargs["response_format"]["type"] == "json_schema"
+    assert kwargs["reasoning_effort"] == "none"
+    assert kwargs["prompt_cache_key"].startswith("bpp-ai-search-")
+
+
+def test_mistral_custom_base_url(settings):
+    settings.BPP_AI_BASE_URL = "https://api.mistral.ai/v1"
+    _result, ctor, _kwargs = _call_mistral(settings)
+    assert ctor.call_args.kwargs["base_url"] == "https://api.mistral.ai/v1"
+
+
+def test_cached_tokens_are_separated_from_input(settings):
+    settings.BPP_AI_BASE_URL = ""
+    result, _ctor, _kwargs = _call_mistral(settings, cached=40)
+    assert result.usage["input_tokens"] == 10
+    assert result.usage["cache_read_tokens"] == 40
+
+
+def test_mistral_without_key_raises(settings):
+    settings.BPP_AI_API_KEY = ""
+    with pytest.raises(ImproperlyConfigured, match="BPP_AI_API_KEY"):
+        backends.MistralBackend().call(_system_blocks(), [{"content": "x"}])
+
+
+def test_openai_backend_does_not_send_mistral_params(settings):
+    settings.BPP_AI_BASE_URL = "http://localhost:11434/v1"
+    fake_client = mock.Mock()
+    fake_client.chat.completions.create.return_value = _fake_openai_response("{}")
+    with mock.patch("openai.OpenAI", return_value=fake_client):
+        backends.OpenAICompatibleBackend().call(
+            _system_blocks(), [{"role": "user", "content": "x"}]
+        )
+    kwargs = fake_client.chat.completions.create.call_args.kwargs
+    assert "reasoning_effort" not in kwargs
+    assert "prompt_cache_key" not in kwargs
