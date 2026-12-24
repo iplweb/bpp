@@ -26,10 +26,11 @@ from django.db.models import Q
 from django.utils.html import strip_tags
 from djangoql.exceptions import DjangoQLSchemaError
 from djangoql.extras import AutocompleteField, ExtrasSchema
-from djangoql.schema import DjangoQLField
+from djangoql.schema import DjangoQLField, StrField
 
 from bpp.djangoql_soft_delete import WykluczSkasowaneMixin
 from bpp.models import Charakter_Formalny, Jednostka
+from bpp.slowa_kluczowe import ListaSlowField
 
 #: Jedyne pola modelu użytkownika (``settings.AUTH_USER_MODEL``) widoczne
 #: w schemacie DjangoQL — pozwalają filtrować po relacjach typu ``utworzyl``
@@ -487,11 +488,62 @@ class AliasyPolSchemaMixin:
         return fields + aliasy
 
 
+class ListaSlowQLField(StrField):
+    """Lista słów w jednym polu (``slowa_kluczowe_eng``) pytana jak tekst.
+
+    Warunek jest spełniony, gdy pasuje choć JEDNO słowo z listy; przeczenia
+    (``!=``, ``!~``, ``not in``) — gdy nie pasuje żadne. Tak samo zachowuje się
+    ``slowa_kluczowe.name`` dla słów polskich. ``= None`` znaczy „brak słów”
+    (pusta kolumna albo pusta lista, którą zapisuje formularz).
+    """
+
+    _LOOKUPY = {
+        "=": "contains",
+        "in": "overlap",
+        "~": "element_icontains",
+        "startswith": "element_istartswith",
+        "endswith": "element_iendswith",
+    }
+    _PRZECZENIA = {
+        "!=": "=",
+        "!~": "~",
+        "not in": "in",
+        "not startswith": "startswith",
+        "not endswith": "endswith",
+    }
+
+    def get_lookup(self, path, operator, value):
+        prosty = self._PRZECZENIA.get(operator, operator)
+        if prosty not in self._LOOKUPY:
+            raise DjangoQLSchemaError(
+                f'Pole "{self.name}" to lista słów — nie można jej porównać '
+                f'operatorem "{operator}".'
+            )
+        pole = "__".join([*path, self.get_lookup_name()])
+        if value is None:
+            q = Q(**{f"{pole}__isnull": True}) | Q(**{pole: []})
+        else:
+            if prosty == "=":
+                value = [value]
+            q = Q(**{f"{pole}__{self._LOOKUPY[prosty]}": value})
+        return q if prosty == operator else ~q
+
+
+class ListaSlowSchemaMixin:
+    """Podpina :class:`ListaSlowQLField` pod pola ``ListaSlowField``."""
+
+    def get_field_cls(self, field):
+        if isinstance(field, ListaSlowField):
+            return ListaSlowQLField
+        return super().get_field_cls(field)
+
+
 class BppQLSchema(
     AliasyPolSchemaMixin,
     SekretyWykluczoneSchemaMixin,
     WykluczSkasowaneMixin,
     RelPickerSchemaMixin,
+    ListaSlowSchemaMixin,
     ExtrasSchema,
 ):
     """ExtrasSchema (agregaty + części dat) + auto-pickery ``<fk>__rel``.
@@ -818,6 +870,7 @@ class RekordLLMSchema(
     WykluczSkasowaneMixin,
     DeprecatedAndRestrictedFieldsMixin,
     SekretyWykluczoneSchemaMixin,
+    ListaSlowSchemaMixin,
     ExtrasSchema,
 ):
     """Schemat dla eksportu opisu DjangoQL do promptu LLM.
