@@ -16741,12 +16741,8 @@ msgid "Skróty klawiszowe: wyłączone"
 msgstr "Keyboard shortcuts: off"
 
 #: ai_search/templates/ai_search/zapytanie_ai.html
-msgid "Szukaj przez AI"
-msgstr "Search with AI"
-
-#: ai_search/templates/ai_search/zapytanie_ai.html
-msgid "Szukaj przez sztuczną inteligencję"
-msgstr "Search with artificial intelligence"
+msgid "Szukaj własnymi słowami (AI)"
+msgstr "Search in your own words (AI)"
 
 #: ai_search/templates/ai_search/zapytanie_ai.html
 msgid ""
@@ -16793,8 +16789,8 @@ msgstr ""
 "The monthly AI cost limit has been reached. Use “search by query”."
 
 #: django_bpp/templates/top_bar.html
-msgid "przez sztuczną inteligencję"
-msgstr "with artificial intelligence"
+msgid "własnymi słowami"
+msgstr "in your own words"
 
 #: django_bpp/templates/top_bar.html
 msgid "(konfiguracja)"

@@ -1,4 +1,4 @@
-Gdy wyszukiwanie „przez sztuczną inteligencję" nie jest jeszcze
+Gdy wyszukiwanie „własnymi słowami” (przez AI) nie jest jeszcze
 skonfigurowane (wyłączona flaga ``BPP_AI_SEARCH_ENABLED`` lub brak klucza
 API / adresu backendu), personel z dostępem do edytora zapytań widzi teraz
 ekran z instrukcją konfiguracji zamiast błędu 404, a pozycja w menu jest

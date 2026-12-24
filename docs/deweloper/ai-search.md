@@ -29,7 +29,7 @@ z Francji, z tanim modelem i serwerem w Unii Europejskiej.
     BPP_AI_API_KEY=<klucz API>
     ```
 
-5. Otwórz „szukaj → przez sztuczną inteligencję”. Jeśli czegoś brakuje,
+5. Otwórz „szukaj → własnymi słowami”. Jeśli czegoś brakuje,
    strona napisze czego.
 
 Model, adres i limity kosztów mają wartości domyślne. Klucz trzymaj wyłącznie

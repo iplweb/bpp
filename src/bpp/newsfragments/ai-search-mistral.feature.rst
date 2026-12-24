@@ -1,4 +1,4 @@
-Nowe wyszukiwanie „przez sztuczną inteligencję” (menu „szukaj”, dla osób
+Nowe wyszukiwanie „własnymi słowami”, przez AI (menu „szukaj”, dla osób
 z dostępem do „szukaj zapytaniem”): pytanie wpisane po polsku jest zamieniane
 na zapytanie i od razu pokazuje wyniki. Domyślnie wyłączone. Aby je włączyć,
 administrator podaje klucz API francuskiej firmy Mistral — pytania są
@@ -6,5 +6,7 @@ przetwarzane w Unii Europejskiej, a jedno kosztuje poniżej grosza. Koszty
 ogranicza limit dzienny i miesięczny, który działa u każdego płatnego
 dostawcy. Każda uczelnia
 może mieć własnego dostawcę, klucz i limity (redagowanie: Uczelnia → zakładka
-„AI”, razem z wyłącznikiem serwera MCP dla asystentów AI), a dziennik zapisuje pytania, odpowiedzi modelu i ich koszt.
+„AI”, razem z wyłącznikiem serwera MCP dla asystentów AI), a dziennik
+(Administracja → Dziennik zapytań AI) zapisuje pytania, odpowiedzi modelu i ich
+koszt.
 Można też użyć modelu DeepSeek, Claude albo modelu na własnym serwerze.

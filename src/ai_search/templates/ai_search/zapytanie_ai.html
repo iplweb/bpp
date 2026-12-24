@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block extratitle %}{% translate "Szukaj przez AI" %}{% endblock %}
+{% block extratitle %}{% translate "Szukaj własnymi słowami (AI)" %}{% endblock %}
 {% block content %}
 <div class="row">
   <div class="columns">
     <h1>
       <span class="fi-lightbulb" aria-hidden="true"></span>
-      {% translate "Szukaj przez sztuczną inteligencję" %}
+      {% translate "Szukaj własnymi słowami (AI)" %}
     </h1>
     <p>{% translate "Zadaj pytanie po polsku — zamienimy je na zapytanie i pokażemy wyniki." %}</p>
 
@@ -24,7 +24,7 @@
       {{ form.as_p }}
       <button type="submit" class="button">
         <span class="fi-magnifying-glass" aria-hidden="true"></span>
-        {% translate "Szukaj przez AI" %}
+        {% translate "Szukaj" %}
       </button>
     </form>
   </div>
