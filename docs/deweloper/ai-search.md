@@ -75,6 +75,28 @@ Co warto wiedzieć o Mistralu (stan na 24.12.2026):
 | `BPP_AI_FX_FALLBACK` | `4.5` | Kurs awaryjny, gdy NBP i cache/Redis zawiodą (patrz też `ai_search.models.FxRate` — trwały fallback ostatniego znanego kursu). |
 | `BPP_AI_MAX_FK_OPTIONS` | `100` | Powyżej tego progu `describe_schema_for_llm` nie wypisuje pojedynczych wartości `suggest_options` dla pola FK/wyboru (schemat rośnie liniowo z liczbą opcji). |
 
+## Funkcje: gotowe strony zamiast zapytania
+
+DjangoQL nie sumuje i nie układa rankingów, więc na część pytań lepiej odpowiada
+gotowa strona BPP. Model może wtedy zwrócić `funkcja` zamiast `query`. Na razie
+jest jedna: **ranking autorów** („pokaż najlepszych autorów”, „kto ma najwięcej
+cytowań w Klinice Kardiologii od 2021 do 2023”).
+
+- Funkcje są w rejestrze `ai_search.funkcje.FUNKCJE`. Z niego powstają sekcja
+  promptu, dozwolony format odpowiedzi i obsługa w widoku. Nowa funkcja to klasa
+  parametrów, funkcja budująca adres i jeden wpis.
+- Model podaje tylko nazwę funkcji i parametry (lata, nazwę jednostki,
+  kolejność). Nieznana funkcja albo parametr to błąd. Lata sprawdza BPP,
+  jednostkę też odszukuje samo: gdy pasuje kilka, użytkownik wybiera z listy, a
+  gdy żadna, widzi komunikat.
+- „Najlepsi” znaczy: największa suma punktów MNiSW. Bez podanych lat obowiązuje
+  rok domyślny z formularza rankingu. Komunikat nad rankingiem mówi, według
+  czego i za jakie lata go ułożono.
+- Dostęp jest ten sam, co do strony (`Uczelnia.pokazuj_ranking_autorow`). Kto go
+  nie ma, dostaje wyjaśnienie przy formularzu.
+- Warunek, na który funkcja nie ma parametru (np. „z kwartyla Q1”), kończy się
+  odmową, a nie rankingiem bez tego warunku.
+
 ## Dane wysyłane do dostawcy modelu
 
 Do modelu trafia (jako część system prompta, patrz `ai_search.prompts` +
@@ -136,8 +158,8 @@ widok (`ustawienia.dla_uczelni`).
 
 ## Dziennik
 
-Admin → „zapytania AI”: uczelnia, użytkownik, pytanie, wynikowe zapytanie,
-dostawca i model, czyj klucz, tokeny, koszt w USD i PLN. Pole „odpowiedzi
+Admin → „zapytania AI”: uczelnia, użytkownik, pytanie, wynikowe zapytanie albo
+wybrana funkcja z parametrami, dostawca i model, czyj klucz, tokeny, koszt w USD i PLN. Pole „odpowiedzi
 modelu” ma dosłowne odpowiedzi ze wszystkich prób, także odrzucone przez BPP
 (z powodem). Awaria usługi też zostawia wpis, z kosztem prób, które zdążyły się
 udać; tokenów próby zakończonej błędem dostawca nie podaje. Pytanie zatrzymane
@@ -191,8 +213,8 @@ wybierają te same zmienne, co w aplikacji (`BPP_AI_BACKEND`, `BPP_AI_MODEL`,
 
 ### Porównanie modeli
 
-`src/ai_search/tests/test_porownanie_modeli.py` zadaje 48 pytań (także
-z literówkami, potocznych i takich, na które model ma odmówić) wszystkim
+`src/ai_search/tests/test_porownanie_modeli.py` zadaje 63 pytania
+(także z literówkami, potoczne i takie, na które model ma odmówić) wszystkim
 modelom, do których podano klucz, i zapisuje raport:
 
 ```bash
@@ -201,16 +223,23 @@ BPP_AI_POROWNANIE=/katalog/na/raport BPP_AI_POWTORZENIA=3 \
     uv run pytest src/ai_search/tests/test_porownanie_modeli.py -s
 ```
 
-Wybrane modele: `BPP_AI_MODELE="deepseek-flash mistral-5-flash"`. Wynik
-z 24.12.2026 (3 × 48 pytań, koszt wg cennika dostawcy):
+Wybrane modele: `BPP_AI_MODELE="deepseek-flash mistral-5-flash"`, wybrane grupy
+pytań: `BPP_AI_GRUPY="funkcje,nie funkcje"`. Pierwszych 48 pytań się nie zmienia,
+żeby wyniki dało się porównać w czasie. Pozostałe 15 sprawdza funkcje: czy ranking
+otwiera się z właściwymi parametrami i czy nie otwiera się bez potrzeby. Mistral
+przyjmuje ok. 13 pytań na minutę, więc 3 × 63 pytania trwają ok. 15 minut.
 
-| Model | Dobrze | USD za 1000 pytań |
-|---|---|---|
-| deepseek-flash | 138/144 | 0,33 |
-| mistral-5-flash (serwer w UE) | 138/144 | 0,93 |
-| claude-haiku-5-5 | 133/144 | 0,62 |
-| mistral-5-nano (serwer w UE) | 133/144 | 0,55 |
-| mistral-small-2603 (serwer w UE) | 126/144 | 4,79 |
+Wynik z 24–25.12.2026 (3 powtórzenia, koszt wg cennika dostawcy):
+
+| Model | 48 stałych pytań, przed funkcjami | po | 15 pytań o funkcje | USD za 1000 pytań |
+|---|---|---|---|---|
+| mistral-5-flash (serwer w UE) | 137/144 | 138/144 | 45/45 | 0,95 |
+| deepseek-flash | 138/144 | 138/144 | 45/45 | 0,35 |
+| mistral-5-nano (serwer w UE) | 133/144 | 136/144 | 45/45 | 0,50 |
+| claude-haiku-5-5 | 133/144 | 132/144 | 44/45 | 0,63 |
+| mistral-small-2603 (serwer w UE) | 126/144 | — | — | 4,79 |
+
+Różnice 1–3 odpowiedzi mieszczą się w losowości modeli.
 
 Wskazówki w `ai_search.prompts` powstały z pomyłek na tych samych pytaniach,
 więc na innych wynik może być trochę niższy.

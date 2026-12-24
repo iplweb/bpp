@@ -16,6 +16,7 @@ from django.core.exceptions import FieldDoesNotExist, FieldError, ValidationErro
 from django.db import DatabaseError, OperationalError
 
 from ai_search import backends, prompts, schema_export
+from ai_search.funkcje import Parametry
 from bpp.djangoql_errors import format_error_text
 from bpp.util.statement_timeout import statement_timeout
 from bpp.views.zapytanie import wykonaj_zapytanie
@@ -31,6 +32,9 @@ TRIAL_TIMEOUT_MS = 8000
 @dataclass
 class TranslationResult:
     query: str | None = None
+    #: Wybrana strona BPP z parametrami (``ai_search.funkcje``), jeszcze
+    #: niesprawdzonymi: nazwę jednostki i dostęp sprawdza ``funkcje.otworz``.
+    funkcja: Parametry | None = None
     error: str | None = None
     usage: dict = field(default_factory=dict)
     attempts: int = 0
@@ -157,6 +161,10 @@ def _tlumacz(result, pytanie, model_key, budget_check):
         parsed = result_obj.parsed
         if not (parsed.query or "").strip():
             result.query = None
+            if parsed.funkcja is not None:
+                result.funkcja = parsed.funkcja
+                result.error = None
+                return
             result.error = parsed.error or "Nie można wyrazić pytania w DSL."
             return
 

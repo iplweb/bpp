@@ -21,6 +21,7 @@ class AISearchQueryAdmin(admin.ModelAdmin):
         "user",
         "pytanie",
         "wygenerowany_query",
+        "funkcja",
         "model",
         "success",
         "cost_pln",
@@ -33,6 +34,7 @@ class AISearchQueryAdmin(admin.ModelAdmin):
         "wlasny_klucz",
         "success",
         "wybrany_model_danych",
+        "funkcja",
         "retried",
         "created",
     )

@@ -7,6 +7,8 @@ zadania: co model ma zrobić, jak zwrócić wynik, i krótkie przypomnienie
 o braku samodzielnego `not`.
 """
 
+from ai_search import funkcje
+
 HARD_RULES = """\
 Tłumaczysz pytania w języku polskim na zapytania DSL DjangoQL dla systemu
 bibliografii publikacji (BPP). Zwracasz WYŁĄCZNIE poprawne zapytanie w polu
@@ -114,6 +116,7 @@ def build_system(schema_text: str, model_key: str) -> list:
         f"{HARD_RULES}\n"
         f"SCHEMAT (model {model_key}):\n{schema_text}\n"
         f"{WSKAZOWKI}\n"
-        f"{_few_shot_text(model_key)}"
+        f"{_few_shot_text(model_key)}\n\n"
+        f"{funkcje.opis_dla_modelu()}"
     )
     return [{"type": "text", "text": text, "cache_control": {"type": "ephemeral"}}]
