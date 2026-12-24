@@ -11,7 +11,9 @@ ponownie.
 | Co | Gdzie |
 |---|---|
 | Pliki PNG | `docs/images/<sekcja>/<scenariusz>/NN-opis.png`, np. `docs/images/uzytkownik/moj-profil-autora/01-menu-konto.png` |
-| Scenariusze (co klikamy, co oznaczamy) | funkcje w `bin/zrzuty/docs-screenshots.py`, słownik `SCENARIOS` |
+| Scenariusze (co klikamy, co oznaczamy) | `bin/zrzuty/scenariusze/`, jeden plik na artykuł; spis (nazwa → katalog obrazków, funkcja): słownik `SCENARIOS` w `scenariusze/rejestr.py` |
+| Narzędzia (ramki i strzałki, logowanie, kadry, menu, dane demo) | `bin/zrzuty/narzedzia/` |
+| Uruchamianie | `bin/zrzuty/docs-screenshots.py` |
 | Publiczny adres obrazka | `https://iplweb.github.io/bpp/images/<sekcja>/<scenariusz>/NN-opis.png` |
 
 Obrazki są **jedno źródło** dla dokumentacji i bazy wiedzy: strona w
@@ -66,14 +68,15 @@ ekranie — np. w kodzie do wklejenia.
 
 **Strona „u klienta”.** Gdy trzeba pokazać efekt na zewnętrznej stronie
 (np. widget publikacji), używamy wymyślonej strony z motywu demo
-(`EXAMPLE_PAGE` w skrypcie, adres `https://katedra.example`), nigdy strony
+(`EXAMPLE_PAGE` w `scenariusze/widget_publikacji.py`, adres `https://katedra.example`), nigdy strony
 prawdziwej uczelni.
 
 **Element daleko na stronie.** Gdy klikany element jest np. na samym dole
 długiej strony, sam wycinek nie mówi, *gdzie* go szukać. Robimy wtedy jeden
 obrazek z dwóch kadrów — góra strony (żeby było wiadomo, jaka to strona),
 „rozdarcie” z podpisem (np. „przewiń na sam dół strony”), potem fragment
-z oznaczonym elementem. Służy do tego funkcja `stitch()` w skrypcie.
+z oznaczonym elementem. Służy do tego funkcja `stitch()`
+z `bin/zrzuty/narzedzia/kadry.py`.
 
 **Kadr.** Tylko fragment, o którym mowa w tekście (`clip=`), chyba że zrzut
 pokazuje cały formularz. Każdy zrzut **obejrzyj** po wygenerowaniu —
@@ -281,10 +284,32 @@ danych demo (patrz „Jak wygenerować”).
 
 ## Nowy scenariusz
 
-Dopisz funkcję `def nazwa(page, base, out)` w `bin/zrzuty/docs-screenshots.py`
-(wzór: `moj_profil_autora`) i wpis w `SCENARIOS`. W funkcji: przejdź na
-stronę, poczekaj na `networkidle` (i na koniec animacji, jeśli coś się
-rozwija), wywołaj `mark(page, [...])`, zrób `page.screenshot(...)`.
+1. Utwórz plik `bin/zrzuty/scenariusze/<nazwa_scenariusza>.py` z funkcją
+   `def nazwa_scenariusza(page, base, out)` (wzór: `moj_profil_autora.py`).
+   Stałe i funkcje potrzebne tylko temu scenariuszowi trzymaj w tym samym pliku.
+2. Dopisz import i wpis w `SCENARIOS` w `bin/zrzuty/scenariusze/rejestr.py`.
+   Kolejność wpisów to kolejność robienia zrzutów, więc nowy idzie na koniec.
+3. W funkcji: przejdź na stronę, poczekaj na `networkidle` (i na koniec
+   animacji, jeśli coś się rozwija), wywołaj `mark(page, [...])`, zrób
+   `page.screenshot(...)`.
+4. Uruchom `uv run ruff check bin/zrzuty` — brakujący import wyszedłby
+   inaczej dopiero w trakcie robienia zrzutów.
+
+Gotowe klocki są w `bin/zrzuty/narzedzia/`:
+
+| Moduł | Co zawiera |
+|---|---|
+| `oznaczenia.py` | `mark()`, `page_box()`, `bottom_of()`, zakładki formularza |
+| `kadry.py` | `shot()` (wycinek strony), `stitch()` (kilka kadrów w jednym) |
+| `przegladarka.py` | `VIEWPORT`, `new_session()`, `login()`, baner ciasteczek |
+| `formularze.py` | menu górne, `select2()`, sekcje formularzy, formularz uczelni |
+| `dane_demo.py` | `demo()` i loginy kont (`DEMO_USER…`) |
+| `adres_publiczny.py` | `PUBLIC_BPP`, `proxy_public_bpp()`, sesja REST API |
+| `multiseek.py`, `konfigurator.py` | wyszukiwanie precyzyjne, konfigurator wyglądu |
+
+Funkcję potrzebną drugiemu scenariuszowi przenieś do `narzedzia/`, zamiast
+importować jeden scenariusz z drugiego.
+
 Następnie osadź obrazki na stronie w `docs/` i — jeśli jest artykuł
 w bazie wiedzy — podlinkuj je tam adresem z GitHub Pages **po** opublikowaniu
 dokumentacji (budowa po pushu do `dev`).

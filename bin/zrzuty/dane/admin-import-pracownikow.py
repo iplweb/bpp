@@ -5,8 +5,8 @@ Run on the Trylogia demo DB (docs/deweloper/zrzuty-ekranu.md):
     uv run python src/manage.py shell < bin/zrzuty/dane/admin-import-pracownikow.py
 
 The scenario uploads a small staff file for one unit (plik_pracownikow_demo
-in bin/zrzuty/docs-screenshots.py). Jednostkę i osoby pliku bierzemy z bazy, a nie
-po nazwie (nazwy losuje generator danych demo) — reguły w
+in bin/zrzuty/scenariusze/import_pracownikow.py). Jednostkę i osoby pliku bierzemy
+z bazy, a nie po nazwie (nazwy losuje generator danych demo) — reguły w
 bpp.demo_data.zrzuty.import_pracownikow, wspólne ze scenariuszem: jednostka
 to obecna jednostka autorki Heleny Kurcewicz, pierwszej osoby z pliku.
 Skrypt wypisuje wybór. The "odpięcia" proposal lists
