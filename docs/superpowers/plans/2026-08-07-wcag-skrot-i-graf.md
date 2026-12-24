@@ -400,7 +400,7 @@ def test_stopka_ma_przelacznik(client):
     html = render_to_string("base_footer.html", {})
 
     assert 'id="bpp-przelacznik-skrotow"' in html
-    assert 'aria-pressed' in html
+    assert "aria-pressed" in html
     assert 'type="button"' in html
 ```
 
@@ -1303,10 +1303,7 @@ from bpp.models import Autor
 
 def _url_autora(channels_live_server):
     autor = baker.make(Autor, imiona="Jan", nazwisko="Kowalski", pokazuj=True)
-    return (
-        f"{channels_live_server.url}"
-        f"{reverse('bpp:browse_autor', args=[autor.slug])}"
-    )
+    return f"{channels_live_server.url}{reverse('bpp:browse_autor', args=[autor.slug])}"
 
 
 @pytest.mark.django_db(transaction=True)
@@ -1321,9 +1318,7 @@ def test_skrot_otwiera_wyszukiwarke_domyslnie(
 
 
 @pytest.mark.django_db(transaction=True)
-def test_wylaczenie_skrotu_dziala(
-    channels_live_server, page: Page, transactional_db
-):
+def test_wylaczenie_skrotu_dziala(channels_live_server, page: Page, transactional_db):
     page.goto(_url_autora(channels_live_server), wait_until="domcontentloaded")
 
     page.locator("#bpp-przelacznik-skrotow").click()
