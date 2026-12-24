@@ -94,6 +94,7 @@ SYSTEM_MENU = [
         "Import POLON - wymuszenia grup stanowisk",
         "/admin/import_polon/importpolonoverride/",
     ),
+    ("Instytucje finansujące", "/admin/bpp/instytucja_finansujaca/"),
     ("Języki", "/admin/bpp/jezyk/"),
     ("OpenAccess: wydawnictwa ciągłe", "/admin/bpp/tryb_openaccess_wydawnictwo_ciagle"),
     ("OpenAccess: wydawnictwa zwarte", "/admin/bpp/tryb_openaccess_wydawnictwo_zwarte"),
@@ -195,6 +196,7 @@ REDAKTOR_MENU_1 = [
     ("Prace doktorskie", "/admin/bpp/praca_doktorska/"),
     ("Prace habilitacyjne", "/admin/bpp/praca_habilitacyjna/"),
     ("Patenty", "/admin/bpp/patent/"),
+    ("Projekty", "/admin/bpp/projekt/"),
     # FD 697: także zgłoszenia osiągnięć od pracowników (status „zgłoszone”).
     ("Osiągnięcia artystyczne", OSIAGNIECIA_ARTYSTYCZNE_URL),
     # Redaktor dopisuje rodzaje i typy spoza słownika POL-on.

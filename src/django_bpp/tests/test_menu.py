@@ -86,7 +86,7 @@ def test_superuser_redaktor_zachowuje_importer_publikacji():
     u = baker.make("bpp.BppUser", is_superuser=True, is_staff=True)
     m = _menu_for(u)
     redaktor = _child(m, "Wprowadzanie danych")
-    assert len(redaktor.children) == 25
+    assert len(redaktor.children) == 26
     assert str(redaktor.children[-1].title) == "Importer publikacji"
 
 
@@ -130,7 +130,7 @@ def test_bez_grupy_zgloszen_znika_wlasnie_pozycja_zgloszen():
     assert _labels(m) == ["BPP", "Panel", "Wprowadzanie danych", "Mój profil"]
     redaktor = _child(m, "Wprowadzanie danych")
     etykiety = [str(c.title) for c in redaktor.children]
-    assert len(redaktor.children) == 24
+    assert len(redaktor.children) == 25
     assert "Zgłoszenia publikacji" not in etykiety
     assert etykiety[-1] == "Importer publikacji"
 
@@ -142,7 +142,7 @@ def test_grupa_zgloszenia_publikacji_nie_kasuje_elementu():
     u.groups.add(Group.objects.get_or_create(name="zgłoszenia publikacji")[0])
     m = _menu_for(u)
     redaktor = _child(m, "Wprowadzanie danych")
-    assert len(redaktor.children) == 25
+    assert len(redaktor.children) == 26
     assert str(redaktor.children[-1].title) == "Importer publikacji"
 
 
@@ -343,3 +343,17 @@ def test_moj_profil_motywy_w_lewej_czcionki_w_prawej():
         i for i, c in enumerate(prawa) if "font-separator" in c.css_classes
     )
     assert kreska_motywow == kreska_czcionek == 3  # nazwa, hasło, wyloguj
+
+
+def test_projekty_we_wprowadzaniu_danych_grantodawcy_w_danych_systemowych():
+    """Projekty miały formularz i uprawnienia, ale nie było ich w menu.
+
+    Podział jak uprawnienia grup: projekty dopisuje „wprowadzanie danych”,
+    słownik grantodawców — „dane systemowe”.
+    """
+    redaktor = dict(menu_module.REDAKTOR_MENU)
+    systemowe = dict(menu_module.SYSTEM_MENU + menu_module.SYSTEM_MENU_2)
+
+    assert redaktor["Projekty"] == "/admin/bpp/projekt/"
+    assert systemowe["Instytucje finansujące"] == "/admin/bpp/instytucja_finansujaca/"
+    assert "Instytucje finansujące" not in redaktor

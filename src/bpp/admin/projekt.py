@@ -8,6 +8,7 @@ współdzielony między projektami i uzupełniany rzadko.
 
 from django import forms
 from django.contrib import admin
+from django.contrib.admin.widgets import AdminTextInputWidget
 
 from bpp.models import (
     Finansowanie,
@@ -51,8 +52,22 @@ class Projekt_AutorInline(admin.TabularInline):
     autocomplete_fields = ["autor"]
 
 
+class FinansowanieForm(forms.ModelForm):
+    """Pola węższe niż domyślne 278 px grappelli — siedem kolumn ma się zmieścić
+    na ekranie bez przewijania w bok."""
+
+    class Meta:
+        widgets = {
+            "nazwa_programu": AdminTextInputWidget(attrs={"style": "width: 200px"}),
+            "numer_umowy": AdminTextInputWidget(attrs={"style": "width: 150px"}),
+            "waluta": AdminTextInputWidget(attrs={"style": "width: 50px"}),
+            "grant_doi": AdminTextInputWidget(attrs={"style": "width: 170px"}),
+        }
+
+
 class FinansowanieInline(admin.TabularInline):
     model = Finansowanie
+    form = FinansowanieForm
     extra = 0
     autocomplete_fields = ["instytucja"]
     fields = [
