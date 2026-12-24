@@ -222,7 +222,7 @@ class PublicationAdmin(
             )
         else:
             if obj.status != "ACTIVE":
-                return format_html("Skasowany w PBN - nie można importować.")
+                return "Skasowany w PBN - nie można importować."
 
             # If no BPP record, show import link
             import_url = reverse(

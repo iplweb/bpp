@@ -102,10 +102,10 @@ manage.py odswiez_slowniki_osiagniec_artystycznych
 Pozycji, która zniknęła z POL-on, BPP nie kasuje — odznacza **Aktualny**
 (nie jest już podpowiadana, zapisane osiągnięcia ją zachowują).
 
-Redaktor może dopisać własny rodzaj albo typ (**Wprowadzanie danych →
+Można dopisać własny rodzaj albo typ (**Dane systemowe →
 Osiągnięcia artystyczne: rodzaje / typy**). Wartość dopisana w BPP nie ma
 kodu POL-on; rodzaj bez kodu dyscypliny jest dostępny dla każdej
-dyscypliny. Zasięgi i kraje są w **Dane systemowe**.
+dyscypliny. Zasięgi i kraje są w tym samym menu.
 
 ## Profil i raport autora
 

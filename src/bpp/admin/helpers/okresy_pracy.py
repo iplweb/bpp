@@ -12,6 +12,7 @@ from django.core.exceptions import ValidationError
 from django.db import connection, transaction
 
 from bpp.models import Autor_Jednostka
+from bpp.util.constrainty_inline import NajpierwUsunFormSetMixin
 
 # Odraczalne constrainty ``Autor_Jednostka`` (migracja 0577).
 CONSTRAINTY_ODRACZANE = (
@@ -28,15 +29,16 @@ def _opis_okresu(od, do):
     return f"od {od:%Y-%m-%d} {koniec}"
 
 
-class OkresyPracyFormSetMixin:
+class OkresyPracyFormSetMixin(NajpierwUsunFormSetMixin):
     """Dla inline formsetów ``Autor_Jednostka`` (w adminie autora i jednostki).
 
     - ``clean`` — nakładające się okresy i drugi wiersz bez daty rozpoczęcia
       w tej samej jednostce to błąd formularza, nie 500.
-      Walidacja modelu tego nie złapie: w formsecie inline pole klucza do
-      rodzica jest wyłączone z walidacji, więc Django pomija constrainty,
-      w których ono występuje, a nakładanie między dwoma NOWYMI wierszami i tak
-      byłoby niewidoczne dla zapytania do bazy.
+      Walidacja modelu tego nie złapie: constrainty z kluczem do rodzica
+      formularz wiersza pomija (``ConstraintyInlineFormMixin`` — porównuje on
+      ze stanem sprzed zapisu, więc odrzucałby poprawne zmiany), a nakładanie
+      między dwoma NOWYMI wierszami i tak byłoby niewidoczne dla zapytania
+      do bazy.
     - ``save`` — odracza constrainty na czas zapisu formsetu. Django
       zapisuje wiersze po kolei, a constrainty są domyślnie natychmiastowe,
       więc poprawny stan końcowy potrafił wysadzić pojedynczy UPDATE:
@@ -44,7 +46,7 @@ class OkresyPracyFormSetMixin:
       drugi jeszcze zaczyna się wcześniej) albo przestawienie wierszy
       A→B, B→C. Stan końcowy sprawdza ``clean``, a baza — przy powrocie do
       IMMEDIATE, jeszcze w formsecie (np. równoległy zapis).
-    - ``save_existing_objects`` — najpierw usuwa zaznaczone wiersze, potem
+    - ``NajpierwUsunFormSetMixin`` — najpierw usuwa zaznaczone wiersze, potem
       zapisuje zmienione. Django robi to w jednej pętli w kolejności wierszy,
       więc np. scalenie okresów (usuń B, wydłuż A) najpierw wydłużało A, gdy
       B jeszcze było w bazie — i constraint wybuchał mimo poprawnego stanu
@@ -143,33 +145,3 @@ class OkresyPracyFormSetMixin:
                 for aj in z_bazy
             )
         return wiersze
-
-    def save_existing_objects(self, commit=True):
-        # Kopia ``BaseModelFormSet.save_existing_objects`` z dwoma przebiegami:
-        # najpierw usuwanie, potem zapis zmienionych (patrz docstring klasy).
-        self.changed_objects = []
-        self.deleted_objects = []
-        if not self.initial_forms:
-            return []
-
-        forms_to_delete = self.deleted_forms
-        istniejace = [
-            form
-            for form in self.initial_forms
-            if form.instance._is_pk_set() and not form.instance._state.adding
-        ]
-        for form in istniejace:
-            if form in forms_to_delete:
-                self.deleted_objects.append(form.instance)
-                self.delete_existing(form.instance, commit=commit)
-
-        saved_instances = []
-        for form in istniejace:
-            if form in forms_to_delete or not form.has_changed():
-                continue
-            obj = form.instance
-            self.changed_objects.append((obj, form.changed_data))
-            saved_instances.append(self.save_existing(form, obj, commit=commit))
-            if not commit:
-                self.saved_forms.append(form)
-        return saved_instances

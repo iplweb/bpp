@@ -43,6 +43,12 @@ def test_szablon_laduje_skrypt_zaraz_po_widzecie(szablon):
     assert skrypty[pozycja + 1 : pozycja + 2] == [SKRYPT_ESCAPOWANIA_PODPOWIEDZI]
 
 
+def _sciezki_js(model_admin):
+    """Ścieżki skryptów: Django 6.1 owija je w ``Script``, którego ``str()``
+    daje cały znacznik z haszem w nazwie pliku."""
+    return [getattr(js, "_path", str(js)) for js in model_admin.media._js]
+
+
 def _adminy_z_wyszukiwarka_djangoql():
     return [
         model_admin
@@ -56,7 +62,7 @@ def test_adminy_laduja_skrypt_po_widzecie():
     adminy = _adminy_z_wyszukiwarka_djangoql()
     assert adminy
     for model_admin in adminy:
-        skrypty = [str(js) for js in model_admin.media._js]
+        skrypty = _sciezki_js(model_admin)
         widzet = next(i for i, js in enumerate(skrypty) if WIDZET in js)
         skrypt = next(
             i for i, js in enumerate(skrypty) if SKRYPT_ESCAPOWANIA_PODPOWIEDZI in js
@@ -69,7 +75,7 @@ def test_admin_zrodel_danych_laduje_skrypt_po_widzecie():
     # widżetu podpowiedzi co wyszukiwarki w adminie.
     from flexible_reports.models import Datasource
 
-    skrypty = [str(js) for js in admin.site._registry[Datasource].media._js]
+    skrypty = _sciezki_js(admin.site._registry[Datasource])
     widzet = next(i for i, js in enumerate(skrypty) if WIDZET in js)
     skrypt = next(
         i for i, js in enumerate(skrypty) if SKRYPT_ESCAPOWANIA_PODPOWIEDZI in js
@@ -87,7 +93,7 @@ def test_skrypt_odswiezania_po_widzecie():
         *_adminy_z_wyszukiwarka_djangoql(),
         admin.site._registry[Datasource],
     ]:
-        skrypty = [str(js) for js in model_admin.media._js]
+        skrypty = _sciezki_js(model_admin)
         assert skrypty.index(WIDZET) < skrypty.index(SKRYPT_ODSWIEZANIA_PODPOWIEDZI), (
             type(model_admin).__name__
         )
