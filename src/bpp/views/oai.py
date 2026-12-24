@@ -1,5 +1,4 @@
 import datetime
-import re
 
 from django.contrib.contenttypes.models import ContentType
 
@@ -28,13 +27,13 @@ from oaipmh.error import (
 from oaipmh.server import decodeResumptionToken
 
 from bpp.models import Rekord, Uczelnia
-from bpp.util.uczelnia_scope import scope_rekord_do_uczelni
-
-# Znaki, których XML 1.0 nie dopuszcza w żadnej postaci (nawet jako encje);
-# lxml rzuca na nich ``ValueError``.
-ZNAKI_NIEDOZWOLONE_W_XML = re.compile(
-    r"[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]"
+from bpp.poczta import adres_administratora_oai
+from bpp.util.text import (
+    ZNAKI_NIEDOZWOLONE_W_XML,
+    tekst_bez_html,
+    usun_znaki_niedozwolone_w_xml,
 )
+from bpp.util.uczelnia_scope import scope_rekord_do_uczelni
 
 # Zakres kolumny ``integer`` w PostgreSQL.
 MAX_INT = 2**31 - 1
@@ -52,9 +51,12 @@ class CacheMetadata:
         self.orig = orig
 
     def _get_title(self, default):
+        # BPP trzyma tytuły, informacje i szczegóły jako HTML, a Dublin Core to
+        # zwykły tekst — bez tego odbiorca widzi dosłowne „&amp;” i „<i>”.
+        tytuly = [self.orig.tytul_oryginalny]
         if self.orig.tytul:
-            return [self.orig.tytul_oryginalny, self.orig.tytul]
-        return [self.orig.tytul_oryginalny]
+            tytuly.append(self.orig.tytul)
+        return [tekst_bez_html(tytul) for tytul in tytuly]
 
     def _get_language(self, default):
         if hasattr(self.orig, "jezyk") and self.orig.jezyk:
@@ -82,12 +84,12 @@ class CacheMetadata:
 
     def _get_source(self, default):
         src = []
+        informacje = tekst_bez_html(self.orig.informacje)
+        szczegoly = tekst_bez_html(self.orig.szczegoly)
         if getattr(self.orig, "zrodlo_id", None) is not None:
-            src.append(
-                f"{self.orig.zrodlo.nazwa} {self.orig.informacje} {self.orig.szczegoly}"
-            )
-        elif self.orig.informacje or self.orig.szczegoly:
-            src.append(f"{self.orig.informacje} {self.orig.szczegoly}")
+            src.append(f"{self.orig.zrodlo.nazwa} {informacje} {szczegoly}")
+        elif informacje or szczegoly:
+            src.append(f"{informacje} {szczegoly}")
 
         if self.orig.www:
             src.append(self.orig.www)
@@ -113,8 +115,7 @@ class CacheMetadata:
             # Znak sterujący wklejony np. z PDF-a do tytułu jednej pracy
             # wywracałby całą stronę wyników.
             return [
-                ZNAKI_NIEDOZWOLONE_W_XML.sub("", wartosc)
-                for wartosc in handler(default)
+                usun_znaki_niedozwolone_w_xml(wartosc) for wartosc in handler(default)
             ]
         return default
 
@@ -356,7 +357,10 @@ class OAIView(View):
             uczelnia,
         )
         db = BPPOAIDatabase(base_qs, uczelnia)
-        oai_server = OAIServerFactory(db, FeedConfig("bpp", base_url))
+        konfiguracja = FeedConfig(
+            "bpp", base_url, admin_emails=[adres_administratora_oai(uczelnia)]
+        )
+        oai_server = OAIServerFactory(db, konfiguracja)
         try:
             sprawdz_zadanie(argumenty)
         except ErrorBase as e:

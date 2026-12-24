@@ -6,4 +6,6 @@
              schemaLocation="http://www.openarchives.org/OAI/2.0/OAI-PMH.xsd"/>
   <xs:import namespace="http://www.openarchives.org/OAI/2.0/oai_dc/"
              schemaLocation="http://www.openarchives.org/OAI/2.0/oai_dc.xsd"/>
+  <xs:import namespace="http://oai.dlib.vt.edu/OAI/metadata/toolkit"
+             schemaLocation="toolkit.xsd"/>
 </xs:schema>

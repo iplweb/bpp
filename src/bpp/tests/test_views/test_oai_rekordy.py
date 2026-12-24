@@ -13,6 +13,7 @@ from bpp.tests.test_views.oai_pomoc import (
     oai,
     pola_dc,
 )
+from bpp.tests.util import any_autor
 
 TYPY = ["wydawnictwo_ciagle", "wydawnictwo_zwarte", "patent", "doktorat", "habilitacja"]
 
@@ -161,16 +162,18 @@ def test_znaki_specjalne_poza_tytulem(uczelnia, wydawnictwo_ciagle, client):
 
 
 @pytest.mark.django_db
-@pytest.mark.xfail(
-    strict=True,
-    reason="BPP trzyma tytuły, informacje i szczegóły jako HTML i w tej postaci oddaje je w OAI: odbiorca "
-    "widzi „&amp;” i „<i>”. Poprawka zmienia dane dla Primo — czeka na decyzję.",
-)
-def test_tytul_bez_znacznikow_html(uczelnia, wydawnictwo_ciagle, client):
+def test_tytul_i_zrodlo_bez_html(uczelnia, wydawnictwo_ciagle, client):
+    """BPP trzyma te pola jako HTML; odbiorca ma dostać zwykły tekst."""
     praca = _wypelnij(
-        wydawnictwo_ciagle, tytul_oryginalny="Wpływ <i>E. coli</i> & pH < 7"
+        wydawnictwo_ciagle,
+        tytul_oryginalny="Wpływ <i>E. coli</i> & pH < 7",
+        tytul="H<sub>2</sub>O & CO<sub>2</sub>",
+        informacje="Cell & Tissue",
+        szczegoly="p < 0.05",
     )
-    assert _z_oai(client, praca)["title"][0] == "Wpływ E. coli & pH < 7"
+    pola = _z_oai(client, praca)
+    assert pola["title"] == ["Wpływ E. coli & pH < 7", "H2O & CO2"]
+    assert pola["source"][0].endswith(" Cell & Tissue p < 0.05")
 
 
 @pytest.mark.django_db
@@ -205,3 +208,11 @@ def test_rekord_w_koszu_znika(uczelnia, wydawnictwo_ciagle, client):
     praca.delete()
     assert kod_bledu(oai(client, **argumenty)) == "idDoesNotExist"
     assert kod_bledu(lista(client)) == "noRecordsMatch"
+
+
+@pytest.mark.django_db
+def test_autor_z_apostrofem(uczelnia, wydawnictwo_ciagle, client, jednostka):
+    autor = any_autor(nazwisko="O'Brien", imiona="Anna")
+    praca = _wypelnij(wydawnictwo_ciagle)
+    _dodaj_autora(praca, autor, jednostka)
+    assert _z_oai(client, praca)["creator"] == ["O'Brien Anna"]

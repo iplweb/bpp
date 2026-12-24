@@ -69,6 +69,27 @@ def test_identify(praca, client):
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize(
+    "administratorzy,nadawca,adres",
+    [
+        ([("Admin", "admin@example.org")], "bpp@example.org", "admin@example.org"),
+        ([], "Bibliografia <bpp@example.org>", "bpp@example.org"),
+        # tak wygląda ADMINS przy pustej zmiennej środowiskowej
+        ([("", "")], "bpp@example.org", "bpp@example.org"),
+    ],
+)
+@pytest.mark.parametrize("url", ["bpp:oai", "cerif_export:oai"])
+def test_identify_admin_email(
+    uczelnia, client, settings, url, administratorzy, nadawca, adres
+):
+    """Ten sam adres w ``/oai/`` i ``/cerif-oai/``."""
+    settings.ADMINS = administratorzy
+    settings.DEFAULT_FROM_EMAIL = nadawca
+    korzen = etree.fromstring(client.get(reverse(url), {"verb": "Identify"}).content)
+    assert korzen.xpath("//oai:adminEmail/text()", namespaces=NS) == [adres]
+
+
+@pytest.mark.django_db
 def test_list_metadata_formats(uczelnia, client):
     korzen = oai(client, verb="ListMetadataFormats")
     assert korzen.xpath("//oai:metadataPrefix/text()", namespaces=NS) == ["oai_dc"]

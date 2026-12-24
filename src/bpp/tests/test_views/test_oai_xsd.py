@@ -42,8 +42,9 @@ def schemat():
 
 
 @pytest.fixture
-def prace(uczelnia, monkeypatch):
+def prace(uczelnia, monkeypatch, settings):
     """Cztery prace po dwie na stronę — odpowiedź ma ``resumptionToken``."""
+    settings.ADMINS = [("Biblioteka", "biblioteka@example.org")]
     monkeypatch.setattr("bpp.views.oai.FeedConfig", partial(FeedConfig, batch_size=2))
     prace = [
         any_ciagle(
@@ -71,14 +72,7 @@ def _zwaliduj(schemat, client, argumenty):
 @pytest.mark.parametrize(
     "argumenty",
     [
-        pytest.param(
-            {"verb": "Identify"},
-            marks=pytest.mark.xfail(
-                strict=True,
-                reason="Identify nie podaje wymaganego adminEmail — adres będzie "
-                "publiczny, więc czeka na decyzję.",
-            ),
-        ),
+        {"verb": "Identify"},
         {"verb": "ListMetadataFormats"},
         {"verb": "ListSets"},
         {"verb": "ListIdentifiers", "metadataPrefix": "oai_dc"},
