@@ -1,6 +1,7 @@
 import logging
 
 from django.http import JsonResponse
+from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.generic.base import TemplateView
@@ -19,17 +20,6 @@ from pbn_downloader_app.tasks import (
 )
 
 logger = logging.getLogger(__name__)
-
-
-def _request_uczelnia_id(request):
-    """Id uczelni z requestu dla PBN-owych zadań w tle.
-
-    Multi-hosted: entrypoint zna konkretną uczelnię z hosta i przekazuje
-    jej id do zadania. Zadanie NIE robi get_default() — patrz
-    UczelniaManager.get_for_pbn_background.
-    """
-    uczelnia = Uczelnia.objects.get_for_request(request)
-    return uczelnia.pk if uczelnia else None
 
 
 # Custom group required decorator
@@ -81,63 +71,124 @@ class PbnDownloaderMainView(TemplateView):
         return context
 
 
+def _blad(komunikat):
+    return JsonResponse({"success": False, "error": komunikat})
+
+
+def _sukces(komunikat):
+    return JsonResponse({"success": True, "message": komunikat})
+
+
 @method_decorator(group_required(GR_WPROWADZANIE_DANYCH), name="dispatch")
-class StartPbnDownloadView(View):
-    """API view to start PBN download task."""
+class ZlecZadanieView(View):
+    """Wspólny przebieg uruchomienia i ponowienia zadania pobierania z PBN.
+
+    ``model`` sam wie, czy jego zadania są per uczelnia, czy wspólne dla
+    instalacji (``PbnTaskMixin.PER_UCZELNIA``) — tu uczelnię przekazujemy
+    zawsze.
+    """
+
+    model = None
+    juz_uruchomione = None
+    komunikat_sukcesu = None
+    komunikat_bledu = None
+    log_bledu = None
+
+    def zlec(self, user_id, uczelnia_id):
+        """Dodaj właściwe zadanie Celery do kolejki."""
+        raise NotImplementedError
 
     def post(self, request):
-        uczelnia = Uczelnia.objects.get_for_request(request)
-        # Check if user has PBN authorization
         user = request.user
         pbn_user = user.get_pbn_user()
         uczelnia = Uczelnia.objects.get_for_request(request)
 
         if not pbn_user.pbn_token_dla(uczelnia):
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": "Nie jesteś zalogowany w PBN. Proszę najpierw zalogować się do PBN.",
-                }
+            return _blad(
+                "Nie jesteś zalogowany w PBN. Proszę najpierw zalogować się do PBN."
             )
 
         if not pbn_user.pbn_token_possibly_valid(uczelnia):
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": "Twój token PBN wygasł. Proszę zalogować się ponownie do PBN.",
-                }
-            )
+            return _blad("Twój token PBN wygasł. Proszę zalogować się ponownie do PBN.")
 
-        # Check if task is already running using database lock
-        # Clean up any stale running tasks first
-        PbnDownloadTask.cleanup_stale_running_tasks(uczelnia=uczelnia)
+        # Najpierw sprzątamy osierocone zadania, żeby nie blokowały startu.
+        self.model.cleanup_stale_running_tasks(uczelnia=uczelnia)
 
-        running_task = PbnDownloadTask.running_tasks(uczelnia).first()
-        if running_task:
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": "Zadanie pobierania jest już uruchomione. Proszę poczekać na jego zakończenie.",
-                }
-            )
+        if self.model.running_tasks(uczelnia).first():
+            return _blad(self.juz_uruchomione)
 
-        # Start the task
         try:
-            download_institution_publications.delay(
-                user.pk, uczelnia_id=_request_uczelnia_id(request)
-            )
-            return JsonResponse(
-                {"success": True, "message": "Zadanie pobierania rozpoczęte."}
-            )
+            # Multi-hosted: entrypoint zna konkretną uczelnię z hosta
+            # i przekazuje jej id do zadania. Zadanie NIE robi get_default() —
+            # patrz UczelniaManager.get_for_pbn_background.
+            self.zlec(user.pk, uczelnia.pk if uczelnia else None)
         except RuntimeError:
-            logger.exception("Nie udało się dodać zadania do kolejki Celery")
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": "Nie udało się uruchomić zadania. "
-                    "Prosimy spróbować później.",
-                }
-            )
+            logger.exception(self.log_bledu)
+            return _blad(self.komunikat_bledu)
+        return _sukces(self.komunikat_sukcesu)
+
+
+@method_decorator(group_required(GR_WPROWADZANIE_DANYCH), name="dispatch")
+class AnulujZadanieView(View):
+    """Wspólny przebieg anulowania trwającego zadania pobierania z PBN."""
+
+    model = None
+    brak_zadania = None
+    komunikat_sukcesu = None
+
+    def post(self, request):
+        uczelnia = Uczelnia.objects.get_for_request(request)
+
+        running_task = self.model.running_tasks(uczelnia).first()
+        if not running_task:
+            return _blad(self.brak_zadania)
+
+        running_task.status = "failed"
+        running_task.error_message = "Zadanie anulowane przez użytkownika"
+        running_task.completed_at = timezone.now()
+        running_task.save()
+
+        return _sukces(self.komunikat_sukcesu)
+
+
+class ZlecPublikacjeView(ZlecZadanieView):
+    model = PbnDownloadTask
+    juz_uruchomione = (
+        "Zadanie pobierania jest już uruchomione. Proszę poczekać na jego zakończenie."
+    )
+
+    def zlec(self, user_id, uczelnia_id):
+        download_institution_publications.delay(user_id, uczelnia_id=uczelnia_id)
+
+
+class ZlecOsobyView(ZlecZadanieView):
+    model = PbnInstitutionPeopleTask
+    juz_uruchomione = (
+        "Zadanie pobierania osób jest już uruchomione. "
+        "Proszę poczekać na jego zakończenie."
+    )
+
+    def zlec(self, user_id, uczelnia_id):
+        download_institution_people.delay(user_id, uczelnia_id=uczelnia_id)
+
+
+class ZlecCzasopismaView(ZlecZadanieView):
+    model = PbnJournalsDownloadTask
+    juz_uruchomione = (
+        "Zadanie pobierania źródeł jest już uruchomione. "
+        "Proszę poczekać na jego zakończenie."
+    )
+
+    def zlec(self, user_id, uczelnia_id):
+        download_journals.delay(user_id, uczelnia_id=uczelnia_id)
+
+
+class StartPbnDownloadView(ZlecPublikacjeView):
+    """API view to start PBN download task."""
+
+    komunikat_sukcesu = "Zadanie pobierania rozpoczęte."
+    komunikat_bledu = "Nie udało się uruchomić zadania. Prosimy spróbować później."
+    log_bledu = "Nie udało się dodać zadania do kolejki Celery"
 
 
 @method_decorator(group_required(GR_WPROWADZANIE_DANYCH), name="dispatch")
@@ -180,124 +231,24 @@ class TaskStatusView(View):
         return JsonResponse(response_data)
 
 
-@method_decorator(group_required(GR_WPROWADZANIE_DANYCH), name="dispatch")
-class RetryTaskView(View):
+class RetryTaskView(ZlecPublikacjeView):
     """API view to retry a failed task."""
 
-    def post(self, request):
-        uczelnia = Uczelnia.objects.get_for_request(request)
-        # Check if user has PBN authorization
-        user = request.user
-        pbn_user = user.get_pbn_user()
-        uczelnia = Uczelnia.objects.get_for_request(request)
-
-        if not pbn_user.pbn_token_dla(uczelnia):
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": "Nie jesteś zalogowany w PBN. Proszę najpierw zalogować się do PBN.",
-                }
-            )
-
-        if not pbn_user.pbn_token_possibly_valid(uczelnia):
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": "Twój token PBN wygasł. Proszę zalogować się ponownie do PBN.",
-                }
-            )
-
-        # Check if task is already running using database lock
-        # Clean up any stale running tasks first
-        PbnDownloadTask.cleanup_stale_running_tasks(uczelnia=uczelnia)
-
-        running_task = PbnDownloadTask.running_tasks(uczelnia).first()
-        if running_task:
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": "Zadanie pobierania jest już uruchomione. Proszę poczekać na jego zakończenie.",
-                }
-            )
-
-        # Start the task
-        try:
-            download_institution_publications.delay(
-                user.pk, uczelnia_id=_request_uczelnia_id(request)
-            )
-            return JsonResponse(
-                {"success": True, "message": "Zadanie pobierania uruchomione ponownie."}
-            )
-        except RuntimeError:
-            logger.exception("Nie udało się dodać zadania do kolejki Celery (retry)")
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": "Nie udało się ponownie uruchomić zadania. "
-                    "Prosimy spróbować później.",
-                }
-            )
+    komunikat_sukcesu = "Zadanie pobierania uruchomione ponownie."
+    komunikat_bledu = (
+        "Nie udało się ponownie uruchomić zadania. Prosimy spróbować później."
+    )
+    log_bledu = "Nie udało się dodać zadania do kolejki Celery (retry)"
 
 
-@method_decorator(group_required(GR_WPROWADZANIE_DANYCH), name="dispatch")
-class StartPbnPeopleDownloadView(View):
+class StartPbnPeopleDownloadView(ZlecOsobyView):
     """API view to start PBN people download task."""
 
-    def post(self, request):
-        uczelnia = Uczelnia.objects.get_for_request(request)
-        # Check if user has PBN authorization
-        user = request.user
-        pbn_user = user.get_pbn_user()
-        uczelnia = Uczelnia.objects.get_for_request(request)
-
-        if not pbn_user.pbn_token_dla(uczelnia):
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": "Nie jesteś zalogowany w PBN. Proszę najpierw zalogować się do PBN.",
-                }
-            )
-
-        if not pbn_user.pbn_token_possibly_valid(uczelnia):
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": "Twój token PBN wygasł. Proszę zalogować się ponownie do PBN.",
-                }
-            )
-
-        # Check if task is already running using database lock
-        # Clean up any stale running tasks first
-        PbnInstitutionPeopleTask.cleanup_stale_running_tasks(uczelnia=uczelnia)
-
-        running_task = PbnInstitutionPeopleTask.running_tasks(uczelnia).first()
-        if running_task:
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": "Zadanie pobierania osób jest już uruchomione. Proszę poczekać na jego zakończenie.",
-                }
-            )
-
-        # Start the task
-        try:
-            download_institution_people.delay(
-                user.pk, uczelnia_id=_request_uczelnia_id(request)
-            )
-            return JsonResponse(
-                {"success": True, "message": "Zadanie pobierania osób rozpoczęte."}
-            )
-        except RuntimeError:
-            logger.exception(
-                "Nie udało się dodać zadania pobierania osób do kolejki Celery"
-            )
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": "Nie udało się uruchomić zadania pobierania osób. "
-                    "Prosimy spróbować później.",
-                }
-            )
+    komunikat_sukcesu = "Zadanie pobierania osób rozpoczęte."
+    komunikat_bledu = (
+        "Nie udało się uruchomić zadania pobierania osób. Prosimy spróbować później."
+    )
+    log_bledu = "Nie udało się dodać zadania pobierania osób do kolejki Celery"
 
 
 @method_decorator(group_required(GR_WPROWADZANIE_DANYCH), name="dispatch")
@@ -338,128 +289,25 @@ class PeopleTaskStatusView(View):
         return JsonResponse(response_data)
 
 
-@method_decorator(group_required(GR_WPROWADZANIE_DANYCH), name="dispatch")
-class RetryPeopleTaskView(View):
+class RetryPeopleTaskView(ZlecOsobyView):
     """API view to retry a failed people task."""
 
-    def post(self, request):
-        uczelnia = Uczelnia.objects.get_for_request(request)
-        # Check if user has PBN authorization
-        user = request.user
-        pbn_user = user.get_pbn_user()
-        uczelnia = Uczelnia.objects.get_for_request(request)
-
-        if not pbn_user.pbn_token_dla(uczelnia):
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": "Nie jesteś zalogowany w PBN. Proszę najpierw zalogować się do PBN.",
-                }
-            )
-
-        if not pbn_user.pbn_token_possibly_valid(uczelnia):
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": "Twój token PBN wygasł. Proszę zalogować się ponownie do PBN.",
-                }
-            )
-
-        # Check if task is already running using database lock
-        # Clean up any stale running tasks first
-        PbnInstitutionPeopleTask.cleanup_stale_running_tasks(uczelnia=uczelnia)
-
-        running_task = PbnInstitutionPeopleTask.running_tasks(uczelnia).first()
-        if running_task:
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": "Zadanie pobierania osób jest już uruchomione. Proszę poczekać na jego zakończenie.",
-                }
-            )
-
-        # Start the task
-        try:
-            download_institution_people.delay(
-                user.pk, uczelnia_id=_request_uczelnia_id(request)
-            )
-            return JsonResponse(
-                {
-                    "success": True,
-                    "message": "Zadanie pobierania osób uruchomione ponownie.",
-                }
-            )
-        except RuntimeError:
-            logger.exception(
-                "Nie udało się dodać zadania pobierania osób do kolejki Celery (retry)"
-            )
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": "Nie udało się ponownie uruchomić zadania "
-                    "pobierania osób. Prosimy spróbować później.",
-                }
-            )
+    komunikat_sukcesu = "Zadanie pobierania osób uruchomione ponownie."
+    komunikat_bledu = (
+        "Nie udało się ponownie uruchomić zadania pobierania osób. "
+        "Prosimy spróbować później."
+    )
+    log_bledu = "Nie udało się dodać zadania pobierania osób do kolejki Celery (retry)"
 
 
-@method_decorator(group_required(GR_WPROWADZANIE_DANYCH), name="dispatch")
-class StartJournalsDownloadView(View):
+class StartJournalsDownloadView(ZlecCzasopismaView):
     """API view to start PBN journals download task."""
 
-    def post(self, request):
-        uczelnia = Uczelnia.objects.get_for_request(request)
-        # Check if user has PBN authorization
-        user = request.user
-        pbn_user = user.get_pbn_user()
-        uczelnia = Uczelnia.objects.get_for_request(request)
-
-        if not pbn_user.pbn_token_dla(uczelnia):
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": "Nie jesteś zalogowany w PBN. Proszę najpierw zalogować się do PBN.",
-                }
-            )
-
-        if not pbn_user.pbn_token_possibly_valid(uczelnia):
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": "Twój token PBN wygasł. Proszę zalogować się ponownie do PBN.",
-                }
-            )
-
-        # Check if task is already running using database lock
-        # Clean up any stale running tasks first
-        PbnJournalsDownloadTask.cleanup_stale_running_tasks(uczelnia=uczelnia)
-
-        running_task = PbnJournalsDownloadTask.running_tasks(uczelnia).first()
-        if running_task:
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": "Zadanie pobierania źródeł jest już uruchomione. "
-                    "Proszę poczekać na jego zakończenie.",
-                }
-            )
-
-        # Start the task
-        try:
-            download_journals.delay(user.pk, uczelnia_id=_request_uczelnia_id(request))
-            return JsonResponse(
-                {"success": True, "message": "Zadanie pobierania źródeł rozpoczęte."}
-            )
-        except RuntimeError:
-            logger.exception(
-                "Nie udało się dodać zadania pobierania źródeł do kolejki Celery"
-            )
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": "Nie udało się uruchomić zadania pobierania źródeł. "
-                    "Prosimy spróbować później.",
-                }
-            )
+    komunikat_sukcesu = "Zadanie pobierania źródeł rozpoczęte."
+    komunikat_bledu = (
+        "Nie udało się uruchomić zadania pobierania źródeł. Prosimy spróbować później."
+    )
+    log_bledu = "Nie udało się dodać zadania pobierania źródeł do kolejki Celery"
 
 
 @method_decorator(group_required(GR_WPROWADZANIE_DANYCH), name="dispatch")
@@ -501,144 +349,38 @@ class JournalsTaskStatusView(View):
         return JsonResponse(response_data)
 
 
-@method_decorator(group_required(GR_WPROWADZANIE_DANYCH), name="dispatch")
-class RetryJournalsTaskView(View):
+class RetryJournalsTaskView(ZlecCzasopismaView):
     """API view to retry a failed journals task."""
 
-    def post(self, request):
-        uczelnia = Uczelnia.objects.get_for_request(request)
-        # Check if user has PBN authorization
-        user = request.user
-        pbn_user = user.get_pbn_user()
-        uczelnia = Uczelnia.objects.get_for_request(request)
-
-        if not pbn_user.pbn_token_dla(uczelnia):
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": "Nie jesteś zalogowany w PBN. Proszę najpierw zalogować się do PBN.",
-                }
-            )
-
-        if not pbn_user.pbn_token_possibly_valid(uczelnia):
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": "Twój token PBN wygasł. Proszę zalogować się ponownie do PBN.",
-                }
-            )
-
-        # Check if task is already running using database lock
-        # Clean up any stale running tasks first
-        PbnJournalsDownloadTask.cleanup_stale_running_tasks(uczelnia=uczelnia)
-
-        running_task = PbnJournalsDownloadTask.running_tasks(uczelnia).first()
-        if running_task:
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": "Zadanie pobierania źródeł jest już uruchomione. "
-                    "Proszę poczekać na jego zakończenie.",
-                }
-            )
-
-        # Start the task
-        try:
-            download_journals.delay(user.pk, uczelnia_id=_request_uczelnia_id(request))
-            return JsonResponse(
-                {
-                    "success": True,
-                    "message": "Zadanie pobierania źródeł uruchomione ponownie.",
-                }
-            )
-        except RuntimeError:
-            logger.exception(
-                "Nie udało się dodać zadania pobierania źródeł "
-                "do kolejki Celery (retry)"
-            )
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": "Nie udało się ponownie uruchomić zadania "
-                    "pobierania źródeł. Prosimy spróbować później.",
-                }
-            )
+    komunikat_sukcesu = "Zadanie pobierania źródeł uruchomione ponownie."
+    komunikat_bledu = (
+        "Nie udało się ponownie uruchomić zadania pobierania źródeł. "
+        "Prosimy spróbować później."
+    )
+    log_bledu = (
+        "Nie udało się dodać zadania pobierania źródeł do kolejki Celery (retry)"
+    )
 
 
-@method_decorator(group_required(GR_WPROWADZANIE_DANYCH), name="dispatch")
-class CancelTaskView(View):
+class CancelTaskView(AnulujZadanieView):
     """API view to cancel a running publications download task."""
 
-    def post(self, request):
-        uczelnia = Uczelnia.objects.get_for_request(request)
-        from django.utils import timezone
-
-        running_task = PbnDownloadTask.running_tasks(uczelnia).first()
-        if not running_task:
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": "Brak uruchomionego zadania do anulowania.",
-                }
-            )
-
-        running_task.status = "failed"
-        running_task.error_message = "Zadanie anulowane przez użytkownika"
-        running_task.completed_at = timezone.now()
-        running_task.save()
-
-        return JsonResponse({"success": True, "message": "Zadanie zostało anulowane."})
+    model = PbnDownloadTask
+    brak_zadania = "Brak uruchomionego zadania do anulowania."
+    komunikat_sukcesu = "Zadanie zostało anulowane."
 
 
-@method_decorator(group_required(GR_WPROWADZANIE_DANYCH), name="dispatch")
-class CancelPeopleTaskView(View):
+class CancelPeopleTaskView(AnulujZadanieView):
     """API view to cancel a running people download task."""
 
-    def post(self, request):
-        uczelnia = Uczelnia.objects.get_for_request(request)
-        from django.utils import timezone
-
-        running_task = PbnInstitutionPeopleTask.running_tasks(uczelnia).first()
-        if not running_task:
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": "Brak uruchomionego zadania pobierania osób do anulowania.",
-                }
-            )
-
-        running_task.status = "failed"
-        running_task.error_message = "Zadanie anulowane przez użytkownika"
-        running_task.completed_at = timezone.now()
-        running_task.save()
-
-        return JsonResponse(
-            {"success": True, "message": "Zadanie pobierania osób zostało anulowane."}
-        )
+    model = PbnInstitutionPeopleTask
+    brak_zadania = "Brak uruchomionego zadania pobierania osób do anulowania."
+    komunikat_sukcesu = "Zadanie pobierania osób zostało anulowane."
 
 
-@method_decorator(group_required(GR_WPROWADZANIE_DANYCH), name="dispatch")
-class CancelJournalsTaskView(View):
+class CancelJournalsTaskView(AnulujZadanieView):
     """API view to cancel a running journals download task."""
 
-    def post(self, request):
-        uczelnia = Uczelnia.objects.get_for_request(request)
-        from django.utils import timezone
-
-        running_task = PbnJournalsDownloadTask.running_tasks(uczelnia).first()
-        if not running_task:
-            return JsonResponse(
-                {
-                    "success": False,
-                    "error": "Brak uruchomionego zadania pobierania źródeł do anulowania.",
-                }
-            )
-
-        running_task.status = "failed"
-        running_task.error_message = "Zadanie anulowane przez użytkownika"
-        running_task.completed_at = timezone.now()
-        running_task.save()
-
-        return JsonResponse(
-            {"success": True, "message": "Zadanie pobierania źródeł zostało anulowane."}
-        )
+    model = PbnJournalsDownloadTask
+    brak_zadania = "Brak uruchomionego zadania pobierania źródeł do anulowania."
+    komunikat_sukcesu = "Zadanie pobierania źródeł zostało anulowane."
