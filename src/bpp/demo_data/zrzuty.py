@@ -38,8 +38,9 @@ from bpp.models import (
 INSTRUKCJA = "wygeneruj dane wg docs/deweloper/zrzuty-ekranu.md"
 
 # Czasopisma z wymyślonego wykazu ministerialnego (WYKAZ_DEMO_WIERSZE
-# w bin/zrzuty/docs-screenshots.py) — bez „Hippologii Stepowej”, której celowo
-# w BPP nie ma. bin/zrzuty/dane/import-list-ministerialnych.py nadaje te nazwy
+# w bin/zrzuty/scenariusze/import_list_ministerialnych.py) —
+# bez „Hippologii Stepowej”, której celowo w BPP nie ma.
+# bin/zrzuty/dane/import-list-ministerialnych.py nadaje te nazwy
 # i ISSN-y kolejnym alfabetycznie czasopismom spoza wykazu.
 ZRODLA_Z_WYKAZU = [
     ("Acta Sarmackie", "6746-8071"),

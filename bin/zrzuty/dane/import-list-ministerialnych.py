@@ -8,12 +8,12 @@ What this does:
 
 - creates the editor account ``skrzetuski`` (is_staff + "wprowadzanie danych"),
 - wipes the points and disciplines of the demo journals for the demo year
-  (``WYKAZ_DEMO_ROK`` in bin/zrzuty/docs-screenshots.py) and the editor's earlier
-  ministerial-list imports,
+  (``WYKAZ_DEMO_ROK`` in bin/zrzuty/scenariusze/import_list_ministerialnych.py)
+  and the editor's earlier ministerial-list imports,
 - makes sure the BPP journals of the made-up list (WYKAZ_DEMO_WIERSZE in
-  bin/zrzuty/docs-screenshots.py) exist: generator danych demo losuje nazwy i ISSN-y
-  czasopism, więc brakujące dostają nazwę i ISSN z wykazu — kolejne
-  alfabetycznie czasopisma spoza wykazu,
+  bin/zrzuty/scenariusze/import_list_ministerialnych.py) exist:
+  generator danych demo losuje nazwy i ISSN-y czasopism, więc brakujące
+  dostają nazwę i ISSN z wykazu — kolejne alfabetycznie czasopisma spoza wykazu,
 - seeds a few values the made-up ministerial list then compares against:
   one journal with different points, one with identical points and
   disciplines, one with a discipline the list no longer has.
@@ -29,10 +29,12 @@ from bpp.demo_data.zrzuty import ZRODLA_Z_WYKAZU, brak, issn_zdublowane
 from bpp.models import BppUser, Dyscyplina_Naukowa, Zrodlo
 from import_list_ministerialnych.models import ImportListMinisterialnych
 
-ROK = 2025  # keep in sync with WYKAZ_DEMO_ROK in bin/zrzuty/docs-screenshots.py
+# keep in sync with WYKAZ_DEMO_ROK
+# in bin/zrzuty/scenariusze/import_list_ministerialnych.py
+ROK = 2025
 # Czasopisma z wykazu, które mają być w BPP (nazwa, ISSN): ZRODLA_Z_WYKAZU
 # w bpp.demo_data.zrzuty — zgodnie z WYKAZ_DEMO_WIERSZE
-# w bin/zrzuty/docs-screenshots.py.
+# w bin/zrzuty/scenariusze/import_list_ministerialnych.py.
 
 u, _ = BppUser.objects.get_or_create(
     username="skrzetuski",
