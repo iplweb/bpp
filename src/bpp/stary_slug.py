@@ -127,6 +127,14 @@ class AutoSlugFieldZHistoria(AutoSlugField):
         super().__init__(*args, **kwargs)
         self.manager = _MenedzerSlugowZHistoria(self)
 
+    def __deepcopy__(self, memodict):
+        # Django kopiuje pole klasy abstrakcyjnej do każdego modelu, który po
+        # niej dziedziczy — kopia musi pytać o slugi swój model, nie klasę
+        # abstrakcyjną (ta nie ma menedżerów ani tabeli).
+        kopia = super().__deepcopy__(memodict)
+        kopia.manager = _MenedzerSlugowZHistoria(kopia)
+        return kopia
+
     def deconstruct(self):
         name, _path, args, kwargs = super().deconstruct()
         kwargs.pop("manager", None)
