@@ -14,9 +14,11 @@ from favicon.models import Favicon, FaviconImg
 from flexible_reports import models as flexible_models
 from formdefaults.models import FormFieldRepresentation, FormRepresentation
 from multiseek.models import SearchForm
-from siteblog.models import Article
+from siteblog.models import Article, ArticleTranslation
 
 from bpp.const import (
+    GR_EKSPORT_DSPACE,
+    GR_INDEKS_AUTOROW,
     GR_RAPORTY_WYSWIETLANIE,
     GR_WPROWADZANIE_DANYCH,
     GR_ZGLOSZENIA_PUBLIKACJI,
@@ -36,6 +38,7 @@ from bpp.models import (
     Grant,
     Grant_Rekordu,
     Grupa_Pracownicza,
+    Identyfikator_Autora,
     Instytucja_Finansujaca,
     Jednostka,
     Jezyk,
@@ -52,6 +55,8 @@ from bpp.models import (
     Rodzaj_Zrodla,
     RodzajJednostki,
     Status_Korekty,
+    Tlumaczenie,
+    Typ_Identyfikatora_Autora,
     Typ_KBN,
     Typ_Odpowiedzialnosci,
     Tytul,
@@ -86,25 +91,49 @@ from bpp.models.struktura import Jednostka_Rodzic
 from bpp.models.system import Charakter_PBN
 from bpp.models.wydawca import Poziom_Wydawcy, Wydawca
 from deduplikator_autorow.models import IgnoredScientist, LogScalania, NotADuplicate
+from dspace_api.models import (
+    Dopasowanie_DSpace,
+    Mapowanie_DSpace,
+    Odpowiednik_DSpace,
+    Propozycja_Odpowiednika_DSpace,
+    Przeliczenie_Kolekcji_DSpace,
+    Regula_Kolekcji_DSpace,
+    SentToDSpace,
+)
 from ewaluacja_common.models import Rodzaj_Autora
 from ewaluacja_liczba_n.models import (
     IloscUdzialowDlaAutoraZaCalosc,
     IloscUdzialowDlaAutoraZaRok,
     LiczbaNDlaUczelni,
 )
+from historia_zmian.models import ArchiwalnyPlik
 from import_polon.models import ImportPolonOverride
+from osiagniecia_artystyczne.models import (
+    Kraj,
+    Osiagniecie_Artystyczne,
+    Osiagniecie_Artystyczne_Autor,
+    Osiagniecie_Artystyczne_Kolekcja,
+    Osiagniecie_Artystyczne_Link,
+    Osiagniecie_Artystyczne_Nagroda,
+    Rodzaj_Osiagniecia,
+    Typ_Osiagniecia,
+    Zasieg_Osiagniecia,
+)
 from pbn_api.models import (
     Conference,
     Discipline,
     Institution,
     Journal,
     OswiadczenieInstytucji,
+    PBNOdpowiedziNiepozadane,
     Publication,
     Publisher,
     Scientist,
     SentData,
 )
 from pbn_api.models.discipline import DisciplineGroup
+from przemapuj_zrodla_pbn.models import PrzeMapowanieZrodla
+from przemapuj_zrodlo.models import PrzemapowaZrodla
 from rozbieznosci.models import IgnorowanaRozbieznosc, RozbieznoscLog
 from rozbieznosci_dyscyplin.models import RozbieznosciView, RozbieznosciZrodelView
 from zglos_publikacje.models import (
@@ -112,6 +141,18 @@ from zglos_publikacje.models import (
     Zgloszenie_Publikacji,
     Zgloszenie_Publikacji_Autor,
 )
+
+OSIAGNIECIA_ARTYSTYCZNE_MODELE = [
+    Osiagniecie_Artystyczne,
+    Osiagniecie_Artystyczne_Autor,
+    Osiagniecie_Artystyczne_Nagroda,
+    Osiagniecie_Artystyczne_Kolekcja,
+    Osiagniecie_Artystyczne_Link,
+    Rodzaj_Osiagniecia,
+    Typ_Osiagniecia,
+    Zasieg_Osiagniecia,
+    Kraj,
+]
 
 User = get_user_model()
 
@@ -137,8 +178,13 @@ groups = {
         Wersja_Tekstu_OpenAccess,
         OrganPrzyznajacyNagrody,
         Rodzaj_Prawa_Patentowego,
+        # FD 697: słowniki POL-on osiągnięć artystycznych.
+        Zasieg_Osiagniecia,
+        Kraj,
         Dyscyplina_Naukowa,
         Zewnetrzna_Baza_Danych,
+        # Słownik serwisów z profilami autorów (FD#708).
+        Typ_Identyfikatora_Autora,
         Grant,
         # Słownik grantodawców — jak ``Grant`` wypełniany raz i rzadko
         # zmieniany, nie przy okazji wprowadzania publikacji.
@@ -153,6 +199,8 @@ groups = {
         Publisher,
         Scientist,
         SentData,
+        # Dziennik niepożądanych odpowiedzi PBN — w menu „PBN API” tej grupy.
+        PBNOdpowiedziNiepozadane,
         Discipline,
         Publication,
         OswiadczenieInstytucji,
@@ -169,9 +217,16 @@ groups = {
         Ukryj_Status_Korekty,
     ],
     GR_WPROWADZANIE_DANYCH: [
+        # Powiązania prac z repozytorium DSpace (linki na stronie pracy)
+        # i wyszukiwanie odpowiedników — praca redakcyjna.
+        Odpowiednik_DSpace,
+        Dopasowanie_DSpace,
+        Propozycja_Odpowiednika_DSpace,
         Zrodlo,
         Autor,
         Autor_Dyscyplina,
+        # Identyfikatory autora ze słownika typów (FD#708) — inline autora.
+        Identyfikator_Autora,
         Wydawnictwo_Ciagle,
         Wydawnictwo_Zwarte,
         Punktacja_Zrodla,
@@ -201,6 +256,9 @@ groups = {
         Projekt_Autor,
         Finansowanie,
         Element_Repozytorium,
+        # Archiwum plików (FD#587) — tylko do odczytu; lista i pobieranie są
+        # zawężone do modeli, które użytkownik może oglądać.
+        ArchiwalnyPlik,
         IloscUdzialowDlaAutoraZaRok,
         # Podrzędny wobec ``Autor`` (FK z CASCADE), jak wariant „za rok" wyżej:
         # bez tego uprawnienia admin nie pozwoli skasować autora, dla którego
@@ -216,8 +274,16 @@ groups = {
         NotADuplicate,
         LogScalania,
         IgnoredScientist,
+        # Logi przemapowań źródeł (FD#508) — podgląd dla tych, którzy
+        # przemapowują. Admin obu modeli jest tylko do odczytu (bez
+        # dodawania i edycji, usuwanie wyłącznie dla superużytkownika).
+        PrzemapowaZrodla,
+        PrzeMapowanieZrodla,
+        # FD 697: osiągnięcia artystyczne i ich słowniki (redaktor dopisuje
+        # rodzaje i typy spoza słownika POL-on).
+        *OSIAGNIECIA_ARTYSTYCZNE_MODELE,
     ],
-    "indeks autorów": [Autor, Autor_Jednostka],
+    GR_INDEKS_AUTOROW: [Autor, Autor_Jednostka],
     "administracja": [
         User,
         Group,
@@ -226,7 +292,17 @@ groups = {
         ModelAdminColumn,
         ModelAdmin,
     ],
-    "web": [Site, Favicon, FaviconImg, Article, Template],
+    # Tłumaczenia tekstów interfejsu z panelu (FD 669) — wygląd strony WWW,
+    # w menu „WWW”.
+    "web": [
+        Site,
+        Favicon,
+        FaviconImg,
+        Article,
+        ArticleTranslation,
+        Template,
+        Tlumaczenie,
+    ],
     "raporty": [
         flexible_models.Report,
         flexible_models.ReportElement,
@@ -235,8 +311,24 @@ groups = {
         flexible_models.Datasource,
         flexible_models.ColumnOrder,
     ],
-    GR_ZGLOSZENIA_PUBLIKACJI: [Zgloszenie_Publikacji, Zgloszenie_Publikacji_Autor],
+    GR_ZGLOSZENIA_PUBLIKACJI: [
+        Zgloszenie_Publikacji,
+        Zgloszenie_Publikacji_Autor,
+        ArchiwalnyPlik,
+    ],
     GR_RAPORTY_WYSWIETLANIE: [],
+    # Wysyłka rekordów do repozytorium DSpace (akcje admina) i konfiguracja
+    # mapowań kolekcji. Grupy nie nadaje się automatycznie — przydziela ją
+    # superuser.
+    GR_EKSPORT_DSPACE: [
+        Mapowanie_DSpace,
+        Regula_Kolekcji_DSpace,
+        Przeliczenie_Kolekcji_DSpace,
+        SentToDSpace,
+        Odpowiednik_DSpace,
+        Dopasowanie_DSpace,
+        Propozycja_Odpowiednika_DSpace,
+    ],
 }
 
 # Słownik na podstawie którego dodajemy użytkowników z danej grupy automatycznie

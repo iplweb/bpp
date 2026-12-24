@@ -1,16 +1,17 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block extratitle %}
-    Import list IF - nowy
+    {% translate "Import list IF - nowy" %}
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "import_list_if:index" %}">import list IF</a></li>
+    <li><a href="{% url "import_list_if:index" %}">{% translate "import list IF" %}</a></li>
 {% endblock %}
 
 {% block content %}{% load static %}
-    <h1>Utwórz nowy import: <a class="button secondary" id="download-example-file"
+    <h1>{% translate "Utwórz nowy import:" %} <a class="button secondary" id="download-example-file"
                                href="{% static "import_list_if/import_list_if_przyklad.xlsx" %}">
         <i class="fi-page-edit"></i>
         pobierz plik wzorcowy

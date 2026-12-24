@@ -11,9 +11,11 @@
 #
 # Wywoływane przez targety Makefile:
 #   make pr PR=856                  # pobierz/odśwież PR i uruchom run-site
+#                                   # (port = numer PR-a; zajęty → „1” z przodu)
 #   make pr PR=856 NO_RUN=1         # tylko przygotuj worktree
 #   make pr PR=856 DUMP=example     # run-site na najnowszym backupie hosta
 #   make pr PR=856 DUMP=plik.sql.gz # ... albo na konkretnym pliku dumpa
+#   make pr PR=856 DUMP=demo        # ... albo na gotowej bazie demo (Trylogia)
 #   make pr PR=856 ARGS="--no-celery --no-browser"
 #   make pr-list                    # lokalne worktree PR-ów + otwarte PR-y
 #   make pr-clean PR=856            # usuń worktree i gałąź pr-856
@@ -36,6 +38,7 @@ start  Pobiera głowę PR-a (refs/pull/<PR>/head — działa też dla forków),
        tworzy worktree bpp-pr-<PR> (albo resetuje istniejący do najnowszego
        commita PR-a), synchronizuje .venv i uruchamia `uv run run-site run`.
        --dump HOST bierze najnowszy db-backup-* z ~/Backups/*HOST*/;
+       --dump demo bierze gotową bazę demo (bin/demo-dump.py, cache);
        bez --dump używany jest $BPP_PR_DUMP (jeśli ustawiony).
 list   Pokazuje lokalne worktree bpp-pr-*, dostępne backupy hostów oraz
        otwarte PR-y na GitHubie.
@@ -91,6 +94,11 @@ backup_host_dirs() {
 # (np. "example" -> najnowszy db-backup-* z ~/Backups/bpp.example.edu.pl/).
 resolve_dump() {
     local spec=$1
+    if [[ "$spec" == "demo" ]]; then
+        # Gotowa baza demo z GitHub Release (pobierana raz, potem z cache).
+        (cd "$MAIN" && uv run --quiet python bin/demo-dump.py pobierz)
+        return
+    fi
     if [[ -e "$spec" ]]; then
         echo "$(cd "$(dirname "$spec")" && pwd)/$(basename "$spec")"
         return
@@ -152,6 +160,33 @@ prepare_node_modules() {
     fi
 }
 
+# Stały port = numer PR-a (PR 1388 → http://localhost:1388/), łatwo
+# zapamiętać, który stack jest którym. Gdy zajęty — ta sama liczba z „1”
+# z przodu (8088 → 18088). Tylko porty ≥ 1024 (niższe wymagają roota);
+# gdy oba zajęte, run-site losuje. Jawne --port w ARGS ma pierwszeństwo.
+port_wolny() {
+    ! (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null
+}
+
+port_dla_pr() {
+    local pr=$1
+    shift
+    local arg port
+    for arg in "$@"; do
+        [[ "$arg" == --port || "$arg" == --port=* ]] && return 1
+    done
+    for port in "$pr" "1$pr"; do
+        (( port >= 1024 && port <= 65535 )) || continue
+        if port_wolny "$port"; then
+            echo "$port"
+            return 0
+        fi
+        echo "Port $port zajęty." >&2
+    done
+    echo "Brak wolnego portu z numerem PR-a — run-site wylosuje inny." >&2
+    return 1
+}
+
 cmd_start() {
     local pr=${1:-}
     require_pr_number "$pr"
@@ -167,6 +202,8 @@ cmd_start() {
         esac
     done
     [[ "$dump" == "none" ]] && dump=""
+    local demo=""
+    [[ "$dump" == "demo" ]] && demo=1
     if [[ -n "$dump" ]]; then
         dump=$(resolve_dump "$dump") || exit 1
         echo "Dump: $dump ($(du -h "$dump" | cut -f1), $(date -r "$dump" '+%Y-%m-%d'))"
@@ -212,19 +249,30 @@ cmd_start() {
 
     prepare_node_modules "$wt"
 
+    if [[ -n "$demo" ]]; then
+        echo "-> pliki media bazy demo do $wt/src/media"
+        (cd "$MAIN" && uv run --quiet python bin/demo-dump.py pobierz \
+            --media "$wt/src/media" >/dev/null)
+    fi
+
     echo "-> uv sync --frozen (własne .venv worktree)"
     (cd "$wt" && uv sync --frozen --quiet)
 
     if [[ -n "$no_run" ]]; then
         echo
         echo "Gotowe. Worktree: $wt"
-        echo "Uruchomienie: cd $wt && uv run run-site run"
+        echo "Uruchomienie: cd $wt && uv run run-site run --port $pr"
         return
     fi
 
     local cmd=(uv run --frozen run-site run)
     [[ -n "$dump" ]] && cmd+=(--from-dump "$dump")
     cmd+=(${runsite_args[@]+"${runsite_args[@]}"})
+    local port
+    if port=$(port_dla_pr "$pr" ${runsite_args[@]+"${runsite_args[@]}"}); then
+        cmd+=(--port "$port")
+        echo "Port: $port (numer PR-a) — http://localhost:$port/"
+    fi
     echo "-> cd $wt && ${cmd[*]}"
     cd "$wt"
     exec "${cmd[@]}"

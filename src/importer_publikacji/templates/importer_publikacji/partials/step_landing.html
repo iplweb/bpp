@@ -1,8 +1,9 @@
+{% load i18n %}
 {% if cancelled %}
     <div class="callout warning" data-closable>
-        Sesja importu została anulowana.
+        {% translate "Sesja importu została anulowana." %}
         <button class="close-button" data-close
-                type="button" aria-label="Zamknij">
+                type="button" aria-label="{% translate "Zamknij" %}">
             <span aria-hidden="true">&times;</span>
         </button>
     </div>
@@ -11,11 +12,20 @@
 <div class="callout">
     <h4>
         <span class="fi-magnifying-glass"></span>
-        Importer publikacji
+        {% translate "Importer publikacji" %}
     </h4>
     <p>
-        Wybierz źródło danych, z którego chcesz zaimportować publikację.
+        {% translate "Wybierz źródło danych, z którego chcesz zaimportować publikację." %}
     </p>
+    {% if pdf_dostepny %}
+        <p id="importer-podpowiedz-pdf">
+            <span class="fi-page-pdf" aria-hidden="true"></span>
+            {% blocktranslate trimmed %}
+                Masz plik PDF pracy? <strong>Przeciągnij go na to okno</strong>
+                albo wybierz kafelek „Plik PDF”.
+            {% endblocktranslate %}
+        </p>
+    {% endif %}
 
     {# Kafelki przekazują dalej kontekst, z którym operator tu przyszedł: #}
     {# ?zgloszenie= (wiązanie ze zgłoszeniem publikacji, FD#443), #}
@@ -36,6 +46,17 @@
                 <span class="tile-desc">{{ p.landing_caption }}</span>
             </a>
         {% endfor %}
+        {# Import wielu DOI naraz (FD#483) — osobny ekran, nie dostawca danych. #}
+        <a class="tile-card"
+           id="tile-wiele-doi"
+           href="{% url 'importer_publikacji:wiele-doi' %}"
+           hx-get="{% url 'importer_publikacji:wiele-doi' %}"
+           hx-target="#importer-wizard"
+           hx-push-url="true">
+            <span class="tile-icon fi-list"></span>
+            <span class="tile-title">{% translate "Import wielu DOI" %}</span>
+            <span class="tile-desc">{% translate "Wklej listę numerów DOI — dane pobiorą się w tle, a każdą pracę sprawdzisz w kreatorze." %}</span>
+        </a>
     </div>
 </div>
 
@@ -44,10 +65,25 @@
         <div class="cell auto">
             <span class="fi-clock"></span>
             {% if in_progress_count %}
-                Masz <strong>{{ in_progress_count }}</strong>
-                {{ in_progress_label }} w toku.
+                {% blocktranslate trimmed count liczba=in_progress_count %}
+                    Masz <strong>{{ liczba }}</strong> import w toku.
+                {% plural %}
+                    Masz <strong>{{ liczba }}</strong> importów w toku.
+                {% endblocktranslate %}
             {% else %}
-                Brak importów w toku.
+                {% translate "Brak importów w toku." %}
+            {% endif %}
+            {% if ostatni_import %}
+                {% with url=ostatni_import.get_continue_url %}
+                    <a id="ostatni-import-link"
+                       href="{{ url }}"
+                       hx-get="{{ url }}"
+                       hx-target="#importer-wizard"
+                       hx-push-url="true">{% translate "Przejdź do ostatniego otwartego, nieukończonego importu" %}</a>
+                    {% if ostatni_import.normalized_data.title %}
+                        <span class="text-muted">(„{{ ostatni_import.normalized_data.title|striptags|truncatechars:60 }}”)</span>
+                    {% endif %}
+                {% endwith %}
             {% endif %}
         </div>
         <div class="cell shrink">
@@ -57,7 +93,7 @@
                hx-get="{% url 'importer_publikacji:sessions' %}"
                hx-target="#importer-wizard"
                hx-push-url="true">
-                Importy w toku / ostatnie
+                {% translate "Importy w toku / ostatnie" %}
                 <span class="fi-arrow-right"></span>
             </a>
         </div>

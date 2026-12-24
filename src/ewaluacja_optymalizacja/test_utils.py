@@ -8,7 +8,11 @@ from bpp.models import (
     Wydawnictwo_Zwarte,
 )
 
-from .utils import kombinacje_autorow_dyscyplin, wersje_dyscyplin
+from .utils import (
+    kombinacje_autorow_dyscyplin,
+    process_record_batch,
+    wersje_dyscyplin,
+)
 
 
 @pytest.mark.django_db
@@ -444,3 +448,19 @@ def test_wersje_dyscyplin_kopiowanie_obiektow_jest_glebkie(
     assert (
         autor_wydaw.dyscyplina_naukowa == oryginal_dyscyplina
     )  # Oryginał niezmieniony
+
+
+def test_process_record_batch_loguje_blad_i_liczy_dalej(mocker, caplog):
+    """Błąd jednego rekordu trafia do logu i nie przerywa paczki."""
+    mocker.patch(
+        "ewaluacja_optymalizacja.utils.safe_wszystkie_wersje_pracy",
+        side_effect=[RuntimeError("awaria"), ["wynik"]],
+    )
+
+    assert process_record_batch([mocker.Mock(pk=1), mocker.Mock(pk=2)]) == (
+        ["wynik"],
+        2,
+    )
+    (wpis,) = [r for r in caplog.records if r.name == "ewaluacja_optymalizacja.utils"]
+    assert "pk=1" in wpis.getMessage()
+    assert wpis.exc_info[0] is RuntimeError

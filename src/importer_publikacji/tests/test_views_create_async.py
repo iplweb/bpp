@@ -36,7 +36,9 @@ def test_create_view_post_enqueues_task_and_marks_creating(
 ):
     client, user = authed_client
 
-    with patch("importer_publikacji.views.wizard.create_publication_task") as mock_task:
+    with patch(
+        "importer_publikacji.views.wizard.tworzenie.create_publication_task"
+    ) as mock_task:
         mock_task.delay.return_value.id = "create-task-uuid"
         url = reverse(
             "importer_publikacji:create",
@@ -55,7 +57,9 @@ def test_create_view_post_enqueues_task_and_marks_creating(
 def test_create_view_post_with_pbn_flag_passes_true(authed_client, review_session):
     client, _ = authed_client
 
-    with patch("importer_publikacji.views.wizard.create_publication_task") as mock_task:
+    with patch(
+        "importer_publikacji.views.wizard.tworzenie.create_publication_task"
+    ) as mock_task:
         mock_task.delay.return_value.id = "create-task-uuid"
         url = reverse(
             "importer_publikacji:create",
@@ -75,7 +79,9 @@ def test_create_view_post_persists_pbn_export_pending_to_matched_data(
     honor the original PBN choice on retry. Task 12 must persist it."""
     client, _ = authed_client
 
-    with patch("importer_publikacji.views.wizard.create_publication_task") as mock_task:
+    with patch(
+        "importer_publikacji.views.wizard.tworzenie.create_publication_task"
+    ) as mock_task:
         mock_task.delay.return_value.id = "create-task-uuid"
         url = reverse(
             "importer_publikacji:create",
@@ -98,7 +104,9 @@ def test_create_view_post_idempotent_for_creating_session(authed_client):
         status=ImportSession.Status.CREATING,
     )
 
-    with patch("importer_publikacji.views.wizard.create_publication_task") as mock_task:
+    with patch(
+        "importer_publikacji.views.wizard.tworzenie.create_publication_task"
+    ) as mock_task:
         url = reverse(
             "importer_publikacji:create",
             kwargs={"session_id": session.pk},
@@ -121,7 +129,9 @@ def test_create_view_post_idempotent_for_completed_session(authed_client):
         status=ImportSession.Status.COMPLETED,
     )
 
-    with patch("importer_publikacji.views.wizard.create_publication_task") as mock_task:
+    with patch(
+        "importer_publikacji.views.wizard.tworzenie.create_publication_task"
+    ) as mock_task:
         url = reverse(
             "importer_publikacji:create",
             kwargs={"session_id": session.pk},
@@ -140,7 +150,9 @@ def test_create_view_post_persists_pbn_export_pending_false(
     should be False (not unset)."""
     client, _ = authed_client
 
-    with patch("importer_publikacji.views.wizard.create_publication_task") as mock_task:
+    with patch(
+        "importer_publikacji.views.wizard.tworzenie.create_publication_task"
+    ) as mock_task:
         mock_task.delay.return_value.id = "create-task-uuid"
         url = reverse(
             "importer_publikacji:create",

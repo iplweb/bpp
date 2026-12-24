@@ -42,6 +42,7 @@ class Praca_HabilitacyjnaSerializer(
             "jezyk_alt",
             "charakter_formalny",
             "typ_kbn",
+            "typ_mnisw",
             #
             "www",
             "dostep_dnia",
@@ -51,10 +52,12 @@ class Praca_HabilitacyjnaSerializer(
             "pubmed_id",
             "pmc_id",
             "doi",
+            "dane_badawcze",
             "pbn_id",
             #
             "impact_factor",
             "punkty_kbn",
+            "punkty_mnisw",
             #
             "informacje",
             "szczegoly",

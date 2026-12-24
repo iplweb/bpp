@@ -1,0 +1,24 @@
+{% extends "dwuskladnikowe/_strona.html" %}
+{% load i18n static %}
+
+{% block tresc %}
+    <h2>{% translate "Dodaj klucz sprzętowy" %}</h2>
+    {% if blad %}
+        <div class="callout alert" role="alert"><span class="fi-alert" aria-hidden="true"></span> {{ blad }}</div>
+    {% endif %}
+    <form method="post" action="{% url 'dwuskladnikowe:klucz_dodaj' %}" class="callout" data-klucz="dodaj"
+          data-nieobslugiwane="{% translate "Ta przeglądarka nie obsługuje kluczy sprzętowych albo strona nie jest otwarta przez https." %}"
+          data-juz-dodany="{% translate "Ten klucz jest już dodany do Twojego konta." %}"
+          data-nieudane="{% translate "Nie udało się odczytać klucza. Spróbuj jeszcze raz." %}">
+        {% csrf_token %}
+        <input type="hidden" name="odpowiedz_klucza">
+        <label for="id_nazwa">{% translate "Nazwa klucza, np. „YubiKey przy kluczach do domu”" %}</label>
+        <input type="text" name="nazwa" id="id_nazwa" maxlength="100" required value="{{ nazwa }}" autofocus>
+        <p>{% translate "Kliknij „Dodaj klucz”, włóż klucz do portu USB i dotknij go, gdy zacznie migać." %}</p>
+        <p class="callout alert" role="alert" data-klucz-blad hidden></p>
+        <button type="submit" class="button">{% translate "Dodaj klucz" %}</button>
+    </form>
+    {{ opcje_klucza|json_script:"opcje-klucza" }}
+    <script src="{% static 'dwuskladnikowe/js/klucz.js' %}" defer></script>
+    <p><a href="{% url 'dwuskladnikowe:panel' %}">{% translate "Anuluj" %}</a></p>
+{% endblock %}

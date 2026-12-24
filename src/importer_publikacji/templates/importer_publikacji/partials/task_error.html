@@ -1,8 +1,35 @@
+{% load i18n %}{% if naglowek_oob %}<h1 id="naglowek-importu" hx-swap-oob="true">{% translate "Import publikacji nie powiódł się" %}</h1>{% endif %}
+{% if naglowek_oob %}{% include "importer_publikacji/partials/_zakladki_statusu.html" with oob=True %}{% endif %}
+{% load importer_tags %}
 <div class="callout alert">
     {# Naglowek bledu importu - polski komunikat dla usera #}
-    <h4><span class="fi-x"></span> Wystąpił błąd</h4>
+    <h4><span class="fi-x"></span> {% translate "Wystąpił błąd" %}</h4>
 
-    <p>{{ session.last_error_message }}</p>
+    {# komunikat_bledu: zapisany po polsku komunikat w języku strony (task_status.py). #}
+    <p>{{ komunikat_bledu|default:session.last_error_message|wyroznij_identyfikatory }}</p>
+
+    {% if session.last_failed_stage == "create" and session.created_record_id %}
+        {# Błąd padł po utworzeniu rekordu (np. przy kolejce eksportu PBN). #}
+        <p class="praca-juz-utworzona">
+            {% translate "Praca została już utworzona w BPP" %}{% if session.created_record_admin_url %}
+            (<a href="{{ session.created_record_admin_url }}">{% translate "otwórz w module redagowania" %}</a>){% endif %}.
+            {% translate "„Spróbuj ponownie” poprosi o potwierdzenie utworzenia jej drugi raz." %}
+        </p>
+    {% endif %}
+
+    {% if session.last_error_kind == "polaczenie" %}
+        {# Brak połączenia ze źródłem — identyfikator jest dobry, wystarczy ponowić #}
+        <p class="blad-polaczenia-podpowiedz">
+            {% blocktranslate trimmed %}
+                Źródło chwilowo nie odpowiada. Identyfikator jest w porządku —
+                kliknij „Spróbuj ponownie” za kilka minut.
+            {% endblocktranslate %}
+        </p>
+    {% endif %}
+
+    {% if autorzy_niezgodna_dyscyplina %}
+        {% include "importer_publikacji/partials/_autorzy_niezgodna_dyscyplina.html" with retry_hint=True %}
+    {% endif %}
 
     {# Flex wyrownuje przycisk w formularzu z linkiem w jednej linii #}
     <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.5rem;">
@@ -11,13 +38,23 @@
               style="margin:0;">
             {% csrf_token %}
             <button type="submit" class="button primary" style="margin:0;">
-                <span class="fi-refresh"></span> Spróbuj ponownie
+                <span class="fi-refresh"></span> {% translate "Spróbuj ponownie" %}
             </button>
         </form>
 
+        {% if session.last_failed_stage == "fetch" and session.identifier and session.last_error_kind != "polaczenie" %}
+            {# Błąd pobierania — zwykle literówka w identyfikatorze: wróć #}
+            {# do formularza z wpisaną wartością, żeby ją poprawić. Przy #}
+            {# braku połączenia ze źródłem identyfikator jest dobry — bez przycisku. #}
+            <a href="{% url 'importer_publikacji:index' %}?provider={{ session.provider_name|urlencode }}&amp;identifier={{ session.identifier|urlencode }}"
+               class="button secondary popraw-identyfikator"
+               style="margin:0;">
+                <span class="fi-pencil"></span> {% translate "Popraw i pobierz ponownie" %}
+            </a>
+        {% endif %}
         <a href="{% url 'importer_publikacji:index' %}" class="button secondary"
            style="margin:0;">
-            <span class="fi-arrow-left"></span> Wróć do początku
+            <span class="fi-arrow-left"></span> {% translate "Wróć do początku" %}
         </a>
     </div>
 
@@ -25,7 +62,7 @@
         <details style="margin-top: 1rem;">
             {# Sekcja widoczna tylko dla superusera #}
             <summary><strong>Traceback (admin)</strong></summary>
-            <pre style="background:#f4f4f4;padding:1rem;overflow:auto;">{{ session.last_error_traceback }}</pre>
+            <pre style="background:var(--bpp-tlo-pow-2, #f4f4f4);padding:1rem;overflow:auto;">{{ session.last_error_traceback }}</pre>
         </details>
     {% endif %}
 </div>

@@ -1,15 +1,19 @@
-{% extends "base.html" %}{% load render_table from django_tables2 %}
+{% extends "base.html" %}{% load i18n static %}
+{% load render_table from django_tables2 %}
 
 {% block extratitle %}
-    Import Polon - szczegóły {{ object.plik.name }}
+    Import Polon - szczegóły {{ object.nazwa_pliku }}
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "import_polon:index" %}">import Polon</a></li>
-    <li class="current">import {{ object.plik.name }}</li>
+    <li><a href="{% url "import_polon:index" %}">{% translate "import Polon" %}</a></li>
+    <li class="current">{% translate "import" %} {{ object.nazwa_pliku }}</li>
 {% endblock %}
 
+
+{# Szeroka strona: treść do 1600 px, tabela szersza sięga krawędzi okna (_szeroka-tabela.scss). #}
+{% block klasa_kontenera_tresci %} bpp-kontener-szeroki{% endblock %}
 
 {% block content %}
     <style>
@@ -28,7 +32,7 @@
             font-size: 0.8rem;
         }
         .compact-table .table-border-right {
-            border-right: 1px solid #ddd !important;
+            border-right: 1px solid var(--bpp-ramka, #ddd) !important;
         }
         .compact-table a {
             font-size: 0.85rem;
@@ -38,23 +42,40 @@
             margin-top: 0.1rem;
         }
 
-        /* Filter checkbox styling */
-        .filter-checkbox-label {
+        /* Lista rodzajów zmiany w filtrach: w rzędzie, zawijana. */
+        .rodzaje-zmian > div {
             display: flex;
-            align-items: center;
-            margin-top: 1.5rem;
-            font-weight: 500;
+            flex-wrap: wrap;
+            gap: 0.25rem 1.5rem;
+        }
+        .rodzaje-zmian {
+            padding: 0.5rem 1rem;
+        }
+        ul.tabs {
+            margin-bottom: 1rem;
+        }
+        ul.tabs .is-active > a {
+            background: var(--bpp-tlo-pow-2, #e6e6e6);
+            font-weight: 600;
+        }
+        .rodzaje-zmian label {
             cursor: pointer;
         }
-        .filter-checkbox-label input[type="checkbox"] {
-            width: 1.25rem;
-            height: 1.25rem;
-            margin-right: 0.5rem;
-            cursor: pointer;
+        .rodzaje-zmian input[type="checkbox"] {
+            margin: 0 0.35rem 0 0;
+        }
+        .compact-table input[type="checkbox"] {
+            margin: 0;
+        }
+        .zmiana-przed {
+            color: var(--bpp-tekst-przygaszony, #6c757d);
+        }
+        .zmiana-po {
+            font-weight: 600;
         }
 
         /* Anchor padding to prevent hiding behind top bar */
-        a[name="filtry"] {
+        a[name="zakladki"] {
             display: block;
             padding-top: 150px;
             margin-top: -150px;
@@ -79,8 +100,8 @@
 
         /* Modern pagination styling */
         .pagination {
-            background: #f8f9fa;
-            border: 1px solid #dee2e6;
+            background: var(--bpp-tlo-pow-2, #f8f9fa);
+            border: 1px solid var(--bpp-ramka, #dee2e6);
             border-radius: 8px;
             padding: 0.75rem 1rem;
             margin: 1.5rem 0;
@@ -97,15 +118,15 @@
 
         .pagination li a,
         .pagination li span {
-            background: #fff;
-            border: 1px solid #dee2e6;
+            background: var(--bpp-tlo-pow, #fff);
+            border: 1px solid var(--bpp-ramka, #dee2e6);
             border-radius: 6px;
             padding: 0.5rem 0.75rem;
             margin: 0 0.25rem;
             font-weight: 500;
             transition: all 0.2s ease;
             text-decoration: none;
-            color: #007bff;
+            color: var(--bpp-akcent, #007bff);
         }
 
         .pagination li a:hover {
@@ -126,16 +147,16 @@
 
         .pagination li.disabled a,
         .pagination li.disabled span {
-            background: #e9ecef;
-            color: #6c757d;
-            border-color: #dee2e6;
+            background: var(--bpp-tlo-pow-2, #e9ecef);
+            color: var(--bpp-tekst-przygaszony, #6c757d);
+            border-color: var(--bpp-ramka, #dee2e6);
             cursor: not-allowed;
         }
 
         .pagination li.ellipsis span {
             background: transparent;
             border: none;
-            color: #6c757d;
+            color: var(--bpp-tekst-przygaszony, #6c757d);
             padding: 0 0.5rem;
         }
 
@@ -155,23 +176,37 @@
 
         .pagination .pagination-previous.disabled a,
         .pagination .pagination-next.disabled a {
-            background: #e9ecef;
-            color: #6c757d;
-            border-color: #dee2e6;
+            background: var(--bpp-tlo-pow-2, #e9ecef);
+            color: var(--bpp-tekst-przygaszony, #6c757d);
+            border-color: var(--bpp-ramka, #dee2e6);
         }
     </style>
 
-    <h1>Import danych {{ object.plik.name }}</h1>
+    <h1>Import danych {{ object.nazwa_pliku }}</h1>
     {% if object.zapisz_zmiany_do_bazy %}
         <div class="panel callout success">
-            <h2>Zmiany wprowadzono do bazy dancyh</h2>
+            <h2>Zmiany wprowadzono do bazy danych</h2>
+            {% include "import_polon/_przycisk_cofnij.html" with imp=object %}
+        </div>
+    {% elif object.zapis_przez_zaznaczanie %}
+        <div class="panel callout warning">
+            <h2>To jest podgląd zmian.</h2>
+            {% if podglad_sprzed_zaznaczania %}
+                <p>Ten podgląd powstał przed aktualizacją BPP i nie można go zapisać. Przygotuj nowy podgląd.</p>
+            {% else %}
+                <p>Zaznacz na liście „Zmiany” osoby, które chcesz zapisać, i kliknij „Zapisz zaznaczone” pod tabelą.
+                    Pozostałych osób import nie zmieni; możesz je zapisać później.</p>
+            {% endif %}
         </div>
     {% else %}
         <div class="panel callout warning">
             <h2>Zmiany nie zostały wprowadzone do bazy danych.</h2> Import został uruchomiony bez opcji zapisywania
             danych do bazy, więc to co widzisz poniżej, to informacja, która byłaby wprowadzona do bazy, gdyby
             zaznaczono opcję zapisywania zmian do bazy.
-            {% if object.finished_successfully %}
+            {% if object.finished_successfully and object.plik_byl_zaszyfrowany %}
+                {% url 'import_polon:utworz-import' as nowy_import_url %}
+                {% include "import_polon/_plik_z_haslem_usuniety.html" %}
+            {% elif object.finished_successfully %}
                 <p style="margin-top: 1rem; margin-bottom: 0;">
                     <a href="{% url 'import_polon:importplikupolon-zapisz-do-bazy' object.pk %}"
                        class="button alert" style="margin-bottom: 0;">
@@ -182,99 +217,67 @@
         </div>
     {% endif %}
 
-    {% if object.finished_successfully and unmatched_count > 0 %}
-        <div class="panel callout secondary">
-            <h5><strong>Autorzy z przypisaniami dyscyplin w BPP, którzy nie byli w pliku Excel ({{ unmatched_count }})</strong></h5>
-            <p>Poniższa tabela pokazuje autorów, którzy mają przypisania dyscyplin dla roku {{ object.rok }} w systemie BPP, ale nie znaleźli się w importowanym pliku Excel.</p>
-
-            <button id="toggle-unmatched" class="button small">
-                <span id="toggle-text">Pokaż</span> niezmatchowane autorów ({{ unmatched_count }})
-            </button>
-
-            <div id="unmatched-table-container" style="display: none; margin-top: 1rem;">
-                <table class="compact-table">
-                    <thead>
-                        <tr>
-                            <th>Autor</th>
-                            <th>Liczba prac</th>
-                            <th>Dyscyplina</th>
-                            <th>Subdyscyplina</th>
-                            <th>Rodzaj autora</th>
-                            <th>Wymiar etatu</th>
-                            <th>Procent dyscypliny</th>
-                            <th>Procent subdyscypliny</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for ad in unmatched_autor_dyscyplina %}
-                            <tr>
-                                <td>
-                                    <a href="{% url "bpp:browse_autor" ad.autor.pk %}">{{ ad.autor }}</a>
-                                </td>
-                                <td>{{ ad.liczba_prac }}</td>
-                                <td>{{ ad.dyscyplina_naukowa|default:"" }}</td>
-                                <td>{{ ad.subdyscyplina_naukowa|default:"" }}</td>
-                                <td>{{ ad.rodzaj_autora|default:"" }}</td>
-                                <td>{{ ad.wymiar_etatu|default:"" }}</td>
-                                <td>{{ ad.procent_dyscypliny|default:"" }}</td>
-                                <td>{{ ad.procent_subdyscypliny|default:"" }}</td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-        <script>
-            document.addEventListener('DOMContentLoaded', function() {
-                const toggleBtn = document.getElementById('toggle-unmatched');
-                const toggleText = document.getElementById('toggle-text');
-                const container = document.getElementById('unmatched-table-container');
-
-                toggleBtn.addEventListener('click', function() {
-                    if (container.style.display === 'none') {
-                        container.style.display = 'block';
-                        toggleText.textContent = 'Ukryj';
-                    } else {
-                        container.style.display = 'none';
-                        toggleText.textContent = 'Pokaż';
-                    }
-                });
-            });
-        </script>
+    {% if object.zrodlo == "polon_api" %}
+        <p>
+            Uczelnia: <strong>{{ object.uczelnia|default:"" }}</strong>, rok: <strong>{{ object.rok }}</strong>{% if object.stan_danych_polon %}{% with d=object.stan_danych_polon %},
+                stan na dzień: <strong>{{ d.dzien|date:"j E Y" }}</strong>{% if d.pobrano %},
+                dane pobrane z POL-on: <strong>{{ d.pobrano|date:"j E Y, H:i" }}</strong>{% if d.najstarsze %}
+                    (część osób wcześniej, najdawniej {{ d.najstarsze|date:"j E Y" }}){% endif %}{% endif %}{% endwith %}{% endif %}.
+        </p>
     {% endif %}
 
-    {% if object.finished_successfully %}
+    {% for zapis in object.zapisy.all %}
+        <div class="panel callout {% if zapis.mozna_cofnac %}success{% else %}secondary{% endif %}">
+            <p>{{ zapis.utworzono|date:"j E Y, H:i" }}: {% if zapis.rodzaj == "zatrudnienia" %}zakończono zatrudnienie osób{% else %}zapisano osób{% endif %}: <strong>{{ zapis.liczba_osob }}</strong>.</p>
+            {% if zapis.mozna_cofnac %}
+                <a href="{{ zapis.url_cofniecia }}" class="button warning"><span class="fi-arrow-left"></span> Cofnij ten zapis</a>
+            {% elif zapis.cofniecie %}
+                <a href="{{ zapis.url_cofniecia }}" class="button secondary"><span class="fi-arrow-left"></span> Zapis cofnięty — szczegóły</a>
+            {% endif %}
+        </div>
+    {% endfor %}
 
-        {% if filter_form %}
-            <a name="filtry"></a>
+    {% if object.finished_successfully %}
+        <a name="zakladki"></a>
+        <ul class="tabs" aria-label="Wyniki importu">
+            {% for z in zakladki %}
+                <li class="tabs-title{% if z.aktywna %} is-active{% endif %}">
+                    <a href="{{ z.adres }}"{% if z.aktywna %} aria-current="page"{% endif %}>{{ z.etykieta }} ({{ z.liczba }})</a>
+                </li>
+            {% endfor %}
+        </ul>
+
+        {% if widok == "spoza" %}
+            {% include "import_polon/_osoby_spoza_importu.html" %}
+        {% else %}
             <div class="panel callout primary">
                 <h5><strong>Filtry</strong></h5>
-                <form method="get" action="#filtry" class="filter-form" id="filter-form">
+                <form method="get" action="#zakladki" class="filter-form" id="filter-form">
+                    <input type="hidden" name="widok" value="{{ widok }}">
                     <div class="row">
-                        <div class="medium-3 columns">
+                        <div class="medium-4 columns">
                             {{ filter_form.autor_wiersz.label_tag }}
                             {{ filter_form.autor_wiersz }}
                         </div>
-                        <div class="medium-3 columns">
+                        <div class="medium-4 columns">
                             {{ filter_form.dyscyplina.label_tag }}
                             {{ filter_form.dyscyplina }}
                         </div>
-                        <div class="medium-3 columns">
+                        <div class="medium-4 columns">
                             {{ filter_form.grupa_stanowisk.label_tag }}
                             {{ filter_form.grupa_stanowisk }}
                         </div>
-                        <div class="medium-3 columns">
-                            <label class="filter-checkbox-label">
-                                {{ filter_form.pokaz_tylko_roznice }}
-                                {{ filter_form.pokaz_tylko_roznice.label }}
-                            </label>
-                        </div>
                     </div>
+                    {% if widok == "zmiana" and filter_form.fields.rodzaj.choices %}
+                        <fieldset class="rodzaje-zmian">
+                            <legend>Rodzaj zmiany (pokaż osoby, które mają co najmniej jedną z zaznaczonych)</legend>
+                            {{ filter_form.rodzaj }}
+                        </fieldset>
+                    {% endif %}
                     <div class="row" style="margin-top: 0.75rem;">
                         <div class="medium-12 columns">
                             <button type="submit" class="button">Filtruj</button>
-                            <a href="?page=1#filtry" class="button secondary">Wyczyść filtry</a>
+                            <a href="?widok={{ widok }}#zakladki" class="button secondary">Wyczyść filtry</a>
                             {% if is_filtered %}
                                 <span class="label secondary" style="margin-left: 0.5rem;">Filtry aktywne</span>
                             {% endif %}
@@ -283,91 +286,32 @@
                 </form>
             </div>
 
-            <script>
-                document.addEventListener('DOMContentLoaded', function() {
-                    const dyscyplinaSelect = document.querySelector('select[name="dyscyplina"]');
-                    if (dyscyplinaSelect) {
-                        dyscyplinaSelect.addEventListener('change', function() {
-                            this.form.submit();
-                        });
-                    }
-
-                    const grupaStanowiskSelect = document.querySelector('select[name="grupa_stanowisk"]');
-                    if (grupaStanowiskSelect) {
-                        grupaStanowiskSelect.addEventListener('change', function() {
-                            this.form.submit();
-                        });
-                    }
-
-                    const pokazTylkoRozniceCheckbox = document.querySelector('input[name="pokaz_tylko_roznice"]');
-                    if (pokazTylkoRozniceCheckbox) {
-                        pokazTylkoRozniceCheckbox.addEventListener('change', function() {
-                            this.form.submit();
-                        });
-                    }
-                });
-            </script>
+            <a name="pager"></a>
+            {% include "pagination/pagination_with_anchor.html" %}
+            {% if object_list %}
+                {% if zaznaczanie %}
+                    <form method="post" id="zapis-form"
+                          action="{% url 'import_polon:importplikupolon-zapisz-zaznaczone' object.pk %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="powrot" value="{{ request.GET.urlencode }}">
+                        {% include "import_polon/_wiersze_importu.html" %}
+                        <p>„Zaznacz wszystkie widoczne” pomija usunięcia wpisu i zmiany rodzaju autora z N na inny:
+                            takie osoby zaznacz samodzielnie. Zmiana filtra albo strony czyści zaznaczenie.</p>
+                        <button type="button" class="button secondary" id="zaznacz-widoczne">Zaznacz wszystkie widoczne</button>
+                        <button type="submit" class="button alert" id="zapisz-zaznaczone">
+                            <span class="fi-save"></span> Zapisz zaznaczone <span id="ile-zaznaczonych"></span>
+                        </button>
+                    </form>
+                {% else %}
+                    {% include "import_polon/_wiersze_importu.html" %}
+                {% endif %}
+            {% else %}
+                <p>{% if is_filtered %}Żaden wiersz nie pasuje do filtrów.{% else %}Brak osób w tej zakładce.{% endif %}</p>
+            {% endif %}
+            {% include "pagination/pagination_with_anchor.html" %}
         {% endif %}
-
-        <a name="pager"></a>
-        {% include "pagination/pagination_with_anchor.html" %}
-        <table class="compact-table">
-            <thead>
-            <tr>
-                <th>Wiersz</th>
-                <th>Autor</th>
-                <th>Dyscyplina</th>
-                <th>Subdyscyplina</th>
-                <th>Oświadczona dyscyplina pierwsza</th>
-                <th>Oświadczona dyscyplina druga</th>
-                <th>Procent dyscypliny</th>
-                <th>Wielkość etatu (dziesiętna)</th>
-                <th class="table-border-right">Grupa stanowiska</th>
-                <th>Match autora w BPP</th>
-                <th>Match dyscypliny w BPP</th>
-                <th>Match subdyscypliny w BPP</th>
-                <th class="table-border-right">Rodzaj autora</th>
-                <th>Rezultat importu</th>
-            </tr>
-
-            </thead>
-            <tbody>
-            {% for row in object_list %}
-                <tr>
-                    <td>{{ row.nr_wiersza }}</td>
-                    <td>{{ row.dane_z_xls.NAZWISKO }} {{ row.dane_z_xls.IMIE }} {{ row.dane_z_xls.STOPIEN_TYTUL_AKTUALNY_NA_DZIEN_WYGENEROWANIA_RAPORTU }}</td>
-                    <td>{{ row.dane_z_xls.DYSCYPLINA_N|default:"" }}</td>
-                    <td>{{ row.dane_z_xls.DYSCYPLINA_N_KOLEJNA|default:"" }}</td>
-                    <td>{{ row.dane_z_xls.OSWIADCZONA_DYSCYPLINA_PIERWSZA|default:"" }}</td>
-                    <td>{{ row.dane_z_xls.OSWIADCZONA_DYSCYPLINA_DRUGA|default:"" }}</td>
-                    <td>{{ row.dane_z_xls.PROCENTOWY_UDZIAL_PIERWSZA_DYSCYPLINA|default:"" }}</td>
-                    <td>{{ row.dane_z_xls.WIELKOSC_ETATU_PREZENTACJA_DZIESIETNA }}</td>
-                    <td class="table-border-right">{{ row.dane_z_xls.GRUPA_STANOWISK|default:"" }}</td>
-                    <td>
-                        {% if row.autor %}
-                            <a href="{% url "bpp:browse_autor" row.autor.pk %}">{{ row.autor }}</a>
-                        {% endif %}
-                    </td>
-                    <td>{{ row.dyscyplina_naukowa|default:"" }}</td>
-                    <td>{{ row.subdyscyplina_naukowa|default:"" }}</td>
-                    <td class="table-border-right">
-                        {% if row.autor %}
-                            {% for autor_dyscyplina in row.autor.autor_dyscyplina_set.all %}
-                                {% if autor_dyscyplina.rok == object.rok %}
-                                    {{ autor_dyscyplina.rodzaj_autora.nazwa }}
-                                {% endif %}
-                            {% endfor %}
-                        {% endif %}
-                    </td>
-                    <td>{{ row.rezultat|default:"" }}</td>
-                </tr>
-            {% endfor %}
-            </tbody>
-        </table>
-
-        {% include "pagination/pagination_with_anchor.html" %}
-
     {% endif %}
 
-
+    {# Filtry wysyłane od razu po zmianie listy. #}
+    <script src="{% static 'import_polon/js/lista-wierszy.js' %}"></script>
 {% endblock %}

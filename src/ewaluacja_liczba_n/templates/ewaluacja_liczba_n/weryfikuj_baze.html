@@ -1,28 +1,29 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 
-{% block title %}Weryfikacja poprawności bazy - Liczba N{% endblock %}
+{% block title %}{% translate "Weryfikacja poprawności bazy - Liczba N" %}{% endblock %}
 
 {% block breadcrumbs %}
-    <li><a href="/">Strona główna</a></li>
-    <li><a href="{% url 'ewaluacja_liczba_n:index' %}">Liczba N</a></li>
-    <li class="current">Weryfikacja poprawności bazy</li>
+    <li><a href="/">{% translate "Strona główna" %}</a></li>
+    <li><a href="{% url 'ewaluacja_liczba_n:index' %}">{% translate "Liczba N" %}</a></li>
+    <li class="current">{% translate "Weryfikacja poprawności bazy" %}</li>
 {% endblock %}
 
 {% block content %}
 <div class="row">
     <div class="large-12 columns">
         <h1><i class="fi-magnifying-glass"></i> Weryfikacja poprawności bazy danych</h1>
-        <p class="lead">Analiza poprawności danych Autor_Dyscyplina dla lat 2022-2025</p>
+        <p class="lead">Analiza poprawności danych Autor_Dyscyplina dla lat {{ okres_ewaluacji }}</p>
 
         <!-- Section 1: By rodzaj_pracownika -->
         <div class="callout">
-            <h3>1. Autor_Dyscyplina według rodzaju pracownika (2022-2025)</h3>
+            <h3>1. Autor_Dyscyplina według rodzaju pracownika ({{ okres_ewaluacji }})</h3>
             <table class="hover stack">
                 <thead>
                     <tr>
-                        <th>Rodzaj pracownika</th>
-                        <th class="text-right">Liczba rekordów</th>
+                        <th>{% translate "Rodzaj pracownika" %}</th>
+                        <th class="text-right">{% translate "Liczba rekordów" %}</th>
                         <th class="text-center">Akcje</th>
                     </tr>
                 </thead>
@@ -35,16 +36,16 @@
                             {% if item.liczba > 0 %}
                             <a href="/admin/bpp/autor_dyscyplina/?q={% if item.query_key == 'rodzaj_n' %}{{ djangoql_queries.rodzaj_n|urlencode }}{% elif item.query_key == 'rodzaj_d' %}{{ djangoql_queries.rodzaj_d|urlencode }}{% elif item.query_key == 'rodzaj_z' %}{{ djangoql_queries.rodzaj_z|urlencode }}{% else %}{{ djangoql_queries.brak_danych|urlencode }}{% endif %}"
                                class="button small primary" target="_blank">
-                                <i class="fi-link"></i> Zobacz w module redagowania
+                                <i class="fi-link"></i> {% translate "Zobacz w module redagowania" %}
                             </a>
                             {% else %}
-                            <span class="label secondary">Brak rekordów</span>
+                            <span class="label secondary">{% translate "Brak rekordów" %}</span>
                             {% endif %}
                         </td>
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="3" class="text-center">Brak danych</td>
+                        <td colspan="3" class="text-center">{% translate "Brak danych" %}</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -52,8 +53,8 @@
 
             {% if bez_rodzaju_zatrudnienia > 0 %}
             <div class="callout alert" style="margin-top: 1rem;">
-                <h5 style="color: #cc4b37;">
-                    <span class="fi-alert"></span> Ostrzeżenie: Autor_Dyscyplina bez rodzaju zatrudnienia
+                <h5 style="color: var(--bpp-tekst-blad, #cc4b37);">
+                    <span class="fi-alert"></span> {% translate "Ostrzeżenie: Autor_Dyscyplina bez rodzaju zatrudnienia" %}
                 </h5>
                 <div class="grid-x grid-margin-x">
                     <div class="cell medium-6">
@@ -61,13 +62,12 @@
                             Liczba rekordów bez rodzaju zatrudnienia (brak danych):
                             <strong>{{ bez_rodzaju_zatrudnienia }}</strong>
                         </p>
-                        <p><small>Te rekordy wymagają uzupełnienia informacji
-                            o rodzaju zatrudnienia.</small></p>
+                        <p>{% translate "<small>Te rekordy wymagają uzupełnienia informacji o rodzaju zatrudnienia.</small>" %}</p>
                     </div>
                     <div class="cell medium-6 text-right">
                         <a href="/admin/bpp/autor_dyscyplina/?q={{ djangoql_queries.brak_danych|urlencode }}"
                            class="button alert" target="_blank">
-                            <span class="fi-alert"></span> Zobacz problematyczne rekordy
+                            <span class="fi-alert"></span> {% translate "Zobacz problematyczne rekordy" %}
                         </a>
                         <form method="post"
                               action="{% url 'ewaluacja_liczba_n:ustaw-rodzaj-autora' %}"
@@ -76,7 +76,7 @@
                             <div class="input-group">
                                 <select name="rodzaj_autora" class="input-group-field"
                                         required style="margin-bottom: 0;">
-                                    <option value="">-- wybierz rodzaj --</option>
+                                    <option value="">{% translate "-- wybierz rodzaj --" %}</option>
                                     {% for rodzaj in rodzaje_autora_lista %}
                                     <option value="{{ rodzaj.id }}">
                                         {{ rodzaj.nazwa }} ({{ rodzaj.skrot }})
@@ -86,7 +86,7 @@
                                 <div class="input-group-button">
                                     <button type="submit" class="button warning"
                                             data-confirm="Czy na pewno ustawić wybrany rodzaj autora dla {{ bez_rodzaju_zatrudnienia }} rekordów? Tej operacji nie można cofnąć!">
-                                        <i class="fi-wrench"></i> Ustaw wszystkim
+                                        <i class="fi-wrench"></i> {% translate "Ustaw wszystkim" %}
                                     </button>
                                 </div>
                             </div>
@@ -99,21 +99,20 @@
 
         <!-- Section 2: Without wymiar_etatu -->
         <div class="callout {% if bez_wymiaru_etatu > 0 %}alert{% else %}success{% endif %}">
-            <h3>2. Autor_Dyscyplina bez informacji o wymiarze etatu</h3>
+            <h3>{% translate "2. Autor_Dyscyplina bez informacji o wymiarze etatu" %}</h3>
             <div class="grid-x grid-margin-x">
                 <div class="cell medium-8">
                     <p>Liczba rekordów bez wymiaru etatu lub z wymiarem równym 0:
                         <strong>{{ bez_wymiaru_etatu }}</strong></p>
                     {% if bez_wymiaru_etatu > 0 %}
-                    <p><small>Brak wymiaru etatu uniemożliwia poprawne obliczenie
-                        liczby N dla dyscypliny.</small></p>
+                    <p>{% translate "<small>Brak wymiaru etatu uniemożliwia poprawne obliczenie liczby N dla dyscypliny.</small>" %}</p>
                     {% endif %}
                 </div>
                 <div class="cell medium-4 text-right">
                     {% if bez_wymiaru_etatu > 0 %}
                         <a href="/admin/bpp/autor_dyscyplina/?q={{ djangoql_queries.bez_wymiaru|urlencode }}"
                            class="button alert" target="_blank">
-                            <i class="fi-alert"></i> Zobacz problematyczne rekordy
+                            <i class="fi-alert"></i> {% translate "Zobacz problematyczne rekordy" %}
                         </a>
                         <form method="post"
                               action="{% url 'ewaluacja_liczba_n:ustaw-wymiar-etatu' %}"
@@ -121,12 +120,12 @@
                             {% csrf_token %}
                             <button type="submit" class="button warning"
                                     data-confirm="Czy na pewno ustawić wymiar etatu 1.0 dla {{ bez_wymiaru_etatu }} rekordów? Tej operacji nie można cofnąć!">
-                                <i class="fi-wrench"></i> Ustaw wymiar etatu 1.0 wszystkim
+                                <i class="fi-wrench"></i> {% translate "Ustaw wymiar etatu 1.0 wszystkim" %}
                             </button>
                         </form>
                     {% else %}
                         <span class="button success disabled">
-                            <i class="fi-check"></i> Wszystko w porządku
+                            <i class="fi-check"></i> {% translate "Wszystko w porządku" %}
                         </span>
                     {% endif %}
                 </div>
@@ -135,27 +134,24 @@
 
         <!-- Section 3: Without procent_dyscypliny (N/sloty authors) -->
         <div class="callout {% if bez_procent_n_sloty > 0 %}alert{% else %}success{% endif %}">
-            <h3>3. Autor_Dyscyplina z brakującymi procentami dyscyplin
-                (autor w N lub licz sloty)</h3>
+            <h3>{% translate "3. Autor_Dyscyplina z brakującymi procentami dyscyplin (autor w N lub licz sloty)" %}</h3>
             <div class="grid-x grid-margin-x">
                 <div class="cell medium-8">
                     <p>Liczba rekordów z problemami: <strong>{{ bez_procent_n_sloty }}</strong></p>
                     {% if bez_procent_n_sloty > 0 %}
-                    <p><small>Sprawdzane problemy (tylko autorzy z jest_w_n=True lub
-                        licz_sloty=True):</small></p>
+                    <p>{% translate "<small>Sprawdzane problemy (tylko autorzy z jest_w_n=True lub licz_sloty=True):</small>" %}</p>
                     <ul style="font-size: 0.9rem;">
-                        <li>Brak procent_dyscypliny (dla dyscypliny głównej)</li>
-                        <li>Przypisana subdyscyplina ale brak procent_subdyscypliny</li>
+                        <li>{% translate "Brak procent_dyscypliny (dla dyscypliny głównej)" %}</li>
+                        <li>{% translate "Przypisana subdyscyplina ale brak procent_subdyscypliny" %}</li>
                     </ul>
-                    <p><small>Brak procentów uniemożliwia poprawne przypisanie udziałów
-                        do dyscyplin.</small></p>
+                    <p>{% translate "<small>Brak procentów uniemożliwia poprawne przypisanie udziałów do dyscyplin.</small>" %}</p>
                     {% endif %}
                 </div>
                 <div class="cell medium-4 text-right">
                     {% if bez_procent_n_sloty > 0 %}
                         <a href="/admin/bpp/autor_dyscyplina/?q={{ djangoql_queries.bez_procent_n_sloty|urlencode }}"
                            class="button alert" target="_blank">
-                            <i class="fi-alert"></i> Zobacz problematyczne rekordy
+                            <i class="fi-alert"></i> {% translate "Zobacz problematyczne rekordy" %}
                         </a>
                         {% if bez_procent_n_sloty_do_naprawy > 0 %}
                         <form method="post"
@@ -167,12 +163,12 @@
                                 <i class="fi-wrench"></i> Ustaw procent dyscypliny 100%
                             </button>
                         </form>
-                        <p><small style="color: #666;">Dotyczy tylko autorów z jedną
+                        <p><small style="color: var(--bpp-tekst-przygaszony, #666);">Dotyczy tylko autorów z jedną
                             dyscypliną ({{ bez_procent_n_sloty_do_naprawy }} rek.)</small></p>
                         {% endif %}
                     {% else %}
                         <span class="button success disabled">
-                            <i class="fi-check"></i> Wszystko w porządku
+                            <i class="fi-check"></i> {% translate "Wszystko w porządku" %}
                         </span>
                     {% endif %}
                 </div>
@@ -181,16 +177,15 @@
 
         <!-- Section 3.1: Without procent_dyscypliny (any author type) -->
         <div class="callout {% if bez_procent_dowolny > 0 %}alert{% else %}success{% endif %}">
-            <h3>3.1. Autor_Dyscyplina z brakującymi procentami dyscyplin
-                (autor rodzaj dowolny)</h3>
+            <h3>{% translate "3.1. Autor_Dyscyplina z brakującymi procentami dyscyplin (autor rodzaj dowolny)" %}</h3>
             <div class="grid-x grid-margin-x">
                 <div class="cell medium-8">
                     <p>Liczba rekordów z problemami: <strong>{{ bez_procent_dowolny }}</strong></p>
                     {% if bez_procent_dowolny > 0 %}
-                    <p><small>Sprawdzane problemy (niezależnie od rodzaju autora):</small></p>
+                    <p>{% translate "<small>Sprawdzane problemy (niezależnie od rodzaju autora):</small>" %}</p>
                     <ul style="font-size: 0.9rem;">
-                        <li>Brak procent_dyscypliny (dla dyscypliny głównej)</li>
-                        <li>Przypisana subdyscyplina ale brak procent_subdyscypliny</li>
+                        <li>{% translate "Brak procent_dyscypliny (dla dyscypliny głównej)" %}</li>
+                        <li>{% translate "Przypisana subdyscyplina ale brak procent_subdyscypliny" %}</li>
                     </ul>
                     {% endif %}
                 </div>
@@ -198,7 +193,7 @@
                     {% if bez_procent_dowolny > 0 %}
                         <a href="/admin/bpp/autor_dyscyplina/?q={{ djangoql_queries.bez_procent_dowolny|urlencode }}"
                            class="button alert" target="_blank">
-                            <i class="fi-alert"></i> Zobacz problematyczne rekordy
+                            <i class="fi-alert"></i> {% translate "Zobacz problematyczne rekordy" %}
                         </a>
                         {% if bez_procent_dowolny_do_naprawy > 0 %}
                         <form method="post"
@@ -210,12 +205,12 @@
                                 <i class="fi-wrench"></i> Ustaw procent dyscypliny 100%
                             </button>
                         </form>
-                        <p><small style="color: #666;">Dotyczy tylko autorów z jedną
+                        <p><small style="color: var(--bpp-tekst-przygaszony, #666);">Dotyczy tylko autorów z jedną
                             dyscypliną ({{ bez_procent_dowolny_do_naprawy }} rek.)</small></p>
                         {% endif %}
                     {% else %}
                         <span class="button success disabled">
-                            <i class="fi-check"></i> Wszystko w porządku
+                            <i class="fi-check"></i> {% translate "Wszystko w porządku" %}
                         </span>
                     {% endif %}
                 </div>
@@ -224,14 +219,14 @@
 
         <!-- Section 4: Sum of percentages not equal to 100 -->
         <div class="callout {% if zla_suma_procent > 0 %}alert{% else %}success{% endif %}">
-            <h3>4. Autor_Dyscyplina z nieprawidłową sumą procentów</h3>
+            <h3>{% translate "4. Autor_Dyscyplina z nieprawidłową sumą procentów" %}</h3>
             <div class="grid-x grid-margin-x">
                 <div class="cell medium-8">
                     <p>Liczba rekordów gdzie suma procentów ≠ 100%: <strong>{{ zla_suma_procent }}</strong></p>
                     {% if zla_suma_procent > 0 %}
                     <p><small>Suma procent_dyscypliny i procent_subdyscypliny powinna wynosić dokładnie 100%.</small></p>
                     {% if zla_suma_procent_przykłady %}
-                    <p><small><strong>Przykłady problemów:</strong></small></p>
+                    <p>{% translate "<small><strong>Przykłady problemów:</strong></small>" %}</p>
                     <ul style="font-size: 0.85rem;">
                         {% for przykład in zla_suma_procent_przykłady %}
                         <li>{{ przykład.autor }} ({{ przykład.rok }}) - suma: {{ przykład.suma }}%</li>
@@ -247,11 +242,11 @@
                     {% if zla_suma_procent > 0 %}
                         <a href="/admin/bpp/autor_dyscyplina/?{{ zla_suma_url }}"
                            class="button alert" target="_blank">
-                            <i class="fi-alert"></i> Zobacz w admin
+                            <i class="fi-alert"></i> {% translate "Zobacz w admin" %}
                         </a>
                     {% else %}
                         <span class="button success disabled">
-                            <i class="fi-check"></i> Wszystko w porządku
+                            <i class="fi-check"></i> {% translate "Wszystko w porządku" %}
                         </span>
                     {% endif %}
                 </div>
@@ -260,14 +255,14 @@
 
         <!-- Section 5: Both disciplines non-reported -->
         <div class="callout {% if liczba_obie_nieraportowane > 0 %}alert{% else %}success{% endif %}">
-            <h3>5. Autorzy z obiema dyscyplinami nie-raportowanymi</h3>
+            <h3>{% translate "5. Autorzy z obiema dyscyplinami nie-raportowanymi" %}</h3>
             <div class="grid-x grid-margin-x">
                 <div class="cell medium-8">
                     <p>Liczba rekordów: <strong>{{ liczba_obie_nieraportowane }}</strong></p>
                     {% if liczba_obie_nieraportowane > 0 %}
-                    <p><small>Autorzy mający dwie dyscypliny, gdzie obie są poniżej progu raportowania (N &lt; 12).</small></p>
+                    <p>{% translate "<small>Autorzy mający dwie dyscypliny, gdzie obie są poniżej progu raportowania (N &lt; 12).</small>" %}</p>
                     {% if autorzy_obie_nieraportowane %}
-                    <p><small><strong>Lista autorów:</strong></small></p>
+                    <p>{% translate "<small><strong>Lista autorów:</strong></small>" %}</p>
                     <ul style="font-size: 0.85rem;">
                         {% for item in autorzy_obie_nieraportowane|slice:":5" %}
                         <li>{{ item.autor }} ({{ item.rok }}): {{ item.dyscyplina }} + {{ item.subdyscyplina }}</li>
@@ -282,11 +277,11 @@
                 <div class="cell medium-4 text-right">
                     {% if liczba_obie_nieraportowane > 0 %}
                         <span class="button warning disabled">
-                            <i class="fi-alert"></i> Wymaga uwagi
+                            <i class="fi-alert"></i> {% translate "Wymaga uwagi" %}
                         </span>
                     {% else %}
                         <span class="button success disabled">
-                            <i class="fi-check"></i> Wszystko w porządku
+                            <i class="fi-check"></i> {% translate "Wszystko w porządku" %}
                         </span>
                     {% endif %}
                 </div>
@@ -300,7 +295,7 @@
                 <li>Liczba autorów (unikalnych):
                     <strong>{{ distinct_authors_count }}</strong>
                 </li>
-                <li>Całkowita liczba rekordów Autor_Dyscyplina (2022-2025):
+                <li>Całkowita liczba rekordów Autor_Dyscyplina ({{ okres_ewaluacji }}):
                     <strong>{{ total_count }}</strong>
                 </li>
                 {% if bez_wymiaru_etatu > 0 %}
@@ -321,17 +316,17 @@
                 <li class="alert-text">⚠️ Wykryto {{ liczba_obie_nieraportowane }} autorów z obiema dyscyplinami nie-raportowanymi</li>
                 {% endif %}
                 {% if bez_wymiaru_etatu == 0 and bez_procent_n_sloty == 0 and bez_procent_dowolny == 0 and zla_suma_procent == 0 and liczba_obie_nieraportowane == 0 %}
-                <li class="success-text">✓ Wszystkie rekordy zawierają poprawne dane</li>
+                <li class="success-text">{% translate "✓ Wszystkie rekordy zawierają poprawne dane" %}</li>
                 {% endif %}
             </ul>
         </div>
 
         <div class="button-group">
             <a href="{% url 'ewaluacja_liczba_n:index' %}" class="button secondary">
-                <i class="fi-arrow-left"></i> Powrót do Liczby N
+                <i class="fi-arrow-left"></i> {% translate "Powrót do Liczby N" %}
             </a>
             <a href="/admin/bpp/autor_dyscyplina/" class="button primary" target="_blank">
-                <i class="fi-database"></i> Otwórz panel administracyjny
+                <i class="fi-database"></i> {% translate "Otwórz panel administracyjny" %}
             </a>
         </div>
     </div>
@@ -339,7 +334,7 @@
 
 <style>
     .alert-text {
-        color: #cc4b37;
+        color: var(--bpp-tekst-blad, #cc4b37);
         font-weight: bold;
     }
     .success-text {

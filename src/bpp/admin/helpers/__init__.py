@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.contrib.admin.utils import quote
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import Q
-from django.forms import BaseInlineFormSet
+from django.forms import BaseInlineFormSet, ModelChoiceField
 from django.urls import reverse
 from django.utils.html import format_html
 
@@ -19,11 +19,42 @@ def js_openwin(url, handle, options):
     return f"window.open('{url}','\\{handle}','{options}')"
 
 
+class WspolneListyWyboruFormSetMixin:
+    """Mixin formsetu: listy wyboru wspólne dla wszystkich wierszy.
+
+    Pole ``ModelChoiceField`` renderuje swoją listę przez
+    ``queryset.iterator()`` — osobne zapytanie (z pominięciem cacheops)
+    i osobne obiekty modeli w KAŻDYM wierszu formsetu. Dla pól wymienionych
+    w ``pola_ze_wspolna_lista`` listę liczymy raz na formset i podajemy ją
+    wszystkim wierszom. Walidacja dalej idzie przez ``queryset`` pola, więc
+    zapis działa bez zmian. Wymienione pola nie mogą mieć listy zależnej od
+    wiersza.
+    """
+
+    pola_ze_wspolna_lista = ()
+
+    def _construct_form(self, i, **kwargs):
+        form = super()._construct_form(i, **kwargs)
+        if not hasattr(self, "_wspolne_listy"):
+            self._wspolne_listy = {}
+        for nazwa in self.pola_ze_wspolna_lista:
+            pole = form.fields.get(nazwa)
+            if not isinstance(pole, ModelChoiceField):
+                continue
+            if nazwa not in self._wspolne_listy:
+                self._wspolne_listy[nazwa] = list(pole.choices)
+            pole.choices = self._wspolne_listy[nazwa]
+        return form
+
+
+LIMIT_WIERSZY = 100
+
+
 class LimitingFormset(BaseInlineFormSet):
     def get_queryset(self):
         if not hasattr(self, "_queryset_limited"):
             qs = super().get_queryset()
-            self._queryset_limited = qs[:100]
+            self._queryset_limited = qs[:LIMIT_WIERSZY]
         return self._queryset_limited
 
 

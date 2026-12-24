@@ -1,13 +1,14 @@
-{% extends "base.html" %}{% load render_table from django_tables2 %}{% load static %}
+{% extends "base.html" %}{% load i18n %}
+{% load render_table from django_tables2 %}{% load static %}
 
 {% block extratitle %}
-    Import pracowników i jednostek - szczegóły {{ parent_object.plik_xls.name }}
+    Import pracowników i jednostek - szczegóły {{ parent_object.nazwa_pliku }}
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "import_pracownikow:index" %}">import pracowników i jednostek</a></li>
-    <li class="current">import {{ parent_object.plik_xls.name }}</li>
+    <li><a href="{% url "import_pracownikow:index" %}">{% translate "import pracowników i jednostek" %}</a></li>
+    <li class="current">{% translate "import" %} {{ parent_object.nazwa_pliku }}</li>
 {% endblock %}
 
 
@@ -15,7 +16,7 @@
     <p>
         <a href="{% url "import_pracownikow:przeglad" pk=parent_object.pk %}">&larr; wróć do przeglądu</a>
     </p>
-    <h1>Import danych {{ parent_object.plik_xls.name }}</h1>
+    <h1>Import danych {{ parent_object.nazwa_pliku }}</h1>
 
     <div class="button-group">
         {# Pobranie oryginalnego, wgranego pliku XLSX (chroniony). #}
@@ -95,7 +96,7 @@
             <label class="import-filtr-tekst">
                 Szukaj:
                 <input type="search" name="q" value="{{ szukany_tekst }}"
-                       placeholder="nazwisko / ORCID / jednostka…">
+                       placeholder="{% translate "nazwisko / ORCID / jednostka…" %}">
             </label>
             {# Rozmiar strony — paginacja jest SERWEROWA, więc opcji #}
             {# „wszystkie" nie ma: byłaby powrotem do renderowania całego #}
@@ -173,78 +174,8 @@
         {# (listener `htmx:afterSettle` inicjalizuje odsłonięte pickery). #}
         {# Guard `__bppImportAutorPicker` ZOSTAJE — chroni przed podwójną #}
         {# rejestracją, gdyby blok trafił kiedyś na stronę drugi raz. #}
-        <script>
-        (function () {
-            if (window.__bppImportAutorPicker) return;
-            window.__bppImportAutorPicker = true;
-
-            function initPicker(wrap) {
-                var sel = wrap.querySelector("select[data-autocomplete-url]");
-                if (!sel || sel.dataset.select2Init || !window.jQuery) return;
-                sel.dataset.select2Init = "1";
-                window.jQuery(sel).select2({
-                    width: "220px",
-                    ajax: {
-                        url: sel.dataset.autocompleteUrl,
-                        dataType: "json",
-                        delay: 250,
-                        data: function (params) { return {q: params.term}; },
-                        processResults: function (data) { return data; }
-                    },
-                    minimumInputLength: 2,
-                    placeholder: "Szukaj autora…",
-                    allowClear: true,
-                    language: "pl"
-                });
-                // htmx słucha natywnego "change" (addEventListener); Select2
-                // emituje "change" przez system zdarzeń jQuery, którego natywny
-                // listener NIE łapie → POST dopasuj-autora nigdy nie leciał, a
-                // wybór autora „nie zapisywał się". Mostek: na select2:select /
-                // select2:unselect wystrzel natywny "change", który htmx podłapie
-                // i wykona hx-post (bubbles, bo formularz jest rodzicem selecta).
-                window.jQuery(sel).on(
-                    "select2:select select2:unselect",
-                    function () {
-                        sel.dispatchEvent(
-                            new Event("change", { bubbles: true })
-                        );
-                    }
-                );
-            }
-
-            document.addEventListener("click", function (e) {
-                var toggle = e.target.closest(".js-zmien-autora");
-                if (!toggle) return;
-                e.preventDefault();
-                var wrap = toggle.parentElement.querySelector(".js-autor-picker");
-                if (!wrap) return;
-                wrap.hidden = false;
-                toggle.style.display = "none";
-                initPicker(wrap);
-            });
-
-            // Radio „Dopasuj do istniejącego" (wiersz brak) odsłania
-            // leniwy Select2. Picker jest rodzeństwem formularza-radia w
-            // .import-autor-akcje, więc szukamy go w tym kontenerze.
-            document.addEventListener("change", function (e) {
-                var radio = e.target.closest(".js-brak-radio-dopasuj");
-                if (!radio || !radio.checked) return;
-                var akcje = radio.closest(".import-autor-akcje");
-                var wrap = akcje &&
-                    akcje.querySelector(".js-autor-picker");
-                if (!wrap) return;
-                wrap.hidden = false;
-                initPicker(wrap);
-            });
-
-            document.body.addEventListener("htmx:afterSettle", function (e) {
-                var scope = (e.detail && e.detail.target) || document;
-                scope
-                    .querySelectorAll(".js-autor-picker:not([hidden])")
-                    .forEach(initPicker);
-            });
-        })();
-        </script>
+        <script src="{% static 'import_pracownikow/js/wybor-autora.js' %}"
+                data-placeholder="{% translate "Szukaj autora…" %}"></script>
 
         {# Pager serwerowy. `querystring_filtrow` niesie aktywne filtry (bez #}
         {# `page`), żeby przejście na kolejną stronę ich nie gubiło. #}

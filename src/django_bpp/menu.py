@@ -7,13 +7,19 @@ To activate your custom menu add the following to your settings.py::
 """
 
 from admin_tools.menu import Menu, items
+from django.conf import settings
 from django.template.defaultfilters import capfirst
 from django.urls import reverse
 from django.utils.functional import lazy as _lazy
 from django.utils.translation import gettext_lazy as _
 from polish_inflection import MIANOWNIK, MNOGA, odmien_lub_wyraz
 
-from bpp.const import GR_WPROWADZANIE_DANYCH, GR_ZGLOSZENIA_PUBLIKACJI
+from bpp.const import (
+    GR_ADMINISTRACJA,
+    GR_EKSPORT_DSPACE,
+    GR_WPROWADZANIE_DANYCH,
+    GR_ZGLOSZENIA_PUBLIKACJI,
+)
 from bpp.nazwy import lemat
 
 
@@ -55,12 +61,30 @@ PBN_MENU = [
 ]
 
 
+# Konfiguracja eksportu do DSpace — „Dane systemowe”.
+DSPACE_KONFIGURACJA_MENU = [
+    ("Mapowania DSpace", "/admin/dspace_api/mapowanie_dspace/"),
+    ("Reguły kolekcji DSpace", "/admin/dspace_api/regula_kolekcji_dspace/"),
+    ("Wysyłki do DSpace", "/admin/dspace_api/senttodspace/"),
+]
+
+# Powiązania prac z repozytorium to praca redakcyjna — „Wprowadzanie danych”.
+DSPACE_ODPOWIEDNIKI_MENU = [
+    ("Odpowiedniki w DSpace", "/admin/dspace_api/odpowiednik_dspace/"),
+    (
+        "Wyszukiwanie odpowiedników w DSpace",
+        "/admin/dspace_api/dopasowanie_dspace/",
+    ),
+]
+
+DSPACE_MENU = [*DSPACE_KONFIGURACJA_MENU, *DSPACE_ODPOWIEDNIKI_MENU]
+
+
 SYSTEM_MENU = [
     ("Charaktery formalne", "/admin/bpp/charakter_formalny/"),
     ("Crossref Mapper", "/admin/bpp/crossref_mapper/"),
     ("Charakter PBN", "/admin/bpp/charakter_pbn/"),
-    ("Mapowania DSpace", "/admin/dspace_api/mapowanie_dspace/"),
-    ("Wysyłki do DSpace", "/admin/dspace_api/senttodspace/"),
+    *DSPACE_KONFIGURACJA_MENU,
     ("Dyscypliny naukowe", "/admin/bpp/dyscyplina_naukowa/"),
     ("Formularze - wartości domyślne", "/admin/formdefaults/formrepresentation/"),
     ("Funkcje w jednostce", "/admin/bpp/funkcja_autora/"),
@@ -84,10 +108,17 @@ SYSTEM_MENU_2 = [
     ("Rodzaje jednostek", "/admin/bpp/rodzajjednostki/"),
     ("Rodzaje źródeł", "/admin/bpp/rodzaj_zrodla/"),
     ("Rodzaje praw patentowych", "/admin/bpp/rodzaj_prawa_patentowego/"),
+    # FD 697: słowniki POL-on osiągnięć artystycznych.
+    (
+        "Osiągnięcia artystyczne: zasięgi",
+        "/admin/osiagniecia_artystyczne/zasieg_osiagniecia/",
+    ),
+    ("Kraje (słownik POL-on)", "/admin/osiagniecia_artystyczne/kraj/"),
     ("Stanowiska dydaktyczne", "/admin/bpp/stanowiskodydaktyczne/"),
     ("Statusy korekt", "/admin/bpp/status_korekty/"),
     ("Stopnie służbowe", "/admin/bpp/stopiensluzbowy/"),
-    ("Typy KBN", "/admin/bpp/typ_kbn/"),
+    ("Typy identyfikatorów autorów", "/admin/bpp/typ_identyfikatora_autora/"),
+    ("Typy MNiSW", "/admin/bpp/typ_kbn/"),
     ("Typy odpowiedzialności", "/admin/bpp/typ_odpowiedzialnosci/"),
     ("Tytuły", "/admin/bpp/tytul/"),
     ("Wydawcy", "/admin/bpp/wydawca/"),
@@ -98,10 +129,15 @@ SYSTEM_MENU_2 = [
 ]
 
 RAPORTY_MENU = [
+    # "Raporty w menu strony" decydują, co i komu pokazuje menu "raporty" na
+    # stronie; reszta to "silnik" flexible-reports (szablon, dane, kolumny).
+    ("Raporty w menu strony", "/admin/nowe_raporty/definicjaraportu/"),
     ("Raporty", "/admin/flexible_reports/report/"),
     ("Źródła danych", "/admin/flexible_reports/datasource/"),
     ("Tabele", "/admin/flexible_reports/table/"),
 ]
+
+KONFIGURATOR_WYGLADU = ("Konfigurator wyglądu", "/bpp/konfigurator-wygladu/")
 
 WEB_MENU = [
     ("Serwisy", "/admin/sites/site/"),
@@ -109,6 +145,11 @@ WEB_MENU = [
     ("Favicon", "/admin/favicon/"),
     ("Szablony", "/admin/dbtemplates/template/"),
     ("Powiązania szablonów dla opisu", "/admin/bpp/szablondlaopisubibliograficznego/"),
+    # Wygląd strony WWW (kolory, czcionki, menu) — konfigurator wyglądu
+    # (superużytkownik, grupy „web” i „administracja”: bpp.konfigurator_dostep).
+    KONFIGURATOR_WYGLADU,
+    # Własne tłumaczenia napisów strony angielskiej (FD 669).
+    ("Tłumaczenia (wersja angielska)", "/admin/bpp/tlumaczenie/"),
 ]
 
 STRUKTURA_MENU = [
@@ -129,13 +170,23 @@ STRUKTURA_MENU = [
 # _add_group_submenus — dzięki temu filtr nie może rozjechać się z listą.
 ZGLOSZENIA_PUBLIKACJI_URL = "/admin/zglos_publikacje/zgloszenie_publikacji/"
 
-REDAKTOR_MENU = [
+OSIAGNIECIA_ARTYSTYCZNE_URL = "/admin/osiagniecia_artystyczne/osiagniecie_artystyczne/"
+
+# Pierwsza kolumna „Wprowadzania danych”: autorzy, źródła, rekordy.
+REDAKTOR_MENU_1 = [
     ("Autorzy", "/admin/bpp/autor/"),
+    ("Profile autorów", "/admin/bpp/profilautora/"),
     (
         "Autorzy - udziały",
         "/admin/ewaluacja_liczba_n/iloscudzialowdlaautorazarok/",
     ),
     ("Źródła", "/admin/bpp/zrodlo/"),
+    # Logi przemapowań źródeł — tylko do odczytu (FD#508).
+    ("Przemapowania źródeł", "/admin/przemapuj_zrodlo/przemapowazrodla/"),
+    (
+        "Przemapowania źródeł PBN",
+        "/admin/przemapuj_zrodla_pbn/przemapowaniezrodla/",
+    ),
     ("Serie wydawnicze", "/admin/bpp/seria_wydawnicza/"),
     ("Konferencje", "/admin/bpp/konferencja/"),
     ("Wydawcy", "/admin/bpp/wydawca/"),
@@ -144,6 +195,21 @@ REDAKTOR_MENU = [
     ("Prace doktorskie", "/admin/bpp/praca_doktorska/"),
     ("Prace habilitacyjne", "/admin/bpp/praca_habilitacyjna/"),
     ("Patenty", "/admin/bpp/patent/"),
+    # FD 697: także zgłoszenia osiągnięć od pracowników (status „zgłoszone”).
+    ("Osiągnięcia artystyczne", OSIAGNIECIA_ARTYSTYCZNE_URL),
+    # Redaktor dopisuje rodzaje i typy spoza słownika POL-on.
+    (
+        "Osiągnięcia artystyczne: rodzaje",
+        "/admin/osiagniecia_artystyczne/rodzaj_osiagniecia/",
+    ),
+    (
+        "Osiągnięcia artystyczne: typy",
+        "/admin/osiagniecia_artystyczne/typ_osiagniecia/",
+    ),
+]
+
+# Druga kolumna „Wprowadzania danych”: dyscypliny, odpowiedniki, zgłoszenia.
+REDAKTOR_MENU_2 = [
     ("Powiązania autorów z dyscyplinami", "/admin/bpp/autor_dyscyplina/"),
     (
         "Rozbieżności dyscyplin",
@@ -153,9 +219,16 @@ REDAKTOR_MENU = [
         "Rozbieżności dyscyplin źródeł",
         "/admin/rozbieznosci_dyscyplin/rozbieznoscizrodelview/",
     ),
+    (
+        "Pobieranie odpowiedników z PBN",
+        "/admin/pbn_integrator/pobieranieodpowiednikowpbn/",
+    ),
+    *DSPACE_ODPOWIEDNIKI_MENU,
     ("Zgłoszenia publikacji", ZGLOSZENIA_PUBLIKACJI_URL),
     ("Importer publikacji", "/importer_publikacji/"),
 ]
+
+REDAKTOR_MENU = REDAKTOR_MENU_1 + REDAKTOR_MENU_2
 
 ADMIN_MENU = [
     ("Grupy", "/admin/auth/group/"),
@@ -170,6 +243,27 @@ ADMIN_MENU = [
         "Kolumny w module redagowania",
         "/admin/dynamic_admin_columns/modeladmin/",
     ),
+    ("Wersje przeliczeń", "/admin/bpp/wersja_przeliczenia/"),
+    ("Dawne adresy stron", "/admin/bpp/staryslug/"),
+]
+
+# Kto musi mieć logowanie dwuskładnikowe — ustawia tylko superużytkownik.
+WYMOG_2FA = ("Wymóg logowania dwuskładnikowego", "/admin/dwuskladnikowe/wymog2fa/")
+
+# Integracja z API POL-on 2 — tylko superużytkownik (dane osobowe pracowników).
+POLON_API_MENU = [
+    ("Moje połączenie z POL-on", "/polon/"),
+    ("Pobrane rekordy — wszystkie", "/admin/polon_api/polonrekord/"),
+    ("Pracownicy", "/admin/polon_api/polonpracownik/"),
+    ("Projekty naukowe", "/admin/polon_api/polonprojekt/"),
+    ("Patenty", "/admin/polon_api/polonpatent/"),
+    ("Osiągnięcia artystyczne", "/admin/polon_api/polonosiagniecie/"),
+    ("Struktura uczelni", "/admin/polon_api/polonjednostka/"),
+    ("Pobrania", "/admin/polon_api/polonpobranie/"),
+    ("Importy autorów", "/admin/polon_api/importautorowpolon/"),
+    ("Importy dyscyplin z XLS", "/import_polon/dane/"),
+    ("Połączenia użytkowników", "/admin/polon_api/polontoken/"),
+    ("Uczelnie w POL-on", "/admin/polon_api/poloninstytucja/"),
 ]
 
 DOCKER_SERVICES_MENU = [
@@ -177,6 +271,19 @@ DOCKER_SERVICES_MENU = [
     ("Dozzle (logi)", "/dozzle/"),
     ("Flower (Celery)", "/flower/"),
 ]
+
+
+# Panel stoi obok licznika z bpp-deploy. Przy skrypcie z obcej domeny Umami jest
+# gdzie indziej i pod /umami/ nic nie ma.
+UMAMI_MENU = ("Statystyki odwiedzin (Umami)", "/umami/")
+
+
+def _jest_panel_umami():
+    return bool(
+        settings.UMAMI_ENABLED
+        and settings.UMAMI_WEBSITE_ID
+        and settings.UMAMI_SCRIPT_URL.startswith("/")
+    )
 
 
 def submenu(label, tuples, icon_class=None):
@@ -271,36 +378,14 @@ def _should_hide_wydzial(request):
     return (not uzywaj_wydzialow) and "wydzia" in str(STRUKTURA_MENU[1][0]).lower()
 
 
-def _add_group_submenus(menu, user, groups, request):
-    """Dodaj poddrzewa menu zależne od grup/uprawnień użytkownika."""
+def _menu_polon_api(user):
+    if not user.is_superuser:
+        return []
+    return [submenu("POL-on API", POLON_API_MENU, "menu-icon-api menu-icon-polon")]
 
-    def flt(n1, n2, v, icon_class=None):
-        if user.is_superuser or n1 in groups:
-            menu.children += [
-                submenu(n2, v, icon_class),
-            ]
 
-    flt("web", "WWW", WEB_MENU, "menu-icon-web")
-    flt("dane systemowe", "PBN API", PBN_MENU, "menu-icon-api")
-
-    # Combine "Dane" and "systemowe" into single 2-column menu
-    if user.is_superuser or "dane systemowe" in groups:
-        menu.children += [
-            submenu_multicolumn(
-                "Dane systemowe", SYSTEM_MENU, SYSTEM_MENU_2, "menu-icon-settings"
-            ),
-        ]
-
-    # Multi-host: decyzja o ukryciu wydziału jest per-host (get_for_request),
-    # więc buduj LOKALNĄ kopię listy zamiast mutować globalne STRUKTURA_MENU —
-    # dawny pop(1) trwale kasował wydział dla całego workera, przez co pierwszy
-    # host ukrywający wydział decydował za wszystkie kolejne hosty.
-    struktura_menu = STRUKTURA_MENU
-    if _should_hide_wydzial(request):
-        struktura_menu = [item for i, item in enumerate(STRUKTURA_MENU) if i != 1]
-
-    flt("struktura", "Struktura", struktura_menu, "menu-icon-structure")
-
+def _menu_redaktora(user, groups):
+    """„Wprowadzanie danych” w dwóch kolumnach."""
     # "Zgłoszenia publikacji" widzą tylko członkowie GR_ZGLOSZENIA_PUBLIKACJI
     # (i superuser). Pozycję filtrujemy PRZED zbudowaniem poddrzewa. Dawniej
     # kasował ją `del menu.children[-1].children[-1]` już po dodaniu, co było
@@ -320,14 +405,70 @@ def _add_group_submenus(menu, user, groups, request):
             for pozycja in REDAKTOR_MENU
             if pozycja[1] != ZGLOSZENIA_PUBLIKACJI_URL
         ]
-    flt(GR_WPROWADZANIE_DANYCH, "Wprowadzanie danych", redaktor_menu, "menu-icon-edit")
+    return submenu_multicolumn(
+        "Wprowadzanie danych",
+        [p for p in redaktor_menu if p in REDAKTOR_MENU_1],
+        [p for p in redaktor_menu if p in REDAKTOR_MENU_2],
+        "menu-icon-edit",
+    )
+
+
+def _add_group_submenus(menu, user, groups, request):
+    """Dodaj poddrzewa menu zależne od grup/uprawnień użytkownika."""
+
+    def flt(n1, n2, v, icon_class=None):
+        if user.is_superuser or n1 in groups:
+            menu.children += [
+                submenu(n2, v, icon_class),
+            ]
+
+    flt("web", "WWW", WEB_MENU, "menu-icon-web")
+    if not user.is_superuser and "web" not in groups and GR_ADMINISTRACJA in groups:
+        # Administracja bez grupy „web”: z zakładki WWW tylko konfigurator.
+        menu.children += [
+            submenu("WWW", [KONFIGURATOR_WYGLADU], "menu-icon-web"),
+        ]
+    flt("dane systemowe", "PBN API", PBN_MENU, "menu-icon-api menu-icon-pbn")
+    # Zaraz za PBN API: integracja z API POL-on 2 (dane osobowe pracowników)
+    # — tylko superużytkownik.
+    menu.children += _menu_polon_api(user)
+
+    # Combine "Dane" and "systemowe" into single 2-column menu
+    widzi_dane_systemowe = user.is_superuser or "dane systemowe" in groups
+    if widzi_dane_systemowe:
+        menu.children += [
+            submenu_multicolumn(
+                "Dane systemowe", SYSTEM_MENU, SYSTEM_MENU_2, "menu-icon-settings"
+            ),
+        ]
+    elif GR_EKSPORT_DSPACE in groups:
+        # Pozycje DSpace są w "Danych systemowych"; członek samej grupy
+        # eksportu do DSpace dostaje je w osobnym, małym poddrzewie.
+        menu.children += [
+            submenu("DSpace", DSPACE_MENU, "menu-icon-api menu-icon-dspace")
+        ]
+
+    # Multi-host: decyzja o ukryciu wydziału jest per-host (get_for_request),
+    # więc buduj LOKALNĄ kopię listy zamiast mutować globalne STRUKTURA_MENU —
+    # dawny pop(1) trwale kasował wydział dla całego workera, przez co pierwszy
+    # host ukrywający wydział decydował za wszystkie kolejne hosty.
+    struktura_menu = STRUKTURA_MENU
+    if _should_hide_wydzial(request):
+        struktura_menu = [item for i, item in enumerate(STRUKTURA_MENU) if i != 1]
+
+    flt("struktura", "Struktura", struktura_menu, "menu-icon-structure")
+
+    if user.is_superuser or GR_WPROWADZANIE_DANYCH in groups:
+        menu.children += [_menu_redaktora(user, groups)]
 
     flt("raporty", "Raporty", RAPORTY_MENU, "menu-icon-reports")
     flt("administracja", "Administracja", ADMIN_MENU, "menu-icon-admin")
 
     # Add Docker services to Administracja menu (superusers only)
     if user.is_superuser:
-        for label, url in DOCKER_SERVICES_MENU:
+        menu.children[-1].children.append(items.MenuItem(*WYMOG_2FA))
+        uslugi = DOCKER_SERVICES_MENU + ([UMAMI_MENU] if _jest_panel_umami() else [])
+        for label, url in uslugi:
             menu.children[-1].children.append(items.MenuItem(label, url))
 
 
@@ -337,7 +478,7 @@ def _build_user_menu(user):
         user.first_name or user.username or user.get_short_name() or user.get_username()
     )
 
-    # Column 1: user actions and first themes
+    # Kolumna 1: akcje użytkownika i wszystkie motywy
     column1_children = [_styled_item(username, "#", ["column-1"])]
 
     if user.has_usable_password():
@@ -350,8 +491,10 @@ def _build_user_menu(user):
         )
 
     column1_children.append(
-        _styled_item(str(_("Log out")), reverse("admin:logout"), ["column-1"])
+        # Wylogowanie wymaga POST — link obsługuje bpp/js/admin-wylogowanie.js.
+        _styled_item(str(_("Log out")), "#wyloguj", ["column-1"])
     )
+    liczba_akcji = len(column1_children)
     column1_children.append(_styled_item("---", "#", ["theme-separator", "column-1"]))
     for theme_name, theme_key, css_class in THEME_ITEMS_COL1:
         column1_children.append(
@@ -362,19 +505,20 @@ def _build_user_menu(user):
             )
         )
 
-    # Column 2: remaining themes, spacers, then fonts
-    column2_children = []
     for theme_name, theme_key, css_class in THEME_ITEMS_COL2:
-        column2_children.append(
+        column1_children.append(
             _styled_item(
                 theme_name,
                 f"#theme-{theme_key}",
-                ["theme-selector-item", css_class, "column-2"],
+                ["theme-selector-item", css_class, "column-1"],
             )
         )
 
-    # Add 4 empty spacer entries above fonts in column 2
-    for _i in range(4):
+    # Kolumna 2: czcionki. Puste pozycje nad nimi — tyle, ile akcji
+    # użytkownika nad motywami — żeby kreska nad czcionkami stała na
+    # wysokości kreski nad motywami.
+    column2_children = []
+    for _i in range(liczba_akcji):
         column2_children.append(_styled_item("", "#", ["menu-spacer", "column-2"]))
 
     column2_children.append(_styled_item("---", "#", ["font-separator", "column-2"]))

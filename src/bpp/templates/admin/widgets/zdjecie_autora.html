@@ -1,0 +1,9 @@
+{# Zdjęcie autora w module redagowania: miniatura zapisanego zdjęcia #}
+{# + wspólny widget z edytorem kadru (także zapisanego zdjęcia). #}
+<div class="bpp-zdjecie">
+    {% if widget.is_initial %}
+        <img class="bpp-zdjecie__obecne" src="{{ widget.value.url }}"
+             alt="Obecne zdjęcie">
+    {% endif %}
+    {% include "bpp/widgets/zdjecie_z_kadrem.html" %}
+</div>

@@ -59,7 +59,7 @@ jobs:
           persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           # Pin jak w tests.yml (job `lock-check`): bez tego setup-uv bierze
           # "latest", a `uv export` zaczyna zalezec od daty przebiegu.
@@ -71,7 +71,7 @@ jobs:
           uv export --no-dev --format requirements-txt --no-hashes --quiet \
             -o /tmp/audit/requirements.txt
 
-      # Whitelist CVE — MUSI byc zsynchronizowana z bin/scan-deps.sh
+      # Whitelist CVE — MUSI byc zsynchronizowana z bin/ci/scan-deps.sh
       # (tam PIPAUDIT_IGNORE), inaczej lokalny pre-release guard i ten gate
       # rozjada sie: jeden przepusci, drugi zablokuje.
       #
@@ -84,6 +84,12 @@ jobs:
       # (twisted/twisted#12788, zmergowany 2026-08-15), ale nie wszedl do
       # zadnego wydania (najnowsze na PyPI: 26.4.0). Zdjac oba wpisy po
       # wydaniu twisted z fixem — wtedy zamiast tego podbic `twisted`.
+      #
+      # CVE-2026-137940 (alias GHSA-rr9w-vmjp-9cg9) w pillow 13.0.0, MODERATE:
+      # ImageMath — dzielenie/modulo INT32_MIN przez -1 wywala proces
+      # (obraz trybu I ze spreparowanego TIFF-a). U nas bez zastosowania:
+      # w src/ nie ma zadnego odwolania do ImageMath. Fixu nie ma jeszcze
+      # w zadnym wydaniu pillow — zdjac wyjatek po aktualizacji pillow.
       - name: Run pip-audit (gate on fixable)
         run: |
           uvx --from pip-audit pip-audit \
@@ -92,6 +98,8 @@ jobs:
             --no-deps \
             --ignore-vuln CVE-2026-106454 \
             --ignore-vuln GHSA-8pqf-f4m5-798g \
+            --ignore-vuln CVE-2026-137940 \
+            --ignore-vuln GHSA-rr9w-vmjp-9cg9 \
             --format columns
 
       - name: Run pip-audit (JSON full report - non-blocking)
@@ -139,7 +147,7 @@ jobs:
           persist-credentials: false
 
       - name: Install uv
-        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           # Pin jak wyzej — SBOM ma byc funkcja tresci repo, nie daty runu.
           version: "0.13.5"

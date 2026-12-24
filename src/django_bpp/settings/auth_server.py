@@ -27,17 +27,24 @@ from django_bpp.settings.production import (  # noqa: F401
     AXES_FAILURE_LIMIT,
     AXES_LOCKOUT_PARAMETERS,
     AXES_RESET_ON_SUCCESS,
+    # Liczba zaufanych proxy przed aplikacją — z niej client_ip wyznacza
+    # adres klienta dla axes (ta sama wartość co w głównej aplikacji)
+    BPP_TRUSTED_PROXY_COUNT,
     # CSRF trusted origins for login form
     CSRF_TRUSTED_ORIGINS,
     DATABASES,
     DEFAULT_AUTO_FIELD,
     # Redis settings
-    REDIS_HOST,
-    REDIS_PORT,
+    REDIS_URL,
     # Rollbar configuration
     ROLLBAR,
     # Critical shared settings (Django reads these from module namespace)
     SECRET_KEY,
+    # Sentry / GlitchTip (bpp.sentry_config, wołane z BppConfig.ready)
+    SENTRY_DSN,
+    SENTRY_ENVIRONMENT,
+    SENTRY_SEND_DEFAULT_PII,
+    SENTRY_TRACES_SAMPLE_RATE,
     SESSION_COOKIE_HTTPONLY,
     SESSION_COOKIE_SECURE,
     SESSION_EXPIRE_AT_BROWSER_CLOSE,
@@ -68,6 +75,8 @@ INSTALLED_APPS = [
     # doesn't declare an explicit app_label"). Patrz traceback przy
     # /__external_auth/login/ → 500.
     "formdefaults",
+    # Czy konto ma 2FA. Drugi krok obsługuje główna aplikacja (wspólna sesja).
+    "dwuskladnikowe",
 ]
 
 # Minimal middleware (includes CSRF for login form)
@@ -125,7 +134,7 @@ SESSION_ENGINE = "django.contrib.sessions.backends.cache"
 CACHES = {
     "default": {
         "BACKEND": "django_redis.cache.RedisCache",
-        "LOCATION": f"redis://{REDIS_HOST}:{REDIS_PORT}",
+        "LOCATION": REDIS_URL,
         "OPTIONS": {
             "DB": env("DJANGO_BPP_REDIS_DB_CACHE"),
             "CONNECTION_POOL_CLASS": "redis.BlockingConnectionPool",
@@ -140,6 +149,11 @@ CACHES = {
 # Login URLs for the SSO login form (nginx auth_request -> error_page 401)
 LOGIN_URL = "/__external_auth/login/"
 LOGIN_REDIRECT_URL = "/"
+
+# Panel statystyk odwiedzin (django_bpp.umami_panel). Hasło konta „admin” w Umami
+# zna w BPP tylko ten serwis.
+UMAMI_PANEL_URL = env("DJANGO_BPP_UMAMI_PANEL_URL", default="http://umami:3000/umami")
+UMAMI_ADMIN_PASSWORD = env("UMAMI_ADMIN_PASSWORD", default="")
 
 # Logging - minimal but useful for debugging
 LOGGING = {

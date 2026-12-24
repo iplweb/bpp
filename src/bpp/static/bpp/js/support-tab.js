@@ -6,7 +6,7 @@
 // - Widget Freshworks ladowany LENIWIE: skrypt z data-widget-src wstrzykujemy
 //   dopiero, gdy uzytkownik najedzie na zakladke (albo wejdzie na nia
 //   klawiatura) - zanim kliknie, widget zwykle jest juz gotowy. Stub
-//   FreshworksWidget (inline w szablonie) kolejkuje wywolania w .q, a skrypt
+//   FreshworksWidget (stub z freshdesk-start.js) kolejkuje wywolania w .q, a skrypt
 //   Freshworks po wyrenderowaniu widgetu odtwarza kolejke i podmienia
 //   window.FreshworksWidget.
 // - Okno widgetu rozklada sie Z zakladki i do niej sklada: polozenie okna,
@@ -88,6 +88,10 @@
         var label = button.querySelector(".support-text");
         var defaultLabel = label.textContent;
         var stub = window.FreshworksWidget;
+        // Teksty w języku strony (data-msg-* z freshdesk_widget.html).
+        function tekst(nazwa, domyslny) {
+            return button.dataset[nazwa] || domyslny;
+        }
 
         // 'idle' -> 'loading' -> 'ready' | 'error'
         var state = "idle";
@@ -102,7 +106,7 @@
         function showLoading() {
             button.classList.add("is-loading");
             button.setAttribute("aria-busy", "true");
-            label.textContent = "Ładowanie...";
+            label.textContent = tekst("msgLoading", "Ładowanie...");
         }
 
         function setReady() {
@@ -122,8 +126,15 @@
                 "title",
                 (typeof reason === "string"
                     ? reason
-                    : "Nie udało się załadować widgetu wsparcia.")
-                    + " Kliknij, aby przejść do support.iplweb.pl"
+                    : tekst(
+                        "msgLoadError",
+                        "Nie udało się załadować widgetu wsparcia."
+                    ))
+                    + " "
+                    + tekst(
+                        "msgFallback",
+                        "Kliknij, aby przejść do support.iplweb.pl"
+                    )
             );
             label.textContent = "support.iplweb.pl";
         }
@@ -196,8 +207,11 @@
                         // odsylamy do supportu.
                         var wasOpening = widgetOpen;
                         setError(
-                            "Nie udało się potwierdzić Twojej tożsamości "
-                                + "w widgecie wsparcia."
+                            tekst(
+                                "msgAuthError",
+                                "Nie udało się potwierdzić Twojej tożsamości "
+                                    + "w widgecie wsparcia."
+                            )
                         );
                         if (wasOpening) {
                             openFallback();

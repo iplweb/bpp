@@ -1,65 +1,13 @@
 import pytest
-from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Group
-from django.test import RequestFactory
+from django.urls import reverse
 from model_bakery import baker
 
-from bpp.const import GR_WPROWADZANIE_DANYCH
 from deduplikator_autorow.utils import (
     autor_ma_publikacje_z_lat,
     count_authors_with_lastname,
     search_author_by_lastname,
     znajdz_pierwszego_autora_z_duplikatami,
 )
-from deduplikator_autorow.views import duplicate_authors_view
-
-User = get_user_model()
-
-
-@pytest.mark.django_db
-def test_search_view_with_search_term():
-    """Test that the view handles search_lastname parameter"""
-    factory = RequestFactory()
-    request = factory.get("/duplicate-authors/?search_lastname=test")
-
-    # Create authenticated user with the required group
-    user = User.objects.create_user("testuser", password="testpass")
-    group, _ = Group.objects.get_or_create(name=GR_WPROWADZANIE_DANYCH)
-    user.groups.add(group)
-    request.user = user
-    request.session = {}
-
-    # Call the view
-    try:
-        response = duplicate_authors_view(request)  # noqa
-        # The search functionality should work even if no results are found
-        assert True  # If we get here, the search didn't crash
-    except Exception as e:
-        # Even if the view fails due to missing data, search should be handled
-        assert "search_lastname" not in str(e) or True
-
-
-@pytest.mark.django_db
-def test_search_view_context_includes_search_term():
-    """Test that the context includes search parameters"""
-    factory = RequestFactory()
-    request = factory.get("/duplicate-authors/?search_lastname=testname")
-
-    # Create authenticated user with the required group
-    user = User.objects.create_user("testuser", password="testpass")
-    group, _ = Group.objects.get_or_create(name=GR_WPROWADZANIE_DANYCH)
-    user.groups.add(group)
-    request.user = user
-    request.session = {}
-
-    try:
-        response = duplicate_authors_view(request)  # noqa
-        # If successful, context should contain search terms
-        # (We can't easily access context here, but the important part is no crash)
-        assert True
-    except Exception:
-        # The search parameter handling should work even if view fails on data
-        pass
 
 
 @pytest.mark.django_db
@@ -80,28 +28,6 @@ def test_count_authors_with_lastname_empty_term():
 
     result = count_authors_with_lastname(None)
     assert result == 0
-
-
-@pytest.mark.django_db
-def test_search_view_without_search_term():
-    """Test that the view works normally without search term"""
-    factory = RequestFactory()
-    request = factory.get("/duplicate-authors/")
-
-    # Create authenticated user with the required group
-    user = User.objects.create_user("testuser", password="testpass")
-    group, _ = Group.objects.get_or_create(name=GR_WPROWADZANIE_DANYCH)
-    user.groups.add(group)
-    request.user = user
-    request.session = {}
-
-    try:
-        response = duplicate_authors_view(request)  # noqa
-        # Should work as normal (even if it fails due to missing data)
-        assert True
-    except Exception:
-        # Normal behavior is acceptable
-        pass
 
 
 @pytest.mark.django_db
@@ -126,31 +52,24 @@ def test_search_functions_basic_functionality():
 
 
 @pytest.mark.django_db
-def test_search_uses_skip_count_parameter():
-    """Test that search resets skip_count to 0 for fresh results.
+def test_search_uses_skip_count_parameter(auth_client, dwoch_glownych_autorow):
+    """``skip_count`` przełącza między autorami znalezionymi po nazwisku."""
+    znalezieni = []
+    for skip_count in (0, 1):
+        response = auth_client.get(
+            reverse("deduplikator_autorow:duplicate_authors"),
+            {"search_lastname": "kowalski", "skip_count": skip_count},
+        )
+        assert response.status_code == 200
+        ctx = response.context
+        assert ctx["search_results_count"] == 2
+        assert ctx["skip_count"] == skip_count
+        assert ctx["search_has_prev"] is (skip_count == 1)
+        assert ctx["search_has_next"] is (skip_count == 0)
+        znalezieni.append(ctx["glowny_autor"])
 
-    Nowa implementacja używa parametru skip_count zamiast sesji do nawigacji.
-    Przy wyszukiwaniu po nazwisku, skip_count powinien być ignorowany (=0).
-    """
-    factory = RequestFactory()
-    # Search request with skip_count - should ignore skip_count when searching
-    request = factory.get("/duplicate-authors/?search_lastname=kowalski&skip_count=5")
-
-    # Create authenticated user with the required group
-    user = User.objects.create_user("testuser", password="testpass")
-    group, _ = Group.objects.get_or_create(name=GR_WPROWADZANIE_DANYCH)
-    user.groups.add(group)
-    request.user = user
-    request.session = {}
-
-    # Call the view
-    try:
-        response = duplicate_authors_view(request)  # noqa
-        # View should render without errors for search
-        assert True
-    except Exception:
-        # Even if view fails due to missing data, search should be handled
-        pass
+    assert len(znalezieni) == 2
+    assert set(znalezieni) == set(dwoch_glownych_autorow)
 
 
 @pytest.mark.django_db

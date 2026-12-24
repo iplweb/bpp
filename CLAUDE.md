@@ -6,11 +6,26 @@ with code in this repository.
 ## Project Overview
 
 BPP (Bibliografia Publikacji Pracownikow) is a Polish academic bibliography
-management system built with Django. Python >=3.10,<3.15.
+management system built with Django. Python >=3.11.5,<3.15 (production and CI: 3.14).
 
 - Architecture: [docs/deweloper/mapa-kodu.md](docs/deweloper/mapa-kodu.md)
 - Commands reference: [docs/deweloper/polecenia.md](docs/deweloper/polecenia.md)
 - CSS/SCSS build: [docs/deweloper/budowanie-css.md](docs/deweloper/budowanie-css.md)
+
+## Polityka języka
+
+BPP to polski produkt — **nowe** teksty piszemy po polsku:
+
+- komunikaty programu i teksty interfejsu (UI, komunikaty błędów, e-maile),
+- komentarze w kodzie i docstringi,
+- opisy commitów i pull requestów,
+- dokumentacja (`docs/`), newsfragmenty.
+
+Nazwy w kodzie (zmienne, funkcje, klasy) — zgodnie z konwencją danego modułu.
+
+**Nie przepisujemy istniejących tekstów** tylko po to, żeby zmienić język:
+angielskie komentarze i commity zostają, dopóki i tak nie zmieniasz danego
+fragmentu z innego powodu.
 
 ## Pokazywanie ścieżek do plików `.md` (linki `file://`)
 
@@ -156,6 +171,31 @@ dla **rzadszych przypadków**: testy z `PYTEST_TESTCONTAINERS_DISABLE=1`
 albo gdy potrzebujesz długożyjącej bazy niezależnie od `run-site`.
 Do oglądania samej strony — używaj `run-site`.
 
+## Testowanie PBN lokalnie (kopia bazy klienta)
+
+Token PBN na lokalnej instancji: `uv run bin/run-site-z-backupu.py <backup>
+--get-pbn-token-from LOGIN@HOST`, potem `uv run bin/pbn-zaloguj-lokalnie.py
+--user LOGIN [--uczelnia SKROT]`. Szczegóły:
+[docs/deweloper/testowanie-pbn-lokalnie.md](docs/deweloper/testowanie-pbn-lokalnie.md).
+
+- **Lokalna instancja nie wysyła do PBN sama z siebie**: `settings/local.py`
+  ustawia `DJANGO_BPP_PBN_WSTRZYMAJ_AUTOMATY=1` (testy: `False` w
+  `settings/test.py`). Nowy automat wysyłający do PBN bez jawnego „wyślij
+  ten rekord” musi sprawdzać `pbn_export_queue.bezpiecznik.automaty_wstrzymane()`.
+  Odblokowanie: strona kolejki eksportu albo `run-site run --pbn-automaty
+  wlacz` (stan w constance; klucz tylko w `local.py` — na produkcji
+  przełącznik nie istnieje).
+- **Nie uruchamiaj tej ścieżki z `--no-celery`** — pobieranie/import z PBN
+  idą przez workera; bezpiecznik wystarcza przy działającym workerze.
+- `manage.py` na bazie działającego run-site: `uv run bin/run-site-manage.py
+  <komenda>` (`.run-site-env.sh` nie ustawia `DJANGO_BPP_DB_*`).
+- Backup `db-backup-*.tar.gz` (katalog `pg_dump -Fd`) podawaj przez
+  `bin/run-site-z-backupu.py`, nie wprost do `--from-dump` (run-site
+  potrzebowałby klienta PostgreSQL na hoście).
+- Powrót z PBN przechwytuje CDP `Fetch`, **nie** `context.route()`
+  Playwrighta — `route()` nie widzi skoków przekierowania i żądanie dotarłoby
+  do serwera klienta (pilnuje tego test e2e na atrapie PBN).
+
 ## Testowanie pull requestów z GitHuba
 
 Gdy user prosi „przetestuj / odpal / pokaż PR #N", **nie przełączaj gałęzi
@@ -170,11 +210,26 @@ make pr-clean PR=856                 # sprzątanie po teście
 ```
 
 Worktree ląduje w `~/Programowanie/bpp-pr-<N>` (gałąź `pr-<N>`), z własnym
-`.venv`; ponowne `make pr` dociąga nowe commity autora. Port i token
-autologinu czytasz z `.dev_helpers_*` **w worktree PR-a**, nie w głównym
-checkoucie. Przed klikaniem przeczytaj opis PR-a (`gh pr view N`) i odpal
+`.venv`; ponowne `make pr` dociąga nowe commity autora. Serwer PR-a
+słucha na porcie **równym numerowi PR-a** (PR 1388 → http://localhost:1388/;
+zajęty → „1” z przodu, np. 11388) — stack PR-a stawiany inaczej (np. przez
+`bin/run-site-z-backupu.py` w worktree PR-a) też uruchamiaj z `--port <N>`.
+Port i token autologinu czytasz z `.dev_helpers_*` **w worktree PR-a**, nie
+w głównym checkoucie. Przed klikaniem przeczytaj opis PR-a (`gh pr view N`) i odpal
 testy dotknięte zmianą w worktree PR-a. Szczegóły:
 [docs/deweloper/polecenia.md](docs/deweloper/polecenia.md#testowanie-pull-requestów).
+
+## Zrzuty ekranu do dokumentacji i bazy wiedzy
+
+Zrzuty z oznaczeniami (strzałki, ramki, podpisy) do `docs/` i do artykułów
+Freshdeska robi **wyłącznie** `bin/zrzuty/docs-screenshots.py` (scenariusz na
+artykuł) — nie ręcznie i nie ad hoc innym skryptem. Dane demo motyw
+`trylogia` z `--bez-prefiksu`, zwykłe konto `olenka` (nie admin), PNG do
+`docs/images/<sekcja>/<scenariusz>/`. Freshdesk linkuje te pliki z GitHub
+Pages, więc **nie przenoś/nie zmieniaj nazw** istniejących obrazków.
+Każdy wygenerowany zrzut obejrzyj (nakładające się podpisy, niedokończone
+animacje menu). Reguły i setup:
+[docs/deweloper/zrzuty-ekranu.md](docs/deweloper/zrzuty-ekranu.md).
 
 ## Key Commands (Quick Reference)
 
@@ -187,6 +242,32 @@ docker compose up db redis -d
 # Testing (full suite takes UP TO 10 MINUTES):
 uv run pytest
 make tests-without-playwright    # fast, no browser tests
+```
+
+**Duże przebiegi testów — najpierw sprawdź maszynę, nie zgaduj.**
+
+- Pełna suita: `make tests-without-playwright` — liczbę workerów dobiera
+  `--xdist-memory` z wolnego RAM-u. Nie wpisuj na sztywno dużego `-n`; gdy
+  wołasz pytest bezpośrednio, dobierz `-n` do tego, co widzisz na maszynie.
+- Przed czymś ciężkim sprawdź stan: `pytest-busy` (jeśli jest: kto już
+  testuje, wolny RAM, obciążenie, sugerowane `-n`; `--per-worker 650` bez
+  Playwrighta), `free -g`, `nproc`, `uptime`, `docker ps`. Liczby w tym pliku
+  się starzeją, maszyna mówi prawdę.
+- Skala: worker ~600–800 MB (z Playwrightem ~1,1 GB) + 2–3 GB na kontener PG.
+  Zmierzone na 64 GB / 32 wątkach przy `-n 16`: bez Playwrighta ~10 GB
+  i 90 s, Playwright ~17 GB i 45 s.
+- Na maszynach z pluginami pytest-systemd-slice i pytest-busy każdy pytest
+  ląduje w `pytest.slice` (limit w % RAM, niższy priorytet CPU/IO), a
+  równoległe przebiegi z `-n` czekają na siebie („pytest-busy: waiting…”).
+  Nie obchodź tego (`--busy=off`) — czekający przebieg puść w tle i rób
+  w tym czasie co innego. `make tests*` wkłada pytest do tego samego
+  slice'a przez `bin/ci/memory_guard.sh`.
+- Inne ciężkie polecenia (`make assets`, skrypty na dużych dumpach) też
+  zamykaj w limicie: `systemd-run --user --scope -q --slice=pytest.slice
+  -p MemoryMax=8G -- <polecenie>`. Podgląd: `systemd-cgtop`,
+  `systemctl --user status pytest.slice`.
+
+```bash
 
 # Code quality:
 ruff format .
@@ -244,6 +325,11 @@ Nazwa pliku: `<slug>.<typ>.rst` (albo `.md`), gdzie `<typ>`:
 
 Treść po polsku, zwięźle (jedno zdanie/akapit). Numer zgłoszenia w slugu
 dla ticketów (np. `fd407.bugfix.rst`); `#443` linkuje się do GitHub Issues.
+
+CI (workflow `Newsfragments`, `bin/ci/check-fd-newsfragments.py`) wymaga
+fragmentu `fd<N>.<typ>.rst` dla każdego `FD#<N>` w tytule PR-a. Świadomy
+wyjątek: etykieta `bez-newsfragmentu`. Dla ticketów opis ma być dokładny
+(co było źle, co jest teraz, gdzie to widać w UI) — trafia do klientów.
 
 ## Autologin dla agentów (WebFetch / curl bez logowania)
 
@@ -321,6 +407,31 @@ ulotny plik). Nie wklejaj zawartości `.dev_helpers_token` do
 commitów, do PR-ów, ani do logów które trafią poza maszynę dewelopera.
 `.dev_helpers_*_port` zawierają tylko numery portów (nie sekrety) —
 można je cytować swobodnie.
+
+## CSP — żadnego JavaScriptu w HTML-u
+
+BPP przechodzi na **ostrą politykę CSP** (bez `'unsafe-inline'`
+i `'unsafe-eval'`). Strony publiczne i dla zalogowanych poza `/admin/` są
+już z nią zgodne — nie psuj tego. Pełny opis i wzorce:
+[docs/deweloper/csp.md](docs/deweloper/csp.md).
+
+- **Zakazane w szablonach, w HTML-u z Pythona i w JS:** `<script>` bez
+  `src`, atrybuty `on*=` (`onclick`, `onsubmit`…), `href="javascript:"`,
+  `eval`/`new Function`/`setTimeout("kod")`.
+- **Zamiast tego:** kod w `src/<app>/static/<app>/js/*.js`, dane z szablonu
+  przez `data-*` albo `{{ x|json_script:"id" }}`, zdarzenia przez
+  `addEventListener` albo `data-confirm` / `data-submit-on-change`
+  (`bpp/js/event-handlers.js`; `data-confirm` na przycisku, nie na
+  `<form>`). Fragment htmx: tylko znacznik, kod w pliku na `htmx:load`.
+- **Pilnuje tego** hook pre-commit `csp-inline`
+  (`bin/ci/check-csp-inline.py`, baseline `bin/ci/csp-inline-baseline.json`
+  — tylko maleje, nie dopisuj do niego nowych miejsc). Świadomy wyjątek:
+  komentarz `csp-ok: <powód>`; nonce tylko po uzgodnieniu z użytkownikiem.
+- **Testy:** `make csp` (strażnik + testy w Chromium pod wymuszaną ostrą
+  polityką; wymaga `make assets`), `make csp-admin` (raport z `/admin/`).
+  Nowa lub zmieniona strona z JS-em = test w
+  `src/integration_tests/test_csp_<modul>.py` (`_wymus_ostra_polityke`,
+  wzór `test_csp_pbn.py`).
 
 ## CSS/SCSS Rules
 
@@ -410,6 +521,13 @@ CVE dopiero po pushu, obraz juz jest publicznie dostepny pod tagiem
 wersji (`:2025.12.1`, `:latest`) i deployment moze go pullnac, zanim
 ktokolwiek zobaczy raport. Gate po pushu jest dekoracyjny.
 
+**Gdzie się buduje:** input `builder` (w `release-candidate.yml` i tutaj).
+Domyślnie `github` — zwykły runner GitHuba (repo publiczne, minuty darmowe)
+z cache'em warstw w Docker Hub pod `iplweb/bpp_<obraz>:buildcache` (jeden
+tag na obraz, nadpisywany co build; świeżość pilnują GIT_SHA, tygodniowy
+BUILD_CACHE_EPOCH i digesty obrazów FROM). `cloud` = Docker Build Cloud
+(płatne minuty, opcja zapasowa). Obrazy w obu przypadkach lądują w Docker Hub.
+
 **Faza 1 — Build → staging tag**
 Bake pushuje do tagu `sha-<short_sha>` (np. `sha-abc1234`). Tag jest
 publiczny technicznie, ale niekanoniczny — zadna dokumentacja, zadne
@@ -479,6 +597,18 @@ usuwajacy tagi starsze niz N dni.
 - Use `model_bakery.baker.make` for creating database objects
 - Fixtures in `src/conftest.py` and subdirectories
 - Full suite timeout: at least 600000ms (10 minutes)
+- **Fałszywe hasła, tokeny i dane osobowe w testach — tak, żeby GitGuardian
+  nie podnosił alarmu.** Skaner na PR-ach łapie literał przypisany do pola
+  typu `password`/`token`/`secret` (np. `{"password": "tajne1"}`), a alarm
+  zostaje w historii commitów i nie da się go zamknąć poprawką kodu.
+  - ✅ Sklejaj wartość z kawałków: `"password": "taj" + "ne1"`,
+    `PESEL = "4405140" + "1359"`. Przy testach czyszczenia danych
+    (Sentry/GlitchTip) to i tak konieczne: pełna wartość nie może wystąpić
+    w kodzie źródłowym ramki, którego czyszczenie celowo nie rusza.
+  - ✅ Pojedyncza linia, której nie da się skleić: komentarz `# ggignore`
+    na jej końcu (np. `src/django_bpp/tests/test_password_validation.py`).
+  - `.gitguardian.yaml` służy tylko do wyciszania alarmu, który już padł
+    (`ggshield secret ignore --last-found`) — nie do pisania nowych testów.
 
 ### Uruchamiaj testy LOKALNIE — nie spychaj wszystkiego na CI
 
@@ -519,15 +649,33 @@ uv run pytest src/integration_tests/test_global_search.py::test_global_search_us
 Testy używają plugin-ow `pytest-testcontainers` + `pytest-testcontainers-django`
 (zewnetrzne pakiety na PyPI; dawniej wewnetrzny `src/testcontainers_bpp/`),
 ktore domyślnie startują na losowych portach **własne** kontenery PostgreSQL
-(`iplweb/bpp_dbserver`) i Redis. Dev-owe `docker compose up db redis`
+(stockowy `postgres:18.6`) i Redis. Dev-owe `docker compose up db redis`
 **nie jest wymagane** do uruchomienia testów i nie koliduje z nimi.
 Konfiguracja jest w `[tool.pytest-testcontainers-django]` w `pyproject.toml`.
 
 - Wymaganie: działający Docker daemon.
+- **Tuning serwera testowego** (fsync=off, shared_buffers=1GB, jit=off,
+  locki…) siedzi w `docker/test-db/test-fast.sql`: pierwszy skrypt init,
+  `ALTER SYSTEM` → `postgresql.auto.conf`. Ten sam plik montuje CI
+  (`docker-compose.test.yml`). Skrypty init lecą **tylko na pustym
+  PGDATA** — kontener z `REUSE` nie zobaczy zmian w tym pliku, dopóki go
+  nie usuniesz (`docker rm -f` po nazwie). Spec + pomiary:
+  `docs/deweloper/spec-testcontainers-pg-szybciej-2026-11.md`.
+- Testy nie potrzebują `plpython3u` (usunięty w migracji 0442), ale
+  **budowa baseline od zera** tak (migracje 0001–0439) — dlatego
+  `PG_BASELINE["REBUILD_IMAGE"]` zostaje na zamrożonym
+  `iplweb/bpp_dbserver:psql-16.13` (repo `bpp-dbserver` zarchiwizowane).
 - Plugin wstrzykuje `DJANGO_BPP_DB_PORT` i `DJANGO_BPP_REDIS_PORT`
   (i hosty/hasła) do `os.environ` **przed**
   załadowaniem Django settings, oraz `DJANGO_BPP_SKIP_DOTENV=1`, żeby
   `.env` nie nadpisał wstrzykniętych wartości.
+- **Django ↔ PG przez Unix socket** (`postgres_connect = "auto"`): na
+  Linuksie z natywnym Dockerem `DJANGO_BPP_DB_HOST` to katalog
+  `/tmp/tcpg-*` z socketem PG (nie `localhost`), a `DJANGO_BPP_DB_PORT`
+  to 5432 — omija `docker-proxy`, pełna suita ~12% szybsza. Na macOS
+  i w trybie `REUSE` plugin zostaje przy porcie TCP. Kod, który składa
+  URL bazy z hosta i portu, musi to uwzględniać (libpq: host z `/` na
+  początku = katalog socketu).
 - Wyłączenie (gdy sam odpaliłeś usługi przez docker-compose):
   `PYTEST_TESTCONTAINERS_DISABLE=1 uv run pytest` lub flag `--no-testcontainers`.
 - Reuse kontenerów między runs (znacznie szybciej):

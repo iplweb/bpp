@@ -7,7 +7,6 @@
 ul.grp-object-tools li a {
     display: inline-block !important;
     padding: 5px 12px !important;
-    padding-left: 35px !important;
     text-decoration: none !important;
     font-weight: normal !important;
     font-size: 12px !important;
@@ -17,8 +16,34 @@ ul.grp-object-tools li a {
     -webkit-border-radius: 3px !important;
     transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease !important;
     position: relative !important;
-    /* Increase default opacity from Grappelli's 0.5 for better visibility */
-    opacity: 0.85 !important;
+    /* Grappelli renders these at 0.5 opacity; any translucency lowers the */
+    /* text contrast below WCAG AA, so keep them fully opaque. */
+    opacity: 1 !important;
+}
+
+/* Miejsce na ikonę z lewej TYLKO dla przycisków, które ikonę mają (niżej  */
+/* `::before`, plus sprite'y Grappelli: dodawanie i „zobacz na stronie”).   */
+/* Wcześniej każdy przycisk dostawał 35 px pustego miejsca, więc przyciski  */
+/* bez ikony miały z lewej pustą dziurę.                                    */
+ul.grp-object-tools li a[href*="/add/"],
+ul.grp-object-tools li a[href*="/export/"],
+ul.grp-object-tools li a[href*="/history/"],
+ul.grp-object-tools li a[href*="_autor/"],
+ul.grp-object-tools li a[href$="/change/"],
+ul.grp-object-tools li a#dyncol-button,
+ul.grp-object-tools li a[target="_blank"],
+ul.grp-object-tools li a.grp-viewsite-link {
+    padding-left: 35px !important;
+}
+
+/* Edycja rekordu (np. „Edytuj rekord” na stronach historii) - ✏️ */
+ul.grp-object-tools li a[href$="/change/"]::before {
+    content: "✏️";
+    position: absolute;
+    left: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 16px;
 }
 
 /* Icons for different link types in grp-object-tools */
@@ -46,14 +71,125 @@ ul.grp-object-tools li a[href*="/export/"]::before {
     font-size: 16px;
 }
 
-/* Crossref/document icon - używamy 📄 dla dokumentu */
-ul.grp-object-tools li a[href*="/pobierz-z-crossref/"]::before {
-    content: "📄";
+/* Przycisk „Dodaj …” z menu importera publikacji (listy wydawnictw):     */
+/* napis otwiera formularz, strzałka obok rozwija kafelki importera.       */
+/* Szablon: admin/bpp/_przycisk_dodaj_z_importerem.html.                    */
+/* Grappelli czyści floaty przez `overflow: hidden` na liście przycisków,  */
+/* co ucina rozwinięte menu; tu clearfix zamiast przycinania.               */
+ul.grp-object-tools:has(li.bpp-dodaj-split) {
+    overflow: visible;
+}
+
+ul.grp-object-tools:has(li.bpp-dodaj-split)::after {
+    content: "";
+    display: table;
+    clear: both;
+}
+
+ul.grp-object-tools li.bpp-dodaj-split {
+    position: relative;
+    display: inline-flex;
+    align-items: stretch;
+}
+
+ul.grp-object-tools li.bpp-dodaj-split a.grp-add-link {
+    border-top-right-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+}
+
+ul.grp-object-tools li.bpp-dodaj-split a.bpp-dodaj-split__strzalka {
+    padding: 5px 10px !important;
+    margin-left: 1px;
+    border-top-left-radius: 0 !important;
+    border-bottom-left-radius: 0 !important;
+}
+
+/* Strzałka ma klasę grp-add-link (kolory motywów jak „Dodaj”), ale bez    */
+/* ikony „+” ze spritesheetu Grappelli w domyślnym wyglądzie.               */
+ul.grp-object-tools li.bpp-dodaj-split a.bpp-dodaj-split__strzalka.grp-add-link {
+    background: linear-gradient(
+        var(--grp-object-tools-add-gradient-from),
+        var(--grp-object-tools-add-background-color)
+    );
+}
+
+ul.grp-object-tools li.bpp-dodaj-split a.bpp-dodaj-split__strzalka.grp-add-link:hover {
+    background: linear-gradient(
+        var(--grp-object-tools-background-color-hover),
+        var(--grp-form-button-background-color)
+    );
+}
+
+.bpp-dodaj-split__sr {
     position: absolute;
-    left: 8px;
-    top: 50%;
-    transform: translateY(-50%);
-    font-size: 16px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+ul.grp-object-tools li.bpp-dodaj-split .bpp-dodaj-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 1000;
+    width: 380px;
+    max-width: 90vw;
+    margin-top: 4px;
+    padding: 6px 0;
+    background: #fff;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+    text-align: left;
+}
+
+ul.grp-object-tools li.bpp-dodaj-split .bpp-dodaj-menu[hidden] {
+    display: none;
+}
+
+ul.grp-object-tools li.bpp-dodaj-split .bpp-dodaj-menu__naglowek {
+    margin: 0;
+    padding: 4px 14px 6px;
+    color: #555;
+    font-size: 12px;
+}
+
+/* Pozycje menu to linki wewnątrz `ul.grp-object-tools li`, więc łapią      */
+/* przyciskowe style motywów (tło, ramka, ikony) - tu je cofamy.            */
+ul.grp-object-tools li.bpp-dodaj-split .bpp-dodaj-menu a.bpp-dodaj-menu__pozycja,
+ul.grp-object-tools li.bpp-dodaj-split .bpp-dodaj-menu a.bpp-dodaj-menu__pozycja:hover,
+ul.grp-object-tools li.bpp-dodaj-split .bpp-dodaj-menu a.bpp-dodaj-menu__pozycja:focus {
+    display: block !important;
+    padding: 7px 14px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    color: #222 !important;
+    white-space: normal;
+}
+
+ul.grp-object-tools li.bpp-dodaj-split .bpp-dodaj-menu a.bpp-dodaj-menu__pozycja:hover,
+ul.grp-object-tools li.bpp-dodaj-split .bpp-dodaj-menu a.bpp-dodaj-menu__pozycja:focus {
+    background: #eef3f8 !important;
+}
+
+ul.grp-object-tools li.bpp-dodaj-split .bpp-dodaj-menu a.bpp-dodaj-menu__pozycja::before {
+    content: none !important;
+}
+
+.bpp-dodaj-menu__pozycja strong {
+    display: block;
+    font-weight: bold;
+}
+
+.bpp-dodaj-menu__pozycja span {
+    display: block;
+    margin-top: 2px;
+    color: #666;
+    font-size: 11px;
 }
 
 /* History icon - używamy 📜 dla historii zmian */
@@ -87,6 +223,14 @@ ul.grp-object-tools li a#dyncol-button::before {
     top: 50%;
     transform: translateY(-50%);
     font-size: 16px;
+}
+
+/* Przyciski modala kolumn (np. „Usuń osobisty układ") dostają display  */
+/* ze stylów grappelli/picker'a, co przebija atrybut `hidden` (arkusz    */
+/* przeglądarki ma niższy priorytet) — przycisk był widoczny mimo        */
+/* `hidden`. Przywracamy semantykę atrybutu wewnątrz modala.             */
+.dyncol-modal [hidden] {
+    display: none !important;
 }
 
 /* Smooth color transitions for theme switching */
@@ -126,11 +270,14 @@ ul.grp-messagelist li.info {
                 border-color 0.2s ease-in-out !important;
 }
 
+/* Otwieranie oraz przełączanie między pozycjami (kursor wciąż nad paskiem
+   menu) bez animacji opacity/visibility - inaczej stare podmenu wygasa,
+   a nowe się pojawia w tym samym czasie i przez chwilę widać oba ("miganie").
+   Wygaszanie zostaje tylko przy wyjściu kursorem z całego menu. */
+#grp-navigation ul#navigation-menu:hover li ul,
 #grp-navigation ul#navigation-menu li:hover ul,
 #grp-navigation ul#navigation-menu li.over ul {
-    transition: opacity 0.2s ease,
-                visibility 0s linear 0s,
-                background-color 0.2s ease-in-out,
+    transition: background-color 0.2s ease-in-out,
                 background 0.2s ease-in-out,
                 border-color 0.2s ease-in-out !important;
 }

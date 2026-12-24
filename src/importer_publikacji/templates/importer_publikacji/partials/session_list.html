@@ -1,6 +1,13 @@
-{% load i18n static %}
+{% load i18n static bezpieczny_url %}{% get_current_language as LANGUAGE_CODE %}
 
-<div id="session-list-container">
+{# Atrybuty data-* czyta lista_sesji.js (select2, DataTables, adres w pasku). #}
+<div id="session-list-container"
+     {% if sessions_full_page %}data-kanoniczny-url="{{ sessions_url }}"{% endif %}
+     data-placeholder-uzytkownik="{% translate "Wybierz..." %}"
+     data-jezyk="{% if LANGUAGE_CODE == "en" %}en{% else %}pl{% endif %}"
+     data-sort-key="{{ sort_key }}"
+     data-sort-kierunek="{% if sort_desc %}desc{% else %}asc{% endif %}"
+     {% if LANGUAGE_CODE != "en" %}data-dt-jezyk-url="{% static 'bpp/js/Polish.json' %}"{% endif %}>
 
     {% if standalone %}
         {# Widoczne tylko gdy ta lista jest SAMODZIELNĄ stroną (SessionListView) #}
@@ -13,66 +20,132 @@
                hx-target="#importer-wizard"
                hx-push-url="true">
                 <span class="fi-arrow-left"></span>
-                Powrót do importera
+                {% translate "Powrót do importera" %}
             </a>
         </p>
     {% endif %}
 
-    <h5>Sesje importu</h5>
+    <h5>{% translate "Sesje importu" %}</h5>
 
+    {% if przywrocone_filtry %}
+        {# FD#615: wejście na listę bez parametrów przywróciło ostatni widok. #}
+        <div class="callout primary" id="session-list-przywrocone" role="status">
+            <div class="grid-x grid-margin-x align-middle">
+                <div class="cell auto">
+                    <span class="fi-info"></span>
+                    {% blocktranslate trimmed %}
+                        Pokazuję zapamiętane filtry i sortowanie z Twojej ostatniej
+                        wizyty na tej liście:
+                    {% endblocktranslate %}
+                    <strong>{{ przywrocone_filtry|join:"; " }}</strong>.
+                </div>
+                <div class="cell shrink">
+                    <a class="button small secondary"
+                       id="session-filter-wyczysc"
+                       href="{% url 'importer_publikacji:sessions' %}?wyczysc=1"
+                       hx-get="{% url 'importer_publikacji:sessions' %}?wyczysc=1"
+                       hx-target="#session-list-container"
+                       hx-swap="outerHTML">
+                        {% translate "Wyczyść" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    {# hx-trigger: pola, select2, przyciski i sortowanie wysyłają zdarzenie #}
+    {# „filtry” (skrypt niżej; natywne „change” tylko z nazwanych pól, czyli bez #}
+    {# pola wyszukiwania select2). Bez filtra htmx `change[target.name]` — htmx #}
+    {# wykonuje go przez Function(), czego CSP bez 'unsafe-eval' nie wpuści. #}
+    {# hx-sync: Enter w polu daje change+submit — liczy się tylko ostatnie żądanie. #}
+    {# Adres URL ustawia serwer (HX-Replace-Url / HX-Push-Url), patrz #}
+    {# SessionListView — dzięki temu odświeżenie i „Wstecz” pokazują ten sam widok. #}
     <form id="session-filter-form"
+          action="{% url 'importer_publikacji:sessions' %}"
+          method="get"
           hx-get="{% url 'importer_publikacji:sessions' %}"
           hx-target="#session-list-container"
           hx-swap="outerHTML"
-          hx-push-url="false"
-          hx-trigger="change from:find input,
-                      change from:find select">
+          hx-trigger="submit, filtry"
+          hx-sync="this:replace">
+
+        <input type="hidden" name="sort" value="{{ sort }}">
+
+        {% if filter_form.errors %}
+            <div class="callout warning" role="alert" id="session-filter-bledy">
+                {% translate "Pominięto nieprawidłowe filtry:" %}
+                {% for pole in filter_form %}
+                    {% if pole.errors %}
+                        <strong>{{ pole.label }}</strong> ({{ pole.errors|join:" " }})
+                    {% endif %}
+                {% endfor %}
+            </div>
+        {% endif %}
 
         <div class="grid-x grid-margin-x align-bottom">
             <div class="cell shrink">
-                <label>{{ filter_form.date_from.label }}
-                    {{ filter_form.date_from }}
-                </label>
+                <label for="{{ filter_form.date_from.id_for_label }}">{{ filter_form.date_from.label }}</label>
+                {{ filter_form.date_from }}
             </div>
             <div class="cell shrink">
-                <label>{{ filter_form.date_to.label }}
-                    {{ filter_form.date_to }}
-                </label>
+                <label for="{{ filter_form.date_to.id_for_label }}">{{ filter_form.date_to.label }}</label>
+                {{ filter_form.date_to }}
             </div>
             <div class="cell auto">
-                <label>{{ filter_form.title.label }}
-                    {{ filter_form.title }}
-                </label>
+                <label for="{{ filter_form.title.id_for_label }}">{{ filter_form.title.label }}</label>
+                {{ filter_form.title }}
             </div>
             <div class="cell auto">
-                <label>{{ filter_form.doi.label }}
-                    {{ filter_form.doi }}
-                </label>
+                <label for="{{ filter_form.doi.id_for_label }}">{{ filter_form.doi.label }}</label>
+                {{ filter_form.doi }}
             </div>
         </div>
 
         <div class="grid-x grid-margin-x">
             <div class="cell shrink">
-                <label>{{ filter_form.provider_name.label }}
-                </label>
+                <label for="{{ filter_form.provider_name.id_for_label }}">{{ filter_form.provider_name.label }}</label>
                 {{ filter_form.provider_name }}
             </div>
             <div class="cell shrink">
-                <label>{{ filter_form.created_by.label }}
-                </label>
+                <label for="{{ filter_form.created_by.id_for_label }}">{{ filter_form.created_by.label }}</label>
                 {{ filter_form.created_by }}
             </div>
             <div class="cell shrink">
-                <label>{{ filter_form.modified_by.label }}
-                </label>
+                <label for="{{ filter_form.modified_by.id_for_label }}">{{ filter_form.modified_by.label }}</label>
                 {{ filter_form.modified_by }}
             </div>
+        </div>
+
+        <div class="grid-x grid-margin-x align-bottom">
+            <div class="cell auto">
+                <label for="{{ filter_form.status.id_for_label }}">{{ filter_form.status.label }}</label>
+                {{ filter_form.status }}
+            </div>
             <div class="cell shrink">
-                <label>&nbsp;</label>
+                <label for="{{ filter_form.etap_bledu.id_for_label }}">{{ filter_form.etap_bledu.label }}</label>
+                {{ filter_form.etap_bledu }}
+            </div>
+            <div class="cell shrink">
+                <label for="{{ filter_form.rekord.id_for_label }}">{{ filter_form.rekord.label }}</label>
+                {{ filter_form.rekord }}
+            </div>
+            <div class="cell shrink">
+                <label for="{{ filter_form.paczka.id_for_label }}">{{ filter_form.paczka.label }}</label>
+                {{ filter_form.paczka }}
+            </div>
+            <div class="cell shrink">
+                <button type="button"
+                        class="button small {% if tylko_bledy %}alert{% else %}alert hollow{% endif %}"
+                        id="session-filter-tylko-bledy"
+                        data-status="{{ status_import_failed }}"
+                        aria-pressed="{% if tylko_bledy %}true{% else %}false{% endif %}">
+                    <span class="fi-alert"></span>
+                    {% translate "Tylko błędy importu" %}
+                </button>
                 <button type="button"
                         class="button small secondary"
                         id="session-filter-reset">
-                    Reset
+                    {% translate "Reset" %}
                 </button>
             </div>
         </div>
@@ -82,13 +155,14 @@
         <table class="hover" id="sessions-table">
             <thead>
                 <tr>
-                    <th>Data</th>
-                    <th>Tytuł</th>
-                    <th>DOI / Identyfikator</th>
-                    <th>Źródło</th>
-                    <th>Status</th>
-                    <th>Utworzył</th>
-                    <th>Zmodyfikował</th>
+                    <th data-sort-key="created">{% translate "Data" %}</th>
+                    <th data-sort-key="normalized_data__title">{% translate "Tytuł" %}</th>
+                    <th data-sort-key="normalized_data__doi">{% translate "DOI / Identyfikator" %}</th>
+                    <th data-sort-key="provider_name">{% translate "Źródło" %}</th>
+                    <th data-sort-key="status">{% translate "Status" %}</th>
+                    <th>{% translate "Rekord" %}</th>
+                    <th data-sort-key="created_by__username">{% translate "Utworzył" %}</th>
+                    <th data-sort-key="modified_by__username">{% translate "Zmodyfikował" %}</th>
                     <th></th>
                 </tr>
             </thead>
@@ -100,25 +174,54 @@
                         </td>
                         <td>
                             {{ s.normalized_data.title|default:""|truncatechars:60 }}
+                            {% if s.batch_entry %}
+                                <br>
+                                <small class="session-paczka">
+                                    <a href="{% url 'importer_publikacji:batch-detail' batch_id=s.batch_entry.parent_id %}">{% blocktranslate trimmed with nr=s.batch_entry.parent_id %}paczka nr {{ nr }}{% endblocktranslate %}</a>
+                                </small>
+                            {% endif %}
                         </td>
-                        <td>
+                        <td class="session-identyfikator">
                             {% if s.normalized_data.doi %}
-                                {{ s.normalized_data.doi }}
+                                {{ s.normalized_data.doi|truncatechars:120 }}
                             {% elif s.normalized_data.url %}
-                                <a href="{{ s.normalized_data.url }}"
-                                   target="_blank"
-                                   title="{{ s.normalized_data.url }}">
+                                {% if s.normalized_data.url|bezpieczny_url %}
+                                    <a href="{{ s.normalized_data.url|bezpieczny_url }}"
+                                       target="_blank"
+                                       title="{{ s.normalized_data.url }}">
+                                        {{ s.normalized_data.url|truncatechars:40 }}
+                                    </a>
+                                {% else %}
                                     {{ s.normalized_data.url|truncatechars:40 }}
-                                </a>
+                                {% endif %}
                             {% elif s.identifier %}
                                 {{ s.identifier|truncatechars:40 }}
                             {% endif %}
                         </td>
-                        <td>{{ s.provider_name }}</td>
+                        <td>{% translate s.provider_name %}</td>
                         <td>
-                            <span class="label {{ s.status_badge_class }}">
+                            <span class="label {{ s.status_badge_class }}"
+                                  {% if s.last_error_message %}title="{{ s.last_error_message }}"{% endif %}>
                                 {{ s.get_status_display }}
                             </span>
+                            {% if s.last_failed_stage %}
+                                <br><small class="session-etap-bledu">{% translate "etap:" %}
+                                    {% if s.last_failed_stage == "fetch" %}{% translate "pobieranie danych" %}{% elif s.last_failed_stage == "create" %}{% translate "tworzenie rekordu" %}{% else %}{{ s.last_failed_stage }}{% endif %}
+                                </small>
+                            {% endif %}
+                        </td>
+                        <td class="session-rekord">
+                            {% if s.created_record %}
+                                <a href="{{ s.created_record.get_absolute_url }}"
+                                   aria-label="{% blocktranslate trimmed with rekord=s.created_record|striptags|truncatechars:80 %}Pokaż rekord w BPP: {{ rekord }}{% endblocktranslate %}">{% translate "Pokaż" %}</a>
+                                {% if s.created_record_admin_url %}
+                                    | <a href="{{ s.created_record_admin_url }}"
+                                         aria-label="{% translate "Edytuj rekord w module redagowania" %}">{% translate "Edytuj" %}</a>
+                                {% endif %}
+                            {% elif s.created_record_id %}
+                                <span class="session-rekord-usuniety"
+                                      title="{% blocktranslate trimmed with id=s.created_record_id %}Rekord o ID {{ id }} został usunięty{% endblocktranslate %}">{% translate "usunięty" %}</span>
+                            {% endif %}
                         </td>
                         <td>
                             {{ s.created_by.get_username|default:"" }}
@@ -132,7 +235,7 @@
                             {% if s.get_continue_url %}
                                 <a href="{{ s.get_continue_url }}"
                                    class="button tiny">
-                                    Kontynuuj
+                                    {% translate "Kontynuuj" %}
                                 </a>
                             {% endif %}
                         </td>
@@ -141,100 +244,47 @@
             </tbody>
         </table>
     {% else %}
-        <p>Brak sesji importu.</p>
+        <p>{% if aktywne_filtry %}{% translate "Brak sesji importu spełniających wybrane filtry." %}{% else %}{% translate "Brak sesji importu." %}{% endif %}</p>
     {% endif %}
 
 </div>
 
 <style>
-#session-filter-form .select2-container .select2-selection {
+#session-filter-form .select2-container .select2-selection--single {
     min-height: 39px;
     display: flex;
     align-items: center;
 }
+#session-filter-form .select2-container .select2-selection--multiple {
+    min-height: 39px;
+    padding-bottom: 5px;
+}
+#session-filter-form .select2-selection--multiple .select2-selection__rendered {
+    margin: 0;
+}
+/* Pole wyszukiwania select2 (textarea) dziedziczy z Foundation wysokość */
+/* i margines pól formularza — bez tego pusty filtr „Status” był wysoki. */
+#session-filter-form .select2-selection--multiple .select2-search__field {
+    min-width: 16em;
+    height: 28px;
+    min-height: 0;
+    margin: 5px 0 0 5px;
+    padding: 0;
+    box-shadow: none;
+    resize: none;
+}
+/* Lista select2 otwarta w górę wchodzi pod przyklejone menu (z-index 2000) */
+/* i jej pierwszych pozycji nie da się kliknąć. */
+body > .select2-container--open {
+    z-index: 2001;
+}
+#sessions-table .session-rekord {
+    white-space: nowrap;
+}
+/* FD#635: długi DOI czy wpis BibTeX to jedno „słowo” bez spacji — bez */
+/* zawijania w dowolnym miejscu rozpychał kolumnę i tabela nie mieściła się */
+/* w oknie (zwłaszcza przy szerokiej czcionce motywu i większym tekście). */
+#sessions-table .session-identyfikator {
+    overflow-wrap: anywhere;
+}
 </style>
-
-<script>
-// Inicjalizacja idempotentna. Przy nawigacji htmx + Wstecz (szczególnie
-// bfcache / history-restore w Safari) ten fragment potrafi się wykonać
-// ponownie na DOM-ie, gdzie DataTable/select2 są JUŻ zainicjalizowane.
-// Bez zabezpieczeń DataTable rzucał „Cannot reinitialise DataTable", co
-// przerywało przetwarzanie htmx nowej treści → uchwyty hx-* nie były
-// podpinane → strona stawała się nieklikalna. Guardy poniżej sprawiają,
-// że powtórne wywołanie jest no-opem zamiast wyjątku.
-(function() {
-    function initSessionList() {
-        try {
-            var $form = $('#session-filter-form');
-            if (!$form.length) {
-                return;
-            }
-
-            // select2 tylko na jeszcze-nie-zainicjalizowanych polach
-            // (.select2-hidden-accessible znaczy „już podpięte").
-            $('#session-list-container .importer-user-select2')
-                .not('.select2-hidden-accessible')
-                .select2({
-                    placeholder: 'Wybierz...',
-                    allowClear: true,
-                    language: 'pl',
-                    width: '150px'
-                })
-                .on('change', function() {
-                    htmx.trigger($form[0], 'change');
-                });
-
-            // .off przed .on — żeby powtórny init nie dublował handlera.
-            $('#session-filter-reset')
-                .off('click.importerReset')
-                .on('click.importerReset', function() {
-                    $form.find('input[type="text"]').val('');
-                    $form.find('input[type="date"]').val('');
-                    $form.find('select').each(function() {
-                        var $sel = $(this);
-                        if ($sel.hasClass('importer-user-select2')) {
-                            $sel.val(null)
-                                .trigger('change.select2');
-                        } else {
-                            $sel.val('');
-                        }
-                    });
-                    htmx.trigger($form[0], 'change');
-                });
-
-            var table = $('#sessions-table');
-            if (table.length && $.fn.DataTable
-                    && !$.fn.dataTable.isDataTable(table[0])) {
-                table.DataTable({
-                    paging: true,
-                    pageLength: 25,
-                    ordering: true,
-                    order: [[0, 'desc']],
-                    info: true,
-                    searching: false,
-                    language: {
-                        url: "{% static 'bpp/js/Polish.json' %}"
-                    },
-                    columnDefs: [
-                        {orderable: false, targets: [7]}
-                    ]
-                });
-            }
-        } catch (e) {
-            // Nie połykamy po cichu — logujemy. Jeden błąd inicjalizacji
-            // (np. wyścig re-init przy Wstecz w Safari) nie może zabić
-            // reszty strony.
-            console.error(
-                '[importer] inicjalizacja listy sesji nie powiodła się:',
-                e
-            );
-        }
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initSessionList);
-    } else {
-        initSessionList();
-    }
-})();
-</script>

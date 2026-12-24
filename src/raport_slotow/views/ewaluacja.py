@@ -4,6 +4,7 @@ from urllib.parse import urlencode
 from django.http import HttpResponseRedirect
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext_lazy
 from django.views.generic import FormView
 from django_filters.views import FilterView
 from django_tables2 import SingleTableMixin
@@ -27,7 +28,7 @@ class ParametryRaportSlotowEwaluacja(
     template_name = "raport_slotow/index.html"
     form_class = ParametryRaportSlotowEwaluacjaForm
     uczelnia_attr = "pokazuj_raport_slotow_uczelnia"
-    title = "Raport slotów - ewaluacja"
+    title = gettext_lazy("Raport slotów - ewaluacja")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -120,6 +121,9 @@ class RaportSlotowEwaluacja(
                 "autorzy__jednostka__wydzial",
                 "autor_dyscyplina__dyscyplina_naukowa",
                 "autor_dyscyplina__subdyscyplina_naukowa",
+                # Kolumna „Licencja OpenAccess" — bez tego licencja (i samo
+                # ``openaccess_licencja_id``) doczytywały się per wiersz.
+                "rekord__openaccess_licencja",
             )
             .prefetch_related(
                 "rekord__zrodlo__punktacja_zrodla_set",
@@ -145,7 +149,11 @@ class RaportSlotowEwaluacja(
                 "rekord__charakter_formalny",
                 "rekord__typ_kbn_id",
                 "rekord__typ_kbn__id",
+                # FD 669: ``__str__`` słowników z nazwą angielską czyta
+                # ``nazwa_en`` — bez niej w ``only`` doczytywałaby się per
+                # wiersz (N+1).
                 "rekord__typ_kbn__nazwa",
+                "rekord__typ_kbn__nazwa_en",
                 "rekord__pbn_uid_id",
                 "rekord__zrodlo_id",
                 "rekord__zrodlo__id",
@@ -163,35 +171,52 @@ class RaportSlotowEwaluacja(
                 "autorzy__autor__aktualna_funkcja_id",
                 "autorzy__autor__aktualna_funkcja__id",
                 "autorzy__autor__aktualna_funkcja__nazwa",
+                "autorzy__autor__aktualna_funkcja__nazwa_en",
                 "autorzy__upowaznienie_pbn",
                 "autorzy__profil_orcid",
                 "autorzy__jednostka_id",
                 "autorzy__jednostka__nazwa",
+                "autorzy__jednostka__nazwa_en",
                 "autorzy__jednostka__wydzial_id",
                 "autorzy__jednostka__wydzial__nazwa",
+                "autorzy__jednostka__wydzial__nazwa_en",
                 "autorzy__autor__aktualna_jednostka_id",
                 "autorzy__autor__aktualna_jednostka__nazwa",
+                "autorzy__autor__aktualna_jednostka__nazwa_en",
                 "autorzy__autor__aktualna_jednostka__wydzial_id",
                 "autorzy__autor__aktualna_jednostka__wydzial__nazwa",
+                "autorzy__autor__aktualna_jednostka__wydzial__nazwa_en",
                 "autor_dyscyplina__dyscyplina_naukowa",
                 "autor_dyscyplina__dyscyplina_naukowa__id",
                 "autor_dyscyplina__dyscyplina_naukowa__nazwa",
+                "autor_dyscyplina__dyscyplina_naukowa__nazwa_en",
                 "autor_dyscyplina__dyscyplina_naukowa__kod",
                 "autor_dyscyplina__dyscyplina_naukowa__widoczna",
                 "autor_dyscyplina__procent_dyscypliny",
                 "autor_dyscyplina__subdyscyplina_naukowa",
                 "autor_dyscyplina__subdyscyplina_naukowa__id",
                 "autor_dyscyplina__subdyscyplina_naukowa__nazwa",
+                "autor_dyscyplina__subdyscyplina_naukowa__nazwa_en",
                 "autor_dyscyplina__subdyscyplina_naukowa__kod",
                 "autor_dyscyplina__subdyscyplina_naukowa__widoczna",
                 "autor_dyscyplina__procent_subdyscypliny",
                 "autorzy__dyscyplina_naukowa",
                 "autorzy__dyscyplina_naukowa__id",
                 "autorzy__dyscyplina_naukowa__nazwa",
+                "autorzy__dyscyplina_naukowa__nazwa_en",
                 "autorzy__dyscyplina_naukowa__kod",
                 "autorzy__dyscyplina_naukowa__widoczna",
                 "autorzy__autor",
                 "autorzy__autor__tytul",
+                # Kolumny „Licencja OpenAccess" i „System kadrowy ID" —
+                # pominięte w ``only`` doczytywały się leniwie per wiersz (N+1).
+                "rekord__openaccess_licencja_id",
+                "rekord__openaccess_licencja__id",
+                "rekord__openaccess_licencja__nazwa",
+                "rekord__openaccess_licencja__nazwa_en",
+                "rekord__openaccess_licencja__skrot",
+                "rekord__openaccess_licencja__uri",
+                "autorzy__autor__system_kadrowy_id",
             )
         )
 

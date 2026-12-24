@@ -47,7 +47,7 @@ def test_analyze_excel_file_import_polon_plik_bez_dyscyplin(
 
 
 def test_analyze_excel_file_import_polon(
-    transactional_db,
+    db,
     fn_test_import_polon,
     dyscyplina1,
     zwarte_z_dyscyplinami: Wydawnictwo_Zwarte,
@@ -130,6 +130,17 @@ def test_analyze_excel_file_import_polon(
             stanislaw_dyscyplinazn.autor_dyscyplina_set.get(rok=ROK).rodzaj_autora
             == rodzaj_autora_n
         )
+
+        # Zmiany trafiają do historii autora (LogEntry + wersja).
+        from django.contrib.admin.models import CHANGE, LogEntry
+        from reversion.models import Version
+
+        wpis = LogEntry.objects.get(
+            content_type__model="autor", object_id=str(artur_dyscyplinazn.pk)
+        )
+        assert wpis.action_flag == CHANGE
+        assert wpis.change_message.startswith(f"Import POLON nr {ipp.pk}")
+        assert Version.objects.get_for_object(artur_dyscyplinazn).count() == 2
     denorms.flush()
 
 
@@ -216,7 +227,7 @@ def test_analyze_file_import_polon_with_valid_zatrudnienie(tmp_path, uczelnia):
 
 @pytest.mark.django_db
 def test_analyze_excel_file_import_polon_badawczy_type(
-    transactional_db,
+    db,
     fn_test_import_polon,
     dyscyplina1,
     uczelnia,

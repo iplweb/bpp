@@ -1,7 +1,8 @@
 name: Tests
 
-# Zmiany czysto dokumentacyjne (docs/, mkdocs.yml, .readthedocs.yaml)
-# NIE uruchamiaja calej suity testow — buduje je wtedy tylko workflow
+# Zmiany czysto dokumentacyjne (docs/, mkdocs.yml, .readthedocs.yaml,
+# skrypty zrzutow ekranu bin/zrzuty/**, newsfragmenty) NIE uruchamiaja
+# calej suity testow — buduje je wtedy tylko workflow
 # `Docs` (ma komplementarny `paths:`). Dzieki temu commit z sama
 # dokumentacja deployuje MkDocs na Pages, ale nie odpala ~10-min testow.
 # UWAGA: `[skip ci]` w komunikacie commita ubilby ROWNIEZ `Docs` —
@@ -17,6 +18,10 @@ on:
       - docs/**
       - mkdocs.yml
       - .readthedocs.yaml
+      # Skrypty zrzutow do dokumentacji (zadne testy ich nie importuja)
+      # i newsfragmenty — same w sobie nie zmieniaja dzialania BPP.
+      - bin/zrzuty/**
+      - src/bpp/newsfragments/**
   pull_request:
     branches:
       - dev
@@ -24,6 +29,10 @@ on:
       - docs/**
       - mkdocs.yml
       - .readthedocs.yaml
+      # Skrypty zrzutow do dokumentacji (zadne testy ich nie importuja)
+      # i newsfragmenty — same w sobie nie zmieniaja dzialania BPP.
+      - bin/zrzuty/**
+      - src/bpp/newsfragments/**
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -56,7 +65,7 @@ jobs:
       # so the heavy toolchain the test jobs need is unnecessary for
       # linting. uv is only a fast launcher for pre-commit (via uvx).
       - name: Install uv
-        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           # Patrz komentarz przy jobie `lock-check` — bez `version` setup-uv
           # bierze "latest", co czyni CI niedeterministycznym.
@@ -96,7 +105,19 @@ jobs:
         # hooki PO NAZWIE (`pre-commit run ruff`), więc lokalny hook
         # `ruff-piny-zsynchronizowane` nigdy by się w CI nie uruchomił.
         # Skrypt jest stdlib-only → goły `python3`, bez `uv sync`.
-        run: python3 bin/check-ruff-pin-sync.py
+        run: python3 bin/ci/check-ruff-pin-sync.py
+
+      - name: "XSS: nowe wstawki danych jako HTML (wobec baseline)"
+        # Lokalny hook `xss-sinki` nie uruchomi się w kroku niżej (ten odpala
+        # hooki po nazwie), więc sprawdzamy całe repo wobec
+        # bin/ci/xss-sinki-baseline.json. Stdlib-only → goły `python3`.
+        run: python3 bin/ci/check-xss-sinki.py --wszystkie
+
+      - name: "CSP: nowy JavaScript inline (wobec baseline)"
+        # Jak wyżej: lokalny hook `csp-inline` sprawdzamy na całym repo wobec
+        # bin/ci/csp-inline-baseline.json. Stdlib-only → goły `python3`.
+        # Opis: docs/deweloper/csp.md.
+        run: python3 bin/ci/check-csp-inline.py --wszystkie
 
       - name: Ruff + ruff-format (via pre-commit — single source of truth)
         # Runs the SAME `ruff` and `ruff-format` hooks declared in
@@ -148,7 +169,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install uv
-        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           # PIN OBOWIAZKOWY. Bez `version` setup-uv loguje "Could not
           # determine uv version from uv.toml or pyproject.toml. Falling back
@@ -157,8 +178,7 @@ jobs:
           # repo: ten sam, bit-w-bit identyczny uv.lock przechodzil na uv
           # 0.11.29 i padal na 0.11.31 ("lockfile needs to be updated"),
           # wywracajac gate na branchach, ktore deps w ogole nie ruszaly.
-          # Wersje podnosimy SWIADOMIE, razem z przegenerowanym uv.lock
-          # (0.13.5: GHSA-hq85-5cpj-mr62, zaufany root CA emSign).
+          # Wersje podnosimy SWIADOMIE, razem z przegenerowanym uv.lock.
           version: "0.13.5"
           enable-cache: true
       - name: Assert uv.lock matches pyproject.toml
@@ -191,7 +211,7 @@ jobs:
         xargs -a docker/bpp_base/build.txt sudo apt-get install -y
 
     - name: Install uv
-      uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       with:
         # Patrz komentarz przy jobie `lock-check`. Tu dochodzi drugi powod:
         # `uv sync --frozen` czyta uv.lock, wiec plywajaca wersja uv czyni
@@ -207,10 +227,24 @@ jobs:
         DJANGO_BPP_SKIP_DOTENV: "1"
       run: uv run python src/manage.py baseline_check --max-delta 50
 
+    - name: Podział na shardy obejmuje całą suitę
+      # Shardy dostają listę plików z bin/ci/podziel-testy.py. Gdyby skrypt
+      # odkrywał pliki inaczej niż pytest, część testów po cichu przestałaby się
+      # uruchamiać — tu porównujemy go z prawdziwym zbieraniem. Osobny job, bo
+      # zbieranie całej suity trwa, a ten i tak kończy się długo przed shardami.
+      if: ${{ !cancelled() }}
+      env:
+        DJANGO_BPP_SKIP_DOTENV: "1"
+        BPP_SKIP_ASSETS_BUILD: "1"
+      run: |
+        uv run --no-sync pytest --collect-only -q --no-testcontainers \
+          > zebrane.txt || { tail -50 zebrane.txt; exit 1; }
+        python3 bin/ci/podziel-testy.py --sprawdz zebrane.txt
+
   prepare-image:
-    # Build the test-runner image once and push it to GHCR with two
-    # tags: `:sha-<commit>` (consumed by downstream test jobs) and
-    # `:cache` (registry-mode buildx cache, auto-merged across builds).
+    # Build the test-runner image once and push it to GHCR as
+    # `:sha-<commit>` (consumed by downstream test jobs), with the
+    # registry-mode buildx cache in a per-branch `:cache-<slug>` tag.
     # All test jobs `needs:` this step so the image is built once per
     # workflow run instead of N times per matrix runner.
     name: Build test-runner image
@@ -231,9 +265,9 @@ jobs:
       image: ${{ steps.tag.outputs.image }}
 
     env:
-      PYTHON_VERSION: "3.12"
+      PYTHON_VERSION: "3.14"
       DEBIAN_VERSION: trixie
-      NODEJS_VERSION: "20"
+      NODEJS_VERSION: "24"
       # Lowercase repo owner, since GHCR rejects mixed-case namespaces.
       # GitHub Actions ${{ github.repository_owner }} preserves case.
       IMAGE_REPO: ghcr.io/iplweb/bpp-test-runner
@@ -247,13 +281,37 @@ jobs:
     # drift jest rzadki, wiec sporadyczny "zmarnowany" build przy realnym
     # drifcie jest tanszy niz 37s na kazdym runie.
 
+    # Logowanie do Docker Huba jako my, jak w release-candidate.yml:
+    # setup-buildx pobiera moby/buildkit z Docker Huba, a na danych logowania
+    # samego runnera to potrafi paść („authentication required - incorrect
+    # username or password”, 16.12.2026). PR-y z forków i Dependabota nie mają
+    # sekretów, więc dla nich krok jest pomijany.
+    - name: Log in to Docker Hub
+      if: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && github.actor != 'dependabot[bot]' }}
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      with:
+        username: ${{ vars.DOCKER_USER }}
+        password: ${{ secrets.DOCKER_PAT }}
+
     - name: Set up Docker Buildx
       uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       with:
         driver: docker-container
+        # Runner jest jednorazowy, a usuwanie buildera trwało ok. 16 s,
+        # na które czekały wszystkie shardy.
+        cleanup: false
+        # Docker Hub tnie pobrania limitem (429 Too Many Requests na python:3.14-*
+        # mimo zalogowania, 16.12.2026). Obrazy z docker.io BuildKit ciągnie przez
+        # mirror Google'a (mirror.gcr.io, bez limitów); czego mirror nie ma, idzie
+        # wprost z Docker Huba. Push (buildcache, obrazy) dalej trafia do docker.io.
+        # Sam obraz BuildKita też z mirrora (setup-buildx domyślnie ciągnie go z docker.io).
+        driver-opts: image=mirror.gcr.io/moby/buildkit:buildx-stable-1
+        buildkitd-config-inline: |
+          [registry."docker.io"]
+            mirrors = ["mirror.gcr.io"]
 
     - name: Log in to GHCR
-      uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
       with:
         registry: ghcr.io
         username: ${{ github.actor }}
@@ -266,17 +324,60 @@ jobs:
       run: |
         echo "image=${IMAGE_REPO}:sha-${SHA}" >> "$GITHUB_OUTPUT"
 
+    - name: Compute cache tag (per galaz)
+      # Cache BuildKita jest PER GALAZ: `:cache-<slug>`. Wczesniej wszystkie
+      # buildy (PR-y z roznymi uv.lock, push na dev) pisaly do JEDNEGO tagu
+      # `:cache`, wiec rownolegle galezie wyrzucaly sobie nawzajem warstwy —
+      # PR zmieniajacy jeden plik .py potrafil przebudowac grunta (55 s).
+      # Zapis: zawsze do wlasnego tagu (push na dev -> `:cache-dev`).
+      # Odczyt: JEDNO zrodlo — pierwszy istniejacy z: wlasny tag, `:cache-dev`
+      # (cieply cache bazowej galezi), stary `:cache` (fallback przejsciowy,
+      # do usuniecia, gdy `:cache-dev` juz istnieje). Celowo NIE podajemy
+      # kilku `cache-from` naraz: zmierzone na tym workflow — gdy wspolne
+      # warstwy (etap `base`) sa w dwoch importowanych cache'ach, BuildKit
+      # dopasowuje je z jednego z nich, a warstwy potomne (venv, grunt,
+      # przegladarki) z drugiego juz nie trafiaja — build lecial od zera.
+      # Slug: male litery, [a-z0-9._-], max 120 znakow (+ "cache-" < 128 —
+      # limit dlugosci tagu Dockera). head_ref dla PR-ow, ref_name dla pushy.
+      id: cache
+      env:
+        BRANCH: ${{ github.head_ref || github.ref_name }}
+      run: |
+        slug=$(printf '%s' "$BRANCH" | tr '[:upper:]' '[:lower:]' \
+          | sed -E 's/[^a-z0-9._-]+/-/g' | cut -c1-120)
+        own="${IMAGE_REPO}:cache-${slug:-unknown}"
+        echo "to=${own}" >> "$GITHUB_OUTPUT"
+        from="$own"
+        for ref in "$own" "${IMAGE_REPO}:cache-dev" "${IMAGE_REPO}:cache"; do
+          if docker buildx imagetools inspect --raw "$ref" >/dev/null 2>&1; then
+            from="$ref"
+            break
+          fi
+        done
+        echo "cache-from: ${from}, cache-to: ${own}"
+        echo "from=${from}" >> "$GITHUB_OUTPUT"
+
+    - name: Składniki obrazu (CSS/JS, venv, przeglądarka)
+      # Gotowe z GHCR, jeśli ich treść się nie zmieniła; inaczej budowane raz
+      # i wypychane dla wszystkich gałęzi. Opis: bin/ci/skladniki-obrazu.py.
+      id: skladniki
+      run: |
+        python3 bin/ci/skladniki-obrazu.py --repo "$IMAGE_REPO" \
+          --build-arg "PYTHON_VERSION=$PYTHON_VERSION" \
+          --build-arg "DEBIAN_VERSION=$DEBIAN_VERSION" \
+          --build-arg "NODEJS_VERSION=$NODEJS_VERSION"
+
     - name: Build & push test-runner image
       uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
       with:
         context: .
         file: docker/bpp_base/Dockerfile
         target: test-runner
+        build-contexts: ${{ steps.skladniki.outputs.konteksty }}
         # Zstd zmniejsza transfer obrazu pullowanego rownolegle przez 12
         # shardow. `outputs: type=registry` jest odpowiednikiem push=true.
         outputs: type=registry,compression=zstd,compression-level=3,force-compression=true
-        # Two tags: immutable sha-pinned (consumed by tests jobs) and
-        # the registry-cache helper used to seed `cache-from` next time.
+        # Immutable sha-pinned tag consumed by the tests jobs.
         tags: |
           ${{ steps.tag.outputs.image }}
         build-args: |
@@ -292,8 +393,9 @@ jobs:
         # unchanged finish in seconds. The first run after rolling out
         # this workflow has no cache and pays the full ~3 min build —
         # warm cache afterwards.
-        cache-from: type=registry,ref=${{ env.IMAGE_REPO }}:cache
-        cache-to: type=registry,ref=${{ env.IMAGE_REPO }}:cache,mode=max
+        # Per-galaz, jedno zrodlo odczytu: patrz krok "Compute cache tag".
+        cache-from: type=registry,ref=${{ steps.cache.outputs.from }}
+        cache-to: type=registry,ref=${{ steps.cache.outputs.to }},mode=max
 
   tests:
     # Single sharded job covering the full suite (playwright +
@@ -303,20 +405,13 @@ jobs:
     # the per-shard fixed cost (image pull, PG init + baseline load,
     # Redis startup) is paid once instead of three times.
     #
-    # Splitting is duration-based (pytest-split, `--splitting-algorithm
-    # least_duration`): each group gets tests whose ESTIMATED total
-    # runtime is roughly equal, read from the committed `.test_durations`
-    # file (mounted read-only via docker-compose.test.ci.yml). This
-    # replaced pytest-shard's hash-based split, which balanced test COUNT
-    # not TIME and so left whichever shard happened to collect the slow
-    # Playwright tests ~2x slower than the rest — and the gate waits on
-    # the slowest shard. If `.test_durations` is missing/stale,
-    # pytest-split degrades gracefully to an even split (tests absent
-    # from the file are weighted at the average), so CI never breaks on
-    # a stale file — it just balances less well until `make tests`
-    # regenerates it. The matrix stays 0-indexed (shard) to keep the job
-    # names — and the branch-protection required checks — unchanged;
-    # pytest-split groups are 1-indexed, so the run step maps group=shard+1.
+    # Podział jest po PLIKACH, wg czasów z commitowanego `.test_durations`:
+    # bin/ci/podziel-testy.py wypisuje listę plików sharda, a pytest zbiera
+    # tylko je. Wcześniej pytest-split dzielił dopiero zebraną suitę, więc
+    # każdy shard importował wszystkie ok. 1900 plików (33–52 s), żeby odrzucić
+    # 11/12. Brak lub nieaktualność `.test_durations` psuje tylko równowagę,
+    # nie kompletność. Kompletności listy pilnuje krok „Podział na shardy
+    # obejmuje całą suitę” w jobie `baseline-check`.
     #
     # @pytest.mark.serial tests are deliberately mixed in here. They
     # don't actually depend on running outside xdist — the marker is
@@ -337,7 +432,10 @@ jobs:
       && !(github.ref == 'refs/heads/master' && startsWith(github.event.head_commit.message, 'Release v'))
 
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    # Zmierzone 21–22.12.2026 na 494 jobach: mediana 4 min, najdłuższy 5,5 min.
+    # Limit kroku nie zawsze działa (22.12, zawieszony shard: 27 min przy limicie
+    # 25), więc krótki musi być też limit całego joba.
+    timeout-minutes: 15
 
     permissions:
       contents: read
@@ -347,12 +445,10 @@ jobs:
       fail-fast: false
       max-parallel: 12
       matrix:
-        python-version: ["3.12"]
-        # 0-indexed; MUSI byc spojne z NUM_SHARDS nizej. Duration-split
-        # (pytest-split, .test_durations) balansuje dowolne N po czasie, wiec
-        # bump jest tani: 8 -> 12 tnie czas testow najwolniejszego sharda
-        # (~220s -> ~150s). Powyzej ~12 zysk topnieje, bo czas sharda spada
-        # ponizej czasu prepare-image (to staje sie podloga krytycznej sciezki).
+        python-version: ["3.14"]
+        # Od 0; MUSI być spójne z NUM_SHARDS niżej. Więcej shardów nie pomaga:
+        # każdy ma stały narzut, a limit równoległych jobów i tak ustawia je
+        # w kolejce, gdy biegnie kilka PR-ów.
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 
     env:
@@ -363,8 +459,18 @@ jobs:
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+    - name: Log in to Docker Hub
+      # Pull db/redis jako my, nie anonimowo z IP runnera (16.12.2026:
+      # 429 Too Many Requests z auth.docker.io). Bez sekretów (forki,
+      # Dependabot) krok jest pomijany.
+      if: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && github.actor != 'dependabot[bot]' }}
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      with:
+        username: ${{ vars.DOCKER_USER }}
+        password: ${{ secrets.DOCKER_PAT }}
+
     - name: Log in to GHCR
-      uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
       with:
         registry: ghcr.io
         username: ${{ github.actor }}
@@ -373,76 +479,108 @@ jobs:
     - name: Prepare ci-output dir
       run: mkdir -p ci-output
 
-    - name: Pull test-runner image
-      # Retry na transient network/registry error (timeout GHCR/Docker Hub
-      # to najczestszy szum CI — nie regresja kodu). 3 proby, 10s backoff;
-      # dopiero trwala porazka wywala krok.
-      run: |
-        n=0
-        until docker compose $COMPOSE_FILES pull test-runner; do
-          n=$((n + 1))
-          if [ "$n" -ge 3 ]; then
-            echo "docker pull test-runner nie powiodl sie po $n probach" >&2
-            exit 1
-          fi
-          echo "pull test-runner padl (proba $n), ponawiam za 10s..." >&2
-          sleep 10
-        done
+    - name: Obrazy i usługi (test-runner, db, redis)
+      # Równolegle, z ponowieniami pulla — patrz skrypt.
+      timeout-minutes: 10
+      run: bin/ci/ci-uslugi-testowe.sh
 
-    - name: Pull service images (db, redis)
-      # Osobny, retry-owany pull obrazow z Docker Huba (iplweb/bpp_dbserver,
-      # redis) PRZED `up -d`. Wczesniej `up -d` pobieral je implicite bez
-      # retry — timeout Docker Huba na iplweb/bpp_dbserver wywalal caly shard
-      # (poz. 3.3 audytu). Teraz `up -d` widzi obrazy juz lokalnie.
-      run: |
-        n=0
-        until docker compose $COMPOSE_FILES pull db redis; do
-          n=$((n + 1))
-          if [ "$n" -ge 3 ]; then
-            echo "docker pull db/redis nie powiodl sie po $n probach" >&2
-            exit 1
-          fi
-          echo "pull db/redis padl (proba $n), ponawiam za 10s..." >&2
-          sleep 10
-        done
-
-    - name: Start services
-      run: docker compose $COMPOSE_FILES up -d db redis
-
-    - name: Wait for services
-      timeout-minutes: 2
-      run: |
-        until docker compose $COMPOSE_FILES exec db \
-            pg_isready -U bpp; do
-          echo "Waiting for PostgreSQL..."
-          sleep 2
-        done
-        until docker compose $COMPOSE_FILES exec redis \
-            redis-cli ping; do
-          echo "Waiting for Redis..."
-          sleep 2
-        done
+    - name: Start motyw-kompilator (konfigurator wyglądu)
+      # Prawdziwa kompilacja motywów w testach — patrz skrypt.
+      timeout-minutes: 3
+      run: bin/ci/ci-motyw-kompilator.sh
 
     - name: Tests (shard ${{ matrix.shard }}/${{ env.NUM_SHARDS }})
-      timeout-minutes: 25
+      # Więcej niż najdłuższy shard + `--timeout` jednego testu: zawieszony
+      # test pada z nazwą i tracebackiem, zanim krok zostanie ucięty.
+      timeout-minutes: 8
       env:
         SHARD_ID: ${{ matrix.shard }}
       run: |
-        # pytest-split groups are 1-indexed; the matrix shard is
-        # 0-indexed (kept that way so the job names / required checks
-        # don't change). Map group = shard + 1.
-        GROUP=$((SHARD_ID + 1))
+        # Lista idzie przez zamontowany ci-output; `@plik` = argumenty z pliku.
+        python3 bin/ci/podziel-testy.py --shardy "$NUM_SHARDS" \
+          --shard "$SHARD_ID" > ci-output/testy-sharda.txt
         docker compose $COMPOSE_FILES run --rm \
           test-runner uv run pytest \
             -n auto \
-            --splits "$NUM_SHARDS" --group "$GROUP" \
-            --splitting-algorithm least_duration \
-            --durations-path .test_durations \
-            --timeout 300
+            --timeout 180 \
+            @/ci-output/testy-sharda.txt
 
-    - name: Cleanup
-      if: always()
-      run: docker compose $COMPOSE_FILES down -v
+    # Bez `docker compose down`: runner znika zaraz po jobie, a sprzątanie
+    # kosztowało ok. 10 s na końcu każdego sharda.
+
+  tests-microsoft:
+    # Testy z markerem `uruchom_tylko_z_microsoft_auth` (i reszta logowania)
+    # wymagaja wlaczonego `microsoft_auth`, a ten wlacza sie tylko przy
+    # ustawionym MICROSOFT_AUTH_CLIENT_ID. Sharded job go nie ustawia, wiec
+    # te testy byly tam zawsze pomijane. Tu: ten sam obraz (venv z
+    # --all-extras, a wiec z office365), wlaczony Microsoft, wezszy zakres
+    # — pliki testow logowania/Microsoftu oraz django_bpp/tests
+    # i bpp/tests/test_views (widoki zalezne od backendu logowania).
+    name: Tests (Microsoft auth)
+    needs: prepare-image
+    if: |
+      !(github.ref == 'refs/heads/dev' && contains(github.event.head_commit.message, 'Merge tag'))
+      && !(github.ref == 'refs/heads/master' && startsWith(github.event.head_commit.message, 'Release v'))
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    permissions:
+      contents: read
+      packages: read
+
+    env:
+      TEST_RUNNER_IMAGE: ${{ needs.prepare-image.outputs.image }}
+      COMPOSE_FILES: -f docker-compose.test.yml -f docker-compose.test.ci.yml
+
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+    - name: Log in to Docker Hub
+      # Pull db/redis jako my, nie anonimowo z IP runnera (16.12.2026:
+      # 429 Too Many Requests z auth.docker.io). Bez sekretów (forki,
+      # Dependabot) krok jest pomijany.
+      if: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && github.actor != 'dependabot[bot]' }}
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      with:
+        username: ${{ vars.DOCKER_USER }}
+        password: ${{ secrets.DOCKER_PAT }}
+
+    - name: Log in to GHCR
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Prepare ci-output dir
+      run: mkdir -p ci-output
+
+    - name: Obrazy i usługi (test-runner, db, redis)
+      # Równolegle, z ponowieniami pulla — patrz skrypt.
+      timeout-minutes: 10
+      run: bin/ci/ci-uslugi-testowe.sh
+
+    - name: Start motyw-kompilator (konfigurator wyglądu)
+      timeout-minutes: 3
+      run: bin/ci/ci-motyw-kompilator.sh
+
+    - name: Tests (MICROSOFT_AUTH_CLIENT_ID ustawione)
+      timeout-minutes: 8
+      run: |
+        # Pliki testow wspominajace Microsoft (w tym wszystkie z markerem
+        # uruchom_tylko_z_microsoft_auth), bez testow przegladarkowych.
+        PLIKI=$(git grep -l -i -e microsoft -- 'src/*test_*.py' \
+          ':!src/integration_tests/' | tr '\n' ' ')
+        docker compose $COMPOSE_FILES run --rm \
+          -e MICROSOFT_AUTH_CLIENT_ID=testowy-klient \
+          test-runner uv run pytest \
+            -n auto \
+            --timeout 180 \
+            src/django_bpp/tests/ src/bpp/tests/test_views/ $PLIKI
+
+    # Bez `docker compose down`: runner znika zaraz po jobie, a sprzątanie
+    # kosztowało ok. 10 s na końcu każdego sharda.
 
   js-tests:
     # Jednostkowe testy czystej logiki JS (vitest): budowanie URL-i
@@ -465,9 +603,9 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
     - name: Set up Node
-      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
-        node-version: "20"
+        node-version: "24"
         cache: yarn
 
     - name: Install JS dependencies

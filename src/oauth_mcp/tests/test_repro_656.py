@@ -63,7 +63,7 @@ def test_dcr_oznacza_client_id_rozstrzygalnym_prefiksem(client):
     """
     resp = client.post(
         "/o/register/",
-        data=json.dumps({"redirect_uris": ["https://claude.ai/cb"]}),
+        data=json.dumps({"redirect_uris": ["https://claude.ai/api/mcp/auth_callback"]}),
         content_type="application/json",
     )
     assert resp.status_code == 201

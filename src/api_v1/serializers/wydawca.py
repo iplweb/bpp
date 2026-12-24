@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from api_v1.serializers.util import ChoicesSerializerField
-from bpp.models import Zrodlo, Rodzaj_Zrodla, Wydawca
+from bpp.models import Wydawca
 from bpp.models.wydawca import Poziom_Wydawcy
 
 

@@ -1,6 +1,6 @@
-from django.core.management import BaseCommand
+from django.core.management import BaseCommand, CommandError
 
-from bpp.models.wydawca import Poziom_Wydawcy
+from bpp.kopiowanie_poziomow_wydawcow import zaplanuj_kopiowanie, zastosuj_kopiowanie
 
 
 class Command(BaseCommand):
@@ -21,54 +21,32 @@ class Command(BaseCommand):
         )
 
     def handle(self, rok_zrodlowy, rok_docelowy, force, dry_run, verbosity, **options):
-        # Pobierz wszystkie poziomy z roku źródłowego
-        poziomy_zrodlowe = Poziom_Wydawcy.objects.filter(rok=rok_zrodlowy)
+        try:
+            plan = zaplanuj_kopiowanie(rok_zrodlowy, rok_docelowy)
+        except ValueError as e:
+            raise CommandError(str(e)) from e
 
-        utworzone = 0
-        pominiete = 0
-        ostrzezenia = 0
-        nadpisane = 0
-
-        for pw_zrodlowy in poziomy_zrodlowe:
-            wydawca = pw_zrodlowy.wydawca
-
-            # Sprawdź czy istnieje poziom w roku docelowym
-            istniejacy = Poziom_Wydawcy.objects.filter(
-                rok=rok_docelowy, wydawca=wydawca
-            ).first()
-
-            if istniejacy:
-                if istniejacy.poziom == pw_zrodlowy.poziom:
-                    # Taki sam poziom - pomiń
-                    pominiete += 1
-                else:
-                    # Inny poziom
-                    if force:
-                        if not dry_run:
-                            istniejacy.poziom = pw_zrodlowy.poziom
-                            istniejacy.save()
-                        nadpisane += 1
-                        self.stdout.write(
-                            f"NADPISANO: {wydawca.nazwa} - "
-                            f"zmieniono z {istniejacy.poziom} na {pw_zrodlowy.poziom}"
-                        )
-                    else:
-                        ostrzezenia += 1
-                        self.stdout.write(
-                            self.style.WARNING(
-                                f"OSTRZEZENIE: {wydawca.nazwa} - "
-                                f"istniejący poziom {istniejacy.poziom} != "
-                                f"źródłowy {pw_zrodlowy.poziom} "
-                                f"(użyj --force aby nadpisać)"
-                            )
-                        )
+        for r in plan.rozbieznosci:
+            if force:
+                self.stdout.write(
+                    f"NADPISANO: {r.wydawca.nazwa} - "
+                    f"zmieniono z {r.istniejacy.poziom} na {r.zrodlowy.poziom}"
+                )
             else:
-                # Nie istnieje - utwórz
-                if not dry_run:
-                    Poziom_Wydawcy.objects.create(
-                        rok=rok_docelowy, wydawca=wydawca, poziom=pw_zrodlowy.poziom
+                self.stdout.write(
+                    self.style.WARNING(
+                        f"OSTRZEZENIE: {r.wydawca.nazwa} - "
+                        f"istniejący poziom {r.istniejacy.poziom} != "
+                        f"źródłowy {r.zrodlowy.poziom} "
+                        f"(użyj --force aby nadpisać)"
                     )
-                utworzone += 1
+                )
+
+        if not dry_run:
+            zastosuj_kopiowanie(plan, nadpisz_rozbieznosci=force)
+
+        nadpisane = len(plan.rozbieznosci) if force else 0
+        ostrzezenia = 0 if force else len(plan.rozbieznosci)
 
         # Podsumowanie
         prefix = "[DRY-RUN] " if dry_run else ""
@@ -77,9 +55,11 @@ class Command(BaseCommand):
                 f"\n{prefix}Podsumowanie klonowania {rok_zrodlowy} -> {rok_docelowy}:"
             )
         )
-        self.stdout.write(f"  Utworzono: {utworzone}")
-        self.stdout.write(f"  Pominiętych (identyczny poziom): {pominiete}")
+        self.stdout.write(f"  Utworzono: {len(plan.do_utworzenia)}")
+        self.stdout.write(f"  Pominiętych (identyczny poziom): {plan.identyczne}")
         self.stdout.write(f"  Nadpisanych (--force): {nadpisane}")
+        if plan.pominiete_aliasy:
+            self.stdout.write(f"  Pominiętych (aliasy): {plan.pominiete_aliasy}")
         if ostrzezenia:
             self.stdout.write(
                 self.style.WARNING(f"  Ostrzeżeń (różny poziom): {ostrzezenia}")

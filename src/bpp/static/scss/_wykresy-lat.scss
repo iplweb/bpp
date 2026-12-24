@@ -1,0 +1,47 @@
+// =============================================================================
+// WYKRESY „W LATACH” — osobne karty i osobne kolory serii
+// =============================================================================
+//
+// Pas wykresów (browse/autor_sekcje/wykresy.html: strona autora, jednostki,
+// źródła, wydawcy) stawia kilka wykresów obok siebie albo — na węższym
+// układzie — jeden pod drugim. Z jednym kolorem i bez obrysu zlewały się
+// w jeden wykres. Każdy wykres jest więc osobną kartą (obrys, górny pasek
+// w kolorze serii), a kolejne wykresy dostają różne odcienie koloru
+// bazowego (cyklicznie co trzy).
+//
+// Kolory wyprowadzamy z koloru bazowego motywu (domyślnie #2c3e50,
+// w motywie z konfiguratora — „kolor wykresów”), obracając barwę o ±120°,
+// i dopasowujemy do tła tak, żeby kontrast był >= 3:1 (WCAG 1.4.11).
+// Ciemny wariant (motywy wbudowane) woła mixin z tłem ciemnej powierzchni
+// (_tryb-ciemny.scss); motywy z konfiguratora przelicza motyw-konfig.js.
+// =============================================================================
+
+@use "sass:color";
+@use "sass:list";
+@use "sass:math";
+
+// Funkcje kontrastu (tc-kontrast) i kolorów serii — partiale bez CSS-a.
+@import "tryb-ciemny";
+
+@import "wykresy-lat-funkcje";
+
+// --- Karta wykresu -----------------------------------------------------------
+
+.autor-page__wykresy-pozycja {
+  padding: 0.75rem 1rem;
+  background: #fff;
+  border: 1px solid #e3e6ea;
+  border-top: 4px solid $wykresy-lat-kolor-bazowy;
+  border-radius: 6px;
+
+  // Sekcja w karcie nie potrzebuje dolnego marginesu sekcji strony.
+  .autor-page__wykres {
+    margin-bottom: 0;
+  }
+
+  .autor-page__wykres h3 {
+    margin-bottom: 0.5rem;
+  }
+}
+
+@include wykresy-lat-kolory($wykresy-lat-kolor-bazowy, #fff);

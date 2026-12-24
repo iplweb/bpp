@@ -1,7 +1,7 @@
-{% load user_in_group %}{% if request.user.is_superuser or request.user|has_group:group %}
+{% load i18n user_in_group %}{% if request.user.is_superuser or request.user|has_group:group %}
     <div class="hide-for-print">
         <a target="_blank" href="{% url url pk %}" class="jednostka-edit-button">
-            <span class="fi fi-page-edit"></span>{{ text|default:"Otwórz do edycji" }}
+            <span class="fi fi-page-edit"></span>{% if text %}{{ text }}{% else %}{% translate "Otwórz do edycji" %}{% endif %}
         </a>
     </div>
 {% endif %}

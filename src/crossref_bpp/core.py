@@ -1,3 +1,4 @@
+import unicodedata
 from typing import Any
 
 from django.db import models
@@ -16,8 +17,9 @@ from bpp.models import (
     Wydawnictwo_Zwarte,
     Zrodlo,
 )
-from crossref_bpp.utils import json_format_with_wrap, perform_trigram_search
+from crossref_bpp.utils import perform_trigram_search
 from import_common.core import (
+    _try_match_zrodlo_by_issn,
     matchuj_wydawce,
     normalize_zrodlo_nazwa_for_db_lookup,
     normalize_zrodlo_skrot_for_db_lookup,
@@ -25,6 +27,7 @@ from import_common.core import (
     normalized_db_zrodlo_nazwa,
     normalized_db_zrodlo_skrot,
     znajdz_kandydatow_autora,
+    zrodla_po_tytule_bez_diakrytykow,
 )
 from import_common.normalization import (
     normalize_doi,
@@ -35,6 +38,7 @@ from import_common.normalization import (
     normalize_orcid,
     normalize_publisher,
 )
+from import_common.zgodnosc_osob import zgodna_z_autorem
 
 
 class StatusPorownania(models.TextChoices):
@@ -361,7 +365,13 @@ class Komparator:
                 ret = Autor.objects.get(orcid__iexact=orcid)
             except Autor.DoesNotExist:
                 pass
-            if ret:
+            # BPP-3V: ORCID z danych źródła bywa błędny (zamienione numery
+            # współautorów u wydawcy, ORCID przypięty przez GROBID kolejnej
+            # osobie). Autor o wyraźnie innym nazwisku lub imieniu to nie
+            # dopasowanie — szukamy dalej po imieniu i nazwisku.
+            if ret and zgodna_z_autorem(
+                wartosc.get("family"), wartosc.get("given"), ret
+            ):
                 return WynikPorownania(
                     StatusPorownania.DOKLADNE, "dopasowanie po ORCID", rekordy=[ret]
                 )
@@ -494,6 +504,18 @@ class Komparator:
 
         return BRAK_DOPASOWANIA
 
+    @staticmethod
+    def _nazwa_bez_diakrytykow(s):
+        """Klucz grupowania duplikatów źródeł ignorujący diakrytyki.
+
+        „Védelem Tudomány" i „Vedelem Tudomany" to ten sam tytuł; drugi
+        wariant mógł powstać przy wcześniejszym, nieudanym dopasowaniu
+        (FD#460). Bez tego oba lądowały w osobnych grupach i źródło
+        zostawało niedopasowane.
+        """
+        s = unicodedata.normalize("NFKD", normalize_zrodlo_nazwa_for_db_lookup(s))
+        return "".join(c for c in s if not unicodedata.combining(c))
+
     @classmethod
     def porownaj_container_title(cls, wartosc):
         poszukiwania = [wartosc]
@@ -501,6 +523,25 @@ class Komparator:
             poszukiwania.append(wartosc[4:])
 
         for ciag in poszukiwania:
+            # Tytuł zgodny po pominięciu wielkości liter i diakrytyków
+            # („Vedelem Tudomany" ↔ „Védelem Tudomány", FD#460). Sprawdzane
+            # PRZED trygramami: różnica w akcentach potrafi zbić podobieństwo
+            # trygramowe poniżej progu, a podobne-lecz-inne tytuły nad próg.
+            zgodne = zrodla_po_tytule_bez_diakrytykow(ciag)
+            if zgodne is not None:
+                zgodne = list(zgodne[:6])
+            if zgodne:
+                rekordy, zduplikowane = cls._scal_duplikaty_zrodel(
+                    zgodne, "nazwa", cls._nazwa_bez_diakrytykow
+                )
+                return WynikPorownania(
+                    StatusPorownania.LUZNE,
+                    "tytuł zgodny po pominięciu wielkości liter "
+                    "i znaków diakrytycznych",
+                    rekordy=rekordy,
+                    zduplikowane_zrodla=zduplikowane,
+                )
+
             tgrm = perform_trigram_search(
                 Zrodlo.objects.exclude(nazwa="").exclude(nazwa=None),
                 normalized_db_zrodlo_nazwa,
@@ -518,6 +559,26 @@ class Komparator:
                 )
 
         return BRAK_DOPASOWANIA
+
+    @classmethod
+    def porownaj_zrodlo(cls, tytul, issn=None, e_issn=None):
+        """Dopasuj źródło: najpierw po ISSN/e-ISSN, tytuł tylko jako fallback.
+
+        ISSN jednoznacznie identyfikuje czasopismo, a tytuły bywają mylące
+        (np. „Applied Sciences" vs „Applied Sciences-Basel", FD#451) —
+        trygramowe dopasowanie tytułu wybierało wtedy złe źródło, a za nim
+        złą punktację.
+        """
+        zrodlo = _try_match_zrodlo_by_issn(issn, e_issn)
+        if zrodlo is not None:
+            return WynikPorownania(
+                StatusPorownania.DOKLADNE,
+                "dokładne dopasowanie po ISSN lub e-ISSN",
+                rekordy=[zrodlo],
+            )
+        if not tytul:
+            return BRAK_DOPASOWANIA
+        return cls.porownaj_container_title(tytul)
 
     @classmethod
     def porownaj_publisher(cls, wartosc):
@@ -686,109 +747,18 @@ class Komparator:
 
     @classmethod
     def porownaj_language(cls, wartosc):
-        if wartosc not in Jezyk.SKROT_CROSSREF.values:
-            return WynikPorownania(
-                StatusPorownania.BLAD,
-                f'w systemie BPP nie zdefiniowano wartosci dla typu jezyka "{wartosc}",'
-                f" prosimy o zgłoszenie tej sytuacji autorowi programu. ",
-            )
-
-        try:
-            c = Jezyk.objects.get(skrot_crossref=wartosc)
-            return WynikPorownania(
-                StatusPorownania.DOKLADNE, "określony jezyk", rekordy=[c]
-            )
-        except Jezyk.DoesNotExist:
-            return WynikPorownania(
-                StatusPorownania.BLAD,
-                f'w systemie BPP nie zdefiniowano wartosci dla typu jezyka "{wartosc}",'
-                f" wejdz w Dane Systemowe -> Języki i wybierz typ charakteru crossref "
-                f"dla któregoś z języków. ",
-            )
-
-    @classmethod
-    def utworz_dane_porownania(cls, json_data):
-        dane_porownania = []
-
-        def porownaj_jeden_parametr(atrybut, wartosc_z_crossref, atrybut_label=None):
-            rezultat = Komparator.porownaj(atrybut, wartosc_z_crossref)
-
-            if "ORCID" in wartosc_z_crossref:
-                wartosc_z_crossref["ORCID"] = normalize_orcid(
-                    wartosc_z_crossref["ORCID"]
-                )
-            dane_porownania.append(
-                {
-                    "atrybut": atrybut_label or atrybut,
-                    "orig_atrybut": atrybut,
-                    "wartosc_z_crossref_print": json_format_with_wrap(
-                        wartosc_z_crossref
-                    ),
-                    "wartosc_z_crossref": wartosc_z_crossref,
-                    "rezultat": rezultat,
-                }
-            )
-
-        for atrybut in cls.atrybuty.do_zmatchowania:
-            wartosc_z_crossref = json_data.get(atrybut)
-
-            if wartosc_z_crossref is None or not wartosc_z_crossref:
-                continue
-
-            if isinstance(wartosc_z_crossref, (list, tuple)):
-                if len(wartosc_z_crossref) == 0:
-                    continue
-
-                if len(wartosc_z_crossref) > 1:
-                    for no, elem in enumerate(wartosc_z_crossref):
-                        porownaj_jeden_parametr(
-                            atrybut, elem, atrybut_label=f"{atrybut}.{no}"
-                        )
-                else:
-                    porownaj_jeden_parametr(
-                        atrybut,
-                        wartosc_z_crossref[0],
-                    )
-            else:
-                porownaj_jeden_parametr(atrybut, wartosc_z_crossref)
-
-        return dane_porownania
-
-    @classmethod
-    def _dane(cls, json_data, atrybuty, key_in_atrybuty=True):
-        return [
-            (key, {"original": item, "print": json_format_with_wrap(item)})
-            for key, item in sorted(json_data.items())
-            if (key in atrybuty) == key_in_atrybuty
-        ]
-
-    @classmethod
-    def dane_do_skopiowania(cls, json_data):
-        return cls._dane(json_data, Komparator.atrybuty.do_skopiowania)
-
-    @classmethod
-    def dane_ignorowane(cls, json_data):
-        return cls._dane(json_data, Komparator.atrybuty.ignorowane)
-
-    @classmethod
-    def dane_obce(cls, json_data):
-        return cls._dane(
-            json_data, Komparator.atrybuty.wszystkie, key_in_atrybuty=False
+        jezyk = Jezyk.dla_kodu(wartosc)
+        if jezyk is not None:
+            # Ukryty język też jest dopasowaniem: formularz nowego rekordu go
+            # dopuszcza, a skutek zapisu zależy od ustawienia uczelni (FD#513).
+            opis = "określony jezyk"
+            if not jezyk.widoczny:
+                opis = f"język „{jezyk.nazwa}” — ukryty na listach wyboru"
+            return WynikPorownania(StatusPorownania.DOKLADNE, opis, rekordy=[jezyk])
+        return WynikPorownania(
+            StatusPorownania.BLAD,
+            f'w systemie BPP żaden język nie ma kodu "{wartosc}" — wejdź '
+            f"w Dane systemowe → Języki i wpisz ten kod w polu „Kod języka wg "
+            f"BCP 47” (albo „Skrót nazwy języka wg API CrossRef”) właściwego "
+            f"języka. ",
         )
-
-    @classmethod
-    def czy_rekord_ma_odpowiednik_w_bpp(cls, dane_porownania_dict):
-        if dane_porownania_dict is None or not dane_porownania_dict:
-            return
-
-        for atrybut in Komparator.atrybuty.do_porownania_rekordu:
-            wynik_porownania = dane_porownania_dict.get(atrybut)
-
-            if wynik_porownania is None:
-                continue
-
-            if (
-                wynik_porownania.get("rezultat")
-                and wynik_porownania.get("rezultat").rekord_po_stronie_bpp
-            ):
-                return wynik_porownania.get("rezultat").rekord_po_stronie_bpp

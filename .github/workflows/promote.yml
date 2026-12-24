@@ -47,7 +47,7 @@ jobs:
           git fetch --tags origin master dev '+refs/heads/release/*:refs/remotes/origin/release/*'
 
       - name: Install uv
-        uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           # Pin jak w tests.yml (job `lock-check`) — sciezka wydawnicza tym
           # bardziej nie moze zalezec od plywajacej wersji narzedzia.
@@ -79,7 +79,7 @@ jobs:
           fi
 
           git switch -C "$RELEASE_REF" "origin/$RELEASE_REF"
-          RC_TAG=$(./bin/bpp-version.py)        # np. 202606.1392rc2 (immutable docker-tag źródłowy)
+          RC_TAG=$(./bin/ci/bpp-version.py)        # np. 202606.1392rc2 (immutable docker-tag źródłowy)
           {
             echo "release_ref=${RELEASE_REF}"
             echo "base=${BASE}"
@@ -88,7 +88,7 @@ jobs:
           echo "::notice::Promuję ${RELEASE_REF}: obraz :${RC_TAG} → :${BASE} + :latest"
 
       - name: Log in to Docker Hub
-        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           username: ${{ vars.DOCKER_USER }}
           password: ${{ secrets.DOCKER_PAT }}

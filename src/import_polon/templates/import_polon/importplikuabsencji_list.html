@@ -1,16 +1,17 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block extratitle %}
-    Import absencji
+    Import nieobecności z pliku XLS
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "import_polon:index-absencji" %}">import absencji</a></li>
+    <li><a href="{% url "import_polon:index-absencji" %}">{% translate "import nieobecności z pliku XLS" %}</a></li>
 {% endblock %}
 
 {% block content %}
-    <h1>Ostatnio importowane absencje:
+    <h1>Ostatnie importy nieobecności z pliku XLS:
     <a class="button success" id="add-new-file" href="{% url "import_polon:utworz-import-absencji" %}">
             <i class="fi-page-add"></i>
             utwórz nowy import
@@ -19,7 +20,7 @@
     <ul>
         {% for object in object_list %}
             <li>
-                <a href="{{ object.get_absolute_url }}">plik {{ object.plik.name }}</a>:
+                <a href="{{ object.get_absolute_url }}">plik {{ object.nazwa_pliku }}</a>:
                 import utworzono {{ object.created_on }}{% if object.finished_on %}, ukończono {{ object.finished_on }}
                 {% if object.finished_successfully %}, zakończono pomyślnie{% else %}, zakończono z błędem{% endif %}
             {% endif %}
@@ -27,10 +28,5 @@
         {% endfor %}
     </ul>
 
-    {% if object_list.count == 0 %}
-        <script>
-            location.href = "{% url "import_polon:utworz-import-absencji" %}";
-        </script>
-    {% endif %}
 
 {% endblock %}

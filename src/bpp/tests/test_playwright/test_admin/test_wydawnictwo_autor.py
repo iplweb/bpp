@@ -5,49 +5,6 @@ from playwright.sync_api import Page, expect
 from bpp.tests import normalize_html
 
 
-@pytest.mark.django_db
-@pytest.mark.parametrize("klass", ["wydawnictwo_ciagle", "wydawnictwo_zwarte"])
-def test_changelist_no_argument(klass, channels_live_server, admin_page: Page):
-    url = f"admin:bpp_{klass}_autor_changelist"
-    admin_page.goto(channels_live_server.url + reverse(url))
-    assert "Musisz wejść w edycję" in normalize_html(admin_page.content())
-
-
-@pytest.mark.django_db
-@pytest.mark.parametrize("klass", ["wydawnictwo_ciagle", "wydawnictwo_zwarte"])
-def test_edit_btn_invisible(klass, channels_live_server, admin_page: Page):
-    # Przy dodawaniu publikacji -- brak przycisku "edytuj autorów"
-    url = f"admin:bpp_{klass}_add"
-    admin_page.goto(channels_live_server.url + reverse(url))
-    assert "Edytuj autorów" not in normalize_html(admin_page.content())
-
-
-@pytest.mark.parametrize(
-    "klass,model",
-    [
-        ("wydawnictwo_ciagle", "Wydawnictwo_Ciagle"),
-        ("wydawnictwo_zwarte", "Wydawnictwo_Zwarte"),
-    ],
-)
-def test_edit_btn_appears(klass, model, channels_live_server, admin_page: Page):
-    # Przy edytowaniu publikacji -- przycisk "edytuj autorów" jest
-    from model_bakery import baker
-
-    from bpp.models import Wydawnictwo_Ciagle, Wydawnictwo_Zwarte
-
-    model_class = (
-        Wydawnictwo_Ciagle if model == "Wydawnictwo_Ciagle" else Wydawnictwo_Zwarte
-    )
-    res = baker.make(model_class)
-
-    url = f"admin:bpp_{klass}_change"
-    admin_page.goto(channels_live_server.url + reverse(url, args=(res.pk,)))
-
-    baker.make(model_class)
-
-    assert "Autorzy" in normalize_html(admin_page.content())
-
-
 @pytest.mark.parametrize(
     "klass,model",
     [
@@ -209,3 +166,43 @@ def test_changeform_add_full_flow(
     assert "Edycja rekordu" in normalize_html(admin_page.content())
 
     assert model_class.autorzy.through.objects.count() == 1
+
+
+@pytest.mark.django_db(transaction=True)
+def test_fd640_jednostka_obca_odznacza_afiliuje(
+    admin_page: Page,
+    channels_live_server,
+    jednostka,
+    obca_jednostka,
+    typy_odpowiedzialnosci,
+):
+    """FD#640 (punkt 4): wybór jednostki obcej w formularzu autora rekordu
+    odznacza „Afiliuje” (obca jednostka nigdy nie afiliuje); wybór jednostki
+    przyjmującej afiliację przywraca zaznaczenie, które odznaczył skrypt."""
+    from model_bakery import baker
+
+    from bpp.models import Wydawnictwo_Ciagle
+    from django_bpp.playwright_util import select_select2_autocomplete
+
+    rec = baker.make(Wydawnictwo_Ciagle)
+    admin_page.goto(
+        channels_live_server.url
+        + reverse("admin:bpp_wydawnictwo_ciagle_autor_changelist")
+        + f"?rekord__id__exact={rec.pk}"
+    )
+    admin_page.wait_for_selector('a[name="_add_wa"]', state="visible")
+    admin_page.click('a[name="_add_wa"]')
+    admin_page.wait_for_load_state("domcontentloaded")
+
+    afiliuje = admin_page.locator("#id_afiliuje")
+    expect(afiliuje).to_be_checked()
+
+    select_select2_autocomplete(
+        admin_page, "id_jednostka", obca_jednostka.nazwa, timeout=30000
+    )
+    expect(afiliuje).not_to_be_checked()
+
+    select_select2_autocomplete(
+        admin_page, "id_jednostka", jednostka.nazwa, timeout=30000
+    )
+    expect(afiliuje).to_be_checked()

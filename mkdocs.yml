@@ -93,43 +93,106 @@ nav:
   - Start: index.md
   - Instrukcja użytkownika:
       - Przeglądanie i wyszukiwanie: uzytkownik/przegladanie-i-wyszukiwanie.md
-      - Raporty i rankingi: uzytkownik/raporty-rankingi.md
+      - Jak pobrać listę publikacji: uzytkownik/pobieranie-listy-publikacji.md
+      - Jak zgłosić nową publikację: uzytkownik/zgloszenie-publikacji.md
+      - Gdzie sprawdzić punkty i sloty: uzytkownik/punkty-i-sloty.md
+      - Raporty krok po kroku: uzytkownik/raporty-krok-po-kroku.md
+      - "Raporty i rankingi: co się liczy": uzytkownik/raporty-rankingi.md
+      - Mój profil autora: uzytkownik/moj-profil-autora.md
+      - Nie mogę się zalogować: uzytkownik/logowanie.md
       - Widget publikacji na stronie WWW: uzytkownik/widget-publikacji.md
+      - Wyszukiwanie precyzyjne — podstawy: uzytkownik/wyszukiwanie-precyzyjne.md
+      - Wyszukiwanie precyzyjne — przykłady zapytań: uzytkownik/wyszukiwanie-precyzyjne-przyklady.md
+      - Wyszukiwanie precyzyjne — praca z wynikami: uzytkownik/wyszukiwanie-precyzyjne-wyniki.md
+      - Wyszukiwanie precyzyjne — zapisane formularze: uzytkownik/wyszukiwanie-precyzyjne-zapisane.md
+      - Tabela krzyżowa (zestawienia): uzytkownik/tabela-krzyzowa.md
+      - Sieć powiązań autorów: uzytkownik/powiazania-autorow.md
+      - Bibliografia w asystencie AI: uzytkownik/asystent-ai.md
+      - Ułatwienia dostępu: uzytkownik/ulatwienia-dostepu.md
   - Instrukcja redaktora:
+      - Pierwszy miesiąc z BPP — od czego zacząć: redaktor/pierwszy-miesiac.md
       - Wyszukiwanie i redagowanie: redaktor/wyszukiwanie-redagowanie.md
+      - Jak dodać publikację importerem: redaktor/importer-publikacji.md
+      - Obsługa zgłoszeń publikacji: redaktor/obsluga-zgloszen.md
+      - Osiągnięcia artystyczne: redaktor/osiagniecia-artystyczne.md
+      - Import danych z POL-on i liczba N: redaktor/import-polon-liczba-n.md
+      - Nowy rok w BPP — lista kontrolna: redaktor/nowy-rok.md
+      - "PBN: wysyłanie prac, kolejka i porównanie": redaktor/pbn-wysylka-i-synchronizacja.md
+      - "Uzgodnij z PBN — brakujące prace i raport różnic": redaktor/uzgodnij-z-pbn.md
+      - Impact Factor, kwartyle i punktacja źródeł: redaktor/impact-factor-i-punktacja.md
+      - Duplikaty autorów i źródeł: redaktor/duplikaty.md
+      - Metryki ewaluacyjne autorów: redaktor/metryki-ewaluacyjne.md
+      - "Metryki jednostek — PDF dla kierownika": redaktor/metryki-jednostek.md
+      - Liczba N — najczęstsze pytania: redaktor/liczba-n-faq.md
+      - "Import list ministerialnych i punktacji czasopism": redaktor/import-list-ministerialnych.md
+      - "Rozbieżności dyscyplin — jak je znaleźć i poprawić": redaktor/rozbieznosci-dyscyplin.md
+      - "Oświadczenia autorów i ich wysyłka do PBN": redaktor/oswiadczenia.md
+      - "Optymalizacja ewaluacji — wybór prac do slotów": redaktor/optymalizacja-ewaluacji.md
       - Uczelnia: redaktor/uczelnia.md
       - Jednostki: redaktor/jednostki.md
       - Autorzy: redaktor/autorzy.md
       - Wydawnictwa: redaktor/wydawnictwa.md
+      - "Wzbogacanie rekordu z CrossRef i PBN": redaktor/wzbogacanie-rekordu.md
       - Sloty: redaktor/sloty.md
       - Eksportowanie do DSpace: redaktor/eksportowanie-do-dspace.md
+      - "Linki do repozytorium dla prac niewysłanych z BPP": redaktor/odpowiedniki-w-repozytorium.md
+      - Dwudyscyplinowcy: redaktor/dwudyscyplinowcy.md
+      - Przemapowanie prac autora: redaktor/przemapowanie-prac-autora.md
+      - Przemapowanie źródeł: redaktor/przemapowanie-zrodel.md
+      - Duplikaty publikacji: redaktor/duplikaty-publikacji.md
+      - "Raporty: tabele, kolumny i źródła danych": redaktor/raporty-tabele-i-zrodla-danych.md
   - Instrukcja administratora:
+      - Pierwsze uruchomienie: administrator/pierwsze-uruchomienie.md
       - Konfiguracja ogólna: administrator/ogolna.md
+      - Konfigurator wyglądu: administrator/konfigurator-wygladu.md
       - Importer publikacji: administrator/importer-publikacji.md
+      - "Odczyt danych z plików PDF (GROBID)": administrator/odczyt-pdf-grobid.md
       - Import pracowników: administrator/import-pracownikow.md
       - Zgłaszanie publikacji: administrator/zglaszanie-publikacji.md
+      - Powiadomienia o zgłoszeniach: administrator/powiadomienia-o-zgloszeniach.md
       - Konfiguracja PBN: administrator/konfiguracja-pbn.md
       - Integracja z PBN: administrator/integracja-pbn.md
       - Integracja z DSpace: administrator/integracja-dspace.md
+      - Integracja z API POL-on: administrator/integracja-polon-api.md
       - REST API: administrator/rest-api.md
       - Eksport CERIF / OpenAIRE: administrator/eksport-cerif.md
       - Widget wsparcia Freshdesk: administrator/widget-wsparcia-freshdesk.md
+      - Znaczek Altmetric: administrator/altmetric.md
+      - Adresy stron rekordów: administrator/adresy-rekordow.md
+      - "Znaczki metryk (Dimensions, PlumX, scite)": administrator/znaczki-metryk.md
+      - Statystyki odwiedzin (Umami): administrator/statystyki-odwiedzin.md
       - Konfiguracja zaawansowana: administrator/zaawansowane.md
+      - Dodawanie i blokowanie użytkowników: administrator/dodawanie-uzytkownika.md
+      - Grupy uprawnień: administrator/grupy-uprawnien.md
+      - Metody logowania (LDAP, AD, Keycloak, ORCID…): administrator/metody-logowania.md
+      - Pulpit administratora: administrator/panel-administracyjny.md
   - API: api/index.md
   - Dla deweloperów i agentów:
       - deweloper/index.md
       - Mapa kodu: deweloper/mapa-kodu.md
       - Polecenia: deweloper/polecenia.md
       - Pakiety klienckie PBN: deweloper/pakiety-pbn.md
+      - Testowanie PBN lokalnie: deweloper/testowanie-pbn-lokalnie.md
+      - Soft-delete (kosz): deweloper/soft-delete.md
+      - Podwójne kliknięcie: deweloper/podwojne-klikniecie.md
+      - Ochrona przed XSS: deweloper/ochrona-przed-xss.md
+      - "CSP: JavaScript bez inline": deweloper/csp.md
+      - Przeliczenia po aktualizacji: deweloper/przeliczenia-po-aktualizacji.md
+      - Historia zmian (reversion): deweloper/historia-zmian-reversion.md
       - Import z SQLite (harvestery): deweloper/import-sqlite.md
       - Budowanie CSS/SCSS: deweloper/budowanie-css.md
+      - Panel ułatwień dostępu: deweloper/panel-dostepnosci.md
       - Rozwijanie projektu: deweloper/rozwijanie-projektu.md
       - Dane demo: deweloper/dane-demo.md
+      - Zrzuty ekranu do dokumentacji: deweloper/zrzuty-ekranu.md
       - WeasyPrint na macOS: deweloper/weasyprint-macos.md
       - Channels broadcast (flake): deweloper/testy-channels-broadcast.md
+      - JIT PostgreSQL: deweloper/postgresql-jit.md
+      - Czekanie na połączenie z bazą (pula): deweloper/pula-polaczen.md
   - Bezpieczeństwo:
       - Polityka bezpieczeństwa: bezpieczenstwo/polityka.md
       - Praktyki bezpieczeństwa: bezpieczenstwo/praktyki.md
   - O projekcie:
       - Autorzy: o-projekcie/autorzy.md
       - Historia zmian: o-projekcie/historia.md
+      - Licencje oprogramowania zewnętrznego: o-projekcie/licencje-zewnetrzne.md

@@ -1,0 +1,13 @@
+{% load i18n %}
+{# Ramki „Ewaluacja” dla okresów: bieżący rozwinięty, poprzednie zwinięte (bpp.punkty_ewaluacji.okresy_ewaluacji_strony). #}
+{# Oczekuje: okresy_ewaluacji_ramki, szablon = ramka jednego okresu (oczekuje zmiennej „ewaluacja”). #}
+{% for okres in okresy_ewaluacji_ramki %}
+    {% if okres.biezacy %}
+        {% include szablon with ewaluacja=okres.dane %}
+    {% else %}
+        <details class="punkty-ewaluacji__poprzedni">
+            <summary>{% blocktranslate with od=okres.dane.od do=okres.dane.do %}Poprzedni okres ewaluacji: {{ od }}–{{ do }}{% endblocktranslate %}</summary>
+            {% include szablon with ewaluacja=okres.dane %}
+        </details>
+    {% endif %}
+{% endfor %}

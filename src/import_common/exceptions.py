@@ -17,17 +17,44 @@ class InputDataError(Exception):
     pass
 
 
-class DecompressionBombException(Exception):
+class NiebezpiecznyPlikException(Exception):
+    """Wspólna baza dla plików importu odrzuconych przez bezpieczniki
+    rozmiaru (``sprawdz_plik_importu``) — pozwala widokom złapać jedną klasę
+    i pokazać użytkownikowi komunikat zamiast błędu 500."""
+
+    pass
+
+
+class DecompressionBombException(NiebezpiecznyPlikException):
     """Plik XLSX (archiwum ZIP) rozpakowuje się do rozmiaru przekraczającego
     bezpieczny limit — potencjalna bomba dekompresyjna (DoS przez OOM)."""
 
     pass
 
 
-class PlikZaDuzyException(Exception):
+class PlikZaDuzyException(NiebezpiecznyPlikException):
     """Wgrany plik przekracza dopuszczalny rozmiar na dysku — odrzucany PRZED
     załadowaniem do pamięci (obrona przed OOM workera importu na „grubym",
     formalnie legalnym pliku, który przechodzi bomb-check dekompresji)."""
+
+    pass
+
+
+class PlikZabezpieczonyHaslemException(NiebezpiecznyPlikException):
+    """Plik Office (XLSX/XLS) jest zaszyfrowany hasłem — pandas/openpyxl/xlrd
+    go nie otworzą (xlrd: „Can't find workbook in OLE2 compound document").
+
+    To błąd UŻYTKOWNIKA, nie aplikacji: komunikat ma mu powiedzieć, co zrobić,
+    a wyjątek NIE może trafiać do monitoringu błędów. Dziedziczy po
+    ``NiebezpiecznyPlikException``, żeby wszystkie miejsca, które już łapią
+    odrzucenia z ``sprawdz_plik_importu`` (import pracowników, dyscyplin,
+    ewaluacja…), pokazały ten komunikat bez dodatkowych zmian."""
+
+    pass
+
+
+class NieprawidloweHasloDoPlikuException(Exception):
+    """Podane hasło nie otwiera zaszyfrowanego pliku Office."""
 
     pass
 

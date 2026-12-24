@@ -283,7 +283,9 @@ def test_create_view_without_year_task_marks_session_failed(
     session.save()
 
     url = reverse("importer_publikacji:create", kwargs={"session_id": session.pk})
-    with patch("importer_publikacji.views.wizard.create_publication_task") as mock_task:
+    with patch(
+        "importer_publikacji.views.wizard.tworzenie.create_publication_task"
+    ) as mock_task:
         mock_task.delay.return_value.id = "task-uuid"
         response = importer_client.post(url)
 

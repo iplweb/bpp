@@ -111,3 +111,27 @@ def test_wiadomosc_innego_uzytkownika_nie_jest_ruszana(
 
     msg.refresh_from_db()
     assert msg.read is False
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "naglowki",
+    [
+        {"HTTP_SEC_PURPOSE": "prefetch"},
+        {"HTTP_SEC_PURPOSE": "prefetch;anonymous-client-ip"},
+        {"HTTP_PURPOSE": "prefetch"},
+    ],
+)
+def test_prefetch_nie_oznacza_wiadomosci_jako_przeczytanej(admin_user, naglowki):
+    """Pobranie z wyprzedzeniem (Speculation Rules, najechanie kursorem na
+    link) to jeszcze nie wejście na stronę — powiadomienie zostaje."""
+    msg = _utworz_wiadomosc(
+        admin_user, "Zobacz /lista/publikacji/ aby sprawdzić wynik."
+    )
+    request = RequestFactory().get("/lista/publikacji/", **naglowki)
+    request.user = admin_user
+
+    _przetworz(request)
+
+    msg.refresh_from_db()
+    assert msg.read is False

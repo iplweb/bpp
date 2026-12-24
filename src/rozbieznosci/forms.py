@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from django import forms
+from django.utils.translation import gettext_lazy
 
 from bpp.models import Charakter_Formalny
 from rozbieznosci.core import (
@@ -50,7 +51,9 @@ class FilterForm(forms.Form):
     tytul = forms.CharField(
         max_length=200,
         required=False,
-        widget=forms.TextInput(attrs={"placeholder": "Szukaj w tytule..."}),
+        widget=forms.TextInput(
+            attrs={"placeholder": gettext_lazy("Szukaj w tytule...")}
+        ),
     )
     tryb_zrodla = forms.ChoiceField(choices=TRYB_ZRODLA_CHOICES, required=False)
     kasuj_przy_pustym_zrodle = forms.BooleanField(required=False)

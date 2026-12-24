@@ -24,6 +24,7 @@ from .authors import (  # noqa: F401
     ImportAutorAutocomplete,
     PodrzednaPublikacjaHabilitacyjnaAutocomplete,
     PublicAutorAutocomplete,
+    WyszukiwarkaAutorAutocomplete,
     ZapisanyJakoAutocomplete,
 )
 from .base import (  # noqa: F401
@@ -79,6 +80,7 @@ from .simple import (  # noqa: F401
     PublicKonferencjaAutocomplete,
     PublicStatusKorektyAutocomplete,
     PublicTaggitTagAutocomplete,
+    PublicWydawcaAutocomplete,
     PublicZrodloAutocomplete,
     PublisherAutocomplete,
     Seria_WydawniczaAutocomplete,
@@ -96,6 +98,7 @@ from .units import (  # noqa: F401
     PublicJednostkaToplevelAutocomplete,
     PublicJednostkaWydzialRankinguAutocomplete,
     WidocznaJednostkaAutocomplete,
+    ZgloszenieJednostkaAutocomplete,
 )
 
 # PBN parent publication autocomplete

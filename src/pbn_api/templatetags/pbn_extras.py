@@ -3,6 +3,7 @@ import re
 from datetime import datetime
 
 from django import template
+from django.utils.translation import get_language
 
 from bpp.util import zaloguj_polkniety_wyjatek
 
@@ -113,16 +114,38 @@ def parse_timestamp(timestamp_str):
             f"Nie udało się sparsować znacznika czasu '{timestamp_str}' "
             "z historii komunikatów PBN",
             logger=logger,
-            do_rollbar=True,
+            do_monitoringu=True,
         )
         return None
 
 
+_MIESIACE_EN = (
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+)
+
+
 @register.filter
 def format_datetime_pl(dt):
-    """Format datetime in Polish format"""
+    """Data i godzina z nazwą miesiąca: po polsku (dopełniacz), a w angielskiej
+    wersji serwisu (FD 669) — po angielsku."""
     if not dt:
         return ""
+
+    if not (get_language() or "pl").startswith("pl"):
+        # Bez strftime("%B") — ten zależy od locale procesu, nie od języka strony.
+        miesiac = _MIESIACE_EN[dt.month - 1]
+        return f"{dt.day} {miesiac} {dt.year}, {dt.strftime('%H:%M:%S')}"
 
     months = {
         1: "stycznia",

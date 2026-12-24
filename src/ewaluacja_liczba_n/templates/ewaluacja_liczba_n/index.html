@@ -1,29 +1,30 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load humanize url_helpers static %}
 
-{% block title %}Liczba N - Ewaluacja 2022-2025{% endblock %}
+{% block title %}Liczba N - Ewaluacja {{ okres_ewaluacji }}{% endblock %}
 
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'ewaluacja_liczba_n/css/ewaluacja_liczba_n.css' %}">
 {% endblock %}
 
 {% block breadcrumbs %}
-    <li><a href="/">Strona główna</a></li>
-    <li class="current">Liczba N</li>
+    <li><a href="/">{% translate "Strona główna" %}</a></li>
+    <li class="current">{% translate "Liczba N" %}</li>
 {% endblock %}
 
 {% block content %}
 <div class="row">
     <div class="large-12 columns">
-        <h1><i class="fi-list-number"></i> Liczba N - Ewaluacja 2022-2025</h1>
+        <h1><i class="fi-list-number"></i> Liczba N - Ewaluacja {{ okres_ewaluacji }}</h1>
 
         <div class="callout primary">
             <h4>Obliczanie liczby N</h4>
-            <p>Kliknij poniższy przycisk, aby obliczyć liczbę N dla ewaluacji 2022-2025.</p>
+            <p>Kliknij poniższy przycisk, aby obliczyć liczbę N dla ewaluacji {{ okres_ewaluacji }}.</p>
             <form method="post" action="{% url 'ewaluacja_liczba_n:oblicz' %}" id="obliczLiczbeNForm">
                 {% csrf_token %}
                 <button type="submit" class="button large success" id="obliczLiczbeNButton">
-                    <i class="fi-refresh"></i> Oblicz liczbę N
+                    <i class="fi-refresh"></i> {% translate "Oblicz liczbę N" %}
                 </button>
             </form>
         </div>
@@ -44,23 +45,23 @@
                     <div class="ewaluacja-liczba-n__actions-container">
                         <div class="ewaluacja-liczba-n__button-row">
                             <a href="{% url 'ewaluacja_liczba_n:autorzy-list' %}" class="button primary ewaluacja-liczba-n__action-button">
-                                <i class="fi-list"></i> Lista udziałów za rok
+                                <i class="fi-list"></i> {% translate "Lista udziałów za rok" %}
                             </a>
-                            <a href="{% url 'ewaluacja_liczba_n:autorzy-export' %}" class="button success ewaluacja-liczba-n__action-button">
-                                <i class="fi-download"></i> Eksportuj udziały za rok
+                            <a data-pobieranie href="{% url 'ewaluacja_liczba_n:autorzy-export' %}" class="button success ewaluacja-liczba-n__action-button">
+                                <i class="fi-download"></i> {% translate "Eksportuj udziały za rok" %}
                             </a>
                         </div>
                         <div class="ewaluacja-liczba-n__button-row">
                             <a href="{% url 'ewaluacja_liczba_n:udzialy-za-calosc-list' %}" class="button primary ewaluacja-liczba-n__action-button">
-                                <i class="fi-list"></i> Lista udziałów za całość
+                                <i class="fi-list"></i> {% translate "Lista udziałów za całość" %}
                             </a>
-                            <a href="{% url 'ewaluacja_liczba_n:udzialy-za-calosc-export' %}" class="button success ewaluacja-liczba-n__action-button">
-                                <i class="fi-download"></i> Eksportuj udziały
+                            <a data-pobieranie href="{% url 'ewaluacja_liczba_n:udzialy-za-calosc-export' %}" class="button success ewaluacja-liczba-n__action-button">
+                                <i class="fi-download"></i> {% translate "Eksportuj udziały" %}
                             </a>
                         </div>
                         <div class="ewaluacja-liczba-n__button-row">
                             <a href="{% url 'ewaluacja_liczba_n:weryfikuj-baze' %}" class="button warning ewaluacja-liczba-n__action-button">
-                                <i class="fi-magnifying-glass"></i> Weryfikuj poprawność bazy
+                                <i class="fi-magnifying-glass"></i> {% translate "Weryfikuj poprawność bazy" %}
                             </a>
                         </div>
                     </div>
@@ -68,7 +69,7 @@
             </div>
         </div>
 
-        <h3>Liczba N dla poszczególnych dyscyplin</h3>
+        <h3>{% translate "Liczba N dla poszczególnych dyscyplin" %}</h3>
         {% if liczby_n %}
             <form method="post" action="{% url 'ewaluacja_liczba_n:save-sankcje' %}" id="sankcjeForm">
                 {% csrf_token %}
@@ -77,12 +78,12 @@
                     <thead>
                         <tr>
                             <th>Lp.</th>
-                            <th>Dyscyplina</th>
+                            <th>{% translate "Dyscyplina" %}</th>
                             <th>Kod</th>
-                            <th class="text-right">Liczba N - średnia</th>
+                            <th class="text-right">{% translate "Liczba N - średnia" %}</th>
                             <th class="text-right">Sankcje</th>
-                            <th class="text-right">Liczba 3N - ostateczna</th>
-                            <th class="text-right">Liczba N - koniec 2025</th>
+                            <th class="text-right">{% translate "Liczba 3N - ostateczna" %}</th>
+                            <th class="text-right">Liczba N - koniec {{ rok_liczby_n_koniec }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -99,7 +100,7 @@
                                 {% endwith %}
                             </td>
                             <td class="text-right">{{ liczba.liczba_n_ostateczna|floatformat:2 }}</td>
-                            <td class="text-right">{{ liczba.liczba_n_2025|floatformat:2 }}</td>
+                            <td class="text-right">{{ liczba.liczba_n_koniec|floatformat:2 }}</td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -109,34 +110,34 @@
                             <th class="text-right">{{ suma_liczby_n|floatformat:2 }}</th>
                             <th class="text-right">{{ suma_sankcji|floatformat:2 }}</th>
                             <th class="text-right">{{ suma_liczby_n_ostatecznej|floatformat:2 }}</th>
-                            <th class="text-right">{{ suma_liczby_n_2025|floatformat:2 }}</th>
+                            <th class="text-right">{{ suma_liczby_n_koniec|floatformat:2 }}</th>
                         </tr>
                     </tfoot>
                 </table>
                 <div class="text-right ewaluacja-liczba-n__save-button-wrapper">
                     <button type="submit" class="button primary" id="saveSankcjeButton">
-                        <span class="fi-save"></span> Zapisz sankcje
+                        <span class="fi-save"></span> {% translate "Zapisz sankcje" %}
                     </button>
                 </div>
             </form>
         {% else %}
             <div class="callout warning">
-                <p>Brak danych. Kliknij przycisk "Oblicz liczbę N" aby wygenerować dane.</p>
+                <p>{% translate 'Brak danych. Kliknij przycisk "Oblicz liczbę N" aby wygenerować dane.' %}</p>
             </div>
         {% endif %}
 
         {% if dyscypliny_nieraportowane %}
-        <h3>Dyscypliny nieraportowane</h3>
+        <h3>{% translate "Dyscypliny nieraportowane" %}</h3>
         <div class="callout alert">
-            <p>Poniższe dyscypliny nie są raportowane w ewaluacji ze względu na liczbę N na koniec 2025 roku poniżej progu 12:</p>
+            <p>Poniższe dyscypliny nie są raportowane w ewaluacji ze względu na liczbę N na koniec {{ rok_liczby_n_koniec }} roku poniżej progu 12:</p>
             <table class="hover stack">
                 <thead>
                     <tr>
                         <th>Lp.</th>
-                        <th>Dyscyplina</th>
+                        <th>{% translate "Dyscyplina" %}</th>
                         <th>Kod</th>
-                        <th class="text-right">Liczba N - średnia</th>
-                        <th class="text-right">Liczba N - koniec 2025</th>
+                        <th class="text-right">{% translate "Liczba N - średnia" %}</th>
+                        <th class="text-right">Liczba N - koniec {{ rok_liczby_n_koniec }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -149,7 +150,7 @@
                             {{ dn.liczba_n|floatformat:2 }}
                         </td>
                         <td class="text-right">
-                            {{ dn.liczba_n_2025|floatformat:2 }}
+                            {{ dn.liczba_n_koniec|floatformat:2 }}
                         </td>
                     </tr>
                     {% endfor %}
@@ -160,29 +161,5 @@
     </div>
 </div>
 
-<script type="text/javascript">
-    $(document).ready(function() {
-        $('#obliczLiczbeNForm').on('submit', function(e) {
-            var $button = $('#obliczLiczbeNButton');
-            var $icon = $button.find('i');
-
-            // Sprawdź czy przycisk jest już zablokowany
-            if ($button.prop('disabled')) {
-                e.preventDefault();
-                return false;
-            }
-
-            // Zablokuj przycisk
-            $button.prop('disabled', true);
-
-            // Dodaj klasę disabled (wizualne wyszarzenie)
-            $button.addClass('disabled');
-
-            // Zmień ikonę i tekst na wskaźnik ładowania
-            $icon.removeClass('fi-refresh');
-            $icon.addClass('fi-clock');
-            $button.html('<i class="fi-clock"></i> Obliczanie liczby N...');
-        });
-    });
-</script>
+<script src="{% static 'ewaluacja_liczba_n/js/oblicz-liczbe-n.js' %}"></script>
 {% endblock %}

@@ -140,8 +140,12 @@ def _post_fetch(client, **extra):
     dane.update(extra)
 
     with (
-        patch("importer_publikacji.views.wizard.fetch_session_task") as mock_task,
-        patch("importer_publikacji.views.wizard.get_provider") as mock_provider,
+        patch(
+            "importer_publikacji.views.wizard.pobieranie.fetch_session_task"
+        ) as mock_task,
+        patch(
+            "importer_publikacji.views.wizard.pobieranie.get_provider"
+        ) as mock_provider,
     ):
         from importer_publikacji.providers import InputMode
 
@@ -433,9 +437,7 @@ def test_fetch_jawne_zgloszenie_w_dozwolonym_statusie_wiaze(importer_client, sta
 @pytest.mark.django_db
 def test_fetch_jawne_zgloszenie_soft_usuniete_bez_wiazania(importer_client):
     zgl = _zgl(strona_www=f"https://doi.org/{DOI}")
-    Zgloszenie_Publikacji.global_objects.filter(pk=zgl.pk).update(
-        deleted_at=timezone.now()
-    )
+    zgl.delete(reason="test")
 
     response = _post_fetch(importer_client, zgloszenie=zgl.pk)
 
@@ -490,6 +492,15 @@ def test_sciezka_jawna_do_zapisu_zwrotnego_oznacza_dozwolone_zgloszenie(
     assert zgl.zaimportowal_id == importer_user.pk
     assert zgl.kod_do_edycji is None
 
+    # FD#587: oznaczenie jest w historii zgłoszenia (stan „przed” i „po”).
+    from reversion.models import Version
+
+    po, przed = Version.objects.get_for_object(zgl)[:2]
+    assert po.revision.comment.startswith("Zaimportowano jako rekord")
+    assert po.revision.user_id == importer_user.pk
+    assert po.field_dict["status"] == STATUSY.ZAIMPORTOWANY
+    assert przed.field_dict["status"] != STATUSY.ZAIMPORTOWANY
+
 
 # --------------------------------------------------------------------------
 # zgloszenie_dozwolone — jednostkowo
@@ -497,23 +508,27 @@ def test_sciezka_jawna_do_zapisu_zwrotnego_oznacza_dozwolone_zgloszenie(
 
 
 @pytest.mark.django_db
-def test_zgloszenie_dozwolone_przyjmuje_instancje_i_pk_uczelni(uczelnia, jednostka):
+def test_zgloszenie_dozwolone_przyjmuje_instancje_i_pk_uczelni(
+    uczelnia, jednostka, admin_user
+):
     """Wołający mają raz instancję ``Uczelnia``, raz samo ``uczelnia_id``."""
     _jednostka_obcej_uczelni("DWA")  # >1 uczelnia → zawężanie aktywne
     zgl = _zgl()
     _zpa(zgl, jednostka=jednostka)
 
-    assert zgloszenie_dozwolone(zgl.pk, uczelnia) == zgl
-    assert zgloszenie_dozwolone(zgl.pk, uczelnia.pk) == zgl
+    assert zgloszenie_dozwolone(zgl.pk, uczelnia, admin_user) == zgl
+    assert zgloszenie_dozwolone(zgl.pk, uczelnia.pk, admin_user) == zgl
 
 
 @pytest.mark.django_db
-def test_zgloszenie_dozwolone_bez_uczelni_nie_zaweza(uczelnia, jednostka_obca):
+def test_zgloszenie_dozwolone_bez_uczelni_nie_zaweza(
+    uczelnia, jednostka_obca, admin_user
+):
     """``uczelnia=None`` (brak mapowania Site→Uczelnia) → filtr jest no-opem."""
     obce = _zgl()
     _zpa(obce, jednostka=jednostka_obca)
 
-    assert zgloszenie_dozwolone(obce.pk, None) == obce
+    assert zgloszenie_dozwolone(obce.pk, None, admin_user) == obce
 
 
 @pytest.mark.django_db
@@ -521,9 +536,9 @@ def test_zgloszenie_dozwolone_bez_uczelni_nie_zaweza(uczelnia, jednostka_obca):
     "pk",
     [None, "", 0, "abc", "12abc", [], {}, 10**30, -1, 3.5],
 )
-def test_zgloszenie_dozwolone_smieciowe_pk_nigdy_nie_rzuca(db, pk):
+def test_zgloszenie_dozwolone_smieciowe_pk_nigdy_nie_rzuca(admin_user, pk):
     """Wiązanie jest opcjonalne — nie może wywrócić requestu."""
-    assert zgloszenie_dozwolone(pk, None) is None
+    assert zgloszenie_dozwolone(pk, None, admin_user) is None
 
 
 # ==========================================================================
@@ -891,7 +906,7 @@ def test_task_create_nie_kasuje_odpiecia_zrobionego_w_locie(importer_user):
     zgl = _zgl()
     session = _sesja(importer_user, zgloszenie=zgl)
 
-    def _create(sess):
+    def _create(sess, user=None):
         ImportSession.objects.filter(pk=sess.pk).update(zgloszenie=None)
         return _rekord()
 
@@ -925,7 +940,7 @@ def test_wyjatek_w_zapisie_zwrotnym_zostawia_sesje_completed(importer_user):
         patch(
             "importer_publikacji.zgloszenia.oznacz_jako_zaimportowane"
         ) as mock_oznacz,
-        patch("importer_publikacji.tasks.rollbar") as mock_rollbar,
+        patch("importer_publikacji.tasks.capture_exception") as mock_zgloszenie,
     ):
         mock_create.return_value = rekord
         mock_oznacz.side_effect = RuntimeError("zapis zwrotny wybuchł")
@@ -935,7 +950,7 @@ def test_wyjatek_w_zapisie_zwrotnym_zostawia_sesje_completed(importer_user):
             args=[session.pk, session.created_by_id, False]
         ).get()
 
-        assert mock_rollbar.report_exc_info.called
+        assert mock_zgloszenie.called
 
     session.refresh_from_db()
     assert session.status == ImportSession.Status.COMPLETED
@@ -958,7 +973,7 @@ def test_wyjatek_w_zapisie_zwrotnym_loguje_traceback(importer_user, caplog):
         patch(
             "importer_publikacji.zgloszenia.oznacz_jako_zaimportowane"
         ) as mock_oznacz,
-        patch("importer_publikacji.tasks.rollbar"),
+        patch("importer_publikacji.tasks.capture_exception"),
         caplog.at_level(logging.ERROR, logger="importer_publikacji.tasks"),
     ):
         mock_create.return_value = _rekord()

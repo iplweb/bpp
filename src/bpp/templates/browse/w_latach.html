@@ -1,5 +1,5 @@
-<fieldset>
-    <legend>... opracowane w latach:</legend>
+{% load i18n %}<fieldset>
+    <legend>{% translate "... opracowane w latach:" %}</legend>
     <div class="row row-collapse">
         {% for rok in prace_w_latach reversed %}
             <div class="large-1 small-3 columns">

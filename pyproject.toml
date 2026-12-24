@@ -1,6 +1,6 @@
 [project]
 name = "bpp_iplweb"
-version = "202609.1402"
+version = "202612.1435"
 description = ""
 authors = [
     { name = "Michał Pasternak", email = "michal.dtz@gmail.com" }
@@ -31,26 +31,39 @@ classifiers = [
 # Django 6.1 wymaga Pythona >= 3.12 (3.11 wypadlo razem z 6.0).
 requires-python = ">=3.12,<3.15"
 dependencies = [
-    "Django>=6.1.2,<6.2",
+    "Django>=6.1.4,<6.2",
     # Reużywalne pakiety PBN wydzielone na PyPI (github.com/iplweb/*).
     # 0.2.3 to pierwsze wydanie bez capu `django<5.3` (PR iplweb/
     # django-pbn-client#5) — poniżej niej Django 6.1 się nie rozwiąże.
     "django-pbn-client>=0.2.3,<0.3",
-    "pbn-client>=0.2.3,<0.3",
+    "pbn-client>=0.2.7,<0.3",
     "django-polish-inflection>=0.1.1,<0.2",
-    "django-axes>=7.0,<9",
+    # 0.7.5: rodzaj_frazy (komunikaty admina), biernik „typ”, „nowego wydawcę”
+    "polish-inflection>=0.7.5,<0.8",
+    # Klient API POL-on 2 wydzielony z polon_api (github.com/iplweb/polon2-client).
+    "polon2-client>=0.3.1,<0.4",
+    "django-axes>=9.1.0,<10",
     "arrow>=1.3,<2",
     "numpy>=2.4.6",
-    "pygad>=3.7.0",
-    "django-denorm-iplweb>=1.15.0",
-    "django-tabular-permissions==2.9.3",
-    "simplejson>=4.1.2,<5",
-    "django-reversion>=6.3.0,<7",
+    "pygad>=3.9.2",
+    "django-denorm-iplweb>=1.17.0",
+    "simplejson>=4.3.0,<5",
+    "django-reversion>=6.5.2,<7",
     "django-reversion-compare>=0.19.2",
     "channels[daphne]>=4.3.2,<5",
-    "uvicorn[standard]>=0.52.4",
+    "uvicorn[standard]>=0.58.0",
     "channels-redis>=4,<5",
-    "django-flexible-reports>=0.5.0",
+    # >=0.5.0 wnosi Report.set_order_by() — bez niego wybór sortowania w
+    # formularzu raportów (FD467) nie ma jak nadpisać ColumnOrder tabeli.
+    # >=0.5.1: wieloliniowy {# #} nad przyciskiem „Klonuj" wyciekał jako
+    # tekst do formularza raportu w adminie.
+    # >=0.6.0: edytor zapytań źródła danych (FD#521), ustawienie
+    # FLEXIBLE_REPORTS_BASE_MODELS (FD#522), model wybierany tylko w źródle
+    # danych (FD#524; migracja flexible_reports.0015).
+    # >=0.6.1: zapis raportu po przełączeniu sekcji „Inne” z zapisanym
+    # modelem na źródło danych kończył się błędem 500; „Formatuj” nie
+    # rusza zapytań, w których zmienna szablonu styka się z tekstem.
+    "django-flexible-reports>=0.6.1",
     "django-dsl>=0.1.15",
     "django-group-by==0.3.1",
     "django-columns==0.1.0",
@@ -61,7 +74,7 @@ dependencies = [
     "django-messages-extends==0.6.3",
     "django-autoslug==1.9.9",
     "django-autocomplete-light==5.0.0",
-    "django-admin-tools==0.9.3",
+    "django-admin-tools==0.9.4",
     "xlrd==2.0.2",
     "celery>=5.6.3",
     "django-celery-results==2.6.0",
@@ -72,25 +85,36 @@ dependencies = [
     "django-classy-tags==4.1.0",
     "django-crispy-forms>=2.7,<3",
     "crispy-forms-foundation>=1.1.0,<2",
-    "django-compressor==4.6.0",
-    "nh3>=0.3.7",
+    "django-compressor==4.7.0",
+    "nh3>=0.3.8",
     "django-session-security>=2.6.8",
-    "django-password-policies-iplweb==0.9.4",
+    "django-password-policies-iplweb==0.9.5",
+    # Ocena siły hasła lokalnie (wzorce + słowniki), bez wysyłania hasła.
+    "zxcvbn>=4.5.0,<5",
+    # Polskie słowniki dla zxcvbn: pospolite słowa, imiona, nazwiska.
+    "zxcvbn-pl>=0.3.0,<1",
     "dj-pagination==2.5.0",
     "requests>=2.34.2",
-    "dspace-rest-client>=0.1.12",
+    # Świadomie <0.1.16: od 0.1.16 paczka ma twardą zależność
+    # smart_open[all] (~20 paczek: boto3/botocore, azure-*, google-cloud-*,
+    # paramiko...) tylko po to, by create_bitstream() czytało też s3:// itp.
+    # My wgrywamy wyłącznie lokalne pliki (FileField.path), więc to zbędne,
+    # a botocore blokuje python-dateutil<3. 0.1.14 ma te same sygnatury
+    # metod, których używa src/dspace_api/client.py. Tracimy z 0.1.17
+    # m.in. auto-reauth/ponawianie XSRF przy wygasłym tokenie.
+    # Zdejmij limit, gdy upstream przeniesie smart_open do extras.
+    "dspace-rest-client>=0.1.12,<0.1.16",
     "cryptography",
     "django-extensions>=3.2,<5",
-    "django-minify-html>=1.14,<2",
-    # >=13.0.0: GHSA-8g5g-8vmr-9782 (critical) + 8 kolejnych advisories.
-    "Pillow>=13.0.0,<14",
+    "django-minify-html>=1.15.1,<2",
+    "Pillow>=13.0,<14",
     # UWAGA: linia wersji Grappelli jest przesunieta o jeden WSTECZ wzgledem
     # Django — Grappelli 5.0.x jest dla Django 6.x, a 4.0.x dla Django 5.x.
     # Nie "podbijaj" tego automatem bez sprawdzenia, na ktorym Django stoimy;
     # dependabot juz raz przeskoczyl 4.0.3 -> 5.0.0 (29f0ecd7b) zostawiajac
     # skorke admina dla Django 6.x na Django 5.2.
-    "django-grappelli>=5.0.0,<6",
-    "django-multiseek==0.10.3",
+    "django-grappelli>=5.0.2,<6",
+    "django-multiseek==0.11.3",
     # Narzędzia MCP + szwy do hostowania ich w naszym procesie (spec §2.2).
     # Ciągnie mcp>=2,<3, starlette i httpx — patrz spec §9.
     # 0.4.1: BppError dziedziczy po ToolError — inaczej mcp>=2.1 ukrywa treść
@@ -99,17 +123,17 @@ dependencies = [
     # każde wywołanie.
     # 0.4.3: publikacje_* zwracają typ + pk (z rekord_url w recent_*), a anonim
     # bez tokenu dostaje „wymaga zalogowania" zamiast „wygasły token".
-    "bpp-mcp>=0.4.3,<0.5",
+    "bpp-mcp>=0.5.0,<0.6",
     "django-braces>=1.15.0",
     "django-loginas==0.3.14",
     "django-webmaster-verification==0.4.3",
     "django-favicon-plus-reloaded>=1.2,<2",
-    "django-querysetsequence==0.18",
+    "django-querysetsequence==0.19",
     "pypandoc>=1.13,<2",
     "django-static-sitemaps>=5.0.0",
     "django-model-utils==5.0.0",
-    "django-fsm-2>=4,<5",
-    "django-mptt>=0.16,<1",
+    "django-fsm-2>=4.3.0,<5",
+    "django-mptt>=0.23.1,<1",
     "wosclient==0.1.5",
     "MOAI-iplweb>=2.0.4",
     # Powrot na upstream jazzband/django-redis: fork `django_redis_iplweb`
@@ -117,24 +141,23 @@ dependencies = [
     # i utknal na `Django<6.1`. Upstream 7.0.0 deklaruje `Django<7.0,>=5.2`,
     # wiec obejmuje 6.1. Nazwa modulu w settings sie NIE zmienia.
     "django-redis>=7,<8",
-    "django-filter>=26.1,<26.2",
+    "django-filter>=26.2,<26.3",
     "dbfread>=2.0.7",
-    # >=3.18: DRF <=3.17.2 importuje `cc_delim_re` z django.utils.cache,
-    # usuniete w Django 6.1 (ImportError przy imporcie rest_framework.views).
-    "djangorestframework==3.18.0",
+    "djangorestframework==3.18.3",
     "Markdown>=3.7,<4",
-    "django-admin-sortable2>=2.3.1,<3",
+    "django-admin-sortable2>=2.4,<3",
     "cssmin==0.2.0",
-    "rjsmin>=1.2.1",
+    "rjsmin>=1.3.0",
     "django-import-export>=4.4.1,<5",
     "pymed-iplweb==0.8.11",
-    "django-taggit>=5,<7",
+    "django-taggit>=7.0.0,<8",
     "weasyprint>=70.0",
+    "cssselect2>=0.10",
     "requests-oauthlib==2.0.0",
     "django-cacheops>=7.2,<8",
-    "django-constance>=4.3.5",
-    "djangoql-iplweb>=0.31.2",
-    "django-weasyprint>=2.5.0",
+    "django-constance>=4.5.0",
+    "djangoql-iplweb>=0.31.3",
+    "django-weasyprint>=2.6.0",
     "django-templated-email>=3.0.0",
     "django-formtools>=2.7,<3",
     "pathspec>=1.1.1",
@@ -144,45 +167,53 @@ dependencies = [
     "crossrefapi>=1.7.0",
     # 2.8.0 zamyka PYSEC-2026-4175/4176/4177 (wszystkie z fixem, wiec
     # `pip-audit --gate on fixable` na nich pada).
-    "urllib3>=2.8.0,<3.0.0",
-    "pandas>=3.0.5",
+    "urllib3>=2.8.1,<3.0.0",
+    "pandas>=3.1.2",
     "django-tinymce>=5.0.0",
     "crispy-bootstrap5>=2026.9",
     "crispy-bootstrap3>=2022.1",
-    "twisted[http2,tls]>=26.4.0",
+    # 26.10.0rc1 zamyka CVE-2026-115774..115778 i CVE-2026-115877 — fix jest
+    # na razie tylko w RC (stabilnej 26.10 jeszcze nie ma). Specyfikator
+    # wskazuje RC wprost, wiec uv dopuszcza prerelease tylko dla twisted.
+    # Po wydaniu 26.10.0 zmienic na ">=26.10.0".
+    "twisted[http2,tls]>=26.10.0",
     "django-dbtemplates-iplweb>=4.4.1",
     "django-soft-delete>=1.0.23",
-    "tqdm>=4.70.0",
-    "xhtml2pdf>=0.2.18",
+    "tqdm>=4.70.2",
+    "xhtml2pdf>=0.2.29",
     # isbnlib2 = utrzymywany fork isbnlib (ten sam modul `isbnlib`, bez
     # `pkg_resources`). Ciagnie go idutils (FD#480) - trzymanie obu
     # dystrybucji naraz znaczy dwie paczki piszace do jednego katalogu.
-    "isbnlib2>=3.11.24",
-    "chardet>=7.6.0",
-    "python-dateutil>=2.9.0.post0",
+    "isbnlib2>=3.11.26",
+    "chardet>=7.7.0",
+    "python-dateutil>=4.0.0",
     "thefuzz>=0.22.1",
     "celery-singleton>=0.3.1",
     "rollbar>=1.5.0",
+    # GlitchTip (protokół Sentry) — równolegle z Rollbarem, patrz bpp.zglaszanie_bledow
+    "sentry-sdk[celery,django]>=3.1.0",
     "ortools>=9.15.6755",
-    "psycopg2-binary>=2.9.12", # ZOSTAW psycopg2 dla django-denorm
+    "psycopg[binary,pool]>=3.3.10",
     "python-docx>=1.1.0", # Post-processing DOCX dla page breaks
     "questionary>=2.0.0", # Interactive CLI menus
-    "bibtexparser>=2.0.0b7", # BibTeX import
+    "bibtexparser>=2.1.0", # BibTeX import
+    "pylatexenc>=2.11", # LaTeX -> Unicode in BibTeX import (FD#458)
     "langdetect>=1.0.9", # Language detection for imports
     "beautifulsoup4>=4.15.0", # importer_publikacji.providers.www imports at app-ready time
-    "gunicorn>=26.2.0", # authserver WSGI runner (moved from docker/authserver build-time uv pip install)
-    "watchdog>=5.0.3", # --reload mode dla uvicorn/celery w dev compose (moved from entrypoint `uv pip install`)
+    "gunicorn>=27.0.1", # authserver WSGI runner (moved from docker/authserver build-time uv pip install)
+    "watchdog>=7.1.1", # --reload mode dla uvicorn/celery w dev compose (moved from entrypoint `uv pip install`)
     # Transitive via Django, pinowany zeby wymusic wersje z fixem. 0.6.0 zamyka
     # CVE-2026-71491, CVE-2026-59894, CVE-2026-59893 i CVE-2026-54284 (wszystkie
     # fixable, wiec `pip-audit --gate on fixable` na nich pada); 0.5.4 wnosil
     # wczesniejszy fix DoS w format_list_of_tuples.
-    "sqlparse>=0.6.0",
+    "sqlparse>=0.6.1",
     # 0.3.1 naprawia force_sync: nie łata już asyncio globalnie przez
     # nest_asyncio (łatka była nieodwracalna dla procesu i zatruwała kolejne
     # testy w workerze xdista — zakleszczenia i RuntimeError z asyncio.run).
-    "django-channels-broadcast>=0.3.1",
+    # 0.4.0: gniazdo zwykłej strony łączy się bez zapytań do bazy.
+    "django-channels-broadcast>=0.4.0",
     "django-countdown>=0.4.0",
-    "django-formdefaults>=0.6.3",
+    "django-formdefaults>=0.6.5",
     # django-pg-baseline: zewnetrzny pakiet zarzadzajacy baseline.sql + monkey-patch
     # tworzenia testowej bazy. Dawniej wewnetrzny `src/django_pg_baseline/`.
     # Dependency runtime, bo INSTALLED_APPS odwoluje sie do niego z kazdego srodowiska
@@ -195,22 +226,26 @@ dependencies = [
     # Nie podmieniaj jej na dostarczane przez pakiet `baseline_info` — to
     # komenda czysto informacyjna, ZAWSZE konczy sie zerem, wiec zamienilaby
     # gate w dekoracje.
-    "django-pg-baseline>=0.3.1",
-    "django-site-blog>=0.2.2",
-    "django-first-run-wizard>=0.2.1",
+    "django-pg-baseline>=0.3.2",
+    "django-site-blog>=0.3.0",
+    "django-first-run-wizard>=0.3.0",
     "uvicorn-worker>=0.4.0",
     "mozilla-django-oidc>=5.0.2,<6",
-    "babel>=2.17",
+    "babel>=2.19.0",
     # django-liveops: framework dla dlugo-dzialajacych operacji z live UI
     # (WebSocket + HTMX). Nastepca wewnetrznego `src/long_running`.
     "django-liveops[celery]>=0.4.1,<0.5",
-    "django-oauth-toolkit==3.4.1",
+    "django-oauth-toolkit==3.4.2",
     "django-altcha>=1.0.0",
-    "idutils>=1.7.0",
+    "idutils>=1.7.2",
+    "msoffcrypto-tool>=6.1.2",
+    "sentry-relay>=0.10.4,<0.11",
+    "fido2>=2.3.0,<3",
+    "segno>=1.6.6,<2",
 ]
 
 [project.optional-dependencies]
-ldap = ["django-auth-ldap>=5.3.0"]
+ldap = ["django-auth-ldap>=5.4.0"]
 office365 = ["django-microsoft-auth>=3.0.1"]
 baseline-rebuild = ["testcontainers[postgres]>=4.15.0"]
 
@@ -271,7 +306,7 @@ include = [
 ]
 
 [tool.bumpver]
-current_version = "v202609.1402"
+current_version = "v202612.1435"
 version_pattern = "vYYYY0M.BUILD[-TAGNUM]"
 commit_message = "bump version {old_version} -> {new_version}"
 commit = true
@@ -309,15 +344,18 @@ push = false
 # (cryptography, pynacl, uvicorn[standard]) odzyskuja markery PyPy na
 # krawedziach do cffi/uvloop - wiec lock i tak nie robi sie prostszy.
 #
-# Dolna granica trzymana rownolegle do `requires-python` wyzej (>=3.12,
-# od Django 6.1).
-# Do 2026-09 stalo tu `>= '3.10'` - martwe, bo przeciecie z requires-python
-# i tak dawalo 3.11, ale mylnie sugerowalo wsparcie dla 3.10.
+# Dolna granica trzymana rownolegle do `requires-python` wyzej (>=3.12, od
+# Django 6.1) -
+# te dwie wartosci zmieniamy razem. Do 2026-09 stalo tu `>= '3.10'` - martwe,
+# bo przeciecie z requires-python i tak dawalo 3.11, ale mylnie sugerowalo
+# wsparcie dla Pythona 3.10.
 #
-# `sys_platform != 'emscripten'` (2026-10, uv 0.13.5): nowsze uv rozwiazuje
-# osobny split dla Pyodide/emscripten, a ortools nie ma tam wheela ani
-# sdista -> kazde re-resolve (np. `uv lock` po podbiciu wersji w
-# promote.yml) konczylo sie "No solution found". Nigdy tam nie biegniemy.
+# emscripten (Pyodide/WebAssembly) wykluczony od uv 0.13 (2026-10, przy
+# podbiciu uv po GHSA-hq85-5cpj-mr62): uv 0.13 rozbija lock takze na split
+# `sys_platform == 'emscripten'` i wymaga dla niego kompatybilnych wheeli.
+# ortools (via `baseline-rebuild`) nie publikuje wheeli emscripten, wiec
+# rezolucja padala ("No solution found ... split (markers: ... emscripten)").
+# BPP nigdy nie biegnie w przegladarce — split jest martwy.
 environments = ["python_version >= '3.12' and python_version < '3.15' and platform_python_implementation != 'PyPy' and sys_platform != 'emscripten'"]
 
 # Security floors dla zaleznosci TRANZYTYWNYCH (nie deklarujemy ich jako
@@ -352,15 +390,6 @@ environments = ["python_version >= '3.12' and python_version < '3.15' and platfo
 #     rzucaly ModuleNotFoundError. Od FD#480 zamiast `isbnlib` jest fork
 #     `isbnlib2` (ten sam modul, bez `pkg_resources`), wiec rejestr znow
 #     sie importuje.
-# Override (nie constraint): django-favicon-plus-reloaded 1.2.4 (ostatnie
-# wydanie) deklaruje `pillow<13`, co blokuje Pillow 13.0.0 z fixem
-# GHSA-8g5g-8vmr-9782 (critical) + 8 innych. favicon uzywa z PIL tylko
-# Image.open / thumbnail / Image.LANCZOS — obecne w 13.x. USUN, gdy
-# favicon zdejmie cap (edugit.org/AlekSIS/libs/django-favicon-plus).
-override-dependencies = [
-    "pillow>=13.0.0,<14",
-]
-
 constraint-dependencies = [
     # Piny tranzytywne wymuszajace wersje z fixem CVE. Bez nich przyszly
     # `uv lock` moglby wrocic do podatnej wersji, a `pip-audit --gate on
@@ -374,12 +403,30 @@ constraint-dependencies = [
     #   pypdf     PYSEC-2026-4153..4160 (8 szt.)
     #   soupsieve PYSEC-2026-4170/4171
     #   urllib3   PYSEC-2026-4175/4176/4177 (pin w [dependencies])
+    # Partia 2026-10-22 (48 podatnosci, pip-audit na PR #881):
+    #   certifi           PYSEC-2026-4320
+    #   opentelemetry-api CVE-2026-114603
+    #   pypdf             CVE-2026-113786..113795 (8 szt.)
+    #   djangorestframework i Pillow — piny w [dependencies]; Pillow 13
+    #   wymaga dodatkowo override-dependencies (patrz nizej)
+    # Partia 2026-10-24 (8 podatnosci, pip-audit na PR #892):
+    #   brotli     PYSEC-2026-4322, GHSA-9v8h-qqgm-4m35 (via fonttools[woff])
+    #   setuptools GHSA-xmj3-9gf7-h52w
+    #   twisted    CVE-2026-115774..115778, CVE-2026-115877 (pin w
+    #              [dependencies], na razie RC)
+    # Alerty Dependabota 2026-10-24:
+    #   brotlicffi >=1.2.1.0 (via fonttools[woff], tylko poza CPython —
+    #              w lockfile, choc `environments` wyklucza PyPy; Dependabot
+    #              czyta uv.lock i alarmuje)
+    # 2026-11-06 (bramka CVE w release-candidate.yml, osv-scanner + pip-audit):
+    #   oauthlib   GHSA-3jp2-3mrg-2vxc / CVE-2026-49272 (HIGH), fix w 4.0.1
+    # 2026-11-14 (pip-audit na PR #1015):
+    #   opentelemetry-api CVE-2026-126360, fix w 1.45.2
+    #   soupsieve  CVE-2026-126190/126191/126193, fix w 4.0.0 / 3.0.2 —
+    #              wymagaja Pythona >=3.11.5, stad requires-python >=3.11.5
     "anyio>=4.14.2",
-    # Partia 2026-10-22 (merge dev do django-6.1, Dependabot):
-    #   certifi    GHSA-6q48-6c7w-9gw2 (critical, zdjete root CA emSign)
+    # Partia 2026-10-22 (Dependabot):
     #   virtualenv GHSA-vxj4-q4g9-crj7 i 7 starszych (skrypty activate)
-    #   pypdf      GHSA-9mx8-4j7g-633p, GHSA-qfv9-64jg-mh7p (+2)
-    "certifi>=2026.10.19",
     "virtualenv>=21.14.7",
     # >=26.10.1: zamyka CVE-2026-77528 (PYSEC-2026-4027, fix od 26.7.1),
     # a zarazem pierwsza wersja z leniwym importem vendorowanych flatbuffers
@@ -389,14 +436,29 @@ constraint-dependencies = [
     # test_lazy_heavy_imports. Nie cofac ponizej 26.10.1.
     "autobahn>=26.10.1",
     "bleach>=6.4.0",
+    "brotli>=1.2.1",
+    "brotlicffi>=1.2.1.0",
+    "certifi>=2026.10.19",
     "daphne>=4.2.2",
     "h2>=4.4.1",
-    "oauthlib>=4.0.0",
+    "oauthlib>=4.0.1",
+    "opentelemetry-api>=1.45.2",
     "pyasn1>=0.6.4",
     "pyjwt>=2.15.1",
-    "pypdf>=6.20.1",
-    "setuptools>=83.0.0",
-    "soupsieve>=2.10",
+    "pypdf>=6.21.2",
+    "setuptools>=84.1.0",
+    "soupsieve>=4.1",
+]
+
+# Pillow 13 zamyka 31 CVE (CVE-2026-96636..96778, CVE-2026-112390..112901,
+# GHSA-78g4-xqwv-q3g8), ale django-favicon-plus-reloaded 1.2.4 (ostatnie
+# wydanie, AlekSIS) deklaruje `pillow<13`. Sam constraint tego nie przebije
+# — override zastepuje deklaracje pakietu. Bezpieczne, bo favicon uzywa
+# z Pillow tylko Image.open / thumbnail(LANCZOS) / save(PNG) (favicon/
+# models.py) — pilnuje tego test_favicon_pillow. Zdjac, gdy favicon
+# wyda wersje dopuszczajaca Pillow 13.
+override-dependencies = [
+    "pillow>=13.0.0,<14",
 ]
 
 # Polityka: KAZDA NOWA zewnetrzna zaleznosc powinna miec prebuilt wheel dla
@@ -407,7 +469,7 @@ constraint-dependencies = [
 #
 # Pre-existing exceptions (sdist-only, accepted risk - audit kwiecien 2026):
 # crispy-forms-foundation, cssmin, django-autocomplete-light, django-columns,
-# django-static-sitemaps, django-tabular-permissions, langdetect, pylatexenc,
+# django-static-sitemaps, langdetect, pylatexenc,
 # python-ldap, wsgiutils. Wymiana na wheel-publishing alternatywy
 # tracked w follow-up. Patrz docs/SECURITY_PRACTICES.md.
 #
@@ -454,32 +516,52 @@ default = true
 # polityki wheel-only powyżej (kod = nasz fork oficjalnego repo, commit znany).
 # WYCOFAĆ gdy upstream wyda release z #2156 → wróć na PyPI `>=4.5`. Tracking: #280.
 [tool.uv.sources]
+# TYMCZASOWO: grappelli z forka — zakładki formularza (grp_tabs, PR do
+# upstreamu sehmaschine/django-grappelli#1093) + admin bez skryptów inline
+# pod ostrą CSP (zgłoszenie #1019), oba na 5.0.2 (gałąź csp-tabs-5.0.2).
+# USUŃ po wydaniu grappelli z zakładkami i obsługą CSP.
+django-grappelli = { git = "https://github.com/mpasternak/django-grappelli.git", rev = "00129d9f909beb088d52b6d24400b7817631defa" }
 django-import-export = { git = "https://github.com/mpasternak/django-import-export.git", rev = "d6ee0d39194fee31437affbdc6fee5ce549b4b8f" }
 
 # Konfiguracja `pytest-testcontainers-django` — pluginu pytest, ktory
 # startuje kontenery PG/Redis przed importem Django settings i wstrzykuje
 # host:port do os.environ. Zastepuje wewnetrzny `src/testcontainers_bpp/`.
 #
-# - `postgres_image`: zachowujemy wlasny obraz BPP (ma plpython3u i locale
-#   pl_PL.UTF-8) zamiast vanilla `postgres:16` — schemat i dane zaleza
-#   od tego.
+# - `postgres_image`: stockowy postgres, wersja przypieta (zmiana minor =
+#   swiadomy bump). Testy nie potrzebuja plpython3u (usuniety w 0442) ani
+#   locale pl_PL (0443) — polskie sortowanie daje ICU. Ta sama wersja
+#   w docker-compose.test.yml (CI). Obraz iplweb/bpp_dbserver zostaje
+#   tylko do budowy baseline od zera (PG_BASELINE w settings/base.py).
 # - `postgres_init_scripts`: baseline.sql jest mountowany do
 #   /docker-entrypoint-initdb.d/, dzieki czemu jest replayowany przez
 #   entrypoint Postgresa zanim TCP zacznie akceptowac polaczenia. Razem
 #   z `db_test_template_env` daje "instant" tworzenie test-DB przez
 #   CREATE DATABASE WITH TEMPLATE.
+# - `docker/test-db/test-fast.sql` leci PRZED baseline (plugin numeruje
+#   skrypty wg kolejnosci na liscie) i przez ALTER SYSTEM ustawia caly
+#   tuning testowy (fsync=off, shared_buffers=1GB, jit=off, locki...).
+# - `postgres_env`: ICU pl-PL (sortowanie), `--no-sync` (initdb bez fsync),
+#   `--no-data-checksums` (PG18+ domyslnie wlacza checksumy), `trust`
+#   (stockowy obraz bez hasla/trust nie wystartuje; kontener jest ulotny).
 # - `db_*_env`: nazwy zmiennych srodowiskowych ktore plugin pisze do
 #   os.environ. Pasuja do tych, ktore Django settings (`base.py`) czyta
 #   przez `env(...)`.
 # - `redis_enabled`: BPP wymaga Redisa do testow (channels, cacheops).
 [tool.pytest-testcontainers-django]
-postgres_image = "iplweb/bpp_dbserver:psql-16.13"
+postgres_image = "postgres:18.6"
 postgres_user = "bpp"
 postgres_password = "password"
 postgres_database = "bpp"
-postgres_init_scripts = ["baseline-sql/baseline.sql"]
+postgres_init_scripts = [
+    "docker/test-db/test-fast.sql",
+    "baseline-sql/baseline.sql",
+]
 postgres_template = "bpp"
-postgres_env = { POSTGRESQL_UNSAFE_BUT_FAST = "1", POSTGRESQL_MAX_LOCKS_PER_TRANSACTION = "512" }
+# Django <-> PG przez Unix socket podmontowany z hosta (~9 us/zapytanie zamiast
+# ~27 us przez docker-proxy); "auto" = na Linuksie z natywnym Dockerem, inaczej
+# (macOS, reuse) zwykly port TCP.
+postgres_connect = "auto"
+postgres_env = { POSTGRES_INITDB_ARGS = "--locale-provider=icu --icu-locale=pl-PL --no-sync --no-data-checksums", POSTGRES_HOST_AUTH_METHOD = "trust" }
 db_host_env = "DJANGO_BPP_DB_HOST"
 db_port_env = "DJANGO_BPP_DB_PORT"
 db_name_env = "DJANGO_BPP_DB_NAME"
@@ -593,7 +675,7 @@ precision = 1
 skip_empty = true
 
 [build-system]
-requires = ["setuptools>=84.0.0", "wheel"]
+requires = ["setuptools>=84.1.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [dependency-groups]
@@ -605,51 +687,56 @@ build-backend = "setuptools.build_meta"
 # docker stage builderowym).
 dev = [
     "bumpver>=2026.1132",
-    "pytest-recording>=0.12.1",
-    "vcrpy>=8.3.0,<9",
+    "pytest-recording>=0.15.0",
+    "vcrpy>=9.4.2,<10",
     "towncrier>=26.9.0",
     # pytest-tqdm: jeden zagregowany pasek postepu na kontrolerze xdist
     # (zamiast rozjezdzajacych sie paskow pytest-sugar). Auto-on tylko w TTY
     # (CI / agent / pipe = non-TTY = no-op), sam wylacza sugara gdy aktywny.
     # https://github.com/mpasternak/pytest-tqdm
-    "pytest-tqdm>=0.4.0",
-    "pytest-rerunfailures>=16.6.1",
-    "django-debug-toolbar>=8.0.0",
-    "model-bakery>=1.24.0",
+    "pytest-tqdm>=0.5.0",
+    "pytest-rerunfailures>=16.7",
+    "django-debug-toolbar>=9.0.0",
+    "model-bakery>=1.25.1",
     "django-dynamic-fixture>=1.8.0",
-    "django-webtest==1.9.14",
+    "django-webtest==1.9.16",
     "WebTest==3.0.0",
     "psutil>=7.2.2",
     # pytest-testcontainers-django >=0.2.4 podniosl upstream cap do pytest<10
     # (poprzednie 0.2.3 deklarowalo pytest<9 i blokowalo resolver na 8.x).
     # Dolna granica 9.0.3 zamyka GHSA-... (vulnerable tmpdir handling, fixed
     # w 9.0.3). Patrz pytest-env constraint nizej.
-    "pytest>=9.1.1,<10",
+    "pytest>=9.2.0,<10",
     "pytest-django>=4.13.0",
-    "pytest-httpserver>=1.1.5",
-    # Dependabot: transitive via pytest-httpserver; >=3.1.9 GHSA-g6x2-hccm-hh4m.
-    "werkzeug>=3.1.9",
+    "pytest-httpserver>=1.2.1",
+    "werkzeug>=3.1.9", # Dependabot: transitive via pytest-httpserver, bump for safe_join() fixes
     "pytest-cov>=7.1.0",  # lokalnie do `make coverage-ai`; CI nie wola --cov
-    "pytest-mock>=3.7.0",
-    "pytest-xdist>=2.3.0",
+    "pytest-mock>=3.17.0",
+    "pytest-xdist>=3.9.0",
+    # gc.freeze() + gc.collect() co N testow (pytest.ini: gc_steward_*), zeby
+    # workery xdist nie puchly od cykli referencji z test clienta.
+    "pytest-gc-steward>=0.1.0",
+    # -n auto wg wolnego RAM-u (pomiar workerow z Chromium/Daphne/PG), patrz
+    # XDIST_MEMORY w Makefile i xdist_memory_* w pytest.ini.
+    "pytest-xdist-memory>=0.1.0",
     "pytest-split>=0.9.0",
     "pytest-timeout>=2.1.0",
-    "pyparsing>=3.3.2",
+    "pyparsing>=3.3.4",
     # Pinned exact, kept in sync with the `ruff-pre-commit` rev in
     # .pre-commit-config.yaml. CI lints via pre-commit (that rev is the
     # source of truth); this `==` pin only keeps ad-hoc `uv run ruff`
     # producing identical output. Bump both together, never one alone.
-    "ruff==0.16.6",
-    "djlint>=1.45.2,<2",
-    "pre-commit>=4.6.2",
+    "ruff==0.17.8",
+    "djlint>=1.54.8,<2",
+    "pre-commit>=4.7.0",
     "twine>=7.0.0",
     "ipdb>=0.13.9",
     "ipython>=8.2.0",
-    "playwright>=1.62.0,<2",
-    "pytest-playwright>=0.9.0",
+    "playwright>=1.66.1,<2",
+    "pytest-playwright>=0.10.0",
     # pytest-env 1.3.0+ wymaga pytest>=9.0.2 — spelnione, bo jestesmy na
     # pytest 9.x. Usage bez zmian (env=DJANGO_ALLOW_ASYNC_UNSAFE=1 etc.).
-    "pytest-env>=1.7.0",
+    "pytest-env>=1.11.2",
     "nest-asyncio>=1.6.0",
     "testcontainers[postgres]>=4.15.0",
     # pytest-testcontainers + bridge: dawniej wewnetrzny `src/testcontainers_bpp/`.
@@ -664,23 +751,30 @@ dev = [
     # zamiast wisiec ~60 s po niej, a `--testcontainers-clean` szuka po etykiecie
     # org.testcontainers=true, wiec zastepuje `make clean-testcontainers`.
     # SIGKILL nadal spada na Ryuka — tego nie da sie przechwycic.
+    # 0.4.0: `poll_interval` (domyslnie 0,1 s zamiast 1 s testcontainers) —
+    # gotowosc PG/Redis sprawdzana 10x czesciej, timeout startu bez zmian;
+    # ~1 s mniej na KAZDYM uruchomieniu pytest.
     "pytest-testcontainers>=0.3.2",
-    "pytest-testcontainers-django>=0.3.2",
+    # 0.5.0: `postgres_connect` — Django <-> PG przez Unix socket podmontowany
+    # z hosta zamiast portu przez docker-proxy (~9 us zamiast ~27 us na
+    # zapytanie; pelna suita -12%). Konfiguracja w [tool.pytest-testcontainers-django].
+    "pytest-testcontainers-django>=0.5.0",
     # django-run-site: CLI orchestrator dev stack-u. Dawniej `manage.py run_site`
     # + helpery w `_run_site_helpers/`. Instalowany w dev-deps zeby `uv run run-site`
     # mialo dostep do CLI bez globalnego `uv tool install`. Konfiguracja: runsite.toml.
-    "django-run-site>=0.21.0",
+    "django-run-site>=0.23.0",
     # django-dev-helpers: autologin endpoint + dotfiles dla agentow LLM. Dawniej
     # `src/django_bpp/views_run_site_autologin.py`. Aktywuje sie tylko gdy run-site
     # ustawi DJANGO_DEV_HELPERS_ENABLED=1 — w produkcji no-op.
     "django-dev-helpers>=0.2.0",
     "pytest-repeat>=0.9.4",
     "vulture>=2.16",
+    "time-machine>=3.0",
 ]
 
 [tool.towncrier]
 package = "bpp"
-version = "202609.1402"
+version = "202612.1435"
 package_dir = "src"
 filename = "HISTORY.md"
 start_string = "<!-- towncrier release notes start -->\n"

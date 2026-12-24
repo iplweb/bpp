@@ -1,0 +1,7 @@
+{% load static %}
+{# Jeden przycisk „Pobierz z PBN” przy polu „Odpowiednik w PBN” (FD#515). #}
+{# Parametry include: url — adres widoku, pola — nazwy pól formularza #}
+{# (oddzielone spacjami), które przeglądarka wysyła do wyszukania, #}
+{# model — „ciagle” dla wydawnictw ciągłych (rodzaj rekordu: artykuł). #}
+<script type="text/javascript" src="{% static 'bpp/js/admin-pobierz-z-pbn.js' %}"
+        data-url="{{ url }}" data-pola="{{ pola }}" data-pk="{{ original.pk|default_if_none:'' }}" data-model="{{ model|default:'' }}"></script>

@@ -3,6 +3,7 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.db import models
 from django.utils import timezone
+from django.utils.translation import gettext_lazy
 
 from bpp import const
 
@@ -10,6 +11,11 @@ from bpp import const
 # (FETCHING/CREATING) dłużej niż tyle jest uznawana za martwą — patrz
 # ImportSession.is_stalled(). Nadpisywalny ustawieniem IMPORTER_STALL_TIMEOUT.
 DEFAULT_STALL_TIMEOUT = 180
+
+
+#: ``ImportSession.matched_data``: redaktor przeszedł krok 2 „Sprawdź
+#: w innych źródłach” (bez tego sesja ``FETCHED`` wraca do kroku 2).
+KLUCZ_ZRODLA_SPRAWDZONE = "zrodla_sprawdzone"
 
 
 class ImportSession(models.Model):
@@ -27,26 +33,26 @@ class ImportSession(models.Model):
         ``jest_wydawnictwem_zwartym`` (patrz ``_create_publication``).
         """
 
-        CIAGLE = "ciagle", "Wydawnictwo ciągłe"
-        ZWARTE = "zwarte", "Wydawnictwo zwarte"
-        PATENT = "patent", "Patent"
+        CIAGLE = "ciagle", gettext_lazy("Wydawnictwo ciągłe")
+        ZWARTE = "zwarte", gettext_lazy("Wydawnictwo zwarte")
+        PATENT = "patent", gettext_lazy("Patent")
 
     class Status(models.TextChoices):
-        FETCHED = "fetched", "Pobrano dane"
-        FETCHING = "fetching", "Trwa pobieranie"
-        CREATING = "creating", "Trwa tworzenie rekordu"
-        IMPORT_FAILED = "import_failed", "Błąd importu"
-        VERIFIED = "verified", "Zweryfikowano"
-        SOURCE_MATCHED = "source_matched", "Dopasowano źródło"
+        FETCHED = "fetched", gettext_lazy("Pobrano dane")
+        FETCHING = "fetching", gettext_lazy("Trwa pobieranie")
+        CREATING = "creating", gettext_lazy("Trwa tworzenie rekordu")
+        IMPORT_FAILED = "import_failed", gettext_lazy("Błąd importu")
+        VERIFIED = "verified", gettext_lazy("Zweryfikowano")
+        SOURCE_MATCHED = "source_matched", gettext_lazy("Dopasowano źródło")
         AUTHORS_MATCHED = (
             "authors_matched",
-            "Dopasowano autorów",
+            gettext_lazy("Dopasowano autorów"),
         )
-        PUNKTACJA = "punktacja", "Punktacja"
-        PBN_CHECK = "pbn_check", "Sprawdzenie w PBN"
-        REVIEW = "review", "Do przeglądu"
-        COMPLETED = "completed", "Zakończono"
-        CANCELLED = "cancelled", "Anulowano"
+        PUNKTACJA = "punktacja", gettext_lazy("Punktacja")
+        PBN_CHECK = "pbn_check", gettext_lazy("Sprawdzenie w PBN")
+        REVIEW = "review", gettext_lazy("Do przeglądu")
+        COMPLETED = "completed", gettext_lazy("Zakończono")
+        CANCELLED = "cancelled", gettext_lazy("Anulowano")
 
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -114,7 +120,7 @@ class ImportSession(models.Model):
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        verbose_name="typ KBN",
+        verbose_name="typ MNiSW",
     )
     zrodlo = models.ForeignKey(
         "bpp.Zrodlo",
@@ -253,6 +259,20 @@ class ImportSession(models.Model):
         help_text="'fetch' lub 'create'",
     )
 
+    class RodzajBledu(models.TextChoices):
+        INNY = "", gettext_lazy("inny")
+        POLACZENIE = "polaczenie", gettext_lazy("brak połączenia ze źródłem")
+
+    last_error_kind = models.CharField(
+        "Rodzaj ostatniego błędu",
+        max_length=16,
+        blank=True,
+        default=RodzajBledu.INNY,
+        choices=RodzajBledu.choices,
+        help_text="„brak połączenia ze źródłem” — identyfikator jest dobry, "
+        "serwer źródła nie odpowiadał; wystarczy spróbować ponownie.",
+    )
+
     class Meta:
         verbose_name = "sesja importu"
         verbose_name_plural = "sesje importu"
@@ -260,6 +280,60 @@ class ImportSession(models.Model):
 
     def __str__(self):
         return f"{self.provider_name}: {self.identifier} ({self.get_status_display()})"
+
+    #: Statusy, na które zwykły zapis (``save()``) może zmienić sesję, gdy
+    #: w bazie ma już status z klucza. Zakończona sesja zostaje zakończona,
+    #: tworzona kończy się sukcesem albo błędem. Ponowne utworzenie pracy
+    #: (COMPLETED → CREATING) idzie wyłącznie warunkowym UPDATE-em po
+    #: potwierdzeniu redaktora (``CreateView``), nie przez ``save()``.
+    _DOZWOLONE_PO_STATUSIE = {
+        Status.COMPLETED: frozenset({Status.COMPLETED}),
+        Status.CREATING: frozenset(
+            {Status.CREATING, Status.COMPLETED, Status.IMPORT_FAILED}
+        ),
+    }
+
+    def save(self, *args, **kwargs):
+        """Zapis, który nie cofa statusu zakończonej ani tworzonej sesji.
+
+        Formularz kroku wczytuje sesję, a zapisuje ją chwilę później. Gdy
+        w międzyczasie ruszyło tworzenie pracy (albo już się skończyło),
+        pełny ``save()`` nadpisałby status (np. na „Zweryfikowano”) i wyzerował
+        wskazanie na utworzoną pracę — a „Utwórz pracę” stałoby otworem.
+        Status w bazie sprawdzamy pod blokadą wiersza, w tej samej transakcji
+        co zapis, więc sprawdzenie i zapis są atomowe.
+        """
+        update_fields = kwargs.get("update_fields")
+        if (
+            self._state.adding
+            or self.pk is None
+            or (update_fields is not None and "status" not in update_fields)
+        ):
+            return super().save(*args, **kwargs)
+
+        from django.db import transaction
+
+        with transaction.atomic():
+            w_bazie = (
+                type(self)
+                .objects.select_for_update()
+                .filter(pk=self.pk)
+                .values_list("status", flat=True)
+                .first()
+            )
+            dozwolone = self._DOZWOLONE_PO_STATUSIE.get(w_bazie)
+            if dozwolone is not None and self.status not in dozwolone:
+                from .permissions import SesjaZakonczona
+
+                raise SesjaZakonczona(self)
+            return super().save(*args, **kwargs)
+
+    @property
+    def ukryty_jezyk(self):
+        """Język sesji, jeśli jest ukryty na listach wyboru (FD#513)."""
+        if self.jezyk_id and not self.jezyk.widoczny:
+            return self.jezyk
+        return None
 
     @property
     def kandydaci_zgloszen(self):
@@ -291,20 +365,57 @@ class ImportSession(models.Model):
 
         return kandydaci_dla_sesji(self)
 
-    def get_continue_url(self):
-        from django.urls import reverse
+    @property
+    def tylko_do_odczytu(self) -> bool:
+        """Praca już utworzona: kroki kreatora pokazują wtedy tylko podgląd
+        tego, co zaimportowano (bez przycisków zmieniających dane)."""
+        return self.status == self.Status.COMPLETED
 
+    #: Stan pracy utworzonej przez sesję (``stan_utworzonej_pracy``).
+    PRACA_ISTNIEJE = "istnieje"
+    PRACA_W_KOSZU = "kosz"
+    PRACA_NIE_ISTNIEJE = "brak"
+
+    def stan_utworzonej_pracy(self):
+        """``(rekord, stan)`` pracy utworzonej przez tę sesję.
+
+        ``stan``: ``PRACA_ISTNIEJE``, ``PRACA_W_KOSZU`` (rekord jest w koszu
+        — ``rekord`` to wtedy ten rekord), ``PRACA_NIE_ISTNIEJE`` (usunięty
+        na dobre albo model zniknął; ``rekord`` to ``None``) albo ``None``,
+        gdy sesja nie utworzyła jeszcze pracy."""
+        if not self.created_record_id or self.created_record_content_type is None:
+            return None, None
+        from bpp.models.soft_delete import manager_z_koszem
+
+        model = self.created_record_content_type.model_class()
+        if model is None:
+            return None, self.PRACA_NIE_ISTNIEJE
+        rekord = manager_z_koszem(model).filter(pk=self.created_record_id).first()
+        if rekord is None:
+            return None, self.PRACA_NIE_ISTNIEJE
+        if getattr(rekord, "deleted_at", None) is not None:
+            return rekord, self.PRACA_W_KOSZU
+        return rekord, self.PRACA_ISTNIEJE
+
+    def nazwa_kroku_do_kontynuacji(self):
+        """Nazwa adresu (``importer_publikacji:<nazwa>``) kroku, od którego
+        sesja ma być kontynuowana, albo ``None`` (np. sesja anulowana)."""
         status_url_map = {
-            self.Status.FETCHED: "verify",
+            # Krok 2 „Sprawdź w innych źródłach”, potem weryfikacja.
+            self.Status.FETCHED: (
+                "verify"
+                if (self.matched_data or {}).get(KLUCZ_ZRODLA_SPRAWDZONE)
+                else "zrodla"
+            ),
             self.Status.FETCHING: "task-status",
             self.Status.CREATING: "task-status",
             self.Status.IMPORT_FAILED: "task-status",
             self.Status.VERIFIED: "source",
             self.Status.SOURCE_MATCHED: "authors",
             self.Status.AUTHORS_MATCHED: "punktacja",
-            # Po punktacji: dla źródeł NIE-PBN wchodzimy w krok "Sprawdź w PBN",
-            # dla źródła PBN pomijamy go i idziemy prosto do przeglądu.
-            self.Status.PUNKTACJA: ("review" if self.provider_name == "PBN" else "pbn"),
+            # Odpowiednik w PBN wybiera się w kroku 2 — po punktacji przegląd.
+            self.Status.PUNKTACJA: "review",
+            # Status starego kroku „Sprawdź w PBN” (sesje sprzed zmiany).
             self.Status.PBN_CHECK: "review",
             self.Status.REVIEW: "review",
             self.Status.COMPLETED: "done",
@@ -312,9 +423,15 @@ class ImportSession(models.Model):
         # Patent pomija kroki Source i PBN — wznowienie z listy/paczki nie może
         # kierować w te kroki (SourceView.post skorumpowałby sesję patentową).
         if self.rodzaj_rekordu == self.RodzajRekordu.PATENT:
+            status_url_map[self.Status.FETCHED] = "verify"
             status_url_map[self.Status.VERIFIED] = "authors"
             status_url_map[self.Status.PUNKTACJA] = "review"
-        name = status_url_map.get(self.status)
+        return status_url_map.get(self.status)
+
+    def get_continue_url(self):
+        from django.urls import reverse
+
+        name = self.nazwa_kroku_do_kontynuacji()
         if name is None:
             return None
         return reverse(
@@ -370,6 +487,38 @@ class ImportSession(models.Model):
         now = now or timezone.now()
         return (now - self.modified).total_seconds() > timeout
 
+    @classmethod
+    def stalled_q(cls, *, now=None):
+        """Warunek ``Q`` odpowiadający :meth:`is_stalled` — do filtrowania
+        listy sesji po pseudo-statusie „utknięte” (FD#615)."""
+        from datetime import timedelta
+
+        timeout = getattr(settings, "IMPORTER_STALL_TIMEOUT", DEFAULT_STALL_TIMEOUT)
+        now = now or timezone.now()
+        return models.Q(
+            status__in=cls._INFLIGHT_STATUSES,
+            modified__lt=now - timedelta(seconds=timeout),
+        )
+
+    @property
+    def created_record_admin_url(self):
+        """Adres edycji rekordu wynikowego w module redagowania albo ``None``.
+
+        Liczony z typu zawartości (bez pobierania samego rekordu), więc na
+        liście sesji wystarczy ``select_related`` na typie."""
+        if not self.created_record_id or self.created_record_content_type is None:
+            return None
+        from django.urls import NoReverseMatch, reverse
+
+        ct = self.created_record_content_type
+        try:
+            return reverse(
+                f"admin:{ct.app_label}_{ct.model}_change",
+                args=[self.created_record_id],
+            )
+        except NoReverseMatch:
+            return None  # model bez admina — zostaje sam link „Pokaż”
+
     def mark_stalled(self):
         """Przełącz zawieszoną sesję na IMPORT_FAILED z user-safe komunikatem.
 
@@ -385,6 +534,7 @@ class ImportSession(models.Model):
             "Spróbuj ponownie."
         )
         self.last_error_traceback = ""
+        self.last_error_kind = self.RodzajBledu.INNY
         self.celery_task_id = ""
         self.save()
 
@@ -393,21 +543,26 @@ class ImportedAuthor(models.Model):
     """Stan dopasowania autora w sesji importu."""
 
     class MatchStatus(models.TextChoices):
-        AUTO_EXACT = "auto_exact", "Automatyczne dokładne"
-        AUTO_LOOSE = "auto_loose", "Automatyczne luźne"
-        MANUAL = "manual", "Ręczne"
-        UNMATCHED = "unmatched", "Niedopasowany"
+        AUTO_EXACT = "auto_exact", gettext_lazy("Automatyczne dokładne")
+        AUTO_LOOSE = "auto_loose", gettext_lazy("Automatyczne luźne")
+        MANUAL = "manual", gettext_lazy("Ręczne")
+        UNMATCHED = "unmatched", gettext_lazy("Niedopasowany")
 
     class DyscyplinaSource(models.TextChoices):
         AUTO_JEDYNA = (
             "auto_jedyna",
-            "Jedyna dyscyplina autora",
+            gettext_lazy("Jedyna dyscyplina autora"),
         )
         ZGLOSZENIE = (
             "zgloszenie",
-            "Z aplikacji zgłoszeń publikacji",
+            gettext_lazy("Z aplikacji zgłoszeń publikacji"),
         )
-        MANUAL = "manual", "Wybór użytkownika"
+        # FD#512: dyscyplina z oświadczenia autora w profilu instytucji w PBN.
+        PBN_PROFIL = (
+            "pbn_profil",
+            gettext_lazy("Z oświadczenia w profilu instytucji w PBN"),
+        )
+        MANUAL = "manual", gettext_lazy("Wybór użytkownika")
 
     session = models.ForeignKey(
         ImportSession,
@@ -423,6 +578,26 @@ class ImportedAuthor(models.Model):
     family_name = models.CharField("nazwisko", max_length=255, blank=True, default="")
     given_name = models.CharField("imiona", max_length=255, blank=True, default="")
     orcid = models.CharField("ORCID", max_length=50, blank=True, default="")
+    # Identyfikator osoby w PBN podany przez dostawcę (dziś tylko import
+    # z PBN) — najmocniejszy klucz dopasowania i źródło ``Autor.pbn_uid``
+    # dla nowo tworzonego autora (FD#510).
+    pbn_uid = models.CharField(
+        "identyfikator osoby w PBN", max_length=32, blank=True, default=""
+    )
+    # Dlaczego autor utworzony w tej sesji nie dostał odpowiednika w PBN
+    # (np. „pasuje kilka osób”) — pokazywane w kroku „Autorzy”.
+    pbn_uwagi = models.CharField(
+        "uwagi o odpowiedniku w PBN", max_length=512, blank=True, default=""
+    )
+    # Skąd przyszły wartości dociągnięte z drugiego źródła (FD#512):
+    # ``{"pbn_uid": <id pracy w PBN>, "orcid": <id pracy w PBN albo
+    # "CrossRef">, "dyscyplina": <id pracy w PBN>}``. Gdy redaktor zmieni
+    # lub usunie odpowiednik pracy w PBN, wartości pochodzące z poprzedniej
+    # pracy są wycofywane — inaczej zostałyby w rekordzie dane z pracy,
+    # którą redaktor odrzucił.
+    pochodzenie = models.JSONField(
+        "pochodzenie wartości z innych źródeł", default=dict, blank=True
+    )
     # Pełen zapis "tak jak ma figurować w publikacji" — domyślnie
     # tworzony z family_name+given_name dostawcy, ale edytowalny w UI
     # (autor mógł podpisać się inaczej, np. panieńskim). Przy tworzeniu
@@ -461,8 +636,8 @@ class ImportedAuthor(models.Model):
     typ_ogolny = models.SmallIntegerField(
         "typ autora",
         choices=[
-            (const.TO_AUTOR, "autor"),
-            (const.TO_REDAKTOR, "redaktor"),
+            (const.TO_AUTOR, gettext_lazy("autor")),
+            (const.TO_REDAKTOR, gettext_lazy("redaktor")),
         ],
         default=const.TO_AUTOR,
     )
@@ -494,9 +669,10 @@ class ImportedAuthor(models.Model):
 # template-y (które importują tylko model) nie musiały sięgać do
 # import_common.core.
 POWOD_DISPLAY = {
-    "iexact": "dokładne",
-    "iexact_pierwsze_imie": "pierwsze imię",
-    "polish_english": "wariant PL/EN",
+    "iexact": gettext_lazy("dokładne"),
+    "iexact_pierwsze_imie": gettext_lazy("pierwsze imię"),
+    "polish_english": gettext_lazy("wariant PL/EN"),
+    "orcid": gettext_lazy("ten sam ORCID"),
 }
 
 
@@ -544,12 +720,12 @@ class ImportedAuthor_Candidate(models.Model):
 
 
 class EntryStatus(models.TextChoices):
-    PENDING = "pending", "Oczekuje"
-    IN_PROGRESS = "in_progress", "W toku"
-    IMPORTED = "imported", "Zaimportowano"
-    FAILED = "failed", "Błąd"
-    SKIPPED = "skipped", "Pominięty"
-    MALFORMED = "malformed", "Uszkodzony"
+    PENDING = "pending", gettext_lazy("Oczekuje")
+    IN_PROGRESS = "in_progress", gettext_lazy("W toku")
+    IMPORTED = "imported", gettext_lazy("Zaimportowano")
+    FAILED = "failed", gettext_lazy("Błąd")
+    SKIPPED = "skipped", gettext_lazy("Pominięty")
+    MALFORMED = "malformed", gettext_lazy("Uszkodzony")
 
 
 class MultipleWorksImport(models.Model):
@@ -591,6 +767,13 @@ class MultipleWorksImport(models.Model):
         return f"{self.provider_name}: paczka #{self.pk}"
 
     @property
+    def jest_lista_doi(self) -> bool:
+        """Paczka z ekranu „Import wielu DOI” (FD#483): wpisy to numery DOI,
+        a dane pobiera zadanie w tle. Paczki BibTeX mają dostawcę „BibTeX”
+        i import każdego wpisu startuje ręcznie."""
+        return self.provider_name == "CrossRef"
+
+    @property
     def progress(self) -> dict:
         entries = list(self.entries.select_related("session"))
         imported = sum(1 for e in entries if e.status == EntryStatus.IMPORTED)
@@ -619,6 +802,8 @@ class MultipleWorksImportEntry(models.Model):
         verbose_name="paczka",
     )
     order = models.PositiveIntegerField("kolejność", default=0)
+    # Dla paczek z listy DOI (FD#483) pole trzyma numer DOI — to po prostu
+    # identyfikator przekazywany dostawcy przy tworzeniu sesji importu.
     raw_bibtex = models.TextField("pojedynczy wpis BibTeX")
     title = models.TextField("tytuł (podgląd)", blank=True, default="")
     parse_error = models.TextField("błąd parsowania", blank=True, default="")
@@ -630,6 +815,16 @@ class MultipleWorksImportEntry(models.Model):
         blank=True,
         related_name="batch_entry",
         verbose_name="sesja importu",
+    )
+    sprawdzenie = models.JSONField(
+        "wynik sprawdzenia w BPP i PBN",
+        default=dict,
+        blank=True,
+        help_text=(
+            "Wypełniane przy imporcie wielu DOI: rekordy BPP wyglądające na "
+            "tę samą pracę (klucz „bpp”) i wynik zapytania PBN o DOI "
+            "(klucz „pbn”). Stan z chwili pobrania danych."
+        ),
     )
 
     class Meta:

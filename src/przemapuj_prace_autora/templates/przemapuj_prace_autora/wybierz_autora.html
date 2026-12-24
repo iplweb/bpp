@@ -1,11 +1,12 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load crispy_forms_tags %}
 
 {% block title %}Przemapowanie prac autora - wybierz autora{% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li class="current">Przemapowanie prac autora</li>
+    <li class="current">{% translate "Przemapowanie prac autora" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -23,7 +24,7 @@
                 <div class="medium-8 columns">
                     <label for="search-input">Wyszukaj autora (nazwisko lub imię):</label>
                     <input type="text" id="search-input" name="q" value="{{ search_query }}"
-                           placeholder="np. Kowalski lub Jan" autofocus>
+                           placeholder="{% translate "np. Kowalski lub Jan" %}" autofocus>
                 </div>
                 <div class="medium-4 columns">
                     <label>&nbsp;</label>

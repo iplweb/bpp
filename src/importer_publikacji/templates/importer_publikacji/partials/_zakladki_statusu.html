@@ -1,0 +1,7 @@
+{% load importer_tags %}
+{# Zakładki kroków na stronie statusu zadania (pobieranie / tworzenie pracy). #}
+{# Z `oob` podmieniane przez hx-swap-oob, gdy poll zwróci błąd (czerwony znacznik). #}
+{% kroki_zadania session as kroki %}
+<div id="importer-zakladki-statusu"{% if oob %} hx-swap-oob="true"{% endif %}>
+    {% include "importer_publikacji/partials/_zakladki_krokow.html" %}
+</div>

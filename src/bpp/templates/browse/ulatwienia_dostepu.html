@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block extratitle %}
+    {% translate "Ułatwienia dostępu" %}
+{% endblock %}
+
+{% block breadcrumbs %}
+    {{ block.super }}
+    <li><a href="{% url "bpp:browse_ulatwienia_dostepu" %}">{% translate "Ułatwienia dostępu" %}</a></li>
+{% endblock %}
+
+{% block content %}
+    <h1>{% translate "Ułatwienia dostępu" %}</h1>
+    <p>
+        {% blocktranslate trimmed %}
+            Te same ustawienia otwiera przycisk z ludzikiem na pasku menu. Zmieniają tylko
+            wygląd stron w tej przeglądarce — nic nie trafia na serwer.
+        {% endblocktranslate %}
+    </p>
+    {% include "panel_dostepnosci.html" with wariant="strona" kopia="strona" %}
+    <noscript>
+        <p>
+            {% blocktranslate trimmed %}
+                Ustawienia na tej stronie wymagają JavaScriptu. Przeglądarka i system mają
+                własne: powiększenie strony, wysoki kontrast, czcionki.
+            {% endblocktranslate %}
+        </p>
+    </noscript>
+{% endblock %}

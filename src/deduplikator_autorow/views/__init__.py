@@ -5,7 +5,7 @@ public symbols are re-exported here so existing imports (urls.py, tests, etc.)
 continue to work via ``from deduplikator_autorow.views import ...``.
 
 Module map:
-- :mod:`.helpers` — decorators, session helpers, candidate/scan query helpers,
+- :mod:`.helpers` — session helpers, candidate/scan query helpers,
   param resolution helpers
 - :mod:`.duplicates` — main duplicate-browsing/resolution views and lastname
   autocomplete
@@ -41,7 +41,6 @@ from .helpers import (
     _resolve_autor_id,
     _scientist_id_to_autor_id,
     get_running_scan,
-    group_required,
 )
 from .ignore import (
     _trigger_rescan_after_reset,
@@ -75,7 +74,6 @@ __all__ = [
     "download_duplicates_xlsx",
     "duplicate_authors_view",
     "get_running_scan",
-    "group_required",
     "ignore_autor",
     "ignore_scientist",
     "lastname_suggestions",

@@ -1,3 +1,4 @@
+import hashlib
 import logging
 from urllib.parse import urlencode
 
@@ -9,55 +10,69 @@ from django.core.cache import cache
 from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import render
 from django.urls import reverse
+from django.utils.decorators import method_decorator
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.translation import gettext, gettext_lazy
 from django.views import View
+from django.views.decorators.cache import never_cache
 
 from django_bpp.external_auth import (
     EXTERNAL_AUTH_BACKENDS,
     MICROSOFT_BACKEND,
+    MICROSOFT_LEGACY_BACKEND,
     OIDC_BACKEND,
     ORCID_BACKEND,
 )
+from dwuskladnikowe.logowanie import ADRES_USTAWIEN, DrugiKrokMixin, brakuje_2fa
 
 logger = logging.getLogger(__name__)
 
 
-class HTMXAwareLoginView(LoginView):
+class HTMXAwareLoginView(DrugiKrokMixin, LoginView):
+    """BPP login form view.
+
+    HTMX requests never get this form rendered into a fragment:
+    ``django_bpp.middleware.HtmxLoginRedirectMiddleware`` answers them (and
+    every login redirect of an anonymous HTMX request) with ``HX-Redirect``,
+    which makes the browser navigate to the login page as a whole.
     """
-    Login view that handles HTMX requests by returning HX-Redirect header
-    instead of rendering the login form inline.
-
-    When a user's session expires and they trigger an HTMX action, Django redirects
-    them to the login page. Without this view, the login page HTML would be injected
-    into the HTMX target element. This view detects HTMX requests and returns
-    an HX-Redirect header to trigger a full page navigation to the login page,
-    preserving the original URL as the 'next' parameter.
-    """
-
-    def get(self, request, *args, **kwargs):
-        if request.headers.get("HX-Request"):
-            # Get the URL the user was on when the HTMX request was made
-            current_url = request.headers.get("HX-Current-URL", "")
-
-            # Build login URL with next parameter (properly URL encoded)
-            login_url = reverse("login_form")
-            if current_url:
-                login_url = f"{login_url}?{urlencode({'next': current_url})}"
-
-            # Return HX-Redirect to trigger full page navigation
-            response = HttpResponse(status=200)
-            response["HX-Redirect"] = login_url
-            return response
-
-        return super().get(request, *args, **kwargs)
 
 
 def _redirect_preserving_next(request, base_url):
+    """Przekieruj na ``base_url``, przekazując dalej ``next`` tylko wtedy,
+    gdy wskazuje na ten host (obcy adres jest pomijany)."""
     nxt = request.GET.get("next")
-    if nxt:
+    if nxt and url_has_allowed_host_and_scheme(
+        nxt, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
         return HttpResponseRedirect(f"{base_url}?{urlencode({'next': nxt})}")
     return HttpResponseRedirect(base_url)
 
 
+@method_decorator(never_cache, name="dispatch")
+class MicrosoftLoginRedirectView(View):
+    """Domyślne logowanie przy globalnym Microsofcie: odbicie na Microsoft
+    z ``next`` przefiltrowanym przez ``_redirect_preserving_next``.
+
+    Wcześniejszy ``RedirectView`` przekierowywał każdą metodę, także POST
+    (np. formularz lub zakładka wysyłające POST na ``/accounts/login/``).
+    POST zostaje więc obsłużony tak samo jak GET: bez czytania treści
+    żądania (``next`` tylko z adresu), sam redirect (303 → przeglądarka
+    przechodzi dalej GET-em), więc nic się nie zmienia po stronie serwera.
+    """
+
+    def get(self, request, *args, **kwargs):
+        return _redirect_preserving_next(
+            request, reverse("microsoft_auth:to-auth-redirect")
+        )
+
+    def post(self, request, *args, **kwargs):
+        response = self.get(request, *args, **kwargs)
+        response.status_code = 303
+        return response
+
+
+@method_decorator(never_cache, name="dispatch")
 class InstitutionalLoginView(View):
     """Per-uczelnia dyspozytor logowania (używany jako ``login_form``).
 
@@ -193,6 +208,10 @@ EXTERNAL_PROVIDER_URLS = {
         "Microsoft",
         "https://myaccount.microsoft.com/",
     ),
+    MICROSOFT_LEGACY_BACKEND: (
+        "Microsoft",
+        "https://myaccount.microsoft.com/",
+    ),
     ORCID_BACKEND: (
         "ORCID",
         "https://orcid.org/my-orcid",
@@ -219,11 +238,11 @@ class SmartPasswordChangeView(View):
             return EXTERNAL_PROVIDER_URLS[backend]
         if backend == OIDC_BACKEND:
             return (
-                "system logowania uczelni (Keycloak)",
+                gettext_lazy("system logowania uczelni (Keycloak)"),
                 getattr(settings, "OIDC_ACCOUNT_CONSOLE_URL", "") or "",
             )
         # Nieznany zewnętrzny backend: nie wywalaj 500, pokaż ogólny komunikat.
-        return ("zewnętrznego dostawcę tożsamości", "")
+        return (gettext_lazy("zewnętrznego dostawcę tożsamości"), "")
 
     def dispatch(self, request, *args, **kwargs):
         backend = request.session.get(BACKEND_SESSION_KEY, "")
@@ -249,8 +268,8 @@ def is_superuser(request):
 
     Returns:
     - 401 Unauthorized: user not authenticated (nginx -> formularz logowania)
-    - 403 Forbidden: user authenticated but not superuser (nginx -> strona
-      ``brak_uprawnien``)
+    - 403 Forbidden: user authenticated but not superuser, or has to set up
+      required 2FA first (nginx -> strona ``brak_uprawnien``)
     - 200 OK: user is superuser (with X-WEBAUTH-* headers)
     """
     if not request.user.is_authenticated:
@@ -258,6 +277,10 @@ def is_superuser(request):
 
     if not request.user.is_superuser:
         return HttpResponse("forbidden", status=403)
+
+    if brakuje_2fa(request):
+        # nginx -> ``brak_uprawnien``, a stamtąd do ustawiania 2FA.
+        return HttpResponse("2fa required", status=403)
 
     resp = HttpResponse("ok")
     resp["X-WEBAUTH-USER"] = request.user.get_username()
@@ -276,50 +299,91 @@ def brak_uprawnien(request):
     (``error_page 403``), więc adres w przeglądarce się nie zmienia, a status
     odpowiedzi pozostaje 403 — celowo, żeby nie udawać sukcesu przed
     klientami innymi niż przeglądarka.
+
+    Superużytkownik, który ma dopiero ustawić wymagane 2FA, trafia na stronę
+    ustawień w głównej aplikacji.
     """
+    if request.user.is_authenticated and brakuje_2fa(request):
+        return HttpResponseRedirect(ADRES_USTAWIEN)
     return render(request, "auth_server/forbidden.html", status=403)
 
 
 class RateLimitedPasswordResetFormView:
-    """Owija ``PasswordResetFormView`` limitem żądań per-IP (M5, audyt 2026-07).
+    """Owija ``PasswordResetFormView`` limitami żądań (M5, audyt 2026-07).
 
-    Bez limitu endpoint resetu hasła pozwala na email-bombing — nieograniczone
-    maile resetu na dowolny adres, wzmacniane przez kolejkę Celery. Limit jest
-    cache-based (per-IP, okno godzinne); w produkcji cache to Redis. Pod
-    DummyCache (dev/test) throttling jest no-op — świadomie, spójnie z resztą
-    throttlingu w projekcie. Nie ujawnia istnienia konta (limit jest per-IP,
-    zanim w ogóle patrzymy na e-mail).
+    Bez limitu endpoint resetu hasła pozwala na wysyłkę nieograniczonej liczby
+    maili resetu na dowolny adres, wzmacnianą przez kolejkę Celery. Dwa
+    liczniki cache-based (okno godzinne; w produkcji cache to Redis):
+
+    - per IP (``RATELIMIT_MAX``) — przekroczenie daje 429, zanim w ogóle
+      patrzymy na e-mail;
+    - per adres e-mail (``EMAIL_RATELIMIT_MAX``, klucz z hasha
+      znormalizowanego adresu) — przekroczenie NIE zmienia odpowiedzi:
+      użytkownik dostaje to samo przekierowanie co zwykle, tylko mail nie
+      wychodzi. Formularz (``BppPasswordResetForm``) nie zdradza też, czy
+      konto istnieje.
+
+    Liczniki są atomowe (``cache.add`` + ``cache.incr``). Pod DummyCache
+    (dev/test) throttling jest no-op — świadomie, spójnie z resztą
+    throttlingu w projekcie.
     """
 
     RATELIMIT_MAX = 5
+    EMAIL_RATELIMIT_MAX = 3
     RATELIMIT_WINDOW = 60 * 60  # 1 godzina
+
+    @classmethod
+    def _zuzyj_limit(cls, key, limit):
+        """Atomowo zwiększa licznik ``key``; ``True`` gdy mieści się w limicie."""
+        cache.add(key, 0, cls.RATELIMIT_WINDOW)
+        try:
+            count = cache.incr(key)
+        except ValueError:
+            # Klucz wygasł między add() a incr() albo backend nie przechowuje
+            # danych (DummyCache) — traktujemy jak pierwsze żądanie w oknie.
+            cache.set(key, 1, cls.RATELIMIT_WINDOW)
+            count = 1
+        return count <= limit
+
+    @staticmethod
+    def _klucz_email(email):
+        znormalizowany = (email or "").strip().lower()
+        skrot = hashlib.sha256(znormalizowany.encode("utf-8")).hexdigest()
+        return f"pwreset-rl-email:{skrot}"
 
     @classmethod
     def as_view(cls, **initkwargs):
         from password_policies.views import PasswordResetFormView
 
         from django_bpp.client_ip import get_client_ip
+        from django_bpp.forms import BppPasswordResetForm
 
-        base_view = PasswordResetFormView.as_view(**initkwargs)
+        class _LimitowanyPerEmail(PasswordResetFormView):
+            form_class = BppPasswordResetForm
+
+            def form_valid(self, form):
+                klucz = cls._klucz_email(form.cleaned_data.get("email"))
+                if not cls._zuzyj_limit(klucz, cls.EMAIL_RATELIMIT_MAX):
+                    # Ta sama odpowiedź co przy wysyłce — bez maila.
+                    return HttpResponseRedirect(self.get_success_url())
+                return super().form_valid(form)
+
+        base_view = _LimitowanyPerEmail.as_view(**initkwargs)
 
         def _view(request, *args, **kwargs):
             if request.method == "POST":
                 ip = get_client_ip(request) or "unknown"
-                key = f"pwreset-rl:{ip}"
-                if (cache.get(key) or 0) >= cls.RATELIMIT_MAX:
+                if not cls._zuzyj_limit(f"pwreset-rl:{ip}", cls.RATELIMIT_MAX):
                     resp = HttpResponse(
-                        "Zbyt wiele żądań resetu hasła z tego adresu. "
-                        "Spróbuj ponownie później.",
+                        gettext(
+                            "Zbyt wiele żądań resetu hasła z tego adresu. "
+                            "Spróbuj ponownie później."
+                        ),
                         status=429,
                         content_type="text/plain; charset=utf-8",
                     )
                     resp["Retry-After"] = str(cls.RATELIMIT_WINDOW)
                     return resp
-                try:
-                    cache.incr(key)
-                except ValueError:
-                    # Pierwsze żądanie w oknie — ustaw licznik z TTL.
-                    cache.set(key, 1, cls.RATELIMIT_WINDOW)
             return base_view(request, *args, **kwargs)
 
         return _view

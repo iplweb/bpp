@@ -76,7 +76,7 @@ produkcyjny ich nie odczytuje ani nie zapisuje. Per-request overhead = 0.
 
 ## Historyczne pomyłki dotyczące nazwy
 
-1. **`bin/drop-test-databases.sh`** używa prefiksu `test_bpp` — tu chodzi o
+1. **`bin/baza/drop-test-databases.sh`** używa prefiksu `test_bpp` — tu chodzi o
    **nazwę bazy danych** (`test_bpp`, `test_bpp_gw0`, `test_bpp_gw1` …),
    którą pytest-xdist tworzy dla workerów. Nie ma to nic wspólnego z tą
    aplikacją Django.

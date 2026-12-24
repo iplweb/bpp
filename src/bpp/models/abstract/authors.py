@@ -8,7 +8,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, models, transaction
-from django.db.models import CASCADE, SET_NULL, Q, Sum
+from django.db.models import PROTECT, SET_NULL, Q, Sum
 
 from bpp.models.dyscyplina_naukowa import Autor_Dyscyplina, Dyscyplina_Naukowa
 from bpp.models.util import dodaj_autora
@@ -30,14 +30,19 @@ class BazaModeluOdpowiedzialnosciAutorow(models.Model):
     czyli: powiązanie ForeignKey, jednostkę, rodzaj zapisu nazwiska, ale
     nie zawiera podstawowej informacji, czyli powiązania"""
 
-    autor = models.ForeignKey("bpp.Autor", CASCADE)
-    jednostka = models.ForeignKey("bpp.Jednostka", CASCADE)
+    # PROTECT, nie CASCADE (faza 04 soft-delete): twarde skasowanie autora nie
+    # ma prawa po cichu zabrać ze sobą jego autorstw — publikacja zostałaby
+    # bez autora. Miękkie kasowanie autora blokuje osobno guard aplikacyjny
+    # (``Autor.delete()``), bo ``on_delete`` obsługuje wyłącznie kolektor
+    # Django dla kasowania twardego.
+    autor = models.ForeignKey("bpp.Autor", PROTECT)
+    jednostka = models.ForeignKey("bpp.Jednostka", PROTECT)
     kierunek_studiow = models.ForeignKey(
         "bpp.Kierunek_Studiow", SET_NULL, blank=True, null=True
     )
     kolejnosc = models.IntegerField("Kolejność", default=0)
     typ_odpowiedzialnosci = models.ForeignKey(
-        "bpp.Typ_Odpowiedzialnosci", CASCADE, verbose_name="Typ odpowiedzialności"
+        "bpp.Typ_Odpowiedzialnosci", PROTECT, verbose_name="Typ odpowiedzialności"
     )
     zapisany_jako = models.CharField(max_length=512)
     afiliuje = models.BooleanField(
@@ -107,6 +112,11 @@ class BazaModeluOdpowiedzialnosciAutorow(models.Model):
     def __str__(self):
         return str(self.autor) + " - " + str(self.jednostka.skrot)
 
+    # Czy zapis autorstwa zakłada autorowi powiązanie z jednostką
+    # (``Autor_Jednostka``), gdy go brak. Wyłączają to modele, których dane
+    # nie są zweryfikowane przez redakcję (zgłoszenia prac, FD#640).
+    dodawaj_jednostke_autorowi_przy_zapisie = True
+
     def save(self, *args, **kw):
         if "__disable_bmoa_clean_method" in kw:
             del kw["__disable_bmoa_clean_method"]
@@ -115,7 +125,8 @@ class BazaModeluOdpowiedzialnosciAutorow(models.Model):
         from bpp.models import Autor_Jednostka
 
         if (
-            getattr(settings, "BPP_DODAWAJ_JEDNOSTKE_PRZY_ZAPISIE_PRACY", True)
+            self.dodawaj_jednostke_autorowi_przy_zapisie
+            and getattr(settings, "BPP_DODAWAJ_JEDNOSTKE_PRZY_ZAPISIE_PRACY", True)
             and not Autor_Jednostka.objects.filter(
                 autor_id=self.autor_id, jednostka_id=self.jednostka_id
             ).exists()
@@ -314,8 +325,21 @@ class BazaModeluOdpowiedzialnosciAutorow(models.Model):
         self._waliduj_oswiadczenia_ken()
 
 
+def autorzy_z_prefetchu(praca):
+    """Lista autorów podstawiona przez ``prefetch_dane_strony_rekordu`` albo
+    ``None``, gdy jej nie ma (wtedy trzeba zapytać bazę)."""
+    attr = getattr(praca, "PREFETCH_AUTORZY_ATTR", None)
+    if attr is None:
+        return None
+    return getattr(praca, attr, None)
+
+
 class MaProcentyMixin:
     def ma_procenty(self):
+        # Strona rekordu ma już wszystkich autorów w pamięci — bez EXISTS.
+        wpisy = autorzy_z_prefetchu(self)
+        if wpisy is not None:
+            return any(wpis.procent for wpis in wpisy)
         return (
             self.autorzy_set.filter(procent__isnull=False).exclude(procent=0).exists()
         )

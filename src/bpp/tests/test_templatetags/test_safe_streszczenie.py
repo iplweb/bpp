@@ -12,17 +12,9 @@ poprawny, zbalansowany HTML.
 """
 
 import lxml.html
-import minify_html
 from django.template import Context, Template
 
-# Args identyczne z produkcyjnym BppMinifyHtmlMiddleware.minify_args
-# (django_bpp/settings/production.py).
-PROD_MINIFY_ARGS = dict(
-    minify_css=True,
-    minify_js=True,
-    keep_input_type_text_attr=True,
-    keep_closing_tags=True,
-)
+from django_bpp.minifikacja import minifikuj_html
 
 # Fragment realnego streszczenia (rekord 586 z bpp.ihit.waw.pl), który rozbijał
 # layout: '<' jako operator "mniejsze niż", bez zamykającego '>'.
@@ -45,9 +37,8 @@ PAGE_TEMPLATE = (
 def _render_and_minify(filter_expr, abstract):
     template_str = PAGE_TEMPLATE.replace("FILTER", filter_expr)
     rendered = Template(template_str).render(Context({"abstract": abstract}))
-    return minify_html.minify(
-        "<!DOCTYPE html><html><body>" + rendered + "</body></html>",
-        **PROD_MINIFY_ARGS,
+    return minifikuj_html(
+        "<!DOCTYPE html><html><body>" + rendered + "</body></html>"
     )
 
 
@@ -82,3 +73,71 @@ def test_raw_safe_breaks_columns_after_minify():
     html = _render_and_minify("safe", BROKEN_ABSTRACT)
     left, right = _columns(html)
     assert right in left.iter()
+
+
+# Streszczenie z PBN (rekord 9768 z bpp.apoz.edu.pl): HTML z Worda zakodowany
+# jako tekst i owinięty w ``<ns3:p>``. Bez rozkodowania strona pokazywała
+# dosłowne „<p style=...><span ...>”.
+ZAKODOWANY_Z_PBN = (
+    '<ns3:p>&lt;p style="margin-bottom:8px; text-align:justify"&gt;'
+    '&lt;span lang="EN-GB" style="font-family:&amp;quot;Times New Roman'
+    '&amp;quot;,serif"&gt;Oil lubrication reduces friction at &lt;90C.'
+    "&lt;/span&gt;&lt;/p&gt;</ns3:p>"
+)
+
+
+def test_safe_streszczenie_rozkodowuje_html_zakodowany_jako_tekst():
+    from bpp.util import safe_streszczenie_html
+
+    wynik = safe_streszczenie_html(ZAKODOWANY_Z_PBN)
+
+    assert "&lt;p" not in wynik
+    assert "&lt;span" not in wynik
+    assert "ns3" not in wynik
+    assert wynik.startswith("<p>")
+    assert "Oil lubrication reduces friction at &lt;90C." in wynik
+
+
+def test_safe_streszczenie_rozkodowany_html_jest_sanityzowany():
+    from bpp.util import safe_streszczenie_html
+
+    wynik = safe_streszczenie_html(
+        "&lt;p&gt;Tekst&lt;script&gt;alert(1)&lt;/script&gt;"
+        '&lt;a href="javascript:alert(1)" onclick="x()"&gt;link&lt;/a&gt;&lt;/p&gt;'
+    )
+
+    assert "<script" not in wynik
+    assert "javascript:" not in wynik
+    assert "onclick" not in wynik
+
+
+def test_safe_streszczenie_zwykle_encje_bez_znacznikow_bez_zmian():
+    from bpp.util import safe_streszczenie_html
+
+    assert safe_streszczenie_html("VWF &lt;30 IU/dL &amp; więcej") == (
+        "VWF &lt;30 IU/dL &amp; więcej"
+    )
+
+
+def test_rozkoduj_zakodowany_html_nie_rusza_tekstu_bez_znacznikow():
+    from bpp.util.text import rozkoduj_zakodowany_html
+
+    assert rozkoduj_zakodowany_html("a &lt;30 b") == "a &lt;30 b"
+    assert rozkoduj_zakodowany_html("") == ""
+    assert rozkoduj_zakodowany_html(None) is None
+
+
+def test_metadane_cytowan_streszczenie_z_zakodowanego_html_to_czysty_tekst():
+    from types import SimpleNamespace
+
+    from bpp.metadane_cytowan import _pierwsze_streszczenie
+
+    praca = SimpleNamespace(
+        streszczenia=SimpleNamespace(
+            all=lambda: [SimpleNamespace(streszczenie=ZAKODOWANY_Z_PBN)]
+        )
+    )
+
+    assert _pierwsze_streszczenie(praca) == (
+        "Oil lubrication reduces friction at <90C."
+    )

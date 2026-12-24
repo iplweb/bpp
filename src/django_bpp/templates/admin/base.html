@@ -1,259 +1,197 @@
-{% load static %}{% load i18n grp_tags %}{% load compress %}<!DOCTYPE html>
-<html lang="{{ LANGUAGE_CODE|default:"en-us" }}" {% if LANGUAGE_BIDI %}dir="rtl"{% endif %}>
-<head>
-    <title>{% if DJANGO_BPP_ENABLE_TEST_CONFIGURATION %}** SERWER TESTOWY ** {% endif %}{% block title %}{% endblock %}</title>
-    <meta charset="utf-8"/>
-    {% block blockbots %}
-        <meta name="robots" content="NONE,NOARCHIVE"/>{% endblock %}
-    <!-- STYLESHEETS -->
+{% extends "admin/base.html" %}
+{% load static i18n grp_tags compress l10n session_security_tags przejscie_miedzy_uczelniami %}
+{# Rozszerza admin/base.html z grappelli (loader pomija przy extends ten plik). #}
+{# Nadpisujemy tylko bloki, do których BPP coś dokłada. Żadnych skryptów inline: #}
+{# kod w bpp/static/bpp/js/admin-*.js, dane przez data-* (ostra CSP, docs/deweloper/csp.md). #}
+
+{# Przed resztą skryptów, żeby łapać też błędy z ładowania strony. #}
+{# Blok blockbots stoi w <head> grappelli tuż po <meta charset>. #}
+{% block blockbots %}
+    {% if SENTRY_CLIENT %}
+        {% include "sentry.html" %}
+    {% endif %}
+    {{ block.super }}
+{% endblock %}
+
+{% block stylesheets %}
     {% compress css %}
-        {% block stylesheets %}
-            <link href="{% static "grappelli/jquery/ui/jquery-ui.min.css" %}" rel="stylesheet" type="text/css"
-                  media="screen"/>
-            <link href="{% static "grappelli/stylesheets/mueller/grid/output.css" %}" rel="stylesheet" type="text/css"
-                  media="screen"/>
-            <link href="{% static "grappelli/stylesheets/screen.css" %}" rel="stylesheet" type="text/css" media="all"/>
-        {% endblock %}
+        <link href="{% static "grappelli/jquery/ui/jquery-ui.min.css" %}" rel="stylesheet" type="text/css" media="screen"/>
+        <link href="{% static "grappelli/stylesheets/mueller/grid/output.css" %}" rel="stylesheet" type="text/css" media="screen"/>
+        <link href="{% static "grappelli/stylesheets/screen.css" %}" rel="stylesheet" type="text/css" media="all"/>
     {% endcompress %}
-    <!-- EXTRASTYLES -->
-    <!-- EXTRASTYLES -->
-    {% block extrastyle %}{% endblock %}
+    {% if request.user.is_authenticated %}
+        <link rel="stylesheet" type="text/css" href="{% static 'session_security/style.css' %}">
+    {% endif %}
+{% endblock %}
 
+{# Tryb ciemny Django (admin/js/theme.js) — BPP ma własne motywy kolorów. #}
+{% block theme %}{% endblock %}
 
-    <!-- JAVASCRIPTS -->
-    {% block javascripts %}
-        <script type="text/javascript">window.__admin_media_prefix__ = "{% filter escapejs %}{% static "grappelli/" %}{% endfilter %}";</script>
-        <script type="text/javascript">window.__admin_utc_offset__ = "{% filter escapejs %}{% now "Z" %}{% endfilter %}";</script>
-        <script type="text/javascript" charset="utf-8">
-            // GLOBALS
-            var grappelli = {},
-                ADMIN_URL = "{% url 'admin:index' %}",
-                MODEL_URL_ARRAY = {% if user.is_staff %}{% get_content_types %}{% else %}[]{% endif %},
-                DATE_FORMAT = "{% get_date_format %}",
-                TIME_FORMAT = "{% get_time_format %}",
-                DATETIME_FORMAT = "{% get_datetime_format %}";
-        </script>
-        <!-- jQuery, jQuery-UI -->
-        {% compress js %}
-            <script src="{% static "grappelli/jquery/jquery.min.js" %}" type="text/javascript"></script>
-            <script src="{% static "grappelli/jquery/ui/jquery-ui.min.js" %}" type="text/javascript"></script>
-            <script src="{% static "grappelli/js/grappelli.min.js" %}" type="text/javascript"></script>
+{% block javascripts %}
+    {# Globalne zmienne grappelli (ADMIN_URL, MODEL_URL_ARRAY…) z data-*; poza compress, #}
+    {# bo grp_globals.js szuka swojego elementu po id. #}
+    <script type="text/javascript" id="grp-globals"
+            src="{% static "grappelli/js/grp_globals.js" %}"
+            data-admin-media-prefix="{% static "grappelli/" %}"
+            data-admin-utc-offset="{% now "Z" %}"
+            data-admin-url="{% url 'admin:index' %}"
+            data-model-url-array="{% if user.is_staff %}{% filter force_escape %}{% get_content_types %}{% endfilter %}{% else %}[]{% endif %}"
+            data-date-format="{% get_date_format %}"
+            data-time-format="{% get_time_format %}"
+            data-datetime-format="{% get_datetime_format %}"></script>
+    {% compress js %}
+        <script src="{% static "grappelli/jquery/jquery.min.js" %}" type="text/javascript"></script>
+        <script src="{% static "grappelli/jquery/ui/jquery-ui.min.js" %}" type="text/javascript"></script>
+        <script src="{% static "grappelli/js/grappelli.min.js" %}" type="text/javascript"></script>
 
-            {#        <script src="{% static "admin/js/jquery.init.js" %}" type="text/javascript"></script>#}
+        {# Klawiatura znakow specjalnych (kbw-keypad) NIE jest tu ladowana #}
+        {# globalnie — dolacza ja Media widgetow .charmap #}
+        {# (bpp/admin/helpers/widgets.py), tylko na formularzach z takimi polami. #}
 
-            {# Klawiatura znakow specjalnych (kbw-keypad) NIE jest tu ladowana #}
-            {# globalnie — dolacza ja Media widgetow .charmap #}
-            {# (bpp/admin/helpers/widgets.py), tylko na formularzach z takimi polami. #}
+        <script src="{% static "bpp/js/bpp.js" %}" type="text/javascript"></script>
+        <script src="{% static "grappelli/jquery/i18n/ui.datepicker-pl.js" %}" type="text/javascript"></script>
+        {# Nagłówek X-CSRFToken dla $.ajax i zamykanie komunikatów (a.close). #}
+        <script src="{% static "bpp/js/admin-baza.js" %}" type="text/javascript"></script>
+    {% endcompress %}
+{% endblock %}
 
-            <script src="/static/bpp/js/bpp.js" type="text/javascript"></script>
+{% block user-tools %}
+    {% if user.is_authenticated and user.is_staff %}
+        {# Cel: ogólne "logout", nie "admin:logout" — to ono kończy też sesję SSO. #}
+        <form id="logout-form" action="{% url "logout" %}" method="post" hidden>
+            {% csrf_token %}
+        </form>
+        {% uczelnie_do_przejscia as uczelnie_przejscia %}
+        {% include "przejscie_miedzy_uczelniami/formularze.html" with pozycje=uczelnie_przejscia %}
+        <ul id="grp-user-tools">
+            <!-- Userlinks -->
+            {% block userlinks %}
+                <!-- Username -->
+                <li class="grp-user-options-container grp-collapse grp-closed">
+                    {# href="#": kliknięcie obsługuje grappelli.js (bez javascript://). #}
+                    <a href="#" class="user-options-handler grp-collapse-handler">
+                        {% filter force_escape %}
+                            {% firstof user.first_name user.username user.get_short_name user.get_username %}{% endfilter %}</a>
+                    <ul class="grp-user-options">
+                        <!-- Change Password -->
+                        {% if user.has_usable_password %}
+                            {% url 'admin:password_change' as password_change_url %}
+                            <li><a href="{% if password_change_url %}{{ password_change_url }}{% else %}{{ root_path }}password_change/{% endif %}">
+                        {% trans 'Change password' %}</a></li>
+                        {% endif %}
+                        <!-- Przejście na inną uczelnię (inną domenę) bez logowania -->
+                        {% for pozycja in uczelnie_przejscia %}
+                            <li><a href="#" data-przejscie-form="przejscie-na-uczelnie-{{ pozycja.uczelnia.pk }}" title="{{ pozycja.uczelnia.nazwa }}">🏛️ przejdź na {{ pozycja.uczelnia.skrot }}</a></li>
+                        {% endfor %}
+                        <!-- Logout -->
+                        {# POST przez #logout-form, patrz bpp/js/admin-wylogowanie.js #}
+                        <li><a href="#wyloguj">{% trans 'Log out' %}</a></li>
+                    </ul>
+                </li>
+                <!-- JS tests -->
+                {% url 'test-index' as testindexurl %}
+                {% if testindexurl %}
+                    <li><a href="{{ testindexurl }}">{% trans 'Tests' %}</a></li>
+                {% endif %}
+                <!-- Documentation -->
+                {% url 'django-admindocs-docroot' as docsroot %}
+                {% if docsroot %}
+                    <li><a href="{{ docsroot }}">{% trans 'Documentation' %}</a></li>
+                {% endif %}
+            {% endblock %}
+        </ul>
+    {% endif %}
+{% endblock %}
 
-            <script src="{% static "grappelli/jquery/i18n/ui.datepicker-pl.js" %}" type="text/javascript"></script>
+{% block breadcrumbs %}
+    <ul>
+        <li><a href="/">🏠</a></li>
+        {% if title %}
+            <li> &rsaquo; {{ title }}</li>
+        {% endif %}
+    </ul>
+{% endblock %}
 
-        {% endcompress %}
+{% block messages %}
+    <!-- COUNTDOWN BANNER (Admin) -->
+    {% include "django_countdown/countdown_banner.html" %}
 
-        <script type="text/javascript" charset="utf-8">
-            (function ($) {
-                $(document).ready(function () {
-                    $("#grp-navigation .grp-collapse").grp_collapsible();
+    {# Token CSRF dla AJAX-a (bpp/js/admin-baza.js); ciasteczko csrftoken jest HttpOnly. #}
+    <div id="bpp-admin-csrf" hidden data-csrf="{{ csrf_token }}"></div>
 
-                    function csrfSafeMethod(method) {
-                        // these HTTP methods do not require CSRF protection
-                        return (/^(GET|HEAD|OPTIONS|TRACE)$/.test(method));
-                    }
+    {% if messages %}
+        <ul class="grp-messagelist">
+            {% for message in messages %}
+                <li{% if message.tags %} class="grp-{{ message.tags }}"{% endif %}>
+                    <a class="close" data-dismiss="alert"
+                            {% if message.pk %}
+                       close-href="{% url "messages_extends:message_mark_read" message.pk %}"{% endif %}> × </a>
+                    {{ message }}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% endblock %}
 
-                    $.ajaxSetup({
-                        beforeSend: function (xhr, settings) {
-                            if (!csrfSafeMethod(settings.type) && !this.crossDomain) {
-                                xhr.setRequestHeader("X-CSRFToken", "{{ csrf_token }}");
-                            }
-                        }
-                    });
+{% block content_title %}{% if title %}<h1>
+    {% if DJANGO_BPP_ENABLE_TEST_CONFIGURATION %}Serwer testowy - {% endif %}
+    {{ title }}</h1>{% endif %}{% endblock %}
 
-                    $("a.close").click(function (e) {
-                        e.preventDefault();
-                        var orig_elem = $(this);
-
-                        if (orig_elem.attr("close-href")) {
-                            $.post(
-                                orig_elem.attr("close-href"),
-                                "",
-                                function () {
-                                    orig_elem.parent().hide();
-                                }
-                            );
-                        } else {
-                            // Brak close-href, po prostu ukryj element
-                            orig_elem.parent().hide();
-                        }
-                    });
-                });
-            })(django.jQuery);
-
-        </script>
-    {% endblock %}
-    <!-- EXTRAHEAD -->
-    {% block extrahead %}{% endblock %}
-
-    {# Session security, bo nie uzywało grp.jQuery#}
-    {% load session_security_tags %}
-    {% load i18n l10n %}
-    {% load static %}
+{# Blok svgs stoi na samym końcu <body> grappelli i nikt go nie nadpisuje — #}
+{# tu trafia to, co musi być na każdej stronie, niezależnie od bloku footer. #}
+{% block svgs %}
+    {{ block.super }}
 
     {# If the user is not authenticated then there is no session to secure ! #}
     {% if request.user.is_authenticated %}
-
-        {# The modal dialog stylesheet, it's pretty light so it should be easy to hack #}
-        <link rel="stylesheet" type="text/css" href="{% static 'session_security/style.css' %}">
-
-        {# Include the template that actually contains the modal dialog #}
         {% include 'session_security/dialog.html' %}
-
-        {# Load SessionSecurity javascript 'class', jquery should be loaded - by you - at this point #}
-        {# compress => content-hashed nazwa (cache-bust); musi byc PRZED inline-initem yourlabs.SessionSecurity nizej #}
+        {# compress => content-hashed nazwa (cache-bust) #}
         {% compress js %}
             <script type="text/javascript" src="{% static 'bpp/session_security/script_patched.js' %}"></script>
         {% endcompress %}
-
-        {# Bootstrap a SessionSecurity instance as the sessionSecurity global variable #}
         {% localize off %}
-            <script type="text/javascript">
-                var sessionSecurity = new yourlabs.SessionSecurity({
-                    pingUrl: '{% url 'session_security_ping' %}',
-                    warnAfter: {{ request|warn_after|unlocalize }},
-                    expireAfter: {{ request|expire_after|unlocalize }},
-                    confirmFormDiscard: "{% trans 'You have unsaved changes in a form of this page.' %}"
-                });
-            </script>
+            <script type="text/javascript" id="bpp-session-security"
+                    src="{% static 'bpp/js/admin-session-security.js' %}"
+                    data-ping-url="{% url 'session_security_ping' %}"
+                    data-warn-after="{{ request|warn_after|unlocalize }}"
+                    data-expire-after="{{ request|expire_after|unlocalize }}"
+                    data-confirm-form-discard="{% trans 'You have unsaved changes in a form of this page.' %}"></script>
         {% endlocalize %}
     {% endif %}
 
-</head>
-<body class="{% if is_popup %}grp-popup {% endif %}{% block bodyclass %}{% endblock %}{% if LANGUAGE_BIDI %} rtl{% endif %}">
-<div id="grp-container">
-
-    <!-- HEADER -->
-    <header id="grp-header" class="{% block header-class %}{% endblock %}">
-        {% if not is_popup %}
-
-            <!-- NAVIGATION -->
-            <div id="grp-navigation">
-                <h1 id="grp-admin-title">{% if grappelli_admin_title %}{{ grappelli_admin_title }}{% else %}
-                    {% get_admin_title %}{% endif %}</h1>
-                {% if user.is_authenticated and user.is_staff %}
-                    <ul id="grp-user-tools">
-                        <!-- Userlinks -->
-                        {% block userlinks %}
-                            <!-- Username -->
-                            <li class="grp-user-options-container grp-collapse grp-closed">
-                                <a href="javascript://" class="user-options-handler grp-collapse-handler">
-                                    {% filter force_escape %}
-                                        {% firstof user.first_name user.username user.get_short_name user.get_username %}{% endfilter %}</a>
-                                <ul class="grp-user-options">
-                                    <!-- Change Password -->
-                                    {% if user.has_usable_password %}
-                                        {% url 'admin:password_change' as password_change_url %}
-                                        <li><a href="{% if password_change_url %}{{ password_change_url }}{% else %}{{ root_path }}password_change/{% endif %}">
-                                    {% trans 'Change password' %}</a></li>
-                                    {% endif %}
-                                    <!-- Logout -->
-                                    {% url 'admin:logout' as logout_url %}
-                                    <li><a href="{% if logout_url %}{{ logout_url }}{% else %}{{ root_path }}logout/{% endif %}">
-                                    {% trans 'Log out' %}</a></li>
-                                </ul>
-                            </li>
-                            <!-- JS tests -->
-                            {% url 'test-index' as testindexurl %}
-                            {% if testindexurl %}
-                                <li><a href="{{ testindexurl }}">{% trans 'Tests' %}</a></li>
-                            {% endif %}
-                            <!-- Documentation -->
-                            {% url 'django-admindocs-docroot' as docsroot %}
-                            {% if docsroot %}
-                                <li><a href="{{ docsroot }}">{% trans 'Documentation' %}</a></li>
-                            {% endif %}
-                        {% endblock %}
-                    </ul>
-                {% endif %}
-                <!-- Nav-Global -->
-                {% block nav-global %}{% endblock %}
-            </div>
-
-            <!-- CONTEXT NAVIGATION -->
-            <div id="grp-context-navigation">
-                <nav id="grp-breadcrumbs" class="{% block breadcrumbs-class %}{% endblock %}">
-                    <header><h1>Breadcrumbs</h1></header>
-                    {% block breadcrumbs %}
-                        <ul>
-                            <li><a href="/">🏠</a></li>
-                            {% if title %}
-                                <li> &rsaquo; {{ title }}</li>
-                            {% endif %}
-                        </ul>
-                    {% endblock %}
-                </nav>
-                <nav id="grp-page-tools">
-                    <header><h1>Page Tools</h1></header>
-                    {% block page-tools %}{% endblock %}
-                </nav>
-            </div>
-        {% endif %}
-    </header>
-
-    <!-- CONTENT -->
-    <article id="grp-content" class="{% block content-class %}{% endblock %}">
-
-        <!-- COUNTDOWN BANNER (Admin) -->
-    {% include "django_countdown/countdown_banner.html" %}
-
-
-        <!-- MESSAGES -->
-        {% block messages %}
-            {% if messages %}
-                <ul class="grp-messagelist">
-                    {% for message in messages %}
-                        <li{% if message.tags %} class="grp-{{ message.tags }}"{% endif %}>
-                            <a class="close" data-dismiss="alert"
-                                    {% if message.pk %}
-                               close-href="{% url "messages_extends:message_mark_read" message.pk %}"{% endif %}> × </a>
-                            {{ message|safe }}
-                        </li>
-                    {% endfor %}
-                </ul>
-            {% endif %}
-        {% endblock %}
-        <!-- CONTENT TITLE -->
-        <header id="grp-content-title">
-            {% block pretitle %}{% endblock %}
-            {% block content_title %}{% if title %}<h1>
-                {% if DJANGO_BPP_ENABLE_TEST_CONFIGURATION %}Serwer testowy - {% endif %}
-                {{ title }}</h1>{% endif %}{% endblock %}
-            {% block object-tools %}{% endblock %}
-        </header>
-
-        <!-- CONTENT-CONTAINER -->
-        <div id="grp-content-container">
-            {% block content %}
-                {{ content }}
-                {% block filters %}{% endblock %}
-            {% endblock %}
-        </div>
-
-    </article>
-
-    <!-- FOOTER -->
-    {% block footer %}{% endblock %}
-
     {% if DJANGO_BPP_ENABLE_TEST_CONFIGURATION %}
-        <style>
+        {# Serwer testowy: ukośne pomarańczowe pasy w tle (czysty CSS, bez obrazka). #}
+        {# Pasy są półprzezroczyste na kolorze tła Grappelli, więc działają też w jego #}
+        {# trybie ciemnym; moduły z treścią mają własne tło i zostają czytelne. #}
+        <style media="screen">
             body {
-                background-image: url("{% static "bpp/images/test_server_background.jpg" %}") !important;
-                background-size: 100%;
-                background-repeat: repeat-y;
+                background-color: var(--grp-body-background-color, #fff) !important;
+                background-image: repeating-linear-gradient(
+                    -45deg,
+                    rgba(255, 152, 0, 0.16) 0,
+                    rgba(255, 152, 0, 0.16) 24px,
+                    transparent 24px,
+                    transparent 48px
+                ) !important;
+                background-attachment: fixed;
+            }
+            body::before {
+                content: "";
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 4px;
+                background: repeating-linear-gradient(
+                    -45deg,
+                    #ff9800 0,
+                    #ff9800 10px,
+                    #212121 10px,
+                    #212121 20px
+                );
+                z-index: 10000;
+                pointer-events: none;
             }
         </style>
     {% endif %}
-
-</div>
-
-</body>
-</html>
+{% endblock %}

@@ -1,6 +1,6 @@
 // Panel akcji (klik w węzeł), komunikat błędu oraz tooltipy hover
 // (autor / krawędź). Cała treść budowana przez textContent (XSS-safe).
-import { wyczysc, linkAkcja } from "./dom.js";
+import { t, tn, wyczysc, linkAkcja } from "./dom.js";
 import { grafUrl } from "./urls.js";
 
 // Panel akcji po kliknięciu w węzeł: nagłówek (nazwisko + tytuł), ORCID,
@@ -23,19 +23,19 @@ export function pokazPanelAutora(ctx, info) {
         panel.appendChild(orcidLinia);
     }
 
-    panel.appendChild(linkAkcja(info.url || "#", "Pokaż prace", false));
+    panel.appendChild(linkAkcja(info.url || "#", t("Pokaż prace"), false));
     if (info.id) {
         panel.appendChild(
-            linkAkcja(grafUrl(ctx, info.id), "Pokaż sieć powiązań", false)
+            linkAkcja(grafUrl(ctx, info.id), t("Pokaż sieć powiązań"), false)
         );
     }
     if (info.pbn_url) {
-        panel.appendChild(linkAkcja(info.pbn_url, "Zobacz w PBN", true));
+        panel.appendChild(linkAkcja(info.pbn_url, t("Zobacz w PBN"), true));
     }
     if (info.orcid) {
         panel.appendChild(
             linkAkcja(
-                "https://orcid.org/" + info.orcid, "Zobacz w ORCID", true
+                "https://orcid.org/" + info.orcid, t("Zobacz w ORCID"), true
             )
         );
     }
@@ -72,7 +72,7 @@ export function pokazTooltipKrawedz(ctx, labelA, labelB, shared) {
     const ile = document.createElement("strong");
     const n = shared || 0;
     ile.textContent =
-        n + (n === 1 ? " wspólna publikacja" : " wspólnych publikacji");
+        tn("%(n)s wspólna publikacja", "%(n)s wspólnych publikacji", n);
     tooltip.appendChild(para);
     tooltip.appendChild(ile);
     tooltip.style.display = "block";

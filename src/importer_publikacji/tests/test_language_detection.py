@@ -78,7 +78,9 @@ def test_fetch_auto_detects_language_for_bibtex(
   pages = {100--110}
 }"""
     url = reverse("importer_publikacji:fetch")
-    with patch("importer_publikacji.views.wizard.fetch_session_task") as mock_task:
+    with patch(
+        "importer_publikacji.views.wizard.pobieranie.fetch_session_task"
+    ) as mock_task:
         mock_task.delay.return_value.id = "task-uuid"
         response = importer_client.post(
             url,
@@ -119,7 +121,9 @@ def test_fetch_polish_bibtex_detects_polish(
   year = {2024}
 }"""
     url = reverse("importer_publikacji:fetch")
-    with patch("importer_publikacji.views.wizard.fetch_session_task") as mock_task:
+    with patch(
+        "importer_publikacji.views.wizard.pobieranie.fetch_session_task"
+    ) as mock_task:
         mock_task.delay.return_value.id = "task-uuid"
         response = importer_client.post(
             url,

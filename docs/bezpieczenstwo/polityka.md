@@ -4,13 +4,13 @@
 
 ## Wspierane wersje
 
-Aktywnie wspierana jest najnowsza wersja z serii kalendarzowej (obecnie
-`202604.x`). Łaty bezpieczeństwa wydawane są wyłącznie dla wersji aktualnie
+Aktywnie wspierana jest wyłącznie najnowsza wydana wersja (numeracja
+kalendarzowa `RRRRMM.numer`). Łaty bezpieczeństwa wydawane są wyłącznie dla wersji aktualnie
 oznaczonej jako `latest` na Docker Hub (`iplweb/bpp_appserver:latest`).
 
 | Wersja            | Wsparcie bezpieczeństwa |
 | ----------------- | ----------------------- |
-| `202604.x` (latest) | Tak                   |
+| najnowsza (`latest`) | Tak                   |
 | starsze            | Nie — proszę zaktualizować |
 
 ## Zgłaszanie luk bezpieczeństwa
@@ -24,7 +24,7 @@ Preferowany kanał zgłoszenia (oba są prywatne):
    [zakładki Security tego repozytorium](https://github.com/iplweb/bpp/security/advisories/new)
    i wybierz „Report a vulnerability". To najszybsza ścieżka — utrzymanie
    dostaje powiadomienie natychmiast.
-2. **E-mail** — `security@iplweb.pl` (jeśli nie masz konta GitHub lub
+2. **E-mail** — `m@iplweb.pl` (jeśli nie masz konta GitHub lub
    wolisz e-mail).
 
 W zgłoszeniu opisz proszę:
@@ -34,7 +34,10 @@ W zgłoszeniu opisz proszę:
 - wersję BPP (`docker image inspect` lub strona `/admin/`),
 - ewentualny PoC / log / screenshot.
 
-## SLA
+## Czasy docelowe (bez zobowiązania umownego)
+
+Poniższe czasy są celami, do których dążymy, a nie zobowiązaniem umownym;
+wiążące terminy obsługi określa umowa serwisowa zawarta z IPLweb.
 
 | Etap                  | Czas docelowy                    |
 | --------------------- | -------------------------------- |
@@ -73,6 +76,11 @@ wpływają na bezpieczeństwo):
 - **PostgreSQL/Redis** dostępne wyłącznie z sieci wewnętrznej.
 - Aktualizacje obrazów Docker w cyklu zgodnym z polityką organizacji
   (zob. `iplweb/bpp_appserver:latest` — Trivy gate na CRITICAL CVE).
+- **Grupy uprzywilejowane** („administracja”, „web”, „dane systemowe”,
+  „raporty”, „struktura”) nadawane tylko zaufanym osobom, jak konto
+  administratora: pozwalają wstawiać wykonywalny HTML/JavaScript albo
+  zmieniać konfigurację serwisu. Szczegóły i zalecenia:
+  [Grupy uprawnień](../administrator/grupy-uprawnien.md#grupy-uprzywilejowane).
 
 ---
 
@@ -80,7 +88,7 @@ wpływają na bezpieczeństwo):
 
 ## Supported Versions
 
-Only the latest calendar release (`202604.x` series, tagged `latest` on
+Only the latest release (calendar versioning, `YYYYMM.number`, tagged `latest` on
 Docker Hub as `iplweb/bpp_appserver:latest`) receives security patches.
 
 ## Reporting a Vulnerability
@@ -91,11 +99,14 @@ these private channels:
 1. **GitHub Security Advisory** — preferred. Go to
    [Security tab](https://github.com/iplweb/bpp/security/advisories/new) →
    "Report a vulnerability".
-2. **Email** — `security@iplweb.pl`.
+2. **Email** — `m@iplweb.pl`.
 
 Please include reproduction steps, impact, BPP version, and any PoC/logs.
 
-## SLA
+## Target response times (not a contractual commitment)
+
+These are targets, not contractual commitments; binding service terms are
+defined by the service agreement with IPLweb.
 
 - Acknowledgement: within 3 business days.
 - Triage: within 7 business days.

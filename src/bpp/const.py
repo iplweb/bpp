@@ -20,6 +20,10 @@ TYP_OGOLNY_DO_PBN = {
 GR_WPROWADZANIE_DANYCH = "wprowadzanie danych"
 GR_ZGLOSZENIA_PUBLIKACJI = "zgłoszenia publikacji"
 GR_RAPORTY_WYSWIETLANIE = "generowanie raportów"
+GR_EKSPORT_DSPACE = "eksport do DSpace"
+GR_WEB = "web"
+GR_ADMINISTRACJA = "administracja"
+GR_INDEKS_AUTOROW = "indeks autorów"
 CHARAKTER_SLOTY_KSIAZKA = 1
 CHARAKTER_SLOTY_ROZDZIAL = 2
 CHARAKTER_SLOTY_REFERAT = 3
@@ -33,6 +37,10 @@ CHARAKTER_OGOLNY_ARTYKUL = "art"
 CHARAKTER_OGOLNY_ROZDZIAL = "roz"
 CHARAKTER_OGOLNY_KSIAZKA = "ksi"
 CHARAKTER_OGOLNY_INNE = "xxx"
+
+#: Źródło-zaślepka, które importer PBN zakłada dla publikacji bez czasopisma
+#: po stronie PBN. To nie jest prawdziwy tytuł — nie trafia do metadanych.
+NAZWA_ZRODLA_ZASTEPCZEGO_PBN = "Brak źródła po stronie PBN"
 
 
 class DZIEDZINA(IntEnum):
@@ -84,6 +92,13 @@ DO_STYCZNIA_POPRZEDNI_POTEM_OBECNY = "jan_prev_then_current"
 NAJWIEKSZY_REKORD = "max_rec"
 
 PBN_UID_LEN = 24
+
+#: Klient PBN w widoku WWW (redaktor czeka na odpowiedź): łączny limit czasu
+#: jednego wywołania i liczba prób GET. Domyślne limity pbn-client (600 s,
+#: 15 prób) są na zadania w tle — przy niedostępnym PBN żądanie WWW trzymałoby
+#: workera przez minuty.
+PBN_LIMIT_CZASU_W_WIDOKU = 60
+PBN_PROBY_W_WIDOKU = 2
 ORCID_LEN = 19
 
 LINK_PBN_DO_AUTORA = "{pbn_api_root}/core/#/person/view/{pbn_uid_id}/current"

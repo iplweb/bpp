@@ -29,8 +29,9 @@ from bpp.djangoql_errors import (
     format_error_text as _format_error_text,
 )
 from bpp.djangoql_schema import BppQLSchemaOgraniczony
-from bpp.models import Autor
+from bpp.models import Autor, Uczelnia
 from bpp.models.cache import Rekord
+from bpp.util.uczelnia_scope import scope_autor_do_uczelni, scope_rekord_do_uczelni
 from bpp.views.multiseek_export import (
     MULTISEEK_RENDER_LIST_FIELDS,
     MULTISEEK_RENDER_TABLE_FIELDS,
@@ -139,18 +140,36 @@ class WynikZapytania(NamedTuple):
     error_location: dict | None
 
 
-def wykonaj_zapytanie(model_key, query):
+def bazowy_queryset(model_key, uczelnia=None):
+    """Queryset modelu, na którym działa zapytanie — zawężony do uczelni.
+
+    Multi-hosted: zawężenie MUSI zadziałać przed ``apply_search``, inaczej
+    DjangoQL widzi rekordy i autorów innych uczelni (wzór: API
+    ``api_v1.viewsets.zapytanie``). ``uczelnia=None`` albo jedna uczelnia
+    w systemie — bez zawężania.
+    """
+    model = MODELS[model_key]
+    qs = model.objects.all()
+    if model is Autor:
+        return scope_autor_do_uczelni(qs, uczelnia)
+    return scope_rekord_do_uczelni(qs, uczelnia)
+
+
+def wykonaj_zapytanie(model_key, query, uczelnia=None):
     """Zamienia zapytanie DjangoQL na queryset wskazanego modelu.
 
     Wydzielone z ZapytanieView.render_results, żeby eksport liczył DOKŁADNIE
     ten sam zbiór co strona — łącznie z .distinct(), bez którego filtr po
     relacji "do wielu" (np. autorzy.autor.nazwisko) zwielokrotniłby rekord
     raz na każdy pasujący wiersz powiązany.
+
+    ``uczelnia`` — uczelnia z requestu (``Uczelnia.objects.get_for_request``);
+    widoki MUSZĄ ją podać. ``None`` (np. reguły kolekcji DSpace) — bez
+    zawężania.
     """
-    model = MODELS[model_key]
     try:
         queryset = apply_search(
-            model.objects.all(), query, schema=BppZapytanieSchema
+            bazowy_queryset(model_key, uczelnia), query, schema=BppZapytanieSchema
         ).distinct()
     except (DjangoQLError, FieldError, ValidationError, ValueError) as exc:
         line, column, mark = _error_location(exc, query)
@@ -209,8 +228,8 @@ EXAMPLES = [
     },
     {
         "level": 2,
-        "title": "Srednie",
-        "subtitle": "wiele warunkow, relacje, listy in (...)",
+        "title": "Średnie",
+        "subtitle": "wiele warunków, relacje, listy in (...)",
         "groups": [
             {
                 "model": MODEL_REKORD,
@@ -218,31 +237,31 @@ EXAMPLES = [
                 "items": [
                     (
                         "Wysoko punktowane prace ostatnich trzech lat",
-                        "rok >= 2022 and punkty_kbn >= 100",
+                        "rok >= 2022 and punkty_mnisw >= 100",
                     ),
                     (
                         "Wysoki Impact Factor z zakresu lat",
                         "impact_factor > 5 and rok in (2022, 2023, 2024)",
                     ),
                     (
-                        "Brak DOI mimo wysokiej punktacji (do uzupelnienia)",
-                        'punkty_kbn >= 70 and doi = ""',
+                        "Brak DOI mimo wysokiej punktacji (do uzupełnienia)",
+                        'punkty_mnisw >= 70 and doi = ""',
                     ),
                     (
-                        "Czesto cytowane, ale nierecenzowane",
+                        "Często cytowane, ale nierecenzowane",
                         "liczba_cytowan > 10 and recenzowana = False",
                     ),
                     (
-                        "Konkretny charakter + zakres punktow",
-                        'charakter_formalny.skrot = "AC" and punkty_kbn >= 40 '
-                        "and punkty_kbn <= 100",
+                        "Konkretny charakter + zakres punktów",
+                        'charakter_formalny.skrot = "AC" and punkty_mnisw >= 40 '
+                        "and punkty_mnisw <= 100",
                     ),
                     (
-                        "Konkretne zrodlo + lata",
+                        "Konkretne źródło + lata",
                         'zrodlo.nazwa ~ "Nature" and rok >= 2020',
                     ),
                     (
-                        "Polskojezyczne artykuly",
+                        "Polskojęzyczne artykuły",
                         'jezyk.skrot = "pol" and charakter_formalny.skrot = "AC"',
                     ),
                     (
@@ -250,7 +269,7 @@ EXAMPLES = [
                         "openaccess_tryb_dostepu != None and rok >= 2023",
                     ),
                     (
-                        "Slowa kluczowe w tytule (combo OR)",
+                        "Słowa kluczowe w tytule (combo OR)",
                         'tytul_oryginalny ~ "COVID" or tytul_oryginalny ~ "SARS-CoV"',
                     ),
                     (
@@ -268,7 +287,7 @@ EXAMPLES = [
                         'tytul.skrot = "prof." and orcid != ""',
                     ),
                     (
-                        "Maja ORCID ale brak go w PBN",
+                        "Mają ORCID, ale brak go w PBN",
                         'orcid != "" and orcid_w_pbn = False',
                     ),
                     (
@@ -277,16 +296,16 @@ EXAMPLES = [
                         'tytul.skrot startswith "dr"',
                     ),
                     (
-                        "Brak emaila, ale jest ORCID",
+                        "Brak e-maila, ale jest ORCID",
                         'email = "" and orcid != ""',
                     ),
                     (
-                        "Konkretna jednostka po skrocie + filtr po nazwisku",
+                        "Konkretna jednostka po skrócie + filtr po nazwisku",
                         'nazwisko startswith "Now" and '
                         'aktualna_jednostka.skrot = "II WL"',
                     ),
                     (
-                        "Doktoraty + asystenci (zbior tytulow)",
+                        "Doktoraty + asystenci (zbiór tytułów)",
                         'tytul.skrot in ("dr", "dr hab.", "mgr")',
                     ),
                 ],
@@ -296,47 +315,43 @@ EXAMPLES = [
     {
         "level": 3,
         "title": "Zaawansowane",
-        "subtitle": "grupowanie nawiasami, negacja, zlozone audyty",
+        "subtitle": "grupowanie nawiasami, negacja, złożone audyty",
         "groups": [
             {
                 "model": MODEL_REKORD,
                 "label": "Rekord",
                 "items": [
-                    (
-                        "Audyt ewaluacyjny — tylko recenzowane, z DOI, "
-                        "w okresie 2022–2025, min. 70 pkt",
-                        'recenzowana = True and doi != "" and '
-                        "rok in (2022, 2023, 2024, 2025) and punkty_kbn >= 70",
-                    ),
+                    # Tu (na początku) `examples_z_okresami` wstawia audyt
+                    # ewaluacyjny — po jednym przykładzie na okres ewaluacji.
                     (
                         "Grupowanie (rok OR + charakter OR) × punktacja",
                         "(rok = 2024 or rok = 2025) and "
                         '(charakter_formalny.skrot = "AC" or '
-                        'charakter_formalny.skrot = "AOR") and punkty_kbn >= 100',
+                        'charakter_formalny.skrot = "AOR") and punkty_mnisw >= 100',
                     ),
                     (
-                        "Negacja: wszystko poza artykulami z czasopism, IF>=3, od 2023",
+                        "Negacja: wszystko poza artykułami z czasopism, IF>=3, od 2023",
                         'charakter_formalny.skrot != "AC" and rok >= 2023 '
                         "and impact_factor > 3",
                     ),
                     (
-                        "Wieloklauzulowo: tytul × jezyk × liczba autorow × rok",
+                        "Wieloklauzulowo: tytuł × język × liczba autorów × rok",
                         '(tytul_oryginalny ~ "COVID" or tytul_oryginalny ~ "SARS") '
                         'and jezyk.skrot in ("ang", "pol") and '
                         "liczba_autorow >= 3 and rok = 2023",
                     ),
                     (
-                        "Wydawcy Elsevier/Springer/Wiley + przedzial punktow",
+                        "Wydawcy Elsevier/Springer/Wiley + przedział punktów",
                         '(wydawca.nazwa ~ "Elsevier" or wydawca.nazwa ~ "Springer" '
                         'or wydawca.nazwa ~ "Wiley") and rok >= 2022 '
-                        "and punkty_kbn >= 70 and punkty_kbn <= 200",
+                        "and punkty_mnisw >= 70 and punkty_mnisw <= 200",
                     ),
                     (
                         "Hot & trending: cytowane >50 razy w okresie, IF>5",
                         "liczba_cytowan > 50 and rok >= 2020 and impact_factor > 5",
                     ),
                     (
-                        "Audyt jakosci danych — artykuly 2024+ bez DOI/WWW",
+                        "Audyt jakości danych — artykuły 2024+ bez DOI/WWW",
                         'charakter_formalny.skrot = "AC" and rok >= 2024 '
                         'and doi = "" and www = "" and recenzowana = True',
                     ),
@@ -347,13 +362,13 @@ EXAMPLES = [
                         "openaccess_tryb_dostepu != None",
                     ),
                     (
-                        "Zmienione od poczatku roku z adnotacjami",
+                        "Zmienione od początku roku z adnotacjami",
                         'ostatnio_zmieniony >= "2025-01-01" and adnotacje != ""',
                     ),
                     (
                         "Wielowarunkowa granica IF + zakres punktow + minimum cytowan",
                         "impact_factor >= 5 and impact_factor <= 10 and "
-                        "punkty_kbn >= 100 and liczba_cytowan >= 5",
+                        "punkty_mnisw >= 100 and liczba_cytowan >= 5",
                     ),
                 ],
             },
@@ -368,22 +383,22 @@ EXAMPLES = [
                         'orcid != "" and orcid_w_pbn = False',
                     ),
                     (
-                        "Dwie jednostki + tytul dr/dr hab. + jest orcid",
+                        "Dwie jednostki + tytuł dr/dr hab. + jest ORCID",
                         '(aktualna_jednostka.skrot = "II WL" or '
                         'aktualna_jednostka.skrot = "WLS") and '
                         'tytul.skrot startswith "dr" and orcid != ""',
                     ),
                     (
-                        "Brak emaila ale jest ORCID (do uzupelnienia kontaktu)",
+                        "Brak e-maila, ale jest ORCID (do uzupełnienia kontaktu)",
                         'email = "" and orcid != "" and '
                         'tytul.skrot in ("dr", "dr hab.", "prof.")',
                     ),
                     (
-                        "Format ORCID nieprawidlowy (nie zaczyna sie od '0000-')",
+                        "Format ORCID nieprawidłowy (nie zaczyna się od '0000-')",
                         'orcid != "" and orcid not startswith "0000-"',
                     ),
                     (
-                        "Wszystkie z aktualna jednostka, oprocz mgr/mgr inz.",
+                        "Wszystkie z aktualną jednostką, oprócz mgr/mgr inż.",
                         "aktualna_jednostka != None and "
                         'tytul.skrot not in ("mgr", "mgr inz.")',
                     ),
@@ -392,6 +407,39 @@ EXAMPLES = [
         ],
     },
 ]
+
+
+def przyklady_okresow_ewaluacji():
+    """Przykłady „audyt ewaluacyjny” — po jednym na każdy okres ewaluacji
+    z bazy (np. 2022–2025 i 2026–2030), żeby można było wybrać stary albo
+    nowy okres. Pary ``(opis, zapytanie)`` jak w ``EXAMPLES``."""
+    from ewaluacja_common.models import OkresEwaluacji
+
+    return [
+        (
+            "Audyt ewaluacyjny — tylko recenzowane, z DOI, "
+            f"w okresie {okres}, min. 70 pkt",
+            'recenzowana = True and doi != "" and '
+            f"rok in ({', '.join(str(rok) for rok in okres.lata)}) "
+            "and punkty_mnisw >= 70",
+        )
+        for okres in OkresEwaluacji.objects.all()
+    ]
+
+
+def examples_z_okresami():
+    """``EXAMPLES`` uzupełnione o przykłady dla okresów ewaluacji (poziom
+    „Zaawansowane”, model Rekord — na początku listy)."""
+    przyklady = przyklady_okresow_ewaluacji()
+    wynik = []
+    for level in EXAMPLES:
+        groups = []
+        for group in level["groups"]:
+            if level["level"] == 3 and group["model"] == MODEL_REKORD:
+                group = {**group, "items": przyklady + list(group["items"])}
+            groups.append(group)
+        wynik.append({**level, "groups": groups})
+    return wynik
 
 
 # Presety pivota autorskiego — skróty do gotowych tabel krzyżowych w sekcji
@@ -502,14 +550,14 @@ class ZapytanieForm(forms.Form):
         ),
         required=False,
         help_text=(
-            "Skladnia DjangoQL: pole operator wartosc, laczone przez "
+            "Składnia DjangoQL: pole operator wartość, łączone przez "
             "<code>and</code> / <code>or</code>. "
             "Operatory: <code>=</code>, <code>!=</code>, <code>&gt;</code>, "
             "<code>&gt;=</code>, <code>&lt;</code>, <code>&lt;=</code>, "
             "<code>~</code> (zawiera), <code>!~</code> (nie zawiera), "
             "<code>in</code>, <code>not in</code>. "
-            "Stringi w cudzyslowach. "
-            'Przyklady: <code>tytul_oryginalny ~ "rak"</code>, '
+            "Stringi w cudzysłowach. "
+            'Przykłady: <code>tytul_oryginalny ~ "rak"</code>, '
             '<code>rok = 2024 and charakter_formalny.skrot = "AC"</code>, '
             '<code>nazwisko ~ "Kowal" or imiona ~ "Jan"</code>.'
         ),
@@ -529,7 +577,7 @@ class ZapytanieView(WprowadzanieDanychOrSuperuserMixin, FormView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx.setdefault("examples", EXAMPLES)
+        ctx.setdefault("examples", examples_z_okresami())
         # model_key nie jest jeszcze w kontekscie przed pierwszym szukaniem
         # (render_results go dokłada) — spadamy do GET-a/domyślnego modelu,
         # żeby pasek "Postać wyniku" pokazywał sensowne opcje od pierwszego
@@ -557,7 +605,9 @@ class ZapytanieView(WprowadzanieDanychOrSuperuserMixin, FormView):
         model_key = form.cleaned_data["model"]
         query = form.cleaned_data["query"].strip()
         postac = parse_postac(self.request.GET, model_key)
-        wynik = wykonaj_zapytanie(model_key, query)
+        wynik = wykonaj_zapytanie(
+            model_key, query, Uczelnia.objects.get_for_request(self.request)
+        )
         results_page = None
         count = None
         sumy = None
@@ -787,12 +837,16 @@ class ZapytanieExplainView(_ZapytanieAjaxView):
     ``{"tree": {text, count, role, children}}`` albo ``400 {"error", …}``."""
 
     def handle(self, request, model_key):
-        model = _resolve_model_or_404(model_key)
+        _resolve_model_or_404(model_key)
         query = _query_param(request)
         if not query:
             return JsonResponse({"tree": None})
         try:
-            tree = explain(model.objects.all(), query, schema=BppZapytanieSchema)
+            tree = explain(
+                bazowy_queryset(model_key, Uczelnia.objects.get_for_request(request)),
+                query,
+                schema=BppZapytanieSchema,
+            )
         except (DjangoQLError, FieldError, ValidationError, ValueError) as exc:
             return JsonResponse(_error_payload(exc, query), status=400)
         return JsonResponse({"tree": tree})

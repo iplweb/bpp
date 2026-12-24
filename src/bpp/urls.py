@@ -1,5 +1,6 @@
 from django.urls import path
 from django.urls import re_path as url
+from django_altcha import AltchaChallengeView
 
 import bpp
 from bpp.views.api import (
@@ -9,16 +10,11 @@ from bpp.views.api import (
     UploadPunktacjaZrodlaView,
 )
 from bpp.views.api.clarivate import GetWoSAMRInformation
-from bpp.views.api.crossref import (
-    UstawiORCIDAutoraView,
-    UstawNrZeszytuView,
-    UstawStreszczenieView,
-    UstawStronyView,
-    UstawTomView,
-)
-from bpp.views.api.pbn_get_by_parameter import (
-    GetPBNPublicationsByDOI,
-    GetPBNPublicationsByISBN,
+from bpp.views.api.pbn_odpowiednik import (
+    PobierzOdpowiednikAutoraView,
+    PobierzOdpowiednikPublikacjiView,
+    PobierzOdpowiednikWydawcyView,
+    PobierzOdpowiednikZrodlaView,
 )
 from bpp.views.api.pubmed import GetPubmedIDView
 from bpp.views.api.strona_tom_nr_zeszytu import StronaTomNrZeszytuView
@@ -48,6 +44,7 @@ from bpp.views.autocomplete import (
     PublicKonferencjaAutocomplete,
     PublicStatusKorektyAutocomplete,
     PublicTaggitTagAutocomplete,
+    PublicWydawcaAutocomplete,
     PublicWydawnictwo_NadrzedneAutocomplete,
     PublicZrodloAutocomplete,
     PublisherAutocomplete,
@@ -58,10 +55,11 @@ from bpp.views.autocomplete import (
     Wydawnictwo_Nadrzedne_W_PBNAutocomplete,
     Wydawnictwo_NadrzedneAutocomplete,
     Wydawnictwo_ZwarteAdminAutocomplete,
+    WyszukiwarkaAutorAutocomplete,
     ZapisanyJakoAutocomplete,
     Zewnetrzna_Baza_DanychAutocomplete,
+    ZgloszenieJednostkaAutocomplete,
     ZrodloAutocomplete,
-    ZrodloAutocompleteNoCreate,
 )
 from bpp.views.autocomplete.pbn_api import (
     JournalAutocomplete,
@@ -82,14 +80,59 @@ from bpp.views.browse import (
     RekordToPracaView,
     RokView,
     UczelniaView,
+    UlatwieniaDostepu,
+    WydawcaView,
+    WydawcyView,
+    WydzialyView,
     WyswietlDeklaracjeDostepnosci,
     ZrodlaView,
     ZrodloView,
+    autor_po_orcid,
     bibtex_view,
     browse_wydzial_redirect,
+    pelny_rekord_view,
+    token_build_search,
+)
+from bpp.views.eksport_autora import (
+    EksportAutoraDownloadView,
+    EksportAutoraStatusView,
+    PrzekierowanieEksportuAutoraView,
+    StartEksportAutoraView,
+)
+from bpp.views.konfigurator_okolicznosci import (
+    konfigurator_okolicznosci_usun,
+    konfigurator_okolicznosci_wylacz,
+    konfigurator_okolicznosci_zapisz,
+)
+from bpp.views.konfigurator_wygladu import (
+    konfigurator_wygladu,
+    konfigurator_wygladu_demo,
+    konfigurator_wygladu_motyw,
+    konfigurator_wygladu_motyw_usun,
+    konfigurator_wygladu_motyw_zapisz,
+    konfigurator_wygladu_obrazy_uczelni,
+    konfigurator_wygladu_przymiarka_koniec,
+    konfigurator_wygladu_przymierz,
+    konfigurator_wygladu_przywroc,
+    konfigurator_wygladu_wersja,
+    konfigurator_wygladu_zapisz,
+    konfigurator_wygladu_zastosuj,
+    motyw_przymiarka_css,
+    motyw_wlasny_css,
 )
 from bpp.views.microsoft_auth_redirect import MicrosoftAuthRedirectView
 from bpp.views.oai import OAIView
+from bpp.views.oryginal_zdjecia import oryginal_zdjecia_autora
+from bpp.views.profil_edycja import (
+    ProfilBiogramPodgladView,
+    ProfilEdycjaView,
+    ProfilPodgladView,
+)
+from bpp.views.profil_wybrane_publikacje import (
+    ProfilWybranePublikacjeAkcjaView,
+    ProfilWybranePublikacjeAutocompleteView,
+    ProfilWybranePublikacjeView,
+)
 from bpp.views.profile import ProfilUzytkownikaView
 from bpp.views.xlsx_issn_chunks import xlsx_issn_chunks
 from bpp.views.zapytanie import (
@@ -145,6 +188,41 @@ urlpatterns = [
         ProfilUzytkownikaView.as_view(),
         name="profil-uzytkownika",
     ),
+    path(
+        "profil/edycja/",
+        ProfilEdycjaView.as_view(),
+        name="profil-edycja",
+    ),
+    path(
+        "autor/<int:pk>/zdjecie-oryginal/",
+        oryginal_zdjecia_autora,
+        name="oryginal-zdjecia-autora",
+    ),
+    path(
+        "profil/podglad/",
+        ProfilPodgladView.as_view(),
+        name="profil-podglad",
+    ),
+    path(
+        "profil/edycja/podglad-biogramu/",
+        ProfilBiogramPodgladView.as_view(),
+        name="profil-biogram-podglad",
+    ),
+    path(
+        "profil/edycja/wybrane-publikacje/",
+        ProfilWybranePublikacjeView.as_view(),
+        name="profil-wybrane-publikacje",
+    ),
+    path(
+        "profil/edycja/wybrane-publikacje/akcja/",
+        ProfilWybranePublikacjeAkcjaView.as_view(),
+        name="profil-wybrane-publikacje-akcja",
+    ),
+    path(
+        "profil/edycja/wybrane-publikacje/autocomplete/",
+        ProfilWybranePublikacjeAutocompleteView.as_view(),
+        name="profil-wybrane-publikacje-autocomplete",
+    ),
     url(
         r"^microsoft-auth-redirect/$",
         MicrosoftAuthRedirectView.as_view(),
@@ -159,31 +237,6 @@ urlpatterns = [
         r"^api/bibtex/(?P<model>[\w_-]+)/(?P<pk>[\d]+)/$",
         bibtex_view,
         name="bibtex_view",
-    ),
-    url(
-        r"^api/ustaw-orcid/$",
-        UstawiORCIDAutoraView.as_view(),
-        name="api_ustaw_orcid",
-    ),
-    url(
-        r"^api/ustaw-strony/$",
-        UstawStronyView.as_view(),
-        name="api_ustaw_strony",
-    ),
-    url(
-        r"^api/ustaw-tom/$",
-        UstawTomView.as_view(),
-        name="api_ustaw_tom",
-    ),
-    url(
-        r"^api/ustaw-nr-zeszytu/$",
-        UstawNrZeszytuView.as_view(),
-        name="api_ustaw_nr_zeszytu",
-    ),
-    url(
-        r"^api/ustaw-streszczenie/$",
-        UstawStreszczenieView.as_view(),
-        name="api_ustaw_streszczenie",
     ),
     url(
         r"^api/punktacja-zrodla/(?P<zrodlo_id>[\d]+)/(?P<rok>[\d]+)/$",
@@ -206,14 +259,24 @@ urlpatterns = [
         name="api_pubmed_id",
     ),
     url(
-        r"^api/get-pbn-publications-by-isbn/$",
-        GetPBNPublicationsByISBN.as_view(),
-        name="api_get_pbn_by_isbn",
+        r"^api/pobierz-z-pbn/publikacja/$",
+        PobierzOdpowiednikPublikacjiView.as_view(),
+        name="api_get_pbn_by_identifiers",
     ),
     url(
-        r"^api/get-pbn-publications-by-doi/$",
-        GetPBNPublicationsByDOI.as_view(),
-        name="api_get_pbn_by_doi",
+        r"^api/pobierz-z-pbn/autor/$",
+        PobierzOdpowiednikAutoraView.as_view(),
+        name="api_pobierz_z_pbn_autora",
+    ),
+    url(
+        r"^api/pobierz-z-pbn/zrodlo/$",
+        PobierzOdpowiednikZrodlaView.as_view(),
+        name="api_pobierz_z_pbn_zrodla",
+    ),
+    url(
+        r"^api/pobierz-z-pbn/wydawca/$",
+        PobierzOdpowiednikWydawcyView.as_view(),
+        name="api_pobierz_z_pbn_wydawcy",
     ),
     url(
         r"^api/(?P<slug>[\w-]+)/wos-amr/$",
@@ -246,11 +309,22 @@ urlpatterns = [
         WyswietlDeklaracjeDostepnosci.as_view(),
         name="browse_deklaracja_dostepnosci",
     ),
+    url(
+        r"^ulatwienia-dostepu/$",
+        UlatwieniaDostepu.as_view(),
+        name="browse_ulatwienia_dostepu",
+    ),
     url(r"^jednostki/$", JednostkiView.as_view(), name="browse_jednostki"),
     url(
         r"^jednostki/(?P<literka>.)/$",
         JednostkiView.as_view(),
         name="browse_jednostki_literka",
+    ),
+    url(r"^wydzialy/$", WydzialyView.as_view(), name="browse_wydzialy"),
+    url(
+        r"^wydzialy/(?P<literka>.)/$",
+        WydzialyView.as_view(),
+        name="browse_wydzialy_literka",
     ),
     url(
         r"^wydzial/(?P<slug>[\w-]+)/$",
@@ -266,11 +340,97 @@ urlpatterns = [
         name="browse_artykul",
     ),
     url(r"^autorzy/$", AutorzyView.as_view(), name="browse_autorzy"),
+    path(
+        "konfigurator-wygladu/",
+        konfigurator_wygladu,
+        name="konfigurator_wygladu",
+    ),
+    path(
+        "konfigurator-wygladu/obrazy-uczelni/",
+        konfigurator_wygladu_obrazy_uczelni,
+        name="konfigurator_wygladu_obrazy_uczelni",
+    ),
+    path(
+        "konfigurator-wygladu/okolicznosci/zapisz/",
+        konfigurator_okolicznosci_zapisz,
+        name="konfigurator_okolicznosci_zapisz",
+    ),
+    path(
+        "konfigurator-wygladu/okolicznosci/<int:pk>/wylacz/",
+        konfigurator_okolicznosci_wylacz,
+        name="konfigurator_okolicznosci_wylacz",
+    ),
+    path(
+        "konfigurator-wygladu/okolicznosci/<int:pk>/usun/",
+        konfigurator_okolicznosci_usun,
+        name="konfigurator_okolicznosci_usun",
+    ),
+    path(
+        "konfigurator-wygladu/demo/",
+        konfigurator_wygladu_demo,
+        name="konfigurator_wygladu_demo",
+    ),
+    path(
+        "konfigurator-wygladu/wersja/<int:pk>/",
+        konfigurator_wygladu_wersja,
+        name="konfigurator_wygladu_wersja",
+    ),
+    path(
+        "konfigurator-wygladu/przywroc/",
+        konfigurator_wygladu_przywroc,
+        name="konfigurator_wygladu_przywroc",
+    ),
+    path(
+        "konfigurator-wygladu/motywy/zapisz/",
+        konfigurator_wygladu_motyw_zapisz,
+        name="konfigurator_wygladu_motyw_zapisz",
+    ),
+    path(
+        "konfigurator-wygladu/motywy/<int:pk>/",
+        konfigurator_wygladu_motyw,
+        name="konfigurator_wygladu_motyw",
+    ),
+    path(
+        "konfigurator-wygladu/motywy/<int:pk>/usun/",
+        konfigurator_wygladu_motyw_usun,
+        name="konfigurator_wygladu_motyw_usun",
+    ),
+    path(
+        "konfigurator-wygladu/zapisz/",
+        konfigurator_wygladu_zapisz,
+        name="konfigurator_wygladu_zapisz",
+    ),
+    path(
+        "konfigurator-wygladu/zastosuj/",
+        konfigurator_wygladu_zastosuj,
+        name="konfigurator_wygladu_zastosuj",
+    ),
+    path(
+        "konfigurator-wygladu/przymierz/",
+        konfigurator_wygladu_przymierz,
+        name="konfigurator_wygladu_przymierz",
+    ),
+    path(
+        "konfigurator-wygladu/przymierz/koniec/",
+        konfigurator_wygladu_przymiarka_koniec,
+        name="konfigurator_wygladu_przymiarka_koniec",
+    ),
+    path(
+        "motyw-przymiarka/<str:skrot>.css",
+        motyw_przymiarka_css,
+        name="motyw_przymiarka_css",
+    ),
+    path(
+        "motyw-wlasny/<str:skrot>.css",
+        motyw_wlasny_css,
+        name="motyw_wlasny_css",
+    ),
     url(
         r"^autorzy/(?P<literka>.)/$",
         AutorzyView.as_view(),
         name="browse_autorzy_literka",
     ),
+    path("autor/orcid/<path:orcid>", autor_po_orcid, name="browse_autor_orcid"),
     url(r"^autor/(?P<pk>\d+)/$", AutorView.as_view(), name="browse_autor"),
     url(
         r"^autor/(?P<pk>\d+)/powiazania/$",
@@ -297,22 +457,60 @@ urlpatterns = [
         GrafPowiazanZrodlaView.as_view(),
         name="browse_autor_powiazania_zrodla",
     ),
+    url(
+        r"^autor/(?P<pk>\d+)/eksport\.bib$",
+        PrzekierowanieEksportuAutoraView.as_view(format="bib"),
+        name="autor_eksport_bibtex",
+    ),
+    url(
+        r"^autor/(?P<pk>\d+)/eksport\.ris$",
+        PrzekierowanieEksportuAutoraView.as_view(format="ris"),
+        name="autor_eksport_ris",
+    ),
+    url(
+        r"^autor/(?P<pk>\d+)/eksport/(?P<format>bib|ris|xlsx)/$",
+        StartEksportAutoraView.as_view(),
+        name="autor_eksport_start",
+    ),
+    # Wyzwanie ALTCHA dla anonimowego startu eksportu (self-host, bez
+    # zewnętrznych usług). Własny endpoint — nie zależymy od zglos_publikacje.
+    url(
+        r"^eksport-autora/altcha-challenge/$",
+        AltchaChallengeView.as_view(),
+        name="autor_eksport_altcha",
+    ),
+    url(
+        r"^eksport-autora/(?P<pk>[0-9a-f-]+)/$",
+        EksportAutoraStatusView.as_view(),
+        name="autor_eksport_status",
+    ),
+    url(
+        r"^eksport-autora/(?P<pk>[0-9a-f-]+)/pobierz/$",
+        EksportAutoraDownloadView.as_view(),
+        name="autor_eksport_pobierz",
+    ),
     url(r"^autor/(?P<slug>[\w-]+)/$", AutorView.as_view(), name="browse_autor"),
     url(r"^zrodla/$", ZrodlaView.as_view(), name="browse_zrodla"),
     url(
         r"^zrodla/(?P<literka>.)/$", ZrodlaView.as_view(), name="browse_zrodla_literka"
     ),
     url(r"^zrodlo/(?P<slug>[\w-]+)/$", ZrodloView.as_view(), name="browse_zrodlo"),
+    url(r"^wydawcy/$", WydawcyView.as_view(), name="browse_wydawcy"),
+    url(
+        r"^wydawcy/(?P<literka>.)/$",
+        WydawcyView.as_view(),
+        name="browse_wydawcy_literka",
+    ),
+    # Stary adres po pk (same cyfry) → 301 na adres ze slugiem. Musi być PRZED
+    # wzorcem sluga; slug wydawcy nigdy nie jest z samych cyfr
+    # (``bpp.util.text.slugify_wydawca``), więc wzorce się nie gryzą.
+    url(r"^wydawca/(?P<pk>\d+)/$", WydawcaView.as_view(), name="browse_wydawca_pk"),
+    url(r"^wydawca/(?P<slug>[\w-]+)/$", WydawcaView.as_view(), name="browse_wydawca"),
     url(r"^lata/$", LataView.as_view(), name="browse_lata"),
     # Dowolna liczba cyfr: w danych zdarzają się lata spoza 4 cyfr (np.
     # literówka „212"), a ``lata.html`` linkuje każdy rok z bazy. Zakres
     # i istnienie rekordów sprawdza ``RokView``.
     url(r"^rok/(?P<rok>\d+)/$", RokView.as_view(), name="browse_rok"),
-    url(
-        r"^(?P<model>[\w_]+)/(?P<pk>[\d]+)/$",
-        OldPracaView.as_view(),
-        name="browse_praca_old",
-    ),
     url(
         r"^rekord/(?P<model>[\w_]+),(?P<pk>[\d]+)/$",
         PracaView.as_view(),
@@ -323,12 +521,29 @@ urlpatterns = [
         PracaViewBySlug.as_view(),
         name="browse_praca_by_slug",
     ),
+    path(
+        "rekord/<slug:slug>/pelny-rekord/",
+        pelny_rekord_view,
+        name="browse_praca_pelny_rekord",
+    ),
     url(
         r"^rekord/(?P<content_type_id>[\d]+),(?P<object_id>[\d]+)/$",
         RekordToPracaView.as_view(),
         name="browse_rekord",
     ),
+    # Najstarsza forma ``/bpp/<model>/<pk>/`` — ZA adresami ``rekord/…``, bo
+    # łapie każde słowo, także ``rekord/<slug z samych cyfr>/``.
+    url(
+        r"^(?P<model>[\w_]+)/(?P<pk>[\d]+)/$",
+        OldPracaView.as_view(),
+        name="browse_praca_old",
+    ),
     url(r"^build_search/$", BuildSearch.as_view(), name="browse_build_search"),
+    url(
+        r"^build_search/token/$",
+        token_build_search,
+        name="browse_build_search_token",
+    ),
     url(
         r"^raporty/ranking-autorow/wybierz/$",
         RankingAutorowFormularz.as_view(),
@@ -416,6 +631,11 @@ urlpatterns = [
         name="public-jednostka-autocomplete",
     ),
     url(
+        r"^zgloszenie-jednostka-autocomplete/$",
+        ZgloszenieJednostkaAutocomplete.as_view(),
+        name="zgloszenie-jednostka-autocomplete",
+    ),
+    url(
         r"^public-jednostka-toplevel-autocomplete/$",
         PublicJednostkaToplevelAutocomplete.as_view(),
         name="public-jednostka-toplevel-autocomplete",
@@ -441,6 +661,11 @@ urlpatterns = [
         name="dyscyplina-autocomplete",
     ),
     url(
+        r"^public-wydawca-autocomplete/$",
+        PublicWydawcaAutocomplete.as_view(),
+        name="public-wydawca-autocomplete",
+    ),
+    url(
         r"^zrodlo-autocomplete/$",
         PublicZrodloAutocomplete.as_view(),
         name="zrodlo-autocomplete",
@@ -449,11 +674,6 @@ urlpatterns = [
         r"^admin-zrodlo-autocomplete/$",
         ZrodloAutocomplete.as_view(),
         name="admin-zrodlo-autocomplete",
-    ),
-    url(
-        r"^przemapuj-zrodlo-autocomplete/$",
-        ZrodloAutocompleteNoCreate.as_view(),
-        name="przemapuj-zrodlo-autocomplete",
     ),
     url(
         r"^autor-z-uczelni-autocomplete/$",
@@ -469,6 +689,11 @@ urlpatterns = [
         r"^public-autor-autocomplete/$",
         PublicAutorAutocomplete.as_view(),
         name="public-autor-autocomplete",
+    ),
+    url(
+        r"^wyszukiwarka-autor-autocomplete/$",
+        WyszukiwarkaAutorAutocomplete.as_view(),
+        name="wyszukiwarka-autor-autocomplete",
     ),
     url(
         r"^import-autor-autocomplete/$",

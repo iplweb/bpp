@@ -1,25 +1,25 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block extratitle %}
-    Zgłoś publikację - Sukces
+    {% translate "Zgłoś publikację - Sukces" %}
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "zglos_publikacje:nowe_zgloszenie" %}">Zgłoś publikację</a></li>
-    <li class="current">Sukces</li>
+    <li><a href="{% url "zglos_publikacje:nowe_zgloszenie" %}">{% translate "Zgłoś publikację" %}</a></li>
+    <li class="current">{% translate "Sukces" %}</li>
 {% endblock %}
 
 {% block content %}
 
-    <h1>Dziękujemy!</h1>
-    <p class="subheader">Zgłoszenie zostało przesłane pomyślnie.</p>
+    <h1>{% translate "Dziękujemy!" %}</h1>
+    <p class="subheader">{% translate "Zgłoszenie zostało przesłane pomyślnie." %}</p>
 
     <p>
-        Dziękujemy za zgłoszenie.</p>
+        {% translate "Dziękujemy za zgłoszenie." %}</p>
 
-    <p> Zespół Biblioteki został powiadomiony. Gdy Twoje zgłoszenie
-        zostanie zaakceptowane, otrzymasz e-mail z potwierdzeniem oraz z lokalizacją wpisu w bazie BPP.
+    <p> {% translate "Zespół Biblioteki został powiadomiony. Na podany adres e-mail wysłaliśmy potwierdzenie otrzymania zgłoszenia. Gdy publikacja zostanie dodana do bazy BPP, otrzymasz kolejną wiadomość z linkiem do wpisu." %}
     </p>
-    <p><a class="submit button" href="{% url "zglos_publikacje:nowe_zgloszenie" %}">Zgłoś kolejną publikację</a></p>
+    <p><a class="submit button" href="{% url "zglos_publikacje:nowe_zgloszenie" %}">{% translate "Zgłoś kolejną publikację" %}</a></p>
 {% endblock %}

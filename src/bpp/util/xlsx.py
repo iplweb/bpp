@@ -1,4 +1,7 @@
+import re
+
 import openpyxl.worksheet.worksheet
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.filters import AutoFilter
 from openpyxl.worksheet.table import Table, TableColumn, TableStyleInfo
@@ -81,19 +84,67 @@ def sanitize_xlsx_cell(value):
     Stringi zaczynające się od znaków interpretowanych jako formuła
     (=, +, -, @) lub separator (Tab/CR/LF) są poprzedzane apostrofem,
     co Excel traktuje jako wymuszenie typu „tekst" (apostrof nie jest
-    pokazywany w komórce). Pozostałe wartości (None, liczby, daty itd.)
-    są zwracane bez zmian.
+    pokazywany w komórce). Znaki sterujące, których XLSX nie dopuszcza
+    (np. \\x03 wklejony razem z opisem), są usuwane — inaczej openpyxl rzuca
+    ``IllegalCharacterError`` i jeden rekord blokuje cały eksport.
+    Pozostałe wartości (None, liczby, daty itd.) są zwracane bez zmian.
     """
     if not isinstance(value, str):
         return value
+    value = ILLEGAL_CHARACTERS_RE.sub("", value)
     if value.startswith(_XLSX_FORMULA_INJECTION_LEAD):
+        if _XLSX_BEZPIECZNY_TEKST_RE.match(value):
+            return value
         return "'" + value
     return value
+
+
+# Teksty zaczynające się od +/-, które nie mogą być formułą: sama liczba
+# (np. „-12,5", „+3") albo pojedynczy myślnik używany jako „brak danych".
+_XLSX_BEZPIECZNY_TEKST_RE = re.compile(r"\A(?:[+-]?\d+(?:[.,]\d+)?%?|-)\Z")
 
 
 def sanitize_xlsx_row(row):
     """Wersja `sanitize_xlsx_cell` dla całego wiersza (`ws.append(row)`)."""
     return [sanitize_xlsx_cell(c) for c in row]
+
+
+def sanitize_xlsx_worksheet(ws):
+    """Sanityzuje w miejscu wszystkie komórki tekstowe arkusza.
+
+    Do wołania przed zapisem skoroszytu, w eksportach, które NIE wstawiają
+    celowo formuł (każda komórka zaczynająca się od „=" zostanie zamieniona
+    na tekst). Eksporty z formułami (HYPERLINK, SUBTOTAL) sanityzują wartości
+    przy zapisie (`sanitize_xlsx_row` / `sanitize_xlsx_cell`).
+    """
+    for row in ws.iter_rows():
+        for cell in row:
+            if isinstance(cell.value, str):
+                nowa = sanitize_xlsx_cell(cell.value)
+                if nowa is not cell.value:
+                    cell.value = nowa
+    return ws
+
+
+def sanitize_xlsx_workbook(wb):
+    """`sanitize_xlsx_worksheet` dla wszystkich arkuszy skoroszytu."""
+    for ws in wb.worksheets:
+        sanitize_xlsx_worksheet(ws)
+    return wb
+
+
+def sanitize_tablib_dataset(dataset):
+    """Sanityzuje w miejscu nagłówki i wiersze ``tablib.Dataset``.
+
+    Odpowiednik `sanitize_xlsx_row` dla eksportów idących przez tablib
+    (django-import-export, django-tables2, flexible_reports). Typy inne niż
+    ``str`` (liczby, daty, None) zostają bez zmian. Zwraca ten sam obiekt.
+    """
+    if dataset.headers:
+        dataset.headers = sanitize_xlsx_row(dataset.headers)
+    for i in range(len(dataset)):
+        dataset[i] = sanitize_xlsx_row(dataset[i])
+    return dataset
 
 
 def auto_fit_columns(
@@ -179,3 +230,27 @@ def worksheet_create_urls(
             for data in column_cell[1:]:
                 if data.value:
                     data.value = f'=HYPERLINK("{data.value}", "{default_link_name}")'
+
+
+def worksheet_create_visible_urls(
+    ws: openpyxl.worksheet.worksheet.Worksheet, column_names
+):
+    """Zamienia adresy w podanych kolumnach (nagłówek z pierwszego wiersza)
+    na klikalne hiperłącza, z samym adresem jako widocznym tekstem.
+
+    W przeciwieństwie do ``worksheet_create_urls`` nie używa formuły
+    ``HYPERLINK`` — komórka zostaje tekstem, a link jest atrybutem komórki,
+    więc adres widać, da się go skopiować i sortować po nim. Linkujemy tylko
+    wartości ``http://``/``https://``."""
+
+    column_names = set(column_names or ())
+    if not column_names:
+        return
+    for column_cell in ws.iter_cols(1, ws.max_column):
+        if column_cell[0].value not in column_names:
+            continue
+        for data in column_cell[1:]:
+            value = data.value
+            if isinstance(value, str) and value.startswith(("http://", "https://")):
+                data.hyperlink = value
+                data.style = "Hyperlink"

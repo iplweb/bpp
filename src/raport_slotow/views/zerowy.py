@@ -7,6 +7,7 @@ from django.db.models import CharField, Count, F
 from django.db.models.functions import Cast
 from django.http import HttpResponseRedirect
 from django.urls import reverse
+from django.utils.translation import gettext
 from django.views.generic import FormView
 from django_filters.views import FilterView
 from django_tables2 import SingleTableMixin
@@ -57,7 +58,10 @@ class RaportSlotowZerowyWyniki(
         if not self.form.is_valid():
             messages.info(
                 request,
-                "Podane parametry raportu nie przeszły walidacji. Spróbuj ponownie. ",
+                gettext(
+                    "Podane parametry raportu nie przeszły walidacji. "
+                    "Spróbuj ponownie. "
+                ),
             )
             return HttpResponseRedirect(
                 reverse("raport_slotow:raport-slotow-zerowy-parametry")
@@ -68,7 +72,10 @@ class RaportSlotowZerowyWyniki(
     @transaction.atomic
     def render_to_response(self, context, **kwargs):
         # Kod z django_tables2/export/views.py
-        if self.request.GET.get("submit") == "Pobierz XLS":
+        # Napis przycisku zależy od języka interfejsu (FD 669) — akceptujemy
+        # polski i bieżący, gdyby język zmienił się między wczytaniem
+        # formularza a kliknięciem.
+        if self.request.GET.get("submit") in ("Pobierz XLS", gettext("Pobierz XLS")):
             return self.create_export("xlsx")
 
         response = super().render_to_response(context, **kwargs)

@@ -1,0 +1,10 @@
+{% extends "admin/login.html" %}
+{% load static %}
+{# Dziedziczy z grappelli: loader pomija przy extends plik, który już wczytał. #}
+{# Pole ma atrybut autofocus, ale strona bywa jeszcze ukryta (anti-FOUC z base_site.html), #}
+{# a ukryte pole nie przyjmie fokusu — stąd fokus na window.load w osobnym pliku. #}
+
+{% block extrahead %}
+    {{ block.super }}
+    <script src="{% static 'bpp/js/admin-logowanie-fokus.js' %}"></script>
+{% endblock %}

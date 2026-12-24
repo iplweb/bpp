@@ -5,13 +5,15 @@ from __future__ import annotations
 import functools
 from contextlib import asynccontextmanager
 
-import rollbar
 from bpp_mcp import register_tools
 from bpp_mcp.client import BppError
 from django.conf import settings
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 
+from bpp.zglaszanie_bledow import capture_exception
+from import_common.grobid import grobid_dostepny
 from mcp_server.klient import zbuduj_klienta
 from mcp_server.start import StartMcp
 
@@ -151,7 +153,7 @@ def _z_raportowaniem(serwer: MCPServer) -> MCPServer:
                     # tracebacku; inny wyjątek uznałby za awarię.
                     raise
                 except Exception:
-                    rollbar.report_exc_info()
+                    capture_exception()
                     raise
 
             return dekorator(wrapper)
@@ -159,6 +161,26 @@ def _z_raportowaniem(serwer: MCPServer) -> MCPServer:
         return opakuj
 
     serwer.tool = tool
+    return serwer
+
+
+#: Narzędzie bpp-mcp (od 0.5.0), które ma sens tylko z GROBID-em.
+NARZEDZIE_PDF = "analizuj_pdf"
+
+
+def _bez_narzedzi_niedostepnych(serwer: MCPServer) -> MCPServer:
+    """Ukryj ``analizuj_pdf`` na instalacjach bez GROBID-a.
+
+    Endpoint i tak odpowiedziałby czytelnym błędem, ale narzędzie na liście
+    kusi model, żeby je wołać — a bez GROBID-a każde wywołanie to stracony
+    krok i przesłany na darmo PDF. ``GROBID_URL`` to ustawienie procesu, więc
+    wystarczy sprawdzić je raz, przy budowie aplikacji.
+    """
+    if not grobid_dostepny():
+        try:
+            serwer.remove_tool(NARZEDZIE_PDF)
+        except ToolError:
+            pass  # bpp-mcp sprzed 0.5.0 nie ma tego narzędzia — nie ma czego ukryć
     return serwer
 
 
@@ -176,6 +198,7 @@ def build_application():
 
     serwer = MCPServer("bpp", version="1", lifespan=lifespan)
     register_tools(_z_raportowaniem(serwer))
+    _bez_narzedzi_niedostepnych(serwer)
 
     hosty = _dozwolone_hosty()
     bezpieczenstwo = TransportSecuritySettings(

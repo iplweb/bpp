@@ -1,6 +1,7 @@
 """Playwright fixtures for authenticated browser sessions."""
 
 import pytest
+from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import Page
 
 # =============================================================================
@@ -27,6 +28,53 @@ from playwright.sync_api import Page
 # `channels_live_server` jest session-scoped, więc jego pozycja w sygnaturze
 # nie wpływa na sprzątanie między-testowe (żyje przez cały worker xdist).
 # =============================================================================
+
+
+#: Ile razy najwyżej wczytać stronę od nowa po zerwaniu połączeń przez Chromium.
+MAKS_PONOWIEN_GOTO = 5
+
+
+def _ponawiaj_goto_po_zmianie_sieci(page: Page):
+    """``page.goto`` wczytuje stronę od nowa po ``net::ERR_NETWORK_CHANGED``.
+
+    Chromium zrywa wszystkie połączenia, także do localhost, gdy na maszynie
+    zmieni się adres sieciowy — a zmienia się przy każdym starcie i zatrzymaniu
+    kontenera Dockera (np. testy z innego worktree). Strona zostaje wtedy bez
+    części skryptów i test pada na losowym elemencie; w /admin/ cała strona
+    jest niewidoczna, bo pokazuje ją dopiero skrypt. Przełącznika w Chromium
+    na to nie ma.
+
+    Ponawiamy WYŁĄCZNIE po tym jednym błędzie zgłoszonym przez przeglądarkę,
+    więc prawdziwe usterki strony dalej wywracają test.
+    """
+    zerwane = []
+    page.on(
+        "requestfailed",
+        lambda r: "ERR_NETWORK_CHANGED" in (r.failure or "") and zerwane.append(r.url),
+    )
+    oryginalne_goto = page.goto
+
+    def goto(*args, **kwargs):
+        for _ in range(MAKS_PONOWIEN_GOTO):
+            zerwane.clear()
+            try:
+                odpowiedz = oryginalne_goto(*args, **kwargs)
+            except PlaywrightError as e:
+                if "ERR_NETWORK_CHANGED" not in str(e):
+                    raise
+                continue
+            if not zerwane:
+                return odpowiedz
+        return oryginalne_goto(*args, **kwargs)
+
+    page.goto = goto
+
+
+@pytest.fixture
+def page(page: Page):
+    """``page`` z pytest-playwright, odporna na zmiany sieci (Docker)."""
+    _ponawiaj_goto_po_zmianie_sieci(page)
+    return page
 
 
 @pytest.fixture

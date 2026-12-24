@@ -20,10 +20,12 @@ class Osiagniecie(models.TextChoices):
       „rozdział” (``bpp.const.CHARAKTER_SLOTY_ROZDZIAL``),
     * ``PATENT`` — pkt 1, ``bpp.Patent``.
 
-    Osiągnięcia artystyczne (pkt 7), wzory użytkowe (pkt 2) i odmiany roślin
-    (pkt 3) nie mają w BPP modelu ani charakteru formalnego, więc raport ich
-    nie obejmuje — nie da się zgłosić braku danej, dla której nie istnieje
-    miejsce zapisu.
+    Wzory użytkowe (pkt 2) i odmiany roślin (pkt 3) nie mają w BPP modelu
+    ani charakteru formalnego, więc raport ich nie obejmuje — nie da się
+    zgłosić braku danej, dla której nie istnieje miejsce zapisu. Osiągnięcia
+    artystyczne (pkt 7) mają od FD 697 osobny moduł
+    (``osiagniecia_artystyczne``), ale raport kompletności jeszcze ich nie
+    sprawdza.
     """
 
     ARTYKUL = "ART", "Artykuł naukowy"

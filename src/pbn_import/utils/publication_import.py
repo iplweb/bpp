@@ -2,6 +2,8 @@
 
 import logging
 
+from django.db import transaction
+
 from bpp.models import (
     Dyscyplina_Naukowa,
     Rekord,
@@ -13,6 +15,8 @@ from bpp.models import (
 from bpp.util import zaloguj_polkniety_wyjatek
 from pbn_api.models import Publication
 from pbn_integrator.importer import importuj_publikacje_po_pbn_uid_id
+from pbn_integrator.importer.helpers import importuj_z_wersji
+from pbn_integrator.importer.wersje import WersjePrzypieteNaProfilu
 from pbn_integrator.utils import (
     pobierz_publikacje_z_instytucji,
     pobierz_publikacje_z_instytucji_v2,
@@ -130,8 +134,32 @@ class PublicationImporter(ImportStepBase):
         )
         self.log("warning", "Usuwanie istniejących publikacji PBN")
 
-        deleted_zwarte = Wydawnictwo_Zwarte.objects.exclude(pbn_uid_id=None).delete()[0]
-        deleted_ciagle = Wydawnictwo_Ciagle.objects.exclude(pbn_uid_id=None).delete()[0]
+        # ⚠️ `global_objects` ORAZ `hard_delete()` — jedno i drugie konieczne.
+        #
+        # `hard_delete()`, bo po fazie 02 `QuerySet.delete()` na modelu
+        # soft-delete jest MIĘKKIE: publikacje zostałyby w bazie, a ten krok
+        # ma dać czysty stan przed pełnym re-importem z PBN.
+        #
+        # `global_objects`, bo `objects` nie widzi kosza: publikacje PBN
+        # z kosza przetrwałyby „usuwanie istniejących", a re-import by je
+        # pominął (``pbn_integrator/kosz.py``) — ten krok ma dać czysty stan.
+        # Rozdziały trzeba najpierw odpiąć: ``wydawnictwo_nadrzedne`` jest
+        # PROTECT, a kolektor sprawdza go, zanim zauważy, że książka i tak
+        # znika (jak ``wyczysc_publikacje_importu._odepnij_rozdzialy``).
+        # ``operacja_kosza`` — odpinany rozdział może leżeć w koszu
+        # (zamrożony triggerem).
+        from bpp.models.soft_delete import operacja_kosza
+
+        with transaction.atomic(), operacja_kosza():
+            Wydawnictwo_Zwarte._base_manager.filter(
+                wydawnictwo_nadrzedne__pbn_uid__isnull=False
+            ).update(wydawnictwo_nadrzedne=None)
+        deleted_zwarte = Wydawnictwo_Zwarte.global_objects.exclude(
+            pbn_uid_id=None
+        ).hard_delete()[0]
+        deleted_ciagle = Wydawnictwo_Ciagle.global_objects.exclude(
+            pbn_uid_id=None
+        ).hard_delete()[0]
 
         self.log(
             "info",
@@ -159,7 +187,7 @@ class PublicationImporter(ImportStepBase):
                 "Nie udało się pobrać publikacji z instytucji "
                 f"(pbn_uid={uczelnia.pbn_uid_id})",
                 logger=logger,
-                do_rollbar=False,  # Rollbar już w handle_error
+                do_monitoringu=False,  # zgłoszenie już w handle_error
             )
             self.handle_pbn_error(e, "Nie udało się pobrać publikacji")
         return None
@@ -187,7 +215,7 @@ class PublicationImporter(ImportStepBase):
             zaloguj_polkniety_wyjatek(
                 "Nie udało się pobrać publikacji z instytucji (wersja 2)",
                 logger=logger,
-                do_rollbar=False,  # Rollbar już w handle_error
+                do_monitoringu=False,  # zgłoszenie już w handle_error
             )
             self.handle_pbn_error(e, "Nie udało się pobrać publikacji v2")
         finally:
@@ -219,7 +247,7 @@ class PublicationImporter(ImportStepBase):
             zaloguj_polkniety_wyjatek(
                 "Nie udało się zaimportować publikacji do bazy danych",
                 logger=logger,
-                do_rollbar=False,  # Rollbar już w handle_error
+                do_monitoringu=False,  # zgłoszenie już w handle_error
             )
             self.handle_error(e, "Nie udało się zaimportować publikacji")
             if hasattr(self.session, "statistics"):
@@ -239,7 +267,7 @@ class PublicationImporter(ImportStepBase):
         self.log("info", f"Znaleziono {total} publikacji do importu")
 
         # Create cache ONCE before loop
-        rodzaj_periodyk = Rodzaj_Zrodla.objects.get(nazwa="periodyk")
+        rodzaj_periodyk = Rodzaj_Zrodla.periodyk()
         dyscypliny_cache = {d.nazwa: d for d in Dyscyplina_Naukowa.objects.all()}
 
         # Create subtask progress callback for import phase
@@ -251,47 +279,60 @@ class PublicationImporter(ImportStepBase):
         imported_count = 0
         failed_count = 0
 
-        # Use pbar with callback to properly show subtask progress
-        for i, pbn_publication in enumerate(
-            pbar(
-                chciane,
-                count=total,
-                label="Importowanie publikacji do bazy",
-                callback=import_callback,
-            )
-        ):
-            # Check cancellation every 10 publications
-            if i % 10 == 0:
-                if self.check_cancelled():
-                    self.log(
-                        "warning",
-                        f"Import anulowany po {imported_count} publikacjach",
-                    )
-                    raise CancelledException("Import został anulowany")
+        # Rekord powstaje z wersji PRZYPIĘTEJ na profilu instytucji, nie z
+        # bieżącej w repozytorium PBN (tę mógł zmienić ktoś spoza uczelni).
+        # Gdy przypiętej brak — bieżąca, z jawnym wpisem w logu sesji (FD#511).
+        wersje = WersjePrzypieteNaProfilu(self.uczelnia)
+        with importuj_z_wersji(wersje):
+            # Use pbar with callback to properly show subtask progress
+            for i, pbn_publication in enumerate(
+                pbar(
+                    chciane,
+                    count=total,
+                    label="Importowanie publikacji do bazy",
+                    callback=import_callback,
+                )
+            ):
+                # Check cancellation every 10 publications
+                if i % 10 == 0:
+                    if self.check_cancelled():
+                        self.log(
+                            "warning",
+                            f"Import anulowany po {imported_count} publikacjach",
+                        )
+                        raise CancelledException("Import został anulowany")
 
-            try:
-                ret = importuj_publikacje_po_pbn_uid_id(
-                    pbn_publication.mongoId,
-                    client=self.client,
-                    default_jednostka=self.default_jednostka,
-                    rodzaj_periodyk=rodzaj_periodyk,
-                    dyscypliny_cache=dyscypliny_cache,
-                    domyslny_jezyk=self.default_jezyk,
-                )
-                if ret:
-                    imported_count += 1
-            except Exception as e:
-                zaloguj_polkniety_wyjatek(
-                    f"Nie udało się zaimportować publikacji {pbn_publication.mongoId}",
-                    logger=logger,
-                    do_rollbar=False,  # Rollbar już w handle_error
-                )
-                failed_count += 1
-                self.handle_error(
-                    e,
-                    f"Nie udało się zaimportować publikacji {pbn_publication.mongoId}",
-                )
-                # Continue with next publication
+                try:
+                    ret = importuj_publikacje_po_pbn_uid_id(
+                        pbn_publication.mongoId,
+                        client=self.client,
+                        default_jednostka=self.default_jednostka,
+                        rodzaj_periodyk=rodzaj_periodyk,
+                        dyscypliny_cache=dyscypliny_cache,
+                        domyslny_jezyk=self.default_jezyk,
+                    )
+                    if ret:
+                        imported_count += 1
+                except Exception as e:
+                    zaloguj_polkniety_wyjatek(
+                        f"Nie udało się zaimportować publikacji {pbn_publication.mongoId}",
+                        logger=logger,
+                        do_monitoringu=False,  # zgłoszenie już w handle_error
+                    )
+                    failed_count += 1
+                    self.handle_error(
+                        e,
+                        f"Nie udało się zaimportować publikacji {pbn_publication.mongoId}",
+                    )
+                    # Continue with next publication
+
+        podsumowanie_wersji = wersje.podsumowanie()
+        if podsumowanie_wersji:
+            self.log(
+                "warning" if wersje.z_biezacej else "info",
+                podsumowanie_wersji,
+                {"wersja_biezaca_zamiast_przypietej": wersje.z_biezacej},
+            )
 
         self.log(
             "info",

@@ -1,12 +1,13 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block extratitle %}
-    Import z POLON
+    Import z POL-on
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li><a href="{% url "import_polon:index" %}">import POLON</a></li>
+    <li><a href="{% url "import_polon:index" %}">{% translate "import POL-on" %}</a></li>
 {% endblock %}
 
 {% block content %}
@@ -35,16 +36,16 @@
             font-variant-numeric: tabular-nums;
         }
         .importy-table .grupa-lewa {
-            border-left: 1px solid #ddd !important;
+            border-left: 1px solid var(--bpp-ramka, #ddd) !important;
         }
         .importy-table .meta {
             font-size: 0.75rem;
-            color: #6c757d;
+            color: var(--bpp-tekst-przygaszony, #6c757d);
             display: block;
             margin-top: 0.15rem;
         }
         .importy-table .brak {
-            color: #6c757d;
+            color: var(--bpp-tekst-przygaszony, #6c757d);
             font-style: italic;
         }
         .importy-table .label {
@@ -57,7 +58,7 @@
         }
         .importy-legenda {
             font-size: 0.75rem;
-            color: #6c757d;
+            color: var(--bpp-tekst-przygaszony, #6c757d);
             margin-bottom: 1.5rem;
         }
     </style>
@@ -76,12 +77,12 @@
                     <th rowspan="2">Plik</th>
                     <th rowspan="2">Rok</th>
                     <th rowspan="2">Status</th>
-                    <th colspan="3" class="grupa-lewa">z pliku POLON</th>
+                    <th colspan="3" class="grupa-lewa">z pliku POL-on</th>
                     <th colspan="3" class="grupa-lewa">wynik importu</th>
                 </tr>
                 <tr>
                     <th class="liczba grupa-lewa"
-                        title="Liczba wierszy danych w pliku POLON">w pliku</th>
+                        title="Liczba wierszy danych w pliku POL-on">w pliku</th>
                     <th class="liczba"
                         title="Wiersze, których pole ZATRUDNIENIE zaczyna się od nazwy uczelni. &quot;n/d&quot; gdy walidacja miejsca pracy była wyłączona.">z uczelni</th>
                     <th class="liczba"
@@ -99,7 +100,7 @@
                     <tr>
                         <td>
                             <a href="{{ object.get_absolute_url }}"
-                               title="{{ object.plik.name }}">{{ object.nazwa_pliku_skrocona }}</a>
+                               title="{{ object.nazwa_pliku }}">{{ object.nazwa_pliku_skrocona }}</a>
                             {% if object.uczelnia %}
                                 <span class="label secondary">{{ object.uczelnia }}</span>
                             {% endif %}
@@ -119,7 +120,7 @@
                                 <span class="label alert"><i class="fi-x"></i> błąd</span>
                             {% endif %}
                             <span class="meta">
-                                {% if object.zapisz_zmiany_do_bazy %}zapisany do bazy{% else %}podgląd{% endif %}
+                                {% if object.zapisz_zmiany_do_bazy %}zapisany do bazy{% elif object.niecofniete_zapisy.exists %}zapisane wybrane osoby{% else %}podgląd{% endif %}
                             </span>
                         </td>
 
@@ -152,10 +153,5 @@
         kolumnami. Najedź na nagłówek kolumny, żeby zobaczyć jej definicję.
     </p>
 
-    {% if object_list.count == 0 %}
-        <script>
-            location.href = "{% url "import_polon:utworz-import" %}";
-        </script>
-    {% endif %}
 
 {% endblock %}

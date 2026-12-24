@@ -1,8 +1,8 @@
 import django_filters
 from rest_framework import viewsets
-from rest_framework.authentication import BasicAuthentication
 from rest_framework.permissions import IsAuthenticated
 
+from api_v1.authentication import BasicAuthenticationBez2FA
 from api_v1.permissions import IsGrupaRaportyWyswietlanie
 from api_v1.serializers.raport_slotow_uczelnia import (
     RaportSlotowUczelniaSerializer,
@@ -29,7 +29,7 @@ class RaportSlotowUczelniaWierszFilterSet(django_filters.rest_framework.FilterSe
 
 class RaportSlotowUczelniaWierszViewSet(viewsets.ReadOnlyModelViewSet):
     authentication_classes = [
-        BasicAuthentication,
+        BasicAuthenticationBez2FA,
     ]
     permission_classes = [IsAuthenticated, IsGrupaRaportyWyswietlanie]
 
@@ -48,7 +48,7 @@ class RaportSlotowUczelniaWierszViewSet(viewsets.ReadOnlyModelViewSet):
 
 class RaportSlotowUczelniaViewSet(viewsets.ModelViewSet):
     authentication_classes = [
-        BasicAuthentication,
+        BasicAuthenticationBez2FA,
     ]
     permission_classes = [IsAuthenticated, IsGrupaRaportyWyswietlanie]
 

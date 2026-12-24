@@ -3,6 +3,7 @@ from django.urls import re_path as url
 from rest_framework import routers
 
 from api_v1.permissions import z_bramka_api_v1
+from api_v1.redakcja.widoki import RedakcjaViewSet
 from api_v1.views import CustomAPIRootView
 from api_v1.viewsets.autor import (
     Autor_JednostkaViewSet,
@@ -31,6 +32,7 @@ from api_v1.viewsets.system import (
     Typ_KBNViewSet,
 )
 from api_v1.viewsets.szukaj import SzukajViewSet
+from api_v1.viewsets.usuniete import UsunieteViewSet
 from api_v1.viewsets.wydawca import Poziom_WydawcyViewSet, WydawcaViewSet
 from api_v1.viewsets.wydawnictwo_ciagle import (
     Wydawnictwo_Ciagle_AutorViewSet,
@@ -185,6 +187,12 @@ router.register(r"funkcja_autora", Funkcja_AutoraViewSet, grupa=DANE)
 router.register(r"tytul", TytulViewSet, grupa=DANE)
 router.register(r"autor_jednostka", Autor_JednostkaViewSet, grupa=DANE)
 
+# Nagrobki (faza 05b soft-delete). ``basename`` jest obowiązkowy — ``ViewSet``
+# bez ``queryset`` nie ma z czego go wywieść. Pod istniejącą grupą DANE:
+# nowa ``GrupaApiV1`` wymagałaby pola ``api_v1_<value>`` na ``Uczelnia``,
+# czyli migracji, a ta faza migracji nie dodaje.
+router.register(r"usuniete", UsunieteViewSet, basename="usuniete", grupa=DANE)
+
 #
 # Wyszukiwanie — kosztowne, objęte osobnym limitem zapytań
 #
@@ -250,6 +258,18 @@ router.register(
     RaportSlotowUczelniaWierszViewSet,
     basename="raport_slotow_uczelnia_wiersz",
     grupa=NARZEDZIA,
+)
+
+#
+# Redagowanie rekordów (zapis) — domyślnie wyłączone na uczelni
+# (``api_v1_redakcja``). Spec: docs/deweloper/spec-redakcja-przez-api-i-mcp.md
+#
+
+router.register(
+    r"redakcja",
+    RedakcjaViewSet,
+    basename="redakcja",
+    grupa=GrupaApiV1.REDAKCJA,
 )
 
 #

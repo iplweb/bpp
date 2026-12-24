@@ -9,16 +9,21 @@ from bpp.models.cache import Cache_Punktacja_Autora_Query
 from bpp.models.patent import Patent_Autor
 from bpp.models.wydawnictwo_ciagle import Wydawnictwo_Ciagle_Autor
 from bpp.models.wydawnictwo_zwarte import Wydawnictwo_Zwarte_Autor
-from bpp.util import worksheet_columns_autosize, worksheet_create_table
+from bpp.util import (
+    sanitize_xlsx_row,
+    worksheet_columns_autosize,
+    worksheet_create_table,
+)
 from ewaluacja_metryki.models import MetrykaAutora
 
 from ..models import OptimizationRun
+from ..okres import filtr_lat
 
 
 def _get_author_works_data(run_pk, autor_pk):
     """Helper to get author works data for exports."""
     run = get_object_or_404(
-        OptimizationRun.objects.select_related("dyscyplina_naukowa"),
+        OptimizationRun.objects.select_related("dyscyplina_naukowa", "okres"),
         pk=run_pk,
     )
     autor = get_object_or_404(Autor, pk=autor_pk)
@@ -26,6 +31,7 @@ def _get_author_works_data(run_pk, autor_pk):
         MetrykaAutora,
         autor=autor,
         dyscyplina_naukowa=run.dyscyplina_naukowa,
+        okres_id=run.okres_id,
     )
 
     prace_nazbierane_ids = metryka.prace_nazbierane or []
@@ -63,6 +69,7 @@ def _get_author_works_data(run_pk, autor_pk):
             autor=autor,
             dyscyplina_naukowa=run.dyscyplina_naukowa,
             przypieta=False,
+            **filtr_lat(run.okres, "rekord__"),
         ).select_related("rekord")
         for wa in odpiete:
             prace_odpiete.append({"rekord": wa.rekord, "typ": typ})
@@ -86,13 +93,15 @@ def _create_works_worksheet(ws, title, prace, include_points=True):
         for praca in prace:
             punkty_kbn = praca.rekord.punkty_kbn
             ws.append(
-                [
-                    praca.rekord.tytul_oryginalny,
-                    praca.rekord.rok,
-                    float(punkty_kbn) if punkty_kbn else None,
-                    float(praca.pkdaut),
-                    float(praca.slot),
-                ]
+                sanitize_xlsx_row(
+                    [
+                        praca.rekord.tytul_oryginalny,
+                        praca.rekord.rok,
+                        float(punkty_kbn) if punkty_kbn else None,
+                        float(praca.pkdaut),
+                        float(praca.slot),
+                    ]
+                )
             )
             suma_pkdaut += float(praca.pkdaut)
             suma_slot += float(praca.slot)
@@ -105,12 +114,14 @@ def _create_works_worksheet(ws, title, prace, include_points=True):
         for praca in prace:
             punkty_kbn = praca["rekord"].punkty_kbn
             ws.append(
-                [
-                    praca["rekord"].tytul_oryginalny,
-                    praca["rekord"].rok,
-                    float(punkty_kbn) if punkty_kbn else None,
-                    praca["typ"],
-                ]
+                sanitize_xlsx_row(
+                    [
+                        praca["rekord"].tytul_oryginalny,
+                        praca["rekord"].rok,
+                        float(punkty_kbn) if punkty_kbn else None,
+                        praca["typ"],
+                    ]
+                )
             )
 
     worksheet_columns_autosize(ws)

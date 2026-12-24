@@ -13,9 +13,14 @@ import environ
 from celery.schedules import crontab
 from django.core.exceptions import ImproperlyConfigured
 
+from bpp.auth.microsoft_conf import normalize_microsoft_tenant_id
 from bpp.util import slugify_function
 from django_bpp.channels_prefix import get_channels_prefix
 from django_bpp.compat import zalataj_zaleznosci
+from django_bpp.csp import DOMYSLNE_PREFIKSY_ADMINA, DOMYSLNE_PREFIKSY_BEZ_OSTREJ
+from django_bpp.motywy_z_konfiguracji import wczytaj_motywy
+from django_bpp.poczta_env import poczta_uczelni_z_env
+from django_bpp.redis_url import redis_url
 from django_bpp.rollbar_filters import zbuduj_exception_level_filters
 from django_bpp.version import VERSION
 
@@ -66,6 +71,9 @@ env = environ.Env(
     MICROSOFT_AUTH_CLIENT_SECRET=(str, None),
     MICROSOFT_AUTH_TENANT_ID=(str, None),
     MICROSOFT_AUTH_EXTRA_SCOPES=(str, ""),
+    MICROSOFT_AUTH_LINK_BY_EMAIL=(bool, False),
+    MICROSOFT_AUTH_MULTI_TENANT_ALLOW_LINKING=(bool, False),
+    MICROSOFT_AUTH_UPN_JAKO_EMAIL=(bool, False),
     #
     # Email
     #
@@ -75,7 +83,9 @@ env = environ.Env(
     #
     # Administratorzy
     #
-    ADMINS=(str, "Michał Pasternak <michal.dtz@gmail.com>"),
+    # Placeholder only: set ADMINS in .env. The default is public (e.g. as
+    # adminEmail in /cerif-oai/?verb=Identify), so it must not be a real address.
+    ADMINS=(str, "Administrator BPP <ustaw-email-admina@example.invalid>"),
     #
     #
     # Theme
@@ -86,6 +96,8 @@ env = environ.Env(
     #
     DJANGO_BPP_REDIS_HOST=(str, "localhost"),
     DJANGO_BPP_REDIS_PORT=(int, 6379),
+    # Hasło Redisa (``requirepass``); puste = bez uwierzytelniania
+    DJANGO_BPP_REDIS_PASSWORD=(str, ""),
     #
     # Konfiguracja baz Redisa (numerki)
     #
@@ -109,10 +121,28 @@ env = environ.Env(
     DJANGO_BPP_DB_PORT=(int, 5432),
     DJANGO_BPP_CONN_MAX_AGE=(int_or_none, 0),
     DJANGO_BPP_DB_DISABLE_SSL=(bool, False),
+    # Pula połączeń psycopg (3) w procesie (Django ≥ 5.1). Włączać tylko
+    # w appserverze — patrz komentarz przy DATABASES.
+    DJANGO_BPP_DB_POOL=(bool, False),
+    DJANGO_BPP_DB_POOL_MIN_SIZE=(int, 2),
+    DJANGO_BPP_DB_POOL_MAX_SIZE=(int, 10),
+    DJANGO_BPP_DB_POOL_TIMEOUT=(float, 10.0),
+    DJANGO_BPP_DB_POOL_MAX_LIFETIME=(float, 3600.0),
+    # Nagłówek Retry-After (s) odpowiedzi 503 przy wyczerpanej puli.
+    DJANGO_BPP_DB_POOL_RETRY_AFTER=(int, 30),
     DJANGO_BPP_TEST_TEMPLATE=(str, ""),
     DJANGO_BPP_SECRET_KEY=(str, SECRET_KEY_UNSET),
     ALTCHA_HMAC_KEY=(str, ALTCHA_HMAC_KEY_UNSET),
     ZGLOS_CAPTCHA_ENABLED=(bool, False),
+    ZGLOS_LIMIT_NA_GODZINE=(int, 5),
+    ZGLOS_LIMIT_NA_GODZINE_ZALOGOWANI=(int, 10),
+    ZGLOS_MAX_LACZNY_ROZMIAR_MB=(int, 50),
+    ZGLOS_LIMIT_PLIKOW_MB_NA_GODZINE=(int, 250),
+    ZGLOS_TMP_MAX_MB=(int, 2048),
+    # Eksport publikacji autora (BibTeX/RIS) zlecany przez anonimów:
+    # limit startów na IP na godzinę i limit zadań w kolejce (0 = brak).
+    DJANGO_BPP_EKSPORT_AUTORA_LIMIT_ANON_IP_NA_GODZINE=(int, 10),
+    DJANGO_BPP_EKSPORT_AUTORA_LIMIT_ANON_W_KOLEJCE=(int, 20),
     #
     # Widget wsparcia Freshdesk (Freshworks) — patrz
     # docs/administrator/widget-wsparcia-freshdesk.md
@@ -120,12 +150,28 @@ env = environ.Env(
     DJANGO_BPP_FRESHDESK_WIDGET_ID=(str, "205000000433"),
     DJANGO_BPP_FRESHDESK_WIDGET_ID_ANON=(str, ""),
     DJANGO_BPP_FRESHDESK_WIDGET_JWT_SECRET=(str, ""),
+    #
+    # Content-Security-Policy — patrz docs/administrator/zaawansowane.md
+    #
+    DJANGO_BPP_CSP_ENABLED=(bool, True),
+    DJANGO_BPP_CSP_REPORT_ONLY=(bool, True),
+    DJANGO_BPP_CSP_POLICY=(str, ""),
+    DJANGO_BPP_CSP_REPORT_URI=(str, ""),
+    DJANGO_BPP_CSP_OSTRA_RAPORTUJ=(bool, True),
+    DJANGO_BPP_CSP_RAPORT_PROCENT=(float, 5.0),
+    DJANGO_BPP_CSP_RAPORT_PROCENT_ADMIN=(float, 25.0),
+    DJANGO_BPP_CSP_OSTRA_POMIJAJ_PREFIKSY=(list, list(DOMYSLNE_PREFIKSY_BEZ_OSTREJ)),
+    DJANGO_BPP_CSP_PREFIKSY_ADMINA=(list, list(DOMYSLNE_PREFIKSY_ADMINA)),
     DJANGO_BPP_MEDIA_ROOT=(str, os.path.join(os.getenv("HOME", "C:/"), "bpp-media")),
     #
     # Konfiguracja wymuszania zmiany haseł
     #
     DJANGO_BPP_USE_PASSWORD_HISTORY=(bool, True),
     DJANGO_BPP_PASSWORD_HISTORY_COUNT=(int, 12),
+    DJANGO_BPP_PASSWORD_MIN_LENGTH=(int, 15),
+    DJANGO_BPP_PASSWORD_CHECK_PWNED=(bool, True),
+    DJANGO_BPP_PASSWORD_CONTEXT_WORDS=(list, []),
+    DJANGO_BPP_PASSWORD_MIN_ZXCVBN_SCORE=(int, 3),
     #
     # Konfiguracja wygaszania sesji
     #
@@ -142,6 +188,13 @@ env = environ.Env(
     #
     DJANGO_BPP_GOOGLE_ANALYTICS_PROPERTY_ID=(str, ""),
     DJANGO_BPP_GOOGLE_VERIFICATION_CODE=(str, "1111111111111111"),
+    #
+    # Licznik odsłon Umami (bpp.context_processors.umami). Identyfikator strony
+    # wpisuje bpp-deploy; pusty = nic nie jest liczone.
+    #
+    DJANGO_BPP_UMAMI_ENABLED=(bool, True),
+    DJANGO_BPP_UMAMI_WEBSITE_ID=(str, ""),
+    DJANGO_BPP_UMAMI_SCRIPT_URL=(str, "/_licznik/s.js"),
     #
     # Konfiguracja widoczności opcji "Oświadczenie KEN"
     #
@@ -178,6 +231,24 @@ env = environ.Env(
     # administratorzy poczty klienta mają znaną, zgłoszoną awarię po swojej
     # stronie, której nie naprawimy kodem.
     DJANGO_BPP_ROLLBAR_IGNORE_SMTP_AUTH_ERRORS=(bool, False),
+    #
+    # Sentry / GlitchTip (protokół Sentry) — patrz bpp.sentry_config.
+    # Pusty DSN = Sentry wyłączony (zachowanie jak przed jego dodaniem).
+    #
+    SENTRY_DSN=(str, ""),
+    # DSN dla błędów z PRZEGLĄDARKI — publiczny (widać go w HTML), dlatego
+    # osobny i nigdy nie brany z SENTRY_DSN. Pusty = nic się nie ładuje.
+    SENTRY_CLIENT_DSN=(str, ""),
+    # Pusty = to samo środowisko, które dostaje Rollbar
+    # (development / production / staging).
+    SENTRY_ENVIRONMENT=(str, ""),
+    # 0 = bez śledzenia wydajności (serwer GlitchTip jest mały).
+    SENTRY_TRACES_SAMPLE_RATE=(float, 0.0),
+    SENTRY_SEND_DEFAULT_PII=(bool, False),
+    #
+    # Liczba reverse-proxy przed Django dopisujących X-Forwarded-For
+    # (bpp-deploy: sam nginx = 1). Patrz django_bpp/client_ip.py.
+    DJANGO_BPP_TRUSTED_PROXY_COUNT=(int, 1),
     #
     # Liczniki w filtrac
     #
@@ -220,7 +291,10 @@ BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
 TIME_ZONE = "Europe/Warsaw"
 LANGUAGE_CODE = "pl"
-LANGUAGES = (("pl", "Polish"),)
+# FD 669: angielska wersja części publicznej. Nazwy języków w ich własnym
+# brzmieniu (tak pokazuje je przełącznik). Język wybiera się ciasteczkiem —
+# patrz ``django_bpp.jezyk``.
+LANGUAGES = (("pl", "Polski"), ("en", "English"))
 
 LOCALE_PATHS = [
     os.path.join(BASE_DIR, "locale"),
@@ -238,6 +312,34 @@ USE_TZ = True
 # wyłączony, degradacja miękka (DocxConversionError). Patrz
 # nowe_raporty.docx_export._convert_using_html2docx_service.
 HTML2DOCX_URL = env("DJANGO_BPP_HTML2DOCX_URL", default=None)
+
+# URL usługi GROBID (sidecar HTTP, np. ``http://grobid:8070``) — odczyt
+# metadanych publikacji z plików PDF: dostawca „Plik PDF” w importerze
+# publikacji i uzupełnianie danych w formularzu zgłoszeń. None => funkcja
+# wyłączona (nie ma jej w UI). Patrz ``import_common.grobid``.
+GROBID_URL = env("DJANGO_BPP_GROBID_URL", default=None)
+GROBID_TIMEOUT = env.int("DJANGO_BPP_GROBID_TIMEOUT", default=60)
+
+# EPO Open Patent Services (OPS) — import patentów po numerze publikacji
+# w importerze publikacji. Klucz i sekret aplikacji z darmowego konta
+# „OPS free” na https://developers.epo.org/. Bez obu wartości dostawca
+# „EPO (patenty)” jest niewidoczny. Patrz importer_publikacji.providers.epo.
+EPO_OPS_KEY = env("DJANGO_BPP_EPO_OPS_KEY", default=None)
+EPO_OPS_SECRET = env("DJANGO_BPP_EPO_OPS_SECRET", default=None)
+EPO_OPS_TIMEOUT = env.int("DJANGO_BPP_EPO_OPS_TIMEOUT", default=30)
+
+# Pliki licencji pokazywane na publicznej stronie /licencje/. W obrazach
+# Dockera leżą w /app (obok /app/src), w checkoucie deweloperskim w korzeniu
+# repozytorium — w obu przypadkach dwa poziomy nad BASE_DIR (src/django_bpp).
+# Brak pliku nie jest błędem: strona pokaże wtedy krótką informację.
+_KORZEN_REPO = os.path.abspath(os.path.join(BASE_DIR, "..", ".."))
+BPP_LICENSE_PATH = env(
+    "DJANGO_BPP_LICENSE_PATH", default=os.path.join(_KORZEN_REPO, "LICENSE")
+)
+BPP_THIRD_PARTY_LICENSES_PATH = env(
+    "DJANGO_BPP_THIRD_PARTY_LICENSES_PATH",
+    default=os.path.join(_KORZEN_REPO, "THIRD_PARTY_LICENSES.txt"),
+)
 
 STATIC_URL = "/static/"
 
@@ -309,11 +411,14 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "django_bpp.context_processors.conditional_password_status",
                 "bpp.context_processors.uczelnia.uczelnia",
+                "ewaluacja_common.context_processors.okres_ewaluacji",
                 "bpp.context_processors.config.bpp_configuration",
                 "bpp.context_processors.constance_config.constance_config",
                 "bpp.context_processors.global_nav.user",
                 "bpp.context_processors.google_analytics.google_analytics",
+                "bpp.context_processors.umami.umami",
                 "bpp.context_processors.rollbar.rollbar_client",
+                "bpp.context_processors.sentry.sentry_client",
                 "bpp.context_processors.pbn_token_aktualny.pbn_token_aktualny",
                 "bpp.context_processors.microsoft_auth.microsoft_auth_status",
                 "bpp.context_processors.orcid.orcid_auth_status",
@@ -322,24 +427,60 @@ TEMPLATES = [
                 "bpp.context_processors.testing.testing",
                 "bpp.context_processors.freshdesk.freshdesk_widget",
                 "cookielaw.context_processors.cookielaw",
-                "django_countdown.context_processors.countdown_context",
+                # Zapamiętany na żądaniu wariant
+                # ``django_countdown.context_processors.countdown_context``.
+                "bpp.context_processors.countdown.countdown_context",
                 "nowe_raporty.menu.raporty_menu",
+                "django_bpp.jezyk.kontekst_jezyka",
             ],
         },
     },
 ]
 
 MIDDLEWARE = [
-    "django.middleware.locale.LocaleMiddleware",
+    # First (outermost): fixes Content-Length of X-Accel-Redirect responses
+    # from django-sendfile as the very last step; under ASGI a mismatch makes
+    # uvicorn raise "Response content shorter than Content-Length".
+    "django_bpp.middleware.OffloadedFileContentLengthMiddleware",
+    # Pamięć na czas żądania (``bpp.util.pamiec_zadania.zapamietaj``) — na
+    # zewnątrz reszty, żeby obejmowała middleware, widok i render szablonu.
+    "bpp.util.pamiec_zadania.PamiecZadaniaMiddleware",
+    # Język z ciasteczka (nie z Accept-Language); admin zawsze po polsku.
+    "django_bpp.jezyk.JezykInterfejsuMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    # Zaraz po SecurityMiddleware: nagłówek CSP trafia też do odpowiedzi
+    # zwracanych wcześnie przez kolejne middleware (przekierowania, blokady).
+    "django_bpp.csp.ContentSecurityPolicyMiddleware",
     "bpp.middleware.MaliciousRequestBlockingMiddleware",  # Block malicious requests (pagination, PHP, .git, etc.) early
     "django.contrib.sessions.middleware.SessionMiddleware",
+    # Zaraz po sesji (tam chowa stronę), na zewnątrz reszty: ma widzieć komplet
+    # odpowiedzi, też przekierowania na logowanie.
+    "django_bpp.pobieranie.PobieranieMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # Zaraz po auth: konto zablokowane w trakcie sesji zostaje wylogowane,
+    # zanim cokolwiek dalej zobaczy request.user.
+    "django_bpp.middleware.WylogujNieaktywnychMiddleware",
+    # Right after auth (needs request.user), outside every middleware that may
+    # redirect to a login page: anonymous HTMX requests get HX-Redirect to the
+    # login page instead of a login form swapped into a fragment.
+    "django_bpp.middleware.HtmxLoginRedirectMiddleware",
+    # Konto, które musi mieć 2FA, a jeszcze go nie ustawiło — tylko strony
+    # ustawień. Przed wszystkim, co pokazuje dane.
+    "dwuskladnikowe.middleware.Wymog2FAMiddleware",
     "bpp.middleware.SiteResolutionMiddleware",  # After auth - resolves Site/Uczelnia from hostname
-    "django_countdown.middleware.CountdownBlockingMiddleware",  # After auth - needs request.user
-    "first_run_wizard.middleware.FirstRunWizardMiddleware",  # After auth middleware to have request.user
+    "bpp.middleware.UzytkownikHistoriiMiddleware",  # After auth - author of history entries
+    "bpp.middleware.UzytkownikMonitoringuMiddleware",  # Po auth: kto w GlitchTipie
+    "bpp.middleware.PodgladJakoGoscMiddleware",  # After auth - konfigurator wyglądu
+    # After auth: okres ewaluacji z adresu URL (/ewaluacja_metryki/2026-2030/...)
+    "ewaluacja_common.url_okres.OkresWUrlMiddleware",
+    # After auth - needs request.user. BPP-owa podklasa: przepuszcza /health/
+    # (healthcheck kontenera) mimo blokady przerwy technicznej.
+    "django_bpp.middleware.CountdownBlockingMiddleware",
+    # After auth middleware to have request.user. BPP-owa podklasa: dopóki
+    # kreator niedokończony, kto nie ma dostępu do kroku → logowanie admina.
+    "bpp_setup_wizard.middleware.BppFirstRunWizardMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django_bpp.middleware.ConditionalPasswordChangeMiddleware",
@@ -349,6 +490,12 @@ MIDDLEWARE = [
     # 'rollbar.contrib.django.middleware.RollbarNotifierMiddleware',
     "bpp.middleware.CustomRollbarNotifierMiddleware",
     "oauth_mcp.middleware.ApiReadOnlyForBearerMiddleware",
+    # Trashed record -> 410 Gone page. Below Rollbar so its process_exception
+    # runs first (an expected signal, not an error to report).
+    "bpp.middleware.RekordUsunietyMiddleware",
+    # Wyczerpana pula połączeń z bazą -> 503 z Retry-After. Też pod Rollbarem:
+    # przeciążenie (np. zalew scrapera) to nie błąd do zgłaszania.
+    "django_bpp.pula_polaczen.PrzeciazonaPulaPolaczenMiddleware",
     # AxesMiddleware MUSI być ostatnie — przechwytuje AxesBackendPermissionDenied
     # z backendu logowania i renderuje odpowiedź "konto zablokowane".
     "axes.middleware.AxesMiddleware",
@@ -358,12 +505,28 @@ MIDDLEWARE = [
 # dociągają jednak treść z endpointów spoza tego prefiksu (widgety HTMX
 # dashboardu, menu admin_tools, grappelli, ping session_security) — bez tych
 # wyjątków dostawały 302 na krok kreatora i wstawiały jego stronę w kafelki
-# dashboardu (#873).
+# dashboardu (#873). Podobnie requesty, które przeglądarka wysyła sama
+# (ikony) — nie są „wyjściem z kreatora" (FD#499). Domyślne prefiksy silnika
+# (`/static/`, `/media/`, `/admin/`…) dokłada sam.
 FIRST_RUN_WIZARD_SKIP_PREFIXES = (
     "/admin-dashboard/",
     "/admin_tools/",
     "/grappelli/",
     "/session_security/",
+    "/favicon.ico",
+    "/apple-touch-icon",
+    # Healthcheck musi odpowiadać 200 także na niedokonfigurowanej instalacji.
+    "/health/",
+    # Endpointy dev-only django-dev-helpers (/__autologin__/, /__dev_reload__/)
+    # — autologin jest z definicji anonimowy, nie może trafić na logowanie.
+    "/__",
+    # Drugi krok logowania: użytkownik jest tu jeszcze anonimowy, więc kreator
+    # odesłałby go z powrotem na logowanie.
+    "/accounts/login/2fa/",
+    # Wymuszone ustawianie 2FA — inaczej dwa middleware odsyłałyby do siebie.
+    "/bpp/profil/2fa/",
+    # Licencje oprogramowania — publiczne także przed konfiguracją.
+    "/licencje/",
 )
 
 INTERNAL_IPS = ("127.0.0.1",)
@@ -411,6 +574,7 @@ INSTALLED_APPS = [
     "denorm.apps.DenormAppConfig",
     "reversion",
     "reversion_compare",
+    "historia_zmian",  # źródło zmiany rewizji (FD#587)
     "djangoql",
     "cacheops",
     "constance",
@@ -440,6 +604,8 @@ INSTALLED_APPS = [
     "taggit",
     "columns",
     "zglos_publikacje.apps.ZglosPublikacjeConfig",
+    # FD 697: osiągnięcia artystyczne (przed adminem — rejestracja reversion).
+    "osiagniecia_artystyczne.apps.OsiagnieciaArtystyczneConfig",
     "formdefaults.apps.FormdefaultsConfig",
     "raport_slotow",
     "ranking_autorow",
@@ -457,7 +623,6 @@ INSTALLED_APPS = [
     "dal_select2",
     "grappelli",
     "django_bpp.apps.BppAdminConfig",  # replaced `django.contrib.admin`
-    "tabular_permissions",
     "dj_pagination",
     "admin_tools",
     "admin_tools.theming",
@@ -528,6 +693,7 @@ INSTALLED_APPS = [
     "oswiadczenia",
     "komparator_pbn",
     "import_polon",
+    "polon_api",
     "import_list_ministerialnych",
     "import_punktacji_zrodel",
     "snapshot_odpiec",
@@ -540,10 +706,12 @@ INSTALLED_APPS = [
     "przemapuj_zrodla_pbn",
     "przemapuj_zrodlo",
     "pbn_downloader_app",
+    "pbn_uzgadnianie",
     "pbn_wysylka_oswiadczen",
     "pbn_integrator",
     "pbn_import",
     "orcid_integration",
+    "dwuskladnikowe",
     "komparator_pbn_udzialy",
     "komparator_publikacji_pbn",
     "admin_dashboard",
@@ -554,7 +722,10 @@ INSTALLED_APPS = [
 
 PG_BASELINE = {
     "BASELINE_DIR": os.path.abspath(os.path.join(SITE_ROOT, "..", "baseline-sql")),
-    # Our image has plpython3u + pl_PL.UTF-8 locale — vanilla postgres doesn't.
+    # Budowa baseline od zera przechodzi przez migracje 0001-0439, ktore
+    # tworza funkcje w plpython3u — stockowy postgres go nie ma. Testy i CI
+    # chodza na stockowym postgres:18.6 (pyproject.toml), bo plpython
+    # zniknal w 0442. Obraz zamrozony: repo iplweb/bpp-dbserver archiwalne.
     "REBUILD_IMAGE": "iplweb/bpp_dbserver:psql-16.13",
     # bpp-specific exclusions on top of the generic django_session default.
     "PG_DUMP_EXTRA_EXCLUDE_TABLE_DATA": [
@@ -588,6 +759,17 @@ PROJECT_ROOT = BASE_DIR
 
 MULTISEEK_REGISTRY = "bpp.multiseek_registry"
 
+# FD#522: modele do wyboru w polu „Podstawowy model” źródła danych raportu
+# (Raporty → Źródła danych), w tej kolejności; pierwszy jest domyślny. Bez
+# tego ustawienia lista zawiera wszystkie modele w bazie (kilkaset pozycji).
+# Źródłem danych raportów jest realnie Rekord (po autorach filtruje się
+# w ramach Rekordu); gdy powstanie raport po samych autorach, wystarczy
+# dopisać tu model. To filtr formularza: źródła danych zapisane wcześniej
+# z innym modelem działają dalej i dają się edytować.
+FLEXIBLE_REPORTS_BASE_MODELS = [
+    "bpp.Rekord",
+]
+
 AUTOSLUG_SLUGIFY_FUNCTION = slugify_function
 
 LOGIN_REDIRECT_URL = "/"
@@ -615,6 +797,8 @@ def autoslug_gen():
 
 BAKER_CUSTOM_FIELDS_GEN = {
     "autoslug.fields.AutoSlugField": autoslug_gen,
+    # Baker szuka generatora po DOKŁADNEJ klasie pola, nie po klasie bazowej.
+    "bpp.stary_slug.AutoSlugFieldZHistoria": autoslug_gen,
     "django.contrib.postgres.fields.array.ArrayField": lambda: [],
     "django.contrib.postgres.search.SearchVectorField": lambda: None,
 }
@@ -648,12 +832,38 @@ COMPRESS_ROOT = STATIC_ROOT
 # modelu, dzięki czemu zmiana listy nie wymaga migracji.
 BPP_THEMES = [
     ("app-green", "Zielony"),
+    ("app-green-auto", "Zielony (jasny lub ciemny wg ustawień systemu)"),
+    ("app-green-ciemny", "Zielony ciemny"),
     ("app-blue", "Niebieski"),
+    ("app-blue-auto", "Niebieski (jasny lub ciemny wg ustawień systemu)"),
+    ("app-blue-ciemny", "Niebieski ciemny"),
     ("app-orange", "Pomarańczowy"),
+    ("app-orange-auto", "Pomarańczowy (jasny lub ciemny wg ustawień systemu)"),
+    ("app-orange-ciemny", "Pomarańczowy ciemny"),
     ("app-vizja", "Bursztynowo-granatowy (VIZJA)"),
+    (
+        "app-vizja-auto",
+        "Bursztynowo-granatowy (jasny lub ciemny wg ustawień systemu; VIZJA)",
+    ),
+    ("app-vizja-ciemny", "Bursztynowo-granatowy ciemny (VIZJA)"),
     ("app-mwsl", "Pomarańczowo-granatowy (MWSL)"),
-    ("app-uafm", "Czerwono-błękitny (UAFM)"),
+    (
+        "app-mwsl-auto",
+        "Pomarańczowo-granatowy (jasny lub ciemny wg ustawień systemu; MWSL)",
+    ),
+    ("app-mwsl-ciemny", "Pomarańczowo-granatowy ciemny (MWSL)"),
+    ("app-uafm", "Czerwono-błękitny"),
+    ("app-uafm-auto", "Czerwono-błękitny (jasny lub ciemny wg ustawień systemu)"),
+    ("app-uafm-ciemny", "Czerwono-błękitny ciemny"),
 ]
+
+# Motywy z konfiguratora wyglądu (src/bpp/static/scss/motywy/*.json) — bez
+# wpisu tutaj ani targetu w Gruntfile.js (kompiluje je task `motywy`).
+BPP_THEMES += wczytaj_motywy(zajete=[value for value, _label in BPP_THEMES])
+
+# Kompilator motywów konfiguratora wyglądu (osobny kontener, patrz
+# bpp/motyw_kompilator.py). Pusty = dev: jednorazowe `node serwer.js`.
+BPP_MOTYW_KOMPILATOR_URL = os.environ.get("DJANGO_BPP_MOTYW_KOMPILATOR_URL", "")
 
 COMPRESS_OFFLINE_CONTEXT = [
     {
@@ -731,19 +941,31 @@ if DJANGO_BPP_CSRF_EXTRA_ORIGINS:
 
 REDIS_HOST = env("DJANGO_BPP_REDIS_HOST")
 REDIS_PORT = env("DJANGO_BPP_REDIS_PORT")
+REDIS_PASSWORD = env("DJANGO_BPP_REDIS_PASSWORD") or None
+# Adres serwera Redisa bez numeru bazy, z hasłem (zakodowanym do URL-a),
+# jeśli jest ustawione. Wszystkie połączenia z Redisem budujemy z niego.
+REDIS_URL = redis_url(REDIS_HOST, REDIS_PORT, REDIS_PASSWORD)
 
-CELERY_BROKER_URL = (
-    f"redis://{REDIS_HOST}:{REDIS_PORT}/{env('DJANGO_BPP_REDIS_DB_BROKER')}"
-)
-CELERY_RESULT_BACKEND = (
-    f"redis://{REDIS_HOST}:{REDIS_PORT}/{env('DJANGO_BPP_REDIS_DB_CELERY')}"
-)
+CELERY_BROKER_URL = f"{REDIS_URL}/{env('DJANGO_BPP_REDIS_DB_BROKER')}"
+CELERY_RESULT_BACKEND = f"{REDIS_URL}/{env('DJANGO_BPP_REDIS_DB_CELERY')}"
 BROKER_URL = CELERY_BROKER_URL  # legacy alias for any third-party code
 
-CELERY_BROKER_TRANSPORT_OPTIONS = {
-    # Redis re-delivers in-flight task after this timeout if worker dies;
-    # must exceed longest job (PBN export, POLON import).
-    "visibility_timeout": 3600 * 6,
+# UWAGA NA NAZWĘ: aplikacja Celery ładuje ustawienia bez ``namespace``
+# (``config_from_object`` w celery_tasks.py), więc rozpoznaje stare nazwy
+# (``BROKER_TRANSPORT_OPTIONS``, ``CELERY_ROUTES``…), a ``CELERY_BROKER_*``
+# pomija BEZ OSTRZEŻENIA. Pod nazwą ``CELERY_BROKER_TRANSPORT_OPTIONS`` to
+# ustawienie nie działało i obowiązywała domyślna 1 godzina. Pilnuje tego
+# test src/django_bpp/tests/test_celery_visibility_timeout.py.
+#
+# Po tym czasie Redis uznaje zadanie POBRANE, ale NIEPOTWIERDZONE za zgubione
+# i wystawia je ponownie. Zadanie już wykonywane jest potwierdzone (nie ma
+# ``acks_late``), więc jego czas trwania nie ma tu znaczenia. Niepotwierdzone
+# są zadania czekające w rezerwie workera oraz odroczone (``countdown``/
+# ``eta``) — jeśli czekają dłużej niż ten limit, wykonają się w kilku
+# kopiach. Wartość musi więc przekraczać najdłuższe odroczenie: ponowienia
+# kolejki eksportu PBN sięgają 6 godzin (pbn_export_queue).
+BROKER_TRANSPORT_OPTIONS = {
+    "visibility_timeout": 3600 * 8,
 }
 
 CELERY_RESULT_EXTENDED = False
@@ -770,6 +992,12 @@ IMPORTER_STALL_TIMEOUT = env("IMPORTER_STALL_TIMEOUT", default=180, cast=int)
 # żeby był widoczny i konfigurowalny. Patrz crossref_bpp.models.
 CROSSREF_API_TIMEOUT = env("CROSSREF_API_TIMEOUT", default=30, cast=int)
 
+# Dostawca „PubMed” importera (NCBI E-utilities). Zapytania zawsze mają
+# ``tool=bpp``; adres e-mail kontaktu i klucz API NCBI są opcjonalne — klucz
+# podnosi limit z 3 do 10 zapytań na sekundę. Puste = nie wysyłamy.
+NCBI_EUTILS_EMAIL = env("DJANGO_BPP_NCBI_EUTILS_EMAIL", default="")
+NCBI_EUTILS_API_KEY = env("DJANGO_BPP_NCBI_EUTILS_API_KEY", default="")
+
 # Retencja (w dniach) plików XLS importu pracowników. Komenda zarządzająca
 # `usun_stare_pliki_importu_pracownikow` kasuje blob `plik_xls` importów
 # starszych niż tyle dni, zostawiając sam rekord i wiersze (historia
@@ -779,8 +1007,13 @@ IMPORT_PRACOWNIKOW_RETENCJA_DNI = env(
     "IMPORT_PRACOWNIKOW_RETENCJA_DNI", default=90, cast=int
 )
 
+# All denorm tasks (flush_via_queue, flush_batch, _flush_requeue and the legacy
+# flush_single) go to the dedicated "denorm" queue. Previously only the legacy
+# flush_single was routed here, so the actual recomputation ran on the default
+# "celery" queue. Every worker that should process denorm MUST consume both
+# queues (production: CELERY_QUEUE=celery,denorm; run-site: worker_extra_args).
 CELERY_ROUTES = [
-    {"denorm.tasks.flush_single": {"queue": "denorm"}},
+    {"denorm.tasks.*": {"queue": "denorm"}},
 ]
 
 CELERYBEAT_SCHEDULE = {
@@ -809,14 +1042,18 @@ CELERYBEAT_SCHEDULE = {
         "task": "oswiadczenia.tasks.remove_old_oswiadczenia_export_files",
         "schedule": timedelta(days=1),
     },
+    "cleanup-eksport-autora-files": {
+        "task": "bpp.tasks.usun_stare_eksporty_autora",
+        "schedule": timedelta(days=1),
+    },
     # Retencja porzuconych plików tmp kreatora zgłoszeń publikacji (anonimowy
     # formularz — porzucone uploady zostałyby na wolumenie media bez ograniczeń;
-    # anty-DoS na dysk, bpp #551). Kasuje sieroty >24h z osobnego katalogu tmp,
-    # nie ruszając finalnych załączników. Worker montuje media (jak sąsiednie
-    # cleanup-*), więc kasowanie działa.
+    # anty-DoS na dysk, bpp #551). Kasuje sieroty starsze niż 6 h z osobnego
+    # katalogu tmp, nie ruszając finalnych załączników. Worker montuje media
+    # (jak sąsiednie cleanup-*), więc kasowanie działa.
     "wyczysc-zglos-tmp-pliki": {
         "task": "zglos_publikacje.tasks.wyczysc_zglos_tmp_pliki",
-        "schedule": timedelta(hours=6),
+        "schedule": timedelta(hours=1),
     },
     # UWAGA na kolizję harmonogramów: o 3:30 startuje `rebuild_kolejnosc`
     # zaplanowany przez OFELIĘ (repozytorium bpp-deploy,
@@ -829,6 +1066,12 @@ CELERYBEAT_SCHEDULE = {
     "rebuild-pbn-author-match-cache": {
         "task": "importer_autorow_pbn.tasks.auto_rebuild_match_cache_task",
         "schedule": crontab(hour=4, minute=30),  # Daily at 4:30 AM
+    },
+    # Strażnik pobierania z API POL-on: przerywa pobieranie, w którym od
+    # 5 minut nie ma postępu (zawieszone zapytanie, zabity worker).
+    "polon-api-straz-pobierania": {
+        "task": "polon_api.tasks.straz_pobierania_polon",
+        "schedule": timedelta(minutes=1),
     },
     "pbn-export-queue-watchdog": {
         "task": "pbn_export_queue.tasks.queue_watchdog",
@@ -878,12 +1121,30 @@ CELERYBEAT_SCHEDULE = {
         "task": "oauth_mcp.tasks.usun_osierocone_aplikacje_oauth",
         "schedule": crontab(hour=1, minute=45),  # Daily at 1:45 AM
     },
+    # Siatka bezpieczeństwa dla importu POLON/absencji z pliku zabezpieczonego
+    # hasłem: odszyfrowaną kopię kasuje sam przebieg importu, ale nie gdy
+    # import anulowano przed startem, worker zginął twardo albo kasowanie
+    # się nie udało. Co 15 minut kasujemy pliki zakończonych importów oraz
+    # niezakończonych starszych niż doba.
+    "import-polon-usun-zalegle-pliki-z-haslem": {
+        "task": "import_polon.tasks.usun_zalegle_pliki_z_haslem_importu_polon",
+        "schedule": crontab(minute="*/15"),
+    },
+    # Typowe dyscypliny uczelni (najczęściej przypisywane w pracach z ostatnich
+    # lat) — podpowiedź w importerze i formularzu zgłoszeń, gdy autor nie ma
+    # dyscypliny na rok pracy (FD#620). Wynik siedzi w cache na dobę; przy
+    # pustym cache liczony na żądanie. Lekkie zapytanie GROUP BY.
+    "odswiez-typowe-dyscypliny": {
+        "task": "bpp.tasks.odswiez_typowe_dyscypliny",
+        "schedule": crontab(hour=5, minute=15),  # Daily at 5:15 AM
+    },
 }
 
 
 #
 SESSION_REDIS_HOST = REDIS_HOST
 SESSION_REDIS_PORT = REDIS_PORT
+SESSION_REDIS_PASSWORD = REDIS_PASSWORD
 SESSION_REDIS_DB = env("DJANGO_BPP_REDIS_DB_SESSION")
 SESSION_REDIS_PREFIX = "session"
 
@@ -903,6 +1164,32 @@ DATABASES = {
         "CONN_MAX_AGE": env("DJANGO_BPP_CONN_MAX_AGE"),
     },
 }
+
+# Pula połączeń w procesie (psycopg 3 + Django ≥ 5.1). Bez niej każde
+# żądanie otwiera nowe połączenie: na produkcji ok. 9 ms na samo logowanie
+# SCRAM (pomiar UMLub 07.12.2026). Domyślnie wyłączona i włączana zmienną
+# środowiskową tylko w appserverze: ``denorm_queue`` trzyma LISTEN na swoim
+# połączeniu, którego nie wolno oddać do puli, a procesy Celery i polecenia
+# ``manage.py`` nic na puli nie zyskują. Pula wymaga ``CONN_MAX_AGE = 0``.
+if env("DJANGO_BPP_DB_POOL"):
+    options = DATABASES["default"].setdefault("OPTIONS", {})
+    options["pool"] = {
+        "min_size": env("DJANGO_BPP_DB_POOL_MIN_SIZE"),
+        "max_size": env("DJANGO_BPP_DB_POOL_MAX_SIZE"),
+        "timeout": env("DJANGO_BPP_DB_POOL_TIMEOUT"),
+        "max_lifetime": env("DJANGO_BPP_DB_POOL_MAX_LIFETIME"),
+    }
+    DATABASES["default"]["CONN_MAX_AGE"] = 0
+    # Sprawdzaj połączenie przy pobraniu z puli. Połączenie może po cichu
+    # umrzeć, gdy leży bezczynne: pgbouncer w bpp-deploy ustawia bazie
+    # ``idle_session_timeout`` (domyślnie 10 min), a ``min_size`` połączeń
+    # pula trzyma bez końca. Bez sprawdzenia pierwsze żądanie po ciszy
+    # dostałoby błąd bazy. Koszt: jedno krótkie zapytanie na żądanie.
+    DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
+
+# Wyczerpana pula (``psycopg_pool.PoolTimeout``) to przeciążenie, nie błąd:
+# ``django_bpp.pula_polaczen`` odpowiada wtedy 503 z tym ``Retry-After``.
+DJANGO_BPP_DB_POOL_RETRY_AFTER = env("DJANGO_BPP_DB_POOL_RETRY_AFTER")
 
 if (DATABASES["default"]["HOST"] in ["localhost", "127.0.0.1"]) or (
     env("DJANGO_BPP_DB_DISABLE_SSL")
@@ -931,6 +1218,28 @@ SECRET_KEY = env("DJANGO_BPP_SECRET_KEY")
 # system-check WARNING (zglos_publikacje/checks.py) sygnalizuje placeholder.
 ALTCHA_HMAC_KEY = env("ALTCHA_HMAC_KEY")
 ZGLOS_CAPTCHA_ENABLED = env("ZGLOS_CAPTCHA_ENABLED")
+# Formularz zgłoszeń publikacji: limit zakończonych zgłoszeń na godzinę
+# (anonim — per IP klienta, zalogowany — per konto; 0 = brak limitu) oraz
+# łączny limit rozmiaru załączników jednego zgłoszenia (MB).
+ZGLOS_LIMIT_NA_GODZINE = env("ZGLOS_LIMIT_NA_GODZINE")
+ZGLOS_LIMIT_NA_GODZINE_ZALOGOWANI = env("ZGLOS_LIMIT_NA_GODZINE_ZALOGOWANI")
+ZGLOS_MAX_LACZNY_ROZMIAR_MB = env("ZGLOS_MAX_LACZNY_ROZMIAR_MB")
+# Pliki kroku 2 kreatora zgłoszeń trafiają na dysk od razu, zanim zgłoszenie
+# zostanie zakończone (i policzone do ZGLOS_LIMIT_NA_GODZINE). Bez tych limitów
+# anonim mógłby, porzucając kreator w kolejnych sesjach, zapełnić wolumen
+# media. Limit na klienta (IP anonima / konto) w MB na godzinę i łączny próg
+# katalogu plików tymczasowych w MB; 0 = brak limitu.
+ZGLOS_LIMIT_PLIKOW_MB_NA_GODZINE = env("ZGLOS_LIMIT_PLIKOW_MB_NA_GODZINE")
+ZGLOS_TMP_MAX_MB = env("ZGLOS_TMP_MAX_MB")
+# Eksport publikacji autora zlecany przez anonimów: limit nowych zadań na IP
+# klienta na godzinę oraz limit jednocześnie oczekujących/przetwarzanych
+# zadań anonimowych (0 = brak limitu). Zalogowanych i redakcji nie dotyczy.
+EKSPORT_AUTORA_LIMIT_ANON_IP_NA_GODZINE = env(
+    "DJANGO_BPP_EKSPORT_AUTORA_LIMIT_ANON_IP_NA_GODZINE"
+)
+EKSPORT_AUTORA_LIMIT_ANON_W_KOLEJCE = env(
+    "DJANGO_BPP_EKSPORT_AUTORA_LIMIT_ANON_W_KOLEJCE"
+)
 INSTALLED_APPS += ["django_altcha"]
 
 # Widget wsparcia Freshdesk: osobne widgety dla zalogowanych i anonimów.
@@ -941,19 +1250,89 @@ FRESHDESK_WIDGET_ID = env("DJANGO_BPP_FRESHDESK_WIDGET_ID")
 FRESHDESK_WIDGET_ID_ANON = env("DJANGO_BPP_FRESHDESK_WIDGET_ID_ANON")
 FRESHDESK_WIDGET_JWT_SECRET = env("DJANGO_BPP_FRESHDESK_WIDGET_JWT_SECRET")
 
-# Klucz Fernet do szyfrowania sekretów integracji (DSpace itd.).
+# Klucz Fernet do szyfrowania sekretów integracji w bazie (tokeny PBN,
+# hasło Clarivate, sekret ORCID, hasło DSpace) — pola EncryptedTextField.
 # Wygeneruj: python -c "from cryptography.fernet import Fernet;
 #   print(Fernet.generate_key().decode())"
+# Można podać kilka kluczy rozdzielonych przecinkami: pierwszy szyfruje,
+# kolejne tylko odszyfrowują (rotacja: manage.py zaszyfruj_sekrety --rotuj).
+FIELD_ENCRYPTION_KEY = env("DJANGO_BPP_FIELD_ENCRYPTION_KEY", default="")
+# Dawna nazwa klucza — nadal obsługiwana (odczyt; szyfruje, gdy brak
+# DJANGO_BPP_FIELD_ENCRYPTION_KEY).
 DSPACE_CREDENTIALS_KEY = env("DSPACE_CREDENTIALS_KEY", default="")
+
+# Bezpiecznik „lokalna kopia produkcji": wstrzymuje AUTOMATY wysyłające do PBN
+# (ponowienie kolejki po zalogowaniu, watchdog, łańcuch „następny z kolejki",
+# wycofanie/wysyłka zlecane przez kosz). Ręczna wysyłka rekordu działa dalej.
+# Produkcja: wyłączone. ``settings/local.py`` włącza to domyślnie — deweloper
+# z kopią bazy klienta i prawdziwym tokenem nie może niczego wysłać do PBN
+# przypadkiem. Patrz ``pbn_export_queue/bezpiecznik.py``.
+PBN_WSTRZYMAJ_AUTOMATY = env(
+    "DJANGO_BPP_PBN_WSTRZYMAJ_AUTOMATY", default=False, cast=bool
+)
 
 SENDFILE_URL = MEDIA_URL
 
-# django-password-policies
+# Polityka haseł wg NIST SP 800-63B (rev. 4): długość zamiast reguł
+# złożoności, bez cyklicznej rotacji.
+PASSWORD_MIN_LENGTH = env("DJANGO_BPP_PASSWORD_MIN_LENGTH")
 
-# Zmiana hasla co 30 dni
-PASSWORD_DURATION_SECONDS = int(
-    os.getenv("DJANGO_BPP_PASSWORD_DURATION_SECONDS", str((60 * 60 * 24) * 30))
-)
+# Ważność linku resetu hasła (``django_bpp.reset_hasla``): doba, jak
+# wcześniej w ``django-password-policies``.
+PASSWORD_RESET_TIMEOUT = 24 * 60 * 60
+
+# django-password-policies: bez wymogu liter, cyfr i znaków specjalnych.
+# Zostają: zakaz >3 jednakowych znaków z rzędu, popularnych ciągów
+# (qwerty, 12345…), adresu e-mail jako hasła i historia haseł.
+PASSWORD_MIN_LETTERS = 0
+PASSWORD_MIN_NUMBERS = 0
+PASSWORD_MIN_SYMBOLS = 0
+PASSWORD_MIN_ENTROPY_SHORT = 0
+PASSWORD_MIN_ENTROPY_LONG = 0
+
+# Walidatory Django -- obowiązują tam, gdzie nie ma formularza
+# password_policies: admin, kreator pierwszego uruchomienia, createsuperuser.
+AUTH_PASSWORD_VALIDATORS = [
+    {
+        "NAME": "django.contrib.auth.password_validation."
+        "UserAttributeSimilarityValidator"
+    },
+    {
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        "OPTIONS": {"min_length": PASSWORD_MIN_LENGTH},
+    },
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {
+        "NAME": "django_bpp.password_validation.SimplePatternPasswordValidator",
+        "OPTIONS": {"min_unique_chars": 5},
+    },
+    {"NAME": "django_bpp.password_validation.ContextWordsPasswordValidator"},
+    {"NAME": "django_bpp.password_validation.PersonalDataPasswordValidator"},
+    {"NAME": "django_bpp.password_validation.ZxcvbnPasswordValidator"},
+    {"NAME": "django_bpp.password_validation.PwnedPasswordValidator"},
+]
+
+# Dodatkowe słowa kontekstowe zakazane w hasłach (obok „bpp”, „bibliografia”,
+# nazwy/skrótu uczelni i domeny); lista rozdzielona przecinkami.
+BPP_HASLA_SLOWA_KONTEKSTOWE = env("DJANGO_BPP_PASSWORD_CONTEXT_WORDS")
+
+# Sprawdzanie haseł w Have I Been Pwned metodą k-anonimowości (wysyłany
+# jest tylko krótki prefiks skrótu). Wymaga dostępu HTTPS (port 443) do
+# serwisu Have I Been Pwned — szczegóły w docs/administrator/zaawansowane.md.
+BPP_HASLA_SPRAWDZAJ_WYCIEKI = env("DJANGO_BPP_PASSWORD_CHECK_PWNED")
+
+# Minimalna ocena siły hasła wg zxcvbn (0–4, liczona lokalnie; 0 wyłącza).
+# 3 ≈ hasło wymagające ok. 10^8–10^10 prób przy zgadywaniu offline.
+BPP_HASLA_MIN_SILA_ZXCVBN = env("DJANGO_BPP_PASSWORD_MIN_ZXCVBN_SCORE")
+
+# Rotacja haseł domyślnie wyłączona (0). Instalacja, która jej potrzebuje,
+# ustawia liczbę sekund, np. 2592000 = 30 dni.
+PASSWORD_DURATION_SECONDS = int(os.getenv("DJANGO_BPP_PASSWORD_DURATION_SECONDS", "0"))
+# Krok 2 przejścia między uczelniami musi dojść do widoku także przy
+# wymuszonej zmianie hasła — widok sam odmawia i anuluje stan na drugiej
+# domenie; przekierowanie na zmianę hasła zostawiłoby ten stan żywy.
+_SCIEZKI_BEZ_WYMUSZANIA_ZMIANY = [r"^/przejdz-na-uczelnie/\d+/token/$"]
+PASSWORD_CHANGE_MIDDLEWARE_EXCLUDED_PATHS = _SCIEZKI_BEZ_WYMUSZANIA_ZMIANY
 
 PASSWORD_USE_HISTORY = env("DJANGO_BPP_USE_PASSWORD_HISTORY")
 
@@ -979,6 +1358,11 @@ MEDIA_ROOT = env("DJANGO_BPP_MEDIA_ROOT")
 SENDFILE_ROOT = MEDIA_ROOT
 
 GOOGLE_ANALYTICS_PROPERTY_ID = env("DJANGO_BPP_GOOGLE_ANALYTICS_PROPERTY_ID")
+
+UMAMI_ENABLED = env("DJANGO_BPP_UMAMI_ENABLED")
+UMAMI_WEBSITE_ID = env("DJANGO_BPP_UMAMI_WEBSITE_ID").strip()
+# Skrypt wysyła odsłony na <katalog skryptu>/api/send.
+UMAMI_SCRIPT_URL = env("DJANGO_BPP_UMAMI_SCRIPT_URL")
 
 WEBMASTER_VERIFICATION = {"google": env("DJANGO_BPP_GOOGLE_VERIFICATION_CODE")}
 
@@ -1081,7 +1465,7 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "oauth_mcp.authentication.StrictOAuth2Authentication",
         "rest_framework.authentication.SessionAuthentication",
-        "rest_framework.authentication.BasicAuthentication",
+        "api_v1.authentication.BasicAuthenticationBez2FA",
     ],
     # Globalny throttling pozostaje WYŁĄCZONY (mpasternak, 6.06.2020) — brak
     # DEFAULT_THROTTLE_CLASSES, więc większość endpointów nie jest limitowana.
@@ -1093,6 +1477,9 @@ REST_FRAMEWORK = {
         "search_anon": "60/minute",
         "search_user": "240/minute",
     },
+    # Domyślne get_ident DRF (inne throttle niż Search*) — ta sama liczba
+    # proxy co BPP_TRUSTED_PROXY_COUNT; bez tego DRF bierze cały nagłówek XFF.
+    "NUM_PROXIES": env("DJANGO_BPP_TRUSTED_PROXY_COUNT"),
 }
 
 BPP_WALIDUJ_AFILIACJE_AUTOROW = (
@@ -1111,7 +1498,7 @@ CHANNEL_LAYERS = {
     "default": {
         "BACKEND": "channels_redis.core.RedisChannelLayer",
         "CONFIG": {
-            "hosts": [(REDIS_HOST, REDIS_PORT)],
+            "hosts": [REDIS_URL],
             "prefix": get_channels_prefix(),
         },
     },
@@ -1153,11 +1540,21 @@ CHANNELS_BROADCAST_ENABLE_ANONYMOUS = True
 # (extraChannels=[operation.pk]). Skutkiem braku było: dane importują się,
 # ale pasek postępu stoi i strona nie przekierowuje po zakończeniu —
 # użytkownik musiał ręcznie odświeżać. Autoryzator przepuszcza kanał-stronę
-# operacji wyłącznie jej właścicielowi. Kanały liveop.* jadą tokenem
-# (subscription_token) i omijają ten autoryzator.
+# operacji (i kanał importu dyscyplin) wyłącznie jej właścicielowi.
+# Kanały liveop.* jadą tokenem (subscription_token) i omijają ten autoryzator.
 CHANNELS_BROADCAST_SUBSCRIPTION_AUTHORIZER = (
     "long_running.authorizers.authorize_operation_channel"
 )
+
+# Gniazdo otwiera każda strona, więc na zwykłej stronie ma się łączyć bez
+# zapytań do bazy (po restarcie wszystkie otwarte karty łączą się naraz).
+# Zaległe powiadomienia (Notification) BPP zapisuje tylko dla kanałów
+# konkretnych operacji i tylko dla nich ich szukamy — wynik operacji
+# zakończonej, zanim przeglądarka się podłączyła, nadal dochodzi.
+CHANNELS_BROADCAST_REPLAY_AUDIENCE_CHANNELS = False
+# Nazwa użytkownika w sesji (Redis) zamiast czytania konta z bazy. Strona
+# czekająca na operację nadal sprawdza konto w bazie.
+CHANNELS_BROADCAST_SESSION_IDENTITY = True
 
 
 # django-compressor nazywa każdy plik wyjściowy 12-znakowym hashem jego
@@ -1175,68 +1572,14 @@ CHANNELS_BROADCAST_SUBSCRIPTION_AUTHORIZER = (
 # więc katalog jest statyczny:
 COMPRESS_OUTPUT_DIR = "CACHE"
 
-# django-tabular-permissions
-
-TABULAR_PERMISSIONS_CONFIG = {
-    "exclude": {
-        "override": False,
-        "apps": [
-            "favicon",
-            "taggit",
-            "test_bpp",
-            "rozbieznosci",
-            "rozbieznosci_dyscyplin",
-            "sessions",
-            "sites",
-            "contenttypes",
-            "raport_slotow",
-            "multiseek",
-            "messages_extends",
-            "menu",
-            "sites",
-            "robots",
-            "pbn_api",
-            "admin",
-            "auth",
-            "password_policies",
-            "channels_broadcast",
-            "dashboard",
-            "django.contrib.contenttypes",
-            "egeria",
-            "eksport_pbn",
-            "import_dyscyplin",
-            "import_list_if",
-            "import_pracownikow",
-            "integrator2",
-            "admin_tools",
-        ],
-        "models": [
-            "bpp.cache_punktacja_autora",
-            "bpp.cache_punktacja_autora_query",
-            "bpp.cache_punktacja_autora_query_view",
-            "bpp.cache_punktacja_autora_sum",
-            "bpp.cache_punktacja_autora_sum_group_ponizej",
-            "bpp.cache_punktacja_autora_sum_gruop",
-            "bpp.cache_punktacja_autora_sum_ponizej",
-            "bpp.cache_punktacja_dyscypliny",
-            "bpp.sumy_wydawnictwo_zwarte_view",
-            "bpp.opi_2012_afiliacja_do_wydzialu",
-            "bpp.opi_2012_tytul_cache",
-            "bpp.nowe_sumy_view",
-            "bpp.autorzy",
-            "bpp.rekord",
-            "bpp.rekord_view",
-            "bpp.autorzy_view",
-        ],
-        "function": "tabular_permissions.helpers.dummy_permissions_exclude",
-    },
-}
-
-# PERMISSIONS_WIDGET_PATCH_GROUPADMIN = False
-# PERMISSIONS_WIDGET_PATCH_USERADMIN = True
-
 DBTEMPLATES_USE_REVERSION = True
 DBTEMPLATES_USE_REVERSION_COMPARE = True
+
+# Porównanie wersji (reversion-compare, strona „Historia" w adminie): klucze
+# obce porównujemy po ID. Domyślnie biblioteka uznaje KAŻDE pole FK za
+# zmienione, gdy w wersji zmieniło się cokolwiek (np. sam tytuł), i zalewa
+# diff niezmienionymi słownikami.
+REVERSION_COMPARE_FOREIGN_OBJECTS_AS_ID = True
 
 # Nasza tabela django_template ma kilka wierszy (override'y frontendu), a admin
 # rozwiazuje ~150 szablonow na strone. Bez tej flagi dbtemplates pytalby DB o
@@ -1343,7 +1686,24 @@ if MICROSOFT_AUTH_CLIENT_ID:
             )
         ) from e
     MICROSOFT_AUTH_CLIENT_SECRET = env("MICROSOFT_AUTH_CLIENT_SECRET")
-    MICROSOFT_AUTH_TENANT_ID = env("MICROSOFT_AUTH_TENANT_ID")
+    # Zalecany konkretny katalog Entra ID (GUID lub domena). Pusty ->
+    # "common" (tryb wielokatalogowy): start nie jest blokowany, ale system
+    # check bpp.W201 i komunikat dla superusera ostrzegają o konfiguracji.
+    MICROSOFT_AUTH_TENANT_ID = normalize_microsoft_tenant_id(
+        env("MICROSOFT_AUTH_TENANT_ID")
+    )
+    # Automatyczne wiązanie nowego konta Microsoft z istniejącym kontem BPP
+    # z uprawnieniami / hasłem lokalnym po samym e-mailu — domyślnie wyłączone.
+    MICROSOFT_AUTH_LINK_BY_EMAIL = env("MICROSOFT_AUTH_LINK_BY_EMAIL")
+    # Tryb wielokatalogowy: domyślnie logują się wyłącznie konta Microsoft już
+    # powiązane z BPP (bez wiązania po e-mailu i zakładania nowych kont).
+    MICROSOFT_AUTH_MULTI_TENANT_ALLOW_LINKING = env(
+        "MICROSOFT_AUTH_MULTI_TENANT_ALLOW_LINKING"
+    )
+    # Konto Microsoft bez skrzynki (token bez claimu ``email``): dopasuj je
+    # po UPN (``preferred_username``), o ile ma postać adresu e-mail. Tylko
+    # przy konkretnym katalogu (MICROSOFT_AUTH_TENANT_ID) — domyślnie wyłączone.
+    MICROSOFT_AUTH_UPN_JAKO_EMAIL = env("MICROSOFT_AUTH_UPN_JAKO_EMAIL")
     MICROSOFT_AUTH_LOGIN_TYPE = "ma"
     MICROSOFT_AUTH_EXTRA_SCOPES = env("MICROSOFT_AUTH_EXTRA_SCOPES")
 
@@ -1360,7 +1720,7 @@ if MICROSOFT_AUTH_CLIENT_ID:
     # to avoid unnecessary network traffic on every page load
 
     AUTHENTICATION_BACKENDS = [
-        "microsoft_auth.backends.MicrosoftAuthenticationBackend",
+        "bpp.auth.microsoft.BppMicrosoftAuthenticationBackend",
         "django.contrib.auth.backends.ModelBackend",
     ]
 
@@ -1375,6 +1735,11 @@ if MICROSOFT_AUTH_CLIENT_ID:
 # To jest URL, na który użytkownik zostanie przekierowany po wylogowaniu z Microsoft
 # Musi być zarejestrowany w aplikacji Azure AD jako Reply URL
 MICROSOFT_AUTH_LOGOUT_REDIRECT_URL = "/"
+
+# Callback logowania Microsoft przekierowuje na ``next`` z podpisanego stanu;
+# hook odrzuca adresy spoza tego hosta. Ustawienie jest nieszkodliwe, gdy
+# biblioteka ``microsoft_auth`` nie jest używana.
+MICROSOFT_AUTH_CALLBACK_HOOK = "bpp.auth.microsoft_hooks.bezpieczny_next"
 
 #
 # Koniec konfiguracji django-microsoft-auth
@@ -1483,6 +1848,10 @@ if _OIDC_CONFIG:
     OIDC_CREATE_USER = True
     # Zapamiętaj id_token w sesji — potrzebny jako id_token_hint przy logout.
     OIDC_STORE_ID_TOKEN = True
+    # Limit czasu (połączenie, odczyt) żądań do IdP z callbacku (token,
+    # userinfo, JWKS). Callback jest dostępny dla anonima; domyślne None
+    # w mozilla-django-oidc pozwala zawieszonemu IdP trzymać worker bez końca.
+    OIDC_TIMEOUT = (5, 15)
 
     AUTHENTICATION_BACKENDS = list(AUTHENTICATION_BACKENDS) + [
         "oidc_integration.backends.BppOIDCBackend",
@@ -1524,6 +1893,11 @@ AXES_LOCKOUT_TEMPLATE = "axes_lockout.html"
 # REMOTE_ADDR = IP nginxa i komponent (ip_address) lockoutu zlałby się do jednej
 # wartości dla wszystkich. Patrz django_bpp/client_ip.py.
 AXES_CLIENT_IP_CALLABLE = "django_bpp.client_ip.get_client_ip"
+# Ile proxy przed Django dokleja wpis do X-Forwarded-For (IP klienta = N-ty
+# wpis od prawej). Domyślnie 1 (nginx z bpp-deploy jest brzegiem). Większa
+# wartość tylko gdy przed nginx stoi kolejne proxy, które samo dokleja
+# $remote_addr — inaczej klient wybiera sobie IP.
+BPP_TRUSTED_PROXY_COUNT = env("DJANGO_BPP_TRUSTED_PROXY_COUNT")
 # Handler bazodanowy (domyślny) działa jednolicie w dev/test/prod; cache handler
 # byłby no-op pod DummyCache (dev/test). Tabela AccessAttempt daje wgląd w adminie.
 #
@@ -1541,6 +1915,13 @@ EMAIL_CONFIG = env.email("EMAIL_URL")
 vars().update(EMAIL_CONFIG)
 SERVER_EMAIL = env("SERVER_EMAIL")
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL")
+
+# Per uczelnia (FD#672): DEFAULT_FROM_EMAIL_<SKROT>, SERVER_EMAIL_<SKROT>,
+# EMAIL_URL_<SKROT> — patrz ``bpp.poczta`` i ``django_bpp.poczta_env``.
+POCZTA_UCZELNI = poczta_uczelni_z_env(os.environ)
+if EMAIL_BACKEND == "django.core.mail.backends.smtp.EmailBackend":  # noqa: F821
+    # Ten sam backend SMTP, ale umie wysłać przez serwer uczelni (FD#672).
+    EMAIL_BACKEND = "bpp.poczta.SMTPUczelniBackend"
 
 #
 # Koniec konfiguracji serwera pocztowego
@@ -1574,6 +1955,9 @@ DJANGO_EASY_AUDIT_PROPAGATE_EXCEPTIONS = True
 DJANGO_EASY_AUDIT_WATCH_REQUEST_EVENTS = False
 DJANGO_EASY_AUDIT_ADMIN_SHOW_REQUEST_EVENTS = False
 DJANGO_EASY_AUDIT_READONLY_EVENTS = True
+# Backend zapisu maskujący pola EncryptedTextField (sekrety integracji)
+# w ``changed_fields`` i ``object_json_repr`` — patrz bpp/easyaudit_shim.py.
+DJANGO_EASY_AUDIT_LOGGING_BACKEND = "bpp.easyaudit_shim.BackendMaskujacySekrety"
 DJANGO_EASY_AUDIT_CRUD_DIFFERENCE_CALLBACKS = [
     "bpp.util.dont_log_anonymous_crud_events"
 ]
@@ -1699,7 +2083,14 @@ ENABLE_SITEMAPS = env("DJANGO_BPP_ENABLE_SITEMAPS", default=True, cast=bool)
 if ENABLE_SITEMAPS:
     STATICSITEMAPS_ROOT_SITEMAP = "django_bpp.sitemaps.django_bpp_sitemaps"
     STATICSITEMAPS_REFRESH_AFTER = 24 * 60
-    STATICSITEMAPS_ROOT_DIR = os.path.relpath(STATIC_ROOT, os.getcwd())
+    # Katalog (STATIC_ROOT) zna SitemapStorage, a ROOT_DIR musi być pusty:
+    # static_sitemaps dokleja go też do nazwy pliku, a Django (od 4.2.14)
+    # odrzuca w Storage.save() nazwy bezwzględne i zawierające "..".
+    STATICSITEMAPS_STORAGE = "django_bpp.storage.SitemapStorage"
+    STATICSITEMAPS_ROOT_DIR = ""
+    # Bez tego indeks linkuje pliki przez http:// (adresy w samych plikach
+    # są już https -- patrz BppSitemap.protocol).
+    STATICSITEMAPS_FORCE_PROTOCOL = "https"
 else:
     if "static_sitemaps" in INSTALLED_APPS:
         INSTALLED_APPS.remove("static_sitemaps")
@@ -1715,8 +2106,27 @@ SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SECURE = True
 
 LANGUAGE_COOKIE_SECURE = True
+# Wybór języka (FD 669) pamiętamy rok — domyślnie ciasteczko sesyjne.
+LANGUAGE_COOKIE_AGE = 365 * 24 * 60 * 60
 
 X_FRAME_OPTIONS = "SAMEORIGIN"
+
+# Content-Security-Policy (django_bpp.csp.ContentSecurityPolicyMiddleware).
+# Domyślnie WŁĄCZONE w trybie Report-Only — przeglądarka tylko raportuje
+# naruszenia, niczego nie blokuje. Pusta polityka = domyślna z django_bpp.csp.
+BPP_CSP_ENABLED = env("DJANGO_BPP_CSP_ENABLED")
+BPP_CSP_REPORT_ONLY = env("DJANGO_BPP_CSP_REPORT_ONLY")
+BPP_CSP_POLICY = env("DJANGO_BPP_CSP_POLICY")
+BPP_CSP_REPORT_URI = env("DJANGO_BPP_CSP_REPORT_URI")
+# Druga, ostra polityka (script-src bez 'unsafe-inline'/'unsafe-eval'), zawsze
+# Report-Only, dla części odpowiedzi (osobny, niższy odsetek dla panelu
+# administracyjnego) — raporty do
+# BPP_CSP_REPORT_URI albo do GlitchTip z SENTRY_CLIENT_DSN.
+BPP_CSP_OSTRA_RAPORTUJ = env("DJANGO_BPP_CSP_OSTRA_RAPORTUJ")
+BPP_CSP_RAPORT_PROCENT = env("DJANGO_BPP_CSP_RAPORT_PROCENT")
+BPP_CSP_RAPORT_PROCENT_ADMIN = env("DJANGO_BPP_CSP_RAPORT_PROCENT_ADMIN")
+BPP_CSP_OSTRA_POMIJAJ_PREFIKSY = env("DJANGO_BPP_CSP_OSTRA_POMIJAJ_PREFIKSY")
+BPP_CSP_PREFIKSY_ADMINA = env("DJANGO_BPP_CSP_PREFIKSY_ADMINA")
 
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 5000
 
@@ -1740,11 +2150,29 @@ DJANGO_BPP_SKROT_WYDZIALU_W_NAZWIE_JEDNOSTKI = env(
 # polish-inflection: słowo spoza słownika SGJP → passthrough (nie błąd renderu)
 POLISH_INFLECTION_STRICT = False
 
+# Nazwy, których polish-inflection nie odmieni: obce słowo i literówka
+# w nazwie z pakietu zewnętrznego. Błędy odmiany zwykłych polskich nazw
+# poprawiamy w polish-inflection, nie tutaj.
+_BIERNIK_WYJATKI = {
+    "Ignorowany Scientist (PBN)": "Ignorowanego Scientista (PBN)",
+    "Wartość domyslna dla pola formularza": "Wartość domyślną dla pola formularza",
+}
+POLISH_INFLECTION_PHRASE_OVERRIDES = {
+    (fraza, "biernik"): forma for fraza, forma in _BIERNIK_WYJATKI.items()
+}
+
 #
 # Po zalogowaniu się do PBN ustalamy, że token jest ważny [TYLE] godzin
 #
 
 PBN_TOKEN_HOURS_GRACE_TIME = 24
+
+# „Uzgodnij z PBN”: po tylu godzinach od pobrania dane z PBN uznajemy za
+# stare — ekran ostrzega i wskazuje, jak je odświeżyć (uruchomić wolno).
+PBN_UZGADNIANIE_DANE_AKTUALNE_GODZIN = 24
+# Ile zapytań do PBN naraz przy pobieraniu danych do uzgadniania (jak
+# „Pobieranie danych z PBN”: 8 wątków).
+PBN_UZGADNIANIE_WATKI = 8
 
 #
 # Ograniczanie eksportu z Admina
@@ -1829,6 +2257,28 @@ ROLLBAR_SCRUB_FIELDS = [
     "x-app-token",
     "cookie",
     "set-cookie",
+    "pbn_token",
+    # tokeny sesji/formularzy i jednorazowe:
+    "csrfmiddlewaretoken",
+    "sessionid",
+    "ott",
+    # sekrety integracji trzymane w modelu Uczelnia:
+    "pbn_app_token",
+    "orcid_client_secret",
+    "dspace_api_password",
+    "clarivate_password",
+    # hasło do zaszyfrowanego pliku Excel w imporcie POLON/absencji (pole
+    # formularza ``haslo_do_pliku`` + zmienna lokalna ``haslo`` w ramkach):
+    "haslo_do_pliku",
+    "haslo",
+    # formularze haseł Django (zmiana, reset, ustawienie w adminie) i podpis
+    # z linku resetu hasła (zmienne ramek przy wysyłce maila):
+    "old_password",
+    "new_password1",
+    "new_password2",
+    "password1",
+    "password2",
+    "signature",
 ]
 
 ROLLBAR = {
@@ -1847,6 +2297,19 @@ ROLLBAR = {
         ),
     ),
 }
+
+#
+# Sentry / GlitchTip — inicjalizacja w bpp.sentry_config.configure_sentry()
+# (z BppConfig.ready, obok Rollbara), TYLKO gdy SENTRY_DSN jest niepusty.
+# Oba backendy mogą działać równolegle; zgłoszenia z kodu idą przez
+# bpp.zglaszanie_bledow do każdego skonfigurowanego.
+#
+SENTRY_DSN = env("SENTRY_DSN")
+SENTRY_CLIENT_DSN = env("SENTRY_CLIENT_DSN")
+# production.py przelicza to ponownie po ustawieniu środowiska Rollbara.
+SENTRY_ENVIRONMENT = env("SENTRY_ENVIRONMENT") or ROLLBAR["environment"]
+SENTRY_TRACES_SAMPLE_RATE = env("SENTRY_TRACES_SAMPLE_RATE")
+SENTRY_SEND_DEFAULT_PII = env("SENTRY_SEND_DEFAULT_PII")
 
 # Publiczny token klienta (post_client_item) do frontendowego Rollbara.
 # INNY niż sekretny ROLLBAR["access_token"] (post_server_item) — ten można
@@ -1888,6 +2351,21 @@ LOGGING = {
             "stream": "ext://sys.stderr",
             "formatter": "pbn_import",
         },
+        # Sends ERROR+ records to Rollbar through the already initialized
+        # rollbar module (bpp.rollbar_config.configure_rollbar() in
+        # BppConfig.ready); no token here. Attached only to loggers whose
+        # errors have no other path to Rollbar (see denorm_queue below).
+        "rollbar": {
+            "class": "rollbar.logger.RollbarHandler",
+            "level": "ERROR",
+        },
+        # Odpowiednik handlera "rollbar" dla Sentry/GlitchTip. Bez SENTRY_DSN
+        # (sentry_sdk nie zainicjalizowany) nic nie wysyła. Podpinany do tych
+        # samych loggerów co "rollbar" — patrz bpp.sentry_config.
+        "sentry": {
+            "class": "sentry_sdk.integrations.logging.EventHandler",
+            "level": "ERROR",
+        },
     },
     "loggers": {
         # Eventy bezpieczeństwa Django (DisallowedHost, SuspiciousOperation,
@@ -1922,6 +2400,20 @@ LOGGING = {
         "pbn_api": {
             "handlers": ["console"],
             "level": "WARNING",
+            "propagate": False,
+        },
+        # Czasy odczytu PDF: GROBID i dociąganie danych z CrossRef/PBN
+        # (importer publikacji, „Zgłoś publikację”) — jedna linia na plik.
+        "odczyt_pdf": {
+            "handlers": ["console"],
+            "level": "INFO",
+            "propagate": False,
+        },
+        # Czekanie na połączenie z puli (appserver) — jedna linia na minutę,
+        # tylko gdy ktoś czekał.
+        "django_bpp.pomiar_puli": {
+            "handlers": ["console"],
+            "level": "INFO",
             "propagate": False,
         },
         # OIDC (Keycloak). Domyślnie WARNING — zwykła praca milczy. Diagnostyka
@@ -1961,6 +2453,19 @@ LOGGING = {
             "level": "WARNING",
             "propagate": False,
         },
+        # denorm_queue daemon (the LISTEN/NOTIFY -> Celery bridge). It is a
+        # plain management command, not a Celery task or a request, so its
+        # errors reach Rollbar/Sentry only through these handlers. It
+        # reconnects on its own after a database restart and only WARNs; it
+        # logs an ERROR when
+        # the database stays unreachable longer than DENORM_QUEUE_OUTAGE_GRACE
+        # (django-denorm-iplweb, default 15 min), then every
+        # DENORM_QUEUE_OUTAGE_REPEAT (default 30 min).
+        "denorm.management.commands.denorm_queue": {
+            "handlers": ["console", "rollbar", "sentry"],
+            "level": "INFO",
+            "propagate": False,
+        },
     },
 }
 
@@ -1973,8 +2478,8 @@ CACHEOPS_REDIS = {
     "host": REDIS_HOST,  # redis-server is on same machine
     "port": REDIS_PORT,  # default redis port
     "db": env("DJANGO_BPP_REDIS_DB_CACHEOPS"),
+    "password": REDIS_PASSWORD,
     # 'socket_timeout': 3,   # connection timeout in seconds, optional
-    # 'password': '...',     # optional
     # 'unix_socket_path': '' # replaces host and port
 }
 
@@ -2001,8 +2506,22 @@ CONSTANCE_CONFIG_FIELDSETS = {}
 #
 OAUTH2_PROVIDER = {
     "PKCE_REQUIRED": True,
+    # RFC 9700: tylko PKCE S256 (``plain`` odrzucane) — zgodnie z metadanymi
+    # ``code_challenge_methods_supported`` w ``oauth_mcp.views_metadata``.
+    "COMPLIANT_BCP_RFC9700_PKCE_METHOD": True,
+    # RFC 9700 / RFC 6750 §5.3: token dostępu NIE w query stringu — tylko
+    # nagłówek ``Authorization: Bearer``.
+    "COMPLIANT_BCP_RFC9700_ACCESS_TOKEN_TRANSPORT": True,
     "DEFAULT_SCOPES": ["read"],
-    "SCOPES": {"read": "Odczyt danych BPP w Twoim imieniu"},
+    # ``write`` daje tylko /api/v1/redakcja/ (tworzenie i poprawianie prac),
+    # i to wyłącznie redaktorom — patrz ``api_v1.redakcja.uprawnienia``.
+    # Reszta API zostaje tylko do odczytu także z tym zakresem
+    # (``oauth_mcp.middleware.ApiReadOnlyForBearerMiddleware``).
+    "SCOPES": {
+        "read": "Odczyt danych BPP w Twoim imieniu",
+        "write": "Tworzenie i poprawianie rekordów prac w Twoim imieniu "
+        "(tylko gdy masz uprawnienia redaktora)",
+    },
     "ROTATE_REFRESH_TOKEN": True,
     "ACCESS_TOKEN_EXPIRE_SECONDS": 60 * 30,  # 30 min
     "REFRESH_TOKEN_EXPIRE_SECONDS": 60 * 60 * 24 * 7,  # 7 dni (NIE None!)

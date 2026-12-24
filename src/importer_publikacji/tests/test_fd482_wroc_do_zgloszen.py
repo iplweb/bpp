@@ -47,8 +47,12 @@ def _post_fetch(client, **extra):
     dane.update(extra)
 
     with (
-        patch("importer_publikacji.views.wizard.fetch_session_task") as mock_task,
-        patch("importer_publikacji.views.wizard.get_provider") as mock_provider,
+        patch(
+            "importer_publikacji.views.wizard.pobieranie.fetch_session_task"
+        ) as mock_task,
+        patch(
+            "importer_publikacji.views.wizard.pobieranie.get_provider"
+        ) as mock_provider,
     ):
         from importer_publikacji.providers import InputMode
 
@@ -301,9 +305,14 @@ def test_done_wiazanie_po_doi_bez_przycisku_powrotu(importer_client, importer_us
 
 @pytest.mark.django_db
 def test_done_po_odpieciu_zgloszenia_przycisk_zostaje(importer_client, importer_user):
-    """„Odepnij" kasuje wiązanie, ale nie to, skąd operator przyszedł."""
+    """„Odepnij" kasuje wiązanie, ale nie to, skąd operator przyszedł.
+
+    Odpinamy w trakcie importu — zakończonej sesji zmieniać już nie można."""
     session = _sesja_zakonczona(
         importer_user, zgloszenie=_zgl(), powrot_do_zgloszen=FILTRY
+    )
+    ImportSession.objects.filter(pk=session.pk).update(
+        status=ImportSession.Status.REVIEW
     )
     importer_client.post(
         reverse(
@@ -314,5 +323,7 @@ def test_done_po_odpieciu_zgloszenia_przycisk_zostaje(importer_client, importer_
     )
     session.refresh_from_db()
     assert session.zgloszenie_id is None
+    session.status = ImportSession.Status.COMPLETED
+    session.save(update_fields=["status"])
 
     assert _href_powrotu(_done_html(importer_client, session)) is not None

@@ -16,13 +16,22 @@
 (function () {
     "use strict";
 
-    var PLOT_CONFIG = {responsive: true, displaylogo: false, locale: "pl"};
+    var PLOT_CONFIG = {
+        responsive: true,
+        displaylogo: false,
+        locale: "pl",
+        showSendToCloud: false,
+    };
     // Zaczynamy ładować trochę przed wjechaniem wykresu w ekran, żeby
     // przy normalnym przewijaniu dane były już gotowe.
     var ROOT_MARGIN = "300px 0px";
     // Ile żądań o dane naraz — nie zapychamy workerów serwera, gdy
     // ktoś szybko przewinie całą stronę.
     var MAX_CONCURRENT = 3;
+    // Po ilu ms ponawiamy sami, zanim pokażemy błąd. Plotly wczytuje się
+    // kilka sekund; przejście na inną stronę i powrót albo restart serwera
+    // w tym czasie przerywa pobieranie.
+    var PONOWIENIA_MS = [1000, 4000];
 
     var plotlyPromise = null;
     var active = 0;
@@ -50,7 +59,7 @@
                 loadScript(wrapper.dataset.plotlySrc),
                 loadScript(wrapper.dataset.plotlyLocaleSrc),
             ]).then(function () {
-                window.Plotly.setPlotConfig({locale: "pl"});
+                window.Plotly.setPlotConfig({locale: "pl", showSendToCloud: false});
                 return window.Plotly;
             }, function (err) {
                 plotlyPromise = null; // pozwól na ponowienie
@@ -115,21 +124,24 @@
         el.innerHTML = "";
         var msg = document.createElement("p");
         msg.className = "lazy-chart__error";
-        msg.textContent = "Nie udało się wczytać wykresu. ";
-        var retry = document.createElement("button");
+        msg.textContent = "Nie udało się wczytać wykresu.";
+        // <input>, nie <button>: grappelli daje każdemu <button> szerokość
+        // 25 px (przycisk z ikoną) i ucina napis.
+        var retry = document.createElement("input");
         retry.type = "button";
         retry.className = "grp-button";
-        retry.textContent = "Spróbuj ponownie";
+        retry.value = "Spróbuj ponownie";
         retry.addEventListener("click", function () {
             el.classList.remove("is-error");
             el.innerHTML = "";
             load(el, wrapper);
         });
-        msg.appendChild(retry);
         el.appendChild(msg);
+        el.appendChild(retry);
     }
 
-    function load(el, wrapper) {
+    function load(el, wrapper, proba) {
+        proba = proba || 0;
         el.classList.add("is-loading");
         schedule(function () {
             // Dane i biblioteka pobierają się równolegle.
@@ -149,6 +161,12 @@
                     el.classList.add("is-loaded");
                 });
             }).catch(function (err) {
+                if (proba < PONOWIENIA_MS.length) {
+                    setTimeout(function () {
+                        load(el, wrapper, proba + 1);
+                    }, PONOWIENIA_MS[proba]);
+                    return;
+                }
                 showError(el, wrapper, err);
             });
         });

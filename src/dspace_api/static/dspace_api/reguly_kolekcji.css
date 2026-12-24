@@ -1,0 +1,9 @@
+/* Przyciski pod tabelką reguł kolekcji DSpace (zakładka „DSpace” uczelni). */
+.dspace-reguly-przyciski {
+  margin: 1em 0 0.5em;
+  text-align: center;
+}
+
+.dspace-reguly-przyciski .grp-button {
+  margin: 0 0.5em;
+}

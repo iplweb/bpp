@@ -1,7 +1,7 @@
 from datetime import date, datetime, timedelta
 
 import pytest
-from django.db import IntegrityError, InternalError, OperationalError, transaction
+from django.db import DatabaseError, IntegrityError, transaction
 from model_bakery import baker
 
 from bpp.models.autor import Autor_Jednostka
@@ -71,7 +71,8 @@ def test_autor_jednostka_trigger_nie_mozna_zmienic_id_autora(
 ):
     aj = baker.make(Autor_Jednostka, autor=autor_jan_kowalski, jednostka=jednostka)
     aj.autor = autor_jan_nowak
-    with pytest.raises((OperationalError, InternalError)):
+    # RAISE z triggera: InternalError w psycopg2, ProgrammingError w psycopg 3.
+    with pytest.raises(DatabaseError, match="zmiana ID autora"):
         aj.save()
 
 

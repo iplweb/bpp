@@ -1,14 +1,21 @@
 # syntax=docker/dockerfile:1
 
 # Build arguments for version flexibility
-ARG PYTHON_VERSION=3.12
-ARG NODEJS_VERSION=20
+ARG PYTHON_VERSION=3.14
+ARG NODEJS_VERSION=24
 ARG DEBIAN_VERSION=trixie
 # Pandoc installed via COPY --from= zamiast apt-get, bo apt-owy pandoc
 # ciagnie pandoc-data i transitive deps (~300 MB). Osobny pinned tag
 # pozwala trzymac pandoc w stabilnej warstwie cache, niezaleznej od
 # rebuildow bpp. Update pandoc = zmiana tego jednego arg.
 ARG PANDOC_VERSION=3.5
+# pip z obrazu python:* bywa stary (3.12-slim: 25.0.1) i zostaje w obrazie
+# produkcyjnym — podbijamy go jawnie do wersji bez znanych CVE. uv w
+# COPY --from= ponizej jest wpisany literalnie (0.13.5), bo BuildKit nie
+# rozwija ARG w `COPY --from=image:${VAR}`; podbijaj go razem z pinem
+# `version:` w setup-uv we wszystkich workflow-ach, z uv.lock oraz z parą
+# UV_VERSION + UV_INSTALLER_SHA256 w bin/prepare-developer-machine/lib.sh.
+ARG PIP_VERSION=26.2.2
 
 ##############################################################################
 # PANDOC-SRC: pinned pandoc binary source
@@ -23,6 +30,9 @@ FROM python:${PYTHON_VERSION}-${DEBIAN_VERSION} AS base
 
 ARG NODEJS_VERSION
 ARG BUILD_CACHE_EPOCH=manual
+ARG PIP_VERSION
+
+RUN python -m pip install --no-cache-dir --upgrade "pip==${PIP_VERSION}"
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -37,9 +47,6 @@ ENV DEBIAN_FRONTEND=noninteractive
 ENV MALLOC_ARENA_MAX=2
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.5 /uv /usr/local/bin/uv
-
-# Systemowy pip z obrazu bazowego: patrz komentarz w stage `runtime`.
-RUN python -m pip install --no-cache-dir --upgrade "pip>=26.2"
 
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy
@@ -56,6 +63,36 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=apt-cache \
         https://deb.nodesource.com/setup_${NODEJS_VERSION}.x \
         | bash - && \
     apt-get install -y nodejs
+
+##############################################################################
+# LOCK-PINS: wyciaga z pyproject.toml + uv.lock TYLKO to, czego potrzebuja
+# etapy testowe, jako male pliki tekstowe. Sam ten etap przebudowuje sie przy
+# kazdej zmianie pyproject.toml/uv.lock (to tanie: zero sieci, ~1 s), ale
+# BuildKit liczy cache `COPY --from=lock-pins` po TRESCI kopiowanego pliku —
+# wiec gdy wynik jest bajt-w-bajt taki sam, etapy ponizej zostaja CACHED:
+#  - test-venv.txt — `uv export` (wszystkie extras + grupy, z hashami): zmiana
+#    komentarza / konfiguracji ruff, towncrier, pytest w pyproject.toml nie
+#    przebudowuje testowego venv-a,
+#  - playwright.txt — sama wersja Playwrighta: przegladarki pobieraja sie
+#    ponownie tylko przy podbiciu Playwrighta, nie przy kazdej zmianie locka,
+#  - assets.txt — paczki Pythona, z ktorych esbuild bierze pliki JS
+#    (importy `.venv/lib/python/site-packages/...` w bundle-entry.js): Grunt
+#    nie zalezy od calego venv-a. Dodajac w bundle-entry.js import z nowej
+#    paczki, dopisz ja tutaj (inaczej esbuild padnie z "Could not resolve").
+# Etap NIE jest uzywany przez obrazy produkcyjne (builder/runtime).
+##############################################################################
+FROM base AS lock-pins
+
+WORKDIR /lock
+COPY pyproject.toml uv.lock docker/bpp_base/lock-pins.py ./
+RUN mkdir /pins && \
+    python lock-pins.py uv.lock playwright > /pins/playwright.txt && \
+    python lock-pins.py uv.lock \
+        django-autocomplete-light django-channels-broadcast \
+        django-cookie-law django-session-security > /pins/assets.txt && \
+    uv export --quiet --frozen --all-extras --all-groups --no-emit-project \
+        --no-editable --no-header --no-annotate \
+        --output-file /pins/test-venv.txt
 
 ##############################################################################
 # BUILDER: production build (bakes source into image)
@@ -137,6 +174,18 @@ COPY src/przemapuj_zrodla_pbn/static/przemapuj_zrodla_pbn/scss/ \
 
 RUN npx grunt build-non-interactive
 
+# Licencje składników zewnętrznych (/app/THIRD_PARTY_LICENSES.txt w obrazie).
+# Generator biegnie TU, póki są pełne node_modules (rollbar i sass z
+# devDependencies też trafiają do staticów) i gotowy venv, więc plik
+# opisuje dokładnie to, co obraz zawiera — nie może się zestarzeć.
+# Wynik ląduje poza drzewem, które nadpisuje `COPY . .` niżej.
+# `uv export` w generatorze czyta pyproject.toml + uv.lock z /app.
+COPY bin/ci/third-party-licenses.py bin/ci/
+COPY licenses/ licenses/
+RUN mkdir -p /app/.third-party && \
+    /app/.venv/bin/python bin/ci/third-party-licenses.py \
+        --output /app/.third-party/THIRD_PARTY_LICENSES.txt
+
 RUN rm -rf node_modules
 
 RUN --mount=type=cache,target=/root/.npm,id=npm-cache \
@@ -150,7 +199,7 @@ RUN echo "Building from git commit: ${GIT_SHA}"
 
 COPY . .
 
-RUN /app/.venv/bin/python src/manage.py compilemessages -v0 -l pl --traceback
+RUN /app/.venv/bin/python src/manage.py compilemessages -v0 -l pl -l en --traceback
 
 # R5: collectstatic wymaga `node_modules` przez YarnFinder — uruchamiamy
 # go teraz, w builder stage, aby staticroot był pre-populowany, a runtime
@@ -172,6 +221,7 @@ RUN /app/.venv/bin/python src/manage.py compilemessages -v0 -l pl --traceback
 # w prod 404 na .map pojawia sie w konsoli gdy user otworzy devtools —
 # bez wplywu na dzialanie aplikacji.
 RUN DJANGO_BPP_SECRET_KEY=build-time-only-not-used \
+    DJANGO_BPP_BUILD_STAGE=1 \
     STATIC_ROOT=/app/staticroot.baked \
     /app/.venv/bin/python src/manage.py collectstatic \
         --noinput -v0 --traceback \
@@ -242,7 +292,7 @@ RUN find /app/.venv -type d -name tests -not -path "*/django/*" \
 # R8: strip debug symbols z .so w venv (~180 MB .so total, ~30-50 MB zysku).
 # `--strip-unneeded` zachowuje symbole potrzebne do dynamic linking
 # (inaczej `--strip-all` dalby ImportError), wycina tylko debug info i
-# local symbols. binutils (strip) jest juz w python:3.12-trixie. Warning
+# local symbols. binutils (strip) jest juz w python:3.14-trixie. Warning
 # swallowing: niektore wheels moga miec non-ELF .so (fallback Python
 # impl, np. w setuptools).
 RUN find /app/.venv -name "*.so" -exec strip --strip-unneeded {} + \
@@ -270,39 +320,78 @@ RUN find /app/.venv -type d -name __pycache__ -exec rm -rf {} + \
 # w obrazie testowym.
 FROM base AS test-venv-builder
 
-ENV UV_PROJECT_ENVIRONMENT=/opt/venv
-
-WORKDIR /build
-COPY pyproject.toml uv.lock ./
+# Instalacja z `uv export` (etap lock-pins), a nie `uv sync` z pyproject.toml:
+# venv zalezy wylacznie od listy zaleznosci z hashami, wiec zmiany w
+# pyproject.toml niebedace zaleznosciami (komentarze, [tool.*]) go nie
+# przebudowuja. Zestaw pakietow jest ten sam co przy `uv sync --frozen
+# --all-extras --all-groups --no-install-project --no-editable`; uv
+# weryfikuje hashe z eksportu (git-owe zaleznosci sa przypiete do SHA).
+# `--prompt bpp-iplweb` = to, co ustawia `uv sync` (nazwa projektu), zeby
+# /opt/venv/pyvenv.cfg byl identyczny jak przy dawnym `uv sync`.
+COPY --from=lock-pins /pins/test-venv.txt /tmp/test-venv.txt
 RUN --mount=type=cache,target=/root/.cache/uv,id=uv-cache \
-    uv sync --frozen --all-extras \
-        --all-groups --no-install-project --no-editable
+    uv venv --python /usr/local/bin/python --prompt bpp-iplweb /opt/venv && \
+    uv pip sync --python /opt/venv/bin/python /tmp/test-venv.txt
+
+# TEST-VENV, TEST-BROWSERS i TEST-ASSETS (nizej): same wyniki, bez obrazu
+# bazowego. W CI bin/ci/skladniki-obrazu.py trzyma je w GHCR pod skrotem tresci
+# i podstawia pod te etapy przez `build-contexts`, wiec test-runner nie rusza
+# wtedy w ogole etapu `base`. Skrypt czyta zaleznosci z tego pliku; nowy plik
+# wejsciowy wystarczy dopisac jako COPY. Lokalny build dziala bez skryptu.
+FROM scratch AS test-venv
+COPY --from=test-venv-builder /opt/venv /opt/venv
 
 # Browser i assety sa osobnymi galeziami od venv-buildera, zeby BuildKit mogl
-# pobierac Playwrighta i kompilowac frontend rownolegle.
-FROM test-venv-builder AS test-browser-builder
+# pobierac Playwrighta i kompilowac frontend rownolegle. Oba startuja z `base`
+# (nie z test-venv-builder) i dostaja z lock-pins tylko swoje kilka pakietow.
+#
+# Przegladarki zaleza wylacznie od wersji Playwrighta (ta sama, co w /opt/venv
+# test-runnera — oba pochodza z tego samego uv.lock). Playwright do samego
+# `install` nie potrzebuje swoich zaleznosci (greenlet, pyee), stad --no-deps.
+FROM base AS test-browser-builder
 
+COPY --from=lock-pins /pins/playwright.txt /tmp/playwright.txt
 # Playwright w CI zawsze dziala headless. `--only-shell` nie pobiera pelnego
 # Chromium (~setki MB), tylko Chromium Headless Shell uzywany przez pytest.
-RUN PLAYWRIGHT_BROWSERS_PATH=/opt/playwright \
-    /opt/venv/bin/playwright install --only-shell chromium
+RUN --mount=type=cache,target=/root/.cache/uv,id=uv-cache \
+    uv venv --python /usr/local/bin/python /opt/playwright-cli && \
+    uv pip install --python /opt/playwright-cli/bin/python \
+        --no-deps --require-hashes -r /tmp/playwright.txt && \
+    PLAYWRIGHT_BROWSERS_PATH=/opt/playwright \
+    /opt/playwright-cli/bin/playwright install --only-shell chromium
+
+FROM scratch AS test-browsers
+COPY --from=test-browser-builder /opt/playwright /opt/playwright
 
 
 ##############################################################################
 # TEST-ASSETS-BUILDER: kompiluje CSS/JS poza finalnym obrazem test-runner.
-# Dziedziczy Node z `base` i venv z `test-venv-builder`, bo Gruntfile tworzy
-# symlink do site-packages dla bundle-entry.js. Do finalnego obrazu kopiujemy
-# tylko gotowe pliki z /src/src — bez Node, Yarn, Grunta i node_modules.
+# Node pochodzi z `base`. Gruntfile (shell:linkSitePackages) tworzy symlink
+# .venv/lib/python -> site-packages venv-a z UV_PROJECT_ENVIRONMENT, bo
+# bundle-entry.js importuje pliki JS z kilku paczek Pythona — dlatego budujemy
+# minimalny venv TYLKO z tymi paczkami (assets.txt z lock-pins), pod ta sama
+# sciezka /opt/venv co pelny venv (identyczne sciezki = identyczne bundle i
+# source mapy). Do finalnego obrazu kopiujemy tylko gotowe pliki z /src/src —
+# bez Node, Yarn, Grunta i node_modules.
 ##############################################################################
-FROM test-venv-builder AS test-assets-builder
+FROM base AS test-assets-builder
+
+ENV UV_PROJECT_ENVIRONMENT=/opt/venv
+
+COPY --from=lock-pins /pins/assets.txt /tmp/assets.txt
+RUN --mount=type=cache,target=/root/.cache/uv,id=uv-cache \
+    uv venv --python /usr/local/bin/python /opt/venv && \
+    uv pip install --python /opt/venv/bin/python \
+        --no-deps --require-hashes -r /tmp/assets.txt
 
 WORKDIR /src
-COPY package.json yarn.lock Gruntfile.js ./
+COPY package.json yarn.lock ./
 RUN --mount=type=cache,target=/root/.npm,id=npm-cache \
     --mount=type=cache,target=/root/.yarn,id=yarn-cache \
     npx yarn install --dev --ignore-optional && \
     npx yarn add grunt
 
+COPY Gruntfile.js ./
 # Asset-source COPYs przed Gruntem utrzymuja cache-hit, gdy zmienia sie tylko
 # Python. Dodajac nowy task SCSS/JS do Gruntfile.js, dopisz jego zrodla tutaj.
 # Theme and admin SCSS
@@ -343,6 +432,16 @@ COPY src/przemapuj_zrodla_pbn/static/przemapuj_zrodla_pbn/scss/ \
 
 RUN npx grunt build-non-interactive
 
+# TEST-ASSETS: sam wynik Grunta (drzewo /src/src: zrodla assetow + CSS/JS)
+# w jednej malej warstwie. test-runner kopiuje stad, a nie wprost z
+# test-assets-builder: przy kazdej zmianie w src/ krok `COPY --from` w
+# test-runnerze wykonuje sie od nowa i BuildKit musi miec lokalnie snapshot
+# zrodla. Z test-assets-builder oznaczalo to sciaganie z cache calego
+# python:trixie + node_modules (~35 s na CI, zmierzone), mimo ze Grunt byl
+# CACHED; z tego etapu — kilka MB.
+FROM scratch AS test-assets
+COPY --from=test-assets-builder /src/src/ /
+
 
 ##############################################################################
 # TEST-RUNNER: srodowisko testowe NA python:slim. Skompilowany venv +
@@ -357,6 +456,9 @@ ARG PYTHON_VERSION
 ARG DEBIAN_VERSION
 FROM python:${PYTHON_VERSION}-slim-${DEBIAN_VERSION} AS test-runner
 
+ARG PIP_VERSION
+RUN python -m pip install --no-cache-dir --upgrade "pip==${PIP_VERSION}"
+
 ENV DEBIAN_FRONTEND=noninteractive
 # MALLOC_ARENA_MAX: patrz komentarz w stage `base` (slim nie dziedziczy).
 ENV MALLOC_ARENA_MAX=2
@@ -370,11 +472,6 @@ ENV PATH="/opt/venv/bin:${PATH}"
 COPY --from=ghcr.io/astral-sh/uv:0.13.5 /uv /usr/local/bin/uv
 
 RUN sed -i s/http/https/g /etc/apt/sources.list.d/debian.sources
-
-# Systemowy pip z obrazu python:*-slim (25.0.1 na 2026-10) ma otwarte
-# advisories (GHSA-qwm4-qh6w-59xr i in., fix w 26.2) — Trivy skanuje go
-# niezaleznie od .venv. Patrz analogiczny krok w stage `runtime`.
-RUN python -m pip install --no-cache-dir --upgrade "pip>=26.2"
 
 # Runtime liby wspoldzielone, ktorych potrzebuja skompilowane wheelsy +
 # narzedzia. runtime.txt: pango/cairo (weasyprint), libpq, gmp/lua (pandoc).
@@ -394,8 +491,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=apt-cache \
     cat /tmp/packages/*.txt | xargs apt-get install -y
 
 # Skompilowany venv + przegladarki z buildera (bez toolchainu).
-COPY --from=test-venv-builder /opt/venv /opt/venv
-COPY --from=test-browser-builder /opt/playwright /opt/playwright
+COPY --from=test-venv /opt/venv /opt/venv
+COPY --from=test-browsers /opt/playwright /opt/playwright
 
 # Playwright system deps. Na slim — w odroznieniu od pelnego trixie — tych
 # bibliotek nie ma, wiec instalacja jest konieczna (uzywamy playwrighta z venv).
@@ -409,19 +506,31 @@ WORKDIR /src
 # Pelne zrodlo oraz gotowe CSS/JS z osobnego buildera. Drugi COPY nadpisuje
 # tylko poddrzewa assetow i dodaje gitignored wyniki Grunta.
 COPY src/ /src/src/
-COPY --from=test-assets-builder /src/src/ /src/src/
+COPY --from=test-assets / /src/src/
 COPY baseline-sql/ /src/baseline-sql/
 COPY conftest.py pytest.ini Makefile pyproject.toml uv.lock docker-bake.hcl /src/
 COPY docker/bpp_base/Dockerfile /src/docker/bpp_base/Dockerfile
 # test_gunicorn_conf.py laduje prawdziwy config appservera (limit_concurrency).
 COPY docker/appserver/gunicorn_conf.py /src/docker/appserver/gunicorn_conf.py
+# test_czekaj_na_zaleznosci.py sprawdza, że entrypointy czekają na bazę i Redisa.
+COPY docker/appserver/entrypoint-appserver.sh /src/docker/appserver/
+COPY docker/workerserver/entrypoint-workerserver.sh /src/docker/workerserver/
+COPY docker/denorm-queue/entrypoint-denorm-queue.sh /src/docker/denorm-queue/
+COPY docker/beatserver/entrypoint-beatserver.sh /src/docker/beatserver/
+# test_third_party_licenses.py uruchamia generator licencji.
+COPY bin/ci/third-party-licenses.py /src/bin/ci/third-party-licenses.py
+# test_podziel_testy.py sprawdza podział plików na shardy.
+COPY bin/ci/podziel-testy.py /src/bin/ci/podziel-testy.py
+# test_skladniki_obrazu.py sprawdza skroty tresci skladnikow obrazu.
+COPY bin/ci/skladniki-obrazu.py /src/bin/ci/skladniki-obrazu.py
+COPY docker/bpp_base/lock-pins.py /src/docker/bpp_base/lock-pins.py
 COPY .github/workflows/build-docker-images.yml \
      .github/workflows/refresh-baseline.yml \
      .github/workflows/release-candidate.yml \
      .github/workflows/tests.yml \
      /src/.github/workflows/
 
-RUN /opt/venv/bin/python src/manage.py compilemessages -v0 -l pl --traceback
+RUN /opt/venv/bin/python src/manage.py compilemessages -v0 -l pl -l en --traceback
 
 
 ##############################################################################
@@ -527,6 +636,7 @@ RUN npx grunt build-non-interactive
 # wystarcza — collectstatic nie wymaga DB ani Redisa. Bez --ignore sinon/qunit/
 # *.map — zostawiamy w dev, latwiej debugowac.
 RUN DJANGO_BPP_SECRET_KEY=build-time-only-not-used \
+    DJANGO_BPP_BUILD_STAGE=1 \
     STATIC_ROOT=/app/staticroot.baked \
     python src/manage.py collectstatic \
         --noinput -v0 --traceback
@@ -553,15 +663,12 @@ ARG DEBIAN_VERSION
 FROM python:${PYTHON_VERSION}-slim-${DEBIAN_VERSION} AS runtime
 
 ARG BUILD_CACHE_EPOCH=manual
+ARG PIP_VERSION
+
+RUN python -m pip install --no-cache-dir --upgrade "pip==${PIP_VERSION}"
 
 RUN echo "Dependency cache epoch: ${BUILD_CACHE_EPOCH}" && \
     sed -i s/http/https/g /etc/apt/sources.list.d/debian.sources
-
-# Systemowy pip z obrazu python:*-slim (25.0.1 na 2026-10) ma otwarte
-# advisories (GHSA-qwm4-qh6w-59xr i in., fix w 26.2). Aplikacja go nie
-# uzywa (zaleznosci siedza w .venv), ale Trivy skanuje site-packages
-# systemowego Pythona, wiec podnosimy go do wersji z fixem.
-RUN python -m pip install --no-cache-dir --upgrade "pip>=26.2"
 
 COPY docker/bpp_base/runtime.txt /tmp/
 
@@ -574,11 +681,17 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=apt-cache \
     --mount=type=cache,target=/var/lib/apt/lists,sharing=locked,id=apt-lists \
     apt-get update && \
     xargs -a /tmp/runtime.txt apt-get install -y && \
-    rm -rf /usr/share/doc/* /usr/share/man/* /var/lib/apt/lists/*
-# R15: rm /usr/share/{doc,man}/* + /var/lib/apt/lists/* (~3.4 MB).
-# Standardowy docker-slim pattern — runtime nigdy nie czyta README,
-# changelog.Debian.gz ani copyright. apt-lists i tak jest w cache mount,
-# ale explicite rm to defensive (BuildKit zostawia czasem residual).
+    find /usr/share/doc -type f ! -name copyright -delete && \
+    find /usr/share/doc -mindepth 1 -type d -empty -delete && \
+    rm -rf /usr/share/man/* /var/lib/apt/lists/*
+# R15: usuwamy dokumentację pakietów (README, changelog.Debian.gz),
+# man i apt-lists (~3.4 MB). ZOSTAWIAMY /usr/share/doc/*/copyright: to
+# noty licencyjne pakietów Debiana, które muszą towarzyszyć każdej
+# rozpowszechnianej kopii (obrazy BPP trafiają też do maszyny wirtualnej
+# i dystrybucji WSL). Bazowy python:*-slim robi to samo przez dpkg
+# path-include w /etc/dpkg/dpkg.cfg.d/docker. Symlinki katalogów
+# (/usr/share/doc/<pakiet> -> <inny>) zostają, bo `-type f` ich nie rusza.
+# apt-lists i tak jest w cache mount, ale explicite rm to defensive.
 
 # R7: pandoc binary z oficjalnego obrazu pandoc/core zamiast apt (~300 MB
 # oszczednosci + stabilna warstwa cache, niezalezna od rebuildow bpp).
@@ -631,6 +744,11 @@ COPY --from=builder /app/.venv ./.venv
 # on empty databases to skip 800+ migrations on a cold install.
 COPY --from=builder /app/src ./src
 COPY --from=builder /app/baseline-sql ./baseline-sql
+# Licencja BPP i licencje składników zewnętrznych. Stałe ścieżki: czyta je
+# m.in. obraz maszyny wirtualnej (iplweb/bpp-vm) — nie przenoś ich.
+COPY --from=builder /app/LICENSE ./LICENSE
+COPY --from=builder /app/.third-party/THIRD_PARTY_LICENSES.txt \
+     ./THIRD_PARTY_LICENSES.txt
 
 # Sanity-check: zapisuje GIT_SHA do pliku, żeby `cat /app/.git-sha`
 # w runtime od razu pokazywał commit, na podstawie którego zbudowano obraz.

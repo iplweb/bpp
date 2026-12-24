@@ -1,18 +1,19 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block extratitle %}
-    Ranking autorów
+    {% translate "Ranking autorów" %}
 {% endblock %}
 
 {% block breadcrumbs %}
     {{ block.super }}
-    <li class="current">Ranking autorów</li>
+    <li class="current">{% translate "Ranking autorów" %}</li>
 {% endblock %}
 
 {% block content %}
-    <h1>Raporty</h1>
-    <h2>Ranking autorów</h2>
-    Wybierz rok:
+    <h1>{% translate "Raporty" %}</h1>
+    <h2>{% translate "Ranking autorów" %}</h2>
+    {% translate "Wybierz rok:" %}
     <div id="RankingAutorow" class="content">
         <div class="row">
             {% for rok in lata reversed %}

@@ -16,6 +16,16 @@
 # uruchamia tylko usługi Compose; pytest używa ich przez sieć.
 
 services:
+  # Docker Hub tnie anonimowe i zalogowane pobrania limitem (429 Too Many
+  # Requests, 16.12.2026). W CI usługi ciągniemy z mirrora Google'a
+  # (mirror.gcr.io/library/... = te same obrazy co docker.io/library/...).
+  # Lokalnie (sam docker-compose.test.yml) bez zmian.
+  db:
+    image: mirror.gcr.io/library/postgres:18.6
+
+  redis:
+    image: mirror.gcr.io/library/redis:latest
+
   test-runner:
     # `!override` (Compose 2.24+) replaces the volumes list from
     # the base file wholesale — that's how we drop `.:/src` while
@@ -24,8 +34,8 @@ services:
     # tested locally with `docker compose config` and confirmed.
     volumes: !override
       - ./ci-output:/ci-output
-      # Duration data for pytest-split's `--splitting-algorithm
-      # least_duration`. Mounted read-only from the checked-out tree
+      # Czasy testów: fixtures/kolejnosc_xdist.py kładzie wolne testy na
+      # początek porcji workera. Mounted read-only from the checked-out tree
       # (the CI test-runner image bakes source via granular COPYs that
       # deliberately exclude this fast-churning file, so a durations
       # refresh never busts the grunt/compilemessages image cache).
@@ -38,3 +48,19 @@ services:
       # safety net dla developera lokalnego — w CI to czysty narzut
       # × N shardów, dlatego tu wyłączamy.
       BPP_SKIP_ASSETS_BUILD: "1"
+      # Prawdziwy kompilator motywów (konfigurator wyglądu) — serwis niżej,
+      # uruchamiany przez bin/ci/ci-motyw-kompilator.sh.
+      DJANGO_BPP_MOTYW_KOMPILATOR_URL: http://motyw-kompilator:8095
+
+  # Kompilator motywów konfiguratora wyglądu dla testów: gotowy node:22-alpine
+  # + pliki kompilatora wyciągnięte z obrazu test-runner
+  # (bin/ci/ci-motyw-kompilator.sh). Jak w bpp-deploy, gdzie ten sam obraz czyta
+  # je z wolumenu plików statycznych.
+  motyw-kompilator:
+    image: mirror.gcr.io/library/node:22-alpine
+    command: ["node", "/static/bpp/js/motyw-kompilator-serwer.js"]
+    environment:
+      PORT: "8095"
+    volumes:
+      - ./ci-motyw-kompilator:/static/bpp/js:ro
+    read_only: true

@@ -6,19 +6,27 @@
 // Existing page/component imports
 @import "left_menu";
 @import "top_bar";
+@import "tryb-kolorow-przelacznik";
+@import "logo-uczelni";
+@import "przelacznik-jezyka";
+@import "pasek_okresu";
 @import "base_footer";
 @import "search_banner";
 @import "praca_detail";
+@import "udostepnij";
+@import "przycisk-edycji-autora";
 @import "function_of_the_day";
 @import "uczelnia";
 @import "jednostka";
 @import "flash_messages";
 @import "komparator_pbn";
 @import "ewaluacja_metryki";
+@import "ewaluacja-metryki-kolory";
 @import "ewaluacja_optymalizacja";
 @import "support_button";
 @import "support_widget";
 @import "liveops";
+@import "szeroka-tabela";
 @import "pbn_export_queue";
 @import "zrodla";
 @import "rok";
@@ -37,6 +45,7 @@
 @import "callouts";
 @import "hr-dividers";
 @import "fieldsets";
+@import "tabele-stany";
 @import "form-elements";
 @import "formdefaults";
 @import "cookie-banner";

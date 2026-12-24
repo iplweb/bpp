@@ -62,7 +62,7 @@ class BppClientInProcess(BppClient):
         # /api/v1/ na HTML kreatora, co kończyłoby się ValueError w resp.json().
         self._client.follow_redirects = False
 
-    async def _request(self, full, *, retry_5xx=True):
+    async def _request(self, full, **kwargs):
         """Egzekwuj budżet czasu PRZED wykonaniem żądania.
 
         Limit wokół aplikacji MCP nie działa (spec §5.2, BL-2): handler biegnie
@@ -101,7 +101,10 @@ class BppClientInProcess(BppClient):
             raise BppError(
                 f"Host spoza bieżącego żądania jest niedozwolony: {full.host}"
             )
-        return await super()._request(full, retry_5xx=retry_5xx)
+        # ``kwargs`` przepuszczamy w całości: od bpp-mcp 0.5 niesie metodę,
+        # treść JSON i pliki (redakcja prac, ``post_json``) — kontrole wyżej
+        # (budżet, ścieżka, host) obowiązują każdą metodę tak samo.
+        return await super()._request(full, **kwargs)
 
 
 def zbuduj_klienta() -> BppClientInProcess:

@@ -8,10 +8,41 @@ for various operations (comparison, import, deduplication, etc.).
 from datetime import timedelta
 
 from django.utils import timezone
+from django.utils.translation import gettext_lazy, ngettext
 
 from .models import PbnDownloadTask, PbnInstitutionPeopleTask, PbnJournalsDownloadTask
 
 DATA_FRESHNESS_MAX_AGE_DAYS = 7
+
+#: Komunikaty o danych PBN — całe zdania dla każdego rodzaju danych, bo
+#: w tłumaczeniu nazwy rodzaju nie da się wstawić w polski przypadek (FD#745).
+#: Liczone przy każdym żądaniu, więc w języku strony.
+KOMUNIKATY = {
+    "publikacji": (
+        gettext_lazy("Dane publikacji PBN nigdy nie były pobrane"),
+        gettext_lazy("Brak daty zakończenia pobierania danych publikacji PBN"),
+        (
+            "Dane publikacji PBN są nieaktualne (%(dni)s dzień)",
+            "Dane publikacji PBN są nieaktualne (%(dni)s dni)",
+        ),
+    ),
+    "autorów": (
+        gettext_lazy("Dane autorów PBN nigdy nie były pobrane"),
+        gettext_lazy("Brak daty zakończenia pobierania danych autorów PBN"),
+        (
+            "Dane autorów PBN są nieaktualne (%(dni)s dzień)",
+            "Dane autorów PBN są nieaktualne (%(dni)s dni)",
+        ),
+    ),
+    "źródeł": (
+        gettext_lazy("Dane źródeł PBN nigdy nie były pobrane"),
+        gettext_lazy("Brak daty zakończenia pobierania danych źródeł PBN"),
+        (
+            "Dane źródeł PBN są nieaktualne (%(dni)s dzień)",
+            "Dane źródeł PBN są nieaktualne (%(dni)s dni)",
+        ),
+    ),
+}
 
 
 def _check_task_freshness(
@@ -28,18 +59,19 @@ def _check_task_freshness(
     Returns:
         tuple: (is_fresh: bool, message: str or None, last_download: datetime or None)
     """
+    nigdy, bez_daty, (nieaktualne, nieaktualne_mn) = KOMUNIKATY[data_name]
     task = task_model.objects.filter(status="completed").first()
     if not task:
-        return False, f"Dane {data_name} PBN nigdy nie były pobrane", None
+        return False, str(nigdy), None
 
     if not task.completed_at:
-        return False, f"Brak daty zakończenia pobierania danych {data_name} PBN", None
+        return False, str(bez_daty), None
 
     age = timezone.now() - task.completed_at
     if age > timedelta(days=max_age_days):
         return (
             False,
-            f"Dane {data_name} PBN są nieaktualne ({age.days} dni)",
+            ngettext(nieaktualne, nieaktualne_mn, age.days) % {"dni": age.days},
             task.completed_at,
         )
 

@@ -1,7 +1,9 @@
 from braces.views import GroupRequiredMixin, JSONResponseMixin
 from celery import uuid
 from celery.result import AsyncResult
+from channels_broadcast.core import convert_obj_to_channel_name
 from channels_broadcast.mixins import ChannelSubscriberSingleObjectMixin
+from channels_broadcast.models import Notification
 from django.contrib import messages
 from django.db import transaction
 from django.db.models import Q
@@ -36,6 +38,31 @@ class TylkoMojeMixin:
         return Import_Dyscyplin.objects.filter(owner=self.request.user)
 
 
+class KanalImportuMixin(ChannelSubscriberSingleObjectMixin):
+    """Strona słucha kanału importu; przekierowania sprzed jej wczytania są
+    już nieaktualne.
+
+    Zadanie najpierw zapisuje stan importu, a dopiero potem tworzy
+    powiadomienie. Powiadomienia widoczne w bazie PRZED odczytem importu
+    dotyczą więc stanu, który ta strona i tak pokaże — oznaczamy je jako
+    odebrane, żeby nie przeładowywały strony ani nie cofały z formularza.
+    Późniejsze (zadanie skończone, zanim przeglądarka się podłączyła) zostają
+    i dojdą po podłączeniu gniazda. Kolejność zapytań jest tu istotna.
+    """
+
+    def get_object(self, *args, **kw):
+        kanal = convert_obj_to_channel_name(Import_Dyscyplin(pk=self.kwargs["pk"]))
+        nieaktualne = list(
+            Notification.objects.unacknowledged()
+            .filter(channel_name=kanal)
+            .values_list("pk", flat=True)
+        )
+        obj = super().get_object(*args, **kw)  # cudzy import → 404
+        if nieaktualne:
+            Notification.objects.filter(pk__in=nieaktualne).update(acknowledged=True)
+        return obj
+
+
 class ListImport_Dyscyplin(GroupRequiredMixin, TylkoMojeMixin, ListView):
     group_required = GR_WPROWADZANIE_DANYCH
     model = Import_Dyscyplin
@@ -57,7 +84,7 @@ class CreateImport_Dyscyplin(GroupRequiredMixin, CreateView):
 
 
 class KolumnyImport_Dyscyplin(
-    GroupRequiredMixin, TylkoMojeMixin, ChannelSubscriberSingleObjectMixin, UpdateView
+    GroupRequiredMixin, TylkoMojeMixin, KanalImportuMixin, UpdateView
 ):
     group_required = GR_WPROWADZANIE_DANYCH
     model = Import_Dyscyplin
@@ -96,14 +123,34 @@ class KolumnyImport_Dyscyplin(
 
 
 class DetailImport_Dyscyplin(
-    GroupRequiredMixin, TylkoMojeMixin, ChannelSubscriberSingleObjectMixin, DetailView
+    GroupRequiredMixin, TylkoMojeMixin, KanalImportuMixin, DetailView
 ):
     group_required = GR_WPROWADZANIE_DANYCH
     model = Import_Dyscyplin
 
+    def get(self, request, *args, **kwargs):
+        # Import czeka na określenie kolumn: od razu na tę stronę (dawniej
+        # przekierowywał skrypt na stronie).
+        obj = self.get_object()
+        if obj.stan == Import_Dyscyplin.STAN.OKRESLANIE_OPCJI_IMPORTU:
+            return HttpResponseRedirect(
+                reverse("import_dyscyplin:okresl_kolumny", args=(obj.pk,))
+            )
+        return super().get(request, *args, **kwargs)
+
     def get_context_data(self, **kwargs):
+        notification = self.request.GET.get("notification", "0")
         return super().get_context_data(
-            notification=self.request.GET.get("notification", "0"), **kwargs
+            notification=notification,
+            # W tych stanach strona sama zleca zadanie. Powrót z zadania
+            # (?notification=1) w takim stanie = zadanie nic nie zmieniło.
+            zadanie_nie_powiodlo_sie=notification == "1"
+            and self.object.stan
+            in (
+                Import_Dyscyplin.STAN.NOWY,
+                Import_Dyscyplin.STAN.OPCJE_IMPORTU_OKRESLONE,
+            ),
+            **kwargs,
         )
 
 

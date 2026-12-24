@@ -3,8 +3,7 @@ import sys
 from contextlib import contextmanager
 from threading import Lock
 
-import rollbar
-
+from bpp.zglaszanie_bledow import capture_exception
 from django_bpp.celery_tasks import app
 
 logger = logging.getLogger(__name__)
@@ -81,7 +80,7 @@ class TqdmProgressPatcher:
 
                         task.save()
                 except Exception:
-                    rollbar.report_exc_info(sys.exc_info())
+                    capture_exception(sys.exc_info())
                     logger.debug("Błąd aktualizacji postępu zadania", exc_info=True)
 
             return result
@@ -108,7 +107,7 @@ class TqdmProgressPatcher:
                         task.progress_percentage = min(90, int(total_progress))
                         task.save()
                 except Exception:
-                    rollbar.report_exc_info(sys.exc_info())
+                    capture_exception(sys.exc_info())
                     logger.debug(
                         "Błąd aktualizacji postępu zadania (close)", exc_info=True
                     )
@@ -152,9 +151,10 @@ def tqdm_progress_context(
         patcher.restore()
 
 
-def validate_pbn_user(user_id):
+def validate_pbn_user(user_id, uczelnia):
     """
-    Validate that a user exists and has valid PBN credentials.
+    Validate that a user exists and has valid PBN credentials for the PBN
+    application of ``uczelnia`` (tokeny PBN są osobne dla każdej uczelni).
 
     Returns:
         tuple: (user, pbn_user) if valid
@@ -167,23 +167,28 @@ def validate_pbn_user(user_id):
     user = BppUser.objects.get(pk=user_id)
     pbn_user = user.get_pbn_user()
 
-    if not pbn_user.pbn_token:
+    if not pbn_user.pbn_token_dla(uczelnia):
         raise ValueError(
-            f"User {user.username} is not authorized in PBN (no pbn_token)"
+            f"User {user.username} is not authorized in PBN for {uczelnia} "
+            "(no PBN token)"
         )
 
-    if not pbn_user.pbn_token_possibly_valid():
+    if not pbn_user.pbn_token_possibly_valid(uczelnia):
         raise ValueError(f"User {user.username} has an invalid or expired PBN token")
 
     return user, pbn_user
 
 
-def create_task_with_lock(task_model, user, initial_step):
+def create_task_with_lock(task_model, user, initial_step, uczelnia=None):
     """
     Create a task record with atomic transaction to prevent race conditions.
 
+    Zadania per uczelnia (``task_model.PER_UCZELNIA``): blokada, kontrola
+    „czy coś już działa” i nowy wiersz dotyczą tylko ``uczelnia`` — dwie
+    uczelnie mogą pobierać dane równolegle.
+
     Wymusza wzajemne wykluczanie przez Postgresowy advisory lock kluczowany
-    nazwą modelu. Sam `filter(status="running").exists()` w `transaction.atomic()`
+    nazwą modelu (i uczelnią). Sam `filter(status="running").exists()` w `transaction.atomic()`
     nie wystarczy: dwie równoległe transakcje mogłyby równocześnie nie znaleźć
     żadnego wiersza i obie utworzyć aktywne zadanie. Advisory lock blokuje
     cały odcinek krytyczny do końca transakcji.
@@ -204,20 +209,24 @@ def create_task_with_lock(task_model, user, initial_step):
     # PYTHONHASHSEED-em: każdy worker Celery zakładał lock na własnym,
     # prywatnym numerze i wykluczanie nie zachodziło w ogóle.
     # Patrz `django_bpp.db_locks`.
-    lock_key = advisory_lock_id(
-        f"pbn_downloader_app.create_task_with_lock.{task_model.__name__}"
-    )
+    nazwa_blokady = f"pbn_downloader_app.create_task_with_lock.{task_model.__name__}"
+    dodatkowe = {}
+    if task_model.PER_UCZELNIA:
+        nazwa_blokady += f".{getattr(uczelnia, 'pk', None)}"
+        dodatkowe["uczelnia"] = uczelnia
+    lock_key = advisory_lock_id(nazwa_blokady)
 
     with transaction.atomic():
         with connection.cursor() as cursor:
             cursor.execute("SELECT pg_advisory_xact_lock(%s)", [lock_key])
 
-        if task_model.objects.filter(status="running").exists():
+        if task_model.running_tasks(uczelnia).exists():
             raise ValueError(
                 "Another download task is already running. Please wait for it to complete."
             )
 
         return task_model.objects.create(
+            **dodatkowe,
             user=user,
             status="running",
             started_at=timezone.now(),
@@ -241,8 +250,8 @@ def mark_task_failed(task_record, error):
     """Mark a task as failed with error message."""
     from django.utils import timezone
 
-    # Raportuj błąd do Rollbar
-    rollbar.report_exc_info(sys.exc_info())
+    # Raportuj błąd do monitoringu
+    capture_exception(sys.exc_info())
 
     if task_record:
         task_record.status = "failed"
@@ -268,7 +277,7 @@ def download_institution_publications(user_id, uczelnia_id):
     from pbn_downloader_app.models import PbnDownloadTask
 
     # Fail fast: jawna, istniejąca uczelnia (bez fallbacku do domyślnej).
-    Uczelnia.objects.get_for_pbn_background(uczelnia_id)
+    uczelnia = Uczelnia.objects.get_for_pbn_background(uczelnia_id)
 
     # Sprawdzenie obecności running-taska wykonuje atomowo
     # `create_task_with_lock` (wewnątrz transaction.atomic + filter().exists()).
@@ -278,9 +287,9 @@ def download_institution_publications(user_id, uczelnia_id):
     # w jednym miejscu — atomowym.
     task_record = None
     try:
-        user, pbn_user = validate_pbn_user(user_id)
+        user, pbn_user = validate_pbn_user(user_id, uczelnia)
         task_record = create_task_with_lock(
-            PbnDownloadTask, user, "Inicjalizacja pobierania..."
+            PbnDownloadTask, user, "Inicjalizacja pobierania...", uczelnia=uczelnia
         )
 
         def update_publications_progress(task, tqdm_self, desc):
@@ -311,7 +320,7 @@ def download_institution_publications(user_id, uczelnia_id):
             call_command(
                 "pbn_pobierz_publikacje_z_instytucji_v2",
                 uczelnia_id=uczelnia_id,
-                user_token=pbn_user.pbn_token,
+                user_token=pbn_user.pbn_token_dla(uczelnia),
             )
 
         # Phase 2: Download statements and publications
@@ -329,7 +338,7 @@ def download_institution_publications(user_id, uczelnia_id):
             call_command(
                 "pbn_pobierz_oswiadczenia_i_publikacje_v1",
                 uczelnia_id=uczelnia_id,
-                user_token=pbn_user.pbn_token,
+                user_token=pbn_user.pbn_token_dla(uczelnia),
             )
 
         task_record.current_step = "Finalizowanie pobierania..."
@@ -357,8 +366,11 @@ def download_institution_people(user_id, uczelnia_id):
     from bpp.models import Uczelnia
     from pbn_downloader_app.models import PbnInstitutionPeopleTask
 
-    # Check if there's already a running task
-    running_task = PbnInstitutionPeopleTask.objects.filter(status="running").first()
+    # Konkretna uczelnia z entrypointu — BEZ fallbacku do get_default().
+    uczelnia = Uczelnia.objects.get_for_pbn_background(uczelnia_id)
+
+    # Check if there's already a running task (tej uczelni)
+    running_task = PbnInstitutionPeopleTask.running_tasks(uczelnia).first()
     if running_task:
         raise ValueError(
             "Another people download task is already running. "
@@ -367,10 +379,8 @@ def download_institution_people(user_id, uczelnia_id):
 
     task_record = None
     try:
-        user, pbn_user = validate_pbn_user(user_id)
+        user, pbn_user = validate_pbn_user(user_id, uczelnia)
 
-        # Konkretna uczelnia z entrypointu — BEZ fallbacku do get_default().
-        uczelnia = Uczelnia.objects.get_for_pbn_background(uczelnia_id)
         if not uczelnia.pbn_uid_id:
             raise ValueError(
                 f"Uczelnia (id={uczelnia.pk}, {uczelnia}) nie ma ustawionego "
@@ -381,6 +391,7 @@ def download_institution_people(user_id, uczelnia_id):
             PbnInstitutionPeopleTask,
             user,
             "Inicjalizacja pobierania osób z instytucji...",
+            uczelnia=uczelnia,
         )
 
         def update_people_progress(task, tqdm_self, desc):
@@ -407,7 +418,7 @@ def download_institution_people(user_id, uczelnia_id):
             # (nie token) — inaczej integrator wewnętrznie sięgnąłby po
             # get_default() przy tworzeniu klienta (multi-hosted bug).
             pobierz_ludzi_z_uczelni(
-                uczelnia.pbn_client(pbn_user.pbn_token),
+                uczelnia.pbn_client(pbn_user.pbn_token_dla(uczelnia)),
                 uczelnia.pbn_uid_id,
                 uczelnia=uczelnia,
             )
@@ -432,7 +443,7 @@ def get_pbn_client(pbn_user, uczelnia_id):
     rozwiązywana ściśle po id (bez get_default()).
 
     Args:
-        pbn_user: obiekt użytkownika PBN z ``pbn_token``.
+        pbn_user: konto PBN z tokenem dla tej uczelni.
         uczelnia_id: ID konkretnej uczelni (wymagane).
 
     Returns:
@@ -441,7 +452,7 @@ def get_pbn_client(pbn_user, uczelnia_id):
     from bpp.models import Uczelnia
 
     uczelnia = Uczelnia.objects.get_for_pbn_background(uczelnia_id)
-    return uczelnia.pbn_client(pbn_user.pbn_token), uczelnia
+    return uczelnia.pbn_client(pbn_user.pbn_token_dla(uczelnia)), uczelnia
 
 
 class JournalsProgressCallback:
@@ -476,7 +487,7 @@ def download_journals(user_id, uczelnia_id):
         uczelnia_id: ID konkretnej uczelni (z entrypointu). Wymagane —
             multi-hosted nie robi get_default() po stronie zadania.
     """
-    from bpp.models import Zrodlo
+    from bpp.models import Uczelnia, Zrodlo
     from pbn_downloader_app.models import PbnJournalsDownloadTask
 
     # Check if there's already a running task
@@ -489,7 +500,8 @@ def download_journals(user_id, uczelnia_id):
 
     task_record = None
     try:
-        user, pbn_user = validate_pbn_user(user_id)
+        uczelnia = Uczelnia.objects.get_for_pbn_background(uczelnia_id)
+        user, pbn_user = validate_pbn_user(user_id, uczelnia)
         client, _uczelnia = get_pbn_client(pbn_user, uczelnia_id)
 
         task_record = create_task_with_lock(

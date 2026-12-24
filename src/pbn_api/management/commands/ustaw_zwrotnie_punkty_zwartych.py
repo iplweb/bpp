@@ -1,7 +1,11 @@
 from tqdm import tqdm
 
 from bpp.models import Wydawnictwo_Zwarte
-from bpp.punktacja_sugestia import RodzajBraku, zaproponuj_punkty_zwarte
+from bpp.punktacja_sugestia import (
+    RodzajBraku,
+    tryb_hst_dyscyplin,
+    zaproponuj_punkty_zwarte,
+)
 from pbn_api.management.commands.util import PBNBaseCommand, komunikat_bledu
 
 
@@ -94,6 +98,13 @@ class Command(PBNBaseCommand):
             rozdzial=bool(elem.warunek_rozdzial()),
             autorstwo=elem.warunek_autorstwo(),
             redakcja=elem.warunek_redakcja(),
+            # Jak kalkulator slotów: wszystkie przypięte dyscypliny HST →
+            # punktacja zwiększona, mieszane → bazowa.
+            hst=tryb_hst_dyscyplin(
+                elem.autorzy_set.exclude(dyscyplina_naukowa=None)
+                .filter(przypieta=True)
+                .values_list("dyscyplina_naukowa_id", flat=True)
+            ),
         )
 
         if sugestia.punkty is not None:

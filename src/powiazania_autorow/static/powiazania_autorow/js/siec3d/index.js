@@ -17,7 +17,7 @@
 
 import SpriteText from "three-spritetext";
 
-import { czyWebglDostepny, pokazBrakWebgl } from "./webgl.js";
+import { czyWebglDostepny, pokazBrakWebgl, t } from "./webgl.js";
 
 // Kolory wg poziomu: centrum złote, dalej chłodna paleta (dobre na ciemnym tle).
 const PALETA = [
@@ -48,7 +48,12 @@ function esc(s) {
 
 // nodeVal steruje OBJĘTOŚCIĄ kuli; metryki bywają duże (sumy IF/PK), a
 // 3d-force-graph i tak skaluje promień ~cbrt(val). Pilnujemy minimum.
+// FD#640: autor spoza uczelni nie ma metryk (null z API) — stała,
+// neutralna wielkość kuli niezależna od wybranej metryki.
+const WARTOSC_NEUTRALNA = 1;
+
 function wartoscMetryki(n, metryka) {
+    if (n.spoza_uczelni) { return WARTOSC_NEUTRALNA; }
     if (metryka === "if") { return Math.max(0.2, n.if_sum || 0); }
     if (metryka === "pk") { return Math.max(0.2, n.pk_sum || 0); }
     return Math.max(1, n.total_works || 1);
@@ -135,8 +140,12 @@ export function init(ForceGraph3D) {
         .nodeLabel(function (n) {
             // tytuł naukowy przed nazwiskiem, np. "prof. dr hab. Jan Kowalski"
             const tyt = n.tytul ? esc(n.tytul) + " " : "";
-            return "<b>" + tyt + esc(n.label) + "</b><br>prace: "
-                + (n.total_works | 0);
+            const nazwa = "<b>" + tyt + esc(n.label) + "</b>";
+            // FD#640: autorowi spoza uczelni nie pokazujemy liczby prac
+            if (n.spoza_uczelni || n.total_works == null) {
+                return nazwa + "<br>autor spoza uczelni";
+            }
+            return nazwa + "<br>prace: " + (n.total_works | 0);
         })
         // etykieta jako sprite obok kuli (extend = nie zastępuje kuli);
         // tylko dla top-N i gdy włączone "pokaż etykiety"
@@ -202,20 +211,20 @@ export function init(ForceGraph3D) {
             info.appendChild(o);
         }
         if (n.url) {
-            info.appendChild(linkAkcja(n.url, "Pokaż prace", false));
+            info.appendChild(linkAkcja(n.url, t("Pokaż prace"), false));
         }
         if (graf3dTpl) {
             info.appendChild(linkAkcja(
                 graf3dTpl.replace("/0/", "/" + n.id + "/"),
-                "Pokaż sieć powiązań (3D)", false
+                t("Pokaż sieć powiązań (3D)"), false
             ));
         }
         if (n.pbn_url) {
-            info.appendChild(linkAkcja(n.pbn_url, "Zobacz w PBN", true));
+            info.appendChild(linkAkcja(n.pbn_url, t("Zobacz w PBN"), true));
         }
         if (n.orcid) {
             info.appendChild(linkAkcja(
-                "https://orcid.org/" + n.orcid, "Zobacz w ORCID", true
+                "https://orcid.org/" + n.orcid, t("Zobacz w ORCID"), true
             ));
         }
         info.style.display = "block";
@@ -346,9 +355,11 @@ export function init(ForceGraph3D) {
                 orcid: n.orcid,
                 pbn_url: n.pbn_url,
                 level: n.level || 0,
-                total_works: n.total_works || 0,
+                // null (autor spoza uczelni, FD#640) zostaje nullem
+                total_works: n.total_works == null ? null : n.total_works,
                 if_sum: n.if_sum || 0,
-                pk_sum: n.pk_sum || 0
+                pk_sum: n.pk_sum || 0,
+                spoza_uczelni: !!n.spoza_uczelni
             };
         });
         oznaczTop(nodes);
@@ -400,7 +411,7 @@ export function init(ForceGraph3D) {
             })
             .catch(function (e) {
                 if (info) {
-                    info.textContent = "Błąd: " + e.message;
+                    info.textContent = t("Błąd: ") + e.message;
                     info.style.display = "block";
                 }
             });
@@ -477,11 +488,11 @@ export function init(ForceGraph3D) {
         btnZaaw.addEventListener("click", function () {
             const widoczne = panelZaaw.style.display !== "none";
             panelZaaw.style.display = widoczne ? "none" : "flex";
-            const t = btnZaaw.lastChild;
-            if (t && t.nodeType === 3) {
-                t.textContent = widoczne
-                    ? " Opcje zaawansowane ▾"
-                    : " Opcje zaawansowane ▴";
+            const wezel = btnZaaw.lastChild;
+            if (wezel && wezel.nodeType === 3) {
+                wezel.textContent = widoczne
+                    ? " " + t("Opcje zaawansowane") + " ▾"
+                    : " " + t("Opcje zaawansowane") + " ▴";
             }
         });
     }

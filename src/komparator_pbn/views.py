@@ -7,11 +7,13 @@ from django.views.generic.base import TemplateView
 from bpp.models import Wydawnictwo_Ciagle, Wydawnictwo_Zwarte
 from bpp.models.wydawnictwo_ciagle import Wydawnictwo_Ciagle_Autor
 from bpp.models.wydawnictwo_zwarte import Wydawnictwo_Zwarte_Autor
+from bpp.util.uczelnia_scope import (
+    scope_publikacje_do_uczelni,
+    tylko_jedna_uczelnia,
+)
+from ewaluacja_common.okres import lata_okresu
 from pbn_api.models import OswiadczenieInstytucji, Publication, Scientist
-
-# Evaluation period constants
-EVALUATION_START_YEAR = 2022
-EVALUATION_END_YEAR = 2025
+from pbn_api.uczelnia_scope import q_naukowcy_pbn_uczelni, q_publikacje_pbn_uczelni
 
 
 @method_decorator(staff_member_required, name="dispatch")
@@ -22,11 +24,10 @@ class KomparatorMainView(TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        rok_od, rok_do = lata_okresu(self.request)
 
-        # Filter by evaluation period (2022-2025)
-        evaluation_filter = Q(
-            rok__gte=EVALUATION_START_YEAR, rok__lte=EVALUATION_END_YEAR
-        )
+        # Filtr: wybrany okres ewaluacji
+        evaluation_filter = Q(rok__gte=rok_od, rok__lte=rok_do)
 
         # Stats for publications not sent to PBN
         not_sent_filter = Q(pbn_uid_id__isnull=True)
@@ -36,6 +37,16 @@ class KomparatorMainView(TemplateView):
         from bpp.models.uczelnia import Uczelnia
 
         uczelnia = Uczelnia.objects.get_for_request(self.request)
+
+        # FD#720: w instalacji wielouczelnianej liczniki (i listy, do których
+        # prowadzą kafelki) dotyczą tylko uczelni z domeny. Źródła i duplikaty
+        # autorów zostają wspólne.
+        zawezaj = uczelnia is not None and not tylko_jedna_uczelnia()
+
+        def prace(model, *args, **kwargs):
+            return scope_publikacje_do_uczelni(
+                model.objects.filter(*args, **kwargs), uczelnia
+            )
 
         # Get charaktery formalne that should be exported to PBN
         charaktery_wysylane_do_pbn = list(
@@ -57,19 +68,19 @@ class KomparatorMainView(TemplateView):
             charakter_formalny__rodzaj_pbn__isnull=False
         )
 
-        ciagle_not_sent = Wydawnictwo_Ciagle.objects.filter(
-            evaluation_filter, not_sent_filter
+        ciagle_not_sent = prace(
+            Wydawnictwo_Ciagle, evaluation_filter, not_sent_filter
         ).count()
-        zwarte_not_sent = Wydawnictwo_Zwarte.objects.filter(
-            evaluation_filter, not_sent_filter
+        zwarte_not_sent = prace(
+            Wydawnictwo_Zwarte, evaluation_filter, not_sent_filter
         ).count()
 
         # Stats for publications sent to PBN
-        ciagle_sent = Wydawnictwo_Ciagle.objects.filter(
-            evaluation_filter, pbn_uid_id__isnull=False
+        ciagle_sent = prace(
+            Wydawnictwo_Ciagle, evaluation_filter, pbn_uid_id__isnull=False
         ).count()
-        zwarte_sent = Wydawnictwo_Zwarte.objects.filter(
-            evaluation_filter, pbn_uid_id__isnull=False
+        zwarte_sent = prace(
+            Wydawnictwo_Zwarte, evaluation_filter, pbn_uid_id__isnull=False
         ).count()
 
         # Stats for author statements (oświadczenia)
@@ -78,9 +89,11 @@ class KomparatorMainView(TemplateView):
             przypieta=True,
             afiliuje=True,
             dyscyplina_naukowa__isnull=False,
-            rekord__rok__gte=EVALUATION_START_YEAR,
-            rekord__rok__lte=EVALUATION_END_YEAR,
+            rekord__rok__gte=rok_od,
+            rekord__rok__lte=rok_do,
         )
+        if zawezaj:
+            bpp_statements_filter &= Q(jednostka__uczelnia=uczelnia)
 
         bpp_ciagle_statements = Wydawnictwo_Ciagle_Autor.objects.filter(
             bpp_statements_filter
@@ -93,9 +106,17 @@ class KomparatorMainView(TemplateView):
         # PBN statements count - only for publications from evaluation period
         # Filter PBN statements by publication year in the evaluation period
         pbn_statements = OswiadczenieInstytucji.objects.filter(
-            publicationId__year__gte=EVALUATION_START_YEAR,
-            publicationId__year__lte=EVALUATION_END_YEAR,
-        ).count()
+            publicationId__year__gte=rok_od,
+            publicationId__year__lte=rok_do,
+        )
+        if zawezaj:
+            # Bez „Odpowiednika w PBN” nie wiadomo, które oświadczenia są jej.
+            pbn_statements = (
+                pbn_statements.filter(institutionId_id=uczelnia.pbn_uid_id)
+                if uczelnia.pbn_uid_id is not None
+                else pbn_statements.none()
+            )
+        pbn_statements = pbn_statements.count()
 
         # Count PBN publications never downloaded (not in BPP)
         # Use subquery instead of materializing all pbn_uid_ids into Python memory
@@ -105,16 +126,17 @@ class KomparatorMainView(TemplateView):
             "pbn_uid_id"
         )
 
-        # Count PBN publications in 2022-2025 that are not in BPP
-        pbn_publications_not_in_bpp = (
-            Publication.objects.filter(
-                year__gte=EVALUATION_START_YEAR,
-                year__lte=EVALUATION_END_YEAR,
-                status="ACTIVE",
+        # Count PBN publications in the evaluation period that are not in BPP
+        pbn_publications_not_in_bpp = Publication.objects.filter(
+            year__gte=rok_od,
+            year__lte=rok_do,
+            status="ACTIVE",
+        ).exclude(mongoId__in=bpp_pbn_uids_subquery)
+        if zawezaj:
+            pbn_publications_not_in_bpp = pbn_publications_not_in_bpp.filter(
+                q_publikacje_pbn_uczelni(uczelnia)
             )
-            .exclude(mongoId__in=bpp_pbn_uids_subquery)
-            .count()
-        )
+        pbn_publications_not_in_bpp = pbn_publications_not_in_bpp.count()
 
         # Count PBN scientists without BPP equivalents
         # Use subqueries instead of materializing all IDs into Python memory
@@ -132,8 +154,12 @@ class KomparatorMainView(TemplateView):
             Scientist.objects.filter(from_institution_api=True)
             .exclude(mongoId__in=bpp_autor_pbn_uids_subquery)
             .exclude(mongoId__in=ignored_scientist_ids_subquery)
-            .count()
         )
+        if zawezaj:
+            pbn_scientists_not_in_bpp = pbn_scientists_not_in_bpp.filter(
+                q_naukowcy_pbn_uczelni(uczelnia)
+            )
+        pbn_scientists_not_in_bpp = pbn_scientists_not_in_bpp.count()
 
         # Count authors with potential duplicates
         from deduplikator_autorow.utils import count_authors_with_duplicates
@@ -142,19 +168,40 @@ class KomparatorMainView(TemplateView):
 
         # Count deleted PBN publications that still exist in BPP
         # Get all pbn_uid_ids from BPP that point to DELETED Publications
-        deleted_pbn_in_bpp = (
-            Rekord.objects.exclude(pbn_uid_id__isnull=True)
-            .filter(pbn_uid__status="DELETED")
-            .count()
-        )
+        if zawezaj:
+            # Liczymy publikacje PBN tą samą regułą, co lista admina, do której
+            # prowadzi kafelek (``odpowiednik=jest&status=DELETED&uczelnia=…``).
+            deleted_pbn_in_bpp = (
+                Publication.objects.filter(
+                    status="DELETED", mongoId__in=bpp_pbn_uids_subquery
+                )
+                .filter(q_publikacje_pbn_uczelni(uczelnia))
+                .count()
+            )
+        else:
+            deleted_pbn_in_bpp = (
+                Rekord.objects.exclude(pbn_uid_id__isnull=True)
+                .filter(pbn_uid__status="DELETED")
+                .count()
+            )
 
         # Count deleted PBN scientists that still exist in BPP
         # Get all authors in BPP that have pbn_uid pointing to DELETED Scientists
-        deleted_pbn_scientists_in_bpp = (
-            Autor.objects.exclude(pbn_uid_id__isnull=True)
-            .filter(pbn_uid__status="DELETED")
-            .count()
-        )
+        if zawezaj:
+            # Jak wyżej: ta sama reguła, co lista naukowców z kafelka.
+            deleted_pbn_scientists_in_bpp = (
+                Scientist.objects.filter(
+                    status="DELETED", mongoId__in=bpp_autor_pbn_uids_subquery
+                )
+                .filter(q_naukowcy_pbn_uczelni(uczelnia))
+                .count()
+            )
+        else:
+            deleted_pbn_scientists_in_bpp = (
+                Autor.objects.exclude(pbn_uid_id__isnull=True)
+                .filter(pbn_uid__status="DELETED")
+                .count()
+            )
 
         # Count deleted PBN journals (sources) that still have publications in BPP
         # Get all sources in BPP that have pbn_uid pointing to DELETED Journals
@@ -167,15 +214,17 @@ class KomparatorMainView(TemplateView):
             .count()
         )
 
-        # Add discipline discrepancy statistics for 2022-2025
+        # Add discipline discrepancy statistics for the evaluation period
         from komparator_pbn_udzialy.models import RozbieznoscDyscyplinPBN
+        from komparator_pbn_udzialy.views import filtr_uczelni
 
         # Get discrepancy statistics filtered by year
         discipline_discrepancies_qs = RozbieznoscDyscyplinPBN.objects.select_related(
             "oswiadczenie_instytucji__publicationId"
         ).filter(
-            oswiadczenie_instytucji__publicationId__year__gte=EVALUATION_START_YEAR,
-            oswiadczenie_instytucji__publicationId__year__lte=EVALUATION_END_YEAR,
+            filtr_uczelni(self.request),
+            oswiadczenie_instytucji__publicationId__year__gte=rok_od,
+            oswiadczenie_instytucji__publicationId__year__lte=rok_do,
         )
 
         # Use conditional aggregation to get all counts in a single query
@@ -212,9 +261,12 @@ class KomparatorMainView(TemplateView):
                 "deleted_pbn_in_bpp": deleted_pbn_in_bpp,
                 "deleted_pbn_scientists_in_bpp": deleted_pbn_scientists_in_bpp,
                 "deleted_pbn_journals_in_bpp": deleted_pbn_journals_in_bpp,
-                "evaluation_start_year": EVALUATION_START_YEAR,
-                "evaluation_end_year": EVALUATION_END_YEAR,
+                "evaluation_start_year": rok_od,
+                "evaluation_end_year": rok_do,
                 "uczelnia": uczelnia,
+                # FD#720: liczniki i linki tylko dla bieżącej uczelni.
+                "tylko_biezaca_uczelnia": zawezaj,
+                "filtr_uczelni_admin": "&uczelnia=biezaca" if zawezaj else "",
                 "charaktery_wysylane_do_pbn": charaktery_wysylane_do_pbn,
                 # Discipline discrepancy statistics
                 "total_discipline_discrepancies": total_discipline_discrepancies,
@@ -253,13 +305,15 @@ class BPPMissingInPBNView(ListView):
         publication_type = self.request.GET.get("type", "ciagle")
         query = self.request.GET.get("q", "")
 
+        rok_od, rok_do = lata_okresu(self.request)
+
         # Base filter for BPP statements
         bpp_statements_filter = Q(
             przypieta=True,
             afiliuje=True,
             dyscyplina_naukowa__isnull=False,
-            rekord__rok__gte=EVALUATION_START_YEAR,
-            rekord__rok__lte=EVALUATION_END_YEAR,
+            rekord__rok__gte=rok_od,
+            rekord__rok__lte=rok_do,
         )
 
         if publication_type == "ciagle":
@@ -291,8 +345,8 @@ class BPPMissingInPBNView(ListView):
 
             # Filter out those that have PBN statements
             pbn_publication_ids = OswiadczenieInstytucji.objects.filter(
-                publicationId__year__gte=EVALUATION_START_YEAR,
-                publicationId__year__lte=EVALUATION_END_YEAR,
+                publicationId__year__gte=rok_od,
+                publicationId__year__lte=rok_do,
             ).values_list("publicationId_id", flat=True)
 
             queryset = queryset.exclude(rekord__pbn_uid_id__in=pbn_publication_ids)
@@ -325,8 +379,8 @@ class BPPMissingInPBNView(ListView):
 
             # Filter out those that have PBN statements
             pbn_publication_ids = OswiadczenieInstytucji.objects.filter(
-                publicationId__year__gte=EVALUATION_START_YEAR,
-                publicationId__year__lte=EVALUATION_END_YEAR,
+                publicationId__year__gte=rok_od,
+                publicationId__year__lte=rok_do,
             ).values_list("publicationId_id", flat=True)
 
             queryset = queryset.exclude(rekord__pbn_uid_id__in=pbn_publication_ids)
@@ -345,8 +399,9 @@ class BPPMissingInPBNView(ListView):
         context = super().get_context_data(**kwargs)
         context["publication_type"] = self.request.GET.get("type", "ciagle")
         context["query"] = self.request.GET.get("q", "")
-        context["evaluation_start_year"] = EVALUATION_START_YEAR
-        context["evaluation_end_year"] = EVALUATION_END_YEAR
+        rok_od, rok_do = lata_okresu(self.request)
+        context["evaluation_start_year"] = rok_od
+        context["evaluation_end_year"] = rok_do
         return context
 
 
@@ -361,10 +416,12 @@ class PBNMissingInBPPView(ListView):
     def get_queryset(self):
         query = self.request.GET.get("q", "")
 
+        rok_od, rok_do = lata_okresu(self.request)
+
         # Get PBN statements from evaluation period
         queryset = OswiadczenieInstytucji.objects.filter(
-            publicationId__year__gte=EVALUATION_START_YEAR,
-            publicationId__year__lte=EVALUATION_END_YEAR,
+            publicationId__year__gte=rok_od,
+            publicationId__year__lte=rok_do,
         ).select_related("publicationId", "personId", "institutionId")
 
         # Filter out those that have BPP records
@@ -390,6 +447,7 @@ class PBNMissingInBPPView(ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["query"] = self.request.GET.get("q", "")
-        context["evaluation_start_year"] = EVALUATION_START_YEAR
-        context["evaluation_end_year"] = EVALUATION_END_YEAR
+        rok_od, rok_do = lata_okresu(self.request)
+        context["evaluation_start_year"] = rok_od
+        context["evaluation_end_year"] = rok_do
         return context

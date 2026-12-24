@@ -48,8 +48,8 @@ def _wywolaj_djangoql_schema(monkeypatch, funkcja, oczekiwany_wyjatek):
     ``djangoql_schema`` nie potrzebuje ani ``ctx``, ani klienta HTTP — to
     najlżejsze narzędzie do wywołania bez stawiania pełnego żądania.
     """
-    mock_rollbar = Mock()
-    monkeypatch.setattr(aplikacja, "rollbar", mock_rollbar)
+    mock_zgloszenie = Mock()
+    monkeypatch.setattr(aplikacja, "capture_exception", mock_zgloszenie)
     monkeypatch.setattr(bpp_tools, "djangoql_schema", funkcja)
 
     mcp_app, _ = build_application()
@@ -60,15 +60,15 @@ def _wywolaj_djangoql_schema(monkeypatch, funkcja, oczekiwany_wyjatek):
             await serwer.call_tool("djangoql_schema", {"model": "rekord"})
 
     uruchom(scenariusz)
-    return mock_rollbar
+    return mock_zgloszenie
 
 
 def test_wyjatek_narzedzia_trafia_do_rollbara(monkeypatch):
     """Wywołanie narzędzia, które rzuca wyjątek, musi zawołać
     ``rollbar.report_exc_info`` — bez tego awarie narzędzi są niewidoczne
     w monitoringu (patrz docstring modułu)."""
-    mock_rollbar = Mock()
-    monkeypatch.setattr(aplikacja, "rollbar", mock_rollbar)
+    mock_zgloszenie = Mock()
+    monkeypatch.setattr(aplikacja, "capture_exception", mock_zgloszenie)
     # djangoql_schema nie potrzebuje ani ``ctx``, ani klienta HTTP — najlżejsze
     # narzędzie do wywołania bez stawiania pełnego żądania/klienta w procesie.
     monkeypatch.setattr(bpp_tools, "djangoql_schema", _wybuchaj)
@@ -82,13 +82,13 @@ def test_wyjatek_narzedzia_trafia_do_rollbara(monkeypatch):
 
     uruchom(scenariusz)
 
-    mock_rollbar.report_exc_info.assert_called_once()
+    mock_zgloszenie.assert_called_once()
 
 
 def test_narzedzie_bez_wyjatku_nie_raportuje(monkeypatch):
     """Kontrolny brzeg: powodzenie NIE ma trafiać do Rollbara."""
-    mock_rollbar = Mock()
-    monkeypatch.setattr(aplikacja, "rollbar", mock_rollbar)
+    mock_zgloszenie = Mock()
+    monkeypatch.setattr(aplikacja, "capture_exception", mock_zgloszenie)
 
     mcp_app, _ = build_application()
     serwer = mcp_app.state.serwer_mcp
@@ -98,7 +98,7 @@ def test_narzedzie_bez_wyjatku_nie_raportuje(monkeypatch):
 
     uruchom(scenariusz)
 
-    mock_rollbar.report_exc_info.assert_not_called()
+    mock_zgloszenie.assert_not_called()
 
 
 def test_bpperror_nie_trafia_do_rollbara(monkeypatch):
@@ -110,10 +110,10 @@ def test_bpperror_nie_trafia_do_rollbara(monkeypatch):
     z internetu wyczerpuje kwotę Rollbara jednym ``curl``-em w pętli i topi
     realne alerty.
     """
-    mock_rollbar = _wywolaj_djangoql_schema(
+    mock_zgloszenie = _wywolaj_djangoql_schema(
         monkeypatch, _rzucajacy_bpperror(status=404), ToolError
     )
-    mock_rollbar.report_exc_info.assert_not_called()
+    mock_zgloszenie.assert_not_called()
 
 
 def test_bpperror_dociera_do_modelu_jako_zwykly_toolerror(monkeypatch):
@@ -129,8 +129,8 @@ def test_bpperror_dociera_do_modelu_jako_zwykly_toolerror(monkeypatch):
     404 nieistniejącej encji. ``UnexpectedToolError`` dziedziczy po
     ``ToolError``, stąd samo ``pytest.raises(ToolError)`` tego nie łapało.
     """
-    mock_rollbar = Mock()
-    monkeypatch.setattr(aplikacja, "rollbar", mock_rollbar)
+    mock_zgloszenie = Mock()
+    monkeypatch.setattr(aplikacja, "capture_exception", mock_zgloszenie)
     monkeypatch.setattr(bpp_tools, "djangoql_schema", _rzucajacy_bpperror(404))
 
     mcp_app, _ = build_application()
@@ -145,16 +145,16 @@ def test_bpperror_dociera_do_modelu_jako_zwykly_toolerror(monkeypatch):
 
     assert not isinstance(blad, UnexpectedToolError), repr(blad)
     assert "nie znaleziono encji" in str(blad)
-    mock_rollbar.report_exc_info.assert_not_called()
+    mock_zgloszenie.assert_not_called()
 
 
 def test_bpperror_bez_statusu_nie_trafia_do_rollbara(monkeypatch):
     """Błąd domenowy bez statusu HTTP (walidacja argumentu, przekroczony
     budżet czasu) też jest komunikatem, nie awarią."""
-    mock_rollbar = _wywolaj_djangoql_schema(
+    mock_zgloszenie = _wywolaj_djangoql_schema(
         monkeypatch, _rzucajacy_bpperror(status=None), ToolError
     )
-    mock_rollbar.report_exc_info.assert_not_called()
+    mock_zgloszenie.assert_not_called()
 
 
 def test_bpperror_5xx_z_prawdziwego_klienta_nie_trafia_do_rollbara(monkeypatch):
@@ -182,8 +182,8 @@ def test_bpperror_5xx_z_prawdziwego_klienta_nie_trafia_do_rollbara(monkeypatch):
     odróżnieniu od ``djangoql_schema``) go potrzebuje (``_client(ctx)`` w
     zainstalowanym ``bpp-mcp``), więc poleciałby ``ValueError`` niezwiązany
     z tezą tego testu."""
-    mock_rollbar = Mock()
-    monkeypatch.setattr(aplikacja, "rollbar", mock_rollbar)
+    mock_zgloszenie = Mock()
+    monkeypatch.setattr(aplikacja, "capture_exception", mock_zgloszenie)
 
     def odpowiedz_503(request):
         return httpx.Response(503, json={"error": "statement_timeout"})
@@ -226,30 +226,35 @@ def test_bpperror_5xx_z_prawdziwego_klienta_nie_trafia_do_rollbara(monkeypatch):
             dane_zadania.reset(zeton)
 
     uruchom(scenariusz)
-    mock_rollbar.report_exc_info.assert_not_called()
+    mock_zgloszenie.assert_not_called()
 
 
 def test_adnotacje_tylko_do_odczytu_przetrwaly_wrapper():
-    """Wszystkie narzędzia są tylko do odczytu i klient musi to wiedzieć.
+    """Narzędzia czytające są tylko do odczytu i klient musi to wiedzieć.
 
     ChatGPT traktuje narzędzie bez ``readOnlyHint`` jako zapisujące i każe
     potwierdzać KAŻDE wywołanie. Adnotacje ustawia ``bpp-mcp`` (od 0.4.2)
     argumentem ``mcp.tool(annotations=...)`` w ``register_tools`` — a ten
     argument przechodzi przez podmieniony ``serwer.tool`` z
-    ``_z_raportowaniem``. Test pilnuje, że wrapper go nie gubi.
+    ``_z_raportowaniem``. Test pilnuje, że wrapper go nie gubi. Narzędzia
+    zapisujące (redakcja prac, bpp-mcp 0.5) mają ``readOnlyHint: false``.
     """
+    from mcp_server.tests.test_aplikacja import NARZEDZIA_REDAKCJI
+
     mcp_app, _ = build_application()
     serwer = mcp_app.state.serwer_mcp
 
     narzedzia = uruchom(serwer.list_tools)
 
-    assert len(narzedzia) == 11
-    bez_adnotacji = [
-        n.name
-        for n in narzedzia
-        if n.annotations is None or n.annotations.read_only_hint is not True
-    ]
+    bez_adnotacji = [n.name for n in narzedzia if n.annotations is None]
     assert bez_adnotacji == []
+    zapisujace = {"utworz_prace", "zmien_prace", "dolacz_plik", "przywroc_wersje_pracy"}
+    for n in narzedzia:
+        assert n.annotations.read_only_hint is (n.name not in zapisujace), n.name
+    assert {n.name for n in narzedzia} & NARZEDZIA_REDAKCJI in (
+        set(),
+        NARZEDZIA_REDAKCJI,
+    )
 
 
 def test_context_i_schemat_przetrwaly_wrapper():

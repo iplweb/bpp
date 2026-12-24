@@ -1,0 +1,19 @@
+{% load i18n jezyk_danych %}
+{# Udział dyscyplin naukowych. Oczekuje: dane.wiersze, dane.suma. #}
+<div class="author-info-section autor-page__sekcja">
+    <h3><i class="fi-book autor-page__icon--mr-sm"></i>{{ nazwa }}</h3>
+    <table class="autor-page__staty">
+        <thead>
+            <tr><th>{% translate "Dyscyplina" %}</th><th>{% translate "Liczba prac" %}</th></tr>
+        </thead>
+        <tbody>
+            {% for nazwa_dyscypliny, liczba in dane.wiersze %}
+                <tr><td>{{ nazwa_dyscypliny|nazwa_slownika:"dyscyplina" }}</td><td>{{ liczba }}</td></tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr><th>{% translate "Razem" %}</th><th>{{ dane.suma }}</th></tr>
+        </tfoot>
+    </table>
+</div>
+<div class="shaded-hr-div-small"></div>

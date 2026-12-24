@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% load static %}
+
+{% block title %}{% translate "Edytuj swój profil" %}{% endblock %}
+
+{% block breadcrumbs %}
+    {{ block.super }}
+    <li><a href="/">{% translate "Strona główna" %}</a></li>
+    <li><a href="{% url 'bpp:profil-uzytkownika' %}">{% translate "Mój profil" %}</a></li>
+    <li class="current">{% translate "Edycja" %}</li>
+{% endblock %}
+
+{% block content %}
+{{ form.media }}
+{% include "bpp/_podglad_okno.html" %}
+<div class="row">
+    <div class="columns">
+        <h2><span class="fi-pencil"></span> {% translate "Edytuj swój profil" %}</h2>
+        <p class="lead">
+            {% translate "Możesz zmienić swoje zdjęcie, biogram, numer telefonu oraz linki do profili w innych serwisach pokazywane na" %}
+            <a href="{% url 'bpp:browse_autor' autor.pk %}">{% translate "Twojej podstronie autora" %}</a>.
+        </p>
+
+        <div class="profil-edycja__uklad">
+        <div class="profil-edycja__formularze">
+        {# Jeden formularz: każdy z przycisków „Zapisz zmiany” zapisuje wszystko. #}
+        <form method="post" enctype="multipart/form-data" id="profil-edycja-form"
+              class="profil-edycja__formularz">
+            {% csrf_token %}
+            <div data-bledy-podsumowanie tabindex="-1">{% include "bpp/_profil_bledy.html" %}</div>
+
+            <fieldset class="fieldset profil-edycja__sekcja" id="zdjecie">
+                <legend><span class="fi-photo"></span> {% translate "Zdjęcie" %}</legend>
+                <label for="{{ form.zdjecie.id_for_label }}">
+                    {% translate "Nowe zdjęcie (zostanie przycięte do kwadratu, maks. 5 MB)" %}
+                </label>
+                {{ form.zdjecie }}
+                <div data-bledy="zdjecie">{{ form.zdjecie.errors }}</div>
+                {% if zapisano == "zdjecie" %}
+                    <div class="callout success" role="status">
+                        <span class="fi-check"></span> Zapisano.
+                    </div>
+                {% endif %}
+                <button type="submit" class="button primary" name="zapisz" value="zdjecie">
+                    <span class="fi-save"></span> {% translate "Zapisz zmiany" %}
+                </button>
+                <button type="submit" class="button hollow" data-podglad-strony
+                        formaction="{% url 'bpp:profil-podglad' %}"
+                        formtarget="podglad-profilu" formnovalidate>
+                    <span class="fi-eye"></span> {% translate "Podgląd strony" %}
+                </button>
+            </fieldset>
+
+            <fieldset class="fieldset profil-edycja__sekcja" id="biogram">
+                <legend><span class="fi-quote"></span> Biogram</legend>
+                <label for="{{ form.biogram_tytul.id_for_label }}">{% translate "Tytuł sekcji" %}</label>
+                {{ form.biogram_tytul }}
+                <p class="help-text">{% translate "Wybierz z listy albo wpisz własny, np. „O mnie”. Puste pole oznacza „Biogram”." %}</p>
+                <div data-bledy="biogram_tytul">{{ form.biogram_tytul.errors }}</div>
+                <label for="{{ form.biogram.id_for_label }}">{% translate "Treść" %}</label>
+                {{ form.biogram }}
+                <p class="help-text">{{ form.biogram.help_text }}</p>
+                <div data-bledy="biogram">{{ form.biogram.errors }}</div>
+                {% if zapisano == "biogram" %}
+                    <div class="callout success" role="status">
+                        <span class="fi-check"></span> Zapisano.
+                    </div>
+                {% endif %}
+                <button type="submit" class="button primary" name="zapisz" value="biogram">
+                    <span class="fi-save"></span> {% translate "Zapisz zmiany" %}
+                </button>
+                <button type="submit" class="button hollow" data-podglad-strony
+                        formaction="{% url 'bpp:profil-podglad' %}"
+                        formtarget="podglad-profilu" formnovalidate>
+                    <span class="fi-eye"></span> {% translate "Podgląd strony" %}
+                </button>
+            </fieldset>
+
+            <fieldset class="fieldset profil-edycja__sekcja" id="kontakt">
+                <legend><span class="fi-telephone"></span> Kontakt</legend>
+                <label for="{{ form.telefon.id_for_label }}">{{ form.telefon.label }}</label>
+                {{ form.telefon }}
+                <p class="help-text">{{ form.telefon.help_text }}</p>
+                <div data-bledy="telefon">{{ form.telefon.errors }}</div>
+                {% if zapisano == "kontakt" %}
+                    <div class="callout success" role="status">
+                        <span class="fi-check"></span> Zapisano.
+                    </div>
+                {% endif %}
+                <button type="submit" class="button primary" name="zapisz" value="kontakt">
+                    <span class="fi-save"></span> {% translate "Zapisz zmiany" %}
+                </button>
+                <button type="submit" class="button hollow" data-podglad-strony
+                        formaction="{% url 'bpp:profil-podglad' %}"
+                        formtarget="podglad-profilu" formnovalidate>
+                    <span class="fi-eye"></span> {% translate "Podgląd strony" %}
+                </button>
+            </fieldset>
+
+            <fieldset class="fieldset profil-edycja__sekcja" id="profile">
+                <legend><span class="fi-link"></span> Profile w innych serwisach</legend>
+                <p class="help-text">
+                    {% translate "Możesz wkleić cały adres swojego profilu — identyfikator zostanie z niego wyciągnięty automatycznie." %}
+                </p>
+                {% for pole in form %}
+                    {% if pole.name in pola_profili %}
+                        <label for="{{ pole.id_for_label }}">{{ pole.label }}</label>
+                        {{ pole }}
+                        <p class="help-text">{{ pole.help_text }}</p>
+                        <div data-bledy="{{ pole.name }}">{{ pole.errors }}</div>
+                    {% endif %}
+                {% endfor %}
+                {% if zapisano == "profile" %}
+                    <div class="callout success" role="status">
+                        <span class="fi-check"></span> Zapisano.
+                    </div>
+                {% endif %}
+                <button type="submit" class="button primary" name="zapisz" value="profile">
+                    <span class="fi-save"></span> {% translate "Zapisz zmiany" %}
+                </button>
+                <button type="submit" class="button hollow" data-podglad-strony
+                        formaction="{% url 'bpp:profil-podglad' %}"
+                        formtarget="podglad-profilu" formnovalidate>
+                    <span class="fi-eye"></span> {% translate "Podgląd strony" %}
+                </button>
+            </fieldset>
+        </form>
+        </div>
+
+        {# Jeden wspólny podgląd zdjęcia i biogramu — oba na żywo. #}
+        <aside class="profil-edycja__podglad" aria-label="{% translate 'Podgląd na żywo' %}">
+            <p class="profil-edycja__etykieta">
+                <span class="fi-eye" aria-hidden="true"></span> {% translate "Podgląd na żywo" %}
+            </p>
+            <div class="callout profil-edycja__karta">
+                <div class="autor-page__avatar-link profil-edycja__avatar">
+                    {% if autor.zdjecie %}
+                        <img src="{{ autor.zdjecie.url }}"
+                             alt="{{ autor }}"
+                             class="autor-page__avatar"
+                             data-kadrowanie-obecne/>
+                    {% else %}
+                        <p class="help-text" data-kadrowanie-obecne>
+                            {% translate "Nie masz jeszcze zdjęcia." %}
+                        </p>
+                    {% endif %}
+                    <canvas width="440" height="440" hidden
+                            role="img"
+                            aria-label="Podgląd nowego zdjęcia"
+                            class="autor-page__avatar"
+                            data-kadrowanie-podglad="{{ form.zdjecie.id_for_label }}"></canvas>
+                </div>
+                <div id="biogram-podglad" class="autor-page__biogram-tresc" lang="pl"></div>
+            </div>
+        </aside>
+        </div>
+
+        <hr/>
+        <a href="{% url 'bpp:profil-wybrane-publikacje' %}" class="button large">
+            <span class="fi-star"></span> {% translate "Zarządzaj wyróżnionymi publikacjami" %}
+        </a>
+    </div>
+</div>
+
+<div id="profil-biogram-konfiguracja" hidden
+     data-pole-biogramu="{{ form.biogram.id_for_label }}"
+     data-url-podgladu="{% url "bpp:profil-biogram-podglad" %}"></div>
+<script src="{% static 'bpp/js/profil-biogram.js' %}"></script>
+<script src="{% static 'bpp/js/profil-edycja.js' %}"></script>
+{% endblock %}

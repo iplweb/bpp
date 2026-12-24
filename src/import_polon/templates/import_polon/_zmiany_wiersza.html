@@ -1,0 +1,16 @@
+{# Zmiany jednej osoby: rodzaje i wartości przed/po. Zmienna: row. #}
+{% if row.zmiany %}
+    {% for etykieta in row.rodzaje_zmian_etykiety %}
+        <span class="label{% if etykieta == "usunięcie wpisu" %} alert{% else %} secondary{% endif %}">{{ etykieta }}</span>
+    {% endfor %}
+    {% for z in row.zmiany %}
+        <div>
+            {{ z.pole }}:
+            <span class="zmiana-przed">{{ z.przed }}</span> →
+            <span class="zmiana-po">{{ z.po }}</span>
+        </div>
+    {% endfor %}
+    {% if "recznie" in row.rodzaje_zmian %}<div>{{ row.rezultat }}</div>{% endif %}
+{% else %}
+    {{ row.rezultat|default:"" }}
+{% endif %}

@@ -8,8 +8,11 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.views import View
 
+from ewaluacja_common.okres import lata_okresu
+
 from ..models import KomparatorZrodelMeta, RozbieznoscZrodlaPBN
 from ..utils import is_pbn_journals_data_fresh
+from .forms import PrzebudujForm
 
 
 class PrzebudujRozbieznosciView(GroupRequiredMixin, View):
@@ -30,6 +33,8 @@ class PrzebudujRozbieznosciView(GroupRequiredMixin, View):
                 "pbn_data_fresh": is_fresh,
                 "pbn_stale_message": stale_message,
                 "pbn_last_download": last_download,
+                # Domyślnie od pierwszego roku wybranego okresu ewaluacji.
+                "min_rok": lata_okresu(request)[0],
             },
         )
 
@@ -46,12 +51,18 @@ class PrzebudujRozbieznosciView(GroupRequiredMixin, View):
 
         from ..tasks import porownaj_zrodla_task
 
-        min_rok = int(request.POST.get("min_rok", 2022))
-        clear_existing = request.POST.get("clear_existing") == "on"
+        form = PrzebudujForm(request.POST, domyslny_min_rok=lata_okresu(request)[0])
+        if not form.is_valid():
+            messages.error(
+                request,
+                "Nie uruchomiono porównywania: „Minimalny rok” musi być "
+                "liczbą z zakresu 2000–2100.",
+            )
+            return HttpResponseRedirect(reverse("pbn_komparator_zrodel:przebuduj"))
 
         task = porownaj_zrodla_task.delay(
-            min_rok=min_rok,
-            clear_existing=clear_existing,
+            min_rok=form.cleaned_data["min_rok"],
+            clear_existing=form.cleaned_data["clear_existing"],
         )
 
         request.session["komparator_zrodel_task_id"] = task.id

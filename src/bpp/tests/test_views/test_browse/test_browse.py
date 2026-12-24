@@ -16,7 +16,13 @@ from multiseek.views import MULTISEEK_SESSION_KEY
 from siteblog.models import Article
 
 from bpp.models import Rekord, Wydawnictwo_Zwarte
+from bpp.multiseek_registry.dawne_etykiety import pole_po_etykiecie
 from bpp.views.browse import BuildSearch, PracaViewBySlug
+
+
+def _etykieta(etykieta_pl):
+    """Etykieta pola wyszukiwarki w bieżącym języku (FD 669: tłumaczone)."""
+    return str(pole_po_etykiecie(etykieta_pl).label)
 
 
 def test_buildSearch(settings):
@@ -40,7 +46,7 @@ def test_buildSearch(settings):
 
     class mydct(dict):
         def getlist(self, value):
-            return self.get(value)
+            return self.get(value, [])  # jak QueryDict.getlist
 
     class request:
         POST = mydct(dct)
@@ -64,30 +70,35 @@ def test_buildSearch(settings):
         "form_data": [
             None,
             {
-                "field": "\u0179r\xf3d\u0142o",
+                "field": _etykieta("\u0179r\xf3d\u0142o"),
                 "operator": str(EQUAL_NONE),
                 "prev_op": None,
                 "value": 1,
             },
             {
-                "field": "Nazwisko i imi\u0119",
+                "field": _etykieta("Nazwisko i imi\u0119"),
                 "operator": str(EQUAL_NONE),
                 "prev_op": "and",
                 "value": 1,
             },
             {
-                "field": "Typ rekordu",
+                "field": _etykieta("Typ rekordu"),
                 "operator": str(EQUAL),
                 "prev_op": "and",
                 "value": 1,
             },
             {
-                "field": "Jednostka",
+                "field": _etykieta("Jednostka"),
                 "operator": str(EQUAL_FEMALE),
                 "prev_op": "and",
                 "value": 1,
             },
-            {"field": "Rok", "operator": str(EQUAL), "prev_op": "and", "value": 2013},
+            {
+                "field": _etykieta("Rok"),
+                "operator": str(EQUAL),
+                "prev_op": "and",
+                "value": "2013",
+            },
         ]
     }
 
@@ -105,7 +116,7 @@ def test_buildSearch_jednostka_nadrzedna_honorowana(settings):
 
     class mydct(dict):
         def getlist(self, value):
-            return self.get(value)
+            return self.get(value, [])  # jak QueryDict.getlist
 
     class request:
         POST = mydct(dct)
@@ -123,7 +134,7 @@ def test_buildSearch_jednostka_nadrzedna_honorowana(settings):
 
     form = json.loads(request.session[MULTISEEK_SESSION_KEY])["form_data"]
     kryteria = [c for c in form if c]
-    crit = [c for c in kryteria if c["field"] == "Jednostka nadrzędna"]
+    crit = [c for c in kryteria if c["field"] == _etykieta("Jednostka nadrzędna")]
     assert len(crit) == 1
     assert crit[0]["value"] == 123
 
@@ -420,8 +431,10 @@ def test_PracaViewMixin_redirect(wydawnictwo_zwarte, rf, admin_user, denorms):
             slug=f"zlys-lug-{ContentType.objects.get_for_model(wydawnictwo_zwarte).pk}-{wydawnictwo_zwarte.pk}"
         )
     ).get(req)
-    assert res.status_code == 302
-    assert res.url.find("/bpp/rekord/Wydawnictwo-Zwarte") == 0
+    assert res.status_code == 301
+    wydawnictwo_zwarte.refresh_from_db()
+    assert res.url == f"/bpp/rekord/{wydawnictwo_zwarte.slug}/"
+    assert res.url == res.url.lower()
 
 
 @pytest.mark.django_db
@@ -557,6 +570,45 @@ def test_buildSearch_najnowsze_lista_sortowana_wg_utworzono_malejaco(client):
 
 
 @pytest.mark.django_db
+def test_buildSearch_cel_wyniki_przekierowuje_na_liste_wynikow(client):
+    """„Pokaż wszystkie prace/publikacje” (``cel=wyniki``) → pełnostronicowa
+    lista wyników, nie formularz wyszukiwarki."""
+    autor = baker.make("bpp.Autor")
+    res = client.post(
+        reverse("bpp:browse_build_search"),
+        {"autor": autor.pk, "cel": "wyniki", "suggested-title": "X"},
+    )
+    assert res.status_code == 302
+    assert res["Location"].endswith(reverse("multiseek:results"))
+    assert MULTISEEK_SESSION_KEY in client.session
+
+    res = client.get(res["Location"])
+    assert res.status_code == 200
+    # Lista wyników bez formularza multiseek.
+    assert b"multiseek-report-container" in res.content
+    assert b'id="multiseek-szukaj"' not in res.content
+
+
+@pytest.mark.django_db
+def test_buildSearch_bez_celu_przekierowuje_na_formularz(client):
+    """Formularze z filtrami (bez ``cel``) dalej lądują w wyszukiwarce."""
+    res = client.post(reverse("bpp:browse_build_search"), {"rok": "2013"})
+    assert res.status_code == 302
+    assert res["Location"].endswith(reverse("multiseek:index"))
+
+
+@pytest.mark.django_db
+def test_buildSearch_cel_wyniki_https(client):
+    res = client.post(
+        reverse("bpp:browse_build_search"),
+        {"cel": "wyniki"},
+        HTTP_X_SCHEME="https",
+    )
+    assert res["Location"].startswith("https://")
+    assert res["Location"].endswith(reverse("multiseek:results"))
+
+
+@pytest.mark.django_db
 def test_buildSearch_bez_najnowsze_bez_sortowania(client):
     """Pozostałe przyciski (autor, jednostka, źródło) nie narzucają sortowania
     ani rodzaju raportu — zostaje domyślne sortowanie rejestru."""
@@ -571,3 +623,19 @@ def test_buildSearch_bez_najnowsze_bez_sortowania(client):
 def test_uczelnia_przycisk_najnowsze_prace_wysyla_najnowsze(client, uczelnia):
     res = client.get(reverse("bpp:browse_uczelnia", args=(uczelnia.slug,)))
     assert b'name="najnowsze" value="1"' in res.content
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("nazwa_fixtury", ["jednostka", "zrodlo"])
+def test_pokaz_wszystkie_publikacje_prowadzi_do_listy_wynikow(
+    client, request, nazwa_fixtury
+):
+    """Przycisk „Pokaż wszystkie publikacje” na stronie jednostki i źródła
+    wysyła ``cel=wyniki`` — lista wyników zamiast formularza wyszukiwarki."""
+    obiekt = request.getfixturevalue(nazwa_fixtury)
+    tresc = client.get(obiekt.get_absolute_url()).content.decode()
+    formularze = re.findall(r"<form[^>]*>.*?</form>", tresc, re.S)
+    pokaz_wszystkie = [f for f in formularze if "Pokaż wszystkie publikacje" in f]
+    assert pokaz_wszystkie
+    for formularz in pokaz_wszystkie:
+        assert 'name="cel" value="wyniki"' in formularz

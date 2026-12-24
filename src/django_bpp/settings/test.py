@@ -14,7 +14,12 @@ import os
 import tempfile
 
 from .local import *  # noqa
-from .local import CACHES, INSTALLED_APPS, LIVEOPS, MIDDLEWARE  # noqa
+from .local import CACHES, INSTALLED_APPS, LIVEOPS, MIDDLEWARE, TEMPLATES  # noqa
+
+# local.py wstrzymuje automaty wysyłki do PBN (bezpiecznik lokalnej kopii) —
+# testy kolejki sprawdzają właśnie te automaty, więc tutaj działają normalnie.
+# Bezwarunkowo, żeby zmienna środowiskowa dewelopera nie zmieniała wyniku testów.
+PBN_WSTRZYMAJ_AUTOMATY = False
 
 # MEDIA_ROOT per-proces (worker xdist). Domyślnie testy dziedziczyły
 # MEDIA_ROOT = <repo>/src/media z local.py — JEDEN wspólny katalog w drzewie
@@ -74,7 +79,9 @@ LIVEOPS = {**LIVEOPS, "RUNNER": "eager"}
 
 # Setup wizard middleware nie ma sensu w testach (i przeszkadza fixture'om).
 MIDDLEWARE = [
-    m for m in MIDDLEWARE if m != "first_run_wizard.middleware.FirstRunWizardMiddleware"
+    m
+    for m in MIDDLEWARE
+    if m != "bpp_setup_wizard.middleware.BppFirstRunWizardMiddleware"
 ]
 
 # Testy nie powinny korzystać z cacheops — paczka monkey-patchuje
@@ -96,6 +103,27 @@ INSTALLED_APPS = [app for app in INSTALLED_APPS if app != "cacheops"]
 # które same sprawdzają tę flagę.
 CACHEOPS_ENABLED = False
 
+# Loadery szablonów jak na produkcji (base.py): dyskowe w ``cached.Loader``.
+# local.py zdejmuje cache, żeby w dev szablony przeładowywały się po edycji,
+# a test.py dziedziczy po local.py — więc w testach KAŻDY render parsował
+# szablon od nowa (np. ``admin_tools/menu/item.html`` ~100x na stronę admina,
+# raz na pozycję menu). Skompilowane drzewo węzłów ma cykle referencji, więc
+# lądowało w śmieciach dla cyklicznego GC: ~85% obiektów zbieranych po
+# testach to były węzły szablonów, a worker xdist puchł do ~1,8 GB.
+# admin_tools i dbtemplates zostają bez cache (jak w base.py): dbtemplates
+# czyta z bazy, a testy zmieniają szablony w DB w trakcie przebiegu.
+TEMPLATES[0]["OPTIONS"]["loaders"] = [
+    "admin_tools.template_loaders.Loader",
+    "dbtemplates.loader.Loader",
+    (
+        "django.template.loaders.cached.Loader",
+        [
+            "django.template.loaders.filesystem.Loader",
+            "django.template.loaders.app_directories.Loader",
+        ],
+    ),
+]
+
 # django-axes wyłączone w testach: Client.login() woła authenticate() bez
 # `request`, na co AxesStandaloneBackend reaguje AxesBackendRequestParameterRequired
 # i wywróciłby wszystkie fixture'y logujące się przez client.login(). Testy, które
@@ -112,6 +140,10 @@ ZGLOS_CAPTCHA_ENABLED = False
 # Stały test-key (nie efemeryczny z local.py) — dla testów captchy, które
 # włączają ZGLOS_CAPTCHA_ENABLED przez @override_settings.
 ALTCHA_HMAC_KEY = "test-altcha-hmac-key-deterministic-0123456789abcdef"
+# Limit zgłoszeń na godzinę WYŁĄCZONY w testach (wszystkie żądania idą
+# z 127.0.0.1). Testy limitu włączają go przez @override_settings.
+ZGLOS_LIMIT_NA_GODZINE = 0
+ZGLOS_LIMIT_NA_GODZINE_ZALOGOWANI = 0
 
 # Szybki hasher haseł. Domyślny PBKDF2 kosztuje ~177 ms na JEDNO
 # `make_password` (zmierzone na tej bazie kodu) — a suitę zalewają fikstury
@@ -132,3 +164,41 @@ ALTCHA_HMAC_KEY = "test-altcha-hmac-key-deterministic-0123456789abcdef"
 # hasherów Django i działają z dowolnym z nich. MD5 jest tu WYŁĄCZNIE
 # testowy — produkcja bierze domyślną listę hasherów z base.py.
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
+# Walidator wycieków (HIBP) idzie do sieci — w testach wyłączony; testy
+# walidatora włączają go jawnie i mockują requests.
+BPP_HASLA_SPRAWDZAJ_WYCIEKI = False
+
+# Testy nigdy nie wysyłają do Sentry/GlitchTip, nawet gdy deweloper ma
+# SENTRY_DSN w swoim .env (testy bpp.zglaszanie_bledow inicjalizują SDK same,
+# z atrapą transportu).
+SENTRY_DSN = ""
+SENTRY_CLIENT_DSN = ""
+
+# Testy nie liczą odsłon; testy licznika ustawiają identyfikator same.
+UMAMI_WEBSITE_ID = ""
+
+# Ostra polityka CSP jest losowana — w testach domyślnie nigdy (stabilne
+# nagłówki); testy ostrej polityki ustawiają procent same.
+BPP_CSP_RAPORT_PROCENT = 0
+
+# Wiązanie parametrów po stronie serwera + prepared statements. Domyślnie
+# psycopg wkleja wartości do tekstu SQL, więc Postgres parsuje i planuje
+# każde zapytanie od nowa; testy w kółko wysyłają te same zapytania, a samo
+# planowanie to ~1/3 czasu pracy bazy. Z tym ustawieniem, od drugiego
+# wykonania tego samego zapytania na połączeniu, Postgres używa gotowego
+# planu: pełna suita przy ``-n 24`` — czas pracy bazy 372 s → 168 s.
+# Tylko testy: na produkcji (pula połączeń w procesie) zmierzone 12.2026 na
+# serwerze testowym UP — strony nie zyskały nic (czas idzie w Pythona), a
+# zapytania na nierównych danych zwalniały przez plan ogólny (+12%).
+# Uwaga przy pisaniu SQL-a: z wiązaniem po stronie serwera parametr nie może
+# stać tam, gdzie Postgres nie przyjmuje parametru (``SET … = %s``, DDL) —
+# zamiast ``SET LOCAL x = %s`` użyj ``SELECT set_config('x', %s, true)``.
+DATABASES["default"].setdefault("OPTIONS", {}).update(  # noqa: F405
+    server_side_binding=True,
+    prepare_threshold=2,
+)
+
+# POL-on API: szczegóły pracowników po jednym (atrapy sesji HTTP w testach
+# zakładają kolejność zapytań); pobieranie równoległe ma osobne testy.
+POLON_API_ROWNOLEGLE_ZAPYTANIA = 1

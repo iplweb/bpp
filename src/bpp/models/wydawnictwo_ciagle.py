@@ -1,8 +1,9 @@
 from denorm import denormalized, depend_on_fields, depend_on_related
 from dirtyfields.dirtyfields import DirtyFieldsMixin
+from django.contrib.contenttypes.fields import GenericRelation
 from django.contrib.postgres.fields import ArrayField
 from django.db import models
-from django.db.models import CASCADE, SET_NULL, JSONField
+from django.db.models import CASCADE, PROTECT, SET_NULL, JSONField, Q
 
 from bpp.models import (
     BazaModeluStreszczen,
@@ -27,6 +28,7 @@ from bpp.models.abstract import (
     ModelZAbsolutnymUrl,
     ModelZAdnotacjami,
     ModelZCharakterem,
+    ModelZDanymiBadawczymi,
     ModelZDOI,
     ModelZeStatusem,
     ModelZeSzczegolami,
@@ -38,6 +40,7 @@ from bpp.models.abstract import (
     ModelZMiejscemPrzechowywania,
     ModelZNumeremZeszytu,
     ModelZOpenAccess,
+    ModelZOpenAccessMiesiacIRokUdostepnienia,
     ModelZPBN_UID,
     ModelZPolamiEwaluacjiPBN,
     ModelZPrzeliczaniemDyscyplin,
@@ -46,12 +49,19 @@ from bpp.models.abstract import (
     ModelZWWW,
     Wydawnictwo_Baza,
 )
+from bpp.models.soft_delete import (
+    BppDzieckoPublikacjiMixin,
+    BppPublikacjaSoftDeleteMixin,
+    BppSoftDeleteManager,
+)
 from bpp.models.system import Zewnetrzna_Baza_Danych
 from bpp.models.util import ZapobiegajNiewlasciwymCharakterom
+from import_common.normalization import normalize_numer_zeszytu
 
 
 class Wydawnictwo_Ciagle_Autor(
     DirtyFieldsMixin,
+    BppDzieckoPublikacjiMixin,
     BazaModeluOdpowiedzialnosciAutorow,
 ):
     """Powiązanie autora do wydawnictwa ciągłego."""
@@ -79,7 +89,9 @@ class Wydawnictwo_Ciagle_Autor(
         ]
 
 
-class ModelZOpenAccessWydawnictwoCiagle(ModelZOpenAccess):
+class ModelZOpenAccessWydawnictwoCiagle(
+    ModelZOpenAccess, ModelZOpenAccessMiesiacIRokUdostepnienia
+):
     openaccess_tryb_dostepu = models.ForeignKey(
         "Tryb_OpenAccess_Wydawnictwo_Ciagle",
         SET_NULL,
@@ -92,11 +104,30 @@ class ModelZOpenAccessWydawnictwoCiagle(ModelZOpenAccess):
         abstract = True
 
 
-class Wydawnictwo_Ciagle_Manager(ManagerModeliZOplataZaPublikacjeMixin, models.Manager):
-    pass
+class Wydawnictwo_Ciagle_Manager(
+    ManagerModeliZOplataZaPublikacjeMixin, BppSoftDeleteManager
+):
+    """Menedżer opłat PRZEPLECIONY z filtrem soft-delete (faza 02).
+
+    Nośna jest DRUGA BAZA, nie kolejność. Do fazy 02 stało tu
+    ``models.Manager``, więc ``objects`` w ogóle nie znało ``deleted_at``
+    i pokazywało kosz — mimo że model dziedziczył już
+    ``BppPublikacjaSoftDeleteMixin`` (menedżer zadeklarowany w ciele klasy
+    przesłania ten wniesiony przez bazę abstrakcyjną). Podmiana na
+    ``BppSoftDeleteManager`` to naprawia.
+
+    Kolejność baz jest natomiast WYŁĄCZNIE konwencją (mixiny przed klasą
+    bazową) — sprawdzone mutacyjnie: odwrócenie jej nie zmienia zachowania.
+    Powód: ``ManagerModeliZOplataZaPublikacjeMixin`` NIE jest menedżerem,
+    tylko czystym mixinem z jedną metodą (``self.exclude(...)``), więc nie
+    wnosi własnego ``get_queryset()`` i nie ma o co konkurować w MRO.
+    Dzięki temu ``rekordy_z_oplata()`` operuje na już-przefiltrowanym
+    querysecie bez jednej linijki kodu o soft-delete.
+    """
 
 
 class Wydawnictwo_Ciagle(
+    BppPublikacjaSoftDeleteMixin,
     ZapobiegajNiewlasciwymCharakterom,
     Wydawnictwo_Baza,
     DwaTytuly,
@@ -106,6 +137,7 @@ class Wydawnictwo_Ciagle(
     ModelZWWW,
     ModelZPubmedID,
     ModelZDOI,
+    ModelZDanymiBadawczymi,
     ModelRecenzowany,
     ModelPunktowany,
     ModelTypowany,
@@ -138,6 +170,11 @@ class Wydawnictwo_Ciagle(
     autor_rekordu_klass = Wydawnictwo_Ciagle_Autor
     autorzy = models.ManyToManyField("Autor", through=autor_rekordu_klass)
 
+    # Odwrotna strona ``Nagroda`` (GenericForeignKey) — jak w zwartych.
+    # Potrzebna do śledzenia nagród w historii wersji (FD#587); nie tworzy
+    # kolumny, więc bez migracji.
+    nagrody = GenericRelation("bpp.Nagroda")
+
     zrodlo = models.ForeignKey(
         "Zrodlo", null=True, verbose_name="Źródło", on_delete=models.SET_NULL
     )
@@ -152,6 +189,22 @@ class Wydawnictwo_Ciagle(
         verbose_name = "wydawnictwo ciągłe"
         verbose_name_plural = "wydawnictwa ciągłe"
         app_label = "bpp"
+        indexes = [
+            # Indeks CZĘŚCIOWY (`WHERE deleted_at IS NOT NULL`) — ten sam
+            # wzorzec i to samo uzasadnienie, co `wc_autor_deleted_at_idx`
+            # wyżej (faza 01): predykat `deleted_at IS NULL` pasuje do ~100%
+            # wierszy, więc planner nigdy nie wybrałby pod niego indeksu, a
+            # pełny btree byłby wyłącznie kosztem (rozmiar + wpis przy
+            # każdym INSERT/UPDATE publikacji). Selektywne jest zapytanie
+            # ODWROTNE — kosz/audyt (`deleted_objects`) — i to ono dostaje
+            # tu mikroskopijny indeks. KANONICZNE UZASADNIENIE dla
+            # wszystkich pięciu tabel publikacji.
+            models.Index(
+                fields=["deleted_at"],
+                name="wc_deleted_at_idx",
+                condition=Q(deleted_at__isnull=False),
+            ),
+        ]
 
     def punktacja_zrodla(self):
         """Funkcja - skrót do użycia w templatkach, zwraca punktację zrodla
@@ -166,15 +219,18 @@ class Wydawnictwo_Ciagle(
                 pass
 
     def numer_wydania(self):  # issue
+        # „0” to nie numer zeszytu, tylko znacznik trybu ciągłego (FD#742).
         if hasattr(self, "nr_zeszytu"):
             if self.nr_zeszytu:
-                return self.nr_zeszytu.strip()
+                return normalize_numer_zeszytu(self.nr_zeszytu)
 
-        res = parse_informacje(self.informacje, "numer")
-        if res is not None:
-            return res.strip()
+        return normalize_numer_zeszytu(parse_informacje(self.informacje, "numer"))
 
-        return
+    def w_trybie_ciaglym(self):
+        """Czy „Nr zeszytu” to „0” — tak Crossref oznacza artykuły
+        publikowane na bieżąco w ramach tomu, bez zeszytów (FD#742)."""
+        nr = (self.nr_zeszytu or "").strip()
+        return bool(nr) and normalize_numer_zeszytu(nr) is None
 
     def numer_tomu(self):
         if hasattr(self, "tom"):
@@ -196,7 +252,9 @@ class Wydawnictwo_Ciagle(
     # Cache framework by django-denorm-iplweb
     #
 
-    denorm_always_skip = ("ostatnio_zmieniony",)
+    # ``slug`` nie jest daną wejściową żadnego innego pola denorm —
+    # przeliczenie sluga nie może przeliczać opisu i punktacji rekordu.
+    denorm_always_skip = ("ostatnio_zmieniony", "slug")
 
     @denormalized(JSONField, blank=True, null=True)
     @depend_on_related(
@@ -216,6 +274,35 @@ class Wydawnictwo_Ciagle(
         # dla bpp.Poziom_Wydawcy, rok i id z nadrzędnego. Składnia SQLowa ewentualnie
         # jakis zapis django-podobny mile widziany.
         return self.przelicz_punkty_dyscyplin()
+
+    def informacje_z_pol_dla_opisu(self):
+        """Zastępcze „Informacje” do opisu bibliograficznego (FD#724).
+
+        Gdy redaktor nie wpisał „Informacji” (typowe dla rekordów z importu
+        z PBN i z importera publikacji), opis składamy z pól Rok, Tom,
+        Nr zeszytu, a — gdy puste są też „Szczegóły” — także Strony, np.
+        „2026, t. 26, nr 3, s. 12-34”. Ręcznie wpisanych „Informacji” nie
+        ruszamy (zwracamy pusty ciąg), żeby niczego nie dublować.
+        """
+        if self.informacje:
+            return ""
+
+        czesci = []
+        if self.rok:
+            czesci.append(str(self.rok))
+        if self.tom:
+            czesci.append(f"t. {self.tom}")
+        if nr_zeszytu := normalize_numer_zeszytu(self.nr_zeszytu):
+            czesci.append(f"nr {nr_zeszytu}")
+        strony = (self.strony or "").strip().rstrip(".,").strip()
+        if strony and not self.szczegoly:
+            # „s.” tylko przed samym zakresem/numerem strony. Wartości z własnym
+            # przedrostkiem („s. 55–60”, „pp. 12-15”, „art. 16579”) zostają
+            # jak są; końcową kropkę ucinamy, bo szablon stawia własną.
+            if strony[0].isdigit():
+                strony = f"s. {strony}"
+            czesci.append(strony)
+        return ", ".join(czesci)
 
     @denormalized(models.TextField, default="")
     @depend_on_related(
@@ -251,6 +338,8 @@ class Wydawnictwo_Ciagle(
     def opis_bibliograficzny_zapisani_autorzy_cache(self):
         return ", ".join([x.zapisany_jako for x in self.autorzy_dla_opisu()])
 
+    # Slug zależy tylko od tytułu (``get_slug``) — autorzy i źródło nie
+    # zmieniają adresu strony rekordu.
     @denormalized(
         models.SlugField,
         max_length=400,
@@ -259,16 +348,7 @@ class Wydawnictwo_Ciagle(
         null=True,
         blank=True,
     )
-    @depend_on_related(
-        "bpp.Wydawnictwo_Ciagle_Autor",
-        only=("zapisany_jako", "kolejnosc"),
-    )
-    @depend_on_related(
-        "bpp.Autor",
-        only=("nazwisko", "imiona"),
-    )
-    @depend_on_related("bpp.Zrodlo", only=("nazwa", "skrot"))
-    @depend_on_fields("tytul_oryginalny", "zrodlo_id")
+    @depend_on_fields("tytul_oryginalny")
     def slug(self):
         return self.get_slug()
 
@@ -282,13 +362,16 @@ class Wydawnictwo_Ciagle(
         DwaTytuly.clean(self)
         ModelZeSzczegolami.clean(self)
         ModelZOplataZaPublikacje.clean(self)
+        ModelZOpenAccessMiesiacIRokUdostepnienia.clean(self)
 
 
-class Wydawnictwo_Ciagle_Zewnetrzna_Baza_Danych(models.Model):
+class Wydawnictwo_Ciagle_Zewnetrzna_Baza_Danych(
+    BppDzieckoPublikacjiMixin, models.Model
+):
     rekord = models.ForeignKey(
         Wydawnictwo_Ciagle, CASCADE, related_name="zewnetrzna_baza_danych"
     )
-    baza = models.ForeignKey(Zewnetrzna_Baza_Danych, CASCADE)
+    baza = models.ForeignKey(Zewnetrzna_Baza_Danych, PROTECT)
     info = models.CharField(
         verbose_name="Informacje dodatkowe", max_length=512, blank=True, default=""
     )
@@ -315,7 +398,7 @@ class Wydawnictwo_Ciagle_Tytul(BazaModeluTytulow):
         return f"Tytuł rekordu {self.rekord_id} w języku {self.kod_jezyka_pbn}"
 
 
-class Wydawnictwo_Ciagle_Streszczenie(BazaModeluStreszczen):
+class Wydawnictwo_Ciagle_Streszczenie(BppDzieckoPublikacjiMixin, BazaModeluStreszczen):
     rekord = models.ForeignKey(Wydawnictwo_Ciagle, CASCADE, related_name="streszczenia")
 
     class Meta:

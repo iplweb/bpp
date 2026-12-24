@@ -76,6 +76,18 @@ def test_mapowanie_get_pokazuje_kolumny(admin_client, admin_user):
 
 
 @pytest.mark.django_db
+def test_mapowanie_get_opisuje_podstawowe_miejsce_pracy(admin_client, admin_user):
+    """FD#597: ekran mapowania mówi, że „pomiń" = domyślnie TAK i że wynik
+    zmienia tylko wartość NIE."""
+    imp = _upload_csv(admin_user)
+    url = reverse("import_pracownikow:mapowanie", kwargs={"pk": imp.pk})
+    tresc = " ".join(admin_client.get(url).content.decode("utf-8").split())
+    assert "data-opis-podstawowe-miejsce" in tresc
+    assert "zmienia wynik tylko w wierszach z wartością <em>NIE</em>" in tresc
+    assert "<em>TAK</em> i puste komórki działają tak samo jak „pomiń" in tresc
+
+
+@pytest.mark.django_db
 def test_mapowanie_post_zapisuje_i_przechodzi_w_zmapowany(admin_client, admin_user):
     imp = _upload_csv(admin_user)
     url = reverse("import_pracownikow:mapowanie", kwargs={"pk": imp.pk})
@@ -136,3 +148,38 @@ def test_mapowanie_post_na_zintegrowanym_nie_kasuje_wierszy(admin_client, admin_
     imp.refresh_from_db()
     assert imp.stan == ImportPracownikow.STAN_ZINTEGROWANY  # niezmieniony
     assert imp.importpracownikowrow_set.count() == 1  # audyt zachowany
+
+
+def test_mapowanieform_pola_nie_sa_wymagane_bo_mozna_pominac():
+    """„— pomiń —" jest zawsze dozwolone — pole nie ma gwiazdki „wymagane",
+    a brak wartości to po prostu pominięcie kolumny."""
+    naglowki = ["nazwisko", "imię", "jedn_org", "uwagi"]
+    f = MapowanieForm(
+        naglowki=naglowki,
+        data=_dane(
+            naglowki[:3],
+            {"nazwisko": "nazwisko", "imię": "imię", "jedn_org": "nazwa_jednostki"},
+        ),
+    )
+    assert not f.fields["kol__uwagi"].required
+    assert f.is_valid(), f.errors
+    assert f.mapowanie()["uwagi"] == POLE_POMIN
+
+
+@pytest.mark.django_db
+def test_mapowanie_probka_pusta_komorka_bez_none(rf, admin_user):
+    from django.template.loader import render_to_string
+
+    request = rf.get("/")
+    request.user = admin_user
+    request.session = {}
+    html = render_to_string(
+        "import_pracownikow/mapowanie.html",
+        {
+            "form": MapowanieForm(naglowki=["nazwisko", "uwagi"]),
+            "probka_rows": [["Kowalski", None]],
+        },
+        request=request,
+    )
+    assert "<td>Kowalski</td><td></td>" in html
+    assert "<td>None</td>" not in html

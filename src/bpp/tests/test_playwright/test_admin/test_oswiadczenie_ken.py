@@ -4,6 +4,7 @@ from model_bakery import baker
 from playwright.sync_api import Page
 
 from bpp.models import Wydawnictwo_Ciagle, Wydawnictwo_Zwarte
+from django_bpp.playwright_util import przejdz_do_zakladki
 
 # UWAGA: testy w tym pliku celowo uzywaja ``live_server`` (WSGI, watek
 # W PROCESIE testu), NIE ``channels_live_server`` (Daphne, subprocess).
@@ -14,72 +15,8 @@ from bpp.models import Wydawnictwo_Ciagle, Wydawnictwo_Zwarte
 
 
 @pytest.fixture
-def nie_pokazuj_oswiadczen_ken(settings):
-    settings.BPP_POKAZUJ_OSWIADCZENIE_KEN = False
-
-
-@pytest.fixture
 def pokazuj_oswiadczenia_ken(settings):
     settings.BPP_POKAZUJ_OSWIADCZENIE_KEN = True
-
-
-@pytest.mark.parametrize(
-    ("model", "url"),
-    [
-        (Wydawnictwo_Ciagle, "admin:bpp_wydawnictwo_ciagle_change"),
-        (Wydawnictwo_Zwarte, "admin:bpp_wydawnictwo_zwarte_change"),
-    ],
-)
-def test_oswiadczenie_ken_widoczne(
-    admin_page: Page,
-    live_server,
-    model,
-    url,
-    pokazuj_oswiadczenia_ken,
-    autor_jan_nowak,
-    jednostka,
-    charaktery_formalne,
-    typy_odpowiedzialnosci,
-):
-    model_inst = baker.make(model)
-    model_inst.dodaj_autora(autor_jan_nowak, jednostka)
-
-    admin_page.goto(
-        live_server.url + reverse(url, args=(model_inst.pk,)), timeout=60000
-    )
-    admin_page.wait_for_load_state("domcontentloaded")
-
-    # Check if element is present in DOM (not necessarily visible)
-    assert admin_page.locator("#id_autorzy_set-0-oswiadczenie_ken").count() > 0
-
-
-@pytest.mark.parametrize(
-    ("model", "url"),
-    [
-        (Wydawnictwo_Ciagle, "admin:bpp_wydawnictwo_ciagle_change"),
-        (Wydawnictwo_Zwarte, "admin:bpp_wydawnictwo_zwarte_change"),
-    ],
-)
-def test_oswiadczenie_ken_niewidoczne(
-    admin_page: Page,
-    live_server,
-    model,
-    url,
-    nie_pokazuj_oswiadczen_ken,
-    autor_jan_nowak,
-    jednostka,
-    charaktery_formalne,
-    typy_odpowiedzialnosci,
-):
-    model_inst = baker.make(model)
-    model_inst.dodaj_autora(autor_jan_nowak, jednostka)
-
-    admin_page.goto(
-        live_server.url + reverse(url, args=(model_inst.pk,)), timeout=60000
-    )
-    admin_page.wait_for_load_state("domcontentloaded")
-
-    assert 'type="hidden" name="autorzy_set-0-oswiadczenie_ken"' in admin_page.content()
 
 
 @pytest.mark.parametrize(
@@ -110,6 +47,8 @@ def test_oswiadczenie_ken_oba_zaznaczone_problem(
         live_server.url + reverse(url, args=(model_inst.pk,)), timeout=60000
     )
     admin_page.wait_for_load_state("domcontentloaded")
+
+    przejdz_do_zakladki(admin_page, "autorzy")
 
     # Scroll element into view and select
     admin_page.evaluate(

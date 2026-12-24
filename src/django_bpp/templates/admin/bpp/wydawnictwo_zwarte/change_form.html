@@ -1,19 +1,9 @@
 {% extends "admin/change_form.html" %}
-{% load prace %}
+{% load prace static %}
 
 {% block object-tools-items %}
-    {% if original.pbn_uid_id %}
-        {% link_do_pbn original.pbn_uid as pbn_url %}
-        {% if pbn_url %}
-            <li><a target="_blank" href="{{ pbn_url }}">PBN</a></li>
-        {% endif %}
-        {% with pi_url=original|link_do_pi:uczelnia %}
-            {% if pi_url %}
-                <li><a target="_blank" href="{{ pi_url }}">PI</a></li>
-            {% endif %}
-        {% endwith %}
-        <li><a target="_blank" href="/admin/pbn_api/publication/{{ original.pbn_uid_id }}/change">Kopia PBN</a></li>
-    {% endif %}
+    {% include "admin/wydawnictwo/menu_narzedzi.html" %}
+    {% include "admin/wydawnictwo/przyciski_pbn.html" %}
     {% if original.wydawnictwo_nadrzedne_id %}
         <li><a target="_blank" href="{% url "admin:bpp_wydawnictwo_zwarte_change" original.wydawnictwo_nadrzedne_id %}">Nadrzędne</a>
         </li>
@@ -21,6 +11,7 @@
     {% if original.wydawnictwa_powiazane_set.exists %}
         <li><a target="_blank" href="../../?q-l=on&q=wydawnictwo_nadrzedne.id%3D+{{ original.pk }}">Powiązane</a></li>
     {% endif %}
+    {% include "admin/wzbogacanie/przyciski.html" %}
     {% if original.pk %}
         <li><a
                 {% if original.autorzy.count > 25 %}
@@ -42,105 +33,13 @@
     {{ block.super }}
 
     {% include "admin/pubmed_id_button_handler.html" %}
-    {% include "admin/get_pbn_by_isbn_button_handler.html" %}
-    {% include "admin/get_pbn_by_doi_button_handler.html" %}
+    {% url "bpp:api_get_pbn_by_identifiers" as pobierz_z_pbn_url %}
+    {% include "admin/pobierz_z_pbn_button_handler.html" with url=pobierz_z_pbn_url pola="doi www public_www isbn e_isbn tytul_oryginalny rok charakter_formalny wydawnictwo_nadrzedne" %}
     {% include "admin/copy_pbn_uid_button_handler.html" %}
     {% include "admin/liczba_cytowan_button_handler.html" %}
     {% include "admin/strona_tom_nr_zeszytu_button_handler.html" %}
     {% include "admin/liczba_arkuszy_wydawniczych.html" %}
     {% include "admin/uzupelnij_rok_wydawnictwo_zwarte_button_handler.html" %}
 
-    <script type="text/javascript">
-        (function ($) {
-            // Gramatyka
-            $('a').each(function () {
-                var html = $(this).html();
-                if (html.includes("Dodaj kolejne nagroda")) {
-                }
-                $(this).html(html.replace('Dodaj kolejne nagroda', 'Dodaj kolejną nagrodę'));
-            });
-
-            pub_id = $("#id_autorzy_set-__prefix__-rekord").val()
-
-            if (pub_id) {
-                btn = $("input[name=_continue]");
-                tamze = $("<input/>")
-                    .attr("id", "tamze")
-                    .attr("class", "grp-button")
-                    .attr("type", "button")
-                    .attr("value", "Tamże");
-
-                toz = tamze.clone()
-                    .attr("id", "toz")
-                    .attr("value", "Toż");
-
-                btn.parent().parent().append($("<li/>").append(tamze));
-                btn.parent().parent().append($("<li/>").append(toz));
-
-                $("#tamze").click(function () {
-                    data = {
-                        "informacje": $("textarea[name=informacje]").val(),
-                        "uwagi": $("textarea[name=uwagi]").val(),
-                        "miejsce_i_rok": $("input[name=miejsce_i_rok]").val(),
-                        "wydawca": $("select[name=wydawca]").val(),
-                        "wydawca_opis": $("input[name=wydawca_opis]").val(),
-                        // "www": $("input[name=www]").val(),
-                        "isbn": $("input[name=isbn]").val(),
-                        "e_isbn": $("input[name=e_isbn]").val(),
-                        "rok": $("input[name=rok]").val(),
-
-                        "charakter_formalny": $("select[name=charakter_formalny]").val(),
-                        "jezyk": $("select[name=jezyk]").val(),
-                        "typ_kbn": $("select[name=typ_kbn]").val(),
-
-                        "wydawnictwo_nadrzedne": $("select[name=wydawnictwo_nadrzedne]").val(),
-                        "wydawnictwo_nadrzedne_w_pbn": $("select[name=wydawnictwo_nadrzedne_w_pbn]").val(),
-
-                        "punkty_kbn": $("input[name=punkty_kbn]").val(),
-                        "impact_factor": $("input[name=impact_factor]").val(),
-                        "index_copernicus": $("input[name=index_copernicus]").val(),
-                        "punktacja_wewnetrzna": $("input[name=punktacja_wewnetrzna]").val(),
-                        "punktacja_snip": $("input[name=punktacja_snip]").val(),
-                        "kwartyl_w_wos": $("select[name=kwartyl_w_wos]").val(),
-                        "kwartyl_w_scopus": $("select[name=kwartyl_w_scopus]").val(),
-
-                        "kc_punkty_kbn": $("input[name=kc_punkty_kbn]").val(),
-                        "kc_impact_factor": $("input[name=kc_impact_factor]").val(),
-                        "kc_index_copernicus": $("input[name=kc_index_copernicus]").val()
-                    }
-                    window.onbeforeunload = function (e) {
-                    };
-                    location.href = "../../add/?" + $.param(data);
-                });
-
-                $("#toz").click(function () {
-                    if (confirm('Utworzysz kopię tego rekordu. Czy kontynuować?')) {
-                        window.onbeforeunload = function (e) {
-                        };
-                        // Klonowanie to mutacja — POST + token CSRF (dawniej
-                        // GET-nawigacja). Formularz budujemy natywnym DOM (nie
-                        // jQuery-z-HTML-stringa), a submit nawiguje jak
-                        // location.href; serwer zwraca redirect na świeżą kopię.
-                        // Ten sam UX, zero dodatkowych kliknięć.
-                        // Ukośnik na końcu wymagany: wzorzec to toz/<pk>/, a
-                        // APPEND_SLASH nie przekieruje POST-a (zgubiłby ciało).
-                        var tozForm = document.createElement("form");
-                        tozForm.method = "post";
-                        // pub_id to PK (liczba). parseInt sanitizuje wartość
-                        // czytaną z DOM (.val()), żeby nie przenosiła meta-znaków
-                        // do URL-a — usuwa CodeQL js/xss-through-dom u źródła.
-                        tozForm.action = "../../toz/" + parseInt(pub_id, 10) + "/";
-                        var tozCsrf = document.createElement("input");
-                        tozCsrf.type = "hidden";
-                        tozCsrf.name = "csrfmiddlewaretoken";
-                        tozCsrf.value = document.querySelector(
-                            "input[name=csrfmiddlewaretoken]").value;
-                        tozForm.appendChild(tozCsrf);
-                        document.body.appendChild(tozForm);
-                        tozForm.submit();
-                    }
-                });
-            }
-        }(django.jQuery));
-    </script>
+    <script type="text/javascript" src="{% static 'bpp/js/admin-wydawnictwo-zwarte-formularz.js' %}"></script>
 {% endblock %}

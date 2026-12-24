@@ -1,6 +1,8 @@
+import smtplib
 from datetime import timedelta
 from pathlib import Path
 
+from celery import shared_task
 from celery.utils.log import get_task_logger
 from celery_singleton import Singleton
 from django.conf import settings
@@ -166,15 +168,56 @@ _POLA_CYTOWAN = (
 )
 
 
+#: Najdłuższy przyjmowany z WoS DOI (jak ``DOIField``).
+_MAKS_DLUGOSC_DOI = 2048
+
+
+def _liczba_z_wos(wartosc):
+    """Nieujemna liczba całkowita z odpowiedzi WoS (tam: napis) albo None."""
+    if isinstance(wartosc, bool):
+        return None
+    if isinstance(wartosc, int):
+        return wartosc if wartosc >= 0 else None
+    if isinstance(wartosc, str) and wartosc.strip().isascii():
+        wartosc = wartosc.strip()
+        if wartosc.isdigit():
+            return int(wartosc)
+    return None
+
+
+def _doi_z_wos(wartosc):
+    """DOI z odpowiedzi WoS albo None, gdy nie wygląda na DOI."""
+    if not isinstance(wartosc, str):
+        return None
+    wartosc = wartosc.strip()
+    if not wartosc.startswith("10.") or len(wartosc) > _MAKS_DLUGOSC_DOI:
+        return None
+    if any(znak.isspace() or not znak.isprintable() for znak in wartosc):
+        return None
+    return wartosc
+
+
+#: Odpowiedź WoS przychodzi z sieci: każdą wartość sprawdzamy, zanim trafi
+#: do bazy. Wartość, która nie przejdzie, jest pomijana (jak brak wartości).
+_WALIDATORY_WOS = {
+    "liczba_cytowan": _liczba_z_wos,
+    "pubmed_id": _liczba_z_wos,
+    "doi": _doi_z_wos,
+}
+
+
 def _zaktualizuj_pola_z_wos(obj, item):
     """Nadpisz pola `obj` wartościami z `item` (odpowiedź WoS).
 
-    Pole jest aktualizowane tylko gdy nowa wartość nie jest None ORAZ różni
-    się od bieżącej. Zwraca True, jeśli cokolwiek się zmieniło.
+    Pole jest aktualizowane tylko gdy nowa wartość przejdzie walidację, nie
+    jest None ORAZ różni się od bieżącej. Zwraca True, jeśli cokolwiek się
+    zmieniło.
     """
     changed = False
+    if not isinstance(item, dict):
+        return False
     for klucz, atrybut in _POLA_CYTOWAN:
-        wartosc = item.get(klucz)
+        wartosc = _WALIDATORY_WOS[atrybut](item.get(klucz))
         if wartosc is not None and getattr(obj, atrybut) != wartosc:
             setattr(obj, atrybut, wartosc)
             changed = True
@@ -191,6 +234,11 @@ def _pobierz_wyniki_wos(klass, clients):
     Korpus pobieramy RAZ na typ i puszczamy przez wszystkie skonfigurowane
     klienty WoS, scalając wyniki (liczba cytowań to metryka globalna, nie
     per-uczelnia). Pusty korpus → pusty słownik (bez odpytywania WoS).
+
+    Klucze odpowiedzi to identyfikatory, które sami wysłaliśmy (atrybut
+    ``name`` mapy w XML), ale przychodzą z serwera: przyjmujemy wyłącznie
+    te, które są w wysłanym korpusie. Inaczej zepsuty serwer (albo ktoś
+    pośrodku) mógłby nadpisać DOI i PMID dowolnych rekordów.
     """
     filtered = list(
         klass.objects.exclude(doi=None)
@@ -200,10 +248,19 @@ def _pobierz_wyniki_wos(klass, clients):
     if not filtered:
         return {}
 
+    wyslane = {str(rekord["id"]): rekord["id"] for rekord in filtered}
     wos_items = {}
     for client in clients:
         for grp in client.query_multiple(filtered):
-            wos_items.update(grp)
+            for klucz, pola in grp.items():
+                pk = wyslane.get(str(klucz))
+                if pk is None:
+                    logger.warning(
+                        "WoS AMR zwrócił nieznany identyfikator rekordu %r — pomijam",
+                        str(klucz)[:100],
+                    )
+                    continue
+                wos_items[pk] = pola
     return wos_items
 
 
@@ -276,3 +333,150 @@ def zaktualizuj_liczbe_cytowan():
     odpytałyby WoS API zdublowanie. Lock w Redisie zapewnia że tylko jeden
     worker wykonuje task naraz (cluster-wide)."""
     _zaktualizuj_liczbe_cytowan()
+
+
+#: Maksymalna liczba eksportowanych rekordów. Zabezpiecza przed OOM przy
+#: autorach z gigantyczną liczbą prac (eksport materializuje instancje
+#: konkretnych modeli, więc jest N+1 — twardy limit jest tańszy niż ryzyko).
+MAKS_EKSPORT_AUTORA = 5000
+
+
+#: Komunikat pokazywany publicznie, gdy generowanie eksportu się nie powiedzie.
+#: Szczegóły wyjątku trafiają wyłącznie do logu i monitoringu błędów.
+KOMUNIKAT_BLEDU_EKSPORTU_AUTORA = (
+    "Nie udało się wygenerować pliku. Spróbuj ponownie później."
+)
+
+
+def _zbuduj_tresc_eksportu_autora(autor, format: str, ukryte_statusy=()) -> str:
+    """Zbuduj treść eksportu (do ``MAKS_EKSPORT_AUTORA`` prac; BibTeX dostaje
+    notkę o obcięciu).
+
+    ``ukryte_statusy`` — statusy korekty wykluczane z eksportu (zakres
+    widoczności ustalony przy starcie zadania, patrz ``AutorEksportTask``).
+    """
+    from bpp.export.bibtex import export_to_bibtex
+    from bpp.export.ris import export_to_ris
+    from bpp.models import Rekord
+
+    # Pełny dorobek autora, bez zawężania do uczelni — celowo, spójnie
+    # z profilem autora (zgłoszenie #930).
+    qs = Rekord.objects.prace_autora(autor)
+    if ukryte_statusy:
+        qs = qs.exclude(status_korekty_id__in=list(ukryte_statusy))
+    wszystkich = qs.count()
+    oryginaly = [r.original for r in qs[:MAKS_EKSPORT_AUTORA]]
+
+    if format == "ris":
+        # RIS jest formatem czysto liniowym — brak miejsca na komentarz o
+        # obcięciu, polegamy wyłącznie na samym limicie.
+        return export_to_ris(oryginaly)
+
+    tekst = export_to_bibtex(oryginaly)
+    if wszystkich > MAKS_EKSPORT_AUTORA:
+        tekst = (
+            f"% Wyeksportowano pierwsze {len(oryginaly)} z {wszystkich} prac "
+            f"(limit {MAKS_EKSPORT_AUTORA}).\n\n" + tekst
+        )
+    return tekst
+
+
+@shared_task(bind=True)
+def generuj_eksport_autora(self, task_id: str):
+    """Zbuduj plik eksportu BibTeX/RIS/XLSX dla autora i zapisz go w zadaniu.
+
+    Args:
+        task_id: UUID rekordu ``AutorEksportTask`` (jako str).
+    """
+    from django.core.files.base import ContentFile
+    from django.utils import timezone
+
+    from bpp.models import AutorEksportTask
+
+    task = AutorEksportTask.objects.get(pk=task_id)
+    task.status = "running"
+    task.started_at = timezone.now()
+    task.celery_task_id = self.request.id or ""
+    task.save()
+
+    try:
+        if task.format == "xlsx":
+            from bpp.export.xlsx_autora import zbuduj_xlsx_autora
+
+            tresc = zbuduj_xlsx_autora(
+                task.autor,
+                ukryte_statusy=task.ukryte_statusy,
+                z_punktacja_autora=task.z_punktacja_autora,
+                ukryte_statusy_slotow=task.ukryte_statusy_slotow,
+                z_sumami_punktacji=task.z_sumami_punktacji,
+                limit=MAKS_EKSPORT_AUTORA,
+            )
+        else:
+            tresc = _zbuduj_tresc_eksportu_autora(
+                task.autor, task.format, task.ukryte_statusy
+            ).encode("utf-8")
+        task.result_file.save(task.nazwa_pliku, ContentFile(tresc))
+        task.status = "completed"
+        task.completed_at = timezone.now()
+        task.save()
+        return {"status": "success", "task_id": str(task_id)}
+    except Exception:
+        # Status zadania jest publiczny (UUID) — nie pokazujemy treści wyjątku.
+        # Szczegóły: log tutaj, monitoring przez sygnał ``task_failure``
+        # (``django_bpp.celery_tasks``) po ponownym zgłoszeniu wyjątku niżej.
+        logger.exception("Błąd generowania eksportu autora (zadanie %s)", task_id)
+        task.status = "failed"
+        task.error_message = KOMUNIKAT_BLEDU_EKSPORTU_AUTORA
+        task.completed_at = timezone.now()
+        task.save()
+        raise
+
+
+@shared_task
+def usun_stare_eksporty_autora():
+    """Usuń rekordy AutorEksportTask i ich pliki starsze niż 7 dni."""
+    from bpp.models import AutorEksportTask
+    from bpp.util import remove_old_objects
+
+    return remove_old_objects(
+        AutorEksportTask,
+        file_field="result_file",
+        field_name="created_at",
+        days=7,
+    )
+
+
+@app.task(ignore_result=True)
+def zlec_zalegle_przeliczenia():
+    """Zleca w tle przeliczenia, których wersja w kodzie jest wyższa niż
+    zapisana w bazie (``bpp.przeliczenia``). Wołane po starcie workera."""
+    from bpp.przeliczenia import zlec_zalegle_przeliczenia as zlec
+
+    zlec()
+
+
+@app.task(ignore_result=True)
+def odswiez_typowe_dyscypliny():
+    """Przelicz „typowe dyscypliny uczelni" (podpowiedź, gdy autor nie ma
+    dyscypliny na rok pracy — FD#620) i zapisz je w cache na dobę."""
+    from bpp.util.typowe_dyscypliny import odswiez_typowe_dyscypliny as odswiez
+
+    odswiez()
+
+
+@app.task(
+    ignore_result=True,
+    autoretry_for=(smtplib.SMTPException, OSError),
+    retry_backoff=60,
+    max_retries=3,
+)
+def wyslij_mail_resetu_hasla(user_pk, uczelnia_pk, kontekst, szablony, from_email):
+    """Mail z linkiem resetu hasła, wysyłany z workera z pominięciem kolejki.
+
+    Argumenty to wyłącznie identyfikatory i dane strony (domena, protokół,
+    szablony) — token i treść maila powstają tutaj, więc nie widać ich
+    w brokerze ani w monitoringu zadań (``django_bpp.reset_hasla``).
+    """
+    from django_bpp.reset_hasla import wyslij_mail_resetu_w_workerze
+
+    wyslij_mail_resetu_w_workerze(user_pk, uczelnia_pk, kontekst, szablony, from_email)

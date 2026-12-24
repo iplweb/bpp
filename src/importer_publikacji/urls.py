@@ -29,6 +29,21 @@ urlpatterns = [
         name="verify",
     ),
     path(
+        "<int:session_id>/klasyfikacja/",
+        views.KlasyfikacjaView.as_view(),
+        name="klasyfikacja",
+    ),
+    path(
+        "<int:session_id>/zrodla/",
+        views.ZrodlaView.as_view(),
+        name="zrodla",
+    ),
+    path(
+        "<int:session_id>/zrodla/z-pbn/",
+        views.WezDaneZPbnView.as_view(),
+        name="zrodla-z-pbn",
+    ),
+    path(
         "<int:session_id>/source/",
         views.SourceView.as_view(),
         name="source",
@@ -74,6 +89,16 @@ urlpatterns = [
         name="author-set-orcid",
     ),
     path(
+        "<int:session_id>/authors/<int:author_id>/set-pbn-uid/",
+        views.AuthorSetPbnUidView.as_view(),
+        name="author-set-pbn-uid",
+    ),
+    path(
+        "<int:session_id>/authors/<int:author_id>/use-pbn-person/",
+        views.AuthorUsePbnPersonView.as_view(),
+        name="author-use-pbn-person",
+    ),
+    path(
         "<int:session_id>/authors/set-orcids/",
         views.AuthorsSetOrcidsView.as_view(),
         name="authors-set-orcids",
@@ -114,6 +139,11 @@ urlpatterns = [
         name="create",
     ),
     path(
+        "<int:session_id>/utworz-ponownie/",
+        views.PonowneUtworzenieView.as_view(),
+        name="create-again",
+    ),
+    path(
         "<int:session_id>/done/",
         views.DoneView.as_view(),
         name="done",
@@ -127,6 +157,21 @@ urlpatterns = [
         "<int:session_id>/zgloszenie/wybierz/",
         ZgloszenieWyborView.as_view(),
         name="zgloszenie-wybierz",
+    ),
+    path(
+        "wiele-doi/",
+        views.WieleDoiView.as_view(),
+        name="wiele-doi",
+    ),
+    path(
+        "batch/<int:batch_id>/wznow/",
+        views.BatchResumeView.as_view(),
+        name="batch-resume",
+    ),
+    path(
+        "batch/<int:batch_id>/nastepna/",
+        views.BatchNextView.as_view(),
+        name="batch-next",
     ),
     path(
         "batch/<int:batch_id>/",
