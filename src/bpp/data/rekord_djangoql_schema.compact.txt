@@ -78,6 +78,8 @@ bpp.rekord:
   wydawnictwo_nadrzedne                        -> bpp.wydawnictwo_zwarte?
   zewnetrzne_bazy                              -> bpp.zewnetrznebazydanychview?
   zrodlo                                       -> bpp.zrodlo?
+  utworzyl                                     str?
+  ostatnio_zmienil                             str?
 
 bpp.autorzy:
   afiliuje               bool

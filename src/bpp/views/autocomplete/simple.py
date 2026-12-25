@@ -3,12 +3,14 @@
 from braces.views import GroupRequiredMixin, LoginRequiredMixin
 from dal import autocomplete
 from django import http
+from django.contrib.auth.mixins import UserPassesTestMixin
 from django.contrib.postgres.search import TrigramSimilarity
 from django.db.models.query_utils import Q
 from queryset_sequence import QuerySetSequence
 from taggit.models import Tag
 
 from bpp.const import GR_WPROWADZANIE_DANYCH, PBN_UID_LEN
+from bpp.kto_zmienil import redaktorzy
 from bpp.models import (
     Dyscyplina_Naukowa,
     Kierunek_Studiow,
@@ -21,6 +23,7 @@ from bpp.models.konferencja import Konferencja
 from bpp.models.nagroda import OrganPrzyznajacyNagrody
 from bpp.models.seria_wydawnicza import Seria_Wydawnicza
 from bpp.models.zrodlo import Rodzaj_Zrodla, Zrodlo
+from bpp.permissions import moze_wprowadzac_dane
 from pbn_api.models import Publisher
 
 from .base import (
@@ -170,6 +173,23 @@ class PublicWydawcaAutocomplete(
     i tak jest rozwijany przez ``WydawcaQueryObject`` do wydawcy z aliasami."""
 
     qset = Wydawca.objects.filter(alias_dla=None)
+
+
+class RedaktorzyAutocomplete(
+    SanitizedAutocompleteMixin,
+    UserPassesTestMixin,
+    autocomplete.Select2QuerySetView,
+):
+    """Osoby z historii zmian prac (pola „Utworzone przez” i „Ostatnio
+    zmienione przez” w wyszukiwaniu precyzyjnym) — tylko dla redakcji."""
+
+    raise_exception = True
+
+    def test_func(self):
+        return moze_wprowadzac_dane(self.request.user)
+
+    def get_queryset(self):
+        return redaktorzy(self.q or "")
 
 
 class PublisherAutocomplete(

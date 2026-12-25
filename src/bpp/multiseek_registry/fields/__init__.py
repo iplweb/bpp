@@ -64,6 +64,12 @@ from .factories import (
     create_valuelist_query_object,
 )
 
+# Re-export pól z historii (tylko dla redakcji)
+from .historia_fields import (
+    OstatnioZmienionePrzezQueryObject,
+    UtworzonePrzezQueryObject,
+)
+
 # Re-export numeric fields
 from .numeric_fields import (
     ImpactQueryObject,
@@ -174,6 +180,8 @@ multiseek_fields = [
     AdnotacjeQueryObject(),
     DataUtworzeniaQueryObject(),
     OstatnioZmieniony(),
+    UtworzonePrzezQueryObject(),
+    OstatnioZmienionePrzezQueryObject(),
     RecenzowanaQueryObject(),
     LiczbaZnakowWydawniczychQueryObject(),
     NazwaKonferencji(),
@@ -235,6 +243,8 @@ __all__ = [
     # Date fields
     "DataUtworzeniaQueryObject",
     "OstatnioZmieniony",
+    "UtworzonePrzezQueryObject",
+    "OstatnioZmienionePrzezQueryObject",
     # Author fields
     "SlowaKluczoweQueryObject",
     "NazwiskoIImieQueryObject",

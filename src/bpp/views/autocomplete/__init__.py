@@ -83,6 +83,7 @@ from .simple import (  # noqa: F401
     PublicWydawcaAutocomplete,
     PublicZrodloAutocomplete,
     PublisherAutocomplete,
+    RedaktorzyAutocomplete,
     Seria_WydawniczaAutocomplete,
     WydawcaAutocomplete,
     Zewnetrzna_Baza_DanychAutocomplete,

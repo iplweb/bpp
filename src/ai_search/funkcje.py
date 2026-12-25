@@ -24,7 +24,7 @@ from pydantic import BaseModel, ConfigDict
 from bpp.models import Jednostka, Rekord, Uczelnia
 from bpp.models.uczelnia import do_roku_default
 from bpp.pivot import core as pivot_core
-from bpp.pivot import rekord as pivot
+from bpp.pivot import rekord_redakcja as pivot
 from bpp.util.uczelnia_scope import scope_jednostki_do_uczelni
 from ranking_autorow.views import RankingAutorow
 
@@ -287,7 +287,8 @@ FUNKCJE = {
                 "tabela „ile” (prac, punktów, cytowań) w podziale na grupy: "
                 f"`wiersze` ({', '.join(pivot.DIMENSIONS)}) i ewentualnie "
                 f"`kolumny` ({', '.join(KOLUMNY)}). zrodlo to "
-                "czasopismo. `licz` = liczba (prac), "
+                "czasopismo, a utworzyl i ostatnio_zmienil: osoba, która dodała rekord do "
+                "bazy lub ostatnio go zmieniła, czyli nie autor pracy. `licz` = liczba (prac), "
                 "punkty_kbn, impact_factor, liczba_cytowan. `warunek` = zapytanie "
                 "DSL zawsze o model rekord (null = wszystkie prace); tu wpisz lata "
                 "i każdy inny warunek. Suma punktów, IF lub cytowań bez podziału: "

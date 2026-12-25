@@ -48,6 +48,7 @@ from bpp.views.autocomplete import (
     PublicWydawnictwo_NadrzedneAutocomplete,
     PublicZrodloAutocomplete,
     PublisherAutocomplete,
+    RedaktorzyAutocomplete,
     Seria_WydawniczaAutocomplete,
     WidocznaJednostkaAutocomplete,
     WydawcaAutocomplete,
@@ -670,6 +671,11 @@ urlpatterns = [
         r"^public-wydawca-autocomplete/$",
         PublicWydawcaAutocomplete.as_view(),
         name="public-wydawca-autocomplete",
+    ),
+    url(
+        r"^redaktorzy-autocomplete/$",
+        RedaktorzyAutocomplete.as_view(),
+        name="redaktorzy-autocomplete",
     ),
     url(
         r"^zrodlo-autocomplete/$",

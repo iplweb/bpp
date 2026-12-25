@@ -29,6 +29,7 @@ from djangoql.extras import AutocompleteField, ExtrasSchema
 from djangoql.schema import DjangoQLField, StrField
 
 from bpp.djangoql_soft_delete import WykluczSkasowaneMixin
+from bpp.kto_zmienil import SLADY, redaktorzy, szukaj_uzytkownikow
 from bpp.models import Charakter_Formalny, Jednostka
 from bpp.slowa_kluczowe import ListaSlowField
 
@@ -761,7 +762,63 @@ class DeprecatedAndRestrictedFieldsMixin:
         ]
 
 
-class BppQLSchemaOgraniczony(DeprecatedAndRestrictedFieldsMixin, BppQLSchema):
+class KtoZmienilField(AutocompleteField):
+    """``utworzyl`` / ``ostatnio_zmienil`` na ``Rekord``: osoba z historii
+    admina (:mod:`bpp.kto_zmienil`), wybrana z podpowiedzi albo wpisana
+    (nazwisko, imię, login). ``= None``: prace bez wpisu w historii."""
+
+    _PRZECZENIA = ("!=", "!~", "not in", "not startswith", "not endswith")
+
+    def __init__(self, slad, **kwargs):
+        super().__init__(
+            name=slad.klucz, nullable=True, get_queryset=redaktorzy, **kwargs
+        )
+        self.slad = slad
+
+    def get_lookup(self, path, operator, value):
+        if operator in (">", ">=", "<", "<="):
+            raise DjangoQLSchemaError(
+                f'Pole "{self.name}" to osoba — nie można jej porównać '
+                f'operatorem "{operator}".'
+            )
+        if value is None:
+            q = self.slad.warunek(None, path)
+        else:
+            pasuje = Q(pk__in=[])
+            for osoba in value if isinstance(value, list) else [value]:
+                pk = self.parse_id(osoba)
+                if isinstance(pk, int):
+                    pasuje |= Q(pk=pk)
+                elif osoba.strip():
+                    pasuje |= Q(pk__in=szukaj_uzytkownikow(osoba).values("pk"))
+            osoby = _model_uzytkownika().objects.filter(pasuje).values("pk")
+            q = self.slad.warunek(osoby, path)
+        return ~q if operator in self._PRZECZENIA else q
+
+
+class KtoZmienilSchemaMixin:
+    """Dokłada do ``Rekord`` pola :class:`KtoZmienilField`. Tylko w schematach
+    dostępnych wyłącznie dla redakcji."""
+
+    #: Podpowiedzi to nazwiska pracowników: opis bazy dla modelu AI ich nie ma.
+    podpowiadaj_osoby = True
+
+    def get_fields(self, model):
+        fields = list(super().get_fields(model))
+        if model._meta.label != "bpp.Rekord":
+            return fields
+        for slad in SLADY:
+            pole = KtoZmienilField(slad, model=model)
+            if not self.podpowiadaj_osoby:
+                pole.suggest_options = False
+                pole.object_reference = False
+            fields.append(pole)
+        return fields
+
+
+class BppQLSchemaOgraniczony(
+    DeprecatedAndRestrictedFieldsMixin, KtoZmienilSchemaMixin, BppQLSchema
+):
     """``BppQLSchema`` (pickery ``<fk>__rel`` + agregaty) zawężony allow-listą do
     rdzenia bibliograficznego.
 
@@ -872,6 +929,7 @@ class RekordLLMSchema(
     AliasyPolSchemaMixin,
     WykluczSkasowaneMixin,
     DeprecatedAndRestrictedFieldsMixin,
+    KtoZmienilSchemaMixin,
     SekretyWykluczoneSchemaMixin,
     ListaSlowSchemaMixin,
     ExtrasSchema,
@@ -891,6 +949,7 @@ class RekordLLMSchema(
 
     include = SEARCH_ALLOWLIST
     hidden_fields_labels = _LLM_HIDDEN_FIELDS_LABELS
+    podpowiadaj_osoby = False
     #: Zapytania z aliasami (``punkty_mnisw``) są przyjmowane, ale opis schematu
     #: dla LLM wymienia każde pole raz — duplikaty tylko puchłyby w prompcie.
     aliasy_w_podpowiedziach = False
