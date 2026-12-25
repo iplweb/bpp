@@ -3,6 +3,12 @@
  * Dawniej skrypt inline w bpp/zapytanie.html.
  */
 (function() {
+
+    // FD 669: teksty po polsku jako msgid; po angielsku z katalogu
+    // jsi18n-en.js (window.gettext).
+    function _(tekst) {
+        return window.gettext ? window.gettext(tekst) : tekst;
+    }
     // === Klikalne przyklady zapytan ============================================
     // Tagujemy <ul> w sublevel-ach (poza "Wskazowki") klasa .examples i
     // przypisujemy data-model do kazdego <code> wg poprzedzajacego <em>Rekord:</em>
@@ -30,8 +36,8 @@
                                 code.setAttribute("role", "button");
                                 code.setAttribute("tabindex", "0");
                                 code.title =
-                                    "Kliknij, aby wstawić do zapytania " +
-                                    "(model: " + currentModel + ")";
+                                    _("Kliknij, aby wstawić do zapytania (model: %s)")
+                                        .replace("%s", currentModel);
                             });
                     }
                 });

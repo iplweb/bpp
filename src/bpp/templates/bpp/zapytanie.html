@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load i18n %}
 {% load static %}
-{% load polish_inflection %}
+{% load odmiana %}
 
 {% block extratitle %}
     {% translate "Szukaj zapytaniem" %}
@@ -328,7 +328,7 @@
         <form method="get" action="" autocomplete="off">
             <div class="zapytanie-model-group button-group">
                 {% for radio in form.model %}
-                    <label class="button hollow secondary" title="Przeszukaj model {{ radio.choice_label }}">
+                    <label class="button hollow secondary" title="{% blocktranslate trimmed with model=radio.choice_label %}Przeszukaj model {{ model }}{% endblocktranslate %}">
                         {{ radio.tag }}
                         {% if radio.data.value == "rekord" %}
                             <span class="fi-page-multiple" aria-hidden="true"></span>
@@ -358,11 +358,11 @@
                 </summary>
                 <p style="margin-top: 0.75rem;">
                     {% translate "Zapytania pisz w postaci <code>pole operator wartość</code>, łączone przez" %} <kbd>and</kbd> / <kbd>or</kbd>{% translate ". Stringi obejmij cudzysłowem. Edytor podpowiada nazwy pól i wartości &mdash; użyj klawiszy" %} <kbd>&uarr;</kbd>
-                    <kbd>&darr;</kbd> do wyboru, <kbd>Tab</kbd>{% translate ", aby wstawić." %}
+                    <kbd>&darr;</kbd> {% translate "do wyboru," %} <kbd>Tab</kbd>{% translate ", aby wstawić." %}
                 </p>
                 <table class="hover stack unstriped">
                     <thead>
-                        <tr><th>Operator</th><th>Znaczenie</th></tr>
+                        <tr><th>{% translate "Operator" %}</th><th>{% translate "Znaczenie" %}</th></tr>
                     </thead>
                     <tbody>
                         <tr><td>=, !=</td><td>{% translate "równe / różne" %}</td></tr>
@@ -391,7 +391,7 @@
                                         <code data-model="{{ group.model }}"
                                               role="button"
                                               tabindex="0"
-                                              title="Kliknij, aby wstawić do zapytania (model: {{ group.model }})">{{ query }}</code>
+                                              title="{% blocktranslate trimmed with model=group.model %}Kliknij, aby wstawić do zapytania (model: {{ model }}){% endblocktranslate %}">{{ query }}</code>
                                     </li>
                                 {% endfor %}
                             </ul>
@@ -403,7 +403,7 @@
                     <summary>{% translate "<strong>Wskazówki dla power-userów</strong>" %}</summary>
                     <ul>
                         <li>
-                            <strong>Grupowanie</strong> &mdash; nawiasy do logicznych grup: <code>(A or B) and C</code>.
+                            {% translate "<strong>Grupowanie</strong> &mdash; nawiasy do logicznych grup: <code>(A or B) and C</code>." %}
                         </li>
                         <li>
                             {% translate '<strong>Negacja</strong> &mdash; <code>not</code> przed wyrażeniem: <code>not (charakter_formalny.skrot = "AC")</code>.' %}
@@ -431,12 +431,14 @@
                         <summary>{% translate "<strong>Gotowe tabele krzyżowe</strong> &mdash; jeden klik do macierzy" %}</summary>
                         {% if query %}
                             <p>
+                                {% blocktranslate trimmed %}
                                 Linki dokładają wiersz/kolumnę/metrykę tabeli
                                 krzyżowej do WYSŁANEGO zapytania
                                 (<code>{{ query }}</code>) i przełączają postać
                                 wyniku na „tabela krzyżowa”. Zmiany wpisane w
                                 pole powyżej, ale niewysłane, nie są w nich
                                 uwzględnione &mdash; najpierw kliknij „Szukaj”.
+                                {% endblocktranslate %}
                             </p>
                             <ul class="examples">
                                 {% for preset in pivot_presety %}
@@ -482,7 +484,7 @@
                 </button>
                 <button type="button" class="button hollow secondary" id="zapytanie-format"
                         title="{% translate 'Sformatuj zapytanie — wcięcia, wieloliniowo (Shift+Enter wstawia nową linię)' %}">
-                    <span class="fi-indent-more" aria-hidden="true"></span> Sformatuj
+                    <span class="fi-indent-more" aria-hidden="true"></span> {% translate "Sformatuj" %}
                 </button>
                 <button type="button" class="button hollow secondary" id="zapytanie-explain"
                         title="{% translate 'Pokaż liczbę trafień dla każdej gałęzi zapytania' %}">
@@ -507,10 +509,10 @@
             <table class="hover stack unstriped" style="margin-top: 0.5rem;">
                 <thead>
                     <tr>
-                        <th style="width: 5rem;">Model</th>
-                        <th>Zapytanie</th>
+                        <th style="width: 5rem;">{% translate "Model" %}</th>
+                        <th>{% translate "Zapytanie" %}</th>
                         <th style="text-align: right; width: 5rem;">{% translate "Wyników" %}</th>
-                        <th style="width: 9rem;">Kiedy</th>
+                        <th style="width: 9rem;">{% translate "Kiedy" %}</th>
                         <th style="width: 2rem;"></th>
                     </tr>
                 </thead>
@@ -531,8 +533,8 @@
             </h3>
             <p class="zapytanie-explain-legend">
                 {% translate "Ile rekordów pasuje do każdej gałęzi z osobna." %}
-                <span style="color:var(--bpp-tekst-blad, #dc2626);font-weight:600;">Czerwone</span> {% translate "&mdash; tu przecięcie schodzi do zera (kończą się dane);" %}
-                <span style="color:var(--bpp-tekst-ostrzezenie, #b45309);font-weight:600;">bursztynowe</span> {% translate "&mdash; martwa gałąź <code>or</code>, która nic nie wnosi." %}
+                <span style="color:var(--bpp-tekst-blad, #dc2626);font-weight:600;">{% translate "Czerwone" %}</span> {% translate "&mdash; tu przecięcie schodzi do zera (kończą się dane);" %}
+                <span style="color:var(--bpp-tekst-ostrzezenie, #b45309);font-weight:600;">{% translate "bursztynowe" %}</span> {% translate "&mdash; martwa gałąź <code>or</code>, która nic nie wnosi." %}
             </p>
             <div id="zapytanie-explain-tree"></div>
         </section>
@@ -545,9 +547,9 @@
         {% endif %}
 
         {% if results is not None %}
-            <h2>Wyniki ({{ count }} {% odmiana_liczebnikowa "rekord" count %})</h2>
+            <h2>{% translate "Wyniki" %} ({{ count }} {% odmiana_liczebnikowa "rekord" count %})</h2>
             {% if query %}
-                <p><em>Zapytanie:</em> <code>{{ query }}</code> na modelu <strong>{{ model_key }}</strong></p>
+                <p>{% blocktranslate trimmed %}<em>Zapytanie:</em> <code>{{ query }}</code> na modelu <strong>{{ model_key }}</strong>{% endblocktranslate %}</p>
             {% endif %}
             {% if results %}
                 {% if postac != "pivot" %}
@@ -561,7 +563,7 @@
                     <p class="zapytanie-eksport-toolbar">
                         <strong>
                             <span class="fi-download" aria-hidden="true"></span>
-                            Eksport:
+                            {% translate "Eksport:" %}
                         </strong>
                         {% for fmt, label in eksport_formaty %}
                             <a data-pobieranie class="button tiny hollow secondary" rel="nofollow"
@@ -584,9 +586,9 @@
                         <table class="hover stack">
                             <thead>
                                 <tr>
-                                    <th>Reprezentacja</th>
+                                    <th>{% translate "Reprezentacja" %}</th>
                                     <th style="width: 6rem;">ID</th>
-                                    <th style="width: 9rem;">Akcje</th>
+                                    <th style="width: 9rem;">{% translate "Akcje" %}</th>
                                 </tr>
                             </thead>
                             <tbody>
