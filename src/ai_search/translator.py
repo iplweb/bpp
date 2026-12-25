@@ -17,6 +17,7 @@ from django.db import DatabaseError, OperationalError
 
 from ai_search import backends, prompts, schema_export
 from ai_search.funkcje import Parametry
+from ai_search.postep import Postep
 from bpp.djangoql_errors import format_error_text
 from bpp.util.statement_timeout import statement_timeout
 from bpp.views.zapytanie import MODEL_REKORD, wykonaj_zapytanie
@@ -84,11 +85,11 @@ def validate_query(query: str, model_key: str):
     return None, None
 
 
-def _call_model(system, messages) -> backends.LLMResult:
+def _call_model(system, messages, postep=None) -> backends.LLMResult:
     """Pojedyncze wywołanie modelu (wydzielone dla testowalności).
 
     Deleguje do backendu wybranego przez ``settings.BPP_AI_BACKEND``."""
-    return backends.get_backend().call(system, messages)
+    return backends.get_backend().call(system, messages, postep)
 
 
 def _accumulate(total: dict, part: dict):
@@ -121,7 +122,7 @@ def tresc_poprawki(
     )
 
 
-def translate(pytanie: str, budget_check=None) -> TranslationResult:
+def translate(pytanie: str, budget_check=None, postep=None) -> TranslationResult:
     """NL (polski) -> DjangoQL. Model językowy sam wybiera, czy szukać prac,
     czy autorów (``TranslationResult.model``). Waliduje i, przy błędzie
     składni, zwraca do modelu konkretny komunikat DjangoQL (linia/kolumna)
@@ -133,16 +134,18 @@ def translate(pytanie: str, budget_check=None) -> TranslationResult:
     retry — żeby budżet wyczerpany W TRAKCIE bounded-retry przerwał dalsze
     (płatne) wywołania modelu.
 
+    ``postep`` (``ai_search.postep.Postep``) dostaje kolejne etapy pracy.
+
     Wyjątek (sieć, SDK) wychodzi jako ``AwariaTlumaczenia``."""
     result = TranslationResult()
     try:
-        _tlumacz(result, pytanie, budget_check)
+        _tlumacz(result, pytanie, budget_check, postep or Postep())
     except Exception as exc:
         raise AwariaTlumaczenia(result, exc) from exc
     return result
 
 
-def _tlumacz(result, pytanie, budget_check):
+def _tlumacz(result, pytanie, budget_check, postep):
     """Pętla prób; uzupełnia ``result``."""
     system = prompts.build_system(schema_export.schema_for_llm())
     # cap 2 per spec (domyślnie 1, ale niezależnie od ustawienia max. 2 retry)
@@ -164,7 +167,10 @@ def _tlumacz(result, pytanie, budget_check):
                 return
 
         result.attempts = attempt + 1
-        result_obj = _call_model(system, [{"role": "user", "content": content}])
+        postep.proba(attempt, powod=result.error)
+        result_obj = _call_model(system, [{"role": "user", "content": content}], postep)
+        postep.koniec_odpowiedzi(result_obj.usage, result_obj.raw)
+        postep.etap("sprawdzanie")
         _accumulate(total_usage, result_obj.usage)
         result.usage = total_usage
         wpis = {"odpowiedz": result_obj.raw, "tokeny": result_obj.usage}

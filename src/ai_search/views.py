@@ -1,10 +1,11 @@
 import logging
+import uuid
 from decimal import Decimal
 from urllib.parse import urlencode
 
 import rollbar
 from django.contrib import messages
-from django.http import HttpResponseRedirect
+from django.http import HttpResponseRedirect, JsonResponse
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
@@ -25,6 +26,7 @@ from ai_search import (
 from ai_search.forms import MAKS_PYTANIE, PRZYKLADY, AISearchForm
 from ai_search.informacja import informacja
 from ai_search.models import AISearchQuery
+from ai_search.postep import Postep, nazwa_kanalu
 from bpp.models import Uczelnia
 from bpp.views.zapytanie import WprowadzanieDanychOrSuperuserMixin
 
@@ -55,7 +57,10 @@ class ZapytanieAIView(WprowadzanieDanychOrSuperuserMixin, FormView):
         return super().post(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
+        strona = uuid.uuid4()
         return super().get_context_data(
+            strona=strona,
+            extraChannels=[nazwa_kanalu(self.request.user, strona)],
             informacja=informacja(),
             przyklady=PRZYKLADY,
             pytania_do_oceny=zglaszanie.wlaczone(),
@@ -93,6 +98,7 @@ class ZapytanieAIView(WprowadzanieDanychOrSuperuserMixin, FormView):
     def form_valid(self, form):
         pytanie = form.cleaned_data["pytanie"].strip()
         platny = not pricing.is_free()
+        self.postep = Postep.z_zadania(self.request)
 
         if platny:
             status = budget.check_budget()
@@ -105,6 +111,7 @@ class ZapytanieAIView(WprowadzanieDanychOrSuperuserMixin, FormView):
             result = translator.translate(
                 pytanie,
                 budget_check=budget.check_budget if platny else None,
+                postep=self.postep,
             )
         except Exception as exc:  # błędy SDK/sieci — log + generyczny komunikat
             rollbar.report_exc_info()
@@ -138,7 +145,7 @@ class ZapytanieAIView(WprowadzanieDanychOrSuperuserMixin, FormView):
         if result.query:
             self.request.session["ai_search_last_question"] = pytanie
             params = urlencode({"model": result.model, "query": result.query})
-            return HttpResponseRedirect(f"{reverse('bpp:zapytanie')}?{params}")
+            return self._przejdz(f"{reverse('bpp:zapytanie')}?{params}")
 
         if result.funkcja is not None:
             return self._otworz_funkcje(form, result.funkcja, wpis)
@@ -151,6 +158,14 @@ class ZapytanieAIView(WprowadzanieDanychOrSuperuserMixin, FormView):
             )
         )
 
+    def _przejdz(self, adres):
+        """Przekierowanie. Skrypt pokazujący postęp dostaje sam adres i otwiera
+        go sam — inaczej strona z wynikami wczytałaby się dwa razy."""
+        self.postep.etap("otwieranie")
+        if self.postep.ze_skryptu:
+            return JsonResponse({"adres": adres})
+        return HttpResponseRedirect(adres)
+
     def _otworz_funkcje(self, form, parametry, wpis):
         """Wpis w dzienniku już jest (koszt poniesiony); tu dopisujemy wynik."""
         cel = funkcje.otworz(self.request, parametry)
@@ -159,7 +174,7 @@ class ZapytanieAIView(WprowadzanieDanychOrSuperuserMixin, FormView):
         wpis.save(update_fields=["success", "error"])
         if cel.adres:
             messages.info(self.request, cel.opis)
-            return HttpResponseRedirect(cel.adres)
+            return self._przejdz(cel.adres)
         if cel.blad:
             zglaszanie.zglos_brak_odpowiedzi(self.request, wpis)
         return self.render_to_response(
