@@ -17414,3 +17414,86 @@ msgstr "Points contributed by units"
 #, python-format
 msgid "Audyt ewaluacyjny — tylko recenzowane, z DOI, w okresie %(okres)s, min. 70 pkt"
 msgstr "Evaluation audit — peer-reviewed only, with a DOI, in the period %(okres)s, min. 70 points"
+
+#: bpp/seo.py
+#, python-format
+msgid "strona %(numer)s"
+msgstr "page %(numer)s"
+
+#: bpp/seo.py
+msgid "Pracownicy i publikacje naukowe."
+msgstr "Staff and research publications."
+
+#: bpp/seo.py
+msgid "Struktura organizacyjna, pracownicy i publikacje naukowe."
+msgstr "Organisational structure, staff and research publications."
+
+#: bpp/seo.py
+msgid "Czasopisma i inne źródła publikacji naukowych."
+msgstr "Journals and other sources of research publications."
+
+#: bpp/seo.py
+msgid "Wydawcy książek i rozdziałów zapisanych w bibliografii."
+msgstr "Publishers of books and chapters recorded in the bibliography."
+
+#: bpp/seo.py
+#, python-format
+msgid "%(zrodlo)s — źródło w bibliografii publikacji: %(uczelnia)s."
+msgstr "%(zrodlo)s — a source in the publication bibliography of %(uczelnia)s."
+
+#: bpp/seo.py
+#, python-format
+msgid "%(wydawca)s — wydawca w bibliografii publikacji: %(uczelnia)s."
+msgstr "%(wydawca)s — a publisher in the publication bibliography of %(uczelnia)s."
+
+#: bpp/seo.py
+msgid "Osiągnięcie artystyczne"
+msgstr "Artistic achievement"
+
+#: bpp/seo.py
+#, python-format
+msgid "Publikacje naukowe pracowników %(uczelnia)s. Wyszukiwanie według autora, tytułu i roku."
+msgstr "%(uczelnia)s staff research publications. Search by author, title and year."
+
+#: bpp/seo.py
+#, python-format
+msgid "Deklaracja dostępności cyfrowej serwisu z publikacjami naukowymi pracowników %(uczelnia)s."
+msgstr "Digital accessibility statement for the website listing %(uczelnia)s staff research publications."
+
+#: bpp/seo.py
+msgid "Ustawienia wyglądu stron serwisu, które ułatwiają czytanie i nawigację. Działają tylko w tej przeglądarce."
+msgstr "Display settings that make this website easier to read and navigate. They apply only in this browser."
+
+#: bpp/seo.py
+msgid "Licencja systemu BPP oraz licencje bibliotek i innych składników, z których korzysta serwis."
+msgstr "The BPP system licence and the licences of the libraries and other components this website uses."
+
+#: bpp/seo.py
+#, python-format
+msgid "%(kto)s: publikacje naukowe w bibliografii uczelni."
+msgstr "%(kto)s: research publications in the university bibliography."
+
+#: bpp/seo.py
+#, python-format
+msgid "%(kto)s: publikacje naukowe w bibliografii uczelni: %(uczelnia)s."
+msgstr "%(kto)s: research publications in the bibliography of %(uczelnia)s."
+
+#: bpp/seo.py
+#, python-format
+msgid "%(kto)s: publikacje naukowe."
+msgstr "%(kto)s: research publications."
+
+#: bpp/seo.py
+#, python-format
+msgid "%(autor)s: prace napisane z autorami uczelni: %(uczelnia)s."
+msgstr "%(autor)s: works co-authored with authors from %(uczelnia)s."
+
+#: bpp/seo.py
+#, python-format
+msgid "%(tytul)s. Autorzy publikacji naukowych: %(uczelnia)s."
+msgstr "%(tytul)s. Authors of research publications: %(uczelnia)s."
+
+#: bpp/seo.py
+#, python-format
+msgid "%(tytul)s. Autorzy publikacji naukowych."
+msgstr "%(tytul)s. Authors of research publications."

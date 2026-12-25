@@ -40,6 +40,7 @@ def root(request):
     # Użyj wspólnej funkcji z bpp.views.browse aby uniknąć duplikacji kodu
     from bpp.liczniki_strony_glownej import liczniki_do_szablonu
     from bpp.views.browse import get_uczelnia_context_data
+    from bpp.views.browse.uczelnia import seo_uczelni
 
     context = get_uczelnia_context_data(uczelnia)
     # FD#635: teksty liczników w języku strony, po cache'u kontekstu.
@@ -50,6 +51,8 @@ def root(request):
     context["show_zglos_osiagniecie_button"] = uczelnia.sprawdz_uprawnienie(
         "formularz_zglaszania_osiagniec_artystycznych", request, "ignoruj_grupe"
     )
+    # Poza cache'em kontekstu: metadane zależą od hosta i języka.
+    context["seo"] = seo_uczelni(request, uczelnia)
 
     return shortcuts.render(request, "browse/uczelnia.html", context)
 

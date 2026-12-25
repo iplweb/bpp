@@ -9,6 +9,12 @@
     {{ jednostka }}
 {% endblock %}
 
+{% block extrahead %}
+    {{ block.super }}
+    {# Ukrytą jednostkę widzi tylko redakcja — nie do wyszukiwarek. #}
+    {% if not jednostka.widoczna %}<meta name="robots" content="noindex"/>{% endif %}
+{% endblock %}
+
 {% block breadcrumbs %}
     {{ block.super }}{% if uczelnia.uzywaj_wydzialow and jednostka.wydzial %}
     <li>

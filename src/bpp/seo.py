@@ -12,20 +12,30 @@ Do metadanych trafia wyłącznie to, co strona i tak pokazuje anonimowemu
 czytelnikowi — bez danych ukrytych ustawieniami uczelni albo autora.
 """
 
+import re
 from dataclasses import dataclass, field
 
 from django.utils.text import Truncator
 
+from bpp.models import Uczelnia
 from bpp.util.text import tekst_bez_html
 
 #: Google pokazuje ok. 155-160 znaków opisu.
 MAKS_DLUGOSC_OPISU = 160
 
+#: Znaczniki rozdzielające tekst: „<p>a</p><p>b</p>” ma dać „a b”, nie „ab”.
+#: Znaczniki w obrębie słowa („H<sub>2</sub>O”) spacji nie dostają.
+_ZNACZNIK_BLOKOWY = re.compile(
+    r"(?=</?(?:p|div|br|hr|li|ul|ol|dl|dt|dd|h[1-6]|table|tr|td|th|blockquote"
+    r"|section|article)\b)",
+    re.IGNORECASE,
+)
+
 
 def tekst_seo(wartosc, maks=None):
     """Czysty tekst w jednej linii: bez HTML-a, encji i zbędnych spacji."""
-    # Spacja przed „<”: „<p>a</p><p>b</p>” ma dać „a b”, nie „ab”.
-    tekst = " ".join(tekst_bez_html(str(wartosc or "").replace("<", " <")).split())
+    html = _ZNACZNIK_BLOKOWY.sub(" ", str(wartosc or ""))
+    tekst = " ".join(tekst_bez_html(html).split())
     return Truncator(tekst).chars(maks) if maks else tekst
 
 
@@ -59,8 +69,14 @@ def odnosnik_uczelni(request, uczelnia):
 
 
 def okruszki_jsonld(request, okruszki):
-    """``BreadcrumbList`` z par ``(nazwa, ścieżka)``, bez strony głównej."""
-    pozycje = [("BPP", "/"), *okruszki]
+    """``BreadcrumbList`` z par ``(nazwa, ścieżka)``, bez strony głównej.
+
+    Stronę główną dodajemy tu pod skrótem uczelni — jak w widocznych
+    okruszkach (``base.html``).
+    """
+    uczelnia = Uczelnia.objects.get_for_request(request)
+    glowna = uczelnia.skrot if uczelnia is not None else "BPP"
+    pozycje = [(glowna, "/"), *okruszki]
     return {
         "@type": "BreadcrumbList",
         "itemListElement": [
