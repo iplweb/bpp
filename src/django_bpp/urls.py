@@ -43,6 +43,7 @@ from bpp.views.sentry_tester import (
     test_exception_view,
     tylko_superuser,
 )
+from bpp.views.weryfikacja_google import weryfikacja_google
 from django_bpp.freshdesk import widget_token_view
 from django_bpp.health import health_check
 from django_bpp.jezyk import ustaw_jezyk
@@ -554,6 +555,12 @@ urlpatterns = (
             [path("", include("django_bpp.mapy_strony_urls"))]
             if getattr(settings, "ENABLE_SITEMAPS", True)
             else []
+        ),
+        # Przed webmaster_verification: ten zna tylko kod z ustawień serwera.
+        url(
+            r"^google(?P<code>[0-9a-f]{16})\.html$",
+            weryfikacja_google,
+            name="weryfikacja_google",
         ),
         url(r"", include("webmaster_verification.urls")),
         url(
