@@ -53,6 +53,7 @@ from bpp.multiseek_registry.djangoql_export import (
     za_dlugi_element,
 )
 from bpp.permissions import moze_wprowadzac_dane
+from bpp.pivot import rejestr_multiseeka
 from bpp.util.uczelnia_scope import scope_rekord_do_uczelni
 from bpp.views.cache_publiczny import generacja
 from bpp.views.multiseek_export import (
@@ -528,8 +529,9 @@ class MyMultiseekResults(FormularzZSesjiMixin, MultiseekResults):
 
             self._ensure_default_title()
             base_qs = self.get_queryset_for_current_mode()
-            row_dim, col_dim, metric = pivot_mod.parse_pivot_params(self.request.GET)
-            ctx["pivot_dimensions"] = pivot_mod.DIMENSIONS
+            rejestr = rejestr_multiseeka(self.request.user)
+            row_dim, col_dim, metric = rejestr.parse_params(self.request.GET)
+            ctx["pivot_dimensions"] = rejestr.DIMENSIONS
             ctx["pivot_metrics"] = pivot_mod.METRICS
             # Wymiary/metryka jawnie w kontekście — pasek selektorów renderuje
             # się też, gdy macierz jest zbyt duża i pivot=None.
@@ -655,7 +657,8 @@ class MyMultiseekExport(LoginRequiredMixin, MyMultiseekResults):
                 "Eksport tabeli krzyżowej dostępny jako XLSX lub CSV."
             )
         base_qs = self.get_queryset_for_current_mode()
-        row_dim, col_dim, metric = pivot_mod.parse_pivot_params(request.GET)
+        rejestr = rejestr_multiseeka(request.user)
+        row_dim, col_dim, metric = rejestr.parse_params(request.GET)
         # Plik ma zawierać CAŁĄ macierz — sortowanie z ekranu przenosimy,
         # ale stronicowanie zdejmujemy (bez_stronicowania()).
         widok = pivot_mod.parse_widok(request.GET).bez_stronicowania()

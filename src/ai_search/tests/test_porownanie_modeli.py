@@ -26,6 +26,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
+from django.contrib.admin.models import ADDITION, CHANGE, LogEntry
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.test import RequestFactory
@@ -355,6 +356,36 @@ PYTANIA = [
         "najlepsi autorzy książek",
         zestawienie("autor", licz="punkty_kbn", warunek=KSIAZKA),
     ),
+    (
+        "zestawienia",
+        "rekord",
+        "prace dodane do bazy w tym miesiącu według osoby, która utworzyła rekord",
+        zestawienie("utworzyl", warunek=f'utworzono >= "{DZIS:%Y-%m}-01"'),
+    ),
+    (
+        "zestawienia",
+        "rekord",
+        "kto wprowadzil najwiecej prac z 2024",
+        zestawienie("utworzyl", warunek="rok = 2024"),
+    ),
+    (
+        "kto dodał",
+        "rekord",
+        "prace wprowadzone do bazy przez Kowalską",
+        'utworzyl ~ "Kowalska"',
+    ),
+    (
+        "kto dodał",
+        "rekord",
+        "prace kowalskiego dodane przez kowalską",
+        f'{KOW} and utworzyl ~ "Kowalska"',
+    ),
+    (
+        "kto dodał",
+        "rekord",
+        "co ostatnio poprawiała Zagłoba w pracach z 2024",
+        'ostatnio_zmienil ~ "Zagłoba" and rok = 2024',
+    ),
     ("nie zestawienia", "rekord", "ile prac wydaliśmy w 2024 roku", "rok = 2024"),
     (
         "nie zestawienia",
@@ -492,6 +523,12 @@ PYTANIA = [
         "which journals Kowalski publishes in and how often",
         zestawienie("zrodlo", warunek=KOW),
     ),
+    (
+        "pytania po angielsku",
+        "rekord",
+        "works added to the database this month by the person who created the record",
+        zestawienie("utworzyl", warunek=f'utworzono >= "{DZIS:%Y-%m}-01"'),
+    ),
     ("wybór modelu", "autor", "kto pisał o nowotworach", f"autorzy.rekord.{RAK}"),
     ("wybór modelu", "autor", "komu brakuje ORCID", "orcid = None"),
     (
@@ -616,6 +653,15 @@ def biblioteka(standard_data, jednostka, denorms):
         osoby[nazwisko] = (autor, gdzie)
     zmyslony = baker.make("bpp.Zrodlo", nazwa="Przegląd Zmyślony")
     inny = baker.make("bpp.Zrodlo", nazwa="Roczniki Testowe")
+    redakcja = {
+        nazwisko: baker.make(
+            get_user_model(), username=login, last_name=nazwisko, first_name=imie
+        )
+        for nazwisko, imie, login in [
+            ("Kowalska", "Ewa", "ekowalska"),
+            ("Zagłoba", "Jan", "jzagloba"),
+        ]
+    }
     K, N, C, W = "Kowalski", "Nowak", "Kowalczyk", "Wiśniewski"
     # tytuł, rok, język, źródło (None = książka), punkty, IF, cytowania,
     # kwartyl Scopus, czy ma DOI, autorzy w kolejności
@@ -662,6 +708,14 @@ def biblioteka(standard_data, jednostka, denorms):
         if tytul == "Atlas grzybów":
             praca.slowa_kluczowe_eng = ["migraine", "mushrooms"]
             praca.save()
+        # Redakcja: Kowalska dodaje prace parzyste, Zagłoba resztę i poprawia
+        # pierwszą. Kowalska ma to samo nazwisko, co autor Kowalski.
+        for kto, flaga in [("Zagłoba" if nr % 2 else "Kowalska", ADDITION)] + (
+            [("Zagłoba", CHANGE)] if nr == 0 else []
+        ):
+            LogEntry.objects.log_actions(
+                redakcja[kto].pk, [praca], flaga, single_object=True
+            )
         dodano = DZIS if tytul in SWIEZE else DZIS - timedelta(days=500)
         type(praca).objects.filter(pk=praca.pk).update(
             utworzono=timezone.make_aware(datetime(*dodano.timetuple()[:3], 0, 5))

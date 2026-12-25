@@ -18,7 +18,7 @@ from .core import (  # noqa: F401
 def wybierz_rejestr_pivota(model_key):
     """Rejestr pivota dla modelu przeszukiwanego na stronie zapytania.
 
-    Oba rejestry (`bpp.pivot.rekord`, `bpp.pivot.autor`) wystawiają ten sam
+    Oba rejestry (`bpp.pivot.rekord_redakcja`, `bpp.pivot.autor`) wystawiają ten sam
     interfejs: `DIMENSIONS`, `METRICS`, `parse_params(GET)`,
     `zbuduj(base_qs, row, col, metric)` — widok (`ZapytanieView._pivot_context`)
     i eksport (`ZapytanieExportView._eksport_pivota`) wołają ten helper
@@ -28,6 +28,16 @@ def wybierz_rejestr_pivota(model_key):
         from . import autor
 
         return autor
-    from . import rekord
+    from . import rekord_redakcja
 
-    return rekord
+    return rekord_redakcja
+
+
+def rejestr_multiseeka(user):
+    """Rejestr pivota w wyszukiwaniu precyzyjnym: podziały z nazwiskami
+    pracowników widzi tylko redakcja."""
+    from bpp.permissions import moze_wprowadzac_dane
+
+    from . import rekord, rekord_redakcja
+
+    return rekord_redakcja if moze_wprowadzac_dane(user) else rekord

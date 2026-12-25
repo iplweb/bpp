@@ -1,8 +1,7 @@
 """Rejestr wymiarów/metryk pivota dla modelu Rekord (cache denormalizacji).
 
-Historycznie to jedyny konsument silnika (`bpp.pivot.core`) — strona
-multiseeka i strona „Wyszukiwanie zapytaniem" (`postac=pivot`, model=rekord)
-dzielą ten sam rejestr."""
+Używa go multiseek. Strona „Wyszukiwanie zapytaniem" (`postac=pivot`,
+model=rekord) bierze ten sam rejestr z dodatkami (`bpp.pivot.rekord_redakcja`)."""
 
 from django.db.models.functions import Coalesce
 from django.utils.translation import gettext_lazy as _
@@ -13,6 +12,8 @@ from bpp.pivot.core import zbuduj_pivot as _zbuduj_pivot
 DEFAULT_ROW = "rok"
 DEFAULT_METRIC = "liczba"
 
+# UWAGA: te wymiary widać bez logowania (wyszukiwanie precyzyjne). Podziały
+# tylko dla redakcji dopisuj w `bpp.pivot.rekord_redakcja`.
 # UWAGA: expr dla wymiarów FK to "<pole>_id" — values() zwraca surowe id,
 # etykiety dociągamy hurtowo w zbuduj_pivot (label_kind="fk").
 DIMENSIONS: dict[str, PivotDimension] = {
@@ -124,11 +125,11 @@ METRICS: dict[str, PivotMetric] = {
 }
 
 
-def parse_pivot_params(GET):
-    row = DIMENSIONS.get(GET.get("pivot_row") or "", DIMENSIONS[DEFAULT_ROW])
+def parse_pivot_params(GET, wymiary=DIMENSIONS):
+    row = wymiary.get(GET.get("pivot_row") or "", wymiary[DEFAULT_ROW])
     metric = METRICS.get(GET.get("pivot_val") or "", METRICS[DEFAULT_METRIC])
     col_key = GET.get("pivot_col") or ""
-    col = DIMENSIONS.get(col_key)
+    col = wymiary.get(col_key)
     if col is not None and (not col.allow_column or col.key == row.key):
         col = None
     return row, col, metric

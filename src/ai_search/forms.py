@@ -19,6 +19,7 @@ PRZYKLADY = [
             _("artykuły po angielsku za co najmniej 100 punktów"),
             _("prace dodane do bazy w tym miesiącu"),
             _("prace, w których Kowalski jest pierwszym autorem"),
+            _("prace wprowadzone do bazy przez Kowalską"),
             _("artykuły z impact factorem powyżej 5"),
             _("książki i rozdziały wydane po 2022 roku"),
             _("prace z Wydziału Prawa za 2024 rok"),
@@ -59,6 +60,10 @@ PRZYKLADY = [
             _("ile artykułów rocznie w każdym kwartylu Scopusa"),
             _("ile prac po angielsku ma każda jednostka"),
             _("w jakich czasopismach publikuje Kowalski i ile razy"),
+            _(
+                "prace dodane do bazy w tym miesiącu według osoby, "
+                "która utworzyła rekord"
+            ),
         ],
     ),
 ]

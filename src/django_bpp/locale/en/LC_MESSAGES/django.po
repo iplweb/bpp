@@ -17093,6 +17093,24 @@ msgid "w jakich czasopismach publikuje Kowalski i ile razy"
 msgstr "which journals Kowalski publishes in and how often"
 
 #: ai_search/forms.py
+msgid ""
+"prace dodane do bazy w tym miesiącu według osoby, która utworzyła rekord"
+msgstr ""
+"works added to the database this month by the person who created the record"
+
+#: ai_search/forms.py
+msgid "prace wprowadzone do bazy przez Kowalską"
+msgstr "works entered into the database by Kowalska"
+
+#: bpp/kto_zmienil.py
+msgid "Utworzone przez"
+msgstr "Created by"
+
+#: bpp/kto_zmienil.py
+msgid "Ostatnio zmienione przez"
+msgstr "Last changed by"
+
+#: ai_search/forms.py
 msgid "np. publikacje z 2024 roku autora Kowalskiego"
 msgstr "e.g. publications from 2024 by Kowalski"
 

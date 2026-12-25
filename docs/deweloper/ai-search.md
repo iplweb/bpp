@@ -110,12 +110,21 @@ cytowań w Klinice Kardiologii od 2021 do 2023”).
   wynikiem bez tego warunku.
 - `zestawienie` otwiera tabelę krzyżową na stronie „szukaj zapytaniem”. Podziały
   i liczone wartości biorą się z `bpp.pivot.rekord`, więc nowy wymiar tabeli jest
-  od razu dostępny dla modelu. Punktacji wewnętrznej model nie dostaje.
+  od razu dostępny dla modelu. Podziały tylko dla redakcji („Utworzone
+  przez”, „Ostatnio zmienione przez”) są w `bpp.pivot.rekord_redakcja`; w
+  wyszukiwaniu precyzyjnym widzi je tylko zalogowana redakcja. Punktacji
+  wewnętrznej model nie dostaje.
 - Warunek zestawienia pisze model jako zapytanie DjangoQL zawsze o rekordy.
   Przechodzi tę samą kontrolę i poprawki, co zwykłe
   zapytanie (`Parametry.zapytanie()`).
 - „Najlepsi autorzy” z dodatkowym warunkiem (np. „książek”) to zestawienie według
   autorów, bo ranking autorów takich warunków nie zna.
+
+## Kto utworzył i kto ostatnio zmienił rekord
+
+Pola `utworzyl` i `ostatnio_zmienil` modelu „rekord” nie są kolumnami:
+`bpp.kto_zmienil` czyta je z historii admina (`django_admin_log`). Nazwisk
+pracowników nie ma w opisie bazy wysyłanym do modelu.
 
 ## Dane wysyłane do dostawcy modelu
 
@@ -250,7 +259,7 @@ wybierają te same zmienne, co w aplikacji (`BPP_AI_BACKEND`, `BPP_AI_MODEL`,
 
 ### Porównanie modeli
 
-`src/ai_search/tests/test_porownanie_modeli.py` zadaje 116 pytań
+`src/ai_search/tests/test_porownanie_modeli.py` zadaje 122 pytania
 (także z literówkami, potoczne i takie, na które model ma odmówić) wszystkim
 modelom, do których podano klucz, i zapisuje raport:
 
@@ -265,10 +274,10 @@ pytań: `BPP_AI_GRUPY="funkcje,nie funkcje"`. Pierwszych 48 pytań się nie zmie
 żeby wyniki dało się porównać w czasie. Kolejne 15 sprawdza funkcje: czy ranking
 otwiera się z właściwymi parametrami i czy nie otwiera się bez potrzeby,
 dalsze: temat w słowach kluczowych i po angielsku, daty liczone od dzisiaj oraz
-zestawienia „ile”. Mistral przyjmuje ok. 13 pytań na minutę, więc 3 × 116 pytań
-trwa ok. 27 minut.
+zestawienia „ile”. Mistral przyjmuje ok. 13 pytań na minutę, więc 3 × 122 pytania
+trwa ok. 28 minut.
 
-Grupa `pytania po angielsku` (21 pytań) sprawdza angielskie tłumaczenia
+Grupa `pytania po angielsku` (22 pytania) sprawdza angielskie tłumaczenia
 przykładów z formularza; `mistral-5-flash` odpowiedział dobrze na wszystkie
 (25.12.2026, 1 powtórzenie, prompt bez zmian). Wyjaśnienie odmowy model pisze
 po polsku także przy pytaniu po angielsku.
@@ -304,6 +313,11 @@ Po dodaniu zestawień i angielskiego odpowiednika tematu (25.12.2026):
 Mistrala zmierzono tuż przed podniesieniem limitu odpowiedzi do 4000 tokenów
 i dodaniem przykładu „osoby, które nic nie opublikowały”; potem powtórzono
 pytania o autorów bez prac i o funkcje (54/54 w obu modelach).
+
+Po dodaniu pól `utworzyl` i `ostatnio_zmienil` (25.12.2026): 3 pytania o osobę,
+która dodała lub zmieniła rekord, po 2 powtórzenia: 6/6 na `mistral-5-flash`
+i `deepseek-flash`. 48 stałych pytań na `mistral-5-flash`, 1 powtórzenie: 45/48.
+Zestawienia na `deepseek-flash`, 8 powtórzeń: 77/80, a przed zmianą 62/64.
 
 Różnice 1–3 odpowiedzi mieszczą się w losowości modeli.
 

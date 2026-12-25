@@ -40,6 +40,9 @@ WSKAZÓWKI:
   w tytule lub o słowach kluczowych, szukaj tylko tego słowa i tylko tam.
 - Data dodania do bazy to utworzono, a zmiany: ostatnio_zmieniony. Porównuj je
   z datą "RRRR-MM-DD", którą liczysz od dzisiejszej, np. utworzono >= "...".
+- Osoba, która dodała, wprowadziła lub utworzyła rekord w bazie, to utworzyl,
+  a która go ostatnio zmieniła lub poprawiła: ostatnio_zmienil. To pracownik
+  redakcji, nie autor pracy; szukaj operatorem ~ po nazwisku w mianowniku.
 - Dla modelu rekord: jednostka autora to autorzy.jednostka.nazwa, a dla modelu
   autor: aktualna_jednostka.nazwa. Szukaj operatorem ~ po rdzeniu nazwy.
 - Brak DOI, ORCID itp. to pole = None.
@@ -80,6 +83,10 @@ FEW_SHOT = {
             '(tytul_oryginalny ~ "cukrzyc" or slowa_kluczowe.name ~ "cukrzyc" or '
             'tytul_oryginalny ~ "diabet" or slowa_kluczowe_eng ~ "diabet") and '
             "rok >= 2020",
+        ),
+        (
+            "prace z 2023 wprowadzone przez Zielińską",
+            'rok = 2023 and utworzyl ~ "Zielińska"',
         ),
         (
             "tytuły niezawierające słowa raport",
