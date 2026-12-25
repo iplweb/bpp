@@ -115,6 +115,7 @@ class ZapytanieAIView(WprowadzanieDanychOrSuperuserMixin, FormView):
                 pytanie,
                 budget_check=budget.check_budget if platny else None,
                 postep=self.postep,
+                uczelnia=Uczelnia.objects.get_for_request(self.request),
             )
         except Exception as exc:  # błędy SDK/sieci — log + generyczny komunikat
             rollbar.report_exc_info()

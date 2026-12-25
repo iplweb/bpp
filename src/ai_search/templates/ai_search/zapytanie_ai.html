@@ -36,7 +36,7 @@
       <ul>
         <li>{% blocktranslate trimmed with model=informacja.model %}Odpowiada model AI: <strong>{{ model }}</strong>. Może się pomylić — sprawdź wygenerowane zapytanie nad wynikami, a w rankingu autorów lata, jednostkę i kolejność.{% endblocktranslate %}</li>
         <li>{{ informacja.dokad }}</li>
-        <li>{% translate "Razem z pytaniem wysyłamy opis budowy bazy (nazwy pól i wartości list, np. języki, konferencje, tytuły książek). Nie wysyłamy Twojego loginu ani wyników wyszukiwania." %}</li>
+        <li>{% translate "Razem z pytaniem wysyłamy opis budowy bazy (nazwy pól i wartości list, np. języki, konferencje, tytuły książek). Gdy pytasz o czasopismo, jednostkę, wydawcę lub konferencję, możemy dosłać ich podobne nazwy z BPP. Nie wysyłamy Twojego loginu ani wyników wyszukiwania." %}</li>
         <li>{% translate "Zapisujemy pytanie, odpowiedź modelu, koszt, datę i Twój login. Ten dziennik widzą administratorzy BPP." %}{% if pytania_do_oceny %} {% translate "Pytanie, na które nie ma odpowiedzi, trafia też do twórców BPP, żeby mogli poprawić wyszukiwanie." %}{% endif %}</li>
         <li>{% translate "Nie wpisuj danych poufnych, np. numeru PESEL ani informacji o zdrowiu." %}</li>
       </ul>
@@ -87,6 +87,7 @@
           data-etap-wysylanie="{% translate "Wysyłanie pytania do AI" %}"
           data-etap-czekanie="{% translate "Czekanie na odpowiedź AI" %}"
           data-etap-odbieranie="{% translate "Odbieranie odpowiedzi AI" %}"
+          data-etap-slowniki="{% translate "AI sprawdza nazwy w BPP" %}"
           data-etap-sprawdzanie="{% translate "Sprawdzanie odpowiedzi w BPP" %}"
           data-etap-poprawianie="{% translate "Zapytanie ma błąd, AI je poprawia" %}"
           data-etap-otwieranie="{% translate "Otwieranie wyników" %}"

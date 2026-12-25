@@ -105,10 +105,10 @@ class Postep:
         self._zeruj()
         self._wyslij(etap=nazwa, tekst=tekst)
 
-    def proba(self, numer: int, powod: str | None):
+    def proba(self, powod: str | None):
         """Kolejne pytanie do modelu; ``powod`` odrzucenia poprzedniej próby."""
-        if numer:
-            self.etap("poprawianie", tekst=powod or "")
+        if powod:
+            self.etap("poprawianie", tekst=powod)
         else:
             self.etap("czekanie")
 

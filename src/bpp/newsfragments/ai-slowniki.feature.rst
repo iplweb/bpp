@@ -1,0 +1,1 @@
+„Szukaj własnymi słowami”: AI może przed odpowiedzią sprawdzić, jak w BPP zapisano nazwę czasopisma, jednostki, wydawcy lub konferencji. Dzięki temu rozumie skróty i niedokładne nazwy, np. „prace w NEJM” albo „prace pracowników OIT”.
