@@ -197,9 +197,9 @@ listą albo słownikiem, a opakowuje w `{"detail": …}` dopiero gdy nie jest.
 Wystarczy więc podać słownik — bez własnego handlera i bez nagłówków:
 
 ```python
-raise NotFound({"detail": KOMUNIKAT_GRUPA,
-                "powod": "grupa_wylaczona",
-                "grupa": grupa.value})
+raise NotFound(
+    {"detail": KOMUNIKAT_GRUPA, "powod": "grupa_wylaczona", "grupa": grupa.value}
+)
 ```
 
 | Sytuacja | Kod | `powod` | Dodatkowo |
@@ -235,19 +235,23 @@ class BramkaApiV1(BasePermission):
             return True
 
         if not uczelnia.api_v1_wlaczone:
-            raise NotFound({"detail": KOMUNIKAT_GLOWNY,
-                            "powod": "api_wylaczone"})
+            raise NotFound({"detail": KOMUNIKAT_GLOWNY, "powod": "api_wylaczone"})
         if self.grupa and not uczelnia.api_v1_grupa_wlaczona(self.grupa):
             raise self._grupa_wylaczona()
         if uczelnia.api_v1_tylko_zalogowani and not request.user.is_authenticated:
-            raise NotAuthenticated({"detail": KOMUNIKAT_ZALOGOWANI,
-                                    "powod": "wymagane_zalogowanie"})
+            raise NotAuthenticated(
+                {"detail": KOMUNIKAT_ZALOGOWANI, "powod": "wymagane_zalogowanie"}
+            )
         return True
 
     def _grupa_wylaczona(self) -> NotFound:
-        return NotFound({"detail": KOMUNIKAT_GRUPA,
-                         "powod": "grupa_wylaczona",
-                         "grupa": self.grupa.value})
+        return NotFound(
+            {
+                "detail": KOMUNIKAT_GRUPA,
+                "powod": "grupa_wylaczona",
+                "grupa": self.grupa.value,
+            }
+        )
 ```
 
 Bramka wchodzi przez `get_permissions()` (zwraca **instancje**), a nie przez
@@ -268,8 +272,9 @@ owinięty ręcznie. Root i `whoami/` przekazują `grupa=None` **jawnie**.
 `grupa` jest **wymaganym** argumentem `CustomRouter.register()`:
 
 ```python
-router.register(r"szukaj", SzukajViewSet, basename="szukaj",
-                grupa=GrupaApiV1.WYSZUKIWANIE)
+router.register(
+    r"szukaj", SzukajViewSet, basename="szukaj", grupa=GrupaApiV1.WYSZUKIWANIE
+)
 ```
 
 Bez wartości domyślnej. Rejestracja nowego viewsetu bez wskazania grupy

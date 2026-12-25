@@ -12,7 +12,7 @@ from unittest.mock import Mock, patch
 import pytest
 from model_bakery import baker
 
-from bpp.models import Rodzaj_Zrodla, Zrodlo
+from bpp.models import Rodzaj_Zrodla, Wydawca, Zrodlo
 from pbn_api.models import Journal, Publisher
 
 
@@ -87,17 +87,31 @@ class TestImportujJednegoWydawce:
     """Test importuj_jednego_wydawce function for publisher import."""
 
     def test_importuj_jednego_wydawce_handles_publisher(self):
-        """Should handle publisher data structure."""
+        """Tworzy wydawcę z nazwą i poziomami przeliczonymi z punktów PBN."""
         from pbn_integrator.importer import importuj_jednego_wydawce
 
-        # Create an actual Publisher record
-        publisher = baker.make(Publisher, publisherName="", status="ACTIVE")
+        publisher = baker.make(
+            Publisher,
+            publisherName="Wydawnictwo Testowe",
+            status="ACTIVE",
+            versions=[
+                {
+                    "current": True,
+                    "object": {
+                        "points": {
+                            "2022": {"points": 80, "accepted": True},
+                            "2023": {"points": 200, "accepted": True},
+                        }
+                    },
+                }
+            ],
+        )
 
-        # Should not raise when called with valid publisher
-        # (may fail due to missing dependencies, but structure is correct)
-        try:
-            importuj_jednego_wydawce(publisher, verbosity=0)
-            assert True
-        except Exception:
-            # Some dependency might be missing, but we tested the integration
-            pass
+        assert importuj_jednego_wydawce(publisher, verbosity=0) is True
+
+        wydawca = Wydawca.objects.get(pbn_uid=publisher)
+        assert wydawca.nazwa == "Wydawnictwo Testowe"
+        assert dict(wydawca.poziom_wydawcy_set.values_list("rok", "poziom")) == {
+            2022: 1,
+            2023: 2,
+        }

@@ -439,7 +439,9 @@ def test_identyfikator_zadania_jest_zapisany_przed_wyslaniem(
     assert status == ImportSession.Status.FETCHING
     assert zapisany and zapisany == wyslany
 
-    with patch("importer_publikacji.views.wizard.fetch_session_task") as zadanie:
+    with patch(
+        "importer_publikacji.views.wizard.pobieranie.fetch_session_task"
+    ) as zadanie:
         zadanie.apply_async.side_effect = wyslij
         importer_client.post(
             reverse("importer_publikacji:fetch"),

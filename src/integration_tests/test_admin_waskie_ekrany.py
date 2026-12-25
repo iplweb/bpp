@@ -54,10 +54,15 @@ def test_formularz_uczelni_wszystkie_zakladki(
     for nr in range(zakladki.count()):
         zakladka = zakladki.nth(nr)
         zakladka.click()
-        # Zakładka mieści się na ekranie (pasek się zawija).
-        pudelko = zakladka.bounding_box()
-        assert pudelko["x"] >= 0
-        assert pudelko["x"] + pudelko["width"] <= 375
+        # Pasek dojeżdża płynnie do klikniętej zakładki — czekamy na koniec.
+        admin_page.wait_for_function(
+            """el => {
+                const r = el.getBoundingClientRect();
+                return r.left >= 0 && r.right <= 375;
+            }""",
+            arg=zakladka.element_handle(),
+            timeout=5000,
+        )
         _bez_poziomego_przewijania(admin_page)
 
 

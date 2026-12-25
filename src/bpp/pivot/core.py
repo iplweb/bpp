@@ -38,7 +38,8 @@ class PivotDimension:
     expr: str | dict  # str = jedna ścieżka; dict = ścieżka per baza agregacji
     allow_column: bool = True
     autorzy: bool = False
-    label_kind: str = "raw"  # raw | fk | choices_charakter_ogolny | pk_bucket | bool
+    # raw | fk | choices_charakter_ogolny | pk_bucket | bool | kwartyl
+    label_kind: str = "raw"
     fk_model: str | None = None
     # Wyrażenie ORM dokładane przez annotate() PRZED grupowaniem. Konieczne
     # dla wymiarów, które nie są kolumną (np. „ma ORCID": grupowanie po
@@ -298,6 +299,13 @@ def _annotate(metric):
     return Count("id") if metric.field is None else Sum(metric.field)
 
 
+def _z_adnotacjami(qs, *wymiary):
+    """Dokłada wyrażenia wymiarów, które nie są kolumną (np. „wydział”)."""
+    return qs.annotate(
+        **{d.key: d.annotation for d in wymiary if d and d.annotation is not None}
+    )
+
+
 def zbuduj_pivot(base_qs, row_dim, col_dim, metric, *, model=None):
     if model is None:
         from bpp.models.cache import Rekord
@@ -306,9 +314,9 @@ def zbuduj_pivot(base_qs, row_dim, col_dim, metric, *, model=None):
 
     # KRYTYCZNE: bez wyczyszczenia orderingu, Meta.ordering/wejściowy
     # order_by() wchodzi do GROUP BY i rozbija grupy na mikro-grupy (K3).
-    base_qs = base_qs.order_by()
+    base_qs = _z_adnotacjami(base_qs.order_by(), row_dim, col_dim)
     has_autorzy = row_dim.autorzy or bool(col_dim and col_dim.autorzy)
-    group = [row_dim.expr] + ([col_dim.expr] if col_dim else [])
+    group = [row_dim.alias()] + ([col_dim.alias()] if col_dim else [])
 
     # Bramka rozmiaru macierzy (tanie COUNT DISTINCT po stronie DB): liczba
     # niepustych komórek = liczba unikatowych kombinacji (wiersz, kolumna).
@@ -338,11 +346,12 @@ def _dedup_strategy(base_qs, row_dim, col_dim, metric, model):
     (K1), więc najpierw dedupujemy PK-i rekordów, a dopiero potem grupujemy
     (świeży queryset modelu bazowego bez wcześniejszych JOIN-ów)."""
     deduped = model.objects.filter(pk__in=base_qs.values("pk")).order_by()
-    group = [row_dim.expr] + ([col_dim.expr] if col_dim else [])
+    deduped = _z_adnotacjami(deduped, row_dim, col_dim)
+    group = [row_dim.alias()] + ([col_dim.alias()] if col_dim else [])
     rows = deduped.values(*group).annotate(val=_annotate(metric))
     for r in rows:
-        rk = r[row_dim.expr]
-        ck = r[col_dim.expr] if col_dim else None
+        rk = r[row_dim.alias()]
+        ck = r[col_dim.alias()] if col_dim else None
         yield rk, ck, r["val"] or 0
 
 
@@ -351,7 +360,7 @@ def _pairs_strategy(base_qs, row_dim, col_dim, metric):
     Liczymy unikatowe pary (wymiar, rekord) — rekord liczony raz per
     wartość wymiaru; Σ metryki po unikatowych parach (rekord, wymiar).
     Dublowanie MIĘDZY różnymi wartościami wymiaru jest zamierzone (§7)."""
-    group = [row_dim.expr] + ([col_dim.expr] if col_dim else [])
+    group = [row_dim.alias()] + ([col_dim.alias()] if col_dim else [])
     fields = group + ["id"] + ([metric.field] if metric.field else [])
     pairs = base_qs.values(*fields).distinct()
     seen = {}  # (rk, ck) -> set(rekord id) dla liczby
@@ -359,8 +368,8 @@ def _pairs_strategy(base_qs, row_dim, col_dim, metric):
     # .iterator(): nie buduj _result_cache — liczbę par i tak ogranicza
     # bramka PIVOT_MAX_PAIRS w zbuduj_pivot().
     for p in pairs.iterator(chunk_size=2000):
-        rk = p[row_dim.expr]
-        ck = p[col_dim.expr] if col_dim else None
+        rk = p[row_dim.alias()]
+        ck = p[col_dim.alias()] if col_dim else None
         rid = tuple(p["id"]) if isinstance(p["id"], list) else p["id"]
         s = seen.setdefault((rk, ck), set())
         if rid in s:
@@ -448,6 +457,8 @@ def _label_mapping(keys, dim):
         return {k: (BRAK if k is None else str(k)) for k in keys}
     if dim.label_kind == "pk_bucket":
         return {k: (BRAK if k is None else _format_pk_bucket(k)) for k in keys}
+    if dim.label_kind == "kwartyl":
+        return {k: (BRAK if k is None else f"Q{k}") for k in keys}
     if dim.label_kind == "choices_charakter_ogolny":
         from bpp.models.system.charakter_formalny import CHARAKTER_OGOLNY_CHOICES
 

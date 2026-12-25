@@ -1,6 +1,7 @@
 import pytest
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
+from django.core.exceptions import PermissionDenied
 from django.test import RequestFactory
 from django.urls import reverse
 from model_bakery import baker
@@ -54,21 +55,13 @@ def test_download_duplicates_xlsx_view():
 @pytest.mark.django_db
 def test_download_duplicates_xlsx_permission():
     """Test that download view requires proper permissions"""
-    factory = RequestFactory()
-    request = factory.get("/download-duplicates-xlsx/")
-
-    # Create user WITHOUT the required group
-    user = User.objects.create_user("testuser", password="testpass")
-    request.user = user
+    request = RequestFactory().get("/download-duplicates-xlsx/")
+    # Użytkownik BEZ wymaganej grupy
+    request.user = baker.make("bpp.BppUser", is_active=True)
     request.session = {}
 
-    try:
-        response = download_duplicates_xlsx(request)  # noqa
-        # Should fail due to permissions
-        raise AssertionError("View should have raised PermissionDenied")
-    except Exception:
-        # Expected to fail due to permissions
-        assert True
+    with pytest.raises(PermissionDenied):
+        download_duplicates_xlsx(request)
 
 
 @pytest.mark.django_db
@@ -79,136 +72,65 @@ def test_xlsx_url_pattern():
 
 
 @pytest.mark.django_db
-def test_xlsx_content_type():
+def test_xlsx_content_type(auth_client):
     """Test that XLSX download returns proper content type"""
-    factory = RequestFactory()
-    request = factory.get("/download-duplicates-xlsx/")
+    response = auth_client.get(reverse("deduplikator_autorow:download_duplicates_xlsx"))
 
-    # Create authenticated user with the required group
-    user = User.objects.create_user("testuser", password="testpass")
-    group, _ = Group.objects.get_or_create(name=GR_WPROWADZANIE_DANYCH)
-    user.groups.add(group)
-    request.user = user
-    request.session = {}
-
-    try:
-        response = download_duplicates_xlsx(request)
-        if response.status_code == 200:
-            # Check XLSX content type
-            expected_content_type = (
-                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            )
-            assert response["Content-Type"] == expected_content_type
-            # Check Content-Disposition header for download
-            assert "attachment" in response.get("Content-Disposition", "")
-            assert "duplikaty_autorow_" in response.get("Content-Disposition", "")
-    except Exception:
-        # May fail due to missing data, but should not crash on basic setup
-        pass
+    # 302 oznaczałoby błąd generowania pliku (widok wraca wtedy na listę).
+    assert response.status_code == 200
+    assert response["Content-Type"] == (
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
+    assert response["Content-Disposition"].startswith(
+        'attachment; filename="duplikaty_autorow_'
+    )
+    assert response.content[:2] == b"PK"
 
 
 @pytest.mark.django_db
-def test_xlsx_structure_and_format():  # noqa: C901
+def test_xlsx_structure_and_format(dwoch_glownych_autorow):
     """Test that XLSX has correct structure with new columns and formatting"""
     from io import BytesIO
 
     from openpyxl import load_workbook
 
-    try:
-        result = export_duplicates_to_xlsx()
+    ws = load_workbook(BytesIO(export_duplicates_to_xlsx())).active
 
-        # Load the XLSX to verify structure
-        wb = load_workbook(BytesIO(result))
-        ws = wb.active
+    assert [cell.value for cell in ws[1]] == [
+        "Główny autor",
+        "ORCID głównego autora",
+        "BPP ID głównego autora",
+        "BPP URL głównego autora",
+        "PBN UID głównego autora",
+        "PBN URL głównego autora",
+        "Duplikat",
+        "ORCID duplikatu",
+        "BPP ID duplikatu",
+        "BPP URL duplikatu",
+        "PBN UID duplikatu",
+        "PBN URL duplikatu",
+        "Pewność podobieństwa",
+        "Ilość duplikatów",
+        "Tryb",
+    ]
+    assert ws.max_row == 3  # nagłówek + po jednym kandydacie na autora
 
-        # Check headers (first row)
-        expected_headers = [
-            "Główny autor",
-            "ORCID głównego autora",
-            "BPP ID głównego autora",
-            "BPP URL głównego autora",
-            "PBN UID głównego autora",
-            "PBN URL głównego autora",
-            "Duplikat",
-            "ORCID duplikatu",
-            "BPP ID duplikatu",
-            "BPP URL duplikatu",
-            "PBN UID duplikatu",
-            "PBN URL duplikatu",
-            "Pewność podobieństwa",
-            "Ilość duplikatów",
-        ]
+    glowny = dwoch_glownych_autorow[0]
+    wiersz = {
+        naglowek.value: komorka for naglowek, komorka in zip(ws[1], ws[2], strict=True)
+    }
+    assert wiersz["Główny autor"].value == "Kowalski Adam"
+    assert wiersz["BPP ID głównego autora"].value == glowny.pk
 
-        # Check that we have at least the header row
-        assert ws.max_row >= 1
+    bpp_url = wiersz["BPP URL głównego autora"]
+    assert bpp_url.value.startswith("https://")
+    assert bpp_url.value.endswith(f"/bpp/autor/{glowny.pk}/")
+    assert bpp_url.hyperlink.target == bpp_url.value
 
-        # Check header structure (if there are headers)
-        if ws.max_row >= 1:
-            headers_row = [cell.value for cell in ws[1]]
-            # Should have at least our expected number of columns
-            assert len(headers_row) >= len(expected_headers)
-
-            # Check that first few headers match
-            for i, expected in enumerate(expected_headers[:3]):  # Check first 3 headers
-                if i < len(headers_row):
-                    assert headers_row[i] == expected
-
-        # If there's data beyond headers, check structure
-        if ws.max_row > 1:
-            data_row = [cell.value for cell in ws[2]]  # Second row should be data
-            # Should have same number of columns as headers
-            assert len(data_row) == len(expected_headers)
-
-            # Check that BPP URLs are full URLs with HTTPS
-            if len(data_row) > 3 and data_row[3]:  # BPP URL column (D, 0-idx 3)
-                bpp_url = str(data_row[3])
-                assert bpp_url.startswith("https://")
-                assert "/bpp/autor/" in bpp_url
-
-            # Check that PBN URLs are properly formatted (LINK_PBN_DO_AUTORA pattern)
-            if len(data_row) > 5 and data_row[5]:  # PBN URL column (F, 0-idx 5)
-                pbn_url = str(data_row[5])
-                assert pbn_url.startswith("https://"), pbn_url
-                assert "/core/#/person/view/" in pbn_url, pbn_url
-
-            # Check that similarity is a decimal number (not percentage)
-            if (
-                len(data_row) > 12 and data_row[12] is not None
-            ):  # Similarity (M, idx 12)
-                similarity = data_row[12]
-                assert isinstance(similarity, (int, float))
-                assert 0 <= similarity <= 1  # Should be between 0 and 1
-
-            # Check that duplicate count is a positive integer
-            if (
-                len(data_row) > 13 and data_row[13] is not None
-            ):  # Duplicate count (N, idx 13)
-                duplicate_count = data_row[13]
-                assert isinstance(duplicate_count, int)
-                assert duplicate_count >= 1  # Should be at least 1 duplicate
-
-            # Check that URL cells have hyperlinks (if data exists)
-            url_columns = [
-                4,
-                6,
-                10,
-                12,
-            ]  # BPP and PBN URL columns (1-indexed: D, F, J, L)
-            for col_idx in url_columns:
-                if len(data_row) > col_idx - 1 and data_row[col_idx - 1]:
-                    cell = ws.cell(row=2, column=col_idx)  # Check actual cell
-                    # If there's a URL, cell should have hyperlink property
-                    if str(cell.value).startswith("https://"):
-                        # Note: hyperlink property may not be testable this way
-                        # but we can verify the cell has the expected style
-                        pass
-
-    except Exception as e:
-        # This test might fail due to missing test data, but should not crash on structure
-        # Only fail if it's a structural issue, not data issue
-        if "no attribute" in str(e).lower() or "nonetype" in str(e).lower():
-            raise AssertionError(f"XLSX structure test failed: {e}") from e
-        # Otherwise, pass - might be due to missing test data
+    # Ułamek 0..1, nie procent
+    assert wiersz["Pewność podobieństwa"].value == 0.8
+    assert wiersz["Ilość duplikatów"].value == 1
+    # Otherwise, pass - might be due to missing test data
 
 
 @pytest.mark.django_db

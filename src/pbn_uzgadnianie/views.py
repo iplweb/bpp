@@ -16,7 +16,7 @@ from kombu.exceptions import OperationalError
 
 from bpp import const
 from bpp.models import Uczelnia
-from pbn_downloader_app.views import group_required
+from bpp.permissions import group_required
 
 from .forms import LataForm, StartForm
 from .models import UzgodnienieZPBN

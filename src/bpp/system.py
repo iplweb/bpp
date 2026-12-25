@@ -179,6 +179,8 @@ groups = {
         OrganPrzyznajacyNagrody,
         Rodzaj_Prawa_Patentowego,
         # FD 697: słowniki POL-on osiągnięć artystycznych.
+        Rodzaj_Osiagniecia,
+        Typ_Osiagniecia,
         Zasieg_Osiagniecia,
         Kraj,
         Dyscyplina_Naukowa,

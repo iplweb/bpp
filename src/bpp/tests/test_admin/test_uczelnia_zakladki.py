@@ -49,11 +49,17 @@ def test_formularz_uczelni_ma_zakladki(admin_client, uczelnia):
         "ewaluacja",
         "pbn",
         "pol-on",
+        "ai",
         "dspace",
         "udostepnianie-danych",
         "integracje",
         "adnotacje",
     ]
+    assert (
+        tresc.index('id="grp-tabpanel-ai"')
+        < tresc.index('name="mcp_wlaczone"')
+        < tresc.index('id="grp-tabpanel-dspace"')
+    )
     # Pole trafia do panelu swojej zakładki.
     assert (
         tresc.index('id="grp-tabpanel-pbn"')
@@ -64,7 +70,8 @@ def test_formularz_uczelni_ma_zakladki(admin_client, uczelnia):
 
 def test_grupy_w_zakladkach_uczelni_sa_rozwiniete(admin_client, uczelnia):
     """Zakładki porządkują formularz — żadna grupa (fieldset ani inline,
-    także „Adnotacje” i tabele liczb N) nie jest zwinięta."""
+    także „Adnotacje” i tabele liczb N) nie jest zwinięta, poza
+    rzadko używaną sekcją „Inny model” wyszukiwania AI."""
     from model_bakery import baker
 
     from ewaluacja_liczba_n.models import LiczbaNDlaUczelni
@@ -84,7 +91,8 @@ def test_grupy_w_zakladkach_uczelni_sa_rozwiniete(admin_client, uczelnia):
         k for k in grupy if "grp-closed" in k.split() and "grp-empty-form" not in k
     ]
     assert grupy
-    assert not zwiniete
+    # Jedyny wyjątek: „Inny model” w zakładce „AI”.
+    assert len(zwiniete) == tresc.count(">Inny model<")
 
 
 def test_zapis_uczelni_laczy_z_pbn_tylko_po_zmianie_konfiguracji(

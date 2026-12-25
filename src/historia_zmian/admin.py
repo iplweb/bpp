@@ -11,6 +11,7 @@ from django.core.exceptions import PermissionDenied
 from django.http import Http404
 from django.urls import NoReverseMatch, reverse
 from django.utils.html import format_html, format_html_join
+from django.utils.safestring import mark_safe
 from django_sendfile import sendfile
 
 from .models import ArchiwalnyPlik, ZrodloZmiany
@@ -79,7 +80,7 @@ class ZrodloZmianyAdmin(admin.ModelAdmin):
                 url = None
             linki.append((url, f"{opts.verbose_name}: {wersja.object_repr}"))
         html = format_html_join(
-            format_html("<br>"),
+            mark_safe("<br>"),
             "{}",
             (
                 (format_html('<a href="{}">{}</a>', url, tekst) if url else tekst,)

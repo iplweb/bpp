@@ -52,11 +52,12 @@ def test_htmx_login_required_view_anonymous_hx_redirect_to_login_url(client):
 
 @pytest.mark.django_db
 def test_htmx_permission_denied_anonymous_hx_redirect_to_login(client):
-    # ZapytanieView: LoginRequiredMixin + raise_exception=True -> 403 for
-    # anonymous users instead of a login redirect.
-    assert client.get(reverse("bpp:zapytanie")).status_code == 403
+    # ZapytanieIntrospectView: LoginRequiredMixin + raise_exception=True -> 403
+    # for anonymous users instead of a login redirect.
+    url = reverse("bpp:zapytanie_introspect", args=["rekord"])
+    assert client.get(url).status_code == 403
 
-    res = htmx(client, reverse("bpp:zapytanie"))
+    res = htmx(client, url)
 
     path, query = split_hx_redirect(res)
     assert path == reverse("login_form")

@@ -14,22 +14,13 @@ from django.views.decorators.http import require_POST
 from bpp.models import Uczelnia
 from ewaluacja_common.okres import okres_dla_request
 
-from .helpers import kontekst_przerwanego_przebiegu, render_postepu
+from .helpers import (
+    _format_estimated_time,
+    kontekst_przerwanego_przebiegu,
+    render_postepu,
+)
 
 logger = logging.getLogger(__name__)
-
-
-def _format_estimated_time(seconds):
-    """Format estimated time in seconds to human-readable string."""
-    if seconds >= 3600:
-        hours = int(seconds // 3600)
-        minutes = int((seconds % 3600) // 60)
-        return f"{hours} godz. {minutes} min"
-    elif seconds >= 60:
-        minutes = int(seconds // 60)
-        return f"{minutes} min"
-    else:
-        return "< 1 min"
 
 
 @login_required

@@ -1,54 +1,15 @@
-{% extends "base.html" %}
+{% extends "ewaluacja_liczba_n/_lista_udzialow_base.html" %}
 {% load i18n %}
-{% load humanize %}
-{% load url_helpers %}
-{% load static %}
 
 {% block title %}{% translate "Lista udziałów za rok - Liczba N" %}{% endblock %}
+{% block nazwa_listy %}{% translate "Lista udziałów za rok" %}{% endblock %}
+{% block naglowek_listy %}Lista udziałów za rok - Liczba N{% endblock %}
+{% block url_listy %}{% url 'ewaluacja_liczba_n:autorzy-list' %}{% endblock %}
+{% block url_eksportu %}{% url 'ewaluacja_liczba_n:autorzy-export' %}{% endblock %}
+{% block rodzaj_autora_wszyscy %}-- Wszyscy --{% endblock %}
+{% block kolumn_przed_sumami %}5{% endblock %}
 
-{% block breadcrumbs %}
-    <li><a href="/">{% translate "Strona główna" %}</a></li>
-    <li><a href="{% url 'ewaluacja_liczba_n:index' %}">{% translate "Liczba N" %}</a></li>
-    <li class="current">{% translate "Lista udziałów za rok" %}</li>
-{% endblock %}
-
-{% block content %}
-<div class="row">
-    <div class="large-12 columns">
-        <h1><i class="fi-list"></i> Lista udziałów za rok - Liczba N ({{ okres_ewaluacji }})</h1>
-
-        <div class="row">
-            <div class="medium-8 columns">
-                <form method="get" action="." class="form-inline" id="filter-form">
-                    <div class="input-group">
-                        <span class="input-group-label">{% translate "Autor:" %}</span>
-                        <input type="text" name="search" value="{{ search }}"
-                               placeholder="{% translate "Nazwisko lub imię" %}"
-                               class="input-group-field" id="search-input">
-                    </div>
-
-                    <div class="input-group">
-                        <span class="input-group-label">{% translate "Dyscyplina:" %}</span>
-                        <select name="dyscyplina" class="input-group-field auto-submit">
-                            <option value="">{% translate "-- Wszystkie --" %}</option>
-                            {% for dyscyplina in dyscypliny %}
-                                <option value="{{ dyscyplina.pk }}" {% if selected_dyscyplina == dyscyplina.pk|stringformat:"s" %}selected{% endif %}>
-                                    {{ dyscyplina.nazwa }} ({{ dyscyplina.kod }}){% if dyscyplina.pk in nieraportowane_ids %} {% translate "- nie-raportowana" %}{% endif %}
-                                </option>
-                            {% empty %}
-                                <option disabled>{% translate "Brak dyscyplin z danymi" %}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-
-                    <div class="input-group">
-                        <span class="input-group-label">{% translate "Raportowana:" %}</span>
-                        <select name="raportowana" class="input-group-field auto-submit">
-                            <option value="">{% translate "-- Wszystkie --" %}</option>
-                            <option value="tak" {% if selected_raportowana == "tak" %}selected{% endif %}>{% translate "Raportowana" %}</option>
-                            <option value="nie" {% if selected_raportowana == "nie" %}selected{% endif %}>{% translate "Nie-raportowana" %}</option>
-                        </select>
-                    </div>
+{% block filtr_roku %}
 
                     <div class="input-group">
                         <span class="input-group-label">{% translate "Rok:" %}</span>
@@ -60,167 +21,28 @@
                                 <option disabled>{% translate "Brak danych" %}</option>
                             {% endfor %}
                         </select>
-                    </div>
+                    </div>{% endblock %}
 
-                    <div class="input-group">
-                        <span class="input-group-label">{% translate "Rodzaj autora:" %}</span>
-                        <select name="rodzaj_autora" class="input-group-field auto-submit">
-                            <option value="">-- Wszyscy --</option>
-                            {% for rodzaj in rodzaje_autorow %}
-                                <option value="{{ rodzaj.pk }}" {% if selected_rodzaj_autora == rodzaj.pk|stringformat:"s" %}selected{% endif %}>
-                                    {{ rodzaj.nazwa }}
-                                </option>
-                            {% empty %}
-                                <option disabled>{% translate "Brak rodzajów autorów z danymi" %}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-
-                    <button type="submit" class="button primary">
-                        <i class="fi-magnifying-glass"></i> {% translate "Filtruj" %}
-                    </button>
-                    <a href="{% url 'ewaluacja_liczba_n:autorzy-list' %}" class="button secondary">
-                        <i class="fi-refresh"></i> {% translate "Wyczyść filtry" %}
-                    </a>
-                </form>
-            </div>
-
-            <div class="medium-4 columns text-right">
-                <a data-pobieranie href="{% url 'ewaluacja_liczba_n:autorzy-export' %}?{{ request.GET.urlencode }}" class="button success">
-                    <i class="fi-download"></i> {% translate "Eksport do XLSX" %}
-                </a>
-                <a href="{% url 'ewaluacja_liczba_n:index' %}" class="button">
-                    <i class="fi-arrow-left"></i> {% translate "Powrót" %}
-                </a>
-            </div>
-        </div>
-
-        <hr>
-
-        {% if autorzy_data %}
-            <!-- Pager above table -->
-            {% include "pagination/pagination_with_anchor.html" %}
-
-            <!-- Podsumowanie dla przefiltrowanych danych -->
-            <div class="callout primary">
-                <div class="row">
-                    <div class="medium-4 columns">
-                        <h5>{% translate "Podsumowanie dla wybranych filtrów:" %}</h5>
-                        <p><strong>Liczba rekordów:</strong> {{ total_count|intcomma }}</p>
-                    </div>
-                    <div class="medium-4 columns">
-                        <p>{% translate "<strong>Suma ilości udziałów:</strong>" %}
-                            <span class="label large success">{{ suma_udzialow|floatformat:2 }}</span>
-                        </p>
-                    </div>
-                    <div class="medium-4 columns">
-                        <p>{% translate "<strong>Suma udziałów - monografie:</strong>" %}
-                            <span class="label large warning">{{ suma_monografie|floatformat:2 }}</span>
-                        </p>
-                    </div>
-                </div>
-            </div>
-            <table class="hover stack" id="pager">
-                <thead>
-                    <tr>
+{% block naglowek_roku %}
                         <th>
-                            <a href="{% get_sort_url 'autor' %}"
-                               class="sort-link">
-                                {% translate "Autor" %}
-                                {% if current_sort == 'autor' %}
-                                    <i class="fi-arrow-down"></i>
-                                {% elif current_sort == '-autor' %}
-                                    <i class="fi-arrow-up"></i>
-                                {% else %}
-                                    <i class="fi-arrows-expand" style="opacity: 0.3;"></i>
-                                {% endif %}
-                            </a>
-                        </th>
-                        <th>
-                            <a href="{% get_sort_url 'rok' %}"
-                               class="sort-link">
-                                {% translate "Rok" %}
-                                {% if current_sort == 'rok' %}
-                                    <i class="fi-arrow-down"></i>
-                                {% elif current_sort == '-rok' %}
-                                    <i class="fi-arrow-up"></i>
-                                {% else %}
-                                    <i class="fi-arrows-expand" style="opacity: 0.3;"></i>
-                                {% endif %}
-                            </a>
-                        </th>
-                        <th>
-                            <a href="{% get_sort_url 'dyscyplina' %}"
-                               class="sort-link">
-                                {% translate "Dyscyplina" %}
-                                {% if current_sort == 'dyscyplina' %}
-                                    <i class="fi-arrow-down"></i>
-                                {% elif current_sort == '-dyscyplina' %}
-                                    <i class="fi-arrow-up"></i>
-                                {% else %}
-                                    <i class="fi-arrows-expand" style="opacity: 0.3;"></i>
-                                {% endif %}
-                            </a>
-                        </th>
+                            {% include "ewaluacja_liczba_n/_naglowek_sortowania.html" with pole="rok" etykieta=_("Rok") %}
+                        </th>{% endblock %}
+
+{% block naglowki_przed_udzialami %}
                         <th class="text-center">Wymiar etatu</th>
-                        <th class="text-center">{% translate "Wymiar etatu<br>dla dyscypliny" %}</th>
-                        <th class="text-center">
-                            <a href="{% get_sort_url 'udzialy' %}"
-                               class="sort-link">
-                                {% translate "Ilość udziałów" %}
-                                {% if current_sort == 'udzialy' %}
-                                    <i class="fi-arrow-down"></i>
-                                {% elif current_sort == '-udzialy' %}
-                                    <i class="fi-arrow-up"></i>
-                                {% else %}
-                                    <i class="fi-arrows-expand" style="opacity: 0.3;"></i>
-                                {% endif %}
-                            </a>
-                        </th>
-                        <th class="text-center">
-                            <a href="{% get_sort_url 'monografie' %}"
-                               class="sort-link">
-                                {% translate "Udziały - monografie" %}
-                                {% if current_sort == 'monografie' %}
-                                    <i class="fi-arrow-down"></i>
-                                {% elif current_sort == '-monografie' %}
-                                    <i class="fi-arrow-up"></i>
-                                {% else %}
-                                    <i class="fi-arrows-expand" style="opacity: 0.3;"></i>
-                                {% endif %}
-                            </a>
-                        </th>
+                        <th class="text-center">{% translate "Wymiar etatu<br>dla dyscypliny" %}</th>{% endblock %}
+
+{% block naglowek_udzialow %}{% include "ewaluacja_liczba_n/_naglowek_sortowania.html" with pole="udzialy" etykieta=_("Ilość udziałów") %}{% endblock %}
+
+{% block naglowek_ostatniej_kolumny %}
                         <th>
-                            <a href="{% get_sort_url 'rodzaj_autora' %}"
-                               class="sort-link">
-                                {% translate "Rodzaj autora" %}
-                                {% if current_sort == 'rodzaj_autora' %}
-                                    <i class="fi-arrow-down"></i>
-                                {% elif current_sort == '-rodzaj_autora' %}
-                                    <i class="fi-arrow-up"></i>
-                                {% else %}
-                                    <i class="fi-arrows-expand" style="opacity: 0.3;"></i>
-                                {% endif %}
-                            </a>
-                        </th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for udzial in autorzy_data %}
-                    <tr>
-                        <td>
-                            <a href="{% url 'bpp:browse_autor' udzial.autor.pk %}">
-                                {{ udzial.autor }}
-                            </a>
-                        </td>
-                        <td>{{ udzial.rok }}</td>
-                        <td>
-                            {{ udzial.dyscyplina_naukowa.nazwa }}
-                            <small class="text-muted">({{ udzial.dyscyplina_naukowa.kod }})</small>
-                            {% if udzial.dyscyplina_naukowa.pk in nieraportowane_ids %}
-                                <span class="dyscyplina-badge nie-raportowana">{% translate "nie-raportowana" %}</span>
-                            {% endif %}
-                        </td>
+                            {% include "ewaluacja_liczba_n/_naglowek_sortowania.html" with pole="rodzaj_autora" etykieta=_("Rodzaj autora") %}
+                        </th>{% endblock %}
+
+{% block komorka_roku %}
+                        <td>{{ udzial.rok }}</td>{% endblock %}
+
+{% block komorki_przed_udzialami %}
                         <td class="text-center">
                             {% if udzial.wymiar_etatu %}
                                 {{ udzial.wymiar_etatu|floatformat:2 }}
@@ -234,140 +56,9 @@
                             {% else %}
                                 -
                             {% endif %}
-                        </td>
-                        <td class="text-center">{{ udzial.ilosc_udzialow|floatformat:2 }}</td>
-                        <td class="text-center">{{ udzial.ilosc_udzialow_monografie|floatformat:2 }}</td>
+                        </td>{% endblock %}
+
+{% block ostatnia_komorka %}
                         <td>
-                            {% if udzial.rodzaj_autora %}
-                                {% if udzial.rodzaj_autora.skrot == 'N' %}
-                                    <span class="rodzaj-autora-badge type-n" title="{{ udzial.rodzaj_autora.nazwa }}">{% translate "liczba N" %}</span>
-                                {% elif udzial.rodzaj_autora.skrot == 'D' %}
-                                    <span class="rodzaj-autora-badge type-d" title="{{ udzial.rodzaj_autora.nazwa }}">doktorant</span>
-                                {% elif udzial.rodzaj_autora.skrot == 'B' %}
-                                    <span class="rodzaj-autora-badge type-b" title="{{ udzial.rodzaj_autora.nazwa }}">badawczy</span>
-                                {% elif udzial.rodzaj_autora.skrot == 'Z' %}
-                                    <span class="rodzaj-autora-badge type-z" title="{{ udzial.rodzaj_autora.nazwa }}">inny</span>
-                                {% else %}
-                                    {{ udzial.rodzaj_autora.nazwa }}
-                                {% endif %}
-                            {% else %}
-                                <span class="text-muted">-</span>
-                            {% endif %}
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-                <tfoot>
-                    <tr class="text-bold">
-                        <td colspan="5" class="text-right">{% translate "<strong>Sumy dla bieżącej strony:</strong>" %}</td>
-                        <td class="text-center">
-                            <strong>{{ page_suma_udzialow|floatformat:2 }}</strong>
-                        </td>
-                        <td class="text-center">
-                            <strong>{{ page_suma_monografie|floatformat:2 }}</strong>
-                        </td>
-                        <td></td>
-                    </tr>
-                </tfoot>
-            </table>
-
-            <!-- Pager below table -->
-            {% include "pagination/pagination_with_anchor.html" %}
-
-        {% else %}
-            <div class="callout warning">
-                <p>{% translate "Brak danych do wyświetlenia. Upewnij się, że obliczono liczbę N dla ewaluacji." %}</p>
-                <a href="{% url 'ewaluacja_liczba_n:index' %}" class="button">
-                    <i class="fi-arrow-left"></i> {% translate "Wróć do strony głównej" %}
-                </a>
-            </div>
-        {% endif %}
-    </div>
-</div>
-
-<style>
-    .input-group {
-        margin-bottom: 1rem;
-        margin-right: 1rem;
-        display: inline-table;
-    }
-    .form-inline .input-group-label {
-        display: table-cell;
-        padding: 0.5rem 1rem;
-        background: var(--bpp-tlo-pow-2, #e6e6e6);
-        border: 1px solid var(--bpp-ramka, #cacaca);
-        border-right: 0;
-        white-space: nowrap;
-        vertical-align: middle;
-    }
-    .form-inline .input-group-field {
-        display: table-cell;
-        border-radius: 0;
-        height: 2.5rem;
-    }
-    tfoot tr {
-        background-color: var(--bpp-tlo-pow-2, #f0f0f0);
-        font-weight: bold;
-    }
-    .sort-link {
-        color: inherit;
-        text-decoration: none;
-        display: block;
-    }
-    .sort-link:hover {
-        color: var(--bpp-akcent, #1779ba);
-    }
-    .sort-link i {
-        font-size: 0.9em;
-        margin-left: 5px;
-    }
-    .rodzaj-autora-badge {
-        display: inline-block;
-        padding: 0.3rem 0.6rem;
-        border-radius: 12px;
-        font-size: 0.75em;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        white-space: nowrap;
-        cursor: help;
-    }
-    .rodzaj-autora-badge.type-n {
-        background: #5cb85c;
-        color: white;
-    }
-    .rodzaj-autora-badge.type-d {
-        background: #5bc0de;
-        color: white;
-    }
-    .rodzaj-autora-badge.type-b {
-        background: #f0ad4e;
-        color: white;
-    }
-    .rodzaj-autora-badge.type-z {
-        background: #777;
-        color: white;
-    }
-    .rodzaj-autora-badge:hover {
-        opacity: 0.9;
-        transform: scale(1.05);
-        transition: all 0.2s ease;
-    }
-    .dyscyplina-badge {
-        display: inline-block;
-        padding: 0.2rem 0.5rem;
-        border-radius: 4px;
-        font-size: 0.7em;
-        font-weight: 600;
-        text-transform: uppercase;
-        margin-left: 0.5rem;
-        vertical-align: middle;
-    }
-    .dyscyplina-badge.nie-raportowana {
-        background: #d9534f;
-        color: white;
-    }
-</style>
-
-<script src="{% static 'ewaluacja_liczba_n/js/filtry-listy.js' %}"></script>
-{% endblock %}
+                            {% include "ewaluacja_liczba_n/_rodzaj_autora.html" with brak="-" %}
+                        </td>{% endblock %}

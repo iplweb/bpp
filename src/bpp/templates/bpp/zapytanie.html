@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load i18n %}
 {% load static %}
-{% load polish_inflection %}
+{% load odmiana %}
 
 {% block extratitle %}
     {% translate "Szukaj zapytaniem" %}
@@ -12,14 +12,45 @@
     <link rel="stylesheet" href="{% static 'djangoql/css/completion.css' %}">
     <link rel="stylesheet" href="{% static 'djangoql/css/highlight.css' %}">
     <style>
+        /* Jeden akcent strony, z motywu instalacji: --bpp-akcent istnieje tylko
+           w trybie ciemnym, --bpp-akcent-jasny (external_links.scss) zawsze;
+           oba mają kontrast >= 4,5:1 na tłach swojego trybu. Na :root, bo popup
+           podpowiedzi djangoql wisi w <body>, poza .zapytanie-strona. */
+        :root {
+            --zapytanie-akcent: var(--bpp-akcent, var(--bpp-akcent-jasny, #1779ba));
+            /* Składnia: w trybie jasnym zmiennej --bpp-tekst nie ma i zostaje
+               paleta djangoql; w ciemnym kolory rozjaśnia domieszka tekstu. */
+            --dql-name: color-mix(in srgb, #1f6feb 50%, var(--bpp-tekst, #1f6feb));
+            --dql-operator: color-mix(in srgb, #cf222e 50%, var(--bpp-tekst, #cf222e));
+            --dql-logical: color-mix(in srgb, #8250df 50%, var(--bpp-tekst, #8250df));
+            --dql-string: color-mix(in srgb, #0a7d33 50%, var(--bpp-tekst, #0a7d33));
+            --dql-number: color-mix(in srgb, #953800 50%, var(--bpp-tekst, #953800));
+            --dql-bool: var(--dql-number);
+            --dql-none: var(--dql-number);
+            --dql-paren: var(--bpp-tekst-przygaszony, #57606a);
+            --dql-comma: var(--bpp-tekst-przygaszony, #57606a);
+        }
+
+        /* Wypełniony jest tylko „Szukaj”; pozostałe przyciski — obrysowane,
+           neutralne. Potrójna klasa wygrywa z .button.hollow.secondary motywu
+           (także ciemnego), który maluje je kolorem dodatkowym. */
+        .zapytanie-strona .button.hollow.secondary {
+            background: var(--bpp-tlo-pow, #fff);
+            color: var(--bpp-tekst, #333);
+            border-color: var(--bpp-tekst-przygaszony, #6c757d);
+        }
+        .zapytanie-strona .button.hollow.secondary:hover,
+        .zapytanie-strona .button.hollow.secondary:focus {
+            background: var(--bpp-tlo-hover, #eef1f4);
+            color: var(--bpp-tekst, #333);
+            border-color: var(--zapytanie-akcent);
+        }
+
         /* Button-group jako wybor modelu — czysty CSS, bez JS */
-        .zapytanie-model-group { margin-bottom: 1rem; }
+        .zapytanie-model-group { margin-bottom: 1rem; gap: 0.4rem; }
         .zapytanie-model-group .button {
             margin: 0;
             cursor: pointer;
-            background: var(--bpp-tlo-pow, #fff);
-            color: var(--bpp-tekst, #2c3e50);
-            border: 1px solid var(--bpp-ramka, #cfd8dc);
             font-weight: 500;
             display: inline-flex;
             align-items: center;
@@ -32,34 +63,49 @@
             width: 1px;
             height: 1px;
         }
-        .zapytanie-model-group .button:hover {
-            background: var(--bpp-tlo-hover, #f1f5f9);
-        }
-        .zapytanie-model-group .button:has(input[type="radio"]:checked) {
-            background: #1779ba;
-            color: #fff;
-            border-color: #1779ba;
-            box-shadow: inset 0 1px 2px rgba(0,0,0,.15);
+        .zapytanie-strona .zapytanie-model-group .button:has(input[type="radio"]:checked) {
+            color: var(--zapytanie-akcent);
+            border-color: var(--zapytanie-akcent);
+            box-shadow: inset 0 0 0 1px var(--zapytanie-akcent);
         }
         .zapytanie-model-group .button:focus-within {
-            outline: 2px solid #1779ba;
+            outline: 2px solid var(--zapytanie-akcent);
             outline-offset: 2px;
         }
 
-        /* Beta badge */
-        .beta-badge {
-            display: inline-block;
-            vertical-align: middle;
-            margin-left: 0.5rem;
-            padding: 2px 8px;
-            font-size: 0.7rem;
-            font-weight: 700;
-            letter-spacing: 0.05em;
-            text-transform: uppercase;
-            color: #fff;
-            background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
-            border-radius: 3px;
-            box-shadow: 0 1px 2px rgba(0,0,0,.15);
+        /* Linki w akcencie: kolor główny jasnych motywów (np. pomarańczowy) ma
+           na białym za mały kontrast. */
+        .zapytanie-strona a:not(.button) { color: var(--zapytanie-akcent); }
+
+        /* Foundation maluje wiersze table.unstriped na biało także w ciemnym. */
+        .zapytanie-strona table.unstriped tbody,
+        .zapytanie-strona table.unstriped tbody tr {
+            background-color: var(--bpp-tlo-pow, #fff);
+        }
+        .zapytanie-strona table.unstriped tbody tr:hover {
+            background-color: var(--bpp-tlo-hover, #eef1f4);
+        }
+
+        .zapytanie-wstep { color: var(--bpp-tekst-przygaszony, #595f66); }
+
+        /* Pager: _pagination.scss ma niebieski na sztywno, a numer strony bez
+           wewnętrznego <span> dziedziczy biały tekst Foundation. */
+        .zapytanie-strona .pagination li a {
+            background: var(--bpp-tlo-pow, #fff);
+            color: var(--zapytanie-akcent);
+        }
+        .zapytanie-strona .pagination li a:hover {
+            background: var(--bpp-tlo-hover, #eef1f4);
+            color: var(--zapytanie-akcent);
+            border-color: var(--zapytanie-akcent);
+            box-shadow: none;
+        }
+        .zapytanie-strona .pagination li.current {
+            background: transparent;
+            color: var(--bpp-tekst, #333);
+        }
+        .zapytanie-strona .pagination li.disabled {
+            color: var(--bpp-tekst-przygaszony, #595f66);
         }
 
         /* DjangoQL completion popup — nakladka (zapytanie.js) kotwiczy go
@@ -69,6 +115,8 @@
         .djangoql-completion {
             z-index: 9000 !important;
             max-width: min(90vw, 520px);
+            background: var(--bpp-tlo-pow, #fff);
+            border-color: var(--bpp-ramka, #ccc);
             box-shadow: 0 6px 24px rgba(0,0,0,.15);
             border-radius: 4px;
         }
@@ -77,8 +125,15 @@
            .active, ale jego default (#79aec8) bywa pokryty stylami BPP. */
         .djangoql-completion li.active,
         .djangoql-completion li.active b {
-            background-color: #1779ba !important;
-            color: #fff !important;
+            background-color: var(--zapytanie-akcent) !important;
+            color: var(--bpp-tlo-pow, #fff) !important;
+        }
+        .djangoql-completion li:hover {
+            background-color: var(--bpp-tlo-hover, #eef1f4);
+            color: inherit;
+        }
+        .djangoql-completion li:not(.active) i {
+            color: var(--bpp-tekst-przygaszony, #595f66);
         }
         .djangoql-completion li {
             transition: background-color 0.08s;
@@ -91,9 +146,14 @@
             line-height: 1.45;
         }
 
+        #id_query::placeholder {
+            color: var(--bpp-tekst-przygaszony, #595f66);
+            opacity: 1;
+        }
+
         .zapytanie-help-card {
-            background: var(--bpp-tlo-pow-2, #f8fafc);
-            border: 1px solid var(--bpp-ramka, #e2e8f0);
+            background: var(--bpp-tlo-pow-2, #f8f9fa);
+            border: 1px solid var(--bpp-ramka, #dee2e6);
             border-radius: 4px;
             padding: 0.75rem 1rem;
             margin-top: 0.5rem;
@@ -101,7 +161,7 @@
         .zapytanie-help-card summary {
             cursor: pointer;
             font-weight: 600;
-            color: var(--bpp-akcent, #1779ba);
+            color: var(--zapytanie-akcent);
         }
         .zapytanie-help-card kbd {
             display: inline-block;
@@ -109,7 +169,7 @@
             font-family: monospace;
             font-size: 0.85em;
             background: var(--bpp-tlo-pow, #fff);
-            border: 1px solid var(--bpp-ramka, #cbd5e0);
+            border: 1px solid var(--bpp-ramka, #dee2e6);
             border-radius: 3px;
         }
         .zapytanie-help-card table { margin-top: 0.5rem; }
@@ -125,9 +185,9 @@
         }
         .zapytanie-history-card .history-remove {
             background: transparent;
-            border: 1px solid var(--bpp-ramka, #e2e8f0);
+            border: 1px solid var(--bpp-ramka, #dee2e6);
             border-radius: 3px;
-            color: #94a3b8;
+            color: var(--bpp-tekst-przygaszony, #595f66);
             cursor: pointer;
             font-family: inherit;
             font-size: 0.85rem;
@@ -136,9 +196,10 @@
         }
         .zapytanie-history-card .history-remove:hover {
             color: var(--bpp-tekst-blad, #dc2626);
-            border-color: #fca5a5;
-            background: var(--bpp-tlo-hover, #fef2f2);
+            border-color: var(--bpp-tekst-blad, #dc2626);
+            background: var(--bpp-tlo-hover, #eef1f4);
         }
+        .zapytanie-history-card { margin-bottom: 1rem; }
         .zapytanie-history-card td { vertical-align: top; }
         .zapytanie-history-card .history-count-cell {
             text-align: right;
@@ -160,7 +221,7 @@
             margin-bottom: 0.7rem;
         }
         .zapytanie-help-sublevel ul.examples > li > em {
-            color: var(--bpp-tekst-przygaszony, #475569);
+            color: var(--bpp-tekst-przygaszony, #595f66);
             font-size: 0.85rem;
         }
         .zapytanie-help-sublevel ul.examples code {
@@ -169,10 +230,10 @@
             padding: 0.5rem 0.7rem;
             font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, monospace;
             font-size: 0.85rem;
-            background: var(--bpp-tlo-pow-2, #f1f5f9);
-            border: 1px solid var(--bpp-ramka, #cbd5e1);
+            background: var(--bpp-tlo-pow-2, #f8f9fa);
+            border: 1px solid var(--bpp-ramka, #dee2e6);
             border-radius: 4px;
-            color: var(--bpp-akcent, #0f172a);
+            color: var(--zapytanie-akcent);
             cursor: pointer;
             white-space: pre-wrap;
             word-break: break-word;
@@ -181,24 +242,24 @@
             user-select: text;
         }
         .zapytanie-help-sublevel ul.examples code:hover {
-            background: var(--bpp-tlo-info, #e0f2fe);
-            border-color: #38bdf8;
+            background: var(--bpp-tlo-hover, #eef1f4);
+            border-color: var(--zapytanie-akcent);
         }
         .zapytanie-help-sublevel ul.examples code:active {
             transform: scale(0.99);
         }
         .zapytanie-help-sublevel ul.examples code:focus-visible {
-            outline: 2px solid #1779ba;
+            outline: 2px solid var(--zapytanie-akcent);
             outline-offset: 2px;
         }
         /* Klikalny wiersz tabeli wynikow */
         tr[data-href] { cursor: pointer; }
-        tr[data-href]:hover { background: var(--bpp-tlo-hover, #f8fafc); }
+        tr[data-href]:hover { background: var(--bpp-tlo-hover, #eef1f4); }
         tr[data-href] a, tr[data-href] button { cursor: auto; }
         .rekord-id-cell {
             font-family: 'SF Mono', Monaco, monospace;
             font-size: 0.85rem;
-            color: var(--bpp-tekst-przygaszony, #64748b);
+            color: var(--bpp-tekst-przygaszony, #595f66);
             white-space: nowrap;
         }
         /* Inline error dla AJAX (Sformatuj / Wyjaśnij liczby) */
@@ -218,7 +279,7 @@
         #zapytanie-explain-panel[hidden] { display: none; }
         #zapytanie-explain-panel { margin-top: 1.2rem; }
         .zapytanie-explain-legend {
-            font-size: 0.8rem; color: var(--bpp-tekst-przygaszony, #6b7280); margin: 0.2rem 0 0.6rem;
+            font-size: 0.8rem; color: var(--bpp-tekst-przygaszony, #595f66); margin: 0.2rem 0 0.6rem;
         }
         ul.zapytanie-explain-tree,
         ul.zapytanie-explain-tree ul {
@@ -230,7 +291,7 @@
         .zapytanie-explain-tree .node-count {
             display: inline-block; min-width: 3ch; margin-right: 0.5rem;
             text-align: right; font-variant-numeric: tabular-nums;
-            font-weight: 600; color: #9ca3af;
+            font-weight: 600; color: var(--bpp-tekst-przygaszony, #595f66);
         }
         .zapytanie-explain-tree .node-count.zero { color: var(--bpp-tekst-blad, #dc2626); }
         .zapytanie-explain-tree .node-count.dead { color: var(--bpp-tekst-ostrzezenie, #b45309); }
@@ -239,7 +300,7 @@
             font-size: 0.85rem;
         }
         .zapytanie-explain-trunc {
-            font-style: italic; color: #9ca3af; font-size: 0.82rem;
+            font-style: italic; color: var(--bpp-tekst-przygaszony, #595f66); font-size: 0.82rem;
         }
     </style>
 {% endblock %}
@@ -250,25 +311,24 @@
 {% endblock %}
 
 {% block content %}
-<div class="grid-x grid-margin-x">
+<div class="grid-x grid-margin-x zapytanie-strona">
     <div class="cell">
         <h1>
             <span class="fi-clipboard-pencil" aria-hidden="true"></span>
             {% translate "Szukaj zapytaniem" %}
-            <span class="beta-badge" title="Funkcja w wersji beta">beta</span>
         </h1>
 
-        <div class="callout secondary" role="note" style="border-left: 4px solid #f39c12;">
-            <p style="margin: 0;">
-                {% translate "<strong>Podgląd technologiczny.</strong> Ta funkcja jest udostępniona w ramach <em>podglądu technologicznego</em> &mdash; pozwala przeszukiwać rekordy i autorów zapytaniami w języku" %}
-                <a href="https://github.com/ivelum/djangoql" target="_blank" rel="noopener">DjangoQL</a>{% translate ", podobnie jak w panelu administracyjnym Django. Interfejs i zakres dostępnych pól mogą się zmieniać. Jeśli coś nie działa albo masz pomysł na ulepszenie &mdash; daj znac." %}
-            </p>
-        </div>
+        <p class="zapytanie-wstep">
+            {% blocktranslate trimmed %}
+                Wyszukiwanie rekordów i autorów zapytaniami w języku
+                <a href="https://github.com/ivelum/djangoql" target="_blank" rel="noopener">DjangoQL</a>.
+            {% endblocktranslate %}
+        </p>
 
         <form method="get" action="" autocomplete="off">
             <div class="zapytanie-model-group button-group">
                 {% for radio in form.model %}
-                    <label class="button" title="Przeszukaj model {{ radio.choice_label }}">
+                    <label class="button hollow secondary" title="{% blocktranslate trimmed with model=radio.choice_label %}Przeszukaj model {{ model }}{% endblocktranslate %}">
                         {{ radio.tag }}
                         {% if radio.data.value == "rekord" %}
                             <span class="fi-page-multiple" aria-hidden="true"></span>
@@ -298,11 +358,11 @@
                 </summary>
                 <p style="margin-top: 0.75rem;">
                     {% translate "Zapytania pisz w postaci <code>pole operator wartość</code>, łączone przez" %} <kbd>and</kbd> / <kbd>or</kbd>{% translate ". Stringi obejmij cudzysłowem. Edytor podpowiada nazwy pól i wartości &mdash; użyj klawiszy" %} <kbd>&uarr;</kbd>
-                    <kbd>&darr;</kbd> do wyboru, <kbd>Tab</kbd>{% translate ", aby wstawić." %}
+                    <kbd>&darr;</kbd> {% translate "do wyboru," %} <kbd>Tab</kbd>{% translate ", aby wstawić." %}
                 </p>
                 <table class="hover stack unstriped">
                     <thead>
-                        <tr><th>Operator</th><th>Znaczenie</th></tr>
+                        <tr><th>{% translate "Operator" %}</th><th>{% translate "Znaczenie" %}</th></tr>
                     </thead>
                     <tbody>
                         <tr><td>=, !=</td><td>{% translate "równe / różne" %}</td></tr>
@@ -331,7 +391,7 @@
                                         <code data-model="{{ group.model }}"
                                               role="button"
                                               tabindex="0"
-                                              title="Kliknij, aby wstawić do zapytania (model: {{ group.model }})">{{ query }}</code>
+                                              title="{% blocktranslate trimmed with model=group.model %}Kliknij, aby wstawić do zapytania (model: {{ model }}){% endblocktranslate %}">{{ query }}</code>
                                     </li>
                                 {% endfor %}
                             </ul>
@@ -343,7 +403,7 @@
                     <summary>{% translate "<strong>Wskazówki dla power-userów</strong>" %}</summary>
                     <ul>
                         <li>
-                            <strong>Grupowanie</strong> &mdash; nawiasy do logicznych grup: <code>(A or B) and C</code>.
+                            {% translate "<strong>Grupowanie</strong> &mdash; nawiasy do logicznych grup: <code>(A or B) and C</code>." %}
                         </li>
                         <li>
                             {% translate '<strong>Negacja</strong> &mdash; <code>not</code> przed wyrażeniem: <code>not (charakter_formalny.skrot = "AC")</code>.' %}
@@ -371,12 +431,14 @@
                         <summary>{% translate "<strong>Gotowe tabele krzyżowe</strong> &mdash; jeden klik do macierzy" %}</summary>
                         {% if query %}
                             <p>
+                                {% blocktranslate trimmed %}
                                 Linki dokładają wiersz/kolumnę/metrykę tabeli
                                 krzyżowej do WYSŁANEGO zapytania
                                 (<code>{{ query }}</code>) i przełączają postać
                                 wyniku na „tabela krzyżowa”. Zmiany wpisane w
                                 pole powyżej, ale niewysłane, nie są w nich
                                 uwzględnione &mdash; najpierw kliknij „Szukaj”.
+                                {% endblocktranslate %}
                             </p>
                             <ul class="examples">
                                 {% for preset in pivot_presety %}
@@ -420,15 +482,15 @@
                 <button type="submit" class="button primary">
                     <span class="fi-magnifying-glass" aria-hidden="true"></span> {% translate "Szukaj" %}
                 </button>
-                <button type="button" class="button secondary" id="zapytanie-format"
+                <button type="button" class="button hollow secondary" id="zapytanie-format"
                         title="{% translate 'Sformatuj zapytanie — wcięcia, wieloliniowo (Shift+Enter wstawia nową linię)' %}">
-                    <span class="fi-indent-more" aria-hidden="true"></span> Sformatuj
+                    <span class="fi-indent-more" aria-hidden="true"></span> {% translate "Sformatuj" %}
                 </button>
-                <button type="button" class="button secondary" id="zapytanie-explain"
+                <button type="button" class="button hollow secondary" id="zapytanie-explain"
                         title="{% translate 'Pokaż liczbę trafień dla każdej gałęzi zapytania' %}">
                     <span class="fi-results" aria-hidden="true"></span> {% translate "Wyjaśnij liczby" %}
                 </button>
-                <a href="{% url 'bpp:zapytanie' %}" class="button secondary">
+                <a href="{% url 'bpp:zapytanie' %}" class="button hollow secondary">
                     {% translate "Wyczyść" %}
                 </a>
             </p>
@@ -441,16 +503,16 @@
                 <span class="fi-clock" aria-hidden="true"></span>
                 {% translate "Historia zapytań (" %}<span id="zapytanie-history-count">0</span>)
             </summary>
-            <p style="margin-top: 0.5rem; color: var(--bpp-tekst-przygaszony, #64748b); font-size: 0.85rem;">
+            <p style="margin-top: 0.5rem; color: var(--bpp-tekst-przygaszony, #595f66); font-size: 0.85rem;">
                 {% translate "<em>Historia ostatnich 20 różnych zapytań z tej przeglądarki. Kliknij wpis, żeby je przywrócić.</em>" %}
             </p>
             <table class="hover stack unstriped" style="margin-top: 0.5rem;">
                 <thead>
                     <tr>
-                        <th style="width: 5rem;">Model</th>
-                        <th>Zapytanie</th>
+                        <th style="width: 5rem;">{% translate "Model" %}</th>
+                        <th>{% translate "Zapytanie" %}</th>
                         <th style="text-align: right; width: 5rem;">{% translate "Wyników" %}</th>
-                        <th style="width: 9rem;">Kiedy</th>
+                        <th style="width: 9rem;">{% translate "Kiedy" %}</th>
                         <th style="width: 2rem;"></th>
                     </tr>
                 </thead>
@@ -458,7 +520,7 @@
             </table>
             <p style="margin-top: 0.5rem;">
                 <button type="button"
-                        class="button tiny alert hollow"
+                        class="button tiny hollow secondary"
                         id="zapytanie-history-clear">
                     {% translate "Wyczyść całą historię" %}
                 </button>
@@ -471,8 +533,8 @@
             </h3>
             <p class="zapytanie-explain-legend">
                 {% translate "Ile rekordów pasuje do każdej gałęzi z osobna." %}
-                <span style="color:var(--bpp-tekst-blad, #dc2626);font-weight:600;">Czerwone</span> {% translate "&mdash; tu przecięcie schodzi do zera (kończą się dane);" %}
-                <span style="color:var(--bpp-tekst-ostrzezenie, #b45309);font-weight:600;">bursztynowe</span> {% translate "&mdash; martwa gałąź <code>or</code>, która nic nie wnosi." %}
+                <span style="color:var(--bpp-tekst-blad, #dc2626);font-weight:600;">{% translate "Czerwone" %}</span> {% translate "&mdash; tu przecięcie schodzi do zera (kończą się dane);" %}
+                <span style="color:var(--bpp-tekst-ostrzezenie, #b45309);font-weight:600;">{% translate "bursztynowe" %}</span> {% translate "&mdash; martwa gałąź <code>or</code>, która nic nie wnosi." %}
             </p>
             <div id="zapytanie-explain-tree"></div>
         </section>
@@ -485,9 +547,9 @@
         {% endif %}
 
         {% if results is not None %}
-            <h2>Wyniki ({{ count }} {% odmiana_liczebnikowa "rekord" count %})</h2>
+            <h2>{% translate "Wyniki" %} ({{ count }} {% odmiana_liczebnikowa "rekord" count %})</h2>
             {% if query %}
-                <p><em>Zapytanie:</em> <code>{{ query }}</code> na modelu <strong>{{ model_key }}</strong></p>
+                <p>{% blocktranslate trimmed %}<em>Zapytanie:</em> <code>{{ query }}</code> na modelu <strong>{{ model_key }}</strong>{% endblocktranslate %}</p>
             {% endif %}
             {% if results %}
                 {% if postac != "pivot" %}
@@ -501,10 +563,10 @@
                     <p class="zapytanie-eksport-toolbar">
                         <strong>
                             <span class="fi-download" aria-hidden="true"></span>
-                            Eksport:
+                            {% translate "Eksport:" %}
                         </strong>
                         {% for fmt, label in eksport_formaty %}
-                            <a data-pobieranie class="button tiny secondary" rel="nofollow"
+                            <a data-pobieranie class="button tiny hollow secondary" rel="nofollow"
                                href="{% url 'bpp:zapytanie_eksport' export_format=fmt %}?model={{ model_key|urlencode }}&amp;query={{ query|urlencode }}&amp;postac={{ postac|urlencode }}">
                                 <span class="fi-download" aria-hidden="true"></span>
                                 {{ label }}
@@ -524,9 +586,9 @@
                         <table class="hover stack">
                             <thead>
                                 <tr>
-                                    <th>Reprezentacja</th>
+                                    <th>{% translate "Reprezentacja" %}</th>
                                     <th style="width: 6rem;">ID</th>
-                                    <th style="width: 9rem;">Akcje</th>
+                                    <th style="width: 9rem;">{% translate "Akcje" %}</th>
                                 </tr>
                             </thead>
                             <tbody>

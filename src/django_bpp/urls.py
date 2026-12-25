@@ -286,6 +286,10 @@ urlpatterns = (
             include(("nowe_raporty.urls", "nowe_raporty"), namespace="nowe_raporty"),
         ),
         path("raport_slotow/", include("raport_slotow.urls")),
+        path(
+            "ai-search/",
+            include(("ai_search.urls", "ai_search"), namespace="ai_search"),
+        ),
         url(r"^bpp/", include(("bpp.urls", "bpp"), namespace="bpp")),
         # ``siteblog.Article.get_absolute_url()`` reversuje
         # ``siteblog:article-detail``; artykuły pokazujemy na stronie uczelni,
@@ -595,12 +599,6 @@ urlpatterns += [
     path(ADRES_DRUGIEGO_KROKU.lstrip("/"), drugi_krok, name="logowanie_2fa"),
     path("bpp/profil/2fa/", include("dwuskladnikowe.urls")),
 ]
-
-
-if settings.DJANGO_BPP_ENABLE_PROMETHEUS:
-    urlpatterns += [
-        path("", include("django_prometheus.urls")),
-    ]
 
 
 if settings.DEBUG and settings.DEBUG_TOOLBAR:

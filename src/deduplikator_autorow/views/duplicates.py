@@ -18,6 +18,7 @@ from django.views.decorators.http import require_http_methods
 from bpp.const import GR_WPROWADZANIE_DANYCH
 from bpp.models import Autor
 from bpp.models.cache import Rekord
+from bpp.permissions import group_required
 from bpp.zglaszanie_bledow import capture_exception
 from pbn_downloader_app.freshness import is_pbn_people_data_fresh
 from pbn_downloader_app.models import PbnDownloadTask
@@ -37,7 +38,6 @@ from .helpers import (
     _calculate_year_range,
     _get_next_candidate_group,
     get_running_scan,
-    group_required,
     lata_okresu,
 )
 

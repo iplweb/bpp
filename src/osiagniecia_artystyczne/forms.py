@@ -4,6 +4,10 @@ from django.db.models import Q
 from django.forms import BaseInlineFormSet, inlineformset_factory
 
 from bpp.models import Dyscyplina_Naukowa
+from bpp.util.constrainty_inline import (
+    ConstraintyInlineFormMixin,
+    ConstraintyInlineFormSetMixin,
+)
 
 from .models import (
     Osiagniecie_Artystyczne,
@@ -79,7 +83,7 @@ class Osiagniecie_ArtystyczneForm(forms.ModelForm):
         )
 
 
-class AutorForm(forms.ModelForm):
+class AutorForm(ConstraintyInlineFormMixin, forms.ModelForm):
     class Meta:
         model = Osiagniecie_Artystyczne_Autor
         fields = ["autor", "typ_autora", "dyscyplina"]
@@ -117,7 +121,7 @@ class LinkForm(forms.ModelForm):
         fields = ["adres", "opis"]
 
 
-class AutorzyFormSet(BaseInlineFormSet):
+class AutorzyFormSet(ConstraintyInlineFormSetMixin, BaseInlineFormSet):
     def clean(self):
         super().clean()
         if any(self.errors):

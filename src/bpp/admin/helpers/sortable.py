@@ -20,7 +20,10 @@ class BppSortableAdminMixin(SortableAdminMixin):
         media = super().media
         js = []
         for plik in media._js:
-            if str(plik).startswith("adminsortable2/js/actions-"):
+            # Django 6.1 owija ścieżki w ``Script``, a ``str()`` daje cały znacznik.
+            if getattr(plik, "_path", str(plik)).startswith(
+                "adminsortable2/js/actions-"
+            ):
                 js += ["bpp/js/sortable-akcje.js", ACTIONS_DJANGO]
             else:
                 js.append(plik)

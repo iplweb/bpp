@@ -377,10 +377,12 @@ class ImportInconsistencyAdmin(DynamicAdminFilterMixin, admin.ModelAdmin):
     def resolved_badge(self, obj):
         if obj.resolved:
             return format_html(
-                '<span class="pbn-status-badge pbn-status-badge--completed">Tak</span>'
+                '<span class="pbn-status-badge pbn-status-badge--completed">{}</span>',
+                "Tak",
             )
         return format_html(
-            '<span class="pbn-status-badge pbn-status-badge--pending">Nie</span>'
+            '<span class="pbn-status-badge pbn-status-badge--pending">{}</span>',
+            "Nie",
         )
 
     resolved_badge.short_description = "Rozwiązano"

@@ -1,10 +1,10 @@
 {% load i18n %}
 {% if results.has_other_pages %}
-    <ul class="pagination" role="navigation" aria-label="Paginacja">
+    <ul class="pagination" role="navigation" aria-label="{% translate "Paginacja" %}">
         {% if results.has_previous %}
-            <li><a href="?model={{ model_key }}&query={{ query|urlencode }}&postac={{ postac }}&page={{ results.previous_page_number }}">&laquo; poprzednia</a></li>
+            <li><a href="?model={{ model_key }}&query={{ query|urlencode }}&postac={{ postac }}&page={{ results.previous_page_number }}">{% translate "&laquo; poprzednia" %}</a></li>
         {% else %}
-            <li class="disabled">&laquo; poprzednia</li>
+            <li class="disabled">{% translate "&laquo; poprzednia" %}</li>
         {% endif %}
         <li class="current">{{ results.number }} / {{ results.paginator.num_pages }}</li>
         {% if results.has_next %}

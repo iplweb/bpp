@@ -619,3 +619,39 @@ msgstr "Go to the 2D view"
 
 msgid "Upuść plik PDF, aby odczytać z niego dane publikacji"
 msgstr "Drop a PDF file to read the publication data from it"
+
+msgid "Błąd zapytania"
+msgstr "Query error"
+
+msgid "Liczba rekordów pasujących do tej gałęzi: %s"
+msgstr "Records matching this branch: %s"
+
+msgid "(pokazano tylko warunki najwyższego poziomu — zapytanie zbyt złożone, by rozbić w całości)"
+msgstr "(only top-level conditions shown — the query is too complex to break down fully)"
+
+msgid "przed chwilą"
+msgstr "just now"
+
+msgid "%s min temu"
+msgstr "%s min ago"
+
+msgid "%s godz. temu"
+msgstr "%s h ago"
+
+msgid "%s dni temu"
+msgstr "%s days ago"
+
+msgid "Kliknij, aby przywrócić to zapytanie"
+msgstr "Click to restore this query"
+
+msgid "Usuń ten wpis z historii"
+msgstr "Remove this entry from history"
+
+msgid "Usuń wpis"
+msgstr "Remove entry"
+
+msgid "Wyczyścić całą historię zapytań?"
+msgstr "Clear the whole query history?"
+
+msgid "Kliknij, aby wstawić do zapytania (model: %s)"
+msgstr "Click to insert into the query (model: %s)"

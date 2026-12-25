@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from django.contrib.auth.models import Group
 from django.urls import reverse
@@ -36,8 +38,11 @@ def wprowadzanie_client(client, wprowadzanie_user):
 
 @pytest.mark.django_db
 def test_zapytanie_view_anonymous_redirected(client):
-    response = client.get(reverse(URL))
-    assert response.status_code in (302, 403)
+    adres = reverse(URL) + "?query=rok"
+    response = client.get(adres)
+    assert response.status_code == 302
+    assert response["Location"].startswith(reverse("login_form") + "?next=")
+    assert "zapytanie" in response["Location"]
 
 
 @pytest.mark.django_db
@@ -105,7 +110,7 @@ def test_zapytanie_view_ikony_modeli(superuser_client):
 @pytest.mark.django_db
 def test_zapytanie_view_polskie_znaki(superuser_client):
     html = superuser_client.get(reverse(URL)).content.decode("utf-8")
-    for tekst in ("Podgląd technologiczny", "Wyjaśnij liczby", "Historia zapytań"):
+    for tekst in ("Wyszukiwanie rekordów", "Wyjaśnij liczby", "Historia zapytań"):
         assert tekst in html
     for tekst in ("Podglad", "Wyjasnij", "Wyczysc"):
         assert tekst not in html
@@ -710,6 +715,23 @@ def test_wykonaj_zapytanie_dedupuje_po_relacji_do_wielu(
     assert wynik.queryset.count() == 1
 
 
+def _laduje_skrypt(js, nazwa_pliku):
+    """Czy lista mediów admina ładuje plik JS o tej nazwie?
+
+    Django 6.1 renderuje ``str(Script(...))`` przez staticfiles storage, więc
+    przy ``ManifestStaticFilesStorage`` w URL-u ląduje content-hash
+    (``highlight.js`` → ``highlight.f65f9cbe99ea.js``). Do 6.0 ``str()``
+    zwracał ścieżkę bez hasha, dlatego gołe ``"highlight.js" in str(p)``
+    działało. Dopasowujemy nazwę tolerując wstawiony hash — sprawdzamy to,
+    co realnie trafia do strony, ale bez przywiązania do cache-bustingu.
+    """
+    trzon, _, rozszerzenie = nazwa_pliku.rpartition(".")
+    wzorzec = re.compile(
+        rf"{re.escape(trzon)}(\.[0-9a-f]{{8,}})?\.{re.escape(rozszerzenie)}"
+    )
+    return any(wzorzec.search(str(p)) for p in js)
+
+
 def test_admin_djangoql_highlight_loaded():
     """Adminy z BppDjangoQLSearchMixin ładują nakładkę podświetlania + skrypt
     falki błędu (przez własne ``media``, nie wbudowane ``djangoql_highlight``)."""
@@ -726,8 +748,8 @@ def test_admin_djangoql_highlight_loaded():
         (Wydawnictwo_CiagleAdmin, Wydawnictwo_Ciagle),
     ):
         js = list(admin_cls(model, dj_admin.site).media._js)
-        assert any("highlight.js" in str(p) for p in js), (admin_cls.__name__, js)
-        assert any("djangoql-admin.js" in str(p) for p in js), (
+        assert _laduje_skrypt(js, "highlight.js"), (admin_cls.__name__, js)
+        assert _laduje_skrypt(js, "djangoql-admin.js"), (
             admin_cls.__name__,
             js,
         )
@@ -764,3 +786,18 @@ def test_zapytanie_strona_pokazuje_przyklady_obu_okresow(superuser_client):
     assert "w okresie 2022–2025, min. 70 pkt" in tresc
     assert "w okresie 2026–2030, min. 70 pkt" in tresc
     assert "rok in (2026, 2027, 2028, 2029, 2030)" in tresc
+
+
+@pytest.mark.django_db
+def test_zapytanie_bez_oznaczenia_beta(superuser_client):
+    """Strona nie jest już „beta” / „podglądem technologicznym”, a kolorem
+    wypełniony jest tylko przycisk „Szukaj” — reszta jest obrysowana."""
+    tresc = superuser_client.get(reverse(URL)).content.decode("utf-8")
+    assert "beta-badge" not in tresc
+    assert "Podgląd technologiczny" not in tresc
+
+    strona = tresc[tresc.index('zapytanie-strona">') :]
+    formularz = strona[: strona.index("</form>")]
+    przyciski = re.findall(r'class="(button [^"]*)"', formularz)
+    assert len(przyciski) == 6  # Rekord, Autor, Szukaj + trzy pomocnicze
+    assert [p for p in przyciski if "hollow" not in p] == ["button primary"]

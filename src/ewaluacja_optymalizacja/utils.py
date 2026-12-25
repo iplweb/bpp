@@ -1,3 +1,4 @@
+import logging
 import os
 from collections.abc import Iterator
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -17,6 +18,9 @@ from bpp.models import (
     Wydawnictwo_Zwarte_Autor,
 )
 from bpp.models.sloty.core import IPunktacjaCacher
+from bpp.util import zaloguj_polkniety_wyjatek
+
+logger = logging.getLogger(__name__)
 
 
 def wersje_dyscyplin(
@@ -260,9 +264,13 @@ def process_record_batch(records):
             results_list.extend(results)
             processed_count += 1
 
-        except Exception as e:
+        except Exception:
             # Log the error but continue processing other records
-            print(f"Error processing record {record.pk}: {e}")
+            zaloguj_polkniety_wyjatek(
+                f"Liczenie wersji pracy (rekord pk={record.pk})",
+                logger=logger,
+                do_monitoringu=False,
+            )
             processed_count += 1
 
     return results_list, processed_count
@@ -390,9 +398,14 @@ def wszystkie_wersje_rekordow(  # noqa: C901
                     progress_tracker.update(processed_count)
                     # Yield each individual result
                     yield from batch_results
-                except Exception as e:
+                except Exception:
                     batch_type, batch = future_to_batch[future]
-                    print(f"Error processing {batch_type} batch: {e}")
+                    zaloguj_polkniety_wyjatek(
+                        f"Liczenie wersji prac — paczka „{batch_type}” "
+                        f"({len(batch)} rekordów)",
+                        logger=logger,
+                        do_monitoringu=False,
+                    )
                     # Still update progress for failed batch
                     progress_tracker.update(len(batch))
 

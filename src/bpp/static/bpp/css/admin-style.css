@@ -153,6 +153,14 @@ select.admin-autocomplete {
     min-width: 600px;
 }
 
+/* W tabelkach (inline) 500-600 px na jedno pole rozpycha całą stronę — tam
+   wystarczy tyle, żeby zmieściła się nazwa jednostki albo autora. Ekrany do
+   1024 px mają własną regułę w _admin-waskie-ekrany.scss. */
+.grp-td .select2,
+.grp-td select.admin-autocomplete {
+    min-width: 300px;
+}
+
 .select2-container--default .select2-results > .select2-results__options {
     max-height: 20vw !important;
 }

@@ -23,6 +23,7 @@ from bpp.admin.helpers.wersja_angielska import WersjaAngielskaAdminMixin
 from bpp.models import Autor_Jednostka, Uczelnia
 
 from ..models.struktura import Jednostka, Jednostka_Rodzic
+from ..util.constrainty_inline import ConstraintyInlineFormMixin
 from .core import BaseBppAdminMixin, RestrictDeletionToAdministracjaGroupMixin
 from .filters import JednostkaNadrzednaFilter, PBN_UID_IDObecnyFilter, WydzialFilter
 from .helpers import (
@@ -169,7 +170,7 @@ class GotoweOpcjeSelect(forms.Select):
         return format_html('<select name="{}"{}>{}</select>', name, atrybuty, opcje)
 
 
-class Autor_JednostkaForm(forms.ModelForm):
+class Autor_JednostkaForm(ConstraintyInlineFormMixin, forms.ModelForm):
     model = Autor_Jednostka
 
     class Meta:

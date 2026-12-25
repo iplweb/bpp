@@ -180,7 +180,7 @@ def test_wez_dane_z_pbn_pobiera_od_nowa_z_pbn(
     sesja = _sesja(importer_user, matched_data={"pbn_mongo_id": PRACA_PBN})
     baker.make("importer_publikacji.ImportedAuthor", session=sesja, order=0)
     with patch(
-        "importer_publikacji.views.wizard.fetch_session_task.apply_async"
+        "importer_publikacji.views.wizard.pbn.fetch_session_task.apply_async"
     ) as zadanie:
         odp = importer_client.post(
             _url("zrodla-z-pbn", sesja), {"mongo_id": PRACA_PBN}, HTTP_HX_REQUEST="true"

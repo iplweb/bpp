@@ -52,10 +52,10 @@ Oddziela „co policzono" (`PivotResult`) od „jak pokazać" (`PivotWidok`):
 ```python
 @dataclass(frozen=True)
 class PivotWidok:
-    sort: str = SORT_ETYKIETA        # "etykieta" | "suma"
-    kierunek: str | None = None      # "asc" | "desc"; None = naturalny
+    sort: str = SORT_ETYKIETA  # "etykieta" | "suma"
+    kierunek: str | None = None  # "asc" | "desc"; None = naturalny
     strona: int = 1
-    na_stronie: int = DOMYSLNIE_NA_STRONIE   # 0 = bez stronicowania
+    na_stronie: int = DOMYSLNIE_NA_STRONIE  # 0 = bez stronicowania
 ```
 
 `parse_widok(GET)` czyta `pivot_sort`, `pivot_dir`, `pivot_page`,

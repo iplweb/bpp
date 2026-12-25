@@ -130,7 +130,9 @@ def test_przeglad_pokazuje_autorow_z_odnosnikami_i_nie_startuje_taska(
     operator_client, sesja, autor, autor_z_inna_dyscyplina, dyscyplina2, htmx
 ):
     headers = {"HTTP_HX_REQUEST": "true"} if htmx else {}
-    with patch("importer_publikacji.views.wizard.create_publication_task") as task:
+    with patch(
+        "importer_publikacji.views.wizard.tworzenie.create_publication_task"
+    ) as task:
         response = operator_client.post(
             reverse("importer_publikacji:create", kwargs={"session_id": sesja.pk}),
             {},
@@ -157,7 +159,9 @@ def test_po_poprawce_przypisania_task_startuje(
     Autor_Dyscyplina.objects.filter(autor=autor, rok=ROK).update(
         subdyscyplina_naukowa=dyscyplina1
     )
-    with patch("importer_publikacji.views.wizard.create_publication_task") as task:
+    with patch(
+        "importer_publikacji.views.wizard.tworzenie.create_publication_task"
+    ) as task:
         task.delay.return_value.id = "abc"
         operator_client.post(
             reverse("importer_publikacji:create", kwargs={"session_id": sesja.pk}), {}

@@ -57,13 +57,12 @@ bpp.rekord:
   public_dostep_dnia                           date?  "Dostęp dnia (wolny dostęp)" — Data wolnego dostępu do strony WWW.
   public_www                                   str  "Adres WWW (wolny dostęp)"
   punktacja_snip                               float
-  punktacja_wewnetrzna                         float  "Punktacja wewnętrzna"
   punkty_kbn                                   float  "punkty MNiSW"
   recenzowana                                  bool
   rok                                          int
   search_index                                 unknown
   slowa_kluczowe                               -> taggit.tag?  "Słowa kluczowe" — A comma-separated list of tags.
-  slowa_kluczowe_eng                           unknown?  "Słowa kluczowe -- język angielski" — Lista słów kluczowych -- język angielski
+  slowa_kluczowe_eng                           str?  "Słowa kluczowe -- język angielski" — Lista słów kluczowych -- język angielski
   slug                                         str
   status_korekty                               -> bpp.status_korekty  match nazwa
   szczegoly                                    str  "Szczegóły" — Np. str. 23-45
@@ -345,7 +344,6 @@ bpp.wydawnictwo_zwarte:
   public_www                                   str  "Adres WWW (wolny dostęp)"
   pubmed_id                                    int?
   punktacja_snip                               float
-  punktacja_wewnetrzna                         float  "Punktacja wewnętrzna"
   punkty_kbn                                   float  "punkty MNiSW"
   recenzowana                                  bool
   redakcja                                     str
@@ -355,7 +353,7 @@ bpp.wydawnictwo_zwarte:
   search_index                                 unknown
   seria_wydawnicza                             -> bpp.seria_wydawnicza?
   slowa_kluczowe                               -> taggit.tag?  "Słowa kluczowe -- język polski" — Lista słów kluczowych -- język polski.
-  slowa_kluczowe_eng                           unknown?  "Słowa kluczowe -- język angielski" — Lista słów kluczowych -- język angielski
+  slowa_kluczowe_eng                           str?  "Słowa kluczowe -- język angielski" — Lista słów kluczowych -- język angielski
   slug                                         str?
   status_korekty                               -> bpp.status_korekty  match nazwa
   streszczenia                                 -> bpp.wydawnictwo_zwarte_streszczenie?
@@ -642,14 +640,13 @@ bpp.wydawnictwo_ciagle:
   public_www                                   str  "Adres WWW (wolny dostęp)"
   pubmed_id                                    int?
   punktacja_snip                               float
-  punktacja_wewnetrzna                         float  "Punktacja wewnętrzna"
   punkty_kbn                                   float  "punkty MNiSW"
   recenzowana                                  bool
   restored_at                                  datetime?
   rok                                          int
   search_index                                 unknown
   slowa_kluczowe                               -> taggit.tag?  "Słowa kluczowe -- język polski" — Lista słów kluczowych -- język polski.
-  slowa_kluczowe_eng                           unknown?  "Słowa kluczowe -- język angielski" — Lista słów kluczowych -- język angielski
+  slowa_kluczowe_eng                           str?  "Słowa kluczowe -- język angielski" — Lista słów kluczowych -- język angielski
   slug                                         str?
   status_korekty                               -> bpp.status_korekty  match nazwa
   streszczenia                                 -> bpp.wydawnictwo_ciagle_streszczenie?
@@ -719,7 +716,6 @@ bpp.praca_doktorska:
   public_www                                   str  "Adres WWW (wolny dostęp)"
   pubmed_id                                    int?
   punktacja_snip                               float
-  punktacja_wewnetrzna                         float  "Punktacja wewnętrzna"
   punkty_kbn                                   float  "punkty MNiSW"
   recenzowana                                  bool
   redakcja                                     str
@@ -727,7 +723,7 @@ bpp.praca_doktorska:
   rok                                          int
   search_index                                 unknown
   slowa_kluczowe                               -> taggit.tag?  "Słowa kluczowe -- język polski" — Lista słów kluczowych -- język polski.
-  slowa_kluczowe_eng                           unknown?  "Słowa kluczowe -- język angielski" — Lista słów kluczowych -- język angielski
+  slowa_kluczowe_eng                           str?  "Słowa kluczowe -- język angielski" — Lista słów kluczowych -- język angielski
   slug                                         str?
   status_korekty                               -> bpp.status_korekty  match nazwa
   strony                                       str
@@ -786,7 +782,6 @@ bpp.praca_habilitacyjna:
   public_www                                   str  "Adres WWW (wolny dostęp)"
   pubmed_id                                    int?
   punktacja_snip                               float
-  punktacja_wewnetrzna                         float  "Punktacja wewnętrzna"
   punkty_kbn                                   float  "punkty MNiSW"
   recenzowana                                  bool
   redakcja                                     str
@@ -794,7 +789,7 @@ bpp.praca_habilitacyjna:
   rok                                          int
   search_index                                 unknown
   slowa_kluczowe                               -> taggit.tag?  "Słowa kluczowe -- język polski" — Lista słów kluczowych -- język polski.
-  slowa_kluczowe_eng                           unknown?  "Słowa kluczowe -- język angielski" — Lista słów kluczowych -- język angielski
+  slowa_kluczowe_eng                           str?  "Słowa kluczowe -- język angielski" — Lista słów kluczowych -- język angielski
   slug                                         str?
   status_korekty                               -> bpp.status_korekty  match nazwa
   strony                                       str
@@ -876,7 +871,6 @@ bpp.patent:
   public_dostep_dnia                           date?  "Dostęp dnia (wolny dostęp)" — Data wolnego dostępu do strony WWW.
   public_www                                   str  "Adres WWW (wolny dostęp)"
   punktacja_snip                               float
-  punktacja_wewnetrzna                         float  "Punktacja wewnętrzna"
   punkty_kbn                                   float  "punkty MNiSW"
   recenzowana                                  bool
   restored_at                                  datetime?
@@ -884,7 +878,7 @@ bpp.patent:
   rok                                          int
   search_index                                 unknown
   slowa_kluczowe                               -> taggit.tag?  "Słowa kluczowe -- język polski" — Lista słów kluczowych -- język polski.
-  slowa_kluczowe_eng                           unknown?  "Słowa kluczowe -- język angielski" — Lista słów kluczowych -- język angielski
+  slowa_kluczowe_eng                           str?  "Słowa kluczowe -- język angielski" — Lista słów kluczowych -- język angielski
   slug                                         str?
   status_korekty                               -> bpp.status_korekty  match nazwa
   strony                                       str

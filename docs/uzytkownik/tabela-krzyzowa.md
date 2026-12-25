@@ -59,17 +59,18 @@ Do wyboru są:
 
 | Lista | Dostępne wartości |
 |---|---|
-| **Wiersze** | Rok, Charakter formalny, Charakter ogólny (rodzaj), Typ MNiSW, Koszyk punktów PK, Język, Źródło, Jednostka, Dyscyplina naukowa, Autor |
-| **Kolumny** | (brak), Rok, Charakter formalny, Charakter ogólny (rodzaj), Typ MNiSW, Koszyk punktów PK, Język, Dyscyplina naukowa |
+| **Wiersze** | Rok, Charakter formalny, Charakter ogólny (rodzaj), Typ MNiSW, Koszyk punktów PK, Język, Źródło, Kwartyl w Scopus, Kwartyl w WoS, Wydział, Jednostka, Dyscyplina naukowa, Autor |
+| **Kolumny** | (brak), Rok, Charakter formalny, Charakter ogólny (rodzaj), Typ MNiSW, Koszyk punktów PK, Język, Kwartyl w Scopus, Kwartyl w WoS, Dyscyplina naukowa |
 | **W komórce** | Liczba prac, Σ punkty PK, Σ Impact Factor, Σ liczba cytowań, Σ punktacja wewnętrzna |
 
-**Źródło**, **Jednostka** i **Autor** mogą być tylko wierszami — mają tak
+**Źródło**, **Wydział**, **Jednostka** i **Autor** mogą być tylko wierszami — mają tak
 wiele wartości, że jako kolumny tabela byłaby nieczytelnie szeroka. Gdy
 w kolumnach wybierzesz to samo co w wierszach, kolumny wracają do
 **(brak)**. **Koszyk punktów PK** grupuje prace według liczby punktów
 (np. 20, 40, 70, 100…); prace bez punktów trafiają do **„brak (0)”**.
 Prace bez źródła, dyscypliny itp. trafiają do wiersza lub kolumny
-**„brak”**.
+**„brak”**. **Wydział** zbiera prace wszystkich swoich jednostek; pracę
+kilku autorów z jednego wydziału liczy raz.
 
 ### 4. Odczytaj wynik
 
