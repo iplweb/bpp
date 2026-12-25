@@ -112,6 +112,22 @@ class SMTPUczelniBackend(smtp.EmailBackend):
                 )
             kwargs.update(ustawienia["POLACZENIE"])
         super().__init__(**kwargs)
+        # Przez serwer uczelni idą maile z jej własnym nadawcą: ogólny adres
+        # odpowiedzi mógłby należeć do innej uczelni.
+        self.odpowiedz_do = "" if bpp_sufiks else settings.EMAIL_REPLY_TO
+
+    def send_messages(self, email_messages):
+        """Dopisuje ``EMAIL_REPLY_TO`` mailom bez własnego adresu odpowiedzi.
+
+        Tutaj, bo tędy przechodzą wszystkie maile: z kolejki Celery i te,
+        które ją omijają (reset hasła).
+        """
+        if self.odpowiedz_do:
+            for wiadomosc in email_messages:
+                naglowki = {nazwa.lower() for nazwa in wiadomosc.extra_headers}
+                if not wiadomosc.reply_to and "reply-to" not in naglowki:
+                    wiadomosc.reply_to = [self.odpowiedz_do]
+        return super().send_messages(email_messages)
 
 
 def polaczenie(uczelnia, fail_silently=False):

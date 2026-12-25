@@ -1925,6 +1925,9 @@ EMAIL_CONFIG = env.email("EMAIL_URL")
 vars().update(EMAIL_CONFIG)
 SERVER_EMAIL = env("SERVER_EMAIL")
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL")
+# Dokąd idą odpowiedzi na maile z BPP, gdy nadawca to skrzynka, której nikt nie
+# czyta (``bpp.poczta.SMTPUczelniBackend``). Puste: odpowiedź do nadawcy.
+EMAIL_REPLY_TO = env.str("EMAIL_REPLY_TO", default="").strip()
 
 # Per uczelnia (FD#672): DEFAULT_FROM_EMAIL_<SKROT>, SERVER_EMAIL_<SKROT>,
 # EMAIL_URL_<SKROT> — patrz ``bpp.poczta`` i ``django_bpp.poczta_env``.
