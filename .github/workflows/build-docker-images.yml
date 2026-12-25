@@ -37,8 +37,9 @@ name: Docker - oficjalne obrazy
 #     pipeline i nie dotycza release-u (publikuja branch-specific tag,
 #     ktory jest jawnie tymczasowy).
 #
-#   Faza 3 — Promote staging → canonical tag
-#     Po przejsciu Trivy (release-candidate) lub bezwarunkowo (feature branch),
+#   Faza 3 — Promote staging → canonical tag (publish-docker-images.yml)
+#     Release-candidate: po Trivy, skanie zaleznosci ORAZ zielonych testach
+#     (biegna rownolegle z buildem). Feature branch: bezwarunkowo.
 #     `docker buildx imagetools create` *kopiuje manifest* z staging tagu
 #     pod kanoniczny tag — to jest operacja na metadanych rejestru, bez
 #     rebuildu, bez re-pushu warstw. Koszt ~sekunda per obraz.
@@ -103,6 +104,22 @@ on:
         description: Uruchom bramę CVE zależności równolegle z buildem
         type: boolean
         default: false
+      publikuj_wywolujacy:
+        description: >-
+          Zbuduj i przeskanuj, ale NIE twórz kanonicznych tagów — zrobi to
+          wywołujący (publish-docker-images.yml) po własnych bramkach
+        type: boolean
+        default: false
+    outputs:
+      staging_tag:
+        description: Niekanoniczny tag zbudowanych obrazów (sha-…)
+        value: ${{ jobs.build.outputs.staging_tag }}
+      final_tag:
+        description: Kanoniczny tag do utworzenia przy publikacji
+        value: ${{ jobs.build.outputs.final_tag }}
+      channel_tag:
+        description: Ruchomy tag-kanał (pusty = brak)
+        value: ${{ jobs.build.outputs.channel_tag }}
     secrets:
       DOCKER_PAT:
         required: true
@@ -150,16 +167,6 @@ jobs:
       # cloud  — Docker Build Cloud (endpoint iplweb/bpp, cache po stronie
       #   chmury). Płatne minuty; zostaje jako opcja zapasowa.
       # ---------------------------------------------------------------
-      - name: Zwolnij miejsce na dysku runnera (builder github)
-        if: ${{ (inputs.builder || 'github') == 'github' }}
-        run: |
-          # Etap builder obrazu bazowego (venv + node_modules + assety)
-          # potrafi zająć kilkanaście GB, a runner ma ok. 14 GB wolnego.
-          # Usuwamy preinstalowane SDK, których build nie używa.
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
-            /opt/hostedtoolcache/CodeQL
-          df -h /
-
       - name: Set up Docker Buildx (builder github)
         if: ${{ (inputs.builder || 'github') == 'github' }}
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -310,6 +317,9 @@ jobs:
               CACHE_ARGS+=(--set "${t}.cache-to=type=registry,ref=${ref},mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true")
             done
           fi
+          # Runner ma ok. 145 GB dysku, więc nie kasujemy preinstalowanych SDK
+          # (trwało to 1-2 min). `df` zostaje, żeby brak miejsca był widoczny.
+          df -h /
           docker buildx bake \
             base appserver workerserver \
             beatserver authserver denorm-queue \
@@ -322,6 +332,7 @@ jobs:
             --set '*.platform=linux/amd64' \
             --allow=fs.read=/tmp \
             --allow=fs.write=/tmp
+          df -h /
 
   # ===================================================================
   # JOB 2: dependency_scan — brama zależności równoległa z buildem.
@@ -553,76 +564,30 @@ jobs:
   # ===================================================================
   # JOB 4: promote — kopiuje manifest staging → kanoniczny tag.
   # ===================================================================
-  # Ma DOCKER_PAT: `imagetools create` PUSHUJE manifest do rejestru, więc
-  # wymaga loginu. Oddzielony od skanu — PAT nie jest w środowisku Trivy.
+  # Same kroki są w publish-docker-images.yml (wspólne z release-candidate.yml).
   #
-  # docker buildx imagetools create -t NEW SOURCE:
-  #   kopiuje manifest z SOURCE pod tag NEW w tym samym rejestrze.
-  #   Nie rebuilduje, nie pushuje warstw — tylko zapisuje manifest
-  #   z referencja do istniejacych (juz pushnietych) layers.
-  #   Koszt: 1-2 sek per tag. (Nie potrzebuje cloud drivera — to operacja
-  #   na rejestrze; domyślny builder w zupełności wystarcza.)
+  # `publikuj_wywolujacy`: release-candidate.yml buduje obrazy równolegle
+  # z testami i publikuje sam, dopiero po zielonych testach. Ten job musi się
+  # wtedy pominąć — inaczej `:staging` dostałby obraz przed końcem testów.
   #
   # BRAMKA `if`: buduj kanoniczny tag tylko gdy build OK ORAZ oba skany zielone
   # LUB jawnie pominięte. Failure/cancelled któregokolwiek skanu blokuje
   # kanoniczne tagi; staging SHA pozostaje wyłącznie do diagnostyki.
   promote:
-    name: Promote staging → kanoniczny tag
+    name: Publikacja
     needs: [build, dependency_scan, scan]
     if: |
       always()
+      && !inputs.publikuj_wywolujacy
       && needs.build.result == 'success'
       && (needs.dependency_scan.result == 'success' || needs.dependency_scan.result == 'skipped')
       && (needs.scan.result == 'success' || needs.scan.result == 'skipped')
-    runs-on: ubuntu-latest
-    steps:
-      - name: Log in to Docker Hub
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          username: ${{ vars.DOCKER_USER }}
-          password: ${{ secrets.DOCKER_PAT }}
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
-      - name: Promote staging tag to canonical tag(s)
-        env:
-          STAGING_TAG: ${{ needs.build.outputs.staging_tag }}
-          FINAL_TAG: ${{ needs.build.outputs.final_tag }}
-          CHANNEL_TAG: ${{ needs.build.outputs.channel_tag }}
-        run: |
-          set -eu
-          images=(
-            iplweb/bpp_base
-            iplweb/bpp_appserver
-            iplweb/bpp_workerserver
-            iplweb/bpp_beatserver
-            iplweb/bpp_authserver
-            iplweb/bpp_denorm_queue
-          )
-
-          echo "::notice::Promocja: ${STAGING_TAG} → ${FINAL_TAG}"
-
-          for img in "${images[@]}"; do
-            echo "::group::Promote ${img}: ${STAGING_TAG} → ${FINAL_TAG}"
-            docker buildx imagetools create \
-              -t "${img}:${FINAL_TAG}" \
-              "${img}:${STAGING_TAG}"
-
-            # Kanał deployu (np. :staging) — ruchomy alias na ten sam digest.
-            if [ -n "${CHANNEL_TAG:-}" ]; then
-              echo "→ also tagging :${CHANNEL_TAG} (kanał)"
-              docker buildx imagetools create \
-                -t "${img}:${CHANNEL_TAG}" \
-                "${img}:${STAGING_TAG}"
-            fi
-
-            echo "::endgroup::"
-          done
-
-          {
-            echo "## ✅ Promoted staging → canonical"
-            echo ""
-            echo "Staging tag: \`${STAGING_TAG}\`"
-            echo "Final tag:   \`${FINAL_TAG}\`"
-          } >> "$GITHUB_STEP_SUMMARY"
+    uses: ./.github/workflows/publish-docker-images.yml
+    permissions:
+      contents: read
+    with:
+      staging_tag: ${{ needs.build.outputs.staging_tag }}
+      final_tag: ${{ needs.build.outputs.final_tag }}
+      channel_tag: ${{ needs.build.outputs.channel_tag }}
+    secrets:
+      DOCKER_PAT: ${{ secrets.DOCKER_PAT }}

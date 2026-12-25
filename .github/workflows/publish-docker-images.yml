@@ -1,0 +1,96 @@
+name: Docker - publikacja zbudowanych obrazów
+
+# Ostatni krok wydania obrazów: kopiuje manifest ze staging tagu (`sha-…`)
+# pod kanoniczny tag i opcjonalny kanał (np. `:staging`).
+#
+# Wołają go dwa workflow, każdy PO SWOICH bramkach — ten plik sam niczego
+# nie sprawdza:
+#   - release-candidate.yml: testy + skan zależności + Trivy (obrazy budują się
+#     równolegle z testami, więc publikacja musi poczekać na jedno i drugie),
+#   - build-docker-images.yml (ręczny build): skany, jeśli były włączone.
+#
+# docker buildx imagetools create -t NEW SOURCE:
+#   kopiuje manifest z SOURCE pod tag NEW w tym samym rejestrze. Nie rebuilduje,
+#   nie pushuje warstw — tylko zapisuje manifest z referencją do istniejących
+#   (już wypchniętych) warstw. Koszt: 1-2 s na tag.
+#
+# Ma DOCKER_PAT (zapis manifestu wymaga loginu), dlatego jest osobno od skanu
+# Trivy, który tego sekretu nie dostaje.
+
+on:
+  workflow_call:
+    inputs:
+      staging_tag:
+        description: Niekanoniczny tag z builda (sha-…)
+        type: string
+        required: true
+      final_tag:
+        description: Kanoniczny tag do utworzenia (np. 202606.1392rc1)
+        type: string
+        required: true
+      channel_tag:
+        description: Opcjonalny ruchomy tag-kanał (np. staging). Pusty = brak.
+        type: string
+        default: ""
+    secrets:
+      DOCKER_PAT:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  promote:
+    name: Promote staging → kanoniczny tag
+    runs-on: ubuntu-latest
+    steps:
+      - name: Log in to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ vars.DOCKER_USER }}
+          password: ${{ secrets.DOCKER_PAT }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Promote staging tag to canonical tag(s)
+        env:
+          STAGING_TAG: ${{ inputs.staging_tag }}
+          FINAL_TAG: ${{ inputs.final_tag }}
+          CHANNEL_TAG: ${{ inputs.channel_tag }}
+        run: |
+          set -eu
+          images=(
+            iplweb/bpp_base
+            iplweb/bpp_appserver
+            iplweb/bpp_workerserver
+            iplweb/bpp_beatserver
+            iplweb/bpp_authserver
+            iplweb/bpp_denorm_queue
+          )
+
+          echo "::notice::Promocja: ${STAGING_TAG} → ${FINAL_TAG}"
+
+          for img in "${images[@]}"; do
+            echo "::group::Promote ${img}: ${STAGING_TAG} → ${FINAL_TAG}"
+            docker buildx imagetools create \
+              -t "${img}:${FINAL_TAG}" \
+              "${img}:${STAGING_TAG}"
+
+            # Kanał deployu (np. :staging) — ruchomy alias na ten sam digest.
+            if [ -n "${CHANNEL_TAG:-}" ]; then
+              echo "→ also tagging :${CHANNEL_TAG} (kanał)"
+              docker buildx imagetools create \
+                -t "${img}:${CHANNEL_TAG}" \
+                "${img}:${STAGING_TAG}"
+            fi
+
+            echo "::endgroup::"
+          done
+
+          {
+            echo "## ✅ Promoted staging → canonical"
+            echo ""
+            echo "Staging tag: \`${STAGING_TAG}\`"
+            echo "Final tag:   \`${FINAL_TAG}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

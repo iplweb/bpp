@@ -530,6 +530,7 @@ COPY bin/ci/podziel-testy.py /src/bin/ci/podziel-testy.py
 COPY bin/ci/skladniki-obrazu.py /src/bin/ci/skladniki-obrazu.py
 COPY docker/bpp_base/lock-pins.py /src/docker/bpp_base/lock-pins.py
 COPY .github/workflows/build-docker-images.yml \
+     .github/workflows/publish-docker-images.yml \
      .github/workflows/refresh-baseline.yml \
      .github/workflows/release-candidate.yml \
      .github/workflows/tests.yml \

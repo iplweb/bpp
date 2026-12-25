@@ -24,6 +24,7 @@ src/django_bpp/staticroot/
 !.github/workflows/
 .github/workflows/*
 !.github/workflows/build-docker-images.yml
+!.github/workflows/publish-docker-images.yml
 !.github/workflows/refresh-baseline.yml
 !.github/workflows/release-candidate.yml
 !.github/workflows/tests.yml

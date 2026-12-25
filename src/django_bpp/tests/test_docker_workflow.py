@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import yaml
+
 WORKFLOW_PATH = (
     Path(__file__).resolve().parents[3]
     / ".github"
@@ -22,6 +24,12 @@ RELEASE_CANDIDATE_WORKFLOW_PATH = (
     / ".github"
     / "workflows"
     / "release-candidate.yml"
+)
+PUBLISH_WORKFLOW_PATH = (
+    Path(__file__).resolve().parents[3]
+    / ".github"
+    / "workflows"
+    / "publish-docker-images.yml"
 )
 DOCKERFILE_PATH = (
     Path(__file__).resolve().parents[3] / "docker" / "bpp_base" / "Dockerfile"
@@ -66,6 +74,40 @@ def test_release_candidate_wlacza_oba_skany_w_reusable_workflow():
 
     assert "run_trivy: ${{ !inputs.skip_scan }}" in workflow
     assert "run_dependency_scan: ${{ !inputs.skip_scan }}" in workflow
+
+
+def _job(sciezka, nazwa):
+    return yaml.safe_load(sciezka.read_text(encoding="utf-8"))["jobs"][nazwa]
+
+
+def test_release_candidate_buduje_rownolegle_ale_nie_publikuje_przed_testami():
+    """Build nie czeka na testy, za to `:staging` czeka na testy i skany."""
+    build = _job(RELEASE_CANDIDATE_WORKFLOW_PATH, "build")
+    assert build["needs"] == "prepare"
+    assert build["with"]["publikuj_wywolujacy"] is True
+
+    publish = _job(RELEASE_CANDIDATE_WORKFLOW_PATH, "publish")
+    assert set(publish["needs"]) == {"prepare", "tests", "build"}
+    assert publish["uses"] == "./.github/workflows/publish-docker-images.yml"
+    warunki = [w.strip() for w in publish["if"].split("&&")]
+    assert "needs.prepare.result == 'success'" in warunki
+    assert "needs.build.result == 'success'" in warunki
+    assert (
+        "(needs.tests.result == 'success' || needs.tests.result == 'skipped')"
+        in warunki
+    )
+
+
+def test_kanoniczne_tagi_tworzy_tylko_workflow_publikacji():
+    """Build nie może sam ustawić tagu, gdy publikuje wywołujący."""
+    promote = _job(WORKFLOW_PATH, "promote")
+    assert "!inputs.publikuj_wywolujacy" in promote["if"]
+    assert promote["uses"] == "./.github/workflows/publish-docker-images.yml"
+
+    polecenie = "docker buildx imagetools create \\"
+    assert polecenie in PUBLISH_WORKFLOW_PATH.read_text(encoding="utf-8")
+    for sciezka in (WORKFLOW_PATH, RELEASE_CANDIDATE_WORKFLOW_PATH):
+        assert polecenie not in sciezka.read_text(encoding="utf-8")
 
 
 def test_refresh_baseline_uzywa_kanonicznego_targetu_make():
