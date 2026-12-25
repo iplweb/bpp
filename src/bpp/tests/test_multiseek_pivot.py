@@ -402,3 +402,43 @@ def test_zbuduj_pivot_gate_cells(rekordy_pivot, monkeypatch):
         )
     assert exc.value.kind == "cells"
     assert exc.value.limit == 0
+
+
+@pytest.mark.django_db
+def test_wydzial_zbiera_jednostki_i_nie_dubluje_pracy(
+    denorms, uczelnia, autor_maker, standard_data
+):
+    """Wydział = korzeń drzewa jednostek; sam też może mieć prace. Dwóch
+    autorów z dwóch klinik jednego wydziału to jedna praca tego wydziału."""
+    from bpp.models import Jednostka
+    from bpp.models.cache import Rekord
+
+    wydzial = baker.make(Jednostka, uczelnia=uczelnia, nazwa="Wydział A", skrot="WA")
+    inny = baker.make(Jednostka, uczelnia=uczelnia, nazwa="Wydział B", skrot="WB")
+    kliniki = [
+        baker.make(Jednostka, uczelnia=uczelnia, nazwa=n, skrot=n, parent=wydzial)
+        for n in ("Klinika 1", "Klinika 2")
+    ]
+    wspolna = _wyd(rok=2021, punkty_kbn=40, kwartyl_w_scopus=1)
+    for klinika, nazwisko in zip(kliniki, ("Raz", "Dwa"), strict=True):
+        wspolna.dodaj_autora(autor_maker(imiona="A", nazwisko=nazwisko), klinika)
+    _wyd(rok=2022, punkty_kbn=5).dodaj_autora(
+        autor_maker(imiona="B", nazwisko="Trzy"), wydzial
+    )
+    _wyd(rok=2022, punkty_kbn=7).dodaj_autora(
+        autor_maker(imiona="C", nazwisko="Cztery"), inny
+    )
+    denorms.flush()
+
+    wynik = pivot.zbuduj_pivot(
+        Rekord.objects.all(),
+        pivot.DIMENSIONS["wydzial"],
+        pivot.DIMENSIONS["kwartyl_w_scopus"],
+        pivot.METRICS["punkty_kbn"],
+    )
+    assert wynik.cells == {
+        (wydzial.pk, 1): 40,
+        (wydzial.pk, None): 5,
+        (inny.pk, None): 7,
+    }
+    assert [etykieta for _, etykieta in wynik.cols] == ["Q1", "— brak —"]

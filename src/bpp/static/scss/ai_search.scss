@@ -2,6 +2,23 @@
 [data-ai-przyklady] li a {
     // WCAG 2.5.8 (Target Size Minimum): cel dotykowy nie mniejszy niż 24 px.
     display: inline-block;
+    // Bez tego kropka listy stoi przy ostatnim wierszu dłuższego pytania.
+    vertical-align: top;
     min-height: 24px;
     padding: 2px 0;
+}
+
+[data-ai-przyklady] {
+    details {
+        margin-bottom: 1rem;
+    }
+
+    summary {
+        min-height: 24px;
+        cursor: pointer;
+    }
+
+    details[open] summary {
+        margin-bottom: 0.5rem;
+    }
 }

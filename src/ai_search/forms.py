@@ -5,7 +5,8 @@ from bpp.views.zapytanie import MODEL_AUTOR, MODEL_CHOICES, MODEL_REKORD
 
 MAKS_PYTANIE = 500
 
-#: Przykłady nad formularzem: (nagłówek, model danych, pytania). Każdy został
+#: Przykłady nad formularzem: (nagłówek, model danych, pytania). Pierwszych
+#: pięć widać od razu, resztę po rozwinięciu „więcej”. Każdy został
 #: sprawdzony prawdziwym modelem — nowy też sprawdź, bo część pytań kończy się
 #: odmową (np. o streszczenie czy PMID). Do modelu nie są wysyłane. Zostają po
 #: polsku także w angielskim interfejsie — tak się tu pyta.
@@ -16,16 +17,16 @@ PRZYKLADY = [
         [
             "prace Kowalskiego z 2023 roku",
             "wspólne prace Kowalskiego i Nowaka",
-            "prace, w których Kowalski jest pierwszym autorem",
+            "prace o cukrzycy po angielsku",
             "artykuły po angielsku za co najmniej 100 punktów",
+            "prace dodane do bazy w tym miesiącu",
+            "prace, w których Kowalski jest pierwszym autorem",
             "artykuły z impact factorem powyżej 5",
             "książki i rozdziały wydane po 2022 roku",
             "prace z Wydziału Prawa za 2024 rok",
-            "prace o cukrzycy po angielsku",
             "prace mające więcej niż 10 autorów",
             "publikacje bez DOI z lat 2021–2022",
             "prace bez odpowiednika w PBN z 2024 roku",
-            "prace dodane do bazy w tym miesiącu",
         ],
     ),
     (
@@ -44,14 +45,25 @@ PRZYKLADY = [
         ],
     ),
     (
-        _("Ranking autorów (przy obu ustawieniach)"),
+        _("Ranking autorów"),
         MODEL_AUTOR,
         [
             "pokaż najlepszych autorów",
-            "kto ma najwięcej punktów w tym roku",
+            "najlepsi autorzy książek",
             "najlepsi autorzy Wydziału Prawa w latach 2022–2024",
             "najczęściej cytowani autorzy od 2022 roku",
             "autorzy z najwyższym impact factorem w 2024 roku",
+        ],
+    ),
+    (
+        _("Ile czego"),
+        MODEL_REKORD,
+        [
+            "ile prac miał każdy wydział w latach 2021–2024",
+            "ile punktów zdobyła uczelnia w każdym roku od 2021",
+            "ile artykułów rocznie w każdym kwartylu Scopusa",
+            "ile prac po angielsku ma każda jednostka",
+            "w jakich czasopismach publikuje Kowalski i ile razy",
         ],
     ),
 ]

@@ -16736,10 +16736,12 @@ msgstr "Search in your own words (AI)"
 #: ai_search/templates/ai_search/zapytanie_ai.html
 msgid ""
 "Zadaj pytanie po polsku — zamienimy je na zapytanie i pokażemy wyniki. Na "
-"pytanie o najlepszych autorów otworzymy ranking autorów."
+"pytanie o najlepszych autorów otworzymy ranking autorów, a na pytanie „ile” "
+"w podziale na wydziały, lata czy języki: tabelę krzyżową."
 msgstr ""
-"Ask a question in Polish — we will turn it into a query and show the results. "
-"If you ask about the best authors, we will open the author ranking."
+"Ask a question in Polish — we will turn it into a query and show the "
+"results. A question about the best authors opens the author ranking, and "
+"“how many” by faculty, year or language opens a pivot table."
 
 #: ai_search/templates/ai_search/zapytanie_ai.html
 msgid "Zanim zapytasz"
@@ -16931,9 +16933,9 @@ msgstr "Publications (“Rekord”)"
 msgid "Osoby („Autor”)"
 msgstr "People (“Autor”)"
 
-#: ai_search/forms.py
-msgid "Ranking autorów (przy obu ustawieniach)"
-msgstr "Author ranking (with either setting)"
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "więcej przykładów"
+msgstr "more examples"
 
 #: ai_search/templates/ai_search/zapytanie_ai.html
 msgid "O co można zapytać"
@@ -16942,3 +16944,34 @@ msgstr "What you can ask"
 #: ai_search/templates/ai_search/zapytanie_ai.html
 msgid "Kliknij przykład, żeby wstawić go do formularza, i wpisz własne nazwiska, jednostki i lata. Literówki nie przeszkadzają."
 msgstr "Click an example to put it in the form, then use your own names, units and years. Typos are fine."
+
+#: bpp/pivot/rekord.py
+msgid "Kwartyl w Scopus"
+msgstr "Scopus quartile"
+
+#: bpp/pivot/rekord.py
+msgid "Kwartyl w WoS"
+msgstr "WoS quartile"
+
+#: ai_search/funkcje.py
+msgid "Tabela krzyżowa"
+msgstr "Pivot table"
+
+#: ai_search/funkcje.py
+#, python-format
+msgid "Tabela krzyżowa. W wierszach: %(wiersze)s."
+msgstr "Pivot table. Rows: %(wiersze)s."
+
+#: ai_search/funkcje.py
+#, python-format
+msgid "W kolumnach: %(kolumny)s."
+msgstr "Columns: %(kolumny)s."
+
+#: ai_search/funkcje.py
+#, python-format
+msgid "W komórkach: %(licz)s."
+msgstr "Cells: %(licz)s."
+
+#: ai_search/forms.py
+msgid "Ile czego"
+msgstr "How many"

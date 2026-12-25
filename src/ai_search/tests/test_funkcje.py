@@ -299,3 +299,100 @@ def test_zapytanie_ma_pierwszenstwo_przed_funkcja(admin_client, zapytaj):
     r = zapytaj(admin_client, odp)
     assert urlsplit(r.url).path == reverse("bpp:zapytanie")
     assert AISearchQuery.objects.get().funkcja == ""
+
+
+def zestawienie(wiersze, **parametry):
+    return funkcje.ParametryZestawienia(
+        nazwa="zestawienie", wiersze=wiersze, **parametry
+    )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "parametry, oczekiwane",
+    [
+        (
+            zestawienie("wydzial", kolumny="rok", warunek="rok >= 2021"),
+            {
+                "query": "rok >= 2021",
+                "pivot_row": "wydzial",
+                "pivot_col": "rok",
+                "pivot_val": "liczba",
+                "pivot_sort": "suma",
+            },
+        ),
+        (
+            # Lata po kolei, a nie od największej liczby; bez warunku: wszystko.
+            zestawienie("rok", kolumny="rok", licz="punkty_kbn"),
+            {"query": "rok > 0", "pivot_row": "rok", "pivot_val": "punkty_kbn"},
+        ),
+    ],
+)
+def test_zestawienie_otwiera_tabele(request_admina, parametry, oczekiwane):
+    sciezka, wartosci = _rozbij(funkcje.otworz(request_admina, parametry).adres)
+    assert sciezka == reverse("bpp:zapytanie")
+    assert wartosci == {"model": "rekord", "postac": "pivot", **oczekiwane}
+
+
+@pytest.mark.parametrize(
+    "zle",
+    [
+        {"wiersze": "haslo"},
+        {"wiersze": "rok", "kolumny": "autor"},
+        {"wiersze": "rok", "licz": "punktacja_wewnetrzna"},
+    ],
+)
+def test_zestawienie_tylko_ze_znanych_wymiarow(zle):
+    with pytest.raises(ValidationError):
+        funkcje.ParametryZestawienia(nazwa="zestawienie", **zle)
+
+
+@pytest.mark.django_db
+def test_widok_pokazuje_zestawienie(admin_client, zapytaj, jednostki, denorms):
+    """Od pytania do gotowej tabeli, także gdy wybrano model „Autor”."""
+    kardio = Jednostka.objects.get(nazwa="Klinika Kardiologii")
+    praca = any_ciagle(rok=2022, punkty_kbn=70)
+    praca.dodaj_autora(any_autor(), kardio)
+    denorms.flush()
+
+    odp = _odpowiedz(
+        funkcja={
+            "nazwa": "zestawienie",
+            "wiersze": "jednostka",
+            "licz": "punkty_kbn",
+            "warunek": "rok = 2022",
+        }
+    )
+    strona = admin_client.get(zapytaj(admin_client, odp, model="autor").url)
+    tresc = strona.content.decode()
+    assert "W wierszach: Jednostka." in tresc
+    assert strona.context["pivot"].row_totals == {kardio.pk: 70}
+    wpis = AISearchQuery.objects.get()
+    assert (wpis.funkcja, wpis.success) == ("zestawienie", True)
+
+
+@pytest.mark.django_db
+def test_zly_warunek_zestawienia_wraca_do_modelu():
+    """Warunek przechodzi tę samą kontrolę i poprawki, co zwykłe zapytanie."""
+    zly, dobry = (
+        _odpowiedz(
+            funkcja={"nazwa": "zestawienie", "wiersze": "rok", "warunek": warunek}
+        )
+        for warunek in ("nie_ma_pola = 1", "rok = 2024")
+    )
+    with (
+        mock.patch.object(translator.schema_export, "schema_for_llm", lambda k: "S"),
+        mock.patch.object(translator, "_call_model", side_effect=[zly, dobry]) as m,
+    ):
+        wynik = translator.translate("ile prac rok po roku", "autor")
+    assert "nie_ma_pola" in m.call_args_list[1].args[1][0]["content"]
+    assert wynik.funkcja.warunek == "rok = 2024"
+    assert wynik.error is None
+
+    with (
+        mock.patch.object(translator.schema_export, "schema_for_llm", lambda k: "S"),
+        mock.patch.object(translator, "_call_model", return_value=zly),
+    ):
+        wynik = translator.translate("ile prac rok po roku", "autor")
+    assert wynik.funkcja is None
+    assert wynik.error
