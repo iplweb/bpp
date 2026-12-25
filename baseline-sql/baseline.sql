@@ -19242,6 +19242,31 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
 127	bpp	0047_merge	2000-01-01 00:00:00+00
+156	bpp	0075_auto_20170622_0057	2000-01-01 00:00:00+00
+166	bpp	0085_strony_help_text	2000-01-01 00:00:00+00
+1203	pbn_integrator	0001_initial	2000-01-01 00:00:00+00
+864	pbn_komparator_zrodel	0003_remove_rozbieznosczrodlapbn_pbn_kompara_zrodlo__8665da_idx_and_more	2000-01-01 00:00:00+00
+876	przemapuj_zrodla_pbn	0002_przemapowaniezrodla_typ_operacji_and_more	2000-01-01 00:00:00+00
+877	przemapuj_zrodla_pbn	0003_alter_przemapowaniezrodla_zrodlo_nowe_and_more	2000-01-01 00:00:00+00
+968	bpp	0415_rename_accessible_sites_to_uczelnie	2000-01-01 00:00:00+00
+1232	bpp	0533_uczelnia_wydruk_wyszukiwania	2000-01-01 00:00:00+00
+879	przemapuj_zrodlo	0002_remove_przemapowazrodla_przemapuj_z_zrodlo__8d9224_idx_and_more	2000-01-01 00:00:00+00
+881	raport_slotow	0002_auto_20200316_2027	2000-01-01 00:00:00+00
+882	raport_slotow	0003_auto_20200329_1719	2000-01-01 00:00:00+00
+883	raport_slotow	0004_raportslotowuczelnia_raportslotowuczelniawiersz	2000-01-01 00:00:00+00
+884	raport_slotow	0005_auto_20210125_0256	2000-01-01 00:00:00+00
+885	raport_slotow	0006_auto_20210125_2330	2000-01-01 00:00:00+00
+886	raport_slotow	0007_auto_20210130_1407	2000-01-01 00:00:00+00
+1137	bpp	0489_uczelnia_mcp_wlaczone	2000-01-01 00:00:00+00
+887	raport_slotow	0008_auto_20210308_0839	2000-01-01 00:00:00+00
+888	raport_slotow	0009_auto_20210308_0846	2000-01-01 00:00:00+00
+889	raport_slotow	0010_auto_20210314_2204	2000-01-01 00:00:00+00
+890	raport_slotow	0011_auto_20210315_0141	2000-01-01 00:00:00+00
+891	raport_slotow	0012_django32	2000-01-01 00:00:00+00
+892	raport_slotow	0013_nullbooleanfield	2000-01-01 00:00:00+00
+893	raport_slotow	0014_alter_raportslotowuczelnia_do_roku	2000-01-01 00:00:00+00
+1121	bpp	0479_cerif_export_pola	2000-01-01 00:00:00+00
+1314	bpp	0581_uczelnia_liczniki_strony_glownej	2000-01-01 00:00:00+00
 377	bpp	0284_auto_20210814_0023	2000-01-01 00:00:00+00
 989	bpp	0446_rzeczownik_tylko_mianownik	2000-01-01 00:00:00+00
 508	bpp	0401_autorzy_przypieta	2000-01-01 00:00:00+00
@@ -20057,7 +20082,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 491	bpp	0384_remove_charakter_formalny_charakter_crossref_and_more	2000-01-01 00:00:00+00
 493	bpp	0386_alter_crossref_mapper_charakter_crossref	2000-01-01 00:00:00+00
 494	bpp	0387_fix_refresh_cache_locking_deadlocks	2000-01-01 00:00:00+00
-156	bpp	0075_auto_20170622_0057	2000-01-01 00:00:00+00
 388	bpp	0295_instaluj_szablony	2000-01-01 00:00:00+00
 378	bpp	0285_auto_20210814_0103	2000-01-01 00:00:00+00
 499	bpp	0392_alter_autor_dyscyplina_rodzaj_autora	2000-01-01 00:00:00+00
@@ -20341,7 +20365,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 797	importer_publikacji	0005_importsession_wydawnictwo_nadrzedne	2000-01-01 00:00:00+00
 798	importer_publikacji	0005_alter_importsession_created_by	2000-01-01 00:00:00+00
 1213	first_run_wizard	0002_stamp_existing_superuser	2000-01-01 00:00:00+00
-166	bpp	0085_strony_help_text	2000-01-01 00:00:00+00
 617	django_celery_results	0008_chordcounter	2000-01-01 00:00:00+00
 799	importer_publikacji	0006_merge_20260421_1100	2000-01-01 00:00:00+00
 801	importer_publikacji	0008_identifier_textfield	2000-01-01 00:00:00+00
@@ -20519,30 +20542,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 598	denorm	0006_auto_20211003_0346	2000-01-01 00:00:00+00
 863	pbn_komparator_zrodel	0002_add_brakujaca_dyscyplina_pbn	2000-01-01 00:00:00+00
 1118	import_pracownikow	0028_nadpisuj_daty_zatrudnienia	2000-01-01 00:00:00+00
-1203	pbn_integrator	0001_initial	2000-01-01 00:00:00+00
-864	pbn_komparator_zrodel	0003_remove_rozbieznosczrodlapbn_pbn_kompara_zrodlo__8665da_idx_and_more	2000-01-01 00:00:00+00
-876	przemapuj_zrodla_pbn	0002_przemapowaniezrodla_typ_operacji_and_more	2000-01-01 00:00:00+00
-877	przemapuj_zrodla_pbn	0003_alter_przemapowaniezrodla_zrodlo_nowe_and_more	2000-01-01 00:00:00+00
-968	bpp	0415_rename_accessible_sites_to_uczelnie	2000-01-01 00:00:00+00
-1232	bpp	0533_uczelnia_wydruk_wyszukiwania	2000-01-01 00:00:00+00
-879	przemapuj_zrodlo	0002_remove_przemapowazrodla_przemapuj_z_zrodlo__8d9224_idx_and_more	2000-01-01 00:00:00+00
-881	raport_slotow	0002_auto_20200316_2027	2000-01-01 00:00:00+00
-882	raport_slotow	0003_auto_20200329_1719	2000-01-01 00:00:00+00
-883	raport_slotow	0004_raportslotowuczelnia_raportslotowuczelniawiersz	2000-01-01 00:00:00+00
-884	raport_slotow	0005_auto_20210125_0256	2000-01-01 00:00:00+00
-885	raport_slotow	0006_auto_20210125_2330	2000-01-01 00:00:00+00
-886	raport_slotow	0007_auto_20210130_1407	2000-01-01 00:00:00+00
-1137	bpp	0489_uczelnia_mcp_wlaczone	2000-01-01 00:00:00+00
-887	raport_slotow	0008_auto_20210308_0839	2000-01-01 00:00:00+00
-888	raport_slotow	0009_auto_20210308_0846	2000-01-01 00:00:00+00
-889	raport_slotow	0010_auto_20210314_2204	2000-01-01 00:00:00+00
-890	raport_slotow	0011_auto_20210315_0141	2000-01-01 00:00:00+00
-891	raport_slotow	0012_django32	2000-01-01 00:00:00+00
-892	raport_slotow	0013_nullbooleanfield	2000-01-01 00:00:00+00
-893	raport_slotow	0014_alter_raportslotowuczelnia_do_roku	2000-01-01 00:00:00+00
-1121	bpp	0479_cerif_export_pola	2000-01-01 00:00:00+00
 894	raport_slotow	0015_alter_raportslotowuczelnia_do_roku	2000-01-01 00:00:00+00
-1314	bpp	0581_uczelnia_liczniki_strony_glownej	2000-01-01 00:00:00+00
 936	zglos_publikacje	0002_auto_20220710_2331	2000-01-01 00:00:00+00
 1050	importer_publikacji	0014_importedauthor_typ_ogolny	2000-01-01 00:00:00+00
 952	zglos_publikacje	0018_alter_zgloszenie_publikacji_rodzaj_zglaszanej_publikacji	2000-01-01 00:00:00+00
@@ -20592,6 +20592,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1354	ai_search	0003_ustawienia_uczelni_i_odpowiedzi	2000-01-01 00:00:00+00
 1355	ai_search	0004_funkcja_w_dzienniku	2000-01-01 00:00:00+00
 1356	bpp	0598_admin_log_indeks_obiektu	2000-01-01 00:00:00+00
+1357	bpp	0599_google_verification_code_opis	2000-01-01 00:00:00+00
 \.
 
 
@@ -23638,7 +23639,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1356, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1357, true);
 
 
 --
