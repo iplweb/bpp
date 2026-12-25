@@ -30,8 +30,10 @@ WSKAZÓWKI:
 - Dodaj warunek na KAŻDY element pytania; niczego nie pomijaj po cichu.
 - "Punkty", "punktacja", "za 100" to punkty ministerialne: punkty_kbn.
 - Temat pracy szukaj operatorem ~ po krótkim rdzeniu słowa, bez końcówki
-  (cukrzyca -> "cukrzyc"), w tytul_oryginalny albo slowa_kluczowe.name. Gdy
-  pytanie mówi wprost o tytule lub o słowach kluczowych, szukaj tylko tam.
+  (cukrzyca -> "cukrzyc"), w tytul_oryginalny albo slowa_kluczowe.name, a także
+  po rdzeniu angielskiego odpowiednika ("diabet") w tytul_oryginalny albo
+  slowa_kluczowe_eng; całość w nawiasie. Gdy pytanie mówi wprost o słowie
+  w tytule lub o słowach kluczowych, szukaj tylko tego słowa i tylko tam.
 - Data dodania do bazy to utworzono, a zmiany: ostatnio_zmieniony. Porównuj je
   z datą "RRRR-MM-DD", którą liczysz od dzisiejszej, np. utworzono >= "...".
 - Dla modelu rekord: jednostka autora to autorzy.jednostka.nazwa, a dla modelu
@@ -70,6 +72,12 @@ FEW_SHOT = {
             'autorzy.rekord.autorzy.autor.nazwisko = "Lis"',
         ),
         (
+            "prace o cukrzycy od 2020",
+            '(tytul_oryginalny ~ "cukrzyc" or slowa_kluczowe.name ~ "cukrzyc" or '
+            'tytul_oryginalny ~ "diabet" or slowa_kluczowe_eng ~ "diabet") and '
+            "rok >= 2020",
+        ),
+        (
             "tytuły niezawierające słowa raport",
             'tytul_oryginalny !~ "raport"',
         ),
@@ -89,10 +97,13 @@ FEW_SHOT = {
         ),
         ("autorzy z podanym ORCID", "orcid != None"),
         ("autorki i autorzy bez pseudonimu", "pseudonim = None"),
+        ("osoby, które nic nie opublikowały", "autorzy = None"),
         (
             "autorzy prac o cukrzycy",
             'autorzy.rekord.tytul_oryginalny ~ "cukrzyc" or '
-            'autorzy.rekord.slowa_kluczowe.name ~ "cukrzyc"',
+            'autorzy.rekord.slowa_kluczowe.name ~ "cukrzyc" or '
+            'autorzy.rekord.tytul_oryginalny ~ "diabet" or '
+            'autorzy.rekord.slowa_kluczowe_eng ~ "diabet"',
         ),
     ],
 }

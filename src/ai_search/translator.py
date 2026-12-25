@@ -94,6 +94,14 @@ def _accumulate(total: dict, part: dict):
         total[k] = total.get(k, 0) + v
 
 
+def do_sprawdzenia(parsed, model_key: str) -> tuple[str, str] | None:
+    """(model danych, zapytanie) z odpowiedzi modelu: samo zapytanie albo
+    warunek w parametrach funkcji. ``None``, gdy żadnego nie ma."""
+    if (parsed.query or "").strip():
+        return model_key, parsed.query
+    return parsed.funkcja.zapytanie() if parsed.funkcja is not None else None
+
+
 def tresc_poprawki(pytanie: str, query: str, err: str, loc: dict | None) -> str:
     """Wiadomość zwrotna do modelu po błędzie składni jego zapytania."""
     where = ""
@@ -101,8 +109,8 @@ def tresc_poprawki(pytanie: str, query: str, err: str, loc: dict | None) -> str:
         where = f" (linia {loc['line']}, kolumna {loc['column']})"
     return (
         f"{pytanie}\n\nPoprzednie zapytanie `{query}` zwróciło "
-        f"błąd DjangoQL: {err}{where}. Skoryguj i zwróć poprawne "
-        f"zapytanie."
+        f"błąd DjangoQL: {err}{where}. Skoryguj je i zwróć pełną, poprawną "
+        f"odpowiedź."
     )
 
 
@@ -159,18 +167,21 @@ def _tlumacz(result, pytanie, model_key, budget_check):
             return
 
         parsed = result_obj.parsed
-        if not (parsed.query or "").strip():
+        zapytanie = do_sprawdzenia(parsed, model_key)
+        if zapytanie is None and parsed.funkcja is None:
             result.query = None
-            if parsed.funkcja is not None:
-                result.funkcja = parsed.funkcja
-                result.error = None
-                return
             result.error = parsed.error or "Nie można wyrazić pytania w DSL."
             return
 
-        err, loc = validate_query(parsed.query, model_key)
+        err = loc = None
+        if zapytanie is not None:
+            model_zapytania, tresc = zapytanie
+            err, loc = validate_query(tresc, model_zapytania)
         if err is None:
-            result.query = parsed.query
+            if (parsed.query or "").strip():
+                result.query = parsed.query
+            else:
+                result.funkcja = parsed.funkcja
             result.error = None
             return
 
@@ -181,4 +192,4 @@ def _tlumacz(result, pytanie, model_key, budget_check):
         result.error = err
         if attempt < max_retries:
             result.retried = True
-            content = tresc_poprawki(pytanie, parsed.query, err, loc)
+            content = tresc_poprawki(pytanie, tresc, err, loc)

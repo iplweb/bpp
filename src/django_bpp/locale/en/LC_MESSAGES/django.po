@@ -16736,10 +16736,12 @@ msgstr "Search in your own words (AI)"
 #: ai_search/templates/ai_search/zapytanie_ai.html
 msgid ""
 "Zadaj pytanie po polsku — zamienimy je na zapytanie i pokażemy wyniki. Na "
-"pytanie o najlepszych autorów otworzymy ranking autorów."
+"pytanie o najlepszych autorów otworzymy ranking autorów, a na pytanie „ile” "
+"w podziale na wydziały, lata czy języki: tabelę krzyżową."
 msgstr ""
-"Ask a question in Polish — we will turn it into a query and show the results. "
-"If you ask about the best authors, we will open the author ranking."
+"Ask a question in English or Polish — we will turn it into a query and show the "
+"results. A question about the best authors opens the author ranking, and "
+"“how many” by faculty, year or language opens a pivot table."
 
 #: ai_search/templates/ai_search/zapytanie_ai.html
 msgid "Zanim zapytasz"
@@ -16793,19 +16795,19 @@ msgstr "What it can do"
 
 #: ai_search/templates/ai_search/nieskonfigurowane.html
 msgid "Piszesz pytanie zwykłym zdaniem, a sztuczna inteligencja zamienia je na zapytanie i BPP od razu pokazuje wyniki. Literówki nie przeszkadzają. Przykłady:"
-msgstr "You write a question as an ordinary sentence in Polish, artificial intelligence turns it into a query and BPP shows the results right away. Typos are fine. Examples:"
+msgstr "You write a question as an ordinary sentence in English or Polish, artificial intelligence turns it into a query and BPP shows the results right away. Typos are fine. Examples:"
 
 #: ai_search/templates/ai_search/nieskonfigurowane.html
 msgid "prace Kowalskiego z 2023 roku"
-msgstr "“prace Kowalskiego z 2023 roku” (works by Kowalski from 2023)"
+msgstr "works by Kowalski from 2023"
 
 #: ai_search/templates/ai_search/nieskonfigurowane.html
 msgid "artykuły po angielsku za co najmniej 100 punktów"
-msgstr "“artykuły po angielsku za co najmniej 100 punktów” (articles in English worth at least 100 points)"
+msgstr "articles in English worth at least 100 points"
 
 #: ai_search/templates/ai_search/nieskonfigurowane.html
 msgid "publikacje bez DOI z lat 2021–2022"
-msgstr "“publikacje bez DOI z lat 2021–2022” (publications without a DOI from 2021–2022)"
+msgstr "publications without a DOI from 2021–2022"
 
 #: ai_search/templates/ai_search/nieskonfigurowane.html
 msgid "Jak włączyć"
@@ -16845,7 +16847,7 @@ msgstr "Data to search"
 
 #: ai_search/forms.py
 msgid "Zadaj pytanie po polsku"
-msgstr "Ask a question in Polish"
+msgstr "Ask a question in English or Polish"
 
 #: ai_search/views.py
 msgid ""
@@ -16931,9 +16933,9 @@ msgstr "Publications (“Rekord”)"
 msgid "Osoby („Autor”)"
 msgstr "People (“Autor”)"
 
-#: ai_search/forms.py
-msgid "Ranking autorów (przy obu ustawieniach)"
-msgstr "Author ranking (with either setting)"
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "więcej przykładów"
+msgstr "more examples"
 
 #: ai_search/templates/ai_search/zapytanie_ai.html
 msgid "O co można zapytać"
@@ -16942,3 +16944,154 @@ msgstr "What you can ask"
 #: ai_search/templates/ai_search/zapytanie_ai.html
 msgid "Kliknij przykład, żeby wstawić go do formularza, i wpisz własne nazwiska, jednostki i lata. Literówki nie przeszkadzają."
 msgstr "Click an example to put it in the form, then use your own names, units and years. Typos are fine."
+
+#: bpp/pivot/rekord.py
+msgid "Kwartyl w Scopus"
+msgstr "Scopus quartile"
+
+#: bpp/pivot/rekord.py
+msgid "Kwartyl w WoS"
+msgstr "WoS quartile"
+
+#: ai_search/funkcje.py
+msgid "Tabela krzyżowa"
+msgstr "Pivot table"
+
+#: ai_search/funkcje.py
+#, python-format
+msgid "Tabela krzyżowa. W wierszach: %(wiersze)s."
+msgstr "Pivot table. Rows: %(wiersze)s."
+
+#: ai_search/funkcje.py
+#, python-format
+msgid "W kolumnach: %(kolumny)s."
+msgstr "Columns: %(kolumny)s."
+
+#: ai_search/funkcje.py
+#, python-format
+msgid "W komórkach: %(licz)s."
+msgstr "Cells: %(licz)s."
+
+#: ai_search/forms.py
+msgid "Ile czego"
+msgstr "How many"
+
+#: ai_search/forms.py
+msgid "wspólne prace Kowalskiego i Nowaka"
+msgstr "joint works by Kowalski and Nowak"
+
+#: ai_search/forms.py
+msgid "prace o cukrzycy po angielsku"
+msgstr "works on diabetes in English"
+
+#: ai_search/forms.py
+msgid "prace dodane do bazy w tym miesiącu"
+msgstr "works added to the database this month"
+
+#: ai_search/forms.py
+msgid "prace, w których Kowalski jest pierwszym autorem"
+msgstr "works with Kowalski as the first author"
+
+#: ai_search/forms.py
+msgid "artykuły z impact factorem powyżej 5"
+msgstr "articles with an impact factor above 5"
+
+#: ai_search/forms.py
+msgid "książki i rozdziały wydane po 2022 roku"
+msgstr "books and chapters published after 2022"
+
+#: ai_search/forms.py
+msgid "prace z Wydziału Prawa za 2024 rok"
+msgstr "works from the Faculty of Law from 2024"
+
+#: ai_search/forms.py
+msgid "prace mające więcej niż 10 autorów"
+msgstr "works with more than 10 authors"
+
+#: ai_search/forms.py
+msgid "prace bez odpowiednika w PBN z 2024 roku"
+msgstr "works from 2024 without a PBN counterpart"
+
+#: ai_search/forms.py
+msgid "autorzy bez ORCID"
+msgstr "authors without an ORCID iD"
+
+#: ai_search/forms.py
+msgid "profesorowie bez ORCID"
+msgstr "professors without an ORCID iD"
+
+#: ai_search/forms.py
+msgid "autorzy z Wydziału Prawa"
+msgstr "authors from the Faculty of Law"
+
+#: ai_search/forms.py
+msgid "autorzy, którzy opublikowali coś w 2024 roku"
+msgstr "authors who published something in 2024"
+
+#: ai_search/forms.py
+msgid "autorzy prac o cukrzycy"
+msgstr "authors of works on diabetes"
+
+#: ai_search/forms.py
+msgid "autorzy prac za 200 punktów z 2024 roku"
+msgstr "authors of 200-point works from 2024"
+
+#: ai_search/forms.py
+msgid "autorzy z więcej niż 20 publikacjami"
+msgstr "authors with more than 20 publications"
+
+#: ai_search/forms.py
+msgid "autorzy bez żadnej publikacji"
+msgstr "authors with no publications"
+
+#: ai_search/forms.py
+msgid "autorzy bez odpowiednika w PBN"
+msgstr "authors without a PBN counterpart"
+
+#: ai_search/forms.py
+msgid "pokaż najlepszych autorów"
+msgstr "show the best authors"
+
+#: ai_search/forms.py
+msgid "najlepsi autorzy książek"
+msgstr "best authors of books"
+
+#: ai_search/forms.py
+msgid "najlepsi autorzy Wydziału Prawa w latach 2022–2024"
+msgstr "best authors of the Faculty of Law in 2022–2024"
+
+#: ai_search/forms.py
+msgid "najczęściej cytowani autorzy od 2022 roku"
+msgstr "most cited authors since 2022"
+
+#: ai_search/forms.py
+msgid "autorzy z najwyższym impact factorem w 2024 roku"
+msgstr "authors with the highest impact factor in 2024"
+
+#: ai_search/forms.py
+msgid "ile prac miał każdy wydział w latach 2021–2024"
+msgstr "how many works each faculty had in 2021–2024"
+
+#: ai_search/forms.py
+msgid "ile punktów zdobyła uczelnia w każdym roku od 2021"
+msgstr "how many points the university earned in each year since 2021"
+
+#: ai_search/forms.py
+msgid "ile artykułów rocznie w każdym kwartylu Scopusa"
+msgstr "how many articles per year in each Scopus quartile"
+
+#: ai_search/forms.py
+msgid "ile prac po angielsku ma każda jednostka"
+msgstr "how many works in English each unit has"
+
+#: ai_search/forms.py
+msgid "w jakich czasopismach publikuje Kowalski i ile razy"
+msgstr "which journals Kowalski publishes in and how often"
+
+#: ai_search/forms.py
+msgid "np. publikacje z 2024 roku autora Kowalskiego"
+msgstr "e.g. publications from 2024 by Kowalski"
+
+#: django_bpp/templates/top_bar.html
+msgid "zapytaniem"
+msgstr "by query"

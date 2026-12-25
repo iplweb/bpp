@@ -48,10 +48,12 @@ from bpp.views.zapytanie import MODELS
 
 KATALOG = os.environ.get("BPP_AI_POROWNANIE", "")
 MAKS_POPRAWEK = 2
-MAKS_TOKENOW = 2000
+MAKS_TOKENOW = 4000
 ROWNOLEGLE_NA_MODEL = 8
 #: Nazwy grup po przecinku, np. ``funkcje,nie funkcje``; puste = wszystkie.
 GRUPY = [g.strip() for g in os.environ.get("BPP_AI_GRUPY", "").split(",") if g]
+#: Pytania od początku listy, które się nie zmieniają (porównania w czasie).
+STALYCH_PYTAN = 48
 POWTORZENIA = int(os.environ.get("BPP_AI_POWTORZENIA", "1"))
 ODMOWA = None
 #: Pułapka na funkcje: zapytanie albo odmowa, byle nie otwarcie funkcji.
@@ -66,12 +68,20 @@ KARDIO = 'autorzy.jednostka.nazwa ~ "Kardiologii"'
 ANG = 'jezyk.skrot = "ang."'
 KSIAZKA = 'charakter_formalny.skrot = "KSP"'
 RAK = 'tytul_oryginalny ~ "nowotw"'
+MIGRENA = '(tytul_oryginalny ~ "migrain" or slowa_kluczowe_eng ~ "migrain")'
 GLEBA = '(tytul_oryginalny ~ "gleb" or slowa_kluczowe.name ~ "gleb")'
 
 
 def ranking(**parametry):
     """Wzorzec: ranking autorów z tymi parametrami."""
     return funkcje.ParametryRankinguAutorow(nazwa="ranking_autorow", **parametry)
+
+
+def zestawienie(wiersze, **parametry):
+    """Wzorzec: tabela krzyżowa z tymi parametrami."""
+    return funkcje.ParametryZestawienia(
+        nazwa="zestawienie", wiersze=wiersze, **parametry
+    )
 
 
 # (grupa, model danych, pytanie, wzorzec). Wzorzec to zapytanie, funkcja BPP
@@ -295,12 +305,190 @@ PYTANIA = [
         "prace dodane do bazy w tym miesiącu",
         f'utworzono >= "{DZIS:%Y-%m}-01"',
     ),
+    (
+        "zestawienia",
+        "rekord",
+        "ile prac miał każdy wydział w latach 2021-2024",
+        zestawienie("wydzial", warunek="rok >= 2021 and rok <= 2024"),
+    ),
+    (
+        "zestawienia",
+        "autor",
+        "ile publikacji ma każda jednostka rok po roku",
+        zestawienie("jednostka", kolumny="rok"),
+    ),
+    (
+        "zestawienia",
+        "rekord",
+        "ile punktów zdobyła uczelnia w 2024",
+        zestawienie("rok", licz="punkty_kbn", warunek="rok = 2024"),
+    ),
+    (
+        "zestawienia",
+        "rekord",
+        "liczba prac według kwartyli Scopus w kolejnych latach",
+        zestawienie("rok", kolumny="kwartyl_w_scopus"),
+    ),
+    (
+        "zestawienia",
+        "rekord",
+        "ile prac po angielsku a ile po polsku mamy z 2024 roku",
+        zestawienie("jezyk", warunek="rok = 2024"),
+    ),
+    (
+        "zestawienia",
+        "autor",
+        "ktora jednostka ma najwiecej cytowan od 2022",
+        zestawienie("jednostka", licz="liczba_cytowan", warunek="rok >= 2022"),
+    ),
+    (
+        "zestawienia",
+        "rekord",
+        "w ktorych czasopismach publikuje kowalski i ile razy",
+        zestawienie("zrodlo", warunek=KOW),
+    ),
+    (
+        "zestawienia",
+        "rekord",
+        "najlepsi autorzy książek",
+        zestawienie("autor", licz="punkty_kbn", warunek=KSIAZKA),
+    ),
+    ("nie zestawienia", "rekord", "ile prac wydaliśmy w 2024 roku", "rok = 2024"),
+    (
+        "nie zestawienia",
+        "rekord",
+        "wszystkie prace kowalskiego od 2022",
+        f"{KOW} and rok >= 2022",
+    ),
+    (
+        "nie zestawienia",
+        "autor",
+        "kto ma najwyższy impact factor w 2023 roku",
+        ranking(od_roku=2023, do_roku=2023, wedlug="impact_factor"),
+    ),
+    ("nie zestawienia", "rekord", "ile kosztuje druk książki", ODMOWA),
     ("daty", "rekord", "co dzisiaj dodano do bazy", f'utworzono >= "{DZIS}"'),
     (
         "daty",
         "rekord",
         "prace kowalskiego dodane w ciagu ostatnich 7 dni",
         f'{KOW} and utworzono >= "{DZIS - timedelta(days=7)}"',
+    ),
+    ("po angielsku", "rekord", "prace o migrenie", MIGRENA),
+    ("po angielsku", "rekord", "co mamy o migrenie z 2018", f"{MIGRENA} and rok=2018"),
+    (
+        "po angielsku",
+        "autor",
+        "kto pisał o migrenie",
+        'autorzy.rekord.tytul_oryginalny ~ "migrain" or '
+        'autorzy.rekord.slowa_kluczowe_eng ~ "migrain"',
+    ),
+    (
+        "po angielsku",
+        "rekord",
+        "ile prac o migrenie powstało w kolejnych latach",
+        zestawienie("rok", warunek=MIGRENA),
+    ),
+    (
+        "pytania po angielsku",
+        "rekord",
+        "works by Kowalski from 2023",
+        f"{KOW} and rok = 2023",
+    ),
+    (
+        "pytania po angielsku",
+        "rekord",
+        "joint works by Kowalski and Nowak",
+        f'{KOW} and autorzy.rekord.autorzy.autor.nazwisko = "Nowak"',
+    ),
+    (
+        "pytania po angielsku",
+        "rekord",
+        "works on cancer in English",
+        f"{RAK} and {ANG}",
+    ),
+    (
+        "pytania po angielsku",
+        "rekord",
+        "articles in English worth at least 100 points",
+        f"{ANG} and punkty_kbn >= 100",
+    ),
+    (
+        "pytania po angielsku",
+        "rekord",
+        "works added to the database this month",
+        f'utworzono >= "{DZIS:%Y-%m}-01"',
+    ),
+    (
+        "pytania po angielsku",
+        "rekord",
+        "works with Kowalski as the first author",
+        f"{KOW} and autorzy.kolejnosc = 0",
+    ),
+    (
+        "pytania po angielsku",
+        "rekord",
+        "articles with an impact factor above 5",
+        "impact_factor > 5",
+    ),
+    (
+        "pytania po angielsku",
+        "rekord",
+        "books published after 2022",
+        f"{KSIAZKA} and rok > 2022",
+    ),
+    (
+        "pytania po angielsku",
+        "rekord",
+        "works from the Department of Cardiology from 2024",
+        f"{KARDIO} and rok = 2024",
+    ),
+    (
+        "pytania po angielsku",
+        "rekord",
+        "publications without a DOI from 2021–2022",
+        "doi = None and rok in (2021, 2022)",
+    ),
+    ("pytania po angielsku", "rekord", "works about soil", GLEBA),
+    ("pytania po angielsku", "rekord", "tell me a joke", ODMOWA),
+    ("pytania po angielsku", "autor", "authors without an ORCID iD", "orcid = None"),
+    (
+        "pytania po angielsku",
+        "autor",
+        "authors who published something in 2024",
+        "autorzy.rekord.rok = 2024",
+    ),
+    ("pytania po angielsku", "autor", "authors with no publications", "autorzy = None"),
+    ("pytania po angielsku", "autor", "show the best authors", ranking()),
+    (
+        "pytania po angielsku",
+        "autor",
+        "best authors of the Department of Cardiology in 2022–2024",
+        ranking(od_roku=2022, do_roku=2024, jednostka="Klinika Kardiologii"),
+    ),
+    (
+        "pytania po angielsku",
+        "autor",
+        "most cited authors since 2022",
+        ranking(od_roku=2022, wedlug="cytowania"),
+    ),
+    (
+        "pytania po angielsku",
+        "rekord",
+        "how many works each faculty had in 2021–2024",
+        zestawienie("wydzial", warunek="rok >= 2021 and rok <= 2024"),
+    ),
+    (
+        "pytania po angielsku",
+        "rekord",
+        "how many works in English each unit has",
+        zestawienie("jednostka", warunek=ANG),
+    ),
+    (
+        "pytania po angielsku",
+        "rekord",
+        "which journals Kowalski publishes in and how often",
+        zestawienie("zrodlo", warunek=KOW),
     ),
 ]
 
@@ -428,6 +616,7 @@ def biblioteka(standard_data, jednostka, denorms):
             ("Rytm serca", 2022, "ang.", zmyslony, 40, 1, 2, 2, 1, [K, W]),
             ("Nowotwory skóry", 2021, "ang.", inny, 100, 7, 40, 1, 0, [W]),
             ("Podręcznik onkologa", 2024, "pol.", None, 80, 0, 0, None, 0, [W, N]),
+            ("Migraine in children", 2018, "ang.", inny, 20, 0, 0, None, 1, [C]),
             ("Atlas grzybów", 2019, "pol.", None, 20, 0, 5, None, 1, [C]),
         ]
     ):
@@ -454,6 +643,10 @@ def biblioteka(standard_data, jednostka, denorms):
         # dodano dwie prace, resztę dawno temu.
         if tytul == "Uprawa buraka":
             praca.slowa_kluczowe.add("gleba", "nawożenie")
+        # Migrena: jedna praca z angielskim tytułem, druga z angielskim słowem.
+        if tytul == "Atlas grzybów":
+            praca.slowa_kluczowe_eng = ["migraine", "mushrooms"]
+            praca.save()
         dodano = DZIS if tytul in SWIEZE else DZIS - timedelta(days=500)
         type(praca).objects.filter(pk=praca.pk).update(
             utworzono=timezone.make_aware(datetime(*dodano.timetuple()[:3], 0, 5))
@@ -472,6 +665,20 @@ def _jest_zapytaniem(wzorzec) -> bool:
     return isinstance(wzorzec, str) and wzorzec != BEZ_FUNKCJI
 
 
+def _zgodne_zestawienia(wynik, wzorzec) -> bool:
+    """Ten sam podział i liczba oraz te same prace; zapis warunku dowolny.
+    Zamiana wierszy z kolumnami to ta sama tabela, a dodatkowe rozbicie na
+    lata nie szkodzi (sumy są w kolumnie „RAZEM”)."""
+
+    def podzial(p):
+        return {p.wiersze, p.kolumny or p.wiersze}
+
+    dozwolone = (podzial(wzorzec), podzial(wzorzec) | {"rok"})
+    if podzial(wynik) not in dozwolone or wynik.licz != wzorzec.licz:
+        return False
+    return _znalezione(*wynik.zapytanie()) == _znalezione(*wzorzec.zapytanie())
+
+
 def _adres(parametry) -> str:
     """Adres, na który BPP odesłałoby superużytkownika."""
     request = RequestFactory().get("/")
@@ -482,7 +689,12 @@ def _adres(parametry) -> str:
 @pytest.mark.django_db
 def test_wzorce_funkcji_otwieraja_rozne_strony(biblioteka):
     """Bez modelu: każdy wzorzec funkcji daje adres, a „2024” inny niż reszta."""
-    adresy = [_adres(w) for *_, w in PYTANIA if isinstance(w, funkcje.Parametry)]
+    # Pytania po angielsku celowo powtarzają polskie.
+    adresy = [
+        _adres(w)
+        for grupa, *_, w in PYTANIA
+        if isinstance(w, funkcje.Parametry) and grupa != "pytania po angielsku"
+    ]
     assert all(adresy)
     assert len(set(adresy)) == len(adresy)
 
@@ -611,38 +823,60 @@ def _zapytaj(klient, system, p: Przebieg):
 
 def _ocen_funkcje(p: Przebieg, wzorzec) -> None:
     p.komunikat = f"funkcja: {p.funkcja.model_dump_json()}"
-    if not isinstance(wzorzec, funkcje.Parametry):
+    zestawienia = funkcje.ParametryZestawienia
+    if wzorzec == BEZ_FUNKCJI and isinstance(p.funkcja, zestawienia):
+        p.wynik = "ok"  # pułapka dotyczy rankingu; tabela zna każdy warunek
+    elif not isinstance(wzorzec, funkcje.Parametry):
         p.wynik = "zbędna funkcja"
+    elif type(p.funkcja) is not type(wzorzec):
+        p.wynik = "inna funkcja"
+    elif isinstance(p.funkcja, zestawienia):
+        p.wynik = (
+            "ok" if _zgodne_zestawienia(p.funkcja, wzorzec) else "złe parametry funkcji"
+        )
     elif _adres(p.funkcja) == _adres(wzorzec):
         p.wynik = "ok"
     else:
         p.wynik = "złe parametry funkcji"
 
 
+def _zla_skladnia(p: Przebieg) -> bool:
+    """Ta sama kontrola, co w aplikacji: zapytanie albo warunek funkcji."""
+    _, model_key, pytanie, _ = PYTANIA[p.nr]
+    sprawdzane = translator.do_sprawdzenia(
+        DSLQuery(query=p.zapytania[-1], funkcja=p.funkcja), model_key
+    )
+    if sprawdzane is None:
+        return False
+    model_zapytania, tresc = sprawdzane
+    blad, gdzie = translator.validate_query(tresc, model_zapytania)
+    if blad:
+        p.bledy_skladni.append(blad)
+        p.wynik = "zła składnia"
+        p.tresc = translator.tresc_poprawki(pytanie, tresc, blad, gdzie)
+    return bool(blad)
+
+
 def _ocen(p: Przebieg) -> bool:
     """Ocena w głównym wątku. Zwraca True, gdy trzeba ponowić z poprawką."""
-    _, model_key, pytanie, wzorzec = PYTANIA[p.nr]
+    _, model_key, _, wzorzec = PYTANIA[p.nr]
     if p.awaria:
         p.wynik = "awaria"
         return False
     query = p.zapytania[-1]
-    if p.funkcja is not None:
-        _ocen_funkcje(p, wzorzec)
-        return False
-    if query is None:
+    if query is None and p.funkcja is None:
         p.wynik = "ok" if wzorzec in (ODMOWA, BEZ_FUNKCJI) else "zbędna odmowa"
         return False
     try:
-        blad, gdzie = translator.validate_query(query, model_key)
+        if _zla_skladnia(p):
+            return len(p.bledy_skladni) <= MAKS_POPRAWEK
     except Exception as exc:  # w aplikacji byłby to błąd 500
         p.wynik = "wyjątek w BPP"
         p.komunikat = f"{type(exc).__name__}: {str(exc)[:200]}"
         return False
-    if blad:
-        p.bledy_skladni.append(blad)
-        p.wynik = "zła składnia"
-        p.tresc = translator.tresc_poprawki(pytanie, query, blad, gdzie)
-        return len(p.bledy_skladni) <= MAKS_POPRAWEK
+    if p.funkcja is not None:
+        _ocen_funkcje(p, wzorzec)
+        return False
     if wzorzec is ODMOWA:
         p.wynik = "powinien odmówić"
         return False
@@ -673,7 +907,7 @@ def _raport(przebiegi) -> str:
     ]
     for nazwa, lista in wg_modelu.items():
         ok = [p for p in lista if p.wynik == "ok"]
-        stale = [p for p in lista if "funkcje" not in PYTANIA[p.nr][0]]
+        stale = [p for p in lista if p.nr < STALYCH_PYTAN]
         pola = [
             f"{len(ok)}/{len(lista)}",
             f"{sum(p.wynik == 'ok' for p in stale)}/{len(stale)}",
