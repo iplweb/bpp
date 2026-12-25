@@ -29,6 +29,11 @@ i nadawcę ustawia się w pliku `.env`:
 | `EMAIL_URL` | serwer SMTP, np. `smtp+tls://login:haslo@smtp.example.edu.pl:587` |
 | `DEFAULT_FROM_EMAIL` | nadawca maili do użytkowników, np. `BPP <bpp@example.edu.pl>` |
 | `SERVER_EMAIL` | nadawca maili do administratorów |
+| `EMAIL_REPLY_TO` | dokąd trafiają odpowiedzi, np. `Biblioteka <biblioteka@example.edu.pl>`; puste: do nadawcy |
+
+`EMAIL_REPLY_TO` nie zmienia maili, które mają już własny adres odpowiedzi (np.
+powiadomienie o zgłoszeniu publikacji: odpowiedź trafia do zgłaszającego), ani
+wysyłanych przez `EMAIL_URL_<SKRÓT>` (niżej).
 
 Bez `EMAIL_URL` BPP próbuje wysyłać przez `127.0.0.1:25` i maile nie wychodzą.
 
