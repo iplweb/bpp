@@ -1,7 +1,10 @@
 import pytest
 from django.core.cache import cache
+from djangoql.llm import describe_schema_for_llm
 
 from ai_search import schema_export
+from bpp.djangoql_schema import RekordLLMSchema
+from bpp.views.zapytanie import MODELS
 
 
 @pytest.fixture(autouse=True)
@@ -21,49 +24,39 @@ def _locmem_cache(settings):
 
 @pytest.fixture(autouse=True)
 def _clear():
-    for k in ("rekord", "autor"):
-        cache.delete(f"ai_search:schema:{k}")
+    cache.delete(schema_export.CACHE_KEY)
     yield
 
 
 @pytest.mark.django_db
-def test_schema_shape_rekord():
-    data = schema_export.schema_for_llm("rekord")
-    assert isinstance(data, str)
+def test_schemat_pozwala_zaczac_od_prac_i_od_autorow():
+    data = schema_export.schema_for_llm()
     assert "# DjangoQL schema" in data
-    assert "start model: bpp.rekord" in data
+    assert schema_export.START_DOWOLNY in data
+    assert "\nbpp.rekord:\n" in data
+    assert "\nbpp.autor:\n" in data
 
 
 @pytest.mark.django_db
-def test_schema_shape_autor():
-    data = schema_export.schema_for_llm("autor")
-    assert isinstance(data, str)
-    assert data.strip()  # niepusty string
-    assert "bpp.autor" in data
+def test_opisy_obu_modeli_roznia_sie_tylko_poczatkiem():
+    """Dzięki temu wystarcza jeden opis. Gdy ten test padnie, model przestał
+    widzieć część pól dostępnych z autora."""
+
+    def linie(model):
+        opis = describe_schema_for_llm(RekordLLMSchema(model), format="compact")
+        return sorted(w for w in opis.splitlines() if "start model:" not in w)
+
+    assert linie(MODELS["rekord"]) == linie(MODELS["autor"])
 
 
 @pytest.mark.django_db
 def test_schema_does_not_leak_password_field():
-    data = schema_export.schema_for_llm("rekord")
-    assert "password" not in data.lower()
+    assert "password" not in schema_export.schema_for_llm().lower()
 
 
 @pytest.mark.django_db
-def test_cache_reused(monkeypatch):
-    calls = {"n": 0}
-    real = schema_export._build
-
-    def counting(model_key):
-        calls["n"] += 1
-        return real(model_key)
-
-    monkeypatch.setattr(schema_export, "_build", counting)
-    schema_export.schema_for_llm("rekord")
-    schema_export.schema_for_llm("rekord")
-    assert calls["n"] == 1
-
-
-@pytest.mark.django_db
-def test_unknown_model_key_raises():
-    with pytest.raises(KeyError):
-        schema_export.schema_for_llm("nieistnieje")
+def test_cache_reused(mocker):
+    budowanie = mocker.spy(schema_export, "_build")
+    schema_export.schema_for_llm()
+    schema_export.schema_for_llm()
+    assert budowanie.call_count == 1

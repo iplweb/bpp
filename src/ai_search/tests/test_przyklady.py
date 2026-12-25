@@ -24,7 +24,7 @@ class _Linki(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         href = dict(attrs).get("href") or ""
-        if tag == "a" and href.startswith("?model="):
+        if tag == "a" and href.startswith("?pytanie="):
             self.adresy.append(href)
 
 
@@ -39,22 +39,21 @@ def test_klikniety_przyklad_wypelnia_formularz_bez_wysylania(
     linki = _Linki()
     linki.feed(admin_client.get(adres).content.decode())
     with translation.override(jezyk):
-        oczekiwane = [(m, str(p)) for _, m, pytania in PRZYKLADY for p in pytania]
+        oczekiwane = [str(p) for _, pytania in PRZYKLADY for p in pytania]
     assert len(linki.adresy) == len(oczekiwane)
-    for link, (model, pytanie) in zip(linki.adresy, oczekiwane, strict=True):
+    for link, pytanie in zip(linki.adresy, oczekiwane, strict=True):
         form = admin_client.get(adres + link).context["form"]
-        assert (form["model"].value(), form["pytanie"].value()) == (model, pytanie)
-        assert AISearchForm({"model": model, "pytanie": pytanie}).is_valid()
+        assert form["pytanie"].value() == pytanie
+        assert AISearchForm({"pytanie": pytanie}).is_valid()
     model_ai.assert_not_called()
 
 
 @pytest.mark.django_db
 def test_zly_parametr_nie_psuje_formularza(admin_client):
     r = admin_client.get(
-        reverse("ai_search:index"), {"model": "x", "pytanie": "<script>x" + "a" * 900}
+        reverse("ai_search:index"), {"pytanie": "<script>x" + "a" * 900}
     )
     assert r.status_code == 200
-    assert r.context["form"]["model"].value() == "rekord"
     assert len(r.context["form"]["pytanie"].value()) == 500
     assert "<script>x" not in r.content.decode()
 
@@ -67,5 +66,5 @@ def test_angielski_interfejs_ma_przetlumaczone_przyklady_i_menu(admin_client):
     assert '<i class="fi-database" aria-hidden="true"></i> by query' in menu
     assert "e.g. publications from 2024 by Kowalski" in tresc
     with translation.override("pl"):
-        polskie = [str(p) for _, _, pytania in PRZYKLADY for p in pytania]
+        polskie = [str(p) for _, pytania in PRZYKLADY for p in pytania]
     assert [p for p in polskie if p in tresc] == []

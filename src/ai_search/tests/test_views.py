@@ -122,7 +122,7 @@ def test_not_configured_post_does_not_process_form(staff_client, settings):
     settings.BPP_AI_SEARCH_ENABLED = False
     r = staff_client.post(
         reverse("ai_search:index"),
-        {"model": "rekord", "pytanie": "cokolwiek"},
+        {"pytanie": "cokolwiek"},
     )
     assert r.status_code == 200
     assert "Ta funkcja nie jest włączona" in r.content.decode()
@@ -133,7 +133,10 @@ def test_not_configured_post_does_not_process_form(staff_client, settings):
 def test_post_success_redirects_to_zapytanie(staff_client, settings):
     settings.BPP_AI_SEARCH_ENABLED = True
     res = translator.TranslationResult(
-        query="rok = 2024", usage={"input_tokens": 10, "output_tokens": 5}, attempts=1
+        query="rok = 2024",
+        model="rekord",
+        usage={"input_tokens": 10, "output_tokens": 5},
+        attempts=1,
     )
     with (
         mock.patch("ai_search.views.translator.translate", return_value=res),
@@ -141,7 +144,7 @@ def test_post_success_redirects_to_zapytanie(staff_client, settings):
     ):
         r = staff_client.post(
             reverse("ai_search:index"),
-            {"model": "rekord", "pytanie": "publikacje z 2024"},
+            {"pytanie": "publikacje z 2024"},
         )
     assert r.status_code == 302
     assert reverse("bpp:zapytanie") in r.url
@@ -157,7 +160,7 @@ def test_post_blocked_by_budget(staff_client, settings):
     settings.BPP_AI_DAILY_BUDGET_PLN = "0"
     r = staff_client.post(
         reverse("ai_search:index"),
-        {"model": "rekord", "pytanie": "cokolwiek"},
+        {"pytanie": "cokolwiek"},
     )
     assert r.status_code == 200
     assert b"limit" in r.content.lower()
@@ -185,7 +188,7 @@ def test_post_budget_blocked_mid_retry_logs_cost_and_renders_message(
     ):
         r = staff_client.post(
             reverse("ai_search:index"),
-            {"model": "rekord", "pytanie": "cokolwiek"},
+            {"pytanie": "cokolwiek"},
         )
     assert r.status_code == 200
     assert "limit" in r.content.decode().lower()
@@ -206,7 +209,7 @@ def test_post_translate_raises_shows_friendly_error(staff_client, settings):
     ):
         r = staff_client.post(
             reverse("ai_search:index"),
-            {"model": "rekord", "pytanie": "cokolwiek"},
+            {"pytanie": "cokolwiek"},
         )
     assert r.status_code == 200
     assert "chwilowo niedostępna" in r.content.decode()
@@ -224,7 +227,7 @@ def test_post_unknown_price_does_not_call_model(staff_client, settings):
     with mock.patch("ai_search.views.translator.translate") as translate_mock:
         r = staff_client.post(
             reverse("ai_search:index"),
-            {"model": "rekord", "pytanie": "publikacje z 2024"},
+            {"pytanie": "publikacje z 2024"},
         )
     assert r.status_code == 200
     assert "BPP_AI_PRICE_INPUT" in r.content.decode()
@@ -253,8 +256,10 @@ def test_paid_cloud_logs_cost_and_budget_blocks_next(staff_client, settings, bac
         settings.BPP_AI_MODEL = "mistral-small-2603"
     settings.BPP_AI_DAILY_BUDGET_PLN = "0.01"
     usage = {"input_tokens": 2_000, "output_tokens": 100, "cache_read_tokens": 20_000}
-    res = translator.TranslationResult(query="rok = 2024", usage=usage, attempts=1)
-    dane = {"model": "rekord", "pytanie": "publikacje z 2024"}
+    res = translator.TranslationResult(
+        query="rok = 2024", model="rekord", usage=usage, attempts=1
+    )
+    dane = {"pytanie": "publikacje z 2024"}
     with (
         mock.patch("ai_search.views.translator.translate", return_value=res) as tr,
         mock.patch("ai_search.views.fx.usd_to_pln_rate", return_value=Decimal("4")),
@@ -292,7 +297,10 @@ def test_post_openai_backend_skips_budget_and_logs_zero_cost(staff_client, setti
     settings.BPP_AI_MODEL = "qwen3:8b"
     settings.BPP_AI_DAILY_BUDGET_PLN = "0"  # budżet "wyczerpany" — ma być ignorowany
     res = translator.TranslationResult(
-        query="rok = 2024", usage={"input_tokens": 10, "output_tokens": 5}, attempts=1
+        query="rok = 2024",
+        model="rekord",
+        usage={"input_tokens": 10, "output_tokens": 5},
+        attempts=1,
     )
     with (
         mock.patch(
@@ -303,7 +311,7 @@ def test_post_openai_backend_skips_budget_and_logs_zero_cost(staff_client, setti
     ):
         r = staff_client.post(
             reverse("ai_search:index"),
-            {"model": "rekord", "pytanie": "publikacje z 2024"},
+            {"pytanie": "publikacje z 2024"},
         )
     assert r.status_code == 302
     assert reverse("bpp:zapytanie") in r.url
@@ -328,7 +336,7 @@ def test_post_miscased_backend_is_treated_as_anthropic_budget_applies(
     settings.BPP_AI_DAILY_BUDGET_PLN = "0"  # budżet "wyczerpany"
     r = staff_client.post(
         reverse("ai_search:index"),
-        {"model": "rekord", "pytanie": "cokolwiek"},
+        {"pytanie": "cokolwiek"},
     )
     assert r.status_code == 200
     assert "limit" in r.content.decode().lower()
@@ -344,7 +352,10 @@ def test_post_miscased_backend_logs_real_cost_not_zero(staff_client, settings):
     settings.BPP_AI_SEARCH_ENABLED = True
     settings.BPP_AI_BACKEND = "Anthropic"  # zła wielkość liter - literówka
     res = translator.TranslationResult(
-        query="rok = 2024", usage={"input_tokens": 10, "output_tokens": 5}, attempts=1
+        query="rok = 2024",
+        model="rekord",
+        usage={"input_tokens": 10, "output_tokens": 5},
+        attempts=1,
     )
     with (
         mock.patch("ai_search.views.translator.translate", return_value=res) as tr,
@@ -352,7 +363,7 @@ def test_post_miscased_backend_logs_real_cost_not_zero(staff_client, settings):
     ):
         r = staff_client.post(
             reverse("ai_search:index"),
-            {"model": "rekord", "pytanie": "publikacje z 2024"},
+            {"pytanie": "publikacje z 2024"},
         )
     assert r.status_code == 302
     assert tr.call_args.kwargs["budget_check"] is not None
@@ -373,7 +384,7 @@ def test_post_null_query_shows_error(staff_client, settings):
     ):
         r = staff_client.post(
             reverse("ai_search:index"),
-            {"model": "rekord", "pytanie": "najlepsze prace"},
+            {"pytanie": "najlepsze prace"},
         )
     assert r.status_code == 200
     assert "nieostre" in r.content.decode()
@@ -384,6 +395,6 @@ def test_post_null_query_shows_error(staff_client, settings):
 def test_formularz_odrzuca_za_krotkie_i_za_dlugie_pytanie(pytanie):
     from ai_search.forms import AISearchForm
 
-    form = AISearchForm({"model": "rekord", "pytanie": pytanie})
+    form = AISearchForm({"pytanie": pytanie})
     assert not form.is_valid()
     assert "pytanie" in form.errors

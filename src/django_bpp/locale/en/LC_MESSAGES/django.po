@@ -16761,6 +16761,10 @@ msgid "Zapisujemy pytanie, odpowiedź modelu, koszt, datę i Twój login. Ten dz
 msgstr "We record the question, the model’s answer, the cost, the date and your login. This log is visible to BPP administrators."
 
 #: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "Pytanie, na które nie ma odpowiedzi, trafia też do twórców BPP, żeby mogli poprawić wyszukiwanie."
+msgstr "A question that gets no answer is also sent to the developers of BPP so that they can improve the search."
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
 msgid "Nie wpisuj danych poufnych, np. numeru PESEL ani informacji o zdrowiu."
 msgstr "Do not enter confidential data, such as national ID numbers or health information."
 
@@ -16841,7 +16845,7 @@ msgstr "the BPP_AI_SEARCH_ENABLED=1 and BPP_AI_API_KEY variables in the server c
 msgid "Wygenerowane zapytanie:"
 msgstr "Generated query:"
 
-#: ai_search/forms.py
+#: bpp/views/zapytanie.py
 msgid "Model do przeszukania"
 msgstr "Data to search"
 
@@ -16926,12 +16930,12 @@ msgid "Na to pytanie odpowiada strona „%(strona)s”, ale nie masz do niej dos
 msgstr "The “%(strona)s” page answers this question, but you do not have access to it. Ask the BPP administrator for access."
 
 #: ai_search/forms.py
-msgid "Publikacje („Rekord”)"
-msgstr "Publications (“Record”)"
+msgid "Publikacje"
+msgstr "Publications"
 
 #: ai_search/forms.py
-msgid "Osoby („Autor”)"
-msgstr "People (“Author”)"
+msgid "Osoby"
+msgstr "People"
 
 #: ai_search/templates/ai_search/zapytanie_ai.html
 msgid "więcej przykładów"

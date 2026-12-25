@@ -132,7 +132,7 @@ def test_wzorce_rozrozniaja_dane(publikacje):
 @pytest.mark.django_db
 @pytest.mark.parametrize("model_key,pytanie,wzorzec", CASES)
 def test_jakosc_tlumaczenia(publikacje, model_key, pytanie, wzorzec):
-    wynik = translator.translate(pytanie, model_key)
+    wynik = translator.translate(pytanie)
     koszt = pricing.cost_usd_from_usage(
         wynik.usage, pricing.active_prices(), timezone.localdate()
     )
@@ -144,4 +144,5 @@ def test_jakosc_tlumaczenia(publikacje, model_key, pytanie, wzorzec):
         assert wynik.query is None
         return
     assert wynik.query is not None, wynik.error
+    assert wynik.model == model_key
     assert _znalezione(model_key, wynik.query) == _znalezione(model_key, wzorzec)
