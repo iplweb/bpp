@@ -579,6 +579,19 @@ class ZapytanieForm(forms.Form):
     )
 
 
+#: Ostatnie zapytanie ułożone przez AI (``ai_search.views``): model i treść.
+SESJA_ZAPYTANIE_AI = "ai_search_zapytanie"
+
+
+def ulozone_przez_ai(request, model_key, query) -> bool:
+    """Czy to zapytanie ułożyła przed chwilą AI, a nie wpisał człowiek."""
+    zapamietane = request.session.get(SESJA_ZAPYTANIE_AI) or {}
+    return (
+        zapamietane.get("model") == model_key
+        and (zapamietane.get("query") or "").strip() == query.strip()
+    )
+
+
 class ZapytanieView(WprowadzanieDanychOrSuperuserMixin, FormView):
     raise_exception = False  # niezalogowany -> formularz logowania
     template_name = "bpp/zapytanie.html"
@@ -692,6 +705,7 @@ class ZapytanieView(WprowadzanieDanychOrSuperuserMixin, FormView):
             postacie=postacie_dla_modelu(model_key),
             sumy=sumy,
             eksport_formaty=eksport_formaty(model_key, postac),
+            z_ai=ulozone_przez_ai(self.request, model_key, query),
             **pivot_ctx,
         )
         return self.render_to_response(context)

@@ -272,6 +272,8 @@
         .zapytanie-toolbar .button { margin-right: 0.4rem; }
 
         /* Pasek eksportu wynikow (CSV/XLSX/HTML/DOCX/BibTeX) */
+        .zapytanie-z-ai textarea { font-family: monospace; }
+        .zapytanie-z-ai .button { margin-bottom: 0; }
         .zapytanie-eksport-toolbar { margin-top: 0.5rem; }
         .zapytanie-eksport-toolbar .button { margin-right: 0.4rem; }
 
@@ -551,6 +553,23 @@
             {% if query %}
                 <p>{% blocktranslate trimmed %}<em>Zapytanie:</em> <code>{{ query }}</code> na modelu <strong>{{ model_key }}</strong>{% endblocktranslate %}</p>
             {% endif %}
+            {% if results and z_ai %}
+                <div class="callout success zapytanie-z-ai" data-zapytanie-z-ai>
+                    <p>
+                        <strong>{% translate "To zapytanie ułożyła AI. Skopiuj je i zachowaj." %}</strong>
+                        {% translate "Następnym razem wklej je na tej stronie, zamiast znowu pytać AI: wyniki będą szybciej, a przy okazji zużyjesz mniej energii i ograniczysz emisję CO₂." %}
+                    </p>
+                    <textarea readonly rows="2" data-zapytanie-do-skopiowania
+                              aria-label="{% translate "Zapytanie do skopiowania" %}">{{ query }}</textarea>
+                    <button type="button" class="button" data-kopiuj-zapytanie>
+                        <span class="fi-page-copy" aria-hidden="true"></span>
+                        {% translate "Skopiuj zapytanie" %}
+                    </button>
+                    <span role="status" data-status
+                          data-skopiowano="{% translate "Skopiowano." %}"
+                          data-blad="{% translate "Nie udało się skopiować. Naciśnij Ctrl+C." %}"></span>
+                </div>
+            {% endif %}
             {% if results %}
                 {% if postac != "pivot" %}
                     {# Przy postac=pivot eksportu NIE ma tutaj: macierz ma #}
@@ -684,4 +703,5 @@
 <script src="{% static 'djangoql/js/highlight.js' %}"></script>
 <script src="{% static 'bpp/js/zapytanie.js' %}"></script>
 <script src="{% static 'bpp/js/zapytanie-przyklady.js' %}"></script>
+<script src="{% static 'bpp/js/zapytanie-z-ai.js' %}"></script>
 {% endblock %}
