@@ -427,6 +427,9 @@ jobs:
       # Skipowane sciezki (znane false-positivy w zaleznosciach):
       #   • autobahn/wamp/cryptosign.py — przykladowy klucz w docstringu
       #   • slapdtest/certs/             — test fixtures python-ldap
+      #   • site-packages/anthropic/     — `{"type": "service_account"}` w docstringach
+      #     (reguła gcp-service-account); CVE pakietu nadal są sprawdzane, bo
+      #     Trivy czyta je z osobnego katalogu anthropic-*.dist-info
       # Jesli pojawi sie nowa biblioteka z podobnymi false-positivami,
       # dopisz tutaj z komentarzem wyjasniajacym dlaczego to nie jest
       # prawdziwy sekret.
@@ -456,6 +459,7 @@ jobs:
             --no-progress
             --skip-files "**/autobahn/wamp/cryptosign.py"
             --skip-dirs "**/slapdtest"
+            --skip-dirs "**/site-packages/anthropic"
           )
 
           FAILED_IMAGES=()
@@ -529,6 +533,7 @@ jobs:
                 --no-progress \
                 --skip-files "**/autobahn/wamp/cryptosign.py" \
                 --skip-dirs "**/slapdtest" \
+                --skip-dirs "**/site-packages/anthropic" \
                 --format table \
                 "${img}:${STAGING_TAG}" 2>&1 || true)
             echo "$REPORT"

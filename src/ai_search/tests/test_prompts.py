@@ -1,4 +1,12 @@
+from datetime import UTC, datetime
+
+import pytest
+import time_machine
+
+from ai_search import prompts
 from ai_search.prompts import FEW_SHOT, HARD_RULES, build_system
+from bpp.tests.util import any_ciagle
+from bpp.views.zapytanie import wykonaj_zapytanie
 
 SCHEMA_TEXT = (
     "# DjangoQL schema\n"
@@ -54,3 +62,33 @@ def test_few_shot_covers_both_models():
         for pl, dsl in examples:
             assert isinstance(pl, str) and pl
             assert isinstance(dsl, str) and dsl
+
+
+@pytest.mark.parametrize("model_key", ["rekord", "autor"])
+def test_prompt_podaje_dzisiejsza_date(model_key):
+    """Bez niej model nie wie, co znaczy „w tym miesiącu”. Data warszawska:
+    o 23:30 UTC w Polsce jest już następny dzień."""
+    with time_machine.travel(datetime(2026, 3, 31, 23, 30, tzinfo=UTC), tick=False):
+        tekst = prompts.build_system("SCHEMAT", model_key)[0]["text"]
+    assert "Dzisiaj jest 2026-04-01." in tekst
+    assert tekst.index("Dzisiaj jest") > tekst.index("PRZYKŁADY:")  # cache
+
+
+@pytest.mark.django_db
+def test_temat_z_podpowiedzi_dla_modelu_szuka_w_slowach_kluczowych(denorms):
+    """Pola, które podpowiada prompt, działają; praca nie powtarza się mimo
+    kilku pasujących słów."""
+    ze_slowem = any_ciagle(tytul_oryginalny="Uprawa buraka")
+    ze_slowem.slowa_kluczowe.add("gleba", "gleby lekkie")
+    any_ciagle(tytul_oryginalny="Barwy gleby")
+    any_ciagle(tytul_oryginalny="Teoria grafów")
+    denorms.flush()
+
+    wynik = wykonaj_zapytanie(
+        "rekord", 'tytul_oryginalny ~ "gleb" or slowa_kluczowe.name ~ "gleb"'
+    )
+    assert wynik.error is None
+    assert sorted(r.tytul_oryginalny for r in wynik.queryset) == [
+        "Barwy gleby",
+        "Uprawa buraka",
+    ]

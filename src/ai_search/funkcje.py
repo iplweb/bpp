@@ -251,7 +251,7 @@ def otworz(request, parametry: Parametry) -> Cel:
 
 
 def opis_dla_modelu() -> str:
-    """Sekcja promptu; stała w ciągu roku, więc nie psuje cache dostawcy."""
+    """Sekcja promptu; zmienia się raz na dobę, więc nie psuje cache dostawcy."""
     linie = [
         "FUNKCJE:",
         "Oprócz zapytań możesz otworzyć gotową stronę BPP. Wtedy query=null,",
@@ -259,7 +259,7 @@ def opis_dla_modelu() -> str:
         "w pytaniu, to null. W każdym innym przypadku funkcja=null. W razie",
         "wątpliwości wybierz zapytanie. Gdy pytanie ma warunek, na który funkcja",
         "nie ma parametru, nie pomijaj go: zwróć funkcja=null i wyjaśnij w error.",
-        f"Bieżący rok: {timezone.localdate().year}.",
+        f"Dzisiaj jest {timezone.localdate()}.",
     ]
     for funkcja in FUNKCJE.values():
         linie.append(f"- {funkcja.nazwa}: {funkcja.opis}")

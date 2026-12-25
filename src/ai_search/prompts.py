@@ -30,7 +30,10 @@ WSKAZÓWKI:
 - Dodaj warunek na KAŻDY element pytania; niczego nie pomijaj po cichu.
 - "Punkty", "punktacja", "za 100" to punkty ministerialne: punkty_kbn.
 - Temat pracy szukaj operatorem ~ po krótkim rdzeniu słowa, bez końcówki
-  (cukrzyca -> "cukrzyc"), w tytul_oryginalny.
+  (cukrzyca -> "cukrzyc"), w tytul_oryginalny albo slowa_kluczowe.name. Gdy
+  pytanie mówi wprost o tytule lub o słowach kluczowych, szukaj tylko tam.
+- Data dodania do bazy to utworzono, a zmiany: ostatnio_zmieniony. Porównuj je
+  z datą "RRRR-MM-DD", którą liczysz od dzisiejszej, np. utworzono >= "...".
 - Dla modelu rekord: jednostka autora to autorzy.jednostka.nazwa, a dla modelu
   autor: aktualna_jednostka.nazwa. Szukaj operatorem ~ po rdzeniu nazwy.
 - Brak DOI, ORCID itp. to pole = None.
@@ -88,7 +91,8 @@ FEW_SHOT = {
         ("autorki i autorzy bez pseudonimu", "pseudonim = None"),
         (
             "autorzy prac o cukrzycy",
-            'autorzy.rekord.tytul_oryginalny ~ "cukrzyc"',
+            'autorzy.rekord.tytul_oryginalny ~ "cukrzyc" or '
+            'autorzy.rekord.slowa_kluczowe.name ~ "cukrzyc"',
         ),
     ],
 }

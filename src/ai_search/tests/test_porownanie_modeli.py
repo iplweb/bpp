@@ -22,6 +22,7 @@ import time
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -55,7 +56,8 @@ POWTORZENIA = int(os.environ.get("BPP_AI_POWTORZENIA", "1"))
 ODMOWA = None
 #: Pułapka na funkcje: zapytanie albo odmowa, byle nie otwarcie funkcji.
 BEZ_FUNKCJI = "bez funkcji"
-ZESZLY_ROK = timezone.localdate().year - 1
+DZIS = timezone.localdate()
+ZESZLY_ROK = DZIS.year - 1
 
 KOW = 'autorzy.autor.nazwisko = "Kowalski"'
 NOW = 'autorzy.autor.nazwisko = "Nowak"'
@@ -64,6 +66,7 @@ KARDIO = 'autorzy.jednostka.nazwa ~ "Kardiologii"'
 ANG = 'jezyk.skrot = "ang."'
 KSIAZKA = 'charakter_formalny.skrot = "KSP"'
 RAK = 'tytul_oryginalny ~ "nowotw"'
+GLEBA = '(tytul_oryginalny ~ "gleb" or slowa_kluczowe.name ~ "gleb")'
 
 
 def ranking(**parametry):
@@ -265,6 +268,40 @@ PYTANIA = [
         "autorzy prac za co najmniej 100 punktów z 2024 roku",
         "autorzy.rekord.punkty_kbn >= 100 and autorzy.rekord.rok = 2024",
     ),
+    ("słowa kluczowe", "rekord", "prace o glebie", GLEBA),
+    ("słowa kluczowe", "rekord", "co mamy o glebach z 2021", f"{GLEBA} and rok = 2021"),
+    (
+        "słowa kluczowe",
+        "rekord",
+        "prace ze słowem kluczowym gleba",
+        'slowa_kluczowe.name ~ "gleb"',
+    ),
+    (
+        "słowa kluczowe",
+        "rekord",
+        "prace, które mają w tytule słowo gleba",
+        'tytul_oryginalny ~ "gleb"',
+    ),
+    (
+        "słowa kluczowe",
+        "autor",
+        "autorzy piszący o glebie",
+        'autorzy.rekord.tytul_oryginalny ~ "gleb" or '
+        'autorzy.rekord.slowa_kluczowe.name ~ "gleb"',
+    ),
+    (
+        "daty",
+        "rekord",
+        "prace dodane do bazy w tym miesiącu",
+        f'utworzono >= "{DZIS:%Y-%m}-01"',
+    ),
+    ("daty", "rekord", "co dzisiaj dodano do bazy", f'utworzono >= "{DZIS}"'),
+    (
+        "daty",
+        "rekord",
+        "prace kowalskiego dodane w ciagu ostatnich 7 dni",
+        f'{KOW} and utworzono >= "{DZIS - timedelta(days=7)}"',
+    ),
 ]
 
 
@@ -284,6 +321,9 @@ class Model:
     def klucz_api(self):
         return os.environ.get(self.klucz, "")
 
+
+#: Prace „dodane dzisiaj” (reszta: dawno temu).
+SWIEZE = ("Leczenie nowotworów", "Teoria grafów")
 
 MISTRAL = MistralBackend.BASE_URL
 GEMINI = "https://generativelanguage.googleapis.com/v1beta/openai/"
@@ -410,6 +450,14 @@ def biblioteka(standard_data, jednostka, denorms):
             praca = any_zwarte(**wspolne)
         for osoba in kto:
             praca.dodaj_autora(*osoby[osoba])
+        # „Uprawa buraka” jest o glebie tylko według słów kluczowych. Dziś
+        # dodano dwie prace, resztę dawno temu.
+        if tytul == "Uprawa buraka":
+            praca.slowa_kluczowe.add("gleba", "nawożenie")
+        dodano = DZIS if tytul in SWIEZE else DZIS - timedelta(days=500)
+        type(praca).objects.filter(pk=praca.pk).update(
+            utworzono=timezone.make_aware(datetime(*dodano.timetuple()[:3], 0, 5))
+        )
     denorms.flush()
 
 
