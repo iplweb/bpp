@@ -28,7 +28,10 @@ from ai_search.informacja import informacja
 from ai_search.models import AISearchQuery
 from ai_search.postep import Postep, nazwa_kanalu
 from bpp.models import Uczelnia
-from bpp.views.zapytanie import WprowadzanieDanychOrSuperuserMixin
+from bpp.views.zapytanie import (
+    SESJA_ZAPYTANIE_AI,
+    WprowadzanieDanychOrSuperuserMixin,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -144,7 +147,10 @@ class ZapytanieAIView(WprowadzanieDanychOrSuperuserMixin, FormView):
             )
 
         if result.query:
-            self.request.session["ai_search_last_question"] = pytanie
+            self.request.session[SESJA_ZAPYTANIE_AI] = {
+                "model": result.model,
+                "query": result.query,
+            }
             params = urlencode({"model": result.model, "query": result.query})
             return self._przejdz(f"{reverse('bpp:zapytanie')}?{params}")
 

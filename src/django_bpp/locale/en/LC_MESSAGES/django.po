@@ -17561,3 +17561,27 @@ msgstr "%(tytul)s. Authors of research publications: %(uczelnia)s."
 #, python-format
 msgid "%(tytul)s. Autorzy publikacji naukowych."
 msgstr "%(tytul)s. Authors of research publications."
+
+#: bpp/templates/bpp/zapytanie.html
+msgid "To zapytanie ułożyła AI. Skopiuj je i zachowaj."
+msgstr "AI wrote this query. Copy it and keep it."
+
+#: bpp/templates/bpp/zapytanie.html
+msgid "Następnym razem wklej je na tej stronie, zamiast znowu pytać AI: wyniki będą szybciej, a przy okazji zużyjesz mniej energii i ograniczysz emisję CO₂."
+msgstr "Next time, paste it on this page instead of asking the AI again: you will get the results faster, use less energy and cut CO₂ emissions."
+
+#: bpp/templates/bpp/zapytanie.html
+msgid "Zapytanie do skopiowania"
+msgstr "Query to copy"
+
+#: bpp/templates/bpp/zapytanie.html
+msgid "Skopiuj zapytanie"
+msgstr "Copy the query"
+
+#: bpp/templates/bpp/zapytanie.html
+msgid "Skopiowano."
+msgstr "Copied."
+
+#: bpp/templates/bpp/zapytanie.html
+msgid "Nie udało się skopiować. Naciśnij Ctrl+C."
+msgstr "Copying failed. Press Ctrl+C."

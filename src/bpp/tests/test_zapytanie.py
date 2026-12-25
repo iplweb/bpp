@@ -8,7 +8,11 @@ from djangoql.parser import DjangoQLParser
 from model_bakery import baker
 
 from bpp.const import GR_WPROWADZANIE_DANYCH
-from bpp.views.zapytanie import EXAMPLES, user_can_use_query_editor
+from bpp.views.zapytanie import (
+    EXAMPLES,
+    SESJA_ZAPYTANIE_AI,
+    user_can_use_query_editor,
+)
 
 URL = "bpp:zapytanie"
 
@@ -801,3 +805,29 @@ def test_zapytanie_bez_oznaczenia_beta(superuser_client):
     przyciski = re.findall(r'class="(button [^"]*)"', formularz)
     assert len(przyciski) == 6  # Rekord, Autor, Szukaj + trzy pomocnicze
     assert [p for p in przyciski if "hollow" not in p] == ["button primary"]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "z_ai, query, jest",
+    [
+        ({"model": "rekord", "query": "rok > 0"}, "rok > 0", True),
+        ({"model": "rekord", "query": "rok > 0"}, "rok > 1", False),
+        ({"model": "autor", "query": "rok > 0"}, "rok > 0", False),
+        ({"model": "rekord", "query": "rok = 1500"}, "rok = 1500", False),
+        (None, "rok > 0", False),
+    ],
+    ids=["od AI", "zmienione", "inny model", "bez wyników", "wpisane ręcznie"],
+)
+def test_ramka_do_skopiowania_tylko_przy_zapytaniu_od_ai(
+    admin_client, wydawnictwo_ciagle, denorms, z_ai, query, jest
+):
+    denorms.flush()
+    if z_ai:
+        sesja = admin_client.session
+        sesja[SESJA_ZAPYTANIE_AI] = z_ai
+        sesja.save()
+    strona = admin_client.get(
+        reverse("bpp:zapytanie"), {"model": "rekord", "query": query}
+    ).content.decode()
+    assert ("data-zapytanie-z-ai" in strona) is jest

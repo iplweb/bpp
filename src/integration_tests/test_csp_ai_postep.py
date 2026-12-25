@@ -187,3 +187,21 @@ def test_anulowane_pytanie_nie_miesza_sie_z_nastepnym(
     expect(okno.locator(".alert")).to_have_text("Nowe pytanie.")
     expect(okno).not_to_contain_text("Stare")
     assert atrapa.zadania == 2
+
+
+def test_zapytanie_od_ai_mozna_skopiowac(
+    channels_live_server, admin_page: Page, atrapa, wydawnictwo_ciagle, denorms
+):
+    wydawnictwo_ciagle.rok = 2024
+    wydawnictwo_ciagle.save()
+    denorms.flush()
+    atrapa.czesci = ['{"model": "rekord", "query": "rok = 2024"}']
+    bledy = _zapytaj(admin_page, channels_live_server.url)
+    admin_page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    admin_page.wait_for_url("**" + reverse("bpp:zapytanie") + "?**")
+
+    ramka = admin_page.locator("[data-zapytanie-z-ai]")
+    ramka.get_by_role("button", name="Skopiuj zapytanie").click()
+    expect(ramka.get_by_role("status")).to_have_text("Skopiowano.")
+    assert admin_page.evaluate("() => navigator.clipboard.readText()") == "rok = 2024"
+    _sprawdz_brak_naruszen(admin_page, bledy)
