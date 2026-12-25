@@ -544,7 +544,9 @@ Skan staging tagu. Polityka:
 - **`--ignore-unfixed`** → pomijamy CVE bez fixa (nic nie da sie z tym
   zrobic).
 - Skipowane false-positivy: `autobahn/wamp/cryptosign.py` (przykladowy
-  klucz w docstringu), `slapdtest/certs/` (test fixtures python-ldap).
+  klucz w docstringu), `slapdtest/certs/` (test fixtures python-ldap),
+  `site-packages/anthropic/` (`service_account` w docstringach; CVE pakietu
+  nadal sprawdzane przez `dist-info`).
 
 Feature branche NIE sa skanowane — to +3.5 min na pipeline, a ich tagi
 sa jawnie tymczasowe (nie release).
