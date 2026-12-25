@@ -176,10 +176,10 @@ def test_niepoprawny_email_url_uczelni_zatrzymuje_start(url):
 
 def test_haslo_nie_trafia_do_argumentow_zadania_celery():
     """Argumenty zadań Celery widać w zdarzeniach monitoringu (Flower)."""
-    from djcelery_email.backends import CeleryEmailBackend
+    from bpp.poczta_kolejka import KolejkaPocztyBackend
 
     with override_settings(POCZTA_UCZELNI={"ABC": {"POLACZENIE": {"password": "x"}}}):
-        backend = CeleryEmailBackend(bpp_sufiks="ABC")
+        backend = KolejkaPocztyBackend(bpp_sufiks="ABC")
 
     assert backend.init_kwargs == {"bpp_sufiks": "ABC"}
 
@@ -270,9 +270,7 @@ def test_reset_hasla_od_nadawcy_uczelni(rf):
 
     form = BppPasswordResetForm({"email": "ktos@example.com"})
     assert form.is_valid()
-    with mock.patch.object(
-        Uczelnia.objects, "get_for_request", return_value=uafm
-    ):
+    with mock.patch.object(Uczelnia.objects, "get_for_request", return_value=uafm):
         form.save(request=rf.get("/"))
 
     assert len(mail.outbox) == 1
