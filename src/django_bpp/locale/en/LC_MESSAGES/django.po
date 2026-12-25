@@ -16933,9 +16933,9 @@ msgstr "Publications (“Rekord”)"
 msgid "Osoby („Autor”)"
 msgstr "People (“Autor”)"
 
-#: ai_search/forms.py
-msgid "Ranking autorów (przy obu ustawieniach)"
-msgstr "Author ranking (with either setting)"
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "więcej przykładów"
+msgstr "more examples"
 
 #: ai_search/templates/ai_search/zapytanie_ai.html
 msgid "O co można zapytać"
@@ -16973,5 +16973,5 @@ msgid "W komórkach: %(licz)s."
 msgstr "Cells: %(licz)s."
 
 #: ai_search/forms.py
-msgid "Ile czego (przy obu ustawieniach)"
-msgstr "How many (with either setting)"
+msgid "Ile czego"
+msgstr "How many"

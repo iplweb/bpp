@@ -7,3 +7,18 @@
     min-height: 24px;
     padding: 2px 0;
 }
+
+[data-ai-przyklady] {
+    details {
+        margin-bottom: 1rem;
+    }
+
+    summary {
+        min-height: 24px;
+        cursor: pointer;
+    }
+
+    details[open] summary {
+        margin-bottom: 0.5rem;
+    }
+}
