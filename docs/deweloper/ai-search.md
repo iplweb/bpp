@@ -94,8 +94,16 @@ cytowań w Klinice Kardiologii od 2021 do 2023”).
   czego i za jakie lata go ułożono.
 - Dostęp jest ten sam, co do strony (`Uczelnia.pokazuj_ranking_autorow`). Kto go
   nie ma, dostaje wyjaśnienie przy formularzu.
-- Warunek, na który funkcja nie ma parametru (np. „z kwartyla Q1”), kończy się
-  odmową, a nie rankingiem bez tego warunku.
+- Warunek, na który żadna funkcja nie ma parametru, kończy się odmową, a nie
+  wynikiem bez tego warunku.
+- `zestawienie` otwiera tabelę krzyżową na stronie „szukaj zapytaniem”. Podziały
+  i liczone wartości biorą się z `bpp.pivot.rekord`, więc nowy wymiar tabeli jest
+  od razu dostępny dla modelu. Punktacji wewnętrznej model nie dostaje.
+- Warunek zestawienia pisze model jako zapytanie DjangoQL o rekordy, także gdy
+  użytkownik wybrał „Autor”. Przechodzi tę samą kontrolę i poprawki, co zwykłe
+  zapytanie (`Parametry.zapytanie()`).
+- „Najlepsi autorzy” z dodatkowym warunkiem (np. „książek”) to zestawienie według
+  autorów, bo ranking autorów takich warunków nie zna.
 
 ## Dane wysyłane do dostawcy modelu
 
