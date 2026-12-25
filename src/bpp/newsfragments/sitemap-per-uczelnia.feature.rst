@@ -1,1 +1,0 @@
-Mapa strony dla wyszukiwarek (``/sitemap.xml``) jest osobna dla każdej uczelni: gdy jeden serwer obsługuje kilka uczelni, mapa w domenie uczelni podaje tylko jej autorów, jednostki i publikacje, z adresami w tej domenie. Dotąd wszystkie domeny dostawały jedną, wspólną mapę z adresami jednej z nich.

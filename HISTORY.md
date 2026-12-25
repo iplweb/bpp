@@ -2,6 +2,42 @@
 
 <!-- towncrier release notes start -->
 
+## bpp 202612.1437 (2026-12-25)
+
+### Naprawione
+
+- Strona główna pokazuje aktualności zawsze w wybranym języku. Dotąd po zmianie języka mogły się na niej pojawić aktualności zapamiętane dla innej wersji językowej. ([#aktualnosci-jezyk-strona-glowna](https://github.com/iplweb/bpp/issues/aktualnosci-jezyk-strona-glowna))
+- Pole „Kod weryfikacyjny Google Search Console” w ustawieniach uczelni działa: po wpisaniu nazwy pliku od Google (albo samego kodu) BPP sam podaje plik weryfikacyjny w domenie uczelni. Dotąd pole nie miało żadnego skutku. Gdy kod jest ustawiony na serwerze, pole może zostać puste. ([#google-search-console-kod](https://github.com/iplweb/bpp/issues/google-search-console-kod))
+- Szukanie prac bez wpisu w historii (``ostatnio_zmienil = None``) na dużych bazach
+  trwa sekundy; wcześniej mogło trwać wiele minut i obciążać serwer. ([#kto-utworzyl-rekord-szybkosc](https://github.com/iplweb/bpp/issues/kto-utworzyl-rekord-szybkosc))
+- Metadane strony publikacji (Google Scholar, Dublin Core, JSON-LD) nie podają już jako numeru ISBN lub ISSN wpisów w rodzaju „brak”; z pól z kilkoma numerami lub dopiskami wybierane są same numery. ([#seo-isbn-brak](https://github.com/iplweb/bpp/issues/seo-isbn-brak))
+- Nazwa i skrót ukrytego wydziału nie pokazują się już niezalogowanym na stronie jego jednostki (tytuł, nagłówek, okruszki), na liście jednostek i na stronie głównej. Redakcja nadal widzi je na stronie jednostki. ([#ukryty-wydzial-publicznie](https://github.com/iplweb/bpp/issues/ukryty-wydzial-publicznie))
+- Maile wysyłane przez BPP znów dochodzą: potwierdzenia i powiadomienia o zgłoszeniach
+  publikacji oraz powiadomienia dla administratorów. W wersji 202612.1436 wysyłka
+  kończyła się błędem. ([#maile-kolejka-django-61](https://github.com/iplweb/bpp/issues/maile-kolejka-django-61))
+
+### Usprawnienie
+
+- Szukaj własnymi słowami (AI): pytania, na które nie udało się odpowiedzieć,
+  trafiają do twórców BPP, żeby mogli rozbudować wyszukiwanie. Informuje o tym
+  notatka nad formularzem. ([#ai-search-pytania-bez-odpowiedzi](https://github.com/iplweb/bpp/issues/ai-search-pytania-bez-odpowiedzi))
+- Szukaj własnymi słowami (AI): nie trzeba już zaznaczać „Rekord” albo „Autor”.
+  Sztuczna inteligencja sama rozpoznaje z pytania, czy pokazać prace, czy
+  autorów, tak jak wcześniej sama wybierała ranking autorów i tabelę krzyżową. ([#ai-search-wybor-modelu](https://github.com/iplweb/bpp/issues/ai-search-wybor-modelu))
+- Zmienna ``EMAIL_REPLY_TO`` w konfiguracji serwera ustawia adres, na który trafiają
+  odpowiedzi na maile z BPP, np. adres biblioteki. Bez niej odpowiedzi idą do nadawcy. ([#email-reply-to](https://github.com/iplweb/bpp/issues/email-reply-to))
+- Redakcja może szukać prac po osobie, która utworzyła rekord albo ostatnio go
+  zmieniła. W wyszukiwaniu precyzyjnym są pola „Utworzone przez” i „Ostatnio
+  zmienione przez”, a w „szukaj zapytaniem” pola ``utworzyl`` i ``ostatnio_zmienil``
+  (np. ``utworzyl = "Kowalska" and utworzono >= "2026-12-01"``). Tak samo można
+  podzielić tabelę krzyżową. Wyszukiwanie „własnymi słowami” rozumie pytania „prace
+  wprowadzone do bazy przez Kowalską” i „prace dodane do bazy w tym miesiącu według
+  osoby, która utworzyła rekord”. Dane pochodzą z historii rekordów; bez uprawnień
+  redakcji tych pól nie widać. ([#kto-utworzyl-rekord](https://github.com/iplweb/bpp/issues/kto-utworzyl-rekord))
+- Wszystkie publiczne strony serwisu mają teraz własny tytuł i opis dla wyszukiwarek, link kanoniczny, dane do podglądu przy udostępnianiu (Open Graph) oraz dane strukturalne JSON-LD (schema.org). Dotyczy to strony głównej, aktualności, autorów, jednostek, źródeł, wydawców, lat, osiągnięć artystycznych i list alfabetycznych; dotąd pełny zestaw miały tylko strony publikacji. Autorzy publikacji są w tych danych powiązani ze swoimi stronami w BPP. ([#seo-metadane-stron](https://github.com/iplweb/bpp/issues/seo-metadane-stron))
+- Mapa strony dla wyszukiwarek (``/sitemap.xml``) jest osobna dla każdej uczelni: gdy jeden serwer obsługuje kilka uczelni, mapa w domenie uczelni podaje tylko jej autorów, jednostki i publikacje, z adresami w tej domenie. Dotąd wszystkie domeny dostawały jedną, wspólną mapę z adresami jednej z nich. ([#sitemap-per-uczelnia](https://github.com/iplweb/bpp/issues/sitemap-per-uczelnia))
+
+
 ## bpp 202612.1436 (2026-12-25)
 
 ### Naprawione
