@@ -41,6 +41,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 
 from ai_search import ustawienia
 from ai_search.funkcje import FUNKCJE, wszystkie_pola_wymagane
+from ai_search.slowniki import Sprawdzenie
 from bpp.views.zapytanie import MODELS
 
 logger = logging.getLogger(__name__)
@@ -51,6 +52,9 @@ class DSLQuery(BaseModel):
 
     model_config = ConfigDict(extra="forbid", json_schema_extra=wszystkie_pola_wymagane)
     # Pominięte pole = null: modele bez JSON schema opuszczają puste pola.
+    #: Nazwy do sprawdzenia przed odpowiedzią. Pierwsze, bo model pisze pola po
+    #: kolei i najpierw ma zdecydować, czy zna nazwę.
+    sprawdz: list[Sprawdzenie] | None = None
     #: Od czego zaczyna się ``query``: lista prac czy lista osób. Przed ``query``,
     #: bo model pisze pola po kolei i najpierw ma wybrać.
     model: Literal[tuple(MODELS)] | None = None
@@ -63,7 +67,8 @@ class DSLQuery(BaseModel):
 #: Kształt odpowiedzi dla modeli, które nie przyjmują JSON schema. Przykład
 #: wziął się z pomiaru: DeepSeek pomijał warunki, których funkcja nie zna.
 OPIS_JSON = (
-    'Odpowiedz obiektem JSON: {"model": "rekord"|"autor"|null, '
+    'Odpowiedz obiektem JSON: {"sprawdz": [{"slownik": string, '
+    '"nazwa": string}]|null, "model": "rekord"|"autor"|null, '
     '"query": string|null, "error": string|null, "funkcja": object|null}.\n'
     '"ranking autorów, którzy nie mają ORCID" -> {"model": null, '
     '"query": null, "error": '

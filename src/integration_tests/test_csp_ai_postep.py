@@ -12,6 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 from django.urls import reverse
+from model_bakery import baker
 from playwright.sync_api import Page, expect
 
 from ai_search.models import AISearchQuery, UstawieniaAI
@@ -26,6 +27,8 @@ from integration_tests.test_csp_ostra_w_przegladarce import (
 class AtrapaAI:
     def __init__(self):
         self.czesci = []
+        #: Całe odpowiedzi wysyłane przed ``czesci``, po jednej na żądanie.
+        self.najpierw = []
         self.dalej = threading.Event()
         self.zadania = 0
         atrapa = self
@@ -37,7 +40,8 @@ class AtrapaAI:
                 self.send_response(200)
                 self.send_header("Content-Type", "text/event-stream")
                 self.end_headers()
-                for i, czesc in enumerate(list(atrapa.czesci)):
+                czesci = [atrapa.najpierw.pop(0)] if atrapa.najpierw else atrapa.czesci
+                for i, czesc in enumerate(list(czesci)):
                     if i:
                         atrapa.dalej.wait(20)
                     delta = {"index": 0, "delta": {"content": czesc}}
@@ -114,6 +118,23 @@ def test_postep_do_wynikow(channels_live_server, admin_page: Page, atrapa):
     assert "2024" in admin_page.url
     assert atrapa.zadania == 1
     assert AISearchQuery.objects.get().output_tokens == 345
+
+
+def test_postep_sprawdzania_nazw(channels_live_server, admin_page: Page, atrapa):
+    baker.make("bpp.Zrodlo", nazwa="Lancet (London, England)", skrot="Lancet")
+    prosba = {"slownik": "czasopismo", "nazwa": "Lancet"}
+    atrapa.najpierw = [json.dumps({"sprawdz": [prosba]})]
+    atrapa.czesci = ['{"query": null, "error": "Nie ', 'wiem."}']
+    bledy = _zapytaj(admin_page, channels_live_server.url)
+
+    etap = admin_page.locator(".ai-postep__etap", has_text="AI sprawdza nazwy w BPP")
+    expect(etap).to_contain_text("czasopisma: Lancet")
+    atrapa.dalej.set()
+    expect(admin_page.locator("[data-ai-odpowiedz] .alert")).to_have_text("Nie wiem.")
+    assert atrapa.zadania == 2
+    _sprawdz_brak_naruszen(admin_page, bledy)
+    wpis = AISearchQuery.objects.get()
+    assert "Lancet (London, England)" in wpis.odpowiedzi[0]["sprawdzono"][0]
 
 
 def test_postep_odmowa_zostaje_na_stronie(

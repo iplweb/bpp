@@ -16753,8 +16753,8 @@ msgid "Odpowiada model AI: <strong>%(model)s</strong>. Może się pomylić — s
 msgstr "Your question is answered by the AI model <strong>%(model)s</strong>. It can make mistakes — check the generated query above the results or, in the author ranking, the years, unit and order."
 
 #: ai_search/templates/ai_search/zapytanie_ai.html
-msgid "Razem z pytaniem wysyłamy opis budowy bazy (nazwy pól i wartości list, np. języki, konferencje, tytuły książek). Nie wysyłamy Twojego loginu ani wyników wyszukiwania."
-msgstr "Along with the question we send a description of the database structure (field names and list values, e.g. languages, conferences, book titles). We do not send your login or the search results."
+msgid "Razem z pytaniem wysyłamy opis budowy bazy (nazwy pól i wartości list, np. języki, konferencje, tytuły książek). Gdy pytasz o czasopismo, jednostkę, wydawcę lub konferencję, możemy dosłać ich podobne nazwy z BPP. Nie wysyłamy Twojego loginu ani wyników wyszukiwania."
+msgstr "Along with the question we send a description of the database structure (field names and list values, e.g. languages, conferences, book titles). When you ask about a journal, unit, publisher or conference, we may also send similar names from BPP. We do not send your login or the search results."
 
 #: ai_search/templates/ai_search/zapytanie_ai.html
 msgid "Zapisujemy pytanie, odpowiedź modelu, koszt, datę i Twój login. Ten dziennik widzą administratorzy BPP."
@@ -16856,6 +16856,10 @@ msgstr "Waiting for the AI to answer"
 #: ai_search/templates/ai_search/zapytanie_ai.html
 msgid "Odbieranie odpowiedzi AI"
 msgstr "Receiving the AI’s answer"
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "AI sprawdza nazwy w BPP"
+msgstr "The AI is checking names in BPP"
 
 #: ai_search/templates/ai_search/zapytanie_ai.html
 msgid "Sprawdzanie odpowiedzi w BPP"
