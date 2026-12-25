@@ -1,1 +1,0 @@
-Pole „Kod weryfikacyjny Google Search Console” w ustawieniach uczelni działa: po wpisaniu nazwy pliku od Google (albo samego kodu) BPP sam podaje plik weryfikacyjny w domenie uczelni. Dotąd pole nie miało żadnego skutku. Gdy kod jest ustawiony na serwerze, pole może zostać puste.
