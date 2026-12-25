@@ -19,6 +19,15 @@
     var KEY = "bpp:zapytanie:history";
     var MAX = 20;
 
+    // FD 669: teksty po polsku jako msgid; po angielsku z katalogu
+    // jsi18n-en.js (window.gettext).
+    function _(tekst) {
+        return window.gettext ? window.gettext(tekst) : tekst;
+    }
+    function jezyk() {
+        return document.documentElement.lang === "en" ? "en-GB" : "pl-PL";
+    }
+
     function load() {
         try {
             var raw = localStorage.getItem(KEY);
@@ -37,17 +46,17 @@
 
     function fmtRelative(ts) {
         var diff = (Date.now() - ts) / 1000;
-        if (diff < 60) return "przed chwilą";
-        if (diff < 3600) return Math.floor(diff / 60) + " min temu";
-        if (diff < 86400) return Math.floor(diff / 3600) + " godz. temu";
-        if (diff < 7 * 86400) return Math.floor(diff / 86400) + " dni temu";
+        if (diff < 60) return _("przed chwilą");
+        if (diff < 3600) return _("%s min temu").replace("%s", Math.floor(diff / 60));
+        if (diff < 86400) return _("%s godz. temu").replace("%s", Math.floor(diff / 3600));
+        if (diff < 7 * 86400) return _("%s dni temu").replace("%s", Math.floor(diff / 86400));
         var d = new Date(ts);
-        return d.toLocaleDateString("pl-PL");
+        return d.toLocaleDateString(jezyk());
     }
 
     function fmtCount(n) {
         if (typeof n !== "number") return "—";
-        return n.toLocaleString("pl-PL");
+        return n.toLocaleString(jezyk());
     }
 
     function recordCurrent() {
@@ -79,7 +88,7 @@
         link.href = "?model=" + encodeURIComponent(item.model) +
             "&query=" + encodeURIComponent(item.query);
         link.className = "history-query";
-        link.title = "Kliknij, aby przywrócić to zapytanie";
+        link.title = _("Kliknij, aby przywrócić to zapytanie");
         link.textContent = item.query;
         queryTd.appendChild(link);
 
@@ -88,15 +97,15 @@
         countTd.textContent = fmtCount(item.count);
 
         var timeTd = document.createElement("td");
-        timeTd.title = new Date(item.ts).toLocaleString("pl-PL");
+        timeTd.title = new Date(item.ts).toLocaleString(jezyk());
         timeTd.textContent = fmtRelative(item.ts);
 
         var actionsTd = document.createElement("td");
         var rm = document.createElement("button");
         rm.type = "button";
         rm.className = "history-remove";
-        rm.title = "Usuń ten wpis z historii";
-        rm.setAttribute("aria-label", "Usuń wpis");
+        rm.title = _("Usuń ten wpis z historii");
+        rm.setAttribute("aria-label", _("Usuń wpis"));
         rm.textContent = "✕"; // ✕
         rm.dataset.ts = String(item.ts);
         rm.addEventListener("click", function(e) {
@@ -142,7 +151,7 @@
         var clearBtn = document.getElementById("zapytanie-history-clear");
         if (clearBtn) {
             clearBtn.addEventListener("click", function() {
-                if (window.confirm("Wyczyścić całą historię zapytań?")) {
+                if (window.confirm(_("Wyczyścić całą historię zapytań?"))) {
                     save([]);
                     render();
                 }

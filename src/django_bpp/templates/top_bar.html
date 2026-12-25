@@ -278,12 +278,12 @@
                         {% if ZGLASZANIE_OSIAGNIEC_ARTYSTYCZNYCH %}
                             <li>
                                 <a href="{% url "osiagniecia_artystyczne:zglos" %}">
-                                    <i class="fi-paint-bucket" aria-hidden="true"></i> zgłoś osiągnięcie artystyczne
+                                    <i class="fi-paint-bucket" aria-hidden="true"></i> {% translate "zgłoś osiągnięcie artystyczne" %}
                                 </a>
                             </li>
                             <li>
                                 <a href="{% url "osiagniecia_artystyczne:moje" %}">
-                                    <i class="fi-list" aria-hidden="true"></i> moje osiągnięcia artystyczne
+                                    <i class="fi-list" aria-hidden="true"></i> {% translate "moje osiągnięcia artystyczne" %}
                                 </a>
                             </li>
                         {% endif %}

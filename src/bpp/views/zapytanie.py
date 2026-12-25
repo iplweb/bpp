@@ -10,6 +10,8 @@ from django.core.paginator import Paginator
 from django.db.models import Sum
 from django.http import Http404, HttpResponse, JsonResponse
 from django.urls import NoReverseMatch, reverse
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
 from django.views.generic import FormView, View
 from djangoql.breakdown import explain
 from djangoql.exceptions import DjangoQLError
@@ -49,8 +51,8 @@ MODEL_REKORD = "rekord"
 MODEL_AUTOR = "autor"
 
 MODEL_CHOICES = (
-    (MODEL_REKORD, "Rekord"),
-    (MODEL_AUTOR, "Autor"),
+    (MODEL_REKORD, _("Rekord")),
+    (MODEL_AUTOR, _("Autor")),
 )
 
 MODELS = {
@@ -71,17 +73,17 @@ POSTAC_REKORDY = "rekordy"
 POSTAC_PIVOT = "pivot"
 
 POSTACIE_REKORD = (
-    (POSTAC_REKORDY, "rekordy (ID + akcje)"),
-    ("list", "lista"),
-    ("table", "tabela"),
-    ("pkt_wewn", "punktacja z wewnętrzną"),
-    ("pkt_wewn_bez", "punktacja sumaryczna"),
+    (POSTAC_REKORDY, _("rekordy (ID + akcje)")),
+    ("list", _("lista")),
+    ("table", _("tabela")),
+    ("pkt_wewn", _("punktacja z wewnętrzną")),
+    ("pkt_wewn_bez", _("punktacja sumaryczna")),
     ("bibtex", "BibTeX"),
-    (POSTAC_PIVOT, "tabela krzyżowa"),
+    (POSTAC_PIVOT, _("tabela krzyżowa")),
 )
 POSTACIE_AUTOR = (
-    (POSTAC_REKORDY, "autorzy (ID + akcje)"),
-    (POSTAC_PIVOT, "tabela krzyżowa"),
+    (POSTAC_REKORDY, _("autorzy (ID + akcje)")),
+    (POSTAC_PIVOT, _("tabela krzyżowa")),
 )
 
 
@@ -188,12 +190,12 @@ def wykonaj_zapytanie(model_key, query, uczelnia=None):
 EXAMPLES = [
     {
         "level": 1,
-        "title": "Podstawowe",
-        "subtitle": "jeden, dwa warunki",
+        "title": _("Podstawowe"),
+        "subtitle": _("jeden, dwa warunki"),
         "groups": [
             {
                 "model": MODEL_REKORD,
-                "label": "Rekord",
+                "label": _("Rekord"),
                 "items": [
                     ("", 'tytul_oryginalny ~ "nowotwor"'),
                     ("", "rok = 2024"),
@@ -201,25 +203,25 @@ EXAMPLES = [
                     ("", 'charakter_formalny.skrot = "AC"'),
                     ("", 'tytul_oryginalny ~ "covid" and rok = 2023'),
                     ("", 'doi != ""'),
-                    ("Po autorze (autocomplete)", 'autorzy.autor__rel = "Kowalski"'),
+                    (_("Po autorze (autocomplete)"), 'autorzy.autor__rel = "Kowalski"'),
                     (
-                        "Po jednostce (autocomplete)",
+                        _("Po jednostce (autocomplete)"),
                         'autorzy.jednostka__rel = "Kardiologii"',
                     ),
                 ],
             },
             {
                 "model": MODEL_AUTOR,
-                "label": "Autor",
+                "label": _("Autor"),
                 "items": [
                     ("", 'nazwisko ~ "Kowal"'),
                     ("", 'tytul.skrot = "prof."'),
                     ("", 'nazwisko = "Kowalski" and imiona = "Jan"'),
                     ("", 'orcid != ""'),
                     ("", 'aktualna_jednostka.nazwa ~ "Medycyny"'),
-                    ("Po tytule (autocomplete)", 'tytul__rel = "prof."'),
+                    (_("Po tytule (autocomplete)"), 'tytul__rel = "prof."'),
                     (
-                        "Po jednostce (autocomplete)",
+                        _("Po jednostce (autocomplete)"),
                         'aktualna_jednostka__rel = "Kardiologii"',
                     ),
                 ],
@@ -228,84 +230,84 @@ EXAMPLES = [
     },
     {
         "level": 2,
-        "title": "Średnie",
-        "subtitle": "wiele warunków, relacje, listy in (...)",
+        "title": _("Średnie"),
+        "subtitle": _("wiele warunków, relacje, listy in (...)"),
         "groups": [
             {
                 "model": MODEL_REKORD,
-                "label": "Rekord",
+                "label": _("Rekord"),
                 "items": [
                     (
-                        "Wysoko punktowane prace ostatnich trzech lat",
+                        _("Wysoko punktowane prace ostatnich trzech lat"),
                         "rok >= 2022 and punkty_mnisw >= 100",
                     ),
                     (
-                        "Wysoki Impact Factor z zakresu lat",
+                        _("Wysoki Impact Factor z zakresu lat"),
                         "impact_factor > 5 and rok in (2022, 2023, 2024)",
                     ),
                     (
-                        "Brak DOI mimo wysokiej punktacji (do uzupełnienia)",
+                        _("Brak DOI mimo wysokiej punktacji (do uzupełnienia)"),
                         'punkty_mnisw >= 70 and doi = ""',
                     ),
                     (
-                        "Często cytowane, ale nierecenzowane",
+                        _("Często cytowane, ale nierecenzowane"),
                         "liczba_cytowan > 10 and recenzowana = False",
                     ),
                     (
-                        "Konkretny charakter + zakres punktów",
+                        _("Konkretny charakter + zakres punktów"),
                         'charakter_formalny.skrot = "AC" and punkty_mnisw >= 40 '
                         "and punkty_mnisw <= 100",
                     ),
                     (
-                        "Konkretne źródło + lata",
+                        _("Konkretne źródło + lata"),
                         'zrodlo.nazwa ~ "Nature" and rok >= 2020',
                     ),
                     (
-                        "Polskojęzyczne artykuły",
+                        _("Polskojęzyczne artykuły"),
                         'jezyk.skrot = "pol" and charakter_formalny.skrot = "AC"',
                     ),
                     (
-                        "Open Access z ostatnich lat",
+                        _("Open Access z ostatnich lat"),
                         "openaccess_tryb_dostepu != None and rok >= 2023",
                     ),
                     (
-                        "Słowa kluczowe w tytule (combo OR)",
+                        _("Słowa kluczowe w tytule (combo OR)"),
                         'tytul_oryginalny ~ "COVID" or tytul_oryginalny ~ "SARS-CoV"',
                     ),
                     (
-                        "Rekordy bez WWW i bez DOI (do redakcji)",
+                        _("Rekordy bez WWW i bez DOI (do redakcji)"),
                         'www = "" and doi = "" and rok >= 2023',
                     ),
                 ],
             },
             {
                 "model": MODEL_AUTOR,
-                "label": "Autor",
+                "label": _("Autor"),
                 "items": [
                     (
-                        "Profesorowie z wpisanym ORCID",
+                        _("Profesorowie z wpisanym ORCID"),
                         'tytul.skrot = "prof." and orcid != ""',
                     ),
                     (
-                        "Mają ORCID, ale brak go w PBN",
+                        _("Mają ORCID, ale brak go w PBN"),
                         'orcid != "" and orcid_w_pbn = False',
                     ),
                     (
-                        "Z konkretnej jednostki (LIKE po nazwie)",
+                        _("Z konkretnej jednostki (LIKE po nazwie)"),
                         'aktualna_jednostka.nazwa ~ "Medycyny" and '
                         'tytul.skrot startswith "dr"',
                     ),
                     (
-                        "Brak e-maila, ale jest ORCID",
+                        _("Brak e-maila, ale jest ORCID"),
                         'email = "" and orcid != ""',
                     ),
                     (
-                        "Konkretna jednostka po skrócie + filtr po nazwisku",
+                        _("Konkretna jednostka po skrócie + filtr po nazwisku"),
                         'nazwisko startswith "Now" and '
                         'aktualna_jednostka.skrot = "II WL"',
                     ),
                     (
-                        "Doktoraty + asystenci (zbiór tytułów)",
+                        _("Doktoraty + asystenci (zbiór tytułów)"),
                         'tytul.skrot in ("dr", "dr hab.", "mgr")',
                     ),
                 ],
@@ -314,59 +316,63 @@ EXAMPLES = [
     },
     {
         "level": 3,
-        "title": "Zaawansowane",
-        "subtitle": "grupowanie nawiasami, negacja, złożone audyty",
+        "title": _("Zaawansowane"),
+        "subtitle": _("grupowanie nawiasami, negacja, złożone audyty"),
         "groups": [
             {
                 "model": MODEL_REKORD,
-                "label": "Rekord",
+                "label": _("Rekord"),
                 "items": [
                     # Tu (na początku) `examples_z_okresami` wstawia audyt
                     # ewaluacyjny — po jednym przykładzie na okres ewaluacji.
                     (
-                        "Grupowanie (rok OR + charakter OR) × punktacja",
+                        _("Grupowanie (rok OR + charakter OR) × punktacja"),
                         "(rok = 2024 or rok = 2025) and "
                         '(charakter_formalny.skrot = "AC" or '
                         'charakter_formalny.skrot = "AOR") and punkty_mnisw >= 100',
                     ),
                     (
-                        "Negacja: wszystko poza artykułami z czasopism, IF>=3, od 2023",
+                        _(
+                            "Negacja: wszystko poza artykułami z czasopism, IF>=3, od 2023"
+                        ),
                         'charakter_formalny.skrot != "AC" and rok >= 2023 '
                         "and impact_factor > 3",
                     ),
                     (
-                        "Wieloklauzulowo: tytuł × język × liczba autorów × rok",
+                        _("Wieloklauzulowo: tytuł × język × liczba autorów × rok"),
                         '(tytul_oryginalny ~ "COVID" or tytul_oryginalny ~ "SARS") '
                         'and jezyk.skrot in ("ang", "pol") and '
                         "liczba_autorow >= 3 and rok = 2023",
                     ),
                     (
-                        "Wydawcy Elsevier/Springer/Wiley + przedział punktów",
+                        _("Wydawcy Elsevier/Springer/Wiley + przedział punktów"),
                         '(wydawca.nazwa ~ "Elsevier" or wydawca.nazwa ~ "Springer" '
                         'or wydawca.nazwa ~ "Wiley") and rok >= 2022 '
                         "and punkty_mnisw >= 70 and punkty_mnisw <= 200",
                     ),
                     (
-                        "Hot & trending: cytowane >50 razy w okresie, IF>5",
+                        _("Hot & trending: cytowane >50 razy w okresie, IF>5"),
                         "liczba_cytowan > 50 and rok >= 2020 and impact_factor > 5",
                     ),
                     (
-                        "Audyt jakości danych — artykuły 2024+ bez DOI/WWW",
+                        _("Audyt jakości danych — artykuły 2024+ bez DOI/WWW"),
                         'charakter_formalny.skrot = "AC" and rok >= 2024 '
                         'and doi = "" and www = "" and recenzowana = True',
                     ),
                     (
-                        "Top-tier OA z Nature/Cell/Science/Lancet",
+                        _("Top-tier OA z Nature/Cell/Science/Lancet"),
                         'zrodlo.nazwa in ("Nature", "Cell", "Science", '
                         '"The Lancet") and rok > 2020 and '
                         "openaccess_tryb_dostepu != None",
                     ),
                     (
-                        "Zmienione od początku roku z adnotacjami",
+                        _("Zmienione od początku roku z adnotacjami"),
                         'ostatnio_zmieniony >= "2025-01-01" and adnotacje != ""',
                     ),
                     (
-                        "Wielowarunkowa granica IF + zakres punktow + minimum cytowan",
+                        _(
+                            "Wielowarunkowa granica IF + zakres punktow + minimum cytowan"
+                        ),
                         "impact_factor >= 5 and impact_factor <= 10 and "
                         "punkty_mnisw >= 100 and liczba_cytowan >= 5",
                     ),
@@ -374,31 +380,31 @@ EXAMPLES = [
             },
             {
                 "model": MODEL_AUTOR,
-                "label": "Autor",
+                "label": _("Autor"),
                 "items": [
                     (
-                        "Profesorowie z jednostki + ORCID + brak w PBN",
+                        _("Profesorowie z jednostki + ORCID + brak w PBN"),
                         'tytul.skrot in ("prof.", "prof. dr hab.") and '
                         'aktualna_jednostka.skrot startswith "I WL" and '
                         'orcid != "" and orcid_w_pbn = False',
                     ),
                     (
-                        "Dwie jednostki + tytuł dr/dr hab. + jest ORCID",
+                        _("Dwie jednostki + tytuł dr/dr hab. + jest ORCID"),
                         '(aktualna_jednostka.skrot = "II WL" or '
                         'aktualna_jednostka.skrot = "WLS") and '
                         'tytul.skrot startswith "dr" and orcid != ""',
                     ),
                     (
-                        "Brak e-maila, ale jest ORCID (do uzupełnienia kontaktu)",
+                        _("Brak e-maila, ale jest ORCID (do uzupełnienia kontaktu)"),
                         'email = "" and orcid != "" and '
                         'tytul.skrot in ("dr", "dr hab.", "prof.")',
                     ),
                     (
-                        "Format ORCID nieprawidłowy (nie zaczyna się od '0000-')",
+                        _("Format ORCID nieprawidłowy (nie zaczyna się od '0000-')"),
                         'orcid != "" and orcid not startswith "0000-"',
                     ),
                     (
-                        "Wszystkie z aktualną jednostką, oprócz mgr/mgr inż.",
+                        _("Wszystkie z aktualną jednostką, oprócz mgr/mgr inż."),
                         "aktualna_jednostka != None and "
                         'tytul.skrot not in ("mgr", "mgr inz.")',
                     ),
@@ -417,8 +423,11 @@ def przyklady_okresow_ewaluacji():
 
     return [
         (
-            "Audyt ewaluacyjny — tylko recenzowane, z DOI, "
-            f"w okresie {okres}, min. 70 pkt",
+            gettext(
+                "Audyt ewaluacyjny — tylko recenzowane, z DOI, "
+                "w okresie %(okres)s, min. 70 pkt"
+            )
+            % {"okres": okres},
             'recenzowana = True and doi != "" and '
             f"rok in ({', '.join(str(rok) for rok in okres.lata)}) "
             "and punkty_mnisw >= 70",
@@ -450,14 +459,14 @@ def examples_z_okresami():
 # parse_pivot_params_autor cicho zamieniłby go na domyślny, dając preset
 # pokazujący nie to, co obiecuje etykieta.
 PIVOT_PRESETY_AUTOR = (
-    ("Struktura kadrowa", "jednostka", "tytul", "liczba_autorow"),
-    ("Audyt kompletności ORCID", "jednostka", "ma_orcid", "liczba_autorow"),
-    ("Gotowość do PBN", "jednostka", "ma_pbn_uid", "liczba_autorow"),
-    ("Struktura płci wg tytułów", "tytul", "plec", "liczba_autorow"),
-    ("Produktywność jednostek", "jednostka", "rok", "liczba_prac"),
-    ("Ranking autorów (slotowy)", "autor", "rok", "suma_slotow"),
-    ("Udziały dyscyplinowe", "dyscyplina", "rok", "suma_slotow"),
-    ("Wkład punktowy jednostek", "jednostka", "rok", "suma_pkdaut"),
+    (_("Struktura kadrowa"), "jednostka", "tytul", "liczba_autorow"),
+    (_("Audyt kompletności ORCID"), "jednostka", "ma_orcid", "liczba_autorow"),
+    (_("Gotowość do PBN"), "jednostka", "ma_pbn_uid", "liczba_autorow"),
+    (_("Struktura płci wg tytułów"), "tytul", "plec", "liczba_autorow"),
+    (_("Produktywność jednostek"), "jednostka", "rok", "liczba_prac"),
+    (_("Ranking autorów (slotowy)"), "autor", "rok", "suma_slotow"),
+    (_("Udziały dyscyplinowe"), "dyscyplina", "rok", "suma_slotow"),
+    (_("Wkład punktowy jednostek"), "jednostka", "rok", "suma_pkdaut"),
 )
 
 
@@ -539,10 +548,10 @@ class ZapytanieForm(forms.Form):
         choices=MODEL_CHOICES,
         widget=forms.RadioSelect,
         initial=MODEL_REKORD,
-        label="Model do przeszukania",
+        label=_("Model do przeszukania"),
     )
     query = forms.CharField(
-        label="Zapytanie DjangoQL",
+        label=_("Zapytanie DjangoQL"),
         widget=forms.Textarea(
             attrs={
                 "rows": 4,

@@ -13,6 +13,12 @@
 (function () {
   "use strict";
 
+  // FD 669: teksty po polsku jako msgid; po angielsku z katalogu
+  // jsi18n-en.js (window.gettext).
+  function _(tekst) {
+    return window.gettext ? window.gettext(tekst) : tekst;
+  }
+
   function readConfig() {
     var el = document.getElementById("zapytanie-config");
     if (!el) {
@@ -185,7 +191,7 @@
     }
 
     function showError(data) {
-      var msg = (data && data.error) || "Błąd zapytania";
+      var msg = (data && data.error) || _("Błąd zapytania");
       if (errorEl) {
         errorEl.textContent = msg;
         errorEl.hidden = false;
@@ -243,7 +249,7 @@
     function renderNode(node) {
       var li = document.createElement("li");
       li.className = "node role-" + node.role;
-      li.title = node.count + " rekord(ów) pasuje do tej gałęzi";
+      li.title = _("Liczba rekordów pasujących do tej gałęzi: %s").replace("%s", node.count);
       var count = document.createElement("span");
       count.className = "node-count";
       // Wyróżnij, gdzie wynik znika: 0 trafień = czerwone, martwa gałąź OR =
@@ -299,8 +305,7 @@
           var note = document.createElement("p");
           note.className = "zapytanie-explain-trunc";
           note.textContent =
-            "(pokazano tylko warunki najwyższego poziomu — zapytanie zbyt " +
-            "złożone, by rozbić w całości)";
+            _("(pokazano tylko warunki najwyższego poziomu — zapytanie zbyt złożone, by rozbić w całości)");
           explainTree.appendChild(note);
         }
         explainPanel.hidden = false;
