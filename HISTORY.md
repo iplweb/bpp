@@ -2,6 +2,177 @@
 
 <!-- towncrier release notes start -->
 
+## bpp 202612.1436 (2026-12-25)
+
+### Naprawione
+
+- W angielskiej wersji serwisu przetłumaczono pozycję menu „szukaj → zapytaniem”
+  oraz przykładowe pytania na stronie „Szukaj własnymi słowami (AI)”. Pytania do
+  AI można zadawać także po angielsku. ([#ai-search-tlumaczenia](https://github.com/iplweb/bpp/issues/ai-search-tlumaczenia))
+- Przerwanie ładowania strony przez przeglądarkę nie zawiesza już serwera (błąd
+  biblioteki ``asgiref``, ujawniony po przejściu na Django 6.1). ([#asgi-rozlaczenie](https://github.com/iplweb/bpp/issues/asgi-rozlaczenie))
+- Niezalogowany użytkownik, który otworzy „szukaj zapytaniem” albo „szukaj
+  własnymi słowami” (np. z zakładki lub po wygaśnięciu sesji), trafia od razu
+  na formularz logowania, a po zalogowaniu wraca na tę stronę. Wcześniej widział
+  „Brak uprawnień”. Na pozostałych stronach komunikat „Brak uprawnień” ma teraz
+  dla niezalogowanych przycisk „Zaloguj się”. ([#brak-uprawnien-logowanie](https://github.com/iplweb/bpp/issues/brak-uprawnien-logowanie))
+- Wyszukiwanie zapytaniem (DjangoQL) po słowach kluczowych rekordu, np.
+  ``slowa_kluczowe.name ~ "onkologia"``, działa — poprzednio kończyło się
+  błędem serwera, zarówno na stronie „Szukaj zapytaniem”, jak i przez API. ([#djangoql-slowa-kluczowe](https://github.com/iplweb/bpp/issues/djangoql-slowa-kluczowe))
+- Edycja autora: zmiana serwisu w kilku identyfikatorach naraz (np. zamiana
+  dwóch miejscami albo zmiana jednego na serwis usuwanego w tym samym zapisie)
+  zapisuje się poprawnie, zamiast kończyć się błędem 500. ([#identyfikatory-autora-zamiana](https://github.com/iplweb/bpp/issues/identyfikatory-autora-zamiana))
+- W angielskiej wersji serwisu przetłumaczono pozostałe polskie teksty w menu
+  (m.in. POL-on i osiągnięcia artystyczne) oraz stronę „Szukaj zapytaniem”:
+  pomoc, przykłady, postacie wyniku, historię zapytań i nagłówki wyników. ([#menu-i-zapytania-po-angielsku](https://github.com/iplweb/bpp/issues/menu-i-zapytania-po-angielsku))
+- OAI-PMH (``/oai/``): zapytanie z datą końcową (``until``) nie kończy się już
+  błędem serwera, a daty są liczone w czasie UTC, zgodnie z protokołem. Uszkodzony
+  ``resumptionToken`` lub identyfikator dostaje odpowiedź przewidzianą protokołem
+  zamiast błędu serwera, a znak sterujący w opisie jednej pracy nie wywraca całej
+  strony wyników. Publikacje zmienione w tej samej chwili mają stałą kolejność na
+  kolejnych stronach. Działają też zapytania metodą POST.
+
+  Tytuły i opisy źródła są zwykłym tekstem, bez znaczników i encji HTML
+  (``<i>``, ``&amp;``), a odpowiedź ``Identify`` podaje wymagany protokołem adres
+  administratora. Eksport CERIF (``/cerif-oai/``) nie pomija już pracy, która ma
+  w tytule znak sterujący, i nie odpowiada błędem serwera na takie znaki
+  w zapytaniu. ([#oai-daty-i-bledy](https://github.com/iplweb/bpp/issues/oai-daty-i-bledy))
+- OAI-PMH (``/oai/``): publikacja z polskimi słowami kluczowymi nie kończy już
+  odpowiedzi błędem serwera. Każde słowo jest osobnym elementem ``dc:subject``,
+  zwracane są też angielskie słowa kluczowe. ([#oai-slowa-kluczowe](https://github.com/iplweb/bpp/issues/oai-slowa-kluczowe))
+- W panelu redagowania pola wyboru z podpowiedziami w tabelkach (np. powiązania
+  autora z jednostką) nie są już sztywno szerokie na 600 pikseli, więc formularz
+  autora mniej się przewija w bok. ([#szerokosc-tabelek-w-panelu](https://github.com/iplweb/bpp/issues/szerokosc-tabelek-w-panelu))
+- Poprawiono kontrast linków w pasku „Porady BPP” na stronie głównej uczelni
+  w motywie zielonym (WCAG 1.4.3). ([#wcag-kontrast-porady-uczelni](https://github.com/iplweb/bpp/issues/wcag-kontrast-porady-uczelni))
+- Link „Wyczyść” przy wyborze lat w wyszukiwarce prac (strona autora, jednostki
+  i źródła) jest podkreślony, więc odróżnia się od tekstu nie tylko kolorem
+  (WCAG 1.4.1). ([#wcag-link-wyczysc-lata](https://github.com/iplweb/bpp/issues/wcag-link-wyczysc-lata))
+- Przypinanie i odpinanie dyscypliny w metrykach ewaluacji: gdy publikacja została w międzyczasie usunięta albo autor nie jest już do niej przypisany z tą dyscypliną, pojawia się strona „nie znaleziono” zamiast błędu serwera. ([#przypinanie-dyscyplin-404](https://github.com/iplweb/bpp/issues/przypinanie-dyscyplin-404))
+- Podniesiono zależności, dla których opublikowano poprawki
+  bezpieczeństwa: ``certifi`` (usunięte zaufanie do root CA emSign),
+  ``Pillow`` 13, ``pypdf``, ``virtualenv``, ``Werkzeug`` i ``js-yaml``.
+  Obrazy Dockera używają teraz ``uv`` 0.13.5 oraz zaktualizowanego
+  systemowego ``pip``.
+
+### Dokumentacja
+
+- Dodano harness do mierzenia wydajności ORM-a na kopii bazy produkcyjnej
+  (``bench/``) wraz z dokumentacją (``docs/deweloper/benchmark-orm.md``):
+  liczy zapytania i czas dla prawdziwych requestów, wykrywa N+1 przez
+  *fetch modes* z Django 6.1 i weryfikuje, że optymalizacja nie zmieniła
+  wyniku strony. ([#benchmark-orm](https://github.com/iplweb/bpp/issues/benchmark-orm))
+
+### Usprawnienie
+
+- Wyszukiwanie „własnymi słowami” szuka tematu także po angielsku: „prace
+  o nowotworach” znajdą również prace z „cancer” w tytule albo w angielskich
+  słowach kluczowych. Pytanie o konkretne słowo w tytule („mają w tytule słowo
+  gleba”) dalej szuka tylko tego słowa. ([#ai-search-angielski-odpowiednik](https://github.com/iplweb/bpp/issues/ai-search-angielski-odpowiednik))
+- Gdy wyszukiwanie „własnymi słowami” (przez AI) nie jest jeszcze
+  skonfigurowane (wyłączona flaga ``BPP_AI_SEARCH_ENABLED`` lub brak klucza
+  API / adresu backendu), personel z dostępem do edytora zapytań widzi teraz
+  krótki opis funkcji i miejsce, w którym włącza ją administrator, zamiast błędu 404, a pozycja w menu jest
+  widoczna z dopiskiem „(konfiguracja)". Dla użytkowników niezalogowanych i bez
+  uprawnień nic się nie zmienia — funkcja pozostaje dla nich niewidoczna. ([#ai-search-instrukcja-konfiguracji](https://github.com/iplweb/bpp/issues/ai-search-instrukcja-konfiguracji))
+- Nowe wyszukiwanie „własnymi słowami”, przez AI (menu „szukaj”, dla osób
+  z dostępem do „szukaj zapytaniem”): pytanie wpisane po polsku jest zamieniane
+  na zapytanie i od razu pokazuje wyniki. Domyślnie wyłączone. Aby je włączyć,
+  administrator podaje klucz API francuskiej firmy Mistral — pytania są
+  przetwarzane w Unii Europejskiej, a jedno kosztuje poniżej grosza. Koszty
+  ogranicza limit dzienny i miesięczny, który działa u każdego płatnego
+  dostawcy. Każda uczelnia
+  może mieć własnego dostawcę, klucz i limity (redagowanie: Uczelnia → zakładka
+  „AI”, razem z wyłącznikiem serwera MCP dla asystentów AI), a dziennik
+  (Administracja → Dziennik zapytań AI) zapisuje pytania, odpowiedzi modelu i ich
+  koszt.
+  Można też użyć modelu DeepSeek, Claude albo modelu na własnym serwerze.
+  Nad formularzem widać, jaki model odpowiada, czy pytanie trafia na serwer w Unii
+  Europejskiej, czy poza nią, i że pytania są zapisywane. ([#ai-search-mistral](https://github.com/iplweb/bpp/issues/ai-search-mistral))
+- Wyszukiwanie „własnymi słowami” umie otworzyć ranking autorów: na pytanie „pokaż
+  najlepszych autorów” albo „kto ma najwięcej cytowań w Klinice Kardiologii od 2021
+  do 2023” BPP otwiera gotowy ranking z podanymi latami, jednostką i kolejnością.
+  „Najlepsi” to najwyższa suma punktów MNiSW, a bez podanych lat obowiązuje rok
+  domyślny z formularza rankingu; komunikat na stronie mówi, według czego i za jakie
+  lata ułożono ranking. Gdy do nazwy pasuje kilka jednostek, można wybrać jedną
+  z listy. Dziennik zapytań AI zapisuje także wybraną funkcję i jej parametry.
+  Nad formularzem są przykładowe pytania; kliknięcie wstawia je do formularza.
+  Ikony w rozwijanym menu mają teraz równy rozmiar (żarówka przy „własnymi słowami”
+  była mniejsza). ([#ai-search-ranking-autorow](https://github.com/iplweb/bpp/issues/ai-search-ranking-autorow))
+- Wyszukiwanie „własnymi słowami” szuka tematu pracy także w polskich słowach
+  kluczowych, a nie tylko w tytule: „prace o cukrzycy” znajdą też pracę, która ma
+  cukrzycę tylko wśród słów kluczowych. Kto chce szukać w jednym miejscu, pisze
+  „w tytule” albo „ze słowem kluczowym”. Rozumie też określenia liczone od dzisiaj:
+  „prace dodane do bazy w tym miesiącu”, „co dzisiaj dodano”, „dodane w ciągu
+  ostatnich 7 dni”. ([#ai-search-slowa-kluczowe-data](https://github.com/iplweb/bpp/issues/ai-search-slowa-kluczowe-data))
+- Wyszukiwanie „własnymi słowami” odpowiada na pytania „ile”: na „ile prac miał każdy
+  wydział w latach 2021–2024” albo „w jakich czasopismach publikuje Kowalski i ile
+  razy” BPP otwiera gotową tabelę krzyżową, którą można dalej zmieniać i pobrać do
+  Excela. Tabela krzyżowa ma nowe podziały: wydział (z pracami wszystkich jego
+  jednostek) oraz kwartyl w Scopus i w WoS.
+  Rzadziej też pojawia się komunikat o niedostępnej usłudze AI: model Mistral dostał
+  więcej miejsca na odpowiedź. ([#ai-search-zestawienia](https://github.com/iplweb/bpp/issues/ai-search-zestawienia))
+- API ``/api/v1/`` zwraca angielskie słowa kluczowe publikacji, patentów, prac
+  doktorskich i habilitacyjnych w nowym polu ``slowa_kluczowe_eng``. Pole
+  ``slowa_kluczowe`` pozostaje bez zmian. ([#api-slowa-kluczowe-eng](https://github.com/iplweb/bpp/issues/api-slowa-kluczowe-eng))
+- Strona potwierdzenia kasowania w module redagowania nie wypisuje już
+  wszystkich obiektów, które zostaną usunięte kaskadą — pokazuje pierwszych 100
+  i informację, ile pozycji ukryto. Pełne liczniki (ile obiektów każdego rodzaju
+  zniknie) nadal są widoczne w sekcji „Podsumowanie". Wcześniej kasowanie autora,
+  źródła albo masowe kasowanie z listy potrafiło wygenerować wielomegabajtową
+  stronę, której przeglądarka nie była w stanie wyświetlić. ([#delete-confirmation-max-display](https://github.com/iplweb/bpp/issues/delete-confirmation-max-display))
+- Listy w panelu administracyjnym korzystają z nowego trybu pobierania relacji
+  z Django 6.1 (``FETCH_PEERS``): powiązane obiekty potrzebne do wyświetlenia
+  wiersza dociągane są hurtem dla całej strony, a nie osobno dla każdego
+  wiersza. Na dużej bazie skraca to czas otwarcia list o kilkanaście do
+  kilkudziesięciu procent, zależnie od listy. ([#fetch-peers-admin](https://github.com/iplweb/bpp/issues/fetch-peers-admin))
+- Pole „Słowa kluczowe -- język angielski” w formularzach publikacji i projektów
+  podpowiada słowa użyte już w innych rekordach. ([#podpowiedzi-slow-eng](https://github.com/iplweb/bpp/issues/podpowiedzi-slow-eng))
+- Formularz projektu ma od razu pustą osobę i puste źródło finansowania, a ich pola
+  stoją jedno pod drugim zamiast w jednej, bardzo szerokiej linii. ([#projekt-formularz](https://github.com/iplweb/bpp/issues/projekt-formularz))
+- W panelu redagowania „Projekty” są w menu „Wprowadzanie danych”, a „Instytucje
+  finansujące” (słownik grantodawców) w menu „Dane systemowe”. Dotąd można było
+  do nich trafić tylko z listy na stronie głównej panelu. Rodzaje i typy osiągnięć
+  artystycznych przeniesiono do „Danych systemowych”, obok zasięgów i krajów;
+  grupa „dane systemowe” dostała do nich uprawnienia.
+  „Dane systemowe” są teraz w trzech kolumnach, a „Wprowadzanie danych” w dwóch
+  równej długości. ([#projekty-w-menu](https://github.com/iplweb/bpp/issues/projekty-w-menu))
+- Angielskie słowa kluczowe: pole formularza dzieli wklejoną listę także po
+  średnikach (dotąd tylko po przecinkach, więc lista ze średnikami zapisywała się
+  jako jedno słowo i tak trafiała do PBN). Wyszukiwanie zapytaniem (DjangoQL)
+  obsługuje pole ``slowa_kluczowe_eng``, np. ``slowa_kluczowe_eng ~ "cancer"``. ([#slowa-kluczowe-eng](https://github.com/iplweb/bpp/issues/slowa-kluczowe-eng))
+- Strona autora, strona uczelni i graf powiązań autorów są teraz automatycznie
+  sprawdzane pod kątem zgodności z WCAG 2.2 AA testem axe-core z progiem zero
+  naruszeń. Przy okazji przyciemniono dwa odcienie szarości oraz kolor linków
+  w breadcrumbs (motyw app-green) do progu kontrastu 4.5:1 (WCAG 1.4.3). ([#wcag-bramka-axe](https://github.com/iplweb/bpp/issues/wcag-bramka-axe))
+- Skrót klawiszowy ``/`` otwierający wyszukiwarkę można teraz wyłączyć —
+  przełącznik „Skróty klawiszowe" znajduje się w stopce strony. Ma to
+  znaczenie dla osób korzystających ze sterowania głosem, którym pojedyncze
+  znaki mimowolnie uruchamiały wyszukiwarkę (kryterium WCAG 2.2 AA 2.1.4).
+  Przy okazji naprawiono zdublowany obsługiwacz tego skrótu.
+
+  Graf powiązań autorów da się teraz przesuwać i przybliżać przyciskami oraz
+  klawiaturą (strzałki, plus, minus, Home), a nie wyłącznie przeciąganiem
+  myszą — kryteria 2.5.7 i 2.1.1. ([#wcag-skrot-i-graf](https://github.com/iplweb/bpp/issues/wcag-skrot-i-graf))
+- Strona „Szukaj zapytaniem” nie jest już oznaczona jako „beta” / „podgląd
+  technologiczny” i ma spokojniejszy wygląd: jeden kolor akcentu z motywu
+  instalacji, wypełniony tylko przycisk „Szukaj”, a pozostałe przyciski
+  obrysowane. Poprawiono też czytelność numeru strony wyników i kolorów
+  składni zapytania w trybie ciemnym. ([#zapytanie-wyglad](https://github.com/iplweb/bpp/issues/zapytanie-wyglad))
+- Aktualizacja do Django 6.1. Minimalna wersja Pythona to teraz 3.12
+  (wymaganie Django 6.1). Backend cache'u wrócił z forku
+  ``django-redis-iplweb`` na upstreamowy ``django-redis`` — nazwa modułu
+  w konfiguracji (``django_redis.cache.RedisCache``) się nie zmienia,
+  więc wdrożenia nie wymagają zmian. ([#django-61](https://github.com/iplweb/bpp/issues/django-61))
+
+### Usunięto
+
+- Usunięto opcjonalną integrację ze statystykami Prometheus (pakiet
+  ``django-prometheus`` oraz zmienna środowiskowa
+  ``DJANGO_BPP_ENABLE_PROMETHEUS``). Integracja była domyślnie wyłączona,
+  a pakiet blokował aktualizację do Django 6.1. ([#django-prometheus](https://github.com/iplweb/bpp/issues/django-prometheus))
+
+
 ## bpp 202612.1435 (2026-12-24)
 
 ### Naprawione
