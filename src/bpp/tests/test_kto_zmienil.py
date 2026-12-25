@@ -6,6 +6,7 @@ import pytest
 from django.contrib.admin.models import ADDITION, CHANGE, LogEntry
 from django.contrib.auth.models import AnonymousUser, Group
 from django.contrib.contenttypes.models import ContentType
+from django.db import connection
 from django.test import RequestFactory
 from django.urls import reverse
 from multiseek.logic import CONTAINS, DIFFERENT_NONE, EQUAL_NONE
@@ -13,7 +14,7 @@ from multiseek.views import MULTISEEK_SESSION_KEY
 
 from bpp.const import GR_WPROWADZANIE_DANYCH
 from bpp.djangoql_schema import BppQLSchemaOgraniczony, RekordLLMSchema
-from bpp.models import Autor, BppUser, Rekord
+from bpp.models import Autor, BppUser, Rekord, Wydawnictwo_Ciagle
 from bpp.multiseek_registry import registry
 from bpp.multiseek_registry.djangoql_export import multiseek_form_to_djangoql
 from bpp.tests.util import any_autor, any_ciagle, any_zwarte
@@ -94,6 +95,27 @@ def test_zapytanie_po_osobie_z_podpowiedzi_i_przez_relacje(prace):
     wynik = wykonaj_zapytanie("autor", 'autorzy.rekord.utworzyl = "olenka"')
     assert [a.nazwisko for a in wynik.queryset] == ["Skrzetuski"]
     assert wykonaj_zapytanie("rekord", 'utworzyl > "olenka"').error
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("pole", ["utworzyl", "ostatnio_zmienil"])
+@pytest.mark.parametrize("warunek", ["= None", "!= None", '!= "olenka"'])
+def test_duza_historia_nie_jest_przegladana_dla_kazdej_pracy(prace, pole, warunek):
+    """``NOT IN`` z listą większą niż work_mem trwało na produkcyjnych danych
+    ponad 5 minut (w planie: ``NOT (ANY (… (SubPlan 1).col1))``)."""
+    qs = wykonaj_zapytanie("rekord", f"{pole} {warunek}").queryset
+    with connection.cursor() as cursor:
+        cursor.execute("SET LOCAL work_mem = '64kB'")
+        cursor.execute(
+            "INSERT INTO django_admin_log (action_time, object_id, object_repr,"
+            " action_flag, change_message, content_type_id, user_id)"
+            " SELECT now(), g::text, '', 1, '', %s, %s"
+            " FROM generate_series(1000000, 1020000) g",
+            [ContentType.objects.get_for_model(Wydawnictwo_Ciagle).pk, prace[0].pk],
+        )
+        cursor.execute("ANALYZE django_admin_log")
+    plan = qs.explain()
+    assert "ANY" not in plan.replace("= ANY ('{", ""), plan
 
 
 @pytest.mark.django_db

@@ -1,0 +1,1 @@
+Nazwa i skrót ukrytego wydziału nie pokazują się już niezalogowanym na stronie jego jednostki (tytuł, nagłówek, okruszki), na liście jednostek i na stronie głównej. Redakcja nadal widzi je na stronie jednostki.

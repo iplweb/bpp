@@ -8,9 +8,11 @@ from html.parser import HTMLParser
 
 import pytest
 from denorm import denorms
+from django.urls import reverse
 from model_bakery import baker
 
 from bpp import const
+from bpp.metadane_cytowan import numery_isbn, numery_issn, odnosnik_autora
 from bpp.models import (
     Autor,
     Jezyk,
@@ -19,6 +21,7 @@ from bpp.models import (
     Zrodlo,
 )
 from bpp.models.wydawnictwo_ciagle import Wydawnictwo_Ciagle_Streszczenie
+from bpp.tests.test_views.seo_pomoc import Seo
 
 
 class _Meta(HTMLParser):
@@ -403,3 +406,208 @@ def test_patent(client, patent):
     assert _wartosci(meta, "eprints.type") == ["patent"]
     assert _wartosci(meta, "citation_journal_title") == []
     assert ld["@type"] == "CreativeWork"
+
+
+# --- 10. kształt ISBN i ISSN --------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "pole, numery",
+    [
+        ("", []),
+        ("brak", []),
+        ("-", []),
+        ("nie dotyczy 2024", []),
+        ("978-83-01-00000-1", ["978-83-01-00000-1"]),  # zła suma kontrolna
+        ("83 01 12345 x", ["83 01 12345 x"]),
+        ("9788301000001 (online)", ["9788301000001"]),
+        ("ISBN 978-83-01-00000-1.", ["978-83-01-00000-1"]),
+        ("ISBN-13: 978 83 01 00000 1", ["978 83 01 00000 1"]),
+        ("ISBN-13 978 83 01 00000 1", ["978 83 01 00000 1"]),
+        ("ISBN9788301000001", ["9788301000001"]),
+        (
+            "978-83-01-00000-1 (druk), 978-83-01-00001-8 (online)",
+            ["978-83-01-00000-1", "978-83-01-00001-8"],
+        ),
+        ("9788301000001 9788301000018", ["9788301000001", "9788301000018"]),
+        ("978-83-01-00000-1; 9788301000001", ["978-83-01-00000-1"]),
+        ("978-83-01-0000-1 (druk)", []),  # brakuje cyfry
+        ("978-83-01-00000-12 (druk)", []),  # nadmiarowa cyfra
+    ],
+)
+def test_numery_isbn(pole, numery):
+    assert numery_isbn(pole) == numery
+
+
+@pytest.mark.parametrize(
+    "pole, numery",
+    [
+        ("", []),
+        ("brak", []),
+        ("1234-567X", ["1234-567X"]),
+        ("12345678", ["12345678"]),
+        ("1234-5678 (print), 8765-4321", ["1234-5678", "8765-4321"]),
+        ("978-83-01-00000-1", []),
+        ("9788301000001", []),
+    ],
+)
+def test_numery_issn(pole, numery):
+    assert numery_issn(pole) == numery
+
+
+@pytest.mark.django_db
+def test_isbn_brak_nie_trafia_do_metadanych(client, wydawnictwo_zwarte):
+    wydawnictwo_zwarte.isbn = "brak"
+    wydawnictwo_zwarte.issn = "brak"
+    wydawnictwo_zwarte.save()
+
+    head, meta, ld = _strona(client, wydawnictwo_zwarte)
+
+    assert "isbn" not in ld
+    assert _wartosci(meta, "citation_isbn") == []
+    assert _wartosci(meta, "citation_issn") == []
+    assert _wartosci(meta, "prism.issn") == []
+    assert not [
+        w for w in _wartosci(meta, "DC.identifier") if w.startswith(("isbn", "issn"))
+    ]
+
+
+@pytest.mark.django_db
+def test_kilka_isbn(client, wydawnictwo_zwarte):
+    druk, online = "978-83-01-00000-1", "978-83-01-00001-8"
+    wydawnictwo_zwarte.isbn = f"{druk}, {online} (online)"
+    wydawnictwo_zwarte.save()
+
+    head, meta, ld = _strona(client, wydawnictwo_zwarte)
+
+    assert ld["isbn"] == [druk, online]
+    assert _wartosci(meta, "citation_isbn") == [druk, online]
+    assert f"isbn:{online}" in _wartosci(meta, "DC.identifier")
+
+
+@pytest.mark.django_db
+def test_rozdzial_bez_isbn_bierze_isbn_ksiazki(
+    client, zwarte_maker, wydawnictwo_zwarte
+):
+    wydawnictwo_zwarte.isbn = "978-83-01-00000-1"
+    wydawnictwo_zwarte.save()
+    rozdzial = zwarte_maker(
+        tytul_oryginalny="Rozdział",
+        wydawnictwo_nadrzedne=wydawnictwo_zwarte,
+        isbn="brak",
+    )
+
+    head, meta, ld = _strona(client, rozdzial)
+
+    assert "isbn" not in ld
+    assert ld["isPartOf"]["isbn"] == "978-83-01-00000-1"
+    assert _wartosci(meta, "citation_isbn") == ["978-83-01-00000-1"]
+
+
+@pytest.mark.django_db
+def test_issn_czasopisma_w_json_ld(client, wydawnictwo_ciagle):
+    wydawnictwo_ciagle.issn = "1234-5678"
+    wydawnictwo_ciagle.e_issn = "brak"
+    wydawnictwo_ciagle.save()
+
+    head, meta, ld = _strona(client, wydawnictwo_ciagle)
+
+    czasopismo = ld["isPartOf"]
+    while czasopismo["@type"] != "Periodical":
+        czasopismo = czasopismo["isPartOf"]
+    assert czasopismo["issn"] == "1234-5678"
+    assert _wartosci(meta, "prism.eIssn") == []
+
+
+# --- 11. odnośnik do strony autora --------------------------------------------
+
+
+@pytest.mark.django_db
+def test_autor_z_odnosnikiem_do_strony_w_bpp(client, wydawnictwo_ciagle, jednostka):
+    jawny = baker.make(Autor, nazwisko="Jawna", imiona="Ewa")
+    ukryty = baker.make(
+        Autor,
+        nazwisko="Ukryty",
+        imiona="Jan",
+        pokazuj_strone_autora=False,
+        pokazuj_w_wyszukiwaniu=False,
+        pokazuj_w_indeksie=False,
+    )
+    wydawnictwo_ciagle.dodaj_autora(jawny, jednostka)
+    wydawnictwo_ciagle.dodaj_autora(ukryty, jednostka)
+
+    head, meta, ld = _strona(client, wydawnictwo_ciagle)
+
+    jawny.refresh_from_db()
+    ukryty.refresh_from_db()
+    osoby = {o["familyName"]: o for o in ld["author"]}
+    url = f"http://testserver{jawny.get_absolute_url()}"
+    assert osoby["Jawna"]["url"] == url
+    assert osoby["Jawna"]["@id"] == f"{url}#osoba"
+    assert "url" not in osoby["Ukryty"]
+    assert "@id" not in osoby["Ukryty"]
+    assert ukryty.get_absolute_url() not in head
+
+
+@pytest.mark.django_db
+def test_odnosniki_autorow_bez_zapytan(
+    rf, wydawnictwo_ciagle, jednostka, django_assert_num_queries
+):
+    for n in range(3):
+        wydawnictwo_ciagle.dodaj_autora(
+            baker.make(Autor, nazwisko=f"Nowak{n}", imiona="Jan"), jednostka
+        )
+    autorzy = list(wydawnictwo_ciagle.autorzy_dla_opisu())
+    request = rf.get("/")
+
+    with django_assert_num_queries(0):
+        odnosniki = [odnosnik_autora(request, a.autor) for a in autorzy]
+    assert all(odnosniki)
+
+
+# --- 12. okruszki, pełny rekord -----------------------------------------------
+
+
+@pytest.mark.django_db
+def test_okruszki_strony_publikacji(client, wydawnictwo_ciagle):
+    wydawnictwo_ciagle.tytul_oryginalny = 'Wpływ H<sub>2</sub>O &amp; "x" przy p &lt; 5'
+    wydawnictwo_ciagle.save()
+    denorms.flush()
+    wydawnictwo_ciagle.refresh_from_db()
+
+    res = client.get(wydawnictwo_ciagle.get_absolute_url() + "?utm_source=x")
+    seo = Seo(res)
+
+    adres = f"http://testserver{wydawnictwo_ciagle.get_absolute_url()}"
+    assert seo.kanoniczny == adres
+    # Blok publikacji zostaje pierwszy.
+    assert seo.wezly[0]["@type"] == "ScholarlyArticle"
+    assert seo.okruszki[1:] == [
+        ("Wyszukiwanie", f"http://testserver{reverse('multiseek:index')}"),
+        ('Wpływ H2O & "x" przy p < 5', adres),
+    ]
+
+
+@pytest.mark.django_db
+def test_pelny_rekord_seo(client, wydawnictwo_ciagle):
+    wydawnictwo_ciagle.tytul_oryginalny = 'Badanie &amp; "analiza" <i>in vitro</i>'
+    wydawnictwo_ciagle.save()
+    denorms.flush()
+    wydawnictwo_ciagle.refresh_from_db()
+    url = reverse("bpp:browse_praca_pelny_rekord", args=(wydawnictwo_ciagle.slug,))
+
+    seo = Seo(client.get(url + "?a=1"))
+
+    adres = f"http://testserver{wydawnictwo_ciagle.get_absolute_url()}"
+    tytul = 'Badanie & "analiza" in vitro'
+    assert seo.kanoniczny == seo.meta["og:url"] == adres
+    assert seo.tytul.startswith(f"Pełny rekord — {tytul} - ")
+    assert seo.meta["og:title"] == f"Pełny rekord — {tytul}"
+    opis = f"Pełny rekord w formacie Dublin Core: {tytul}"
+    assert seo.meta["description"] == seo.meta["og:description"] == opis
+    # Tylko okruszki: publikację opisuje jej własna strona.
+    assert [w["@type"] for w in seo.wezly] == ["BreadcrumbList"]
+    assert seo.okruszki[-2:] == [
+        (tytul, adres),
+        ("Pełny rekord", f"http://testserver{url}"),
+    ]

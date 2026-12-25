@@ -8,22 +8,10 @@
 {% endblock %}
 
 {% block extratitle %}
-    {% blocktranslate %}Publikacje z roku {{ year }}{% endblocktranslate %}
+    {{ seo.tytul }}
 {% endblock %}
 
 {% block content %}
-    <!-- SEO-friendly structured data -->
-    <script type="application/ld+json">
-    {
-      "@context": "http://schema.org",
-      "@type": "CollectionPage",
-      "name": "{% blocktranslate %}Publikacje z roku {{ year }}{% endblocktranslate %}",
-      "description": "{% blocktranslate %}Lista publikacji naukowych z roku {{ year }}{% endblocktranslate %}",
-      "url": "{{ request.build_absolute_uri }}",
-      "numberOfItems": "{{ total_count }}"
-    }
-    </script>
-
     <!-- Modern Header Section -->
     <div class="modern-header">
         <div class="grid-x grid-margin-x align-middle">

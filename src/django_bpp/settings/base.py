@@ -600,7 +600,6 @@ INSTALLED_APPS = [
     "celery",
     "django_celery_results",
     "flexible_reports",
-    "static_sitemaps",
     "cookielaw",
     "taggit",
     "columns",
@@ -614,6 +613,8 @@ INSTALLED_APPS = [
     # dal 3.3.0-release, musi być naprawiony o ten błąd:
     # https://github.com/yourlabs/django-autocomplete-light/issues/981
     "bpp",
+    # Po "bpp" — komenda refresh_sitemap z bpp zastępuje tę z biblioteki.
+    "static_sitemaps",
     "ai_search",
     "crossref_bpp",
     "pbn_api",
@@ -2082,9 +2083,8 @@ TINYMCE_DEFAULT_CONFIG = {
 
 #
 # django-static-sitemaps
-# W trybie multi-hosted można wyłączyć sitemaps ustawiając
-# DJANGO_BPP_ENABLE_SITEMAPS=False, ponieważ static-sitemaps
-# generuje sitemapę tylko dla jednej domeny (SITE_ID).
+# Przy kilku uczelniach każda ma własną mapę w swojej domenie
+# (django_bpp.mapy_strony). DJANGO_BPP_ENABLE_SITEMAPS=False wyłącza mapy.
 #
 
 ENABLE_SITEMAPS = env("DJANGO_BPP_ENABLE_SITEMAPS", default=True, cast=bool)

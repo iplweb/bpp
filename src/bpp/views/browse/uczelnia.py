@@ -4,9 +4,10 @@ from cacheops import cached
 from django.db.models.query_utils import Q
 from django.http import Http404
 from django.shortcuts import redirect
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.decorators import method_decorator
-from django.utils.translation import get_language
+from django.utils.translation import get_language, gettext
 from django.views.generic import DetailView, TemplateView
 from siteblog.models import Article
 
@@ -14,10 +15,20 @@ from bpp.cache_strony_glownej import generacja_strony_glownej, uniewaznij_strone
 from bpp.liczniki_strony_glownej import liczniki_do_szablonu, policz_liczniki
 from bpp.models import Rekord, Uczelnia, Wydawnictwo_Ciagle_Streszczenie
 from bpp.rekord_usuniety import RekordUsunietyDetailMixin
+from bpp.seo import (
+    StronaSeo,
+    adres_strony,
+    bez_pustych,
+    id_uczelni,
+    tekst_seo,
+)
 from bpp.stary_slug import PrzekierowanieZeStaregoSlugaMixin
+from bpp.templatetags.media_utils import media_exists
+from bpp.util import ror
 from bpp.util.uczelnia_scope import scope_rekord_do_uczelni, tylko_jedna_uczelnia
 from bpp.util.ukryte_statusy import wyklucz_ukryte_statusy
 from bpp.views.cache_publiczny import cache_publiczny, uniewaznij_cache_publiczny
+from django_bpp.jezyk import tytul_serwisu
 
 
 def invalidate_uczelnia_cache_on_article_change(sender, instance, **kwargs):
@@ -160,6 +171,135 @@ def get_uczelnia_context_data(uczelnia, article_slug=None, jezyk=None):
     return context
 
 
+def _uczelnia_hosta(request, uczelnia):
+    """Czy ``uczelnia`` to gospodarz bieżącego hosta (jej strona to „/”)."""
+    gospodarz = Uczelnia.objects.get_for_request(request)
+    return gospodarz is not None and gospodarz.pk == uczelnia.pk
+
+
+def _adres_i_id_uczelni(request, uczelnia):
+    """Ścieżka kanoniczna strony uczelni i ``@id`` jej węzła schema.org.
+
+    „/#uczelnia” oznacza w całym serwisie gospodarza hosta, więc inna
+    uczelnia oglądana na tym samym hoście dostaje własny identyfikator.
+    """
+    if _uczelnia_hosta(request, uczelnia):
+        return "/", id_uczelni(request)
+    sciezka = reverse("bpp:browse_uczelnia", args=(uczelnia.slug,))
+    return sciezka, adres_strony(request, sciezka) + "#uczelnia"
+
+
+def _logo_seo(uczelnia):
+    """Adres logo, które pokazuje strona główna, albo ``""``."""
+    logo = uczelnia.logo_www
+    return logo.url if logo and media_exists(logo) else ""
+
+
+def seo_uczelni(request, uczelnia):
+    """Metadane strony głównej uczelni.
+
+    Zależą od hosta i języka, więc NIE mogą powstawać w cache'owanej
+    wspólnie ``get_uczelnia_context_data``.
+    """
+    sciezka, id_wezla = _adres_i_id_uczelni(request, uczelnia)
+    url = adres_strony(request, sciezka)
+    logo = _logo_seo(uczelnia)
+    nazwa = tekst_seo(uczelnia.nazwa_wyswietlana)
+    nazwa_serwisu = tytul_serwisu(uczelnia.skrot)
+
+    wezel = {
+        "@type": "CollegeOrUniversity",
+        "@id": id_wezla,
+        "name": nazwa,
+        "alternateName": tekst_seo(uczelnia.skrot),
+        "url": url,
+        "logo": adres_strony(request, logo) if logo else "",
+    }
+    if ror.poprawny(uczelnia.ror_id):
+        adres_ror = ror.normalizuj(uczelnia.ror_id)
+        wezel["identifier"] = {
+            "@type": "PropertyValue",
+            "propertyID": "ROR",
+            "value": adres_ror,
+        }
+        wezel["sameAs"] = adres_ror
+    wezly = [bez_pustych(wezel)]
+
+    # Serwis pod tym hostem należy do jego gospodarza — strona innej
+    # uczelni nie opisuje więc węzła ``WebSite``.
+    if sciezka == "/":
+        wezly.insert(
+            0,
+            {
+                "@type": "WebSite",
+                "@id": adres_strony(request, "/#strona"),
+                "name": nazwa_serwisu,
+                "url": url,
+                "inLanguage": get_language(),
+                "publisher": {"@id": id_wezla},
+            },
+        )
+
+    return StronaSeo(
+        request=request,
+        tytul=f"{nazwa} - {nazwa_serwisu}",
+        opis=gettext(
+            "Publikacje naukowe pracowników %(uczelnia)s. "
+            "Wyszukiwanie według autora, tytułu i roku."
+        )
+        % {"uczelnia": uczelnia.nazwa_dopelniacz()},
+        sciezka=sciezka,
+        wezly=wezly,
+        obraz=logo,
+    )
+
+
+def seo_artykulu(request, uczelnia, article):
+    """Metadane opublikowanego artykułu, w języku pokazywanej treści."""
+    sciezka_uczelni, id_wezla = _adres_i_id_uczelni(request, uczelnia)
+    nazwa = tekst_seo(uczelnia.nazwa_wyswietlana)
+    tresc = article.localized()
+    sciezka = reverse("bpp:browse_artykul", args=(uczelnia.slug, tresc.slug))
+
+    okruszki = [(tresc.title, sciezka)]
+    if sciezka_uczelni != "/":
+        okruszki.insert(0, (nazwa, sciezka_uczelni))
+
+    seo = StronaSeo(
+        request=request,
+        tytul=tresc.title,
+        opis=tekst_seo(tresc.article_body.content) or tresc.title,
+        sciezka=sciezka,
+        okruszki=okruszki,
+        typ_og="article",
+        obraz=_logo_seo(uczelnia),
+    )
+    wezel_uczelni = {
+        "@type": "CollegeOrUniversity",
+        "@id": id_wezla,
+        "name": nazwa,
+        "url": adres_strony(request, sciezka_uczelni),
+    }
+    # Artykuł z zaplanowaną publikacją bywa zapisany po raz ostatni przed
+    # nią — data zmiany nie może wyprzedzać daty publikacji.
+    zmieniono = max(article.modified, article.published_on)
+    seo.wezly.append(
+        {
+            "@type": "NewsArticle",
+            "@id": seo.url + "#artykul",
+            "headline": seo.tytul,
+            "description": seo.opis,
+            "datePublished": timezone.localtime(article.published_on).isoformat(),
+            "dateModified": timezone.localtime(zmieniono).isoformat(),
+            "inLanguage": tresc.language,
+            "mainEntityOfPage": seo.url,
+            "author": wezel_uczelni,
+            "publisher": wezel_uczelni,
+        }
+    )
+    return seo
+
+
 def conditional(**kwargs):
     """A wrapper around :func:`django.views.decorators.http.condition` that
     works for methods (i.e. class-based views).
@@ -226,6 +366,12 @@ class UczelniaView(
             self.request,
             "ignoruj_grupe",
         )
+        # Podgląd redaktora (szkic, przyszła data) nie dostaje metadanych —
+        # szablon oznacza go ``noindex``.
+        if not article_slug:
+            context["seo"] = seo_uczelni(self.request, self.object)
+        elif not context.get("article_podglad"):
+            context["seo"] = seo_artykulu(self.request, self.object, context["article"])
         context.update(kwargs)
         return super().get_context_data(**context)
 
@@ -275,7 +421,20 @@ class WyswietlDeklaracjeDostepnosci(TemplateView):
         tekst = uczelnia.deklaracja_dostepnosci_tekst
         url = uczelnia.deklaracja_dostepnosci_url
 
-        return {"tekst": tekst, "url": url, "uczelnia": uczelnia}
+        tytul = gettext("Deklaracja dostępności")
+        sciezka = reverse("bpp:browse_deklaracja_dostepnosci")
+        seo = StronaSeo(
+            request=self.request,
+            tytul=tytul,
+            opis=gettext(
+                "Deklaracja dostępności cyfrowej serwisu z publikacjami "
+                "naukowymi pracowników %(uczelnia)s."
+            )
+            % {"uczelnia": uczelnia.nazwa_dopelniacz()},
+            sciezka=sciezka,
+            okruszki=[(tytul, sciezka)],
+        )
+        return {"tekst": tekst, "url": url, "uczelnia": uczelnia, "seo": seo}
 
 
 class UlatwieniaDostepu(TemplateView):
@@ -283,3 +442,18 @@ class UlatwieniaDostepu(TemplateView):
     w stopce; przycisk na pasku menu prowadzi tu, gdy nie działa JS)."""
 
     template_name = "browse/ulatwienia_dostepu.html"
+
+    def get_context_data(self, **kwargs):
+        tytul = gettext("Ułatwienia dostępu")
+        sciezka = reverse("bpp:browse_ulatwienia_dostepu")
+        seo = StronaSeo(
+            request=self.request,
+            tytul=tytul,
+            opis=gettext(
+                "Ustawienia wyglądu stron serwisu, które ułatwiają czytanie "
+                "i nawigację. Działają tylko w tej przeglądarce."
+            ),
+            sciezka=sciezka,
+            okruszki=[(tytul, sciezka)],
+        )
+        return super().get_context_data(seo=seo, **kwargs)

@@ -127,7 +127,7 @@ def polaczenie(uczelnia, fail_silently=False):
     return mail.get_connection(fail_silently=fail_silently, bpp_sufiks=sufiks)
 
 
-KOLEJKA_POCZTY = "djcelery_email.backends.CeleryEmailBackend"
+KOLEJKA_POCZTY = "bpp.poczta_kolejka.KolejkaPocztyBackend"
 
 
 def kolejka_poczty_wlaczona():

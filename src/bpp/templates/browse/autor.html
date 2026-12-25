@@ -5,6 +5,14 @@
     {{ autor }}
 {% endblock %}
 
+{% block extrahead %}
+    {{ block.super }}
+    {# Strona widoczna tylko dla redakcji albo podgląd profilu. #}
+    {% if not autor.pokazuj_strone_autora or podglad_profilu %}
+        <meta name="robots" content="noindex"/>
+    {% endif %}
+{% endblock %}
+
 {% block breadcrumbs %}
     {{ block.super }}
     <li><a href="{% url "bpp:browse_autorzy" %}">{% translate "Autorzy" %}</a></li>

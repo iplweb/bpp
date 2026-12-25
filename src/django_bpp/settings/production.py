@@ -204,7 +204,7 @@ if (
     # Użyj djcelery_email wyłacznie gdy ustawiony jest "prawdziwy" backend;
     # worker wysyła przez backend z EMAIL_URL (FD#672: SMTPUczelniBackend).
     CELERY_EMAIL_BACKEND = EMAIL_BACKEND  # noqa
-    EMAIL_BACKEND = "djcelery_email.backends.CeleryEmailBackend"
+    EMAIL_BACKEND = "bpp.poczta_kolejka.KolejkaPocztyBackend"
     INSTALLED_APPS.append("djcelery_email")  # noqa
 
 # django-easy-audit

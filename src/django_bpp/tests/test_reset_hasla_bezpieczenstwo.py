@@ -183,7 +183,7 @@ def test_token_nie_trafia_do_argumentow_zadan_celery(client, settings):
 
     from celery.app.task import Task
 
-    settings.EMAIL_BACKEND = "djcelery_email.backends.CeleryEmailBackend"
+    settings.EMAIL_BACKEND = "bpp.poczta_kolejka.KolejkaPocztyBackend"
     settings.CELERY_EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
     _konto()
 

@@ -11,11 +11,9 @@ from dataclasses import dataclass
 
 from django.contrib.admin.models import ADDITION, CHANGE, LogEntry
 from django.contrib.contenttypes.models import ContentType
-from django.contrib.postgres.fields import ArrayField
 from django.db.models import (
     Exists,
-    Func,
-    IntegerField,
+    Lookup,
     OuterRef,
     Q,
     Subquery,
@@ -32,6 +30,7 @@ from bpp.models import (
     Wydawnictwo_Ciagle,
     Wydawnictwo_Zwarte,
 )
+from bpp.models.fields import TupleField
 
 MODELE_PRAC = (
     Wydawnictwo_Ciagle,
@@ -49,6 +48,29 @@ def _wpisy_prac(flagi):
         object_id__isnull=False,
         action_flag__in=flagi,
     )
+
+
+@TupleField.register_lookup
+class MaWpis(Lookup):
+    """``Rekord.id`` ma wpis wśród podanych (queryset z kolumnami
+    ``content_type_id``, ``object_id``).
+
+    ``EXISTS``, a nie ``id IN (…)``: zaprzeczone ``NOT IN`` z listą większą
+    niż ``work_mem`` PostgreSQL przegląda od nowa dla każdej pracy i przy
+    100 tys. prac zapytanie trwało ponad 5 minut."""
+
+    lookup_name = "ma_wpis"
+    prepare_rhs = False
+
+    def as_sql(self, compiler, connection):
+        lhs, lhs_params = self.process_lhs(compiler, connection)
+        wpisy, wpisy_params = compiler.compile(self.rhs)
+        return (
+            f"EXISTS (SELECT 1 FROM {wpisy} wpis"
+            f" WHERE wpis.content_type_id = ({lhs})[1]"
+            f" AND wpis.object_id = (({lhs})[2])::text)",
+            (*wpisy_params, *lhs_params, *lhs_params),
+        )
 
 
 @dataclass(frozen=True)
@@ -75,9 +97,9 @@ class Slad:
             .values("user_id")[:1]
         )
 
-    def _id_prac(self, uzytkownicy=None):
-        """Identyfikatory prac (jak ``Rekord.id``), w których liczący się wpis
-        należy do ``uzytkownicy``; bez argumentu: wszystkie z takim wpisem."""
+    def _wpisy(self, uzytkownicy=None):
+        """Wpisy, które się liczą i należą do ``uzytkownicy``; bez argumentu:
+        wszystkie wpisy o tych flagach."""
         wpisy = _wpisy_prac(self.flagi)
         if uzytkownicy is not None:
             strona = "gt" if self.ostatni else "lt"
@@ -90,22 +112,15 @@ class Slad:
                 action_flag__in=self.flagi,
             )
             wpisy = wpisy.filter(~Exists(wazniejszy), user__in=uzytkownicy)
-        return wpisy.values_list(
-            Func(
-                "content_type_id",
-                Cast("object_id", IntegerField()),
-                template="ARRAY[%(expressions)s]",
-                output_field=ArrayField(IntegerField()),
-            )
-        )
+        return wpisy.order_by().values("content_type_id", "object_id")
 
     def warunek(self, uzytkownicy, sciezka=()):
         """``Q`` na prace tych użytkowników; ``None`` = prace bez wpisu.
         ``sciezka``: relacje prowadzące do ``Rekord``."""
-        pole = "__".join([*sciezka, "id", "in"])
+        pole = "__".join([*sciezka, "id", MaWpis.lookup_name])
         if uzytkownicy is None:
-            return ~Q(**{pole: self._id_prac()})
-        return Q(**{pole: self._id_prac(uzytkownicy)})
+            return ~Q(**{pole: self._wpisy()})
+        return Q(**{pole: self._wpisy(uzytkownicy)})
 
 
 UTWORZYL = Slad("utworzyl", _("Utworzone przez"), (ADDITION,), ostatni=False)

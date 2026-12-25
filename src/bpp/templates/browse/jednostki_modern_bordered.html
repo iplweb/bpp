@@ -109,7 +109,7 @@
                             </div>
 
                             <div class="jednostka-details jednostki__card-details">
-                                {% if uczelnia.uzywaj_wydzialow and item.wydzial %}
+                                {% if uczelnia.uzywaj_wydzialow and item.wydzial.widoczna %}
                                     <div class="jednostki__card-detail-item">
                                         <i class="fi-foundation jednostki__card-detail-icon"></i>
                                         {{ item.wydzial.skrot }}

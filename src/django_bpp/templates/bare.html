@@ -1,4 +1,4 @@
-{% load compress i18n jezyk_danych %}<!DOCTYPE html>
+{% load compress i18n jezyk_danych prace %}<!DOCTYPE html>
 {#PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"#}
 {#        "http://www.w3.org/TR/html4/loose.dtd">#}
 {# data-tryb-domyslny: tryb kolorów motywu bez wyboru odwiedzającego (jasny/ciemny/auto) — dla pigułki ☀ | ☾. #}
@@ -19,19 +19,35 @@
     {# SEO: opis strony (snippet w Google). Strony treściowe (opis #}
     {# publikacji, autor) nadpisują blok własnym, konkretnym opisem. #}
     {% block meta_description %}
+        {% if seo.opis %}
+            <meta name="description" content="{{ seo.opis }}"/>
+        {% else %}
         <meta name="description"
               content="{% blocktranslate with system=nazwa_systemu nazwa=uczelnia.nazwa_wyswietlana|default:uczelnia.skrot %}{{ system }} {{ nazwa }} — baza publikacji naukowych.{% endblocktranslate %}"/>
+        {% endif %}
     {% endblock %}
 
-    {# SEO: link kanoniczny. Domyślnie pusty — strony, które mają #}
-    {# jednoznaczny URL (opis publikacji), wypełniają go same. #}
-    {% block canonical %}{% endblock %}
+    {# SEO: link kanoniczny z ``seo`` (bpp/seo.py) z kontekstu widoku. #}
+    {# Bez ``seo`` pusty — nie zgadujemy adresu strony z parametrami. #}
+    {% block canonical %}{% if seo %}<link rel="canonical" href="{{ seo.url }}"/>{% endif %}{% endblock %}
 
     {# SEO: Open Graph — podgląd przy udostępnianiu (FB/LinkedIn/Slack). #}
     {% block opengraph %}
         <meta property="og:site_name" content="{{ uczelnia.skrot|tytul_serwisu }}"/>
-        <meta property="og:type" content="website"/>
-        {% if request %}<meta property="og:url" content="{{ request.build_absolute_uri }}"/>{% endif %}
+        <meta property="og:type" content="{{ seo.typ_og|default:"website" }}"/>
+        {% if seo %}
+            <meta property="og:title" content="{{ seo.tytul }}"/>
+            <meta property="og:description" content="{{ seo.opis }}"/>
+            <meta property="og:url" content="{{ seo.url }}"/>
+            {% if seo.obraz %}<meta property="og:image" content="{{ seo.obraz }}"/>{% endif %}
+        {% elif request %}
+            <meta property="og:url" content="{{ request.build_absolute_uri }}"/>
+        {% endif %}
+    {% endblock %}
+
+    {# SEO: JSON-LD (schema.org). jsonify escapuje <, >, & — nie da się wyłamać z <script>. #}
+    {% block jsonld %}
+        {% with dane=seo.jsonld %}{% if dane %}<script type="application/ld+json">{{ dane|jsonify }}</script>{% endif %}{% endwith %}
     {% endblock %}
 
     {# Preload fontu ikonowego Foundation: bez tego przeglądarka odkrywa #}

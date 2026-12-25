@@ -54,7 +54,7 @@ w zamian dla obsługi wyjątków.
 - `settings/base.py` — `EMAIL_URL` przez `django-environ`
   (`env.email(...)` + `vars().update(EMAIL_CONFIG)`),
 - `settings/production.py:177-183` — warunkowa podmiana `EMAIL_BACKEND`
-  na `djcelery_email.backends.CeleryEmailBackend` plus doklejenie
+  na `bpp.poczta_kolejka.KolejkaPocztyBackend` plus doklejenie
   `djcelery_email` do `INSTALLED_APPS` w runtime,
 - 4 użycia `fail_silently=True`: `pbn_api/client/publication_sync.py`
   (496, 574, 624) i `bpp/models/abstract/pbn.py:64`.

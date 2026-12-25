@@ -677,6 +677,25 @@ Ograniczenia:
 Tłumaczenia może wpisywać administrator oraz użytkownicy z grupą
 „web” (ta sama, która zarządza stroną WWW: blogiem, szablonami, favicon).
 
+#### Google Search Console {#google-search-console}
+
+Google Search Console pokazuje, jak Google widzi stronę BPP, i przyjmuje mapę
+strony. Żeby potwierdzić, że strona należy do uczelni:
+
+1. W Search Console dodaj usługę typu „Prefiks adresu URL” z adresem BPP
+   i wybierz metodę weryfikacji „Plik HTML”.
+2. Skopiuj nazwę pliku, np. `google1234567890abcdef.html`. Pliku nie trzeba
+   pobierać ani nigdzie wgrywać.
+3. W module redagowania otwórz rekord uczelni, w sekcji „Integracje Google”
+   wklej ją w pole „Kod weryfikacyjny Google Search Console” i zapisz.
+4. W Search Console naciśnij „Weryfikuj”, a potem w „Mapy witryn” prześlij
+   `sitemap.xml`.
+
+Jeżeli kod jest już ustawiony na serwerze (zmienna
+`DJANGO_BPP_GOOGLE_VERIFICATION_CODE`), pole może zostać puste. Gdy podano oba
+kody, działają oba. Kodu nie usuwaj po weryfikacji, bo Google sprawdza go co
+jakiś czas.
+
 ## Ukrywanie nieużywanych pozycji słowników
 
 !!! question "Mam 46 języków na liście, a używam trzech. Co zrobić?"
