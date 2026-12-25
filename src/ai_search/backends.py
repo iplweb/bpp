@@ -55,8 +55,8 @@ class DSLQuery(BaseModel):
 OPIS_JSON = (
     'Odpowiedz obiektem JSON: {"query": string|null, "error": string|null, '
     '"funkcja": object|null}.\n'
-    '"najlepsi autorzy książek po angielsku" -> {"query": null, "error": '
-    '"Ranking autorów nie umie wybrać tylko książek ani języka.", '
+    '"ranking autorów, którzy nie mają ORCID" -> {"query": null, "error": '
+    '"Ranking autorów nie umie wybrać tylko autorów bez ORCID.", '
     '"funkcja": null}'
 )
 

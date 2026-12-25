@@ -54,6 +54,18 @@ PRZYKLADY = [
             "autorzy z najwyższym impact factorem w 2024 roku",
         ],
     ),
+    (
+        _("Ile czego (przy obu ustawieniach)"),
+        MODEL_REKORD,
+        [
+            "ile prac miał każdy wydział w latach 2021–2024",
+            "ile punktów zdobyła uczelnia w każdym roku od 2021",
+            "ile artykułów rocznie w każdym kwartylu Scopusa",
+            "ile prac po angielsku ma każda jednostka",
+            "w jakich czasopismach publikuje Kowalski i ile razy",
+            "najlepsi autorzy książek",
+        ],
+    ),
 ]
 
 

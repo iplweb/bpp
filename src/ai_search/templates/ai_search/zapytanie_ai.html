@@ -8,7 +8,7 @@
       <span class="fi-lightbulb" aria-hidden="true"></span>
       {% translate "Szukaj własnymi słowami (AI)" %}
     </h1>
-    <p>{% translate "Zadaj pytanie po polsku — zamienimy je na zapytanie i pokażemy wyniki. Na pytanie o najlepszych autorów otworzymy ranking autorów." %}</p>
+    <p>{% translate "Zadaj pytanie po polsku — zamienimy je na zapytanie i pokażemy wyniki. Na pytanie o najlepszych autorów otworzymy ranking autorów, a na pytanie „ile” w podziale na wydziały, lata czy języki: tabelę krzyżową." %}</p>
 
     {% if blad %}
       <div class="callout alert" role="alert">{{ blad }}</div>
@@ -44,7 +44,7 @@
     <p>{% translate "Kliknij przykład, żeby wstawić go do formularza, i wpisz własne nazwiska, jednostki i lata. Literówki nie przeszkadzają." %}</p>
     <div class="row" data-ai-przyklady>
       {% for naglowek, model, pytania in przyklady %}
-        <div class="medium-4 columns{% if forloop.last %} end{% endif %}">
+        <div class="large-3 medium-6 columns{% if forloop.last %} end{% endif %}">
           <h3 class="h6"><strong>{{ naglowek }}</strong></h3>
           <ul>
             {% for pytanie in pytania %}

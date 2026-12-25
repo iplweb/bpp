@@ -4,6 +4,7 @@ Historycznie to jedyny konsument silnika (`bpp.pivot.core`) — strona
 multiseeka i strona „Wyszukiwanie zapytaniem" (`postac=pivot`, model=rekord)
 dzielą ten sam rejestr."""
 
+from django.db.models.functions import Coalesce
 from django.utils.translation import gettext_lazy as _
 
 from bpp.pivot.core import PivotDimension, PivotMetric
@@ -56,6 +57,29 @@ DIMENSIONS: dict[str, PivotDimension] = {
         allow_column=False,
         label_kind="fk",
         fk_model="bpp.Zrodlo",
+    ),
+    "kwartyl_w_scopus": PivotDimension(
+        "kwartyl_w_scopus",
+        _("Kwartyl w Scopus"),
+        "kwartyl_w_scopus",
+        label_kind="kwartyl",
+    ),
+    "kwartyl_w_wos": PivotDimension(
+        "kwartyl_w_wos",
+        _("Kwartyl w WoS"),
+        "kwartyl_w_wos",
+        label_kind="kwartyl",
+    ),
+    "wydzial": PivotDimension(
+        "wydzial",
+        _("Wydział"),
+        "autorzy__jednostka__wydzial_id",
+        allow_column=False,
+        autorzy=True,
+        label_kind="fk",
+        fk_model="bpp.Jednostka",
+        # Korzeń drzewa jednostek sam jest wydziałem i ma tu NULL.
+        annotation=Coalesce("autorzy__jednostka__wydzial_id", "autorzy__jednostka_id"),
     ),
     "jednostka": PivotDimension(
         "jednostka",

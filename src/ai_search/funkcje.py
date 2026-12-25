@@ -23,6 +23,8 @@ from pydantic import BaseModel, ConfigDict
 
 from bpp.models import Jednostka, Rekord, Uczelnia
 from bpp.models.uczelnia import do_roku_default
+from bpp.pivot import core as pivot_core
+from bpp.pivot import rekord as pivot
 from bpp.util.uczelnia_scope import scope_jednostki_do_uczelni
 from ranking_autorow.views import RankingAutorow
 
@@ -43,6 +45,11 @@ class Parametry(BaseModel):
     model_config = ConfigDict(extra="forbid", json_schema_extra=wszystkie_pola_wymagane)
     nazwa: str
 
+    def zapytanie(self) -> tuple[str, str] | None:
+        """(model danych, zapytanie DjangoQL) napisane przez model językowy.
+        Tłumacz sprawdza je tak samo jak zwykłe zapytanie, z poprawkami."""
+        return None
+
 
 class ParametryRankinguAutorow(Parametry):
     nazwa: Literal["ranking_autorow"]
@@ -50,6 +57,23 @@ class ParametryRankinguAutorow(Parametry):
     do_roku: int | None = None
     jednostka: str | None = None
     wedlug: Literal["punkty", "impact_factor", "cytowania"] | None = None
+
+
+#: Punktacji wewnętrznej uczelnie nie używają, a modele myliły ją z punktami.
+METRYKI = [m for m in pivot.METRICS if m != "punktacja_wewnetrzna"]
+KOLUMNY = [k for k, wymiar in pivot.DIMENSIONS.items() if wymiar.allow_column]
+
+
+class ParametryZestawienia(Parametry):
+    nazwa: Literal["zestawienie"]
+    wiersze: Literal[tuple(pivot.DIMENSIONS)]
+    kolumny: Literal[tuple(KOLUMNY)] | None = None
+    licz: Literal[tuple(METRYKI)] = "liczba"
+    warunek: str | None = None
+
+    def zapytanie(self):
+        # Strona wyników wymaga niepustego zapytania; to znaczy „wszystko”.
+        return "rekord", (self.warunek or "").strip() or "rok > 0"
 
 
 @dataclass
@@ -73,6 +97,7 @@ class Funkcja:
     #: Pary (pytanie, parametry) do promptu.
     przyklady: tuple
     #: ``Uczelnia.pokazuj_<atrybut>`` — to samo ustawienie, co na stronie.
+    #: Puste: stronę widzi każdy, kto może pytać AI.
     uprawnienie: str
     otworz: Callable
 
@@ -202,6 +227,32 @@ def otworz_ranking_autorow(request, parametry: ParametryRankinguAutorow) -> Cel:
     return Cel(opis=opis, adres=url)
 
 
+def otworz_zestawienie(request, parametry: ParametryZestawienia) -> Cel:
+    model_danych, zapytanie = parametry.zapytanie()
+    wiersze = pivot.DIMENSIONS[parametry.wiersze]
+    kolumny = pivot.DIMENSIONS.get(parametry.kolumny)
+    if kolumny is wiersze:
+        kolumny = None
+    adres = {
+        "model": model_danych,
+        "query": zapytanie,
+        "postac": "pivot",
+        "pivot_row": wiersze.key,
+        "pivot_col": kolumny.key if kolumny else "",
+        "pivot_val": parametry.licz,
+    }
+    if wiersze.key not in pivot_core.WYMIARY_MALEJACE:
+        # „Który wydział ma najwięcej”: największe liczby na górze.
+        adres["pivot_sort"] = pivot_core.SORT_SUMA
+    opis = _("Tabela krzyżowa. W wierszach: %(wiersze)s.") % {"wiersze": wiersze.label}
+    if kolumny:
+        opis += " " + _("W kolumnach: %(kolumny)s.") % {"kolumny": kolumny.label}
+    opis += " " + _("W komórkach: %(licz)s.") % {
+        "licz": pivot.METRICS[parametry.licz].label
+    }
+    return Cel(opis=opis, adres=f"{reverse('bpp:zapytanie')}?{urlencode(adres)}")
+
+
 FUNKCJE = {
     f.nazwa: f
     for f in [
@@ -229,6 +280,44 @@ FUNKCJE = {
             uprawnienie="ranking_autorow",
             otworz=otworz_ranking_autorow,
         ),
+        Funkcja(
+            parametry=ParametryZestawienia,
+            tytul=gettext_lazy("Tabela krzyżowa"),
+            opis=(
+                "tabela „ile” (prac, punktów, cytowań) w podziale na grupy: "
+                f"`wiersze` ({', '.join(pivot.DIMENSIONS)}) i ewentualnie "
+                f"`kolumny` ({', '.join(KOLUMNY)}). zrodlo to "
+                "czasopismo. `licz` = liczba (prac), "
+                "punkty_kbn, impact_factor, liczba_cytowan. `warunek` = zapytanie "
+                "DSL zawsze o model rekord (null = wszystkie prace); tu wpisz lata "
+                "i każdy inny warunek. Suma punktów, IF lub cytowań bez podziału: "
+                "wiersze=rok. Samo „ile prac” bez podziału to zwykłe zapytanie. "
+                "Najlepsi autorzy z warunkiem, którego nie zna ranking_autorow: "
+                "wiersze=autor."
+            ),
+            przyklady=(
+                (
+                    "ile artykulow po angielsku mial kazdy wydzial od 2021 rok po roku",
+                    {
+                        "wiersze": "wydzial",
+                        "kolumny": "rok",
+                        "licz": "liczba",
+                        "warunek": 'charakter_formalny.charakter_ogolny = "Artykuł" '
+                        'and jezyk.nazwa = "angielski" and rok >= 2021',
+                    },
+                ),
+                (
+                    "najlepsi autorzy prac po niemiecku",
+                    {
+                        "wiersze": "autor",
+                        "licz": "punkty_kbn",
+                        "warunek": 'jezyk.nazwa = "niemiecki"',
+                    },
+                ),
+            ),
+            uprawnienie="",
+            otworz=otworz_zestawienie,
+        ),
     ]
 }
 
@@ -237,8 +326,10 @@ def otworz(request, parametry: Parametry) -> Cel:
     """Sprawdza dostęp i zamienia wybór modelu na adres strony BPP."""
     funkcja = FUNKCJE[parametry.nazwa]
     uczelnia = Uczelnia.objects.get_for_request(request)
-    if uczelnia is not None and not uczelnia.sprawdz_uprawnienie(
-        funkcja.uprawnienie, request
+    if (
+        funkcja.uprawnienie
+        and uczelnia is not None
+        and not uczelnia.sprawdz_uprawnienie(funkcja.uprawnienie, request)
     ):
         return Cel(
             blad=_(
@@ -257,8 +348,8 @@ def opis_dla_modelu() -> str:
         "Oprócz zapytań możesz otworzyć gotową stronę BPP. Wtedy query=null,",
         "error=null, a `funkcja` to obiekt jak w przykładach; czego nie ma",
         "w pytaniu, to null. W każdym innym przypadku funkcja=null. W razie",
-        "wątpliwości wybierz zapytanie. Gdy pytanie ma warunek, na który funkcja",
-        "nie ma parametru, nie pomijaj go: zwróć funkcja=null i wyjaśnij w error.",
+        "wątpliwości wybierz zapytanie. Gdy pytanie ma warunek, na który żadna",
+        "funkcja nie ma parametru, nie pomijaj go: funkcja=null i wyjaśnij w error.",
         f"Dzisiaj jest {timezone.localdate()}.",
     ]
     for funkcja in FUNKCJE.values():

@@ -74,6 +74,13 @@ def ranking(**parametry):
     return funkcje.ParametryRankinguAutorow(nazwa="ranking_autorow", **parametry)
 
 
+def zestawienie(wiersze, **parametry):
+    """Wzorzec: tabela krzyżowa z tymi parametrami."""
+    return funkcje.ParametryZestawienia(
+        nazwa="zestawienie", wiersze=wiersze, **parametry
+    )
+
+
 # (grupa, model danych, pytanie, wzorzec). Wzorzec to zapytanie, funkcja BPP
 # z parametrami, ODMOWA albo BEZ_FUNKCJI.
 PYTANIA = [
@@ -295,6 +302,68 @@ PYTANIA = [
         "prace dodane do bazy w tym miesiącu",
         f'utworzono >= "{DZIS:%Y-%m}-01"',
     ),
+    (
+        "zestawienia",
+        "rekord",
+        "ile prac miał każdy wydział w latach 2021-2024",
+        zestawienie("wydzial", warunek="rok >= 2021 and rok <= 2024"),
+    ),
+    (
+        "zestawienia",
+        "autor",
+        "ile publikacji ma każda jednostka rok po roku",
+        zestawienie("jednostka", kolumny="rok"),
+    ),
+    (
+        "zestawienia",
+        "rekord",
+        "ile punktów zdobyła uczelnia w 2024",
+        zestawienie("rok", licz="punkty_kbn", warunek="rok = 2024"),
+    ),
+    (
+        "zestawienia",
+        "rekord",
+        "liczba prac według kwartyli Scopus w kolejnych latach",
+        zestawienie("rok", kolumny="kwartyl_w_scopus"),
+    ),
+    (
+        "zestawienia",
+        "rekord",
+        "ile prac po angielsku a ile po polsku mamy z 2024 roku",
+        zestawienie("jezyk", warunek="rok = 2024"),
+    ),
+    (
+        "zestawienia",
+        "autor",
+        "ktora jednostka ma najwiecej cytowan od 2022",
+        zestawienie("jednostka", licz="liczba_cytowan", warunek="rok >= 2022"),
+    ),
+    (
+        "zestawienia",
+        "rekord",
+        "w ktorych czasopismach publikuje kowalski i ile razy",
+        zestawienie("zrodlo", warunek=KOW),
+    ),
+    (
+        "zestawienia",
+        "rekord",
+        "najlepsi autorzy książek",
+        zestawienie("autor", licz="punkty_kbn", warunek=KSIAZKA),
+    ),
+    ("nie zestawienia", "rekord", "ile prac wydaliśmy w 2024 roku", "rok = 2024"),
+    (
+        "nie zestawienia",
+        "rekord",
+        "wszystkie prace kowalskiego od 2022",
+        f"{KOW} and rok >= 2022",
+    ),
+    (
+        "nie zestawienia",
+        "autor",
+        "kto ma najwyższy impact factor w 2023 roku",
+        ranking(od_roku=2023, do_roku=2023, wedlug="impact_factor"),
+    ),
+    ("nie zestawienia", "rekord", "ile kosztuje druk książki", ODMOWA),
     ("daty", "rekord", "co dzisiaj dodano do bazy", f'utworzono >= "{DZIS}"'),
     (
         "daty",
@@ -472,6 +541,20 @@ def _jest_zapytaniem(wzorzec) -> bool:
     return isinstance(wzorzec, str) and wzorzec != BEZ_FUNKCJI
 
 
+def _zgodne_zestawienia(wynik, wzorzec) -> bool:
+    """Ten sam podział i liczba oraz te same prace; zapis warunku dowolny.
+    Zamiana wierszy z kolumnami to ta sama tabela, a dodatkowe rozbicie na
+    lata nie szkodzi (sumy są w kolumnie „RAZEM”)."""
+
+    def podzial(p):
+        return {p.wiersze, p.kolumny or p.wiersze}
+
+    dozwolone = (podzial(wzorzec), podzial(wzorzec) | {"rok"})
+    if podzial(wynik) not in dozwolone or wynik.licz != wzorzec.licz:
+        return False
+    return _znalezione(*wynik.zapytanie()) == _znalezione(*wzorzec.zapytanie())
+
+
 def _adres(parametry) -> str:
     """Adres, na który BPP odesłałoby superużytkownika."""
     request = RequestFactory().get("/")
@@ -611,38 +694,60 @@ def _zapytaj(klient, system, p: Przebieg):
 
 def _ocen_funkcje(p: Przebieg, wzorzec) -> None:
     p.komunikat = f"funkcja: {p.funkcja.model_dump_json()}"
-    if not isinstance(wzorzec, funkcje.Parametry):
+    zestawienia = funkcje.ParametryZestawienia
+    if wzorzec == BEZ_FUNKCJI and isinstance(p.funkcja, zestawienia):
+        p.wynik = "ok"  # pułapka dotyczy rankingu; tabela zna każdy warunek
+    elif not isinstance(wzorzec, funkcje.Parametry):
         p.wynik = "zbędna funkcja"
+    elif type(p.funkcja) is not type(wzorzec):
+        p.wynik = "inna funkcja"
+    elif isinstance(p.funkcja, zestawienia):
+        p.wynik = (
+            "ok" if _zgodne_zestawienia(p.funkcja, wzorzec) else "złe parametry funkcji"
+        )
     elif _adres(p.funkcja) == _adres(wzorzec):
         p.wynik = "ok"
     else:
         p.wynik = "złe parametry funkcji"
 
 
+def _zla_skladnia(p: Przebieg) -> bool:
+    """Ta sama kontrola, co w aplikacji: zapytanie albo warunek funkcji."""
+    _, model_key, pytanie, _ = PYTANIA[p.nr]
+    sprawdzane = translator.do_sprawdzenia(
+        DSLQuery(query=p.zapytania[-1], funkcja=p.funkcja), model_key
+    )
+    if sprawdzane is None:
+        return False
+    model_zapytania, tresc = sprawdzane
+    blad, gdzie = translator.validate_query(tresc, model_zapytania)
+    if blad:
+        p.bledy_skladni.append(blad)
+        p.wynik = "zła składnia"
+        p.tresc = translator.tresc_poprawki(pytanie, tresc, blad, gdzie)
+    return bool(blad)
+
+
 def _ocen(p: Przebieg) -> bool:
     """Ocena w głównym wątku. Zwraca True, gdy trzeba ponowić z poprawką."""
-    _, model_key, pytanie, wzorzec = PYTANIA[p.nr]
+    _, model_key, _, wzorzec = PYTANIA[p.nr]
     if p.awaria:
         p.wynik = "awaria"
         return False
     query = p.zapytania[-1]
-    if p.funkcja is not None:
-        _ocen_funkcje(p, wzorzec)
-        return False
-    if query is None:
+    if query is None and p.funkcja is None:
         p.wynik = "ok" if wzorzec in (ODMOWA, BEZ_FUNKCJI) else "zbędna odmowa"
         return False
     try:
-        blad, gdzie = translator.validate_query(query, model_key)
+        if _zla_skladnia(p):
+            return len(p.bledy_skladni) <= MAKS_POPRAWEK
     except Exception as exc:  # w aplikacji byłby to błąd 500
         p.wynik = "wyjątek w BPP"
         p.komunikat = f"{type(exc).__name__}: {str(exc)[:200]}"
         return False
-    if blad:
-        p.bledy_skladni.append(blad)
-        p.wynik = "zła składnia"
-        p.tresc = translator.tresc_poprawki(pytanie, query, blad, gdzie)
-        return len(p.bledy_skladni) <= MAKS_POPRAWEK
+    if p.funkcja is not None:
+        _ocen_funkcje(p, wzorzec)
+        return False
     if wzorzec is ODMOWA:
         p.wynik = "powinien odmówić"
         return False
