@@ -3,10 +3,14 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.html import escape
+from django.utils.translation import gettext as _
 from django.views import View
 from django.views.generic import DetailView, ListView
 
+from bpp.metadane_cytowan import odnosnik_autora
 from bpp.models import Uczelnia
+from bpp.seo import StronaSeo, bez_pustych
 
 from .forms import FORMSETY, Osiagniecie_ArtystyczneForm, UwagiForm
 from .models import Osiagniecie_Artystyczne, StatusOsiagniecia
@@ -140,6 +144,68 @@ class MojeZgloszeniaView(LoginRequiredMixin, ListView):
         return super().get_context_data(**kwargs)
 
 
+def _kraj(kraj):
+    return {"@type": "Country", "name": kraj.nazwa} if kraj else None
+
+
+def seo_osiagniecia(request, osiagniecie, autorzy):
+    """Metadane publicznej strony osiągnięcia.
+
+    ``CreativeWork``: rodzaje POL-on opisują udział autora (reżyseria, rola,
+    występ), a nie typ dzieła, więc trafniejszego typu nie da się ustalić.
+    """
+    tytul = " ".join(osiagniecie.tytul.split())
+    charakterystyka = " ".join(osiagniecie.charakterystyka.split())
+    osoby = [
+        {
+            "@type": "Person",
+            **odnosnik_autora(request, a.autor),
+            "name": f"{a.autor.imiona} {a.autor.nazwisko}".strip(),
+        }
+        for a in autorzy
+    ]
+    naglowek = ", ".join(
+        str(x) for x in (*(o["name"] for o in osoby), osiagniecie.rok) if x
+    )
+    tresc = charakterystyka or str(osiagniecie.typ or osiagniecie.rodzaj)
+    sciezka = osiagniecie.get_absolute_url()
+    # Pola są zwykłym tekstem, a ``StronaSeo`` usuwa z wartości znaczniki
+    # HTML — ``escape`` chroni znaki „<” i „&” należące do treści.
+    seo = StronaSeo(
+        request,
+        tytul=escape(tytul),
+        opis=escape(". ".join(x for x in (naglowek, tresc) if x)),
+        sciezka=sciezka,
+        okruszki=[(_("Osiągnięcie artystyczne"), sciezka)],
+        typ_og="article",
+    )
+    wydawca = osiagniecie.nazwa_wydawcy.strip()
+    seo.wezly.append(
+        bez_pustych(
+            {
+                "@type": "CreativeWork",
+                "@id": seo.url,
+                "url": seo.url,
+                "name": tytul,
+                "description": charakterystyka or seo.opis,
+                "genre": osiagniecie.dyscyplina.nazwa,
+                "creator": osoby,
+                "dateCreated": str(osiagniecie.rok_realizacji or ""),
+                "datePublished": str(osiagniecie.rok_upublicznienia or ""),
+                "locationCreated": _kraj(osiagniecie.kraj_realizacji),
+                "publisher": {"@type": "Organization", "name": wydawca}
+                if wydawca
+                else None,
+                "award": [
+                    f"{n.nazwa_konkursu} ({n.rok})" if n.rok else n.nazwa_konkursu
+                    for n in osiagniecie.nagrody.all()
+                ],
+            }
+        )
+    )
+    return seo
+
+
 class SzczegolyView(DetailView):
     """Strona osiągnięcia. Publiczna dla zaakceptowanych i widocznych;
     pozostałe widzi zespół redakcji, autorzy i zgłaszający."""
@@ -155,7 +221,7 @@ class SzczegolyView(DetailView):
             "zasieg",
             "kraj_realizacji",
             "kraj_upublicznienia",
-        )
+        ).prefetch_related("nagrody__kraj")
 
     def get_object(self, queryset=None):
         obj = super().get_object(queryset)
@@ -171,3 +237,13 @@ class SzczegolyView(DetailView):
         ):
             return obj
         raise Http404
+
+    def get_context_data(self, **kwargs):
+        obj = self.object
+        autorzy = list(obj.autorzy_dla_opisu())
+        publiczne = obj.zaakceptowane and obj.widoczne_publicznie
+        # Podgląd dla redakcji i zgłaszającego: bez metadanych, z noindex.
+        seo = seo_osiagniecia(self.request, obj, autorzy) if publiczne else None
+        return super().get_context_data(
+            autorzy=autorzy, publiczne=publiczne, seo=seo, **kwargs
+        )

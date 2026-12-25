@@ -1,4 +1,5 @@
 from django.contrib.sitemaps import Sitemap
+from django.contrib.sites.models import Site
 
 try:
     from django.core.urlresolvers import reverse
@@ -76,6 +77,12 @@ class UczelniaSitemap(BppSitemap):
     def location(self, obj):
         # We własnej domenie strona uczelni to strona główna.
         if self.uczelnia is not None:
+            return "/"
+        # Adres kanoniczny strony uczelni (bpp.views.browse.uczelnia): „/” dla
+        # gospodarza domeny, pod którą powstaje mapa (``SITE_ID``), a dla
+        # pozostałych uczelni serwera ich strona na tej domenie.
+        gospodarz = Uczelnia.objects.uczelnia_dla_site(Site.objects.get_current())
+        if gospodarz is not None and gospodarz.pk == obj.pk:
             return "/"
         return super().location(obj)
 

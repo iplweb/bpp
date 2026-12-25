@@ -2,7 +2,13 @@
 {% load i18n user_in_group odmiana cache media_utils static prace porady %}
 
 {% block extratitle %}
-    {% translate "Uczelnia" %}
+    {% if article %}{{ article.local_title }}{% else %}{{ uczelnia.nazwa_wyswietlana }}{% endif %}
+{% endblock %}
+
+{% block extrahead %}
+    {{ block.super }}
+    {# Szkic albo artykuł z przyszłą datą — podgląd widzi tylko redaktor. #}
+    {% if article_podglad %}<meta name="robots" content="noindex"/>{% endif %}
 {% endblock %}
 
 {% block breadcrumbs-html %}

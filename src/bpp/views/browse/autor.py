@@ -15,8 +15,15 @@ from django.views.generic import DetailView
 from bpp.models import Autor, Uczelnia
 from bpp.models.autor import widoczni_w_indeksie_autorow
 from bpp.models.fields import OpcjaWyswietlaniaField
+from bpp.models.identyfikator_autora import (
+    KLUCZ_ORCID,
+    Typ_Identyfikatora_Autora,
+    parsuj_kolejnosc,
+)
 from bpp.permissions import moze_wprowadzac_dane
+from bpp.profil_autora import KLUCZ_AFILIACJA, KLUCZ_WIZYTOWKA
 from bpp.rekord_usuniety import RekordUsunietyDetailMixin, kosz_modelu
+from bpp.seo import StronaSeo, adres_strony, bez_pustych, odnosnik_uczelni, tekst_seo
 from bpp.stary_slug import PrzekierowanieZeStaregoSlugaMixin
 from bpp.util.ukryte_statusy import widoczni_autorzy
 from bpp.views.browse.browser import Browser
@@ -52,6 +59,176 @@ def autor_po_orcid(request, orcid):
         orcid__iexact=dopasowanie.group(1),
     )
     return redirect(autor.get_absolute_url())
+
+
+def _nazwa_do_metadanych(autor):
+    """``str(autor)`` bez poprzednich nazwisk.
+
+    Nagłówek strony może je pokazywać (``pokazuj_poprzednie_nazwiska``), ale
+    do Open Graph, opisu i JSON-LD nie trafiają nigdy (``<title>`` jest taki
+    sam jak nagłówek strony).
+    """
+    nazwa = str(autor)
+    if autor.poprzednie_nazwiska and autor.pokazuj_poprzednie_nazwiska:
+        nazwa = nazwa.replace(f" ({autor.poprzednie_nazwiska})", "", 1)
+    return nazwa
+
+
+def _okruszki_autora(autor):
+    return [
+        (_("Autorzy"), reverse("bpp:browse_autorzy")),
+        (_nazwa_do_metadanych(autor), autor.get_absolute_url()),
+    ]
+
+
+def _orcid_widoczny(uczelnia):
+    """Czy uczelnia nie schowała ORCID-u na stronie autora — ta sama reguła
+    co ``typy_w_kolejnosci``, ale bez zapytania, gdy nic nie jest schowane."""
+    schowane = [
+        pk
+        for pk, widoczny in parsuj_kolejnosc(
+            getattr(uczelnia, "kolejnosc_identyfikatorow_autora", None)
+        )
+        if not widoczny
+    ]
+    return not (
+        schowane
+        and Typ_Identyfikatora_Autora.objects.filter(
+            pk__in=schowane, klucz_systemowy=KLUCZ_ORCID
+        ).exists()
+    )
+
+
+def _tytul_przed_i_po(autor):
+    """Tytuł naukowy jako ``(honorificPrefix, honorificSuffix)``.
+
+    Polski skrót („prof. dr hab.”) strona pokazuje po nazwisku, ale jest to
+    tytuł poprzedzający imię; angielskie skróty mają podział w słowniku.
+    """
+    if autor.tytul is None:
+        return "", ""
+    przed, po = autor.tytul.skroty_przy_nazwisku()
+    if not przed and po == autor.tytul.skrot:
+        return po, ""
+    return przed, po
+
+
+def _seo_autora(request, autor, uczelnia, sekcje):
+    """Metadane strony autora: ``ProfilePage`` z osobą (``Person``).
+
+    ``sekcje`` to klucze sekcji profilu włączonych w układzie uczelni. Każda
+    dana ma ten sam warunek co w szablonie strony (``browse/autor.html``
+    i ``browse/autor_sekcje/``). E-maila, telefonu, dat, płci i poprzednich
+    nazwisk nie podajemy nigdy.
+    """
+    nazwisko = tekst_seo(f"{autor.imiona} {autor.nazwisko}")
+    kto = [nazwisko]
+
+    # Jak ``autor_sekcje/jednostka.html``.
+    jednostka = autor.aktualna_jednostka if KLUCZ_AFILIACJA in sekcje else None
+    if (
+        jednostka is not None
+        and uczelnia is not None
+        and jednostka.pk == uczelnia.obca_jednostka_id
+    ):
+        jednostka = None
+
+    # Uczelnia tylko przy aktualnej jednostce tej uczelni: profil mają też
+    # byli pracownicy i osoby z jednostek innej uczelni tej samej instalacji.
+    pracuje_tutaj = (
+        jednostka is not None
+        and uczelnia is not None
+        and jednostka.uczelnia_id == uczelnia.pk
+    )
+    afiliacje = []
+    if jednostka is not None:
+        kto.append(jednostka.nazwa_wyswietlana)
+        adres_jednostki = adres_strony(request, jednostka.get_absolute_url())
+        afiliacje.append(
+            {
+                "@type": "Organization",
+                # Ten sam ``@id`` co na stronie jednostki.
+                "@id": f"{adres_jednostki}#jednostka",
+                "name": tekst_seo(jednostka.nazwa_wyswietlana),
+                "url": adres_jednostki,
+            }
+        )
+    if pracuje_tutaj:
+        kto.append(uczelnia.nazwa_wyswietlana)
+        afiliacje.append(odnosnik_uczelni(request, uczelnia))
+
+    dane_opisu = {"kto": ", ".join(kto)}
+    if pracuje_tutaj:
+        opis = _("%(kto)s: publikacje naukowe w bibliografii uczelni.") % dane_opisu
+    elif uczelnia is not None:
+        opis = _(
+            "%(kto)s: publikacje naukowe w bibliografii uczelni: %(uczelnia)s."
+        ) % {
+            **dane_opisu,
+            "uczelnia": uczelnia.nazwa_wyswietlana,
+        }
+    else:
+        opis = _("%(kto)s: publikacje naukowe.") % dane_opisu
+
+    # Jak ``autor_sekcje/zdjecie.html``.
+    zdjecie = autor.zdjecie.url if KLUCZ_WIZYTOWKA in sekcje and autor.zdjecie else ""
+
+    seo = StronaSeo(
+        request=request,
+        tytul=_nazwa_do_metadanych(autor),
+        opis=opis,
+        sciezka=autor.get_absolute_url(),
+        okruszki=_okruszki_autora(autor),
+        typ_og="profile",
+        obraz=zdjecie,
+    )
+
+    przed, po = _tytul_przed_i_po(autor)
+    osoba = {
+        "@type": "Person",
+        "@id": f"{seo.url}#osoba",
+        "name": nazwisko,
+        "givenName": tekst_seo(autor.imiona),
+        "familyName": tekst_seo(autor.nazwisko),
+        "honorificPrefix": tekst_seo(przed),
+        "honorificSuffix": tekst_seo(po),
+        "url": seo.url,
+        "image": seo.obraz,
+        "affiliation": afiliacje,
+    }
+    # Jak w nagłówku ``browse/autor.html``.
+    funkcja = autor.aktualna_funkcja
+    if funkcja is not None and funkcja.pokazuj_za_nazwiskiem:
+        osoba["jobTitle"] = tekst_seo(funkcja)
+    # Jak ``autor_sekcje/identyfikatory.html``.
+    if autor.orcid and KLUCZ_AFILIACJA in sekcje and _orcid_widoczny(uczelnia):
+        adres_orcid = f"https://orcid.org/{autor.orcid}"
+        osoba["identifier"] = {
+            "@type": "PropertyValue",
+            "propertyID": "ORCID",
+            "value": autor.orcid,
+            "url": adres_orcid,
+        }
+        osoba["sameAs"] = [adres_orcid]
+
+    seo.wezly = [
+        {
+            "@type": "ProfilePage",
+            "@id": seo.url,
+            "url": seo.url,
+            "name": seo.tytul,
+            "description": seo.opis,
+            "mainEntity": bez_pustych(osoba),
+        }
+    ]
+    return seo
+
+
+def _seo_bez_jsonld(request, autor, tytul, opis):
+    """Metadane strony z ``noindex``: tytuł, opis i adres ze slugiem."""
+    return StronaSeo(
+        request=request, tytul=tytul, opis=opis, sciezka=autor.get_absolute_url()
+    )
 
 
 @method_decorator(cache_publiczny(), name="dispatch")
@@ -155,7 +332,18 @@ class AutorView(
             context["uczelnia"] = uczelnia
         if context["pokazuj_metryki"]:
             context["metryki_autora"] = self._metryki_autora(request)
+        if request is not None:
+            context["seo"] = self._seo(request, uczelnia, context)
         return context
+
+    def _seo(self, request, uczelnia, context):
+        # Strona schowana (widzi ją tylko redakcja) i podgląd niezapisanego
+        # profilu mają ``noindex`` w szablonie — bez danych strukturalnych.
+        if not self.object.pokazuj_strone_autora or context.get("podglad_profilu"):
+            nazwa = _nazwa_do_metadanych(self.object)
+            return _seo_bez_jsonld(request, self.object, nazwa, nazwa)
+        sekcje = {s["klucz"] for s in context["sekcje_profilu"]}
+        return _seo_autora(request, self.object, uczelnia, sekcje)
 
     def get_template_names(self):
         if getattr(self, "autor_spoza_uczelni", False):
@@ -180,6 +368,22 @@ class AutorView(
         context = super().get_context_data(**kwargs)
         if uczelnia is not None:
             context["uczelnia"] = uczelnia
+        request = getattr(self, "request", None)
+        if request is not None:
+            # Strona ma ``noindex`` — bez JSON-LD, który opisywałby obcą osobę
+            # jako autora uczelni.
+            nazwa = _nazwa_do_metadanych(self.object)
+            dopisek = _("autor spoza uczelni")
+            context["seo"] = _seo_bez_jsonld(
+                request,
+                self.object,
+                tytul=f"{nazwa} ({dopisek})",
+                opis=_("%(autor)s: prace napisane z autorami uczelni: %(uczelnia)s.")
+                % {
+                    "autor": f"{self.object.imiona} {self.object.nazwisko}",
+                    "uczelnia": uczelnia.nazwa_wyswietlana,
+                },
+            )
         return context
 
     def _metryki_autora(self, request):
@@ -380,4 +584,57 @@ class AutorzyView(Browser):
         context["pokazuj_skrot_uczelni"] = bool(
             uczelnia and uczelnia.pokazuj_skrot_uczelni_przy_autorach
         )
+        # Atrapa żądania bez hosta (jak w ``zliczenie_z_cache``): nie ma z czego
+        # zbudować adresu kanonicznego.
+        if hasattr(self.request, "get_host"):
+            context["seo"] = self._seo(uczelnia, context)
         return context
+
+    def _seo(self, uczelnia, context):
+        """Metadane indeksu: litera i numer strony w tytule, opisie i adresie.
+
+        Adres kanoniczny to ścieżka (z literą) i ``?page=N`` dla N > 1;
+        pozostałe parametry odpadają. Wynik wyszukiwania wskazuje pierwszą
+        stronę listy bez wyszukiwania.
+        """
+        sciezka = reverse("bpp:browse_autorzy")
+        okruszki = [(_("Autorzy"), sciezka)]
+        tytul = _("Indeks autorów")
+        if literka := self.get_literka():
+            sciezka = reverse("bpp:browse_autorzy_literka", args=(literka,))
+            opis_litery = _("litera %(wybrana)s") % {"wybrana": literka}
+            okruszki.append((opis_litery, sciezka))
+            tytul += f" - {opis_litery}"
+
+        strona = context.get("page_obj")
+        if strona is not None and strona.number > 1 and not self.get_search_string():
+            sciezka += f"?page={strona.number}"
+            tytul += " - " + _("strona %(numer)s") % {"numer": strona.number}
+
+        # Tytuł na początku opisu: litera i numer strony nie wypadną przy
+        # skracaniu, więc podstrony mają różne opisy.
+        if uczelnia is not None:
+            opis = _("%(tytul)s. Autorzy publikacji naukowych: %(uczelnia)s.") % {
+                "tytul": tytul,
+                "uczelnia": uczelnia.nazwa_wyswietlana,
+            }
+        else:
+            opis = _("%(tytul)s. Autorzy publikacji naukowych.") % {"tytul": tytul}
+
+        seo = StronaSeo(
+            request=self.request,
+            tytul=tytul,
+            opis=opis,
+            sciezka=sciezka,
+            okruszki=okruszki,
+        )
+        seo.wezly = [
+            {
+                "@type": "CollectionPage",
+                "@id": seo.url,
+                "url": seo.url,
+                "name": seo.tytul,
+                "description": seo.opis,
+            }
+        ]
+        return seo
