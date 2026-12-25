@@ -18,8 +18,10 @@ name: Release candidate (kandydat → staging)
 #   prepare → bump RC (commit lokalny) + opcjonalny build&push test-runnera +
 #             PUSH gałęzi release/* (od razu, żeby `build` mógł ją checkoutować)
 #   tests   → matrix shard 0..11, pull obrazu, pytest (needs: prepare)
-#   build   → obrazy :staging + równoległy skan zależności; promocja czeka na
-#             zielone testy, skan zależności i Trivy obrazów
+#   build   → RÓWNOLEGLE z testami: obrazy pod tagiem sha-… + skan zależności
+#             + Trivy (needs: prepare); nie rusza :staging
+#   publish → :<BASE>rcN + :staging, dopiero gdy testy ORAZ build ze skanami
+#             są zielone
 #
 # UWAGA SEMANTYKA: gałąź release/* jest pushowana w `prepare`, ZANIM testy
 # przejdą — więc nieudany run zostawia ją wypchniętą. To świadomy trade-off za
@@ -27,8 +29,9 @@ name: Release candidate (kandydat → staging)
 # runnerach wymaga przeniesienia go przez barierę testów). Skutki:
 #   - kolejny `release-candidate.yml` wykryje otwartą gałąź i kontynuuje jako
 #     rc(N+1) — normalna iteracja RC, nic się nie psuje;
-#   - obrazy :staging NIE powstają na nieudanych testach (job `build` jest
-#     bramkowany na `tests`), więc deployment nigdy nie pullnie złego RC;
+#   - :staging NIE powstaje na nieudanych testach (job `publish` jest
+#     bramkowany na `tests` i `build`), więc deployment nigdy nie pullnie złego
+#     RC; w Docker Hubie zostaje wtedy tylko nieużywany tag sha-…;
 #   - żeby PORZUCIĆ nieudany cykl zamiast iterować: `git push origin --delete
 #     release/vXXXX`.
 
@@ -362,7 +365,7 @@ jobs:
       - name: Push gałęzi wydania
         # Bez `if:` → biegnie gdy poprzednie kroki OK (bump + opcjonalny build).
         # Pushujemy TU (przed testami), bo job `build` checkoutuje release_ref;
-        # bramka „tylko na zielonych testach" jest na `build` (needs: tests),
+        # bramka „tylko na zielonych testach" jest na `publish` (needs: tests),
         # nie na samym istnieniu gałęzi. Patrz nota SEMANTYKA na górze pliku.
         env:
           RELEASE_REF: ${{ steps.bump.outputs.release_ref }}
@@ -383,7 +386,7 @@ jobs:
     # Odpalamy suitę RC gdy NIE wymuszono skip_tests ORAZ prepare zdecydował,
     # że warto testować (should_test). should_test=false gdy drzewo RC ==
     # zielony dev modulo bump wersji (rc1 lub rc2+) — wtedy job jest 'skipped'
-    # i bramka `build` niżej i tak przepuszcza (tests.result == 'skipped').
+    # i bramka `publish` niżej i tak przepuszcza (tests.result == 'skipped').
     # Patrz guard w kroku `bump`.
     if: ${{ !inputs.skip_tests && needs.prepare.outputs.should_test == 'true' }}
     runs-on: ubuntu-latest
@@ -462,17 +465,11 @@ jobs:
       # kosztowało ok. 10 s na końcu każdego sharda.
 
   build:
-    name: Build obrazów RC → :staging
-    needs: [prepare, tests]
-    # BRAMKA: buduj :staging tylko gdy prepare OK oraz testy zielone LUB
-    # pominięte. `tests` = 'skipped' na dwa sposoby: input skip_tests
-    # (awaryjnie) albo guard should_test=false (drzewo RC == zielony dev modulo
-    # bump — już przetestowany na dev). Nieudane testy ('failure') → build się
-    # NIE wykonuje, więc :staging nie dostaje złego RC.
-    if: |
-      always()
-      && needs.prepare.result == 'success'
-      && (needs.tests.result == 'success' || needs.tests.result == 'skipped')
+    # Równolegle z testami: buduje i skanuje obrazy, ale zostawia je pod
+    # niekanonicznym tagiem sha-… (`publikuj_wywolujacy`). `:staging` ustawia
+    # dopiero job `publish`.
+    name: Build i skan obrazów RC
+    needs: prepare
     uses: ./.github/workflows/build-docker-images.yml
     permissions:
       contents: read
@@ -482,6 +479,32 @@ jobs:
       channel: staging
       run_trivy: ${{ !inputs.skip_scan }}
       run_dependency_scan: ${{ !inputs.skip_scan }}
+      publikuj_wywolujacy: true
       builder: ${{ inputs.builder || 'github' }}
+    secrets:
+      DOCKER_PAT: ${{ secrets.DOCKER_PAT }}
+
+  publish:
+    name: Publikacja RC → :staging
+    needs: [prepare, tests, build]
+    # BRAMKA: :staging tylko gdy build razem ze skanami OK (porażka skanu =
+    # porażka całego `build`) oraz testy zielone LUB pominięte. `tests` =
+    # 'skipped' na dwa sposoby: input skip_tests (awaryjnie) albo guard
+    # should_test=false (drzewo RC == zielony dev modulo bump — już
+    # przetestowany na dev). Nieudane lub anulowane testy → brak publikacji.
+    # `!cancelled()` zamiast domyślnego success(), bo pominięte `tests`
+    # pominęłyby też ten job.
+    if: |
+      !cancelled()
+      && needs.prepare.result == 'success'
+      && needs.build.result == 'success'
+      && (needs.tests.result == 'success' || needs.tests.result == 'skipped')
+    uses: ./.github/workflows/publish-docker-images.yml
+    permissions:
+      contents: read
+    with:
+      staging_tag: ${{ needs.build.outputs.staging_tag }}
+      final_tag: ${{ needs.build.outputs.final_tag }}
+      channel_tag: ${{ needs.build.outputs.channel_tag }}
     secrets:
       DOCKER_PAT: ${{ secrets.DOCKER_PAT }}

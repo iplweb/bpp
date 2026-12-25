@@ -55,6 +55,10 @@ docker buildx imagetools inspect iplweb/bpp_appserver:202606.1392rc1   # ten sam
 
 ## Uwagi
 
+- Obrazy RC budują się i skanują równolegle z testami, pod tagiem `sha-…`. Tag
+  wersji i `:staging` powstają dopiero, gdy testy i oba skany są zielone
+  (job „Publikacja RC → :staging”). Po czerwonych testach w Docker Hubie zostaje
+  tylko nieużywany tag `sha-…`.
 - Gałąź `release/v<BASE>` żyje od cut-RC do promote (stan numeru RC); promote ją kasuje.
 - `push:master` NIE przebudowuje już obrazów — każda zmiana prod idzie przez promote.
 - Awaryjny build ad-hoc: `gh workflow run build-docker-images.yml --ref <branch>`.
