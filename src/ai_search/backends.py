@@ -243,11 +243,12 @@ class MistralBackend(CloudBackend):
         params = {"prompt_cache_key": f"bpp-ai-search-{skrot}"}
         if active_model().startswith("mistral-5"):
             # Rozumowania nie da się tu wyłączyć, a temperatura inna niż 1
-            # jest odrzucana. Rozumowanie też zużywa max_tokens.
+            # jest odrzucana. Rozumowanie też zużywa max_tokens: zmierzone do
+            # ok. 1900, a po przekroczeniu limitu odpowiedź jest pusta.
             params |= {
                 "reasoning_effort": "low",
                 "temperature": 1.0,
-                "max_tokens": 2000,
+                "max_tokens": 4000,
             }
         elif not active_model().startswith("ministral"):  # te nie znają parametru
             # Bez rozumowania: przy max_tokens=500 zjadłoby miejsce na odpowiedź.

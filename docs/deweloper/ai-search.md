@@ -221,7 +221,7 @@ wybierają te same zmienne, co w aplikacji (`BPP_AI_BACKEND`, `BPP_AI_MODEL`,
 
 ### Porównanie modeli
 
-`src/ai_search/tests/test_porownanie_modeli.py` zadaje 71 pytań
+`src/ai_search/tests/test_porownanie_modeli.py` zadaje 87 pytań
 (także z literówkami, potoczne i takie, na które model ma odmówić) wszystkim
 modelom, do których podano klucz, i zapisuje raport:
 
@@ -235,8 +235,9 @@ Wybrane modele: `BPP_AI_MODELE="deepseek-flash mistral-5-flash"`, wybrane grupy
 pytań: `BPP_AI_GRUPY="funkcje,nie funkcje"`. Pierwszych 48 pytań się nie zmienia,
 żeby wyniki dało się porównać w czasie. Kolejne 15 sprawdza funkcje: czy ranking
 otwiera się z właściwymi parametrami i czy nie otwiera się bez potrzeby,
-a ostatnie 8 temat w słowach kluczowych i daty liczone od dzisiaj. Mistral
-przyjmuje ok. 13 pytań na minutę, więc 3 × 71 pytań trwa ok. 17 minut.
+dalsze: temat w słowach kluczowych i po angielsku, daty liczone od dzisiaj oraz
+zestawienia „ile”. Mistral przyjmuje ok. 13 pytań na minutę, więc 3 × 87 pytań
+trwa ok. 21 minut.
 
 Wynik z 24–25.12.2026 (3 powtórzenia, koszt wg cennika dostawcy):
 
@@ -256,6 +257,19 @@ Po dodaniu słów kluczowych i dzisiejszej daty (25.12.2026, 3 powtórzenia):
 | deepseek-flash | 12/24 | 23/24 | 138/144 | 45/45 |
 | mistral-5-nano | 3/24 | 21/24 | 133/144 | 45/45 |
 | claude-haiku-5-5 | 10/24 | 20/24 | 129/144 | 44/45 |
+
+Po dodaniu zestawień i angielskiego odpowiednika tematu (25.12.2026):
+
+| Model | 48 stałych pytań | 12 pytań o zestawienia | 4 pytania „po angielsku” |
+|---|---|---|---|
+| mistral-5-flash | 136/144 | 36/36 | 12/12 |
+| deepseek-flash | 138/144 | 36/36 | 12/12 |
+| mistral-5-nano | 134/144 | 36/36 | 12/12 |
+| claude-haiku-5-5 | 132/144 | 33/36 | 12/12 |
+
+Mistrala zmierzono tuż przed podniesieniem limitu odpowiedzi do 4000 tokenów
+i dodaniem przykładu „osoby, które nic nie opublikowały”; potem powtórzono
+pytania o autorów bez prac i o funkcje (54/54 w obu modelach).
 
 Różnice 1–3 odpowiedzi mieszczą się w losowości modeli.
 

@@ -257,7 +257,7 @@ def test_mistral_needs_only_api_key(settings):
     assert kwargs["response_format"]["type"] == "json_schema"
     assert kwargs["reasoning_effort"] == "low"
     assert kwargs["temperature"] == 1.0
-    assert kwargs["max_tokens"] == 2000
+    assert kwargs["max_tokens"] == 4000
     assert kwargs["prompt_cache_key"].startswith("bpp-ai-search-")
 
 

@@ -97,6 +97,7 @@ FEW_SHOT = {
         ),
         ("autorzy z podanym ORCID", "orcid != None"),
         ("autorki i autorzy bez pseudonimu", "pseudonim = None"),
+        ("osoby, które nic nie opublikowały", "autorzy = None"),
         (
             "autorzy prac o cukrzycy",
             'autorzy.rekord.tytul_oryginalny ~ "cukrzyc" or '

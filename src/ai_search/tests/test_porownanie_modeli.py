@@ -48,10 +48,12 @@ from bpp.views.zapytanie import MODELS
 
 KATALOG = os.environ.get("BPP_AI_POROWNANIE", "")
 MAKS_POPRAWEK = 2
-MAKS_TOKENOW = 2000
+MAKS_TOKENOW = 4000
 ROWNOLEGLE_NA_MODEL = 8
 #: Nazwy grup po przecinku, np. ``funkcje,nie funkcje``; puste = wszystkie.
 GRUPY = [g.strip() for g in os.environ.get("BPP_AI_GRUPY", "").split(",") if g]
+#: Pytania od początku listy, które się nie zmieniają (porównania w czasie).
+STALYCH_PYTAN = 48
 POWTORZENIA = int(os.environ.get("BPP_AI_POWTORZENIA", "1"))
 ODMOWA = None
 #: Pułapka na funkcje: zapytanie albo odmowa, byle nie otwarcie funkcji.
@@ -799,7 +801,7 @@ def _raport(przebiegi) -> str:
     ]
     for nazwa, lista in wg_modelu.items():
         ok = [p for p in lista if p.wynik == "ok"]
-        stale = [p for p in lista if "funkcje" not in PYTANIA[p.nr][0]]
+        stale = [p for p in lista if p.nr < STALYCH_PYTAN]
         pola = [
             f"{len(ok)}/{len(lista)}",
             f"{sum(p.wynik == 'ok' for p in stale)}/{len(stale)}",
