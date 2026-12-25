@@ -213,7 +213,7 @@ wybierają te same zmienne, co w aplikacji (`BPP_AI_BACKEND`, `BPP_AI_MODEL`,
 
 ### Porównanie modeli
 
-`src/ai_search/tests/test_porownanie_modeli.py` zadaje 63 pytania
+`src/ai_search/tests/test_porownanie_modeli.py` zadaje 71 pytań
 (także z literówkami, potoczne i takie, na które model ma odmówić) wszystkim
 modelom, do których podano klucz, i zapisuje raport:
 
@@ -225,9 +225,10 @@ BPP_AI_POROWNANIE=/katalog/na/raport BPP_AI_POWTORZENIA=3 \
 
 Wybrane modele: `BPP_AI_MODELE="deepseek-flash mistral-5-flash"`, wybrane grupy
 pytań: `BPP_AI_GRUPY="funkcje,nie funkcje"`. Pierwszych 48 pytań się nie zmienia,
-żeby wyniki dało się porównać w czasie. Pozostałe 15 sprawdza funkcje: czy ranking
-otwiera się z właściwymi parametrami i czy nie otwiera się bez potrzeby. Mistral
-przyjmuje ok. 13 pytań na minutę, więc 3 × 63 pytania trwają ok. 15 minut.
+żeby wyniki dało się porównać w czasie. Kolejne 15 sprawdza funkcje: czy ranking
+otwiera się z właściwymi parametrami i czy nie otwiera się bez potrzeby,
+a ostatnie 8 temat w słowach kluczowych i daty liczone od dzisiaj. Mistral
+przyjmuje ok. 13 pytań na minutę, więc 3 × 71 pytań trwa ok. 17 minut.
 
 Wynik z 24–25.12.2026 (3 powtórzenia, koszt wg cennika dostawcy):
 
@@ -238,6 +239,15 @@ Wynik z 24–25.12.2026 (3 powtórzenia, koszt wg cennika dostawcy):
 | mistral-5-nano (serwer w UE) | 133/144 | 136/144 | 45/45 | 0,50 |
 | claude-haiku-5-5 | 133/144 | 132/144 | 44/45 | 0,63 |
 | mistral-small-2603 (serwer w UE) | 126/144 | — | — | 4,79 |
+
+Po dodaniu słów kluczowych i dzisiejszej daty (25.12.2026, 3 powtórzenia):
+
+| Model | 8 nowych pytań, przed | po | 48 stałych pytań | 15 pytań o funkcje |
+|---|---|---|---|---|
+| mistral-5-flash | 6/24 | 24/24 | 137/144 | 45/45 |
+| deepseek-flash | 12/24 | 23/24 | 138/144 | 45/45 |
+| mistral-5-nano | 3/24 | 21/24 | 133/144 | 45/45 |
+| claude-haiku-5-5 | 10/24 | 20/24 | 129/144 | 44/45 |
 
 Różnice 1–3 odpowiedzi mieszczą się w losowości modeli.
 
