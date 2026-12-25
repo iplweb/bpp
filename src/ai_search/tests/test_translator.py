@@ -5,8 +5,8 @@ import pytest
 from ai_search import backends, budget, translator
 
 
-def _fake_response(query, error=None, usage=None):
-    parsed = backends.DSLQuery(query=query, error=error)
+def _fake_response(query, error=None, usage=None, model="rekord"):
+    parsed = backends.DSLQuery(model=model, query=query, error=error)
     u = usage or {}
     return backends.LLMResult(
         parsed=parsed,
@@ -25,7 +25,7 @@ def _schema(monkeypatch):
     monkeypatch.setattr(
         translator.schema_export,
         "schema_for_llm",
-        lambda k: "SCHEMAT-TESTOWY",
+        lambda: "SCHEMAT-TESTOWY",
     )
 
 
@@ -34,7 +34,7 @@ def test_valid_query_first_try():
     with mock.patch.object(
         translator, "_call_model", return_value=_fake_response("rok = 2024")
     ) as call:
-        res = translator.translate("publikacje z 2024", "rekord")
+        res = translator.translate("publikacje z 2024")
     assert res.query == "rok = 2024"
     assert res.error is None
     assert res.attempts == 1
@@ -48,7 +48,7 @@ def test_null_query_passthrough():
         "_call_model",
         return_value=_fake_response(None, error="pytanie nieostre"),
     ):
-        res = translator.translate("najlepsze prace", "rekord")
+        res = translator.translate("najlepsze prace")
     assert res.query is None
     assert "nieostre" in res.error
 
@@ -57,7 +57,7 @@ def test_null_query_passthrough():
 def test_invalid_query_retries_then_succeeds():
     responses = [_fake_response('rok = "x'), _fake_response("rok = 2024")]
     with mock.patch.object(translator, "_call_model", side_effect=responses):
-        res = translator.translate("prace z 2024", "rekord")
+        res = translator.translate("prace z 2024")
     assert res.query == "rok = 2024"
     assert res.retried is True
     assert res.attempts == 2
@@ -68,7 +68,7 @@ def test_invalid_after_retries_returns_error(settings):
     settings.BPP_AI_MAX_RETRIES = 1
     bad = _fake_response('rok = "x')
     with mock.patch.object(translator, "_call_model", return_value=bad) as call:
-        res = translator.translate("prace z 2024", "rekord")
+        res = translator.translate("prace z 2024")
     assert res.query is None
     assert res.error  # komunikat błędu DjangoQL
     assert call.call_count == 2  # 1 + 1 retry
@@ -80,7 +80,7 @@ def test_max_retries_capped_at_two(settings):
     settings.BPP_AI_MAX_RETRIES = 10
     bad = _fake_response('rok = "x')
     with mock.patch.object(translator, "_call_model", return_value=bad) as call:
-        res = translator.translate("prace z 2024", "rekord")
+        res = translator.translate("prace z 2024")
     assert res.query is None
     assert call.call_count == 3  # 1 + cap(2) retry, nie 1 + 10
 
@@ -97,7 +97,6 @@ def test_budget_check_blocks_retry_mid_loop():
     with mock.patch.object(translator, "_call_model", return_value=bad) as call:
         res = translator.translate(
             "prace z 2024",
-            "rekord",
             budget_check=mock.Mock(side_effect=statuses),
         )
     assert call.call_count == 1
@@ -113,7 +112,6 @@ def test_budget_check_blocks_before_first_call():
     with mock.patch.object(translator, "_call_model") as call:
         res = translator.translate(
             "prace z 2024",
-            "rekord",
             budget_check=lambda: budget.BudgetStatus(ok=False, reason="limit"),
         )
     call.assert_not_called()
@@ -157,6 +155,30 @@ def test_puste_zapytanie_to_odmowa(puste):
     with mock.patch.object(
         translator, "_call_model", return_value=_fake_response(puste)
     ):
-        res = translator.translate("prace", "rekord")
+        res = translator.translate("prace")
     assert res.query is None
     assert res.error
+
+
+@pytest.mark.django_db
+def test_model_jezykowy_wybiera_autorow():
+    with mock.patch.object(
+        translator,
+        "_call_model",
+        return_value=_fake_response("orcid = None", model="autor"),
+    ):
+        res = translator.translate("kto nie ma ORCID")
+    assert (res.model, res.query, res.error) == ("autor", "orcid = None", None)
+
+
+@pytest.mark.django_db
+def test_zly_wybor_modelu_wraca_do_poprawy():
+    """``nazwisko`` jest polem autora, nie rekordu; pominięty model to rekord."""
+    odpowiedzi = [
+        _fake_response('nazwisko = "Lis"', model=None),
+        _fake_response('nazwisko = "Lis"', model="autor"),
+    ]
+    with mock.patch.object(translator, "_call_model", side_effect=odpowiedzi) as call:
+        res = translator.translate("osoby o nazwisku Lis")
+    assert "(model=rekord)" in call.call_args_list[1].args[1][0]["content"]
+    assert (res.model, res.retried) == ("autor", True)

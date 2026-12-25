@@ -183,9 +183,8 @@ def test_schemat_odpowiedzi_jest_scisly():
         assert not any("default" in p for p in obiekt["properties"].values())
 
 
-@pytest.mark.parametrize("model_key", ["rekord", "autor"])
-def test_prompt_opisuje_funkcje_w_stalej_czesci(model_key):
-    [blok] = prompts.build_system("SCHEMAT", model_key)
+def test_prompt_opisuje_funkcje_w_stalej_czesci():
+    [blok] = prompts.build_system("SCHEMAT")
     assert RANKING in blok["text"]
     assert blok["cache_control"]
     for funkcja in funkcje.FUNKCJE.values():
@@ -206,23 +205,22 @@ def zapytaj(settings, uczelnia, monkeypatch):
     settings.BPP_AI_SEARCH_ENABLED = True
     settings.BPP_AI_BACKEND = "mistral"
     settings.BPP_AI_API_KEY = "k"
-    monkeypatch.setattr(translator.schema_export, "schema_for_llm", lambda k: "S")
+    monkeypatch.setattr(translator.schema_export, "schema_for_llm", lambda: "S")
 
-    def _zapytaj(klient, odpowiedz, model="rekord"):
+    def _zapytaj(klient, odpowiedz):
         with mock.patch.object(translator, "_call_model", return_value=odpowiedz):
             return klient.post(
                 reverse("ai_search:index"),
-                {"model": model, "pytanie": "pokaż najlepszych autorów"},
+                {"pytanie": "pokaż najlepszych autorów"},
             )
 
     return _zapytaj
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("model", ["rekord", "autor"])
-def test_widok_otwiera_ranking_i_mowi_wedlug_czego(admin_client, zapytaj, model):
+def test_widok_otwiera_ranking_i_mowi_wedlug_czego(admin_client, zapytaj):
     odp = _odpowiedz(funkcja={"nazwa": RANKING, "od_roku": 2021, "do_roku": 2022})
-    r = zapytaj(admin_client, odp, model)
+    r = zapytaj(admin_client, odp)
     assert r.status_code == 302
     assert urlsplit(r.url).path == reverse("bpp:ranking-autorow", args=(2021, 2022))
     [komunikat] = [str(m) for m in get_messages(r.wsgi_request)]
@@ -363,7 +361,7 @@ def test_widok_pokazuje_zestawienie(admin_client, zapytaj, jednostki, denorms):
             "warunek": "rok = 2022",
         }
     )
-    strona = admin_client.get(zapytaj(admin_client, odp, model="autor").url)
+    strona = admin_client.get(zapytaj(admin_client, odp).url)
     tresc = strona.content.decode()
     assert "W wierszach: Jednostka." in tresc
     assert strona.context["pivot"].row_totals == {kardio.pk: 70}
@@ -381,18 +379,31 @@ def test_zly_warunek_zestawienia_wraca_do_modelu():
         for warunek in ("nie_ma_pola = 1", "rok = 2024")
     )
     with (
-        mock.patch.object(translator.schema_export, "schema_for_llm", lambda k: "S"),
+        mock.patch.object(translator.schema_export, "schema_for_llm", lambda: "S"),
         mock.patch.object(translator, "_call_model", side_effect=[zly, dobry]) as m,
     ):
-        wynik = translator.translate("ile prac rok po roku", "autor")
+        wynik = translator.translate("ile prac rok po roku")
     assert "nie_ma_pola" in m.call_args_list[1].args[1][0]["content"]
     assert wynik.funkcja.warunek == "rok = 2024"
     assert wynik.error is None
 
     with (
-        mock.patch.object(translator.schema_export, "schema_for_llm", lambda k: "S"),
+        mock.patch.object(translator.schema_export, "schema_for_llm", lambda: "S"),
         mock.patch.object(translator, "_call_model", return_value=zly),
     ):
-        wynik = translator.translate("ile prac rok po roku", "autor")
+        wynik = translator.translate("ile prac rok po roku")
     assert wynik.funkcja is None
     assert wynik.error
+
+
+@pytest.mark.django_db
+def test_widok_otwiera_liste_autorow_gdy_wybral_ja_model(admin_client, zapytaj):
+    autor = any_autor("Bezorcidowa", "Ewa")
+    odp = backends.LLMResult(
+        parsed=backends.DSLQuery(model="autor", query='nazwisko = "Bezorcidowa"')
+    )
+    r = zapytaj(admin_client, odp)
+    strona = admin_client.get(r.url)
+    assert strona.context["form"]["model"].value() == "autor"
+    assert str(autor.nazwisko) in strona.content.decode()
+    assert AISearchQuery.objects.get().wybrany_model_danych == "autor"

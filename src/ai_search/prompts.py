@@ -11,10 +11,11 @@ from ai_search import funkcje
 
 HARD_RULES = """\
 Tłumaczysz pytania w języku polskim na zapytania DSL DjangoQL dla systemu
-bibliografii publikacji (BPP). Zwracasz WYŁĄCZNIE poprawne zapytanie w polu
-`query`, albo `query=null` i wyjaśnienie po polsku w `error`, gdy pytania nie
-da się wyrazić w tym DSL (np. jest ono ocenne/nieostre: "najlepsze",
-"ciekawe").
+bibliografii publikacji (BPP). W polu `model` wybierasz, czego listę ma
+zobaczyć pytający: "rekord" to prace (publikacje), "autor" to osoby. Potem
+zwracasz WYŁĄCZNIE poprawne zapytanie w polu `query`, albo `query=null`
+i wyjaśnienie po polsku w `error`, gdy pytania nie da się wyrazić w tym DSL
+(np. jest ono ocenne/nieostre: "najlepsze", "ciekawe").
 
 Pamiętaj: nie ma samodzielnego operatora `not` — negujesz operatorem: !=,
 !~, not in, not startswith, not endswith.
@@ -23,6 +24,9 @@ Pamiętaj: nie ma samodzielnego operatora `not` — negujesz operatorem: !=,
 # Wskazówki wzięte z pomyłek zmierzonych w test_porownanie_modeli.py.
 WSKAZOWKI = """\
 WSKAZÓWKI:
+- O modelu decyduje to, o co pytają, a nie to, czego dotyczy warunek: "prace
+  autorów bez ORCID" to rekord, a "kto pisał o cukrzycy" to autor. Samo
+  nazwisko, temat albo jednostka bez słowa "autorzy", "osoby", "kto" to rekord.
 - Pytania bywają potoczne i z literówkami. Popraw oczywiste literówki, także
   w nazwiskach, i przywróć polskie znaki (zolkiewski -> Żółkiewski). Nie
   odmawiaj z powodu błędów pisowni ani dlatego, że nie znasz nazwiska, źródła
@@ -43,7 +47,7 @@ WSKAZÓWKI:
   autor: aktualna_jednostka.nazwa. Szukaj operatorem ~ po rdzeniu nazwy.
 - Brak DOI, ORCID itp. to pole = None.
 - autorzy.kolejnosc liczy się od 0: pierwszy autor ma kolejnosc = 0.
-- Nazwy pól zaczynaj od pola modelu startowego, bez "bpp.rekord." z przodu;
+- Nazwy pól zaczynaj od pola wybranego modelu, bez "bpp.rekord." z przodu;
   przez relacje przechodź kropką, nie "__".
 - Zwracasz tylko wyszukiwanie. Gdy pytanie nie dotyczy publikacji ani autorów,
   każe coś usunąć lub zmienić, albo prosi o hasła, zwróć query=null.
@@ -116,29 +120,29 @@ FEW_SHOT = {
 }
 
 
-def _few_shot_text(model_key: str) -> str:
+def _few_shot_text() -> str:
     lines = ["PRZYKŁADY:"]
-    for pl, dsl in FEW_SHOT[model_key]:
-        lines.append(f'"{pl}" -> {dsl}')
+    for model_key, przyklady in FEW_SHOT.items():
+        for pl, dsl in przyklady:
+            lines.append(f'"{pl}" -> model={model_key}, query: {dsl}')
     return "\n".join(lines)
 
 
-def build_system(schema_text: str, model_key: str) -> list:
+def build_system(schema_text: str) -> list:
     """Bloki `system` dla SDK anthropic.
 
     ``schema_text`` to gotowy, compact string ze ``schema_export.schema_for_llm``
     — wklejany dosłownie (bez json.dumps). Jedyny (a więc i ostatni) blok
-    jest stabilny między kolejnymi wywołaniami dla tego samego modelu, więc
-    dostaje ``cache_control`` (ephemeral), żeby Anthropic mógł go odczytać
+    jest stabilny między kolejnymi wywołaniami, więc dostaje ``cache_control`` (ephemeral), żeby Anthropic mógł go odczytać
     z cache przy kolejnych/ponawianych zapytaniach. Pytanie użytkownika NIE
     jest tu zawarte — dokłada je wołający (translator.py) jako osobną
     wiadomość ``user``.
     """
     text = (
         f"{HARD_RULES}\n"
-        f"SCHEMAT (model {model_key}):\n{schema_text}\n"
+        f"SCHEMAT:\n{schema_text}\n"
         f"{WSKAZOWKI}\n"
-        f"{_few_shot_text(model_key)}\n\n"
+        f"{_few_shot_text()}\n\n"
         f"{funkcje.opis_dla_modelu()}"
     )
     return [{"type": "text", "text": text, "cache_control": {"type": "ephemeral"}}]
