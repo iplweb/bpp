@@ -15,8 +15,9 @@ from django.conf import settings
 from django.core.exceptions import FieldDoesNotExist, FieldError, ValidationError
 from django.db import DatabaseError, OperationalError
 
-from ai_search import backends, prompts, schema_export
+from ai_search import backends, prompts, schema_export, slowniki
 from ai_search.funkcje import Parametry
+from ai_search.postep import Postep
 from bpp.djangoql_errors import format_error_text
 from bpp.util.statement_timeout import statement_timeout
 from bpp.views.zapytanie import MODEL_REKORD, wykonaj_zapytanie
@@ -84,11 +85,11 @@ def validate_query(query: str, model_key: str):
     return None, None
 
 
-def _call_model(system, messages) -> backends.LLMResult:
+def _call_model(system, messages, postep=None) -> backends.LLMResult:
     """Pojedyncze wywołanie modelu (wydzielone dla testowalności).
 
     Deleguje do backendu wybranego przez ``settings.BPP_AI_BACKEND``."""
-    return backends.get_backend().call(system, messages)
+    return backends.get_backend().call(system, messages, postep)
 
 
 def _accumulate(total: dict, part: dict):
@@ -121,11 +122,16 @@ def tresc_poprawki(
     )
 
 
-def translate(pytanie: str, budget_check=None) -> TranslationResult:
+def translate(
+    pytanie: str, budget_check=None, postep=None, uczelnia=None
+) -> TranslationResult:
     """NL (polski) -> DjangoQL. Model językowy sam wybiera, czy szukać prac,
     czy autorów (``TranslationResult.model``). Waliduje i, przy błędzie
     składni, zwraca do modelu konkretny komunikat DjangoQL (linia/kolumna)
     i ponawia — bounded.
+
+    Model może też najpierw poprosić o sprawdzenie nazw w słownikach BPP
+    (``ai_search.slowniki``), w granicach ``uczelnia``.
 
     ``budget_check`` (opcjonalnie) to callable bez argumentów zwracający
     obiekt z atrybutami ``.ok``/``.reason`` (np. ``budget.check_budget``).
@@ -133,52 +139,78 @@ def translate(pytanie: str, budget_check=None) -> TranslationResult:
     retry — żeby budżet wyczerpany W TRAKCIE bounded-retry przerwał dalsze
     (płatne) wywołania modelu.
 
+    ``postep`` (``ai_search.postep.Postep``) dostaje kolejne etapy pracy.
+
     Wyjątek (sieć, SDK) wychodzi jako ``AwariaTlumaczenia``."""
     result = TranslationResult()
     try:
-        _tlumacz(result, pytanie, budget_check)
+        _tlumacz(result, pytanie, budget_check, postep or Postep(), uczelnia)
     except Exception as exc:
         raise AwariaTlumaczenia(result, exc) from exc
     return result
 
 
-def _tlumacz(result, pytanie, budget_check):
-    """Pętla prób; uzupełnia ``result``."""
+def _zapytaj(result, system, content, postep):
+    """Jedno wywołanie modelu, dopisane do dziennika i zużycia w ``result``."""
+    result.attempts += 1
+    postep.proba(powod=result.error)
+    odpowiedz = _call_model(system, [{"role": "user", "content": content}], postep)
+    postep.koniec_odpowiedzi(odpowiedz.usage, odpowiedz.raw)
+    _accumulate(result.usage, odpowiedz.usage)
+    result.odpowiedzi.append({"odpowiedz": odpowiedz.raw, "tokeny": odpowiedz.usage})
+    return odpowiedz
+
+
+def _brak_budzetu(result, budget_check) -> bool:
+    """Limit kosztów sprawdzany przed każdym wywołaniem modelu."""
+    status = budget_check() if budget_check is not None else None
+    if status is None or status.ok:
+        return False
+    result.budget_blocked = True
+    result.error = status.reason
+    # Ponowienie było zapowiedziane, ale to wywołanie się nie odbędzie.
+    result.retried = False
+    return True
+
+
+def _tlumacz(result, pytanie, budget_check, postep, uczelnia):
+    """Rozmowa z modelem; uzupełnia ``result``.
+
+    Każda odpowiedź to prośba o sprawdzenie nazw, zapytanie do kontroli albo
+    odmowa. Sprawdzenia i poprawki mają osobne limity."""
     system = prompts.build_system(schema_export.schema_for_llm())
     # cap 2 per spec (domyślnie 1, ale niezależnie od ustawienia max. 2 retry)
-    max_retries = min(settings.BPP_AI_MAX_RETRIES, 2)
-    total_usage: dict = {}
+    poprawki = min(settings.BPP_AI_MAX_RETRIES, 2)
+    sprawdzenia = slowniki.MAKS_RUND
+    znalezione: list[str] = []
     content = pytanie
 
-    for attempt in range(max_retries + 1):
-        if budget_check is not None:
-            status = budget_check()
-            if not status.ok:
-                result.budget_blocked = True
-                result.error = status.reason
-                result.query = None
-                # Blok następuje PRZED wykonaniem tej iteracji — jeśli został
-                # ustawiony przez poprzednią (udaną) iterację, nie jest już
-                # miarodajny: żadne wywołanie w TEJ iteracji się nie odbyło.
-                result.retried = False
-                return
+    while True:
+        if _brak_budzetu(result, budget_check):
+            return
+        odpowiedz = _zapytaj(result, system, content, postep)
+        result.error = None
+        parsed = odpowiedz.parsed
 
-        result.attempts = attempt + 1
-        result_obj = _call_model(system, [{"role": "user", "content": content}])
-        _accumulate(total_usage, result_obj.usage)
-        result.usage = total_usage
-        wpis = {"odpowiedz": result_obj.raw, "tokeny": result_obj.usage}
-        result.odpowiedzi.append(wpis)
-
-        if result_obj.stop_reason == "refusal":
-            result.query = None
+        if odpowiedz.stop_reason == "refusal":
             result.error = "Model odmówił odpowiedzi na to pytanie."
             return
 
-        parsed = result_obj.parsed
+        if parsed.sprawdz and sprawdzenia:
+            sprawdzenia -= 1
+            prosby = parsed.sprawdz[: slowniki.MAKS_NAZW]
+            postep.etap("slowniki", tekst=slowniki.opis_prosby(prosby))
+            linie = slowniki.sprawdz(prosby, uczelnia)
+            result.odpowiedzi[-1]["sprawdzono"] = linie
+            znalezione += linie
+            content = slowniki.dopisz_wyniki(
+                pytanie, znalezione, ostatnia=not sprawdzenia
+            )
+            continue
+
+        postep.etap("sprawdzanie")
         zapytanie = do_sprawdzenia(parsed)
         if zapytanie is None and parsed.funkcja is None:
-            result.query = None
             result.error = parsed.error or "Nie można wyrazić pytania w DSL."
             return
 
@@ -191,14 +223,19 @@ def _tlumacz(result, pytanie, budget_check):
                 result.model, result.query = zapytanie
             else:
                 result.funkcja = parsed.funkcja
-            result.error = None
             return
 
-        wpis["odrzucono"] = err
-        # Błąd składni — przygotuj feedback do modelu i ponów (jeśli
-        # został budżet prób).
-        result.query = None
+        # Błąd składni — feedback do modelu i ponowienie, póki są próby.
+        result.odpowiedzi[-1]["odrzucono"] = err
         result.error = err
-        if attempt < max_retries:
-            result.retried = True
-            content = tresc_poprawki(pytanie, model_zapytania, tresc, err, loc)
+        if not poprawki:
+            return
+        poprawki -= 1
+        result.retried = True
+        content = tresc_poprawki(
+            slowniki.dopisz_wyniki(pytanie, znalezione, ostatnia=not sprawdzenia),
+            model_zapytania,
+            tresc,
+            err,
+            loc,
+        )
