@@ -324,6 +324,16 @@ class Jednostka(
         return reverse("bpp:browse_jednostka", args=(self.slug,))
 
     def __str__(self):
+        return self._nazwa_z_wydzialem()
+
+    @property
+    def nazwa_publiczna(self):
+        """Jak ``str()``, ale bez skrótu wydziału ukrytego (``widoczna=False``).
+
+        Do stron, które ogląda anonim; redakcja zostaje przy ``str()``."""
+        return self._nazwa_z_wydzialem(tylko_widoczny=True)
+
+    def _nazwa_z_wydzialem(self, tylko_widoczny=False):
         # FD 669: w angielskiej wersji strony nazwa angielska (gdy wpisana).
         ret = self.nazwa_wyswietlana
 
@@ -361,7 +371,7 @@ class Jednostka(
             # guard na DoesNotExist dawnego wydziału był martwy po retargecie).
             wydzial = None
 
-        if wydzial is not None:
+        if wydzial is not None and (wydzial.widoczna or not tylko_widoczny):
             # Używamy lokalnej ``wydzial`` (przechwyconej pod try/except powyżej),
             # NIE ``self.wydzial`` — inaczej ponowny dostęp do FK omija defensywny
             # guard, który ma chronić repr wołany z audytu post_delete.

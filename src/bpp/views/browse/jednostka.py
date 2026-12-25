@@ -144,15 +144,15 @@ def seo_jednostki(request, jednostka):
         uczelnia = None
 
     sciezka = jednostka.get_absolute_url()
-    tytul = str(jednostka)
+    tytul = jednostka.nazwa_publiczna
     okruszki = []
     wydzial = jednostka.wydzial
     if wydzial is not None:
         if wydzial.widoczna and wydzial.uczelnia_id == jednostka.uczelnia_id:
             if uczelnia is not None and uczelnia.uzywaj_wydzialow:
                 okruszki.append((str(wydzial), wydzial.get_absolute_url()))
-        else:
-            # ``__str__`` dopisuje skrót wydziału — ukrytego nie ujawniamy.
+        elif wydzial.widoczna:
+            # Wydział innej uczelni — bez jego skrótu.
             tytul = jednostka.nazwa_wyswietlana
     okruszki.append((tytul, sciezka))
 
@@ -280,6 +280,12 @@ class JednostkaView(PrzekierowanieZeStaregoSlugaMixin, DetailView):
             ctx["jednostka_nadrzedna"] = jednostka.parent
         else:
             ctx["jednostka_nadrzedna"] = najblizsza_widoczna_nadrzedna(jednostka)
+        # Wydział ukryty: nazwę i skrót (okruszki, tytuł) widzi tylko redaktor.
+        ctx["nazwa_na_stronie"] = self._nazwa_na_stronie()
+        wydzial = jednostka.wydzial
+        if wydzial is not None and not (wydzial.widoczna or self.redaktor):
+            wydzial = None
+        ctx["wydzial_w_okruszkach"] = wydzial
         # Queryset, nie lista — liczony dopiero, gdy szablon go użyje (styl
         # strukturalny tej karty nie pokazuje).
         ctx["jednostki_podrzedne"] = self._tylko_widoczne(jednostka.children.all())
@@ -292,6 +298,9 @@ class JednostkaView(PrzekierowanieZeStaregoSlugaMixin, DetailView):
         if request is not None:
             ctx["seo"] = seo_jednostki(request, jednostka)
         return ctx
+
+    def _nazwa_na_stronie(self):
+        return str(self.object) if self.redaktor else self.object.nazwa_publiczna
 
     def _przycisk_prac(self):
         """Dane przycisku „Pokaż wszystkie publikacje” i jego menu (lata,
@@ -338,7 +347,7 @@ class JednostkaView(PrzekierowanieZeStaregoSlugaMixin, DetailView):
         return {
             "wykresy": {"wykresy": wykresy},
             "szukaj_pola": [("jednostka", pk) for pk in pks],
-            "szukaj_tytul": str(jednostka),
+            "szukaj_tytul": self._nazwa_na_stronie(),
         }
 
 

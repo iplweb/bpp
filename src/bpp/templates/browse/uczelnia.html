@@ -377,7 +377,7 @@
                                         <i class="fi-arrow-right"></i>
                                     </div>
                                     <a href="{% url "bpp:browse_jednostka" jednostka.slug %}">
-                                        {{ jednostka }}
+                                        {{ jednostka.nazwa_publiczna }}
                                     </a>
                                 </div>
                             </div>
@@ -415,7 +415,7 @@
                                             <i class="fi-arrow-right"></i>
                                         </div>
                                         <a href="{% url "bpp:browse_jednostka" jednostka.slug %}">
-                                            {{ jednostka }}
+                                            {{ jednostka.nazwa_publiczna }}
                                         </a>
                                     </div>
                                 </div>
@@ -429,7 +429,7 @@
                                         <i class="fi-arrow-right"></i>
                                     </div>
                                     <a href="{% url "bpp:browse_jednostka" jednostka.slug %}">
-                                        {{ jednostka }}
+                                        {{ jednostka.nazwa_publiczna }}
                                     </a>
                                 </div>
                             {% endfor %}
@@ -468,7 +468,7 @@
                                     <i class="fi-arrow-right"></i>
                                 </div>
                                 <a href="{% url "bpp:browse_jednostka" jednostka.slug %}">
-                                    {{ jednostka }}
+                                    {{ jednostka.nazwa_publiczna }}
                                 </a>
                             </div>
                         </div>
@@ -505,7 +505,7 @@
                                         <i class="fi-arrow-right"></i>
                                     </div>
                                     <a href="{% url "bpp:browse_jednostka" jednostka.slug %}">
-                                        {{ jednostka }}
+                                        {{ jednostka.nazwa_publiczna }}
                                     </a>
                                 </div>
                             </div>
@@ -519,7 +519,7 @@
                                     <i class="fi-arrow-right"></i>
                                 </div>
                                 <a href="{% url "bpp:browse_jednostka" jednostka.slug %}">
-                                    {{ jednostka }}
+                                    {{ jednostka.nazwa_publiczna }}
                                 </a>
                             </div>
                         {% endfor %}
