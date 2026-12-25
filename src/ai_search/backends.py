@@ -1,6 +1,7 @@
 """Backendy LLM dla tłumacza pytań PL -> DjangoQL.
 
-Cztery backendy za wspólnym kontraktem ``call(system, messages) -> LLMResult``:
+Cztery backendy za wspólnym kontraktem
+``call(system, messages, postep=None) -> LLMResult``:
 
 - ``MistralBackend`` — domyślny: płatny model firmy Mistral (Francja) przez
   jej API zgodne z OpenAI, domyślnie z serwera w Unii Europejskiej.
@@ -20,12 +21,17 @@ O tym, czy backend kosztuje, decyduje ``ai_search.pricing``, nie jego nazwa.
 (``[{"type": "text", "text": ..., "cache_control": {...}}]``), a ``messages``
 to ``[{"role": "user", "content": str}]`` — kontrakt ustalony przez
 dotychczasowe wywołanie w ``translator.py``.
+
+Gdy ktoś patrzy na postęp (``ai_search.postep.Postep``), odpowiedź jest
+odbierana strumieniowo, żeby licznik tokenów rósł na żywo. Treść żądania i wynik
+są takie same.
 """
 
 import hashlib
 import json
 import logging
 from dataclasses import dataclass, field
+from types import SimpleNamespace
 from typing import Literal, Union
 
 import anthropic
@@ -101,7 +107,19 @@ class AnthropicBackend:
             "cache_write_tokens": getattr(u, "cache_creation_input_tokens", 0) or 0,
         }
 
-    def call(self, system, messages) -> LLMResult:
+    def _wywolaj(self, params, postep):
+        wiadomosci = self._client().messages
+        if postep is None or not postep.ze_skryptu:
+            return wiadomosci.parse(**params)
+        with wiadomosci.stream(**params) as strumien:
+            for zdarzenie in strumien:
+                if zdarzenie.type == "text":
+                    postep.odebrano(len(zdarzenie.text), zdarzenie.text)
+                elif zdarzenie.type == "thinking":
+                    postep.odebrano(len(zdarzenie.thinking))
+            return strumien.get_final_message()
+
+    def call(self, system, messages, postep=None) -> LLMResult:
         model = active_model()
         # Sonnet 5.6 odrzuca jawne wyłączenie rozumowania; domyślnie nie rozumuje.
         params = (
@@ -109,14 +127,14 @@ class AnthropicBackend:
             if model in BEZ_PARAMETRU_THINKING
             else {"thinking": {"type": "disabled"}}
         )
-        resp = self._client().messages.parse(
-            model=model,
-            max_tokens=500,
-            **params,
-            system=system,
-            messages=messages,
-            output_format=DSLQuery,
-        )
+        params |= {
+            "model": model,
+            "max_tokens": 500,
+            "system": system,
+            "messages": messages,
+            "output_format": DSLQuery,
+        }
+        resp = self._wywolaj(params, postep)
         return LLMResult(
             parsed=resp.parsed_output,
             usage=self._extract_usage(resp),
@@ -166,6 +184,16 @@ class OpenAICompatibleBackend:
             return "".join(c["text"] for c in content if c["type"] == "text")
         return content
 
+    @classmethod
+    def _dlugosc(cls, content) -> int:
+        """Liczba znaków razem z rozumowaniem (też kosztuje i trwa)."""
+        if isinstance(content, list):
+            return sum(
+                cls._dlugosc(c.get("thinking")) + cls._dlugosc(c.get("text"))
+                for c in content
+            )
+        return len(content or "")
+
     @staticmethod
     def _extract_usage(usage) -> dict:
         """``prompt_tokens`` obejmuje tokeny z cache — rozdzielamy je, bo
@@ -184,7 +212,38 @@ class OpenAICompatibleBackend:
     def _flatten_system(system) -> str:
         return "\n".join(block["text"] for block in system)
 
-    def call(self, system, messages) -> LLMResult:
+    def _wywolaj(self, params, postep) -> tuple[str | None, object, str | None]:
+        """(treść, zużycie, powód zakończenia) — naraz albo ze strumienia."""
+        rozmowy = self._client().chat.completions
+        if postep is None or not postep.ze_skryptu:
+            resp = rozmowy.create(**params)
+            choice = resp.choices[0]
+            return self._text(choice.message.content), resp.usage, choice.finish_reason
+
+        tresc, usage, powod, znaki = [], None, None, 0
+        with rozmowy.create(
+            **params, stream=True, stream_options={"include_usage": True}
+        ) as strumien:
+            for kawalek in strumien:
+                usage = kawalek.usage or usage
+                for choice in kawalek.choices:  # ostatni kawałek ma pustą listę
+                    powod = choice.finish_reason or powod
+                    content = choice.delta.content
+                    dlugosc, tekst = self._dlugosc(content), self._text(content) or ""
+                    znaki += dlugosc
+                    tresc.append(tekst)
+                    postep.odebrano(dlugosc, tekst)
+        if usage is None:
+            # Bez liczb od serwera koszt wyszedłby zerowy i limit przestałby
+            # działać. Szacujemy w górę: token to zwykle 3–4 znaki.
+            logger.warning("Serwer AI nie podał liczby tokenów — koszt szacunkowy")
+            wejscie = sum(len(m["content"]) for m in params["messages"])
+            usage = SimpleNamespace(
+                prompt_tokens=wejscie // 3, completion_tokens=znaki // 3
+            )
+        return "".join(tresc), usage, powod
+
+    def call(self, system, messages, postep=None) -> LLMResult:
         system_text = self._flatten_system(system)
         user_content = messages[-1]["content"]
         params = {
@@ -198,9 +257,7 @@ class OpenAICompatibleBackend:
             "response_format": self._response_format(),
             **self._extra_params(system_text),
         }
-        resp = self._client().chat.completions.create(**params)
-        choice = resp.choices[0]
-        raw = self._text(choice.message.content)
+        raw, usage, stop_reason = self._wywolaj(params, postep)
         try:
             data = json.loads(raw)
             parsed = DSLQuery(**data)
@@ -209,8 +266,8 @@ class OpenAICompatibleBackend:
             parsed = DSLQuery(query=None, error="Model AI zwrócił niepoprawny JSON.")
         return LLMResult(
             parsed=parsed,
-            usage=self._extract_usage(resp.usage),
-            stop_reason=choice.finish_reason,
+            usage=self._extract_usage(usage),
+            stop_reason=stop_reason,
             raw=raw or "",
         )
 

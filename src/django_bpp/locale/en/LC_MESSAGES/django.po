@@ -16842,6 +16842,66 @@ msgid "zmienne BPP_AI_SEARCH_ENABLED=1 i BPP_AI_API_KEY w konfiguracji serwera; 
 msgstr "the BPP_AI_SEARCH_ENABLED=1 and BPP_AI_API_KEY variables in the server configuration; other settings are described in docs/deweloper/ai-search.md"
 
 #: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "Nie udało się wysłać pytania albo odebrać odpowiedzi. Spróbuj ponownie."
+msgstr "The question could not be sent or the answer could not be received. Try again."
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "Wysyłanie pytania do AI"
+msgstr "Sending the question to the AI"
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "Czekanie na odpowiedź AI"
+msgstr "Waiting for the AI to answer"
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "Odbieranie odpowiedzi AI"
+msgstr "Receiving the AI’s answer"
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "Sprawdzanie odpowiedzi w BPP"
+msgstr "Checking the answer in BPP"
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "Zapytanie ma błąd, AI je poprawia"
+msgstr "The query has an error, the AI is correcting it"
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "Otwieranie wyników"
+msgstr "Opening the results"
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "tokeny: ok. [odebrane]"
+msgstr "tokens: approx. [odebrane]"
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "tokeny: odebrane [odebrane], wysłane [wyslane]"
+msgstr "tokens: received [odebrane], sent [wyslane]"
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "AI układa zapytanie o prace:"
+msgstr "The AI is writing a query about publications:"
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "AI układa zapytanie o osoby:"
+msgstr "The AI is writing a query about people:"
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "AI wybiera gotowe zestawienie"
+msgstr "The AI is choosing a ready-made report"
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "AI nie umie odpowiedzieć:"
+msgstr "The AI cannot answer:"
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "Pytanie do AI"
+msgstr "Question to the AI"
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "Wróć do pytania"
+msgstr "Back to the question"
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
 msgid "Wygenerowane zapytanie:"
 msgstr "Generated query:"
 
@@ -17497,3 +17557,27 @@ msgstr "%(tytul)s. Authors of research publications: %(uczelnia)s."
 #, python-format
 msgid "%(tytul)s. Autorzy publikacji naukowych."
 msgstr "%(tytul)s. Authors of research publications."
+
+#: bpp/templates/bpp/zapytanie.html
+msgid "To zapytanie ułożyła AI. Skopiuj je i zachowaj."
+msgstr "AI wrote this query. Copy it and keep it."
+
+#: bpp/templates/bpp/zapytanie.html
+msgid "Następnym razem wklej je na tej stronie, zamiast znowu pytać AI: wyniki będą szybciej, a przy okazji zużyjesz mniej energii i ograniczysz emisję CO₂."
+msgstr "Next time, paste it on this page instead of asking the AI again: you will get the results faster, use less energy and cut CO₂ emissions."
+
+#: bpp/templates/bpp/zapytanie.html
+msgid "Zapytanie do skopiowania"
+msgstr "Query to copy"
+
+#: bpp/templates/bpp/zapytanie.html
+msgid "Skopiuj zapytanie"
+msgstr "Copy the query"
+
+#: bpp/templates/bpp/zapytanie.html
+msgid "Skopiowano."
+msgstr "Copied."
+
+#: bpp/templates/bpp/zapytanie.html
+msgid "Nie udało się skopiować. Naciśnij Ctrl+C."
+msgstr "Copying failed. Press Ctrl+C."

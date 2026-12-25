@@ -126,6 +126,28 @@ Pola `utworzyl` i `ostatnio_zmienil` modelu „rekord” nie są kolumnami:
 `bpp.kto_zmienil` czyta je z historii admina (`django_admin_log`). Nazwisk
 pracowników nie ma w opisie bazy wysyłanym do modelu.
 
+## Postęp na żywo
+
+Po kliknięciu „Szukaj” okienko pokazuje etapy pracy, ich czas, liczbę tokenów
+i to, do czego zmierza odpowiedź.
+
+- Każde wyświetlenie formularza ma losowy identyfikator i kanał gniazda
+  `ai_search.<użytkownik>.<identyfikator>` (`extraChannels`). Słuchać go może tylko
+  ten użytkownik (`ai_search.postep.authorize_ai_channel`).
+- Pytanie wysyła `ai_search/js/postep.js` z nagłówkiem `X-BPP-AI-Strona`. Widok
+  odpowiada wtedy JSON-em z adresem zamiast przekierowania. Bez JavaScriptu
+  formularz działa po staremu, tylko bez postępu.
+- Odpowiedź modelu jest odbierana strumieniowo. Licznik na żywo to przybliżenie
+  (4 znaki na token, z rozumowaniem); dokładne liczby dostawca podaje na końcu
+  i one trafiają do dziennika. Gdy serwer ich nie poda, koszt jest szacowany
+  z długości tekstu, w górę.
+- Kierunek („układa zapytanie o prace”, „nie umie odpowiedzieć”…) czyta
+  `postep.kierunek` z niedokończonego JSON-a. To podgląd: o wyniku decyduje
+  sprawdzenie całej odpowiedzi.
+- „Anuluj” (albo Esc) zamyka okienko, ale serwer kończy pytanie i zapisuje jego
+  koszt. `X-BPP-AI-Pytanie` odróżnia jego wiadomości od następnego pytania.
+- Awaria gniazda lub Redisa nie przerywa pytania.
+
 ## Dane wysyłane do dostawcy modelu
 
 Do modelu trafia (jako część system prompta, patrz `ai_search.prompts` +
