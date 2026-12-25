@@ -389,6 +389,107 @@ PYTANIA = [
         "ile prac o migrenie powstało w kolejnych latach",
         zestawienie("rok", warunek=MIGRENA),
     ),
+    (
+        "pytania po angielsku",
+        "rekord",
+        "works by Kowalski from 2023",
+        f"{KOW} and rok = 2023",
+    ),
+    (
+        "pytania po angielsku",
+        "rekord",
+        "joint works by Kowalski and Nowak",
+        f'{KOW} and autorzy.rekord.autorzy.autor.nazwisko = "Nowak"',
+    ),
+    (
+        "pytania po angielsku",
+        "rekord",
+        "works on cancer in English",
+        f"{RAK} and {ANG}",
+    ),
+    (
+        "pytania po angielsku",
+        "rekord",
+        "articles in English worth at least 100 points",
+        f"{ANG} and punkty_kbn >= 100",
+    ),
+    (
+        "pytania po angielsku",
+        "rekord",
+        "works added to the database this month",
+        f'utworzono >= "{DZIS:%Y-%m}-01"',
+    ),
+    (
+        "pytania po angielsku",
+        "rekord",
+        "works with Kowalski as the first author",
+        f"{KOW} and autorzy.kolejnosc = 0",
+    ),
+    (
+        "pytania po angielsku",
+        "rekord",
+        "articles with an impact factor above 5",
+        "impact_factor > 5",
+    ),
+    (
+        "pytania po angielsku",
+        "rekord",
+        "books published after 2022",
+        f"{KSIAZKA} and rok > 2022",
+    ),
+    (
+        "pytania po angielsku",
+        "rekord",
+        "works from the Department of Cardiology from 2024",
+        f"{KARDIO} and rok = 2024",
+    ),
+    (
+        "pytania po angielsku",
+        "rekord",
+        "publications without a DOI from 2021–2022",
+        "doi = None and rok in (2021, 2022)",
+    ),
+    ("pytania po angielsku", "rekord", "works about soil", GLEBA),
+    ("pytania po angielsku", "rekord", "tell me a joke", ODMOWA),
+    ("pytania po angielsku", "autor", "authors without an ORCID iD", "orcid = None"),
+    (
+        "pytania po angielsku",
+        "autor",
+        "authors who published something in 2024",
+        "autorzy.rekord.rok = 2024",
+    ),
+    ("pytania po angielsku", "autor", "authors with no publications", "autorzy = None"),
+    ("pytania po angielsku", "autor", "show the best authors", ranking()),
+    (
+        "pytania po angielsku",
+        "autor",
+        "best authors of the Department of Cardiology in 2022–2024",
+        ranking(od_roku=2022, do_roku=2024, jednostka="Klinika Kardiologii"),
+    ),
+    (
+        "pytania po angielsku",
+        "autor",
+        "most cited authors since 2022",
+        ranking(od_roku=2022, wedlug="cytowania"),
+    ),
+    (
+        "pytania po angielsku",
+        "rekord",
+        "how many works each faculty had in 2021–2024",
+        zestawienie("wydzial", warunek="rok >= 2021 and rok <= 2024"),
+    ),
+    (
+        "pytania po angielsku",
+        "rekord",
+        "how many works in English each unit has",
+        zestawienie("jednostka", warunek=ANG),
+    ),
+    (
+        "pytania po angielsku",
+        "rekord",
+        "which journals Kowalski publishes in and how often",
+        zestawienie("zrodlo", warunek=KOW),
+    ),
 ]
 
 
@@ -588,7 +689,12 @@ def _adres(parametry) -> str:
 @pytest.mark.django_db
 def test_wzorce_funkcji_otwieraja_rozne_strony(biblioteka):
     """Bez modelu: każdy wzorzec funkcji daje adres, a „2024” inny niż reszta."""
-    adresy = [_adres(w) for *_, w in PYTANIA if isinstance(w, funkcje.Parametry)]
+    # Pytania po angielsku celowo powtarzają polskie.
+    adresy = [
+        _adres(w)
+        for grupa, *_, w in PYTANIA
+        if isinstance(w, funkcje.Parametry) and grupa != "pytania po angielsku"
+    ]
     assert all(adresy)
     assert len(set(adresy)) == len(adresy)
 

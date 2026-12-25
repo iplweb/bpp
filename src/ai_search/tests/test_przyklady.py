@@ -4,6 +4,7 @@ from html.parser import HTMLParser
 
 import pytest
 from django.urls import reverse
+from django.utils import translation
 
 from ai_search import translator
 from ai_search.forms import PRZYKLADY, AISearchForm
@@ -27,13 +28,18 @@ class _Linki(HTMLParser):
             self.adresy.append(href)
 
 
+@pytest.mark.parametrize("jezyk", ["pl", "en"])
 @pytest.mark.django_db
-def test_klikniety_przyklad_wypelnia_formularz_bez_wysylania(admin_client, mocker):
+def test_klikniety_przyklad_wypelnia_formularz_bez_wysylania(
+    admin_client, mocker, jezyk
+):
+    admin_client.cookies["django_language"] = jezyk
     model_ai = mocker.patch.object(translator, "_call_model")
     adres = reverse("ai_search:index")
     linki = _Linki()
     linki.feed(admin_client.get(adres).content.decode())
-    oczekiwane = [(m, p) for _, m, pytania in PRZYKLADY for p in pytania]
+    with translation.override(jezyk):
+        oczekiwane = [(m, str(p)) for _, m, pytania in PRZYKLADY for p in pytania]
     assert len(linki.adresy) == len(oczekiwane)
     for link, (model, pytanie) in zip(linki.adresy, oczekiwane, strict=True):
         form = admin_client.get(adres + link).context["form"]
@@ -51,3 +57,15 @@ def test_zly_parametr_nie_psuje_formularza(admin_client):
     assert r.context["form"]["model"].value() == "rekord"
     assert len(r.context["form"]["pytanie"].value()) == 500
     assert "<script>x" not in r.content.decode()
+
+
+@pytest.mark.django_db
+def test_angielski_interfejs_ma_przetlumaczone_przyklady_i_menu(admin_client):
+    admin_client.cookies["django_language"] = "en"
+    tresc = admin_client.get(reverse("ai_search:index")).content.decode()
+    menu = " ".join(tresc.split())
+    assert '<i class="fi-database" aria-hidden="true"></i> by query' in menu
+    assert "e.g. publications from 2024 by Kowalski" in tresc
+    with translation.override("pl"):
+        polskie = [str(p) for _, _, pytania in PRZYKLADY for p in pytania]
+    assert [p for p in polskie if p in tresc] == []

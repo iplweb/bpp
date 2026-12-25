@@ -221,7 +221,7 @@ wybierają te same zmienne, co w aplikacji (`BPP_AI_BACKEND`, `BPP_AI_MODEL`,
 
 ### Porównanie modeli
 
-`src/ai_search/tests/test_porownanie_modeli.py` zadaje 87 pytań
+`src/ai_search/tests/test_porownanie_modeli.py` zadaje 108 pytań
 (także z literówkami, potoczne i takie, na które model ma odmówić) wszystkim
 modelom, do których podano klucz, i zapisuje raport:
 
@@ -236,8 +236,13 @@ pytań: `BPP_AI_GRUPY="funkcje,nie funkcje"`. Pierwszych 48 pytań się nie zmie
 żeby wyniki dało się porównać w czasie. Kolejne 15 sprawdza funkcje: czy ranking
 otwiera się z właściwymi parametrami i czy nie otwiera się bez potrzeby,
 dalsze: temat w słowach kluczowych i po angielsku, daty liczone od dzisiaj oraz
-zestawienia „ile”. Mistral przyjmuje ok. 13 pytań na minutę, więc 3 × 87 pytań
-trwa ok. 21 minut.
+zestawienia „ile”. Mistral przyjmuje ok. 13 pytań na minutę, więc 3 × 108 pytań
+trwa ok. 25 minut.
+
+Grupa `pytania po angielsku` (21 pytań) sprawdza angielskie tłumaczenia
+przykładów z formularza; `mistral-5-flash` odpowiedział dobrze na wszystkie
+(25.12.2026, 1 powtórzenie, prompt bez zmian). Wyjaśnienie odmowy model pisze
+po polsku także przy pytaniu po angielsku.
 
 Wynik z 24–25.12.2026 (3 powtórzenia, koszt wg cennika dostawcy):
 
