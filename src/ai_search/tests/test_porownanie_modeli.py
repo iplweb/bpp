@@ -66,6 +66,7 @@ KARDIO = 'autorzy.jednostka.nazwa ~ "Kardiologii"'
 ANG = 'jezyk.skrot = "ang."'
 KSIAZKA = 'charakter_formalny.skrot = "KSP"'
 RAK = 'tytul_oryginalny ~ "nowotw"'
+MIGRENA = '(tytul_oryginalny ~ "migrain" or slowa_kluczowe_eng ~ "migrain")'
 GLEBA = '(tytul_oryginalny ~ "gleb" or slowa_kluczowe.name ~ "gleb")'
 
 
@@ -371,6 +372,21 @@ PYTANIA = [
         "prace kowalskiego dodane w ciagu ostatnich 7 dni",
         f'{KOW} and utworzono >= "{DZIS - timedelta(days=7)}"',
     ),
+    ("po angielsku", "rekord", "prace o migrenie", MIGRENA),
+    ("po angielsku", "rekord", "co mamy o migrenie z 2018", f"{MIGRENA} and rok=2018"),
+    (
+        "po angielsku",
+        "autor",
+        "kto pisał o migrenie",
+        'autorzy.rekord.tytul_oryginalny ~ "migrain" or '
+        'autorzy.rekord.slowa_kluczowe_eng ~ "migrain"',
+    ),
+    (
+        "po angielsku",
+        "rekord",
+        "ile prac o migrenie powstało w kolejnych latach",
+        zestawienie("rok", warunek=MIGRENA),
+    ),
 ]
 
 
@@ -497,6 +513,7 @@ def biblioteka(standard_data, jednostka, denorms):
             ("Rytm serca", 2022, "ang.", zmyslony, 40, 1, 2, 2, 1, [K, W]),
             ("Nowotwory skóry", 2021, "ang.", inny, 100, 7, 40, 1, 0, [W]),
             ("Podręcznik onkologa", 2024, "pol.", None, 80, 0, 0, None, 0, [W, N]),
+            ("Migraine in children", 2018, "ang.", inny, 20, 0, 0, None, 1, [C]),
             ("Atlas grzybów", 2019, "pol.", None, 20, 0, 5, None, 1, [C]),
         ]
     ):
@@ -523,6 +540,10 @@ def biblioteka(standard_data, jednostka, denorms):
         # dodano dwie prace, resztę dawno temu.
         if tytul == "Uprawa buraka":
             praca.slowa_kluczowe.add("gleba", "nawożenie")
+        # Migrena: jedna praca z angielskim tytułem, druga z angielskim słowem.
+        if tytul == "Atlas grzybów":
+            praca.slowa_kluczowe_eng = ["migraine", "mushrooms"]
+            praca.save()
         dodano = DZIS if tytul in SWIEZE else DZIS - timedelta(days=500)
         type(praca).objects.filter(pk=praca.pk).update(
             utworzono=timezone.make_aware(datetime(*dodano.timetuple()[:3], 0, 5))
