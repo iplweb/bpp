@@ -16927,11 +16927,11 @@ msgstr "The “%(strona)s” page answers this question, but you do not have acc
 
 #: ai_search/forms.py
 msgid "Publikacje („Rekord”)"
-msgstr "Publications (“Rekord”)"
+msgstr "Publications (“Record”)"
 
 #: ai_search/forms.py
 msgid "Osoby („Autor”)"
-msgstr "People (“Autor”)"
+msgstr "People (“Author”)"
 
 #: ai_search/templates/ai_search/zapytanie_ai.html
 msgid "więcej przykładów"
@@ -17095,3 +17095,300 @@ msgstr "e.g. publications from 2024 by Kowalski"
 #: django_bpp/templates/top_bar.html
 msgid "zapytaniem"
 msgstr "by query"
+
+#: django_bpp/templates/top_bar.html
+msgid "zgłoś osiągnięcie artystyczne"
+msgstr "submit an artistic achievement"
+
+#: django_bpp/templates/top_bar.html
+msgid "moje osiągnięcia artystyczne"
+msgstr "my artistic achievements"
+
+#: django_bpp/templates/top_bar.html
+msgid "import autorów"
+msgstr "import authors"
+
+#: django_bpp/templates/top_bar.html
+msgid "pobrane rekordy"
+msgstr "downloaded records"
+
+#: django_bpp/templates/top_bar.html
+msgid "połączenie i pobieranie danych"
+msgstr "connection and data download"
+
+#: bpp/templates/bpp/zapytanie.html
+#, python-format
+msgid "Przeszukaj model %(model)s"
+msgstr "Search the %(model)s model"
+
+#: bpp/templates/bpp/zapytanie.html
+msgid "do wyboru,"
+msgstr "to choose,"
+
+#: bpp/templates/bpp/zapytanie.html
+msgid "Operator"
+msgstr "Operator"
+
+#: bpp/templates/bpp/zapytanie.html
+msgid "Znaczenie"
+msgstr "Meaning"
+
+#: bpp/templates/bpp/zapytanie.html
+#, python-format
+msgid "Kliknij, aby wstawić do zapytania (model: %(model)s)"
+msgstr "Click to insert into the query (model: %(model)s)"
+
+#: bpp/templates/bpp/zapytanie.html
+msgid "<strong>Grupowanie</strong> &mdash; nawiasy do logicznych grup: <code>(A or B) and C</code>."
+msgstr "<strong>Grouping</strong> &mdash; parentheses for logical groups: <code>(A or B) and C</code>."
+
+#: bpp/templates/bpp/zapytanie.html
+#, python-format
+msgid "Linki dokładają wiersz/kolumnę/metrykę tabeli krzyżowej do WYSŁANEGO zapytania (<code>%(query)s</code>) i przełączają postać wyniku na „tabela krzyżowa”. Zmiany wpisane w pole powyżej, ale niewysłane, nie są w nich uwzględnione &mdash; najpierw kliknij „Szukaj”."
+msgstr "The links add a pivot table row/column/metric to the SUBMITTED query (<code>%(query)s</code>) and switch the result view to “pivot table”. Changes typed in the field above but not submitted are not included &mdash; click “Search” first."
+
+#: bpp/templates/bpp/zapytanie.html
+msgid "Sformatuj"
+msgstr "Format"
+
+#: bpp/templates/bpp/zapytanie.html
+msgid "Model"
+msgstr "Model"
+
+#: bpp/templates/bpp/zapytanie.html
+msgid "Zapytanie"
+msgstr "Query"
+
+#: bpp/templates/bpp/zapytanie.html
+msgid "Kiedy"
+msgstr "When"
+
+#: bpp/templates/bpp/zapytanie.html
+msgid "Czerwone"
+msgstr "Red"
+
+#: bpp/templates/bpp/zapytanie.html
+msgid "bursztynowe"
+msgstr "amber"
+
+#: bpp/templates/bpp/zapytanie.html
+#, python-format
+msgid "<em>Zapytanie:</em> <code>%(query)s</code> na modelu <strong>%(model_key)s</strong>"
+msgstr "<em>Query:</em> <code>%(query)s</code> on model <strong>%(model_key)s</strong>"
+
+#: bpp/templates/bpp/zapytanie.html
+msgid "Eksport:"
+msgstr "Export:"
+
+#: bpp/templates/bpp/zapytanie.html
+msgid "Reprezentacja"
+msgstr "Description"
+
+#: bpp/templates/bpp/_zapytanie_pager.html
+msgid "&laquo; poprzednia"
+msgstr "&laquo; previous"
+
+#: bpp/views/zapytanie.py
+msgid "rekordy (ID + akcje)"
+msgstr "records (ID + actions)"
+
+#: bpp/views/zapytanie.py
+msgid "punktacja z wewnętrzną"
+msgstr "points including internal"
+
+#: bpp/views/zapytanie.py
+msgid "autorzy (ID + akcje)"
+msgstr "authors (ID + actions)"
+
+#: bpp/views/zapytanie.py
+msgid "Podstawowe"
+msgstr "Basic"
+
+#: bpp/views/zapytanie.py
+msgid "jeden, dwa warunki"
+msgstr "one or two conditions"
+
+#: bpp/views/zapytanie.py
+msgid "Średnie"
+msgstr "Intermediate"
+
+#: bpp/views/zapytanie.py
+msgid "wiele warunków, relacje, listy in (...)"
+msgstr "multiple conditions, relations, in (...) lists"
+
+#: bpp/views/zapytanie.py
+msgid "Zaawansowane"
+msgstr "Advanced"
+
+#: bpp/views/zapytanie.py
+msgid "grupowanie nawiasami, negacja, złożone audyty"
+msgstr "grouping with parentheses, negation, complex audits"
+
+#: bpp/views/zapytanie.py
+msgid "Po autorze (autocomplete)"
+msgstr "By author (autocomplete)"
+
+#: bpp/views/zapytanie.py
+msgid "Po jednostce (autocomplete)"
+msgstr "By unit (autocomplete)"
+
+#: bpp/views/zapytanie.py
+msgid "Po tytule (autocomplete)"
+msgstr "By academic title (autocomplete)"
+
+#: bpp/views/zapytanie.py
+msgid "Wysoko punktowane prace ostatnich trzech lat"
+msgstr "High-scoring works from the last three years"
+
+#: bpp/views/zapytanie.py
+msgid "Wysoki Impact Factor z zakresu lat"
+msgstr "High Impact Factor in a range of years"
+
+#: bpp/views/zapytanie.py
+msgid "Brak DOI mimo wysokiej punktacji (do uzupełnienia)"
+msgstr "No DOI despite a high score (to be completed)"
+
+#: bpp/views/zapytanie.py
+msgid "Często cytowane, ale nierecenzowane"
+msgstr "Often cited but not peer-reviewed"
+
+#: bpp/views/zapytanie.py
+msgid "Konkretny charakter + zakres punktów"
+msgstr "Specific publication type + range of points"
+
+#: bpp/views/zapytanie.py
+msgid "Konkretne źródło + lata"
+msgstr "Specific source + years"
+
+#: bpp/views/zapytanie.py
+msgid "Polskojęzyczne artykuły"
+msgstr "Articles in Polish"
+
+#: bpp/views/zapytanie.py
+msgid "Open Access z ostatnich lat"
+msgstr "Open Access from recent years"
+
+#: bpp/views/zapytanie.py
+msgid "Słowa kluczowe w tytule (combo OR)"
+msgstr "Keywords in the title (OR combination)"
+
+#: bpp/views/zapytanie.py
+msgid "Rekordy bez WWW i bez DOI (do redakcji)"
+msgstr "Records without a URL or DOI (to be edited)"
+
+#: bpp/views/zapytanie.py
+msgid "Profesorowie z wpisanym ORCID"
+msgstr "Professors with an ORCID iD"
+
+#: bpp/views/zapytanie.py
+msgid "Mają ORCID, ale brak go w PBN"
+msgstr "Have an ORCID iD, but it is missing in PBN"
+
+#: bpp/views/zapytanie.py
+msgid "Z konkretnej jednostki (LIKE po nazwie)"
+msgstr "From a specific unit (LIKE on the name)"
+
+#: bpp/views/zapytanie.py
+msgid "Brak e-maila, ale jest ORCID"
+msgstr "No e-mail, but has an ORCID iD"
+
+#: bpp/views/zapytanie.py
+msgid "Konkretna jednostka po skrócie + filtr po nazwisku"
+msgstr "Specific unit by abbreviation + surname filter"
+
+#: bpp/views/zapytanie.py
+msgid "Doktoraty + asystenci (zbiór tytułów)"
+msgstr "PhDs + assistants (set of academic titles)"
+
+#: bpp/views/zapytanie.py
+msgid "Grupowanie (rok OR + charakter OR) × punktacja"
+msgstr "Grouping (year OR + type OR) × points"
+
+#: bpp/views/zapytanie.py
+msgid "Negacja: wszystko poza artykułami z czasopism, IF>=3, od 2023"
+msgstr "Negation: everything except journal articles, IF>=3, since 2023"
+
+#: bpp/views/zapytanie.py
+msgid "Wieloklauzulowo: tytuł × język × liczba autorów × rok"
+msgstr "Multiple clauses: title × language × number of authors × year"
+
+#: bpp/views/zapytanie.py
+msgid "Wydawcy Elsevier/Springer/Wiley + przedział punktów"
+msgstr "Publishers Elsevier/Springer/Wiley + range of points"
+
+#: bpp/views/zapytanie.py
+msgid "Hot & trending: cytowane >50 razy w okresie, IF>5"
+msgstr "Hot & trending: cited >50 times in the period, IF>5"
+
+#: bpp/views/zapytanie.py
+msgid "Audyt jakości danych — artykuły 2024+ bez DOI/WWW"
+msgstr "Data quality audit — articles from 2024 on without a DOI/URL"
+
+#: bpp/views/zapytanie.py
+msgid "Top-tier OA z Nature/Cell/Science/Lancet"
+msgstr "Top-tier OA from Nature/Cell/Science/Lancet"
+
+#: bpp/views/zapytanie.py
+msgid "Zmienione od początku roku z adnotacjami"
+msgstr "Changed since the start of the year, with notes"
+
+#: bpp/views/zapytanie.py
+msgid "Wielowarunkowa granica IF + zakres punktow + minimum cytowan"
+msgstr "IF limits + range of points + minimum citations"
+
+#: bpp/views/zapytanie.py
+msgid "Profesorowie z jednostki + ORCID + brak w PBN"
+msgstr "Professors from a unit + ORCID iD + missing in PBN"
+
+#: bpp/views/zapytanie.py
+msgid "Dwie jednostki + tytuł dr/dr hab. + jest ORCID"
+msgstr "Two units + title dr/dr hab. + has an ORCID iD"
+
+#: bpp/views/zapytanie.py
+msgid "Brak e-maila, ale jest ORCID (do uzupełnienia kontaktu)"
+msgstr "No e-mail, but has an ORCID iD (contact to be completed)"
+
+#: bpp/views/zapytanie.py
+msgid "Format ORCID nieprawidłowy (nie zaczyna się od '0000-')"
+msgstr "Invalid ORCID iD format (does not start with '0000-')"
+
+#: bpp/views/zapytanie.py
+msgid "Wszystkie z aktualną jednostką, oprócz mgr/mgr inż."
+msgstr "All with a current unit, except holders of a master’s degree"
+
+#: bpp/views/zapytanie.py
+msgid "Struktura kadrowa"
+msgstr "Staff structure"
+
+#: bpp/views/zapytanie.py
+msgid "Audyt kompletności ORCID"
+msgstr "ORCID completeness audit"
+
+#: bpp/views/zapytanie.py
+msgid "Gotowość do PBN"
+msgstr "PBN readiness"
+
+#: bpp/views/zapytanie.py
+msgid "Struktura płci wg tytułów"
+msgstr "Gender structure by academic title"
+
+#: bpp/views/zapytanie.py
+msgid "Produktywność jednostek"
+msgstr "Unit productivity"
+
+#: bpp/views/zapytanie.py
+msgid "Ranking autorów (slotowy)"
+msgstr "Author ranking (by slots)"
+
+#: bpp/views/zapytanie.py
+msgid "Udziały dyscyplinowe"
+msgstr "Discipline shares"
+
+#: bpp/views/zapytanie.py
+msgid "Wkład punktowy jednostek"
+msgstr "Points contributed by units"
+
+#: bpp/views/zapytanie.py
+#, python-format
+msgid "Audyt ewaluacyjny — tylko recenzowane, z DOI, w okresie %(okres)s, min. 70 pkt"
+msgstr "Evaluation audit — peer-reviewed only, with a DOI, in the period %(okres)s, min. 70 points"
