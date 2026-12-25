@@ -20,12 +20,13 @@ from ai_search import (
     pricing,
     translator,
     ustawienia,
+    zglaszanie,
 )
 from ai_search.forms import MAKS_PYTANIE, PRZYKLADY, AISearchForm
 from ai_search.informacja import informacja
 from ai_search.models import AISearchQuery
 from bpp.models import Uczelnia
-from bpp.views.zapytanie import MODELS, WprowadzanieDanychOrSuperuserMixin
+from bpp.views.zapytanie import WprowadzanieDanychOrSuperuserMixin
 
 logger = logging.getLogger(__name__)
 
@@ -55,15 +56,16 @@ class ZapytanieAIView(WprowadzanieDanychOrSuperuserMixin, FormView):
 
     def get_context_data(self, **kwargs):
         return super().get_context_data(
-            informacja=informacja(), przyklady=PRZYKLADY, **kwargs
+            informacja=informacja(),
+            przyklady=PRZYKLADY,
+            pytania_do_oceny=zglaszanie.wlaczone(),
+            **kwargs,
         )
 
     def get_initial(self):
-        """Kliknięty przykład (``?model=…&pytanie=…``) wypełnia formularz.
+        """Kliknięty przykład (``?pytanie=…``) wypełnia formularz.
         Nie wysyła go: zapytanie do modelu kosztuje."""
         initial = super().get_initial()
-        if self.request.GET.get("model") in MODELS:
-            initial["model"] = self.request.GET["model"]
         if pytanie := self.request.GET.get("pytanie", "")[:MAKS_PYTANIE]:
             initial["pytanie"] = pytanie
         return initial
@@ -89,7 +91,6 @@ class ZapytanieAIView(WprowadzanieDanychOrSuperuserMixin, FormView):
         )
 
     def form_valid(self, form):
-        model_key = form.cleaned_data["model"]
         pytanie = form.cleaned_data["pytanie"].strip()
         platny = not pricing.is_free()
 
@@ -103,7 +104,6 @@ class ZapytanieAIView(WprowadzanieDanychOrSuperuserMixin, FormView):
         try:
             result = translator.translate(
                 pytanie,
-                model_key,
                 budget_check=budget.check_budget if platny else None,
             )
         except Exception as exc:  # błędy SDK/sieci — log + generyczny komunikat
@@ -113,7 +113,7 @@ class ZapytanieAIView(WprowadzanieDanychOrSuperuserMixin, FormView):
             result.query = None
             # Sam rodzaj błędu: treść błędu dostawcy bywa z fragmentem klucza.
             result.error = f"Awaria usługi AI: {exc}"
-            self._log(result, model_key, pytanie)
+            self._log(result, pytanie)
             return self.render_to_response(
                 self.get_context_data(
                     form=form,
@@ -124,7 +124,7 @@ class ZapytanieAIView(WprowadzanieDanychOrSuperuserMixin, FormView):
                 )
             )
 
-        wpis = self._log(result, model_key, pytanie)
+        wpis = self._log(result, pytanie)
 
         if result.budget_blocked:
             # Budżet wyczerpał się W TRAKCIE bounded-retry, po co najmniej
@@ -137,12 +137,13 @@ class ZapytanieAIView(WprowadzanieDanychOrSuperuserMixin, FormView):
 
         if result.query:
             self.request.session["ai_search_last_question"] = pytanie
-            params = urlencode({"model": model_key, "query": result.query})
+            params = urlencode({"model": result.model, "query": result.query})
             return HttpResponseRedirect(f"{reverse('bpp:zapytanie')}?{params}")
 
         if result.funkcja is not None:
             return self._otworz_funkcje(form, result.funkcja, wpis)
 
+        zglaszanie.zglos_brak_odpowiedzi(self.request, wpis)
         return self.render_to_response(
             self.get_context_data(
                 form=form,
@@ -159,11 +160,13 @@ class ZapytanieAIView(WprowadzanieDanychOrSuperuserMixin, FormView):
         if cel.adres:
             messages.info(self.request, cel.opis)
             return HttpResponseRedirect(cel.adres)
+        if cel.blad:
+            zglaszanie.zglos_brak_odpowiedzi(self.request, wpis)
         return self.render_to_response(
             self.get_context_data(form=form, blad=cel.blad, cel=cel)
         )
 
-    def _log(self, result, model_key, pytanie):
+    def _log(self, result, pytanie):
         rate = cost_usd = Decimal("0")
         if not pricing.is_free():
             rate = fx.usd_to_pln_rate()
@@ -184,7 +187,7 @@ class ZapytanieAIView(WprowadzanieDanychOrSuperuserMixin, FormView):
             parametry_funkcji=(
                 result.funkcja.model_dump(exclude={"nazwa"}) if result.funkcja else {}
             ),
-            wybrany_model_danych=model_key,
+            wybrany_model_danych=result.model,
             input_tokens=result.usage.get("input_tokens", 0),
             output_tokens=result.usage.get("output_tokens", 0),
             cache_read_tokens=result.usage.get("cache_read_tokens", 0),

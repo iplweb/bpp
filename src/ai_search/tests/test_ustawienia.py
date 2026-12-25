@@ -236,9 +236,7 @@ def test_dziennik_zapisuje_kazda_odpowiedz(admin_client, uczelnia, awaria, setti
         mock.patch("ai_search.views.fx.usd_to_pln_rate", return_value=Decimal("4")),
         mock.patch("ai_search.views.rollbar.report_exc_info"),
     ):
-        admin_client.post(
-            reverse("ai_search:index"), {"model": "rekord", "pytanie": "z 2024"}
-        )
+        admin_client.post(reverse("ai_search:index"), {"pytanie": "z 2024"})
     log = AISearchQuery.objects.get()
     assert log.uczelnia == uczelnia
     assert log.dostawca == "mistral"
@@ -275,7 +273,7 @@ def test_awaria_tlumaczenia_niesie_wynik():
             mock.patch("ai_search.translator.schema_export.schema_for_llm"),
             pytest.raises(translator.AwariaTlumaczenia) as exc,
         ):
-            translator.translate("x", "rekord")
+            translator.translate("x")
     assert exc.value.result.odpowiedzi == []
 
 

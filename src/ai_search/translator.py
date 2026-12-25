@@ -19,7 +19,7 @@ from ai_search import backends, prompts, schema_export
 from ai_search.funkcje import Parametry
 from bpp.djangoql_errors import format_error_text
 from bpp.util.statement_timeout import statement_timeout
-from bpp.views.zapytanie import wykonaj_zapytanie
+from bpp.views.zapytanie import MODEL_REKORD, wykonaj_zapytanie
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +32,8 @@ TRIAL_TIMEOUT_MS = 8000
 @dataclass
 class TranslationResult:
     query: str | None = None
+    #: Model danych wybrany do ``query`` (klucz ``bpp.views.zapytanie.MODELS``).
+    model: str = ""
     #: Wybrana strona BPP z parametrami (``ai_search.funkcje``), jeszcze
     #: niesprawdzonymi: nazwę jednostki i dostęp sprawdza ``funkcje.otworz``.
     funkcja: Parametry | None = None
@@ -94,29 +96,36 @@ def _accumulate(total: dict, part: dict):
         total[k] = total.get(k, 0) + v
 
 
-def do_sprawdzenia(parsed, model_key: str) -> tuple[str, str] | None:
+def do_sprawdzenia(parsed) -> tuple[str, str] | None:
     """(model danych, zapytanie) z odpowiedzi modelu: samo zapytanie albo
-    warunek w parametrach funkcji. ``None``, gdy żadnego nie ma."""
+    warunek w parametrach funkcji. ``None``, gdy żadnego nie ma.
+
+    Pominięty model danych to rekord: gdy zapytanie jest o autorów, nie
+    przejdzie kontroli pól i wróci do poprawy."""
     if (parsed.query or "").strip():
-        return model_key, parsed.query
+        return parsed.model or MODEL_REKORD, parsed.query
     return parsed.funkcja.zapytanie() if parsed.funkcja is not None else None
 
 
-def tresc_poprawki(pytanie: str, query: str, err: str, loc: dict | None) -> str:
+def tresc_poprawki(
+    pytanie: str, model_key: str, query: str, err: str, loc: dict | None
+) -> str:
     """Wiadomość zwrotna do modelu po błędzie składni jego zapytania."""
     where = ""
     if loc and loc.get("line"):
         where = f" (linia {loc['line']}, kolumna {loc['column']})"
     return (
-        f"{pytanie}\n\nPoprzednie zapytanie `{query}` zwróciło "
-        f"błąd DjangoQL: {err}{where}. Skoryguj je i zwróć pełną, poprawną "
-        f"odpowiedź."
+        f"{pytanie}\n\nPoprzednie zapytanie `{query}` "
+        f"(model={model_key}) zwróciło błąd DjangoQL: {err}{where}. "
+        f"Skoryguj je i zwróć pełną, poprawną odpowiedź."
     )
 
 
-def translate(pytanie: str, model_key: str, budget_check=None) -> TranslationResult:
-    """NL (polski) -> DjangoQL. Waliduje i, przy błędzie składni, zwraca do
-    modelu konkretny komunikat DjangoQL (linia/kolumna) i ponawia — bounded.
+def translate(pytanie: str, budget_check=None) -> TranslationResult:
+    """NL (polski) -> DjangoQL. Model językowy sam wybiera, czy szukać prac,
+    czy autorów (``TranslationResult.model``). Waliduje i, przy błędzie
+    składni, zwraca do modelu konkretny komunikat DjangoQL (linia/kolumna)
+    i ponawia — bounded.
 
     ``budget_check`` (opcjonalnie) to callable bez argumentów zwracający
     obiekt z atrybutami ``.ok``/``.reason`` (np. ``budget.check_budget``).
@@ -127,15 +136,15 @@ def translate(pytanie: str, model_key: str, budget_check=None) -> TranslationRes
     Wyjątek (sieć, SDK) wychodzi jako ``AwariaTlumaczenia``."""
     result = TranslationResult()
     try:
-        _tlumacz(result, pytanie, model_key, budget_check)
+        _tlumacz(result, pytanie, budget_check)
     except Exception as exc:
         raise AwariaTlumaczenia(result, exc) from exc
     return result
 
 
-def _tlumacz(result, pytanie, model_key, budget_check):
+def _tlumacz(result, pytanie, budget_check):
     """Pętla prób; uzupełnia ``result``."""
-    system = prompts.build_system(schema_export.schema_for_llm(model_key), model_key)
+    system = prompts.build_system(schema_export.schema_for_llm())
     # cap 2 per spec (domyślnie 1, ale niezależnie od ustawienia max. 2 retry)
     max_retries = min(settings.BPP_AI_MAX_RETRIES, 2)
     total_usage: dict = {}
@@ -167,7 +176,7 @@ def _tlumacz(result, pytanie, model_key, budget_check):
             return
 
         parsed = result_obj.parsed
-        zapytanie = do_sprawdzenia(parsed, model_key)
+        zapytanie = do_sprawdzenia(parsed)
         if zapytanie is None and parsed.funkcja is None:
             result.query = None
             result.error = parsed.error or "Nie można wyrazić pytania w DSL."
@@ -179,7 +188,7 @@ def _tlumacz(result, pytanie, model_key, budget_check):
             err, loc = validate_query(tresc, model_zapytania)
         if err is None:
             if (parsed.query or "").strip():
-                result.query = parsed.query
+                result.model, result.query = zapytanie
             else:
                 result.funkcja = parsed.funkcja
             result.error = None
@@ -192,4 +201,4 @@ def _tlumacz(result, pytanie, model_key, budget_check):
         result.error = err
         if attempt < max_retries:
             result.retried = True
-            content = tresc_poprawki(pytanie, tresc, err, loc)
+            content = tresc_poprawki(pytanie, model_zapytania, tresc, err, loc)
