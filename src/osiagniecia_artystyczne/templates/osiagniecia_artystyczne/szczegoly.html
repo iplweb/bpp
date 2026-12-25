@@ -1,12 +1,18 @@
 {% extends "base.html" %}
+{% load i18n %}
 
 {% block extratitle %}
     {{ osiagniecie.tytul }}
 {% endblock %}
 
+{% block extrahead %}
+    {{ block.super }}
+    {% if not publiczne %}<meta name="robots" content="noindex"/>{% endif %}
+{% endblock %}
+
 {% block breadcrumbs %}
     {{ block.super }}
-    <li class="current">Osiągnięcie artystyczne</li>
+    <li class="current">{% translate "Osiągnięcie artystyczne" %}</li>
 {% endblock %}
 
 {% block content %}
@@ -18,7 +24,7 @@
     {% endif %}
     <table class="unstriped">
         <tbody>
-            <tr><th>Autorzy</th><td>{% for a in osiagniecie.autorzy_dla_opisu %}<a href="{{ a.autor.get_absolute_url }}">{{ a.autor }}</a> ({{ a.get_typ_autora_display }}{% if a.dyscyplina %}, {{ a.dyscyplina.nazwa }}{% endif %}){% if not forloop.last %}, {% endif %}{% endfor %}</td></tr>
+            <tr><th>Autorzy</th><td>{% for a in autorzy %}<a href="{{ a.autor.get_absolute_url }}">{{ a.autor }}</a> ({{ a.get_typ_autora_display }}{% if a.dyscyplina %}, {{ a.dyscyplina.nazwa }}{% endif %}){% if not forloop.last %}, {% endif %}{% endfor %}</td></tr>
             <tr><th>Dyscyplina</th><td>{{ osiagniecie.dyscyplina.nazwa }}</td></tr>
             <tr><th>Rodzaj</th><td>{{ osiagniecie.rodzaj }}</td></tr>
             {% if osiagniecie.typ %}<tr><th>Typ</th><td>{{ osiagniecie.typ }}</td></tr>{% endif %}

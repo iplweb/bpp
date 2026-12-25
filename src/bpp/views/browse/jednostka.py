@@ -3,13 +3,25 @@
 from django.db.models import Count
 from django.http import Http404
 from django.shortcuts import redirect
+from django.urls import reverse
 from django.utils.decorators import method_decorator
+from django.utils.translation import gettext
 from django.views.generic import DetailView
 
+from bpp.context_processors.uczelnia import uczelnia as kontekst_uczelni
 from bpp.models import Jednostka, Uczelnia
 from bpp.nazwy import lemat
 from bpp.permissions import moze_wprowadzac_dane
+from bpp.seo import (
+    StronaSeo,
+    adres_strony,
+    bez_pustych,
+    odnosnik_uczelni,
+    tekst_seo,
+)
 from bpp.stary_slug import PrzekierowanieZeStaregoSlugaMixin, obiekt_po_starym_slugu
+from bpp.templatetags.odmiana import odmien_tag
+from bpp.util import ror, safe_opis_html
 from bpp.util.uczelnia_scope import scope_jednostki_do_uczelni
 from bpp.views.browse.browser import Browser
 from bpp.views.browse.liczby_prac import TYPY, liczby_prac_jednostki
@@ -51,6 +63,141 @@ def najblizsza_widoczna_nadrzedna(jednostka):
         odwiedzone.add(biezaca.pk)
         biezaca = biezaca.parent
     return None
+
+
+def opis_seo(nazwa, uczelnia, zdanie):
+    """Opis strony: „nazwa — uczelnia. Zdanie.” (bez uczelni, gdy nieznana)."""
+    if uczelnia is not None:
+        nazwa = f"{nazwa} — {uczelnia.nazwa_wyswietlana}"
+    return f"{nazwa}. {zdanie}"
+
+
+def seo_listy(
+    request, kontekst, *, nazwa_url, tytul, okruszek, zdanie, okruszek_litery=""
+):
+    """Metadane indeksu A–Z (jednostki, wydziały, źródła, wydawcy).
+
+    Adres kanoniczny: ścieżka z literą, a ``page`` tylko od drugiej strony.
+    Wynik wyszukiwania wskazuje pierwszą stronę tej samej listy bez frazy.
+    """
+    sciezka = sciezka_listy = reverse(nazwa_url)
+    okruszki = [(okruszek, sciezka_listy)]
+    litera = kontekst["wybrana"]
+    if litera is not None:
+        sciezka = reverse(f"{nazwa_url}_literka", args=(litera,))
+        opis_litery = gettext("litera %(wybrana)s") % {"wybrana": litera}
+        # Okruszek na stronie jednostek jest małą literą, na pozostałych wielką.
+        okruszki.append((okruszek_litery or opis_litery, sciezka))
+        tytul += f" - {opis_litery}"
+
+    strona = kontekst.get("page_obj")
+    if strona is not None and strona.number > 1 and not kontekst["flt"]:
+        sciezka += f"?page={strona.number}"
+        tytul += " - " + gettext("strona %(numer)s") % {"numer": strona.number}
+
+    seo = StronaSeo(
+        request,
+        tytul=tytul,
+        opis=opis_seo(tytul, Uczelnia.objects.get_for_request(request), zdanie),
+        sciezka=sciezka,
+        okruszki=okruszki,
+    )
+    seo.wezly.append(
+        {
+            "@type": "CollectionPage",
+            "@id": seo.url,
+            "url": seo.url,
+            "name": seo.tytul,
+            "description": seo.opis,
+        }
+    )
+    return seo
+
+
+def _wezel_jednostki(request, jednostka):
+    """Skrócony węzeł jednostki; ``@id`` wspólny dla wszystkich stron."""
+    url = adres_strony(request, jednostka.get_absolute_url())
+    return {
+        "@type": "Organization",
+        "@id": f"{url}#jednostka",
+        "name": tekst_seo(jednostka.nazwa_wyswietlana),
+        "url": url,
+    }
+
+
+def seo_jednostki(request, jednostka):
+    """Metadane strony jednostki — wyłącznie dane dla anonima,
+    także gdy ogląda ją redaktor (widzi on też jednostki ukryte)."""
+    if not jednostka.widoczna:
+        # Widzi ją tylko redaktor, a szablon dodaje ``noindex`` — bez JSON-LD.
+        nazwa = str(jednostka)
+        return StronaSeo(
+            request, tytul=nazwa, opis=nazwa, sciezka=jednostka.get_absolute_url()
+        )
+
+    uczelnia = Uczelnia.objects.get_for_request(request)
+    if uczelnia is not None and (
+        jednostka.uczelnia_id != uczelnia.pk
+        or uczelnia.obca_jednostka_id == jednostka.pk
+    ):
+        # Jednostka innej uczelni albo zbiorcza „obca jednostka”.
+        uczelnia = None
+
+    sciezka = jednostka.get_absolute_url()
+    tytul = str(jednostka)
+    okruszki = []
+    wydzial = jednostka.wydzial
+    if wydzial is not None:
+        if wydzial.widoczna and wydzial.uczelnia_id == jednostka.uczelnia_id:
+            if uczelnia is not None and uczelnia.uzywaj_wydzialow:
+                okruszki.append((str(wydzial), wydzial.get_absolute_url()))
+        else:
+            # ``__str__`` dopisuje skrót wydziału — ukrytego nie ujawniamy.
+            tytul = jednostka.nazwa_wyswietlana
+    okruszki.append((tytul, sciezka))
+
+    nadrzedny = odnosnik_uczelni(request, uczelnia) if uczelnia is not None else None
+    jednostka_nadrzedna = najblizsza_widoczna_nadrzedna(jednostka)
+    if jednostka_nadrzedna is not None:
+        nadrzedny = bez_pustych(
+            {
+                **_wezel_jednostki(request, jednostka_nadrzedna),
+                "parentOrganization": nadrzedny,
+            }
+        )
+
+    adres_ror = (
+        ror.normalizuj(jednostka.ror_id) if ror.poprawny(jednostka.ror_id) else ""
+    )
+    wezel = bez_pustych(
+        {
+            **_wezel_jednostki(request, jednostka),
+            "alternateName": tekst_seo(jednostka.skrot),
+            # Strona pokazuje telefon, a adresu e-mail i WWW jednostki nie.
+            "telephone": tekst_seo(jednostka.telefon),
+            "identifier": adres_ror
+            and {"@type": "PropertyValue", "propertyID": "ROR", "value": adres_ror},
+            "sameAs": adres_ror,
+            "parentOrganization": nadrzedny,
+        }
+    )
+
+    opis = ""
+    if jednostka.pokazuj_opis and jednostka.opis_wyswietlany:
+        opis = tekst_seo(safe_opis_html(jednostka.opis_wyswietlany))
+    return StronaSeo(
+        request,
+        tytul=tytul,
+        opis=opis
+        or opis_seo(
+            jednostka.nazwa_wyswietlana,
+            uczelnia,
+            gettext("Pracownicy i publikacje naukowe."),
+        ),
+        sciezka=sciezka,
+        okruszki=okruszki,
+        wezly=[wezel],
+    )
 
 
 @method_decorator(cache_publiczny(), name="dispatch")
@@ -141,6 +288,9 @@ class JednostkaView(PrzekierowanieZeStaregoSlugaMixin, DetailView):
             # Wykresy w latach tylko w zwykłym widoku jednostki — styl
             # strukturalny (wydział) nie pokazuje własnych prac.
             ctx.update(self._wykresy())
+        request = getattr(self, "request", None)
+        if request is not None:
+            ctx["seo"] = seo_jednostki(request, jednostka)
         return ctx
 
     def _przycisk_prac(self):
@@ -203,6 +353,10 @@ class JednostkiView(Browser):
 
     def tylko_jednostki_nadrzedne(self, uczelnia):
         return bool(uczelnia and uczelnia.pokazuj_tylko_jednostki_nadrzedne)
+
+    def nazwa_indeksu(self):
+        """Lemat z context processora — jest w cache'u, bez zapytania."""
+        return kontekst_uczelni(self.request)["nazwa_jednostki"]
 
     def get_paginate_by(self, queryset):
         uczelnia = Uczelnia.objects.get_for_request(getattr(self, "request", None))
@@ -268,6 +422,19 @@ class JednostkiView(Browser):
 
         context["available_letters"] = self.zapamietane_literki(base_qry)
         context["browse_url_name"] = self.browse_url_name
+        # Osobna zmienna, NIE nadpisanie ``nazwa_jednostki`` z context
+        # processora — tę czyta też menu „przeglądaj” (top_bar.html), którego
+        # pozycja „jednostki” ma zostać „jednostkami” także w indeksie wydziałów.
+        context["nazwa_indeksu"] = nazwa = self.nazwa_indeksu()
+        context["seo"] = seo_listy(
+            self.request,
+            context,
+            nazwa_url=self.browse_url_name,
+            tytul=gettext("Indeks %(nazwy_indeksu)s")
+            % {"nazwy_indeksu": odmien_tag(nazwa, "dopelniacz", liczba="mnoga")},
+            okruszek=odmien_tag(nazwa, "mianownik", liczba="mnoga"),
+            zdanie=gettext("Struktura organizacyjna, pracownicy i publikacje naukowe."),
+        )
         return context
 
 
@@ -285,10 +452,5 @@ class WydzialyView(JednostkiView):
     def tylko_jednostki_nadrzedne(self, uczelnia):
         return True
 
-    def get_context_data(self, *args, **kw):
-        context = super().get_context_data(*args, **kw)
-        # Osobna zmienna, NIE nadpisanie ``nazwa_jednostki`` z context
-        # processora — tę czyta też menu „przeglądaj” (top_bar.html), którego
-        # pozycja „jednostki” ma zostać „jednostkami” także na tej stronie.
-        context["nazwa_indeksu"] = lemat("WYDZIAL")
-        return context
+    def nazwa_indeksu(self):
+        return lemat("WYDZIAL")

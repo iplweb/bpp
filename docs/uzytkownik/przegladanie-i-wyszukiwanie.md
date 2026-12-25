@@ -308,6 +308,30 @@ z danych rekordu:
   powiązane strony, nie jako plik PDF: Google Scholar przyjmuje PDF
   wyłącznie z tej samej witryny co strona publikacji.
 
+### Metadane pozostałych stron dla wyszukiwarek {#metadane-dla-wyszukiwarek}
+
+Każda publiczna strona ma własny tytuł i opis (Google może pokazać go pod
+wynikiem wyszukiwania), link kanoniczny oraz dane do podglądu przy
+udostępnianiu w mediach społecznościowych. Do tego dochodzą dane strukturalne
+JSON-LD w słowniku schema.org:
+
+| Strona | Dane strukturalne |
+|---|---|
+| strona główna | nazwa serwisu, uczelnia, jej logo i identyfikator ROR |
+| autor | imię i nazwisko, tytuł, zdjęcie, jednostka, uczelnia, ORCID |
+| jednostka | nazwa, skrót, telefon, ROR, jednostka nadrzędna |
+| źródło, wydawca | nazwa, ISSN, wydawca czasopisma |
+| aktualność | tytuł, data publikacji i zmiany |
+| lata, listy alfabetyczne | opis listy |
+| osiągnięcie artystyczne | tytuł, autorzy, rok, nagrody |
+
+Metadane powstają z danych w bazie, niczego nie trzeba wypełniać osobno.
+Dane ukryte na stronie autora (np. ORCID albo zdjęcie wyłączone w ustawieniach
+uczelni) nie trafiają do danych strukturalnych tej strony. E-maila, telefonu
+i poprzednich nazwisk autora nie ma tam nigdy. Strony, które widzi tylko
+redakcja (ukryty autor, ukryta jednostka, szkic aktualności), są oznaczone
+jako nieprzeznaczone do indeksowania.
+
 ## Eksport publikacji autora (BibTeX i RIS) {#eksport-publikacji-autora-bibtex-i-ris}
 
 Na stronie autora, w sekcji **„Eksport publikacji”**, znajdują się przyciski

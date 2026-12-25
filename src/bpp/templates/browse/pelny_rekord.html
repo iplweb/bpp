@@ -4,16 +4,10 @@
 {# Tabela pokazuje to, co trafiłoby do repozytorium (adapter i mapowanie pól uczelni). #}
 
 {% block extratitle %}
-    {% translate "Pełny rekord" %} — {{ rekord.tytul_oryginalny|tekst_bez_html }}
+    {{ seo.tytul }}
 {% endblock %}
 
-{# Treść tej strony to powtórzenie strony rekordu — wyszukiwarki mają indeksować tamtą. #}
-{% block canonical %}
-    {% if request %}
-        <link rel="canonical"
-              href="{{ request.scheme }}://{{ request.get_host }}{% url 'bpp:browse_praca_by_slug' rekord.slug %}"/>
-    {% endif %}
-{% endblock %}
+{# Link kanoniczny (``seo``) wskazuje stronę rekordu — ta powtarza jej treść. #}
 
 {% block breadcrumbs %}
     {{ block.super }}

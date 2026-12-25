@@ -2,14 +2,61 @@
 
 from django.db.models import Count
 from django.http import Http404
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.decorators import method_decorator
+from django.utils.translation import gettext as _
 from django.views.generic import ListView
 
+from bpp.metadane_cytowan import czysty_tekst
 from bpp.models import Rekord, Uczelnia
+from bpp.seo import StronaSeo, adres_strony, bez_pustych
+from bpp.templatetags.odmiana import odmiana_liczebnikowa_tag
 from bpp.util.uczelnia_scope import scope_rekord_do_uczelni
 from bpp.util.ukryte_statusy import wyklucz_ukryte_statusy
 from bpp.views.cache_publiczny import cache_publiczny
+
+
+def _seo_kolekcji(
+    request, *, tytul, wstep, publikacji, sciezka, okruszki, liczba, pozycje
+):
+    """Metadane strony z listą: ``CollectionPage`` z ``ItemList``.
+
+    ``wstep`` — początek opisu, dalej liczba ``publikacji`` i nazwa uczelni.
+    ``liczba`` dotyczy całej listy, ``pozycje`` (trójki ``(numer, nazwa,
+    ścieżka)``) — tego, co widać na tej stronie.
+    """
+    uczelnia = Uczelnia.objects.get_for_request(request)
+    rzeczownik = odmiana_liczebnikowa_tag("publikacja", publikacji)
+    opis = f"{wstep}: {publikacji} {rzeczownik}."
+    if uczelnia is not None:
+        opis += f" {uczelnia.nazwa_wyswietlana}"
+    seo = StronaSeo(request, tytul=tytul, opis=opis, sciezka=sciezka, okruszki=okruszki)
+    seo.wezly.append(
+        {
+            "@type": "CollectionPage",
+            "@id": seo.url,
+            "url": seo.url,
+            "name": seo.tytul,
+            "description": seo.opis,
+            "mainEntity": bez_pustych(
+                {
+                    "@type": "ItemList",
+                    "numberOfItems": liczba,
+                    "itemListElement": [
+                        {
+                            "@type": "ListItem",
+                            "position": numer,
+                            "name": nazwa,
+                            "url": adres_strony(request, adres),
+                        }
+                        for numer, nazwa, adres in pozycje
+                    ],
+                }
+            ),
+        }
+    )
+    return seo
 
 
 @method_decorator(cache_publiczny(), name="dispatch")
@@ -60,6 +107,21 @@ class LataView(ListView):
                     decades[decade] = []
                 decades[decade].append(year_data)
             context["decades"] = dict(sorted(decades.items(), reverse=True))
+
+        sciezka = reverse("bpp:browse_lata")
+        context["seo"] = _seo_kolekcji(
+            self.request,
+            tytul=_("Przeglądaj publikacje według roku"),
+            wstep=_("Przeglądaj publikacje naukowe według roku wydania"),
+            publikacji=context["total_publications"],
+            sciezka=sciezka,
+            okruszki=[(_("Przeglądaj wg roku"), sciezka)],
+            liczba=len(context["years"]),
+            pozycje=[
+                (numer, str(r["year"]), reverse("bpp:browse_rok", args=(r["year"],)))
+                for numer, r in enumerate(context["years"], start=1)
+            ],
+        )
 
         return context
 
@@ -136,5 +198,48 @@ class RokView(ListView):
         # Paginator ListView policzyl juz COUNT dla tego roku (queryset jest
         # juz zawezony do uczelni) — nie liczymy drugi raz.
         context["total_count"] = context["paginator"].count
+        context["seo"] = self._seo(year, context)
 
         return context
+
+    def _seo(self, year, context):
+        strona = context["page_obj"]
+        sciezka_roku = sciezka = reverse("bpp:browse_rok", args=(year,))
+        numer_strony = ""
+        if strona.number > 1:
+            sciezka += f"?page={strona.number}"
+            numer_strony = " " + _("(strona %(numer)s z %(stron)s)") % {
+                "numer": strona.number,
+                "stron": strona.paginator.num_pages,
+            }
+        return _seo_kolekcji(
+            self.request,
+            tytul=_("Publikacje z roku %(year)s") % {"year": year} + numer_strony,
+            wstep=_("Lista publikacji naukowych z roku %(year)s") % {"year": year}
+            + numer_strony,
+            publikacji=context["total_count"],
+            sciezka=sciezka,
+            okruszki=[
+                (_("Przeglądaj wg roku"), reverse("bpp:browse_lata")),
+                (_("Rok %(year)s") % {"year": year}, sciezka_roku),
+            ],
+            liczba=context["total_count"],
+            # Ten sam queryset co w szablonie — wiersze czytane raz.
+            pozycje=[
+                (
+                    numer,
+                    czysty_tekst(rekord.tytul_oryginalny),
+                    self._sciezka_rekordu(rekord),
+                )
+                for numer, rekord in enumerate(
+                    context["publications"], start=strona.start_index()
+                )
+            ],
+        )
+
+    @staticmethod
+    def _sciezka_rekordu(rekord):
+        """Adres kanoniczny rekordu (``get_absolute_url`` przekierowuje)."""
+        if rekord.slug:
+            return reverse("bpp:browse_praca_by_slug", args=(rekord.slug,))
+        return rekord.get_absolute_url()

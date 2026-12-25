@@ -17,8 +17,9 @@
     {% endif %}
 {% endblock %}
 
+{# Tytuł z literą i numerem strony liczy ``seo_listy`` (views/browse/jednostka.py). #}
 {% block extratitle %}
-    {% translate "Indeks wydawców" %}{% if wybrana != None %} - {% blocktranslate %}litera {{ wybrana }}{% endblocktranslate %}{% endif %}
+    {{ seo.tytul }}
 {% endblock %}
 
 {% block content %}

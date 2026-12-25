@@ -12,12 +12,14 @@ autoescape szablonu ucieka je dokładnie raz, a JSON-LD przechodzi przez
 filtr ``jsonify``.
 """
 
+import re
 from urllib.parse import urlsplit
 
 from django.urls import NoReverseMatch, reverse
 from django.utils.text import Truncator
 
 from bpp import const
+from bpp.util.isbn import SEPARATORY, kanoniczny_isbn, wyglada_jak_isbn
 from bpp.util.strony import liczba_stron, rozbij_strony
 from bpp.util.text import rozkoduj_zakodowany_html, tekst_bez_html
 from import_common.normalization import normalize_numer_zeszytu
@@ -57,10 +59,70 @@ _SCHEMA_TYPE = {
 _SLOW_STRESZCZENIA_HIGHWIRE = 250
 _SLOW_STRESZCZENIA_DC = 150
 
+_SEP = f"[{re.escape(SEPARATORY)}]"
+#: Numer nie może być wycinkiem dłuższego ciągu („978-83-…” bez jednej cyfry).
+_POCZATEK_NUMERU = r"(?<![0-9])(?<![0-9][-‐‑‒–—.])"
+_KONIEC_NUMERU = r"(?![0-9Xx]|[-‐‑‒–—.][0-9])"
+_ISBN_W_TEKSCIE = re.compile(
+    rf"{_POCZATEK_NUMERU}(?:97[89](?:{_SEP}?[0-9]){{10}}"
+    rf"|[0-9](?:{_SEP}?[0-9]){{8}}{_SEP}?[0-9Xx]){_KONIEC_NUMERU}"
+)
+#: Etykieta „ISBN-13”/„ISBN 10”: jej cyfry nie są częścią numeru.
+_ETYKIETA_ISBN = re.compile(r"ISBN(?:[-\s]?1[03])?(?=[\s:])", re.IGNORECASE)
+_ISSN_W_TEKSCIE = re.compile(
+    rf"{_POCZATEK_NUMERU}[0-9]{{4}}{_SEP}?[0-9]{{3}}[0-9Xx]{_KONIEC_NUMERU}"
+)
 
-def _tekst(wartosc):
+
+def czysty_tekst(wartosc):
     """Czysty tekst jednoliniowy: bez HTML, bez encji, bez zbędnych spacji."""
     return " ".join(tekst_bez_html(wartosc).split())
+
+
+def _bez_powtorzen(numery):
+    """Lista numerów w zapisie z pola, bez powtórzeń różniących się
+    tylko separatorami."""
+    return list({kanoniczny_isbn(n): n for n in reversed(numery)}.values())[::-1]
+
+
+def numery_isbn(pole):
+    """Numery ISBN z ręcznie wpisanego pola.
+
+    Pole bywa wypełnione słowem („brak”), kilkoma numerami albo numerem
+    z dopiskiem („978-… (online)”). Liczy się kształt numeru; błędna suma
+    kontrolna nie przeszkadza (tak wydrukowano go w książce).
+    """
+    if wyglada_jak_isbn(pole):
+        return [pole.strip(SEPARATORY)]
+    return _bez_powtorzen(
+        [
+            n
+            for n in _ISBN_W_TEKSCIE.findall(_ETYKIETA_ISBN.sub(" ", pole))
+            if wyglada_jak_isbn(n)
+        ]
+    )
+
+
+def numery_issn(pole):
+    """Numery ISSN z ręcznie wpisanego pola — jak :func:`numery_isbn`."""
+    return _bez_powtorzen(_ISSN_W_TEKSCIE.findall(pole))
+
+
+def _jeden_lub_lista(wartosci):
+    """Wartość do JSON-LD: pojedyncza bez listy, kilka — jako lista."""
+    return wartosci[0] if len(wartosci) == 1 else wartosci
+
+
+def odnosnik_autora(request, autor):
+    """``@id`` i ``url`` strony autora do węzła ``Person``.
+
+    Ten sam ``@id`` ma węzeł osoby na stronie autora. Pusty słownik, gdy
+    autor ma schowaną stronę — publikacja też jej wtedy nie linkuje.
+    """
+    if request is None or not autor.pokazuj_strone_autora or not autor.slug:
+        return {}
+    url = request.build_absolute_uri(autor.get_absolute_url())
+    return {"@id": f"{url}#osoba", "url": url}
 
 
 def rodzaj_rekordu(praca):
@@ -87,12 +149,13 @@ def rodzaj_rekordu(praca):
 
 
 class _Osoba:
-    __slots__ = ("nazwisko", "imiona", "orcid")
+    __slots__ = ("nazwisko", "imiona", "orcid", "odnosnik")
 
-    def __init__(self, autor):
+    def __init__(self, autor, request=None):
         self.nazwisko = (autor.nazwisko or "").strip()
         self.imiona = (autor.imiona or "").strip()
         self.orcid = (getattr(autor, "orcid", None) or "").strip()
+        self.odnosnik = odnosnik_autora(request, autor)
 
     @property
     def nazwisko_imiona(self):
@@ -109,6 +172,7 @@ class _Osoba:
     def jsonld(self):
         ret = {
             "@type": "Person",
+            **self.odnosnik,
             "name": self.imiona_nazwisko,
             "givenName": self.imiona,
             "familyName": self.nazwisko,
@@ -123,7 +187,7 @@ class _Osoba:
         return ret
 
 
-def _podziel_osoby(autorzy):
+def _podziel_osoby(autorzy, request=None):
     """``(autorzy, redaktorzy, pozostali)`` wg ogólnego typu odpowiedzialności.
 
     Brak typu (np. sztuczny wpis autora doktoratu bez słownika) = autor.
@@ -135,7 +199,7 @@ def _podziel_osoby(autorzy):
             continue
         typ = getattr(wpis, "typ_odpowiedzialnosci", None)
         typ_ogolny = getattr(typ, "typ_ogolny", const.TO_AUTOR)
-        osoba = _Osoba(autor)
+        osoba = _Osoba(autor, request)
         if typ_ogolny == const.TO_AUTOR:
             tworcy.append(osoba)
         elif typ_ogolny == const.TO_REDAKTOR:
@@ -198,7 +262,7 @@ def _pierwsze_streszczenie(praca):
     if streszczenia is None:
         return ""
     for streszczenie in streszczenia.all():
-        return _tekst(rozkoduj_zakodowany_html(streszczenie.streszczenie))
+        return czysty_tekst(rozkoduj_zakodowany_html(streszczenie.streszczenie))
     return ""
 
 
@@ -208,7 +272,7 @@ def _slowa_kluczowe(praca):
         return []
     ret = []
     for tag in slowa.all():
-        nazwa = _tekst(tag.name)
+        nazwa = czysty_tekst(tag.name)
         if nazwa and nazwa not in ret:
             ret.append(nazwa)
     return ret
@@ -220,7 +284,7 @@ def _instytucja_dyplomu(praca):
         return ""
     uczelnia = getattr(jednostka, "uczelnia", None)
     nazwa = getattr(uczelnia, "nazwa", "") or jednostka.nazwa
-    return _tekst(nazwa)
+    return czysty_tekst(nazwa)
 
 
 def _niepuste(*pary):
@@ -236,11 +300,11 @@ def _zrodlo(praca):
     zrodlo = getattr(praca, "zrodlo", None)
     if zrodlo is None or zrodlo.nazwa == const.NAZWA_ZRODLA_ZASTEPCZEGO_PBN:
         return ""
-    return _tekst(zrodlo.nazwa)
+    return czysty_tekst(zrodlo.nazwa)
 
 
 def _nazwa_obiektu(obiekt):
-    return _tekst(obiekt.nazwa) if obiekt is not None else ""
+    return czysty_tekst(obiekt.nazwa) if obiekt is not None else ""
 
 
 class MetadaneCytowan:
@@ -257,8 +321,8 @@ class MetadaneCytowan:
         self.rodzaj = rodzaj_rekordu(praca)
         self._ustaw_osoby(autorzy)
 
-        self.tytul = _tekst(praca.tytul_oryginalny)
-        self.tytul_alternatywny = _tekst(getattr(praca, "tytul", ""))
+        self.tytul = czysty_tekst(praca.tytul_oryginalny)
+        self.tytul_alternatywny = czysty_tekst(getattr(praca, "tytul", ""))
         self.rok = str(praca.rok) if praca.rok else ""
         self.jezyk = _pole(getattr(praca, "jezyk", None), "kod_bcp47")
         self.zrodlo = _zrodlo(praca)
@@ -269,9 +333,11 @@ class MetadaneCytowan:
         # „0” = tryb ciągły, nie numer zeszytu (FD#742).
         self.zeszyt = normalize_numer_zeszytu(_pole(praca, "nr_zeszytu")) or ""
         self.doi = _pole(praca, "doi")
-        self.issn = _pole(praca, "issn")
-        self.e_issn = _pole(praca, "e_issn")
-        self.isbn = _pole(praca, "isbn") or _pole(self.ksiazka, "isbn")
+        self.issn = numery_issn(_pole(praca, "issn"))
+        self.e_issn = numery_issn(_pole(praca, "e_issn"))
+        self.isbn = numery_isbn(_pole(praca, "isbn")) or numery_isbn(
+            _pole(self.ksiazka, "isbn")
+        )
         self.wydawca = _nazwa_obiektu(getattr(praca, "wydawca", None))
         self.pubmed_id = str(getattr(praca, "pubmed_id", None) or "")
         self._ustaw_strony(getattr(praca, "strony", ""))
@@ -293,7 +359,7 @@ class MetadaneCytowan:
         )
 
     def _ustaw_osoby(self, autorzy):
-        tworcy, self.redaktorzy, pozostali = _podziel_osoby(autorzy)
+        tworcy, self.redaktorzy, pozostali = _podziel_osoby(autorzy, self.request)
         self.autorzy = tworcy
         # Praca zbiorowa: bez autorów rekord nie trafiłby do Scholara, który
         # sam cytuje takie książki po redaktorach — redaktorzy zastępują
@@ -311,9 +377,11 @@ class MetadaneCytowan:
         if self.praca.wydawnictwo_nadrzedne_id:
             self.ksiazka = nadrzedne
             if nadrzedne is not None:
-                self.tytul_ksiazki = _tekst(nadrzedne.tytul_oryginalny)
+                self.tytul_ksiazki = czysty_tekst(nadrzedne.tytul_oryginalny)
         elif self.praca.wydawnictwo_nadrzedne_w_pbn_id:
-            self.tytul_ksiazki = _tekst(self.praca.wydawnictwo_nadrzedne_w_pbn.title)
+            self.tytul_ksiazki = czysty_tekst(
+                self.praca.wydawnictwo_nadrzedne_w_pbn.title
+            )
 
     def _ustaw_strony(self, strony):
         self.pierwsza_strona = self.ostatnia_strona = None
@@ -348,8 +416,8 @@ class MetadaneCytowan:
             ("citation_firstpage", self.pierwsza_strona),
             ("citation_lastpage", self.ostatnia_strona),
             ("citation_doi", self.doi),
-            ("citation_isbn", self.isbn),
-            ("citation_issn", self.issn),
+            *(("citation_isbn", n) for n in self.isbn),
+            *(("citation_issn", n) for n in self.issn),
             ("citation_publisher", self.wydawca),
             ("citation_language", self.jezyk),
             ("citation_pdf_url", self.pdf_url),
@@ -374,8 +442,8 @@ class MetadaneCytowan:
             ("DC.language", self.jezyk),
             ("DC.publisher", self.wydawca),
             ("DC.identifier", self.doi and f"doi:{self.doi}"),
-            ("DC.identifier", self.isbn and f"isbn:{self.isbn}"),
-            ("DC.identifier", self.issn and f"issn:{self.issn}"),
+            *(("DC.identifier", f"isbn:{n}") for n in self.isbn),
+            *(("DC.identifier", f"issn:{n}") for n in self.issn),
             ("DC.description", self._streszczenie(_SLOW_STRESZCZENIA_DC)),
         )
         m += [("DC.relation", url) for url in self.url_zewnetrzne]
@@ -388,8 +456,8 @@ class MetadaneCytowan:
         return _niepuste(
             ("prism.publicationName", self.zrodlo),
             ("prism.doi", self.doi),
-            ("prism.issn", self.issn),
-            ("prism.eIssn", self.e_issn),
+            *(("prism.issn", n) for n in self.issn),
+            *(("prism.eIssn", n) for n in self.e_issn),
             ("prism.volume", self.tom),
             ("prism.number", self.zeszyt),
             ("prism.startingPage", self.pierwsza_strona),
@@ -420,9 +488,8 @@ class MetadaneCytowan:
         if not self.zrodlo:
             return None
         ret = {"@type": "Periodical", "name": self.zrodlo}
-        issn = [i for i in (self.issn, self.e_issn) if i]
-        if issn:
-            ret["issn"] = issn if len(issn) > 1 else issn[0]
+        if issn := _bez_powtorzen(self.issn + self.e_issn):
+            ret["issn"] = _jeden_lub_lista(issn)
         if self.tom:
             ret = {
                 "@type": "PublicationVolume",
@@ -442,7 +509,9 @@ class MetadaneCytowan:
             return None
         ret = dict(
             _niepuste(
-                ("@type", "Book"), ("name", self.tytul_ksiazki), ("isbn", self.isbn)
+                ("@type", "Book"),
+                ("name", self.tytul_ksiazki),
+                ("isbn", _jeden_lub_lista(self.isbn)),
             )
         )
         if self.ksiazka is not None and self.request is not None:
@@ -492,7 +561,10 @@ class MetadaneCytowan:
                 ("pageStart", self.pierwsza_strona),
                 ("pageEnd", self.ostatnia_strona),
                 ("numberOfPages", self.liczba_stron),
-                ("isbn", self.isbn if self.rodzaj != ROZDZIAL else ""),
+                (
+                    "isbn",
+                    _jeden_lub_lista(self.isbn) if self.rodzaj != ROZDZIAL else "",
+                ),
                 *self._dyplom_jsonld(),
                 ("identifier", doi),
                 ("description", self._streszczenie(_SLOW_STRESZCZENIA_DC)),

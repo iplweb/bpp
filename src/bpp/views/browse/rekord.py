@@ -13,10 +13,14 @@ from django.http import (
 )
 from django.shortcuts import render
 from django.utils.decorators import method_decorator
+from django.utils.html import escape
 from django.utils.http import content_disposition_header
+from django.utils.text import Truncator
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET
 from django.views.generic import DetailView, RedirectView
 
+from bpp.metadane_cytowan import czysty_tekst
 from bpp.models import Rekord, Uczelnia
 from bpp.models.util import prefetch_dane_strony_rekordu
 from bpp.permissions import moze_wprowadzac_dane
@@ -24,6 +28,7 @@ from bpp.rekord_usuniety import (
     rzuc_jesli_obiekt_w_koszu,
     rzuc_jesli_publikacja_w_koszu_po_slugu,
 )
+from bpp.seo import StronaSeo, okruszki_jsonld
 from bpp.stary_slug import zarejestruj_trafienie
 from bpp.util.ukryte_statusy import ukryte_statusy_dla, wyklucz_ukryte_statusy
 from bpp.views.browse.lata import MAKS_INTEGER_W_BAZIE
@@ -37,6 +42,20 @@ except ImportError:
 
 
 logger = logging.getLogger(__name__)
+
+
+def okruszki_rekordu(rekord):
+    """Okruszki strony rekordu (jak widoczne w ``praca.html``) jako pary
+    ``(nazwa, ścieżka)``."""
+    tytul = Truncator(czysty_tekst(rekord.tytul_oryginalny)).words(15)
+    sciezka = (
+        reverse("bpp:browse_praca_by_slug", args=(rekord.slug,))
+        if rekord.slug
+        else rekord.get_absolute_url()
+    )
+    # ``bpp.seo`` czyści nazwy z HTML-a; ``escape`` chroni znaki „<” i „&”,
+    # które są treścią tytułu.
+    return [(_("Wyszukiwanie"), reverse("multiseek:index")), (escape(tytul), sciezka)]
 
 
 class PracaViewMixin:
@@ -88,6 +107,10 @@ class PracaViewMixin:
             znaczki_doi=znaczki_doi,
             rozdzialy_widoczne=rozdzialy_widoczne(self.object.original, request),
             nadrzedne_widoczne=nadrzedne_widoczne(self.object.original, request),
+            okruszki_jsonld={
+                "@context": "https://schema.org",
+                **okruszki_jsonld(request, okruszki_rekordu(self.object)),
+            },
         )
         odpowiedz = self.render_to_response(context)
         # Domeny serwisów metryk trafiają do CSP tylko na stronach z ich
@@ -336,12 +359,25 @@ def pelny_rekord_view(request, slug):
             reverse("bpp:browse_praca_pelny_rekord", args=(rekord.slug,))
         )
 
+    # Kanoniczna jest strona rekordu: ta powtarza jej treść.
+    tytul = czysty_tekst(rekord.tytul_oryginalny)
+    okruszki = okruszki_rekordu(rekord)
+    seo = StronaSeo(
+        request,
+        tytul=escape(f"{_('Pełny rekord')} — {tytul}"),
+        opis=escape(f"{_('Pełny rekord w formacie Dublin Core')}: {tytul}"),
+        sciezka=okruszki[-1][1],
+        okruszki=[*okruszki, (_("Pełny rekord"), request.path)],
+        typ_og="article",
+    )
+
     uczelnia = Uczelnia.objects.get_for_request(request)
     return render(
         request,
         "browse/pelny_rekord.html",
         {
             "rekord": rekord,
+            "seo": seo,
             "wiersze": wiersze_dublin_core(rekord.original, uczelnia),
         },
     )
