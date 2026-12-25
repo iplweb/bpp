@@ -118,7 +118,7 @@
                             </div>
 
                             <div class="jednostka-details">
-                                {% if uczelnia.uzywaj_wydzialow and item.wydzial %}
+                                {% if uczelnia.uzywaj_wydzialow and item.wydzial.widoczna %}
                                     <div>
                                         <i class="fi-foundation"></i>
                                         {{ item.wydzial.nazwa_wyswietlana }}

@@ -551,7 +551,7 @@ urlpatterns = (
         #     name='sitemaps'),
         # url(r'^sitemap\.xml', include('static_sitemaps.urls')),
         *(
-            [path("", include("static_sitemaps.urls"))]
+            [path("", include("django_bpp.mapy_strony_urls"))]
             if getattr(settings, "ENABLE_SITEMAPS", True)
             else []
         ),

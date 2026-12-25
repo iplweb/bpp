@@ -6,18 +6,19 @@
 {% load i18n %}
 
 {% block extratitle %}
-    {{ jednostka }}
+    {{ nazwa_na_stronie }}
 {% endblock %}
 
 {% block breadcrumbs %}
-    {{ block.super }}{% if uczelnia.uzywaj_wydzialow and jednostka.wydzial %}
+    {{ block.super }}{% if uczelnia.uzywaj_wydzialow and wydzial_w_okruszkach %}
     <li>
-        {# Faza B (#438): ``jednostka.wydzial`` to zdenormalizowany self-FK #}
+        {# Faza B (#438): ``wydzial_w_okruszkach`` to ``jednostka.wydzial``, #}
+        {# czyli zdenormalizowany self-FK #}
         {# do korzenia drzewa Jednostka (II-1) -- link prowadzi więc do #}
         {# ``browse_jednostka``, nie (usuniętego) ``browse_wydzial``. #}
-        <a href="{% url "bpp:browse_jednostka" jednostka.wydzial.slug %}">{{ jednostka.wydzial }}</a>
+        <a href="{% url "bpp:browse_jednostka" wydzial_w_okruszkach.slug %}">{{ wydzial_w_okruszkach }}</a>
     </li>{% endif %}
-    <li class="current">{{ jednostka }}</li>
+    <li class="current">{{ nazwa_na_stronie }}</li>
 {% endblock %}
 
 {% block content %}
@@ -37,7 +38,7 @@
             <div class="grid-x grid-margin-x">
                 <div class="cell auto">
                     <h1 class="page-title">
-                        <i class="fi-foundation"></i>{{ jednostka }}
+                        <i class="fi-foundation"></i>{{ nazwa_na_stronie }}
                     </h1>
                     {% include "browse/_jednostka_telefon.html" %}
 
@@ -108,7 +109,7 @@
                         <input type="hidden" name="jednostka" value="{{ descendant.pk }}"/>
                     {% endfor %}
                 {% endif %}
-                <input type="hidden" name="suggested-title" value="{{ jednostka }}"/>
+                <input type="hidden" name="suggested-title" value="{{ nazwa_na_stronie }}"/>
                 {# cel=wyniki: od razu lista wyników, bez formularza multiseek. #}
                 <input type="hidden" name="cel" value="wyniki"/>
                 <button type="submit" class="button primary large jednostka__btn-primary{% if liczby_prac.ma_menu %} przycisk-prac__glowny{% endif %}">
@@ -269,7 +270,7 @@
     <div class="unit-header jednostka__header">
         <div class="grid-x grid-margin-x align-middle">
             <div class="cell auto">
-                <h1 class="jednostka__title">{{ jednostka }}</h1>
+                <h1 class="jednostka__title">{{ nazwa_na_stronie }}</h1>
                 {% with kierownik=jednostka.kierownik %}
                 {% if kierownik %}
                     <div class="subheader jednostka__subheader">
@@ -338,7 +339,7 @@
             {% for descendant in descendants %}
                 <input type="hidden" name="jednostka" value="{{ descendant.pk }}"/>
             {% endfor %}
-            <input type="hidden" name="suggested-title" value="{{ jednostka }}"/>
+            <input type="hidden" name="suggested-title" value="{{ nazwa_na_stronie }}"/>
             {# cel=wyniki: od razu lista wyników, bez formularza multiseek. #}
             <input type="hidden" name="cel" value="wyniki"/>
             <button type="submit"
@@ -416,7 +417,7 @@
             {% endif %}
             {% endwith %}
 
-            {% include "browse/_wyszukiwarka_stopka.html" with tytul_wynikow=jednostka %}
+            {% include "browse/_wyszukiwarka_stopka.html" with tytul_wynikow=nazwa_na_stronie %}
         </form>
     </div>
 

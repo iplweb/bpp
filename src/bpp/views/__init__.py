@@ -12,6 +12,7 @@ except ImportError:
 
 from django.http import JsonResponse
 from django.http.response import HttpResponse, HttpResponseServerError
+from django.utils.translation import get_language
 from django.views.decorators.http import condition, require_POST
 from django.views.decorators.vary import vary_on_headers
 from django.views.defaults import page_not_found, permission_denied
@@ -41,7 +42,7 @@ def root(request):
     from bpp.liczniki_strony_glownej import liczniki_do_szablonu
     from bpp.views.browse import get_uczelnia_context_data
 
-    context = get_uczelnia_context_data(uczelnia)
+    context = get_uczelnia_context_data(uczelnia, jezyk=get_language())
     # FD#635: teksty liczników w języku strony, po cache'u kontekstu.
     context["liczniki"] = liczniki_do_szablonu(context.get("liczniki_policzone"))
     context["show_zglos_button"] = uczelnia.sprawdz_uprawnienie(
