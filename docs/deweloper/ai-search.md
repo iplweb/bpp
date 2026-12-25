@@ -75,6 +75,18 @@ Co warto wiedzieć o Mistralu (stan na 24.12.2026):
 | `BPP_AI_FX_FALLBACK` | `4.5` | Kurs awaryjny, gdy NBP i cache/Redis zawiodą (patrz też `ai_search.models.FxRate` — trwały fallback ostatniego znanego kursu). |
 | `BPP_AI_MAX_FK_OPTIONS` | `100` | Powyżej tego progu `describe_schema_for_llm` nie wypisuje pojedynczych wartości `suggest_options` dla pola FK/wyboru (schemat rośnie liniowo z liczbą opcji). |
 
+## Prace czy autorzy: wybiera model
+
+Pytający nie wskazuje, czego szuka. Model językowy zwraca pole `model`
+(`rekord` albo `autor`) razem z zapytaniem, a BPP otwiera „szukaj zapytaniem”
+z tym wyborem; tam można go ręcznie zmienić. Do modelu trafia jeden opis bazy:
+z prac i z autorów dochodzi się do tych samych tabel, więc dwa osobne opisy
+różniły się tylko linią `start model` (pilnuje tego
+`test_opisy_obu_modeli_roznia_sie_tylko_poczatkiem`). Gdy model pominie wybór,
+BPP przyjmuje `rekord`; zapytanie z polami spoza wybranego modelu wraca do
+poprawy. Wybór jest w dzienniku jako „wybrany model danych” (pusty, gdy
+otwarto gotową stronę albo model odmówił).
+
 ## Funkcje: gotowe strony zamiast zapytania
 
 DjangoQL nie sumuje i nie układa rankingów, więc na część pytań lepiej odpowiada
@@ -98,12 +110,21 @@ cytowań w Klinice Kardiologii od 2021 do 2023”).
   wynikiem bez tego warunku.
 - `zestawienie` otwiera tabelę krzyżową na stronie „szukaj zapytaniem”. Podziały
   i liczone wartości biorą się z `bpp.pivot.rekord`, więc nowy wymiar tabeli jest
-  od razu dostępny dla modelu. Punktacji wewnętrznej model nie dostaje.
-- Warunek zestawienia pisze model jako zapytanie DjangoQL o rekordy, także gdy
-  użytkownik wybrał „Autor”. Przechodzi tę samą kontrolę i poprawki, co zwykłe
+  od razu dostępny dla modelu. Podziały tylko dla redakcji („Utworzone
+  przez”, „Ostatnio zmienione przez”) są w `bpp.pivot.rekord_redakcja`; w
+  wyszukiwaniu precyzyjnym widzi je tylko zalogowana redakcja. Punktacji
+  wewnętrznej model nie dostaje.
+- Warunek zestawienia pisze model jako zapytanie DjangoQL zawsze o rekordy.
+  Przechodzi tę samą kontrolę i poprawki, co zwykłe
   zapytanie (`Parametry.zapytanie()`).
 - „Najlepsi autorzy” z dodatkowym warunkiem (np. „książek”) to zestawienie według
   autorów, bo ranking autorów takich warunków nie zna.
+
+## Kto utworzył i kto ostatnio zmienił rekord
+
+Pola `utworzyl` i `ostatnio_zmienil` modelu „rekord” nie są kolumnami:
+`bpp.kto_zmienil` czyta je z historii admina (`django_admin_log`). Nazwisk
+pracowników nie ma w opisie bazy wysyłanym do modelu.
 
 ## Dane wysyłane do dostawcy modelu
 
@@ -111,7 +132,7 @@ Do modelu trafia (jako część system prompta, patrz `ai_search.prompts` +
 `ai_search.schema_export`):
 
 - **treść pytania użytkownika** (pole `pytanie`),
-- **opis pól** modelu „rekord" lub „autor" — nazwy, typy oraz wartości
+- **opis pól** prac, autorów i powiązanych tabel — nazwy, typy oraz wartości
   standardowych słowników (np. charaktery formalne, języki, dyscypliny),
   ograniczone przez `BPP_AI_MAX_FK_OPTIONS`. Nazwiska autorów, tytuły prac,
   nazwy jednostek i źródeł z bazy **nie** są wysyłane.
@@ -119,7 +140,7 @@ Do modelu trafia (jako część system prompta, patrz `ai_search.prompts` +
 Nazwiska trafiają do dostawcy tylko wtedy, gdy użytkownik wpisze je w pytaniu.
 
 Schemat jest cache'owany (`django.core.cache`, klucz
-`ai_search:schema:<model_key>`) i odświeżany:
+`ai_search:schema`) i odświeżany:
 
 - automatycznie po wygaśnięciu TTL (`BPP_AI_SCHEMA_CACHE_TTL`),
 - raz na dobę przez Celery beat (`ai_search.tasks.regenerate_schemas`,
@@ -132,14 +153,13 @@ Schemat jest cache'owany (`django.core.cache`, klucz
 
 ```bash
 # Wypisz aktualny (cache'owany, budowany w razie braku) schemat na stdout:
-uv run python src/manage.py ai_search_schema_dump rekord
-uv run python src/manage.py ai_search_schema_dump autor
+uv run python src/manage.py ai_search_schema_dump
 
 # Wymuś regenerację (pomija cache) i zmierz rozmiar w znakach:
-uv run python src/manage.py ai_search_schema_dump rekord --regenerate | wc -c
+uv run python src/manage.py ai_search_schema_dump --regenerate | wc -c
 ```
 
-Polecenie drukuje też liczbę znaków na stderr (`# rekord: 1234 znaków`) —
+Polecenie drukuje też liczbę znaków na stderr (`# 1234 znaków`) —
 przydatne przy dostrajaniu `BPP_AI_MAX_FK_OPTIONS`, żeby schemat (a więc i
 koszt tokenów input) nie rósł niekontrolowanie wraz z bazą.
 
@@ -173,6 +193,24 @@ modelu” ma dosłowne odpowiedzi ze wszystkich prób, także odrzucone przez BP
 udać; tokenów próby zakończonej błędem dostawca nie podaje. Pytanie zatrzymane
 limitem, zanim wywołano model, nie zostawia wpisu. Bez uprawnień
 superużytkownika widać tylko pytania swojej uczelni.
+
+## Pytania bez odpowiedzi w GlitchTipie
+
+Pytanie, które skończyło się niczym, trafia do monitoringu
+(`ai_search.zglaszanie`) jako „Pytanie do AI bez odpowiedzi (…)”, poziom
+`warning`. Można wtedy ocenić, czy źle zapytano, czy brakuje pola, funkcji albo
+wskazówki w prompcie. Tag `ai_search` mówi, co się stało:
+
+- `odmowa`: model uznał, że pytania nie da się wyrazić;
+- `błędne zapytanie`: BPP odrzuciło zapytanie także po poprawkach;
+- `nieotwarta strona`: model wybrał ranking lub tabelę, ale np. nie ma takiej
+  jednostki albo pytający nie ma dostępu.
+
+W zgłoszeniu są pytanie, powód, odpowiedzi modelu i link do dziennika. To samo
+pytanie to jedno zgłoszenie. Awarie dostawcy zgłaszane są osobno jako wyjątki,
+a wyczerpany limit kosztów wcale. Zapytanie poprawne, które nic nie znalazło,
+nie jest błędem i nie jest zgłaszane. Pytający widzi przy formularzu, że
+pytanie bez odpowiedzi trafia do twórców BPP (gdy monitoring jest włączony).
 
 ## Koszty
 
@@ -221,7 +259,7 @@ wybierają te same zmienne, co w aplikacji (`BPP_AI_BACKEND`, `BPP_AI_MODEL`,
 
 ### Porównanie modeli
 
-`src/ai_search/tests/test_porownanie_modeli.py` zadaje 108 pytań
+`src/ai_search/tests/test_porownanie_modeli.py` zadaje 122 pytania
 (także z literówkami, potoczne i takie, na które model ma odmówić) wszystkim
 modelom, do których podano klucz, i zapisuje raport:
 
@@ -236,10 +274,10 @@ pytań: `BPP_AI_GRUPY="funkcje,nie funkcje"`. Pierwszych 48 pytań się nie zmie
 żeby wyniki dało się porównać w czasie. Kolejne 15 sprawdza funkcje: czy ranking
 otwiera się z właściwymi parametrami i czy nie otwiera się bez potrzeby,
 dalsze: temat w słowach kluczowych i po angielsku, daty liczone od dzisiaj oraz
-zestawienia „ile”. Mistral przyjmuje ok. 13 pytań na minutę, więc 3 × 108 pytań
-trwa ok. 25 minut.
+zestawienia „ile”. Mistral przyjmuje ok. 13 pytań na minutę, więc 3 × 122 pytania
+trwa ok. 28 minut.
 
-Grupa `pytania po angielsku` (21 pytań) sprawdza angielskie tłumaczenia
+Grupa `pytania po angielsku` (22 pytania) sprawdza angielskie tłumaczenia
 przykładów z formularza; `mistral-5-flash` odpowiedział dobrze na wszystkie
 (25.12.2026, 1 powtórzenie, prompt bez zmian). Wyjaśnienie odmowy model pisze
 po polsku także przy pytaniu po angielsku.
@@ -275,6 +313,11 @@ Po dodaniu zestawień i angielskiego odpowiednika tematu (25.12.2026):
 Mistrala zmierzono tuż przed podniesieniem limitu odpowiedzi do 4000 tokenów
 i dodaniem przykładu „osoby, które nic nie opublikowały”; potem powtórzono
 pytania o autorów bez prac i o funkcje (54/54 w obu modelach).
+
+Po dodaniu pól `utworzyl` i `ostatnio_zmienil` (25.12.2026): 3 pytania o osobę,
+która dodała lub zmieniła rekord, po 2 powtórzenia: 6/6 na `mistral-5-flash`
+i `deepseek-flash`. 48 stałych pytań na `mistral-5-flash`, 1 powtórzenie: 45/48.
+Zestawienia na `deepseek-flash`, 8 powtórzeń: 77/80, a przed zmianą 62/64.
 
 Różnice 1–3 odpowiedzi mieszczą się w losowości modeli.
 
@@ -334,15 +377,14 @@ Rozmiar system prompta wysyłanego do modelu to głównie compact-schema
 (`ai_search.schema_export`, patrz `ai_search_schema_dump` wyżej) + reguły
 i few-shot z `ai_search.prompts` + samo pytanie i miejsce na wyjście:
 
-- **Model „rekord", ze słownikowymi wartościami**
+- **Ze słownikowymi wartościami**
   (`BPP_AI_MAX_FK_OPTIONS=100`, domyślne): **~31k tokenów**.
-- **Model „rekord", bez wartości słownikowych** (`BPP_AI_MAX_FK_OPTIONS=0`):
+- **Bez wartości słownikowych** (`BPP_AI_MAX_FK_OPTIONS=0`):
   **~22k tokenów** — chudszy schemat, ale gorsza trafność dla pytań
   odwołujących się do konkretnych wartości (np. nazw źródeł/dyscyplin),
   bo model ich po prostu nie widzi.
 - Do tego reguły + few-shot (~1-2k tokenów) oraz pytanie + miejsce na
   wyjście (~0,5k).
-- Model „autor" ma zauważalnie mniejszy schemat niż „rekord".
 
 **Zalecane okno kontekstu modelu lokalnego: ≥ 32k tokenów** — komfortowo
 dla wariantu z wartościami słownikowymi (domyślny). Dla modeli z

@@ -16761,6 +16761,10 @@ msgid "Zapisujemy pytanie, odpowiedź modelu, koszt, datę i Twój login. Ten dz
 msgstr "We record the question, the model’s answer, the cost, the date and your login. This log is visible to BPP administrators."
 
 #: ai_search/templates/ai_search/zapytanie_ai.html
+msgid "Pytanie, na które nie ma odpowiedzi, trafia też do twórców BPP, żeby mogli poprawić wyszukiwanie."
+msgstr "A question that gets no answer is also sent to the developers of BPP so that they can improve the search."
+
+#: ai_search/templates/ai_search/zapytanie_ai.html
 msgid "Nie wpisuj danych poufnych, np. numeru PESEL ani informacji o zdrowiu."
 msgstr "Do not enter confidential data, such as national ID numbers or health information."
 
@@ -16841,7 +16845,7 @@ msgstr "the BPP_AI_SEARCH_ENABLED=1 and BPP_AI_API_KEY variables in the server c
 msgid "Wygenerowane zapytanie:"
 msgstr "Generated query:"
 
-#: ai_search/forms.py
+#: bpp/views/zapytanie.py
 msgid "Model do przeszukania"
 msgstr "Data to search"
 
@@ -16926,12 +16930,12 @@ msgid "Na to pytanie odpowiada strona „%(strona)s”, ale nie masz do niej dos
 msgstr "The “%(strona)s” page answers this question, but you do not have access to it. Ask the BPP administrator for access."
 
 #: ai_search/forms.py
-msgid "Publikacje („Rekord”)"
-msgstr "Publications (“Record”)"
+msgid "Publikacje"
+msgstr "Publications"
 
 #: ai_search/forms.py
-msgid "Osoby („Autor”)"
-msgstr "People (“Author”)"
+msgid "Osoby"
+msgstr "People"
 
 #: ai_search/templates/ai_search/zapytanie_ai.html
 msgid "więcej przykładów"
@@ -17087,6 +17091,24 @@ msgstr "how many works in English each unit has"
 #: ai_search/forms.py
 msgid "w jakich czasopismach publikuje Kowalski i ile razy"
 msgstr "which journals Kowalski publishes in and how often"
+
+#: ai_search/forms.py
+msgid ""
+"prace dodane do bazy w tym miesiącu według osoby, która utworzyła rekord"
+msgstr ""
+"works added to the database this month by the person who created the record"
+
+#: ai_search/forms.py
+msgid "prace wprowadzone do bazy przez Kowalską"
+msgstr "works entered into the database by Kowalska"
+
+#: bpp/kto_zmienil.py
+msgid "Utworzone przez"
+msgstr "Created by"
+
+#: bpp/kto_zmienil.py
+msgid "Ostatnio zmienione przez"
+msgstr "Last changed by"
 
 #: ai_search/forms.py
 msgid "np. publikacje z 2024 roku autora Kowalskiego"
@@ -17392,3 +17414,86 @@ msgstr "Points contributed by units"
 #, python-format
 msgid "Audyt ewaluacyjny — tylko recenzowane, z DOI, w okresie %(okres)s, min. 70 pkt"
 msgstr "Evaluation audit — peer-reviewed only, with a DOI, in the period %(okres)s, min. 70 points"
+
+#: bpp/seo.py
+#, python-format
+msgid "strona %(numer)s"
+msgstr "page %(numer)s"
+
+#: bpp/seo.py
+msgid "Pracownicy i publikacje naukowe."
+msgstr "Staff and research publications."
+
+#: bpp/seo.py
+msgid "Struktura organizacyjna, pracownicy i publikacje naukowe."
+msgstr "Organisational structure, staff and research publications."
+
+#: bpp/seo.py
+msgid "Czasopisma i inne źródła publikacji naukowych."
+msgstr "Journals and other sources of research publications."
+
+#: bpp/seo.py
+msgid "Wydawcy książek i rozdziałów zapisanych w bibliografii."
+msgstr "Publishers of books and chapters recorded in the bibliography."
+
+#: bpp/seo.py
+#, python-format
+msgid "%(zrodlo)s — źródło w bibliografii publikacji: %(uczelnia)s."
+msgstr "%(zrodlo)s — a source in the publication bibliography of %(uczelnia)s."
+
+#: bpp/seo.py
+#, python-format
+msgid "%(wydawca)s — wydawca w bibliografii publikacji: %(uczelnia)s."
+msgstr "%(wydawca)s — a publisher in the publication bibliography of %(uczelnia)s."
+
+#: bpp/seo.py
+msgid "Osiągnięcie artystyczne"
+msgstr "Artistic achievement"
+
+#: bpp/seo.py
+#, python-format
+msgid "Publikacje naukowe pracowników %(uczelnia)s. Wyszukiwanie według autora, tytułu i roku."
+msgstr "%(uczelnia)s staff research publications. Search by author, title and year."
+
+#: bpp/seo.py
+#, python-format
+msgid "Deklaracja dostępności cyfrowej serwisu z publikacjami naukowymi pracowników %(uczelnia)s."
+msgstr "Digital accessibility statement for the website listing %(uczelnia)s staff research publications."
+
+#: bpp/seo.py
+msgid "Ustawienia wyglądu stron serwisu, które ułatwiają czytanie i nawigację. Działają tylko w tej przeglądarce."
+msgstr "Display settings that make this website easier to read and navigate. They apply only in this browser."
+
+#: bpp/seo.py
+msgid "Licencja systemu BPP oraz licencje bibliotek i innych składników, z których korzysta serwis."
+msgstr "The BPP system licence and the licences of the libraries and other components this website uses."
+
+#: bpp/seo.py
+#, python-format
+msgid "%(kto)s: publikacje naukowe w bibliografii uczelni."
+msgstr "%(kto)s: research publications in the university bibliography."
+
+#: bpp/seo.py
+#, python-format
+msgid "%(kto)s: publikacje naukowe w bibliografii uczelni: %(uczelnia)s."
+msgstr "%(kto)s: research publications in the bibliography of %(uczelnia)s."
+
+#: bpp/seo.py
+#, python-format
+msgid "%(kto)s: publikacje naukowe."
+msgstr "%(kto)s: research publications."
+
+#: bpp/seo.py
+#, python-format
+msgid "%(autor)s: prace napisane z autorami uczelni: %(uczelnia)s."
+msgstr "%(autor)s: works co-authored with authors from %(uczelnia)s."
+
+#: bpp/seo.py
+#, python-format
+msgid "%(tytul)s. Autorzy publikacji naukowych: %(uczelnia)s."
+msgstr "%(tytul)s. Authors of research publications: %(uczelnia)s."
+
+#: bpp/seo.py
+#, python-format
+msgid "%(tytul)s. Autorzy publikacji naukowych."
+msgstr "%(tytul)s. Authors of research publications."

@@ -11,7 +11,7 @@ from bpp.models.autor import Autor
 from bpp.models.patent import Patent
 from bpp.models.praca_doktorska import Praca_Doktorska
 from bpp.models.praca_habilitacyjna import Praca_Habilitacyjna
-from bpp.models.struktura import Jednostka
+from bpp.models.struktura import Jednostka, Uczelnia
 from bpp.models.wydawnictwo_ciagle import Wydawnictwo_Ciagle
 from bpp.models.wydawnictwo_zwarte import Wydawnictwo_Zwarte
 
@@ -44,12 +44,14 @@ def dane_sitemap(db):
         pk=1, defaults={"domain": "bpp.example.com", "name": "bpp"}
     )
     Site.objects.clear_cache()
-    jednostka = baker.make(Jednostka, parent=None)
+    # Jedna uczelnia na serwerze; kilka: django_bpp/tests/test_mapy_strony.py
+    uczelnia = baker.make(Uczelnia, site_id=1)
+    jednostka = baker.make(Jednostka, parent=None, uczelnia=uczelnia)
     baker.make(Autor, nazwisko="Alan", aktualna_jednostka=jednostka)
     baker.make(Wydawnictwo_Ciagle, tytul_oryginalny="A case of")
     baker.make(Wydawnictwo_Zwarte, tytul_oryginalny="A case of")
-    baker.make(Praca_Doktorska, tytul_oryginalny="A case of")
-    baker.make(Praca_Habilitacyjna, tytul_oryginalny="A case of")
+    baker.make(Praca_Doktorska, tytul_oryginalny="A case of", jednostka=jednostka)
+    baker.make(Praca_Habilitacyjna, tytul_oryginalny="A case of", jednostka=jednostka)
     baker.make(Patent, tytul_oryginalny="A case of")
     yield
     Site.objects.clear_cache()

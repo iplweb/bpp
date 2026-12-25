@@ -149,3 +149,24 @@ def test_panel_artykulu_ma_tlumaczenia(admin_client):
     tresc = res.content.decode()
     assert "translations-TOTAL_FORMS" in tresc
     assert "Pokazuj w innych językach, gdy brak tłumaczenia" in tresc
+
+
+@pytest.mark.django_db
+def test_strona_glowna_przekazuje_jezyk_do_kontekstu(client, uczelnia, monkeypatch):
+    """Kontekst strony głównej jest zapamiętywany z językiem w kluczu — bez
+    niego „/” mogło pokazać aktualności w języku poprzedniego gościa. (Testy
+    mają wyłączone cacheops, więc sprawdzamy argument, nie sam cache)."""
+    from bpp.views import browse
+
+    jezyki = []
+    oryginal = browse.get_uczelnia_context_data
+
+    def podgladaj(*args, **kwargs):
+        jezyki.append(kwargs.get("jezyk"))
+        return oryginal(*args, **kwargs)
+
+    monkeypatch.setattr(browse, "get_uczelnia_context_data", podgladaj)
+
+    assert _get(client, "/", "pl").status_code == 200
+    assert _get(client, "/", "en").status_code == 200
+    assert jezyki == ["pl", "en"]

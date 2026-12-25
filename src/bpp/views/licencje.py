@@ -2,9 +2,12 @@
 
 from django.conf import settings
 from django.http import FileResponse, Http404
+from django.urls import reverse
+from django.utils.translation import gettext
 from django.views.generic import TemplateView
 
 from bpp.licencje import licencja_bpp, spis_licencji
+from bpp.seo import StronaSeo
 
 NAZWA_PLIKU_SPISU = "THIRD_PARTY_LICENSES.txt"
 
@@ -17,6 +20,17 @@ class LicencjeView(TemplateView):
         context["licencja_bpp"] = licencja_bpp()
         context["spis"] = spis_licencji()
         context["nazwa_pliku_spisu"] = NAZWA_PLIKU_SPISU
+        tytul, sciezka = gettext("Licencje"), reverse("licencje")
+        context["seo"] = StronaSeo(
+            request=self.request,
+            tytul=tytul,
+            opis=gettext(
+                "Licencja systemu BPP oraz licencje bibliotek i innych "
+                "składników, z których korzysta serwis."
+            ),
+            sciezka=sciezka,
+            okruszki=[(tytul, sciezka)],
+        )
         return context
 
 

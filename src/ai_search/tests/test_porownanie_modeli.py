@@ -26,6 +26,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
+from django.contrib.admin.models import ADDITION, CHANGE, LogEntry
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.test import RequestFactory
@@ -69,6 +70,7 @@ ANG = 'jezyk.skrot = "ang."'
 KSIAZKA = 'charakter_formalny.skrot = "KSP"'
 RAK = 'tytul_oryginalny ~ "nowotw"'
 MIGRENA = '(tytul_oryginalny ~ "migrain" or slowa_kluczowe_eng ~ "migrain")'
+ANNA_NOWAK = 'imiona = "Anna" and nazwisko = "Nowak"'
 GLEBA = '(tytul_oryginalny ~ "gleb" or slowa_kluczowe.name ~ "gleb")'
 
 
@@ -84,7 +86,8 @@ def zestawienie(wiersze, **parametry):
     )
 
 
-# (grupa, model danych, pytanie, wzorzec). Wzorzec to zapytanie, funkcja BPP
+# (grupa, model danych, pytanie, wzorzec). Model danych ma wybrać sam model
+# językowy, więc zły wybór to zła odpowiedź. Wzorzec to zapytanie, funkcja BPP
 # z parametrami, ODMOWA albo BEZ_FUNKCJI.
 PYTANIA = [
     ("proste", "rekord", "publikacje z 2024 roku", "rok = 2024"),
@@ -353,6 +356,36 @@ PYTANIA = [
         "najlepsi autorzy książek",
         zestawienie("autor", licz="punkty_kbn", warunek=KSIAZKA),
     ),
+    (
+        "zestawienia",
+        "rekord",
+        "prace dodane do bazy w tym miesiącu według osoby, która utworzyła rekord",
+        zestawienie("utworzyl", warunek=f'utworzono >= "{DZIS:%Y-%m}-01"'),
+    ),
+    (
+        "zestawienia",
+        "rekord",
+        "kto wprowadzil najwiecej prac z 2024",
+        zestawienie("utworzyl", warunek="rok = 2024"),
+    ),
+    (
+        "kto dodał",
+        "rekord",
+        "prace wprowadzone do bazy przez Kowalską",
+        'utworzyl ~ "Kowalska"',
+    ),
+    (
+        "kto dodał",
+        "rekord",
+        "prace kowalskiego dodane przez kowalską",
+        f'{KOW} and utworzyl ~ "Kowalska"',
+    ),
+    (
+        "kto dodał",
+        "rekord",
+        "co ostatnio poprawiała Zagłoba w pracach z 2024",
+        'ostatnio_zmienil ~ "Zagłoba" and rok = 2024',
+    ),
     ("nie zestawienia", "rekord", "ile prac wydaliśmy w 2024 roku", "rok = 2024"),
     (
         "nie zestawienia",
@@ -490,6 +523,25 @@ PYTANIA = [
         "which journals Kowalski publishes in and how often",
         zestawienie("zrodlo", warunek=KOW),
     ),
+    (
+        "pytania po angielsku",
+        "rekord",
+        "works added to the database this month by the person who created the record",
+        zestawienie("utworzyl", warunek=f'utworzono >= "{DZIS:%Y-%m}-01"'),
+    ),
+    ("wybór modelu", "autor", "kto pisał o nowotworach", f"autorzy.rekord.{RAK}"),
+    ("wybór modelu", "autor", "komu brakuje ORCID", "orcid = None"),
+    (
+        "wybór modelu",
+        "autor",
+        "kto z Kliniki Kardiologii publikował po angielsku",
+        'aktualna_jednostka.nazwa ~ "Kardiologii" and autorzy.rekord.' + ANG,
+    ),
+    ("wybór modelu", "autor", "znajdź Annę Nowak wśród autorów", ANNA_NOWAK),
+    ("wybór modelu", "rekord", "prace autorów bez ORCID", "autorzy.autor.orcid = None"),
+    ("wybór modelu", "rekord", "co napisał Kowalski", KOW),
+    ("wybór modelu", "rekord", "Nowak 2023", f"{NOW} and rok = 2023"),
+    ("wybór modelu", "rekord", "dorobek Kliniki Kardiologii", KARDIO),
 ]
 
 
@@ -601,6 +653,15 @@ def biblioteka(standard_data, jednostka, denorms):
         osoby[nazwisko] = (autor, gdzie)
     zmyslony = baker.make("bpp.Zrodlo", nazwa="Przegląd Zmyślony")
     inny = baker.make("bpp.Zrodlo", nazwa="Roczniki Testowe")
+    redakcja = {
+        nazwisko: baker.make(
+            get_user_model(), username=login, last_name=nazwisko, first_name=imie
+        )
+        for nazwisko, imie, login in [
+            ("Kowalska", "Ewa", "ekowalska"),
+            ("Zagłoba", "Jan", "jzagloba"),
+        ]
+    }
     K, N, C, W = "Kowalski", "Nowak", "Kowalczyk", "Wiśniewski"
     # tytuł, rok, język, źródło (None = książka), punkty, IF, cytowania,
     # kwartyl Scopus, czy ma DOI, autorzy w kolejności
@@ -647,6 +708,14 @@ def biblioteka(standard_data, jednostka, denorms):
         if tytul == "Atlas grzybów":
             praca.slowa_kluczowe_eng = ["migraine", "mushrooms"]
             praca.save()
+        # Redakcja: Kowalska dodaje prace parzyste, Zagłoba resztę i poprawia
+        # pierwszą. Kowalska ma to samo nazwisko, co autor Kowalski.
+        for kto, flaga in [("Zagłoba" if nr % 2 else "Kowalska", ADDITION)] + (
+            [("Zagłoba", CHANGE)] if nr == 0 else []
+        ):
+            LogEntry.objects.log_actions(
+                redakcja[kto].pk, [praca], flaga, single_object=True
+            )
         dodano = DZIS if tytul in SWIEZE else DZIS - timedelta(days=500)
         type(praca).objects.filter(pk=praca.pk).update(
             utworzono=timezone.make_aware(datetime(*dodano.timetuple()[:3], 0, 5))
@@ -720,6 +789,8 @@ class Przebieg:
     nr: int
     tresc: str
     zapytania: list = field(default_factory=list)
+    #: Wybrany przez model językowy: „rekord” albo „autor”.
+    model_danych: str | None = None
     funkcja: object = None
     bledy_skladni: list = field(default_factory=list)
     komunikat: str = ""
@@ -817,6 +888,7 @@ def _zapytaj(klient, system, p: Przebieg):
     ) / 1e6
     p.tokeny = sum(usage.values())
     p.zapytania.append(odp.query)
+    p.model_danych = odp.model
     p.funkcja = None if odp.query else odp.funkcja
     p.komunikat = odp.error or ""
 
@@ -842,9 +914,9 @@ def _ocen_funkcje(p: Przebieg, wzorzec) -> None:
 
 def _zla_skladnia(p: Przebieg) -> bool:
     """Ta sama kontrola, co w aplikacji: zapytanie albo warunek funkcji."""
-    _, model_key, pytanie, _ = PYTANIA[p.nr]
+    pytanie = PYTANIA[p.nr][2]
     sprawdzane = translator.do_sprawdzenia(
-        DSLQuery(query=p.zapytania[-1], funkcja=p.funkcja), model_key
+        DSLQuery(model=p.model_danych, query=p.zapytania[-1], funkcja=p.funkcja)
     )
     if sprawdzane is None:
         return False
@@ -853,7 +925,9 @@ def _zla_skladnia(p: Przebieg) -> bool:
     if blad:
         p.bledy_skladni.append(blad)
         p.wynik = "zła składnia"
-        p.tresc = translator.tresc_poprawki(pytanie, tresc, blad, gdzie)
+        p.tresc = translator.tresc_poprawki(
+            pytanie, model_zapytania, tresc, blad, gdzie
+        )
     return bool(blad)
 
 
@@ -882,6 +956,9 @@ def _ocen(p: Przebieg) -> bool:
         return False
     if not _jest_zapytaniem(wzorzec):
         p.wynik = "ok" if wzorzec == BEZ_FUNKCJI else "zapytanie zamiast funkcji"
+        return False
+    if (p.model_danych or "rekord") != model_key:
+        p.wynik = "zły model danych"
         return False
     try:
         with transaction.atomic():  # błąd SQL nie może zepsuć reszty pomiaru
@@ -953,13 +1030,9 @@ def test_porownanie_modeli(biblioteka, settings):
     wybrane = os.environ.get("BPP_AI_MODELE", "").split()
     modele = [m for m in MODELE if m.klucz_api and (not wybrane or m.nazwa in wybrane)]
     assert modele, "Podaj klucz API co najmniej jednego dostawcy."
-    systemy = {
-        k: prompts.build_system(schema_export.regenerate(k), k)
-        for k in ("rekord", "autor")
-    }
-    prompty = str(systemy)
+    system = prompts.build_system(schema_export.regenerate())
     for nazwa in ("Wiśniewski", "Przegląd Zmyślony", "Klinika Kardiologii"):
-        assert nazwa not in prompty
+        assert nazwa not in str(system)
     klienci = {m.nazwa: _klient(m) for m in modele}
     pule = {m.nazwa: ThreadPoolExecutor(ROWNOLEGLE_NA_MODEL) for m in modele}
     przebiegi = [
@@ -972,21 +1045,17 @@ def test_porownanie_modeli(biblioteka, settings):
 
     def runda(lista):
         prace = [
-            pule[p.model.nazwa].submit(
-                _zapytaj, klienci[p.model.nazwa], systemy[PYTANIA[p.nr][1]], p
-            )
+            pule[p.model.nazwa].submit(_zapytaj, klienci[p.model.nazwa], system, p)
             for p in lista
         ]
         for praca in prace:
             praca.result()
         return [p for p in lista if _ocen(p)]
 
-    # Najpierw po jednym pytaniu na schemat, żeby reszta trafiła już w cache.
-    pierwsze = {
-        next(i for i, q in enumerate(PYTANIA) if q[1] == klucz) for klucz in systemy
-    }
-    do_poprawy = runda([p for p in przebiegi if p.nr in pierwsze])
-    do_poprawy += runda([p for p in przebiegi if p.nr not in pierwsze])
+    # Najpierw jedno pytanie, żeby reszta trafiła już w cache.
+    pierwsze = przebiegi[0].nr
+    do_poprawy = runda([p for p in przebiegi if p.nr == pierwsze])
+    do_poprawy += runda([p for p in przebiegi if p.nr != pierwsze])
     while do_poprawy:
         do_poprawy = runda(do_poprawy)
     for pula in pule.values():
@@ -1004,6 +1073,7 @@ def test_porownanie_modeli(biblioteka, settings):
                     "grupa": PYTANIA[p.nr][0],
                     "pytanie": PYTANIA[p.nr][2],
                     "wzorzec": str(PYTANIA[p.nr][3]),
+                    "model_danych": p.model_danych,
                     "zapytania": p.zapytania,
                     "funkcja": p.funkcja and p.funkcja.model_dump(),
                     "bledy_skladni": p.bledy_skladni,

@@ -9,22 +9,10 @@
 {% endblock %}
 
 {% block extratitle %}
-    {% translate "Przeglądaj publikacje według roku" %}
+    {{ seo.tytul }}
 {% endblock %}
 
 {% block content %}
-    <!-- SEO-friendly structured data for crawlers -->
-    <script type="application/ld+json">
-    {
-      "@context": "http://schema.org",
-      "@type": "CollectionPage",
-      "name": "{% translate "Publikacje według roku" %}",
-      "description": "{% translate "Przeglądaj publikacje naukowe według roku wydania" %}",
-      "url": "{{ request.build_absolute_uri }}",
-      "numberOfItems": "{{ total_publications }}"
-    }
-    </script>
-
     <!-- Modern Header Section -->
     <div class="modern-header">
         <div class="grid-x grid-margin-x align-middle">

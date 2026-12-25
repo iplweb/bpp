@@ -7,8 +7,9 @@
     <link rel="stylesheet" href="{% static 'scss/browse_jednostki.scss' %}"/>
 {% endblock %}
 
+{# Tytuł z literą i numerem strony liczy ``seo_listy`` (views/browse/jednostka.py). #}
 {% block extratitle %}
-    {% odmien nazwa_indeksu|default:nazwa_jednostki "dopelniacz" liczba="mnoga" as nazwy_indeksu %}{% blocktranslate %}Indeks {{ nazwy_indeksu }}{% endblocktranslate %}{% if wybrana != None %} - {% translate "litera" %} {{ wybrana }}{% endif %}
+    {{ seo.tytul }}
 {% endblock %}
 
 {% block breadcrumbs %}
@@ -118,7 +119,7 @@
                             </div>
 
                             <div class="jednostka-details">
-                                {% if uczelnia.uzywaj_wydzialow and item.wydzial %}
+                                {% if uczelnia.uzywaj_wydzialow and item.wydzial.widoczna %}
                                     <div>
                                         <i class="fi-foundation"></i>
                                         {{ item.wydzial.nazwa_wyswietlana }}

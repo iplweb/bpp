@@ -72,6 +72,11 @@ Prace bez źródła, dyscypliny itp. trafiają do wiersza lub kolumny
 **„brak”**. **Wydział** zbiera prace wszystkich swoich jednostek; pracę
 kilku autorów z jednego wydziału liczy raz.
 
+Zalogowana redakcja ma jeszcze dwa podziały wierszy: **Utworzone przez**
+i **Ostatnio zmienione przez**. Pokazują, ile prac dodała do bazy albo
+ostatnio zmieniła każda osoba, według historii rekordu. Prace bez takiego
+wpisu trafiają do wiersza **„brak”**.
+
 ### 4. Odczytaj wynik
 
 ![Tabela krzyżowa: punkty jednostek według charakteru formalnego, z wierszem i kolumną RAZEM](../images/uzytkownik/tabela-krzyzowa/04-wynik-razem.png)

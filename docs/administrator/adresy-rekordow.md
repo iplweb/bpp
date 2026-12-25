@@ -36,6 +36,9 @@ Wyszukiwarki po przekierowaniu 301 przenoszą pozycję strony na nowy adres.
 
 Na stronie rekordu jest znacznik `<link rel="canonical">` z bieżącym
 adresem, a mapa strony (`/sitemap.xml`) podaje wyłącznie bieżące adresy.
+Gdy jeden serwer obsługuje kilka uczelni, każda ma w swojej domenie własną
+mapę: tylko jej autorzy, jednostki i publikacje. Mapy odświeżają się raz na
+dobę, w nocy.
 Bieżący adres trafia też do eksportu do repozytorium DSpace
 (`dc.identifier.bpp`) i do REST API.
 

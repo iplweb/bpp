@@ -7,7 +7,11 @@ from typing import Union
 
 from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.validators import (
+    MaxValueValidator,
+    MinValueValidator,
+    RegexValidator,
+)
 from django.db import models, transaction
 from django.db.models import Max, URLField
 from django.db.models.signals import post_save
@@ -492,6 +496,20 @@ class Uczelnia(
         max_length=100,
         blank=True,
         default="",
+        validators=[
+            RegexValidator(
+                r"^(google)?[0-9a-f]{16}(\.html)?$",
+                "Podaj nazwę pliku weryfikacyjnego od Google, "
+                "np. google1234567890abcdef.html, albo sam kod: "
+                "16 znaków 0-9 i a-f.",
+            )
+        ],
+        help_text="Nazwa pliku z metody weryfikacji „Plik HTML” w Google "
+        "Search Console, np. google1234567890abcdef.html, albo sam kod "
+        "(16 znaków). Pliku nie trzeba nigdzie wgrywać — BPP poda go sam. "
+        "Jeżeli kod jest już ustawiony na serwerze (zmienna "
+        "DJANGO_BPP_GOOGLE_VERIFICATION_CODE), to pole może zostać puste. "
+        "Gdy podano oba kody, działają oba.",
     )
     pokazuj_oswiadczenie_ken = models.BooleanField(
         "Pokazuj opcję oświadczenia KEN",

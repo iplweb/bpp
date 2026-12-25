@@ -176,10 +176,10 @@ def test_niepoprawny_email_url_uczelni_zatrzymuje_start(url):
 
 def test_haslo_nie_trafia_do_argumentow_zadania_celery():
     """Argumenty zadań Celery widać w zdarzeniach monitoringu (Flower)."""
-    from djcelery_email.backends import CeleryEmailBackend
+    from bpp.poczta_kolejka import KolejkaPocztyBackend
 
     with override_settings(POCZTA_UCZELNI={"ABC": {"POLACZENIE": {"password": "x"}}}):
-        backend = CeleryEmailBackend(bpp_sufiks="ABC")
+        backend = KolejkaPocztyBackend(bpp_sufiks="ABC")
 
     assert backend.init_kwargs == {"bpp_sufiks": "ABC"}
 
@@ -270,9 +270,7 @@ def test_reset_hasla_od_nadawcy_uczelni(rf):
 
     form = BppPasswordResetForm({"email": "ktos@example.com"})
     assert form.is_valid()
-    with mock.patch.object(
-        Uczelnia.objects, "get_for_request", return_value=uafm
-    ):
+    with mock.patch.object(Uczelnia.objects, "get_for_request", return_value=uafm):
         form.save(request=rf.get("/"))
 
     assert len(mail.outbox) == 1
@@ -316,3 +314,30 @@ def test_przyjecie_zgloszenia_uczelnia_z_domeny_strony():
     assert wyslij_powiadomienie_o_przyjeciu(zgloszenie, "nauka.uafm.edu.pl")
 
     assert mail.outbox[0].from_email == UAFM
+
+
+# --- EMAIL_REPLY_TO --------------------------------------------------------
+
+BIBLIOTEKA = "Biblioteka <biblioteka@example.edu.pl>"
+
+
+@pytest.mark.parametrize(
+    "ustawienie, sufiks, wlasne, oczekiwane",
+    [
+        (BIBLIOTEKA, None, {}, [BIBLIOTEKA]),
+        ("", None, {}, []),
+        (BIBLIOTEKA, None, {"reply_to": ["a@example.org"]}, ["a@example.org"]),
+        (BIBLIOTEKA, None, {"headers": {"reply-to": "a@example.org"}}, []),
+        (BIBLIOTEKA, "UAFM", {}, []),
+    ],
+)
+def test_adres_odpowiedzi(ustawienie, sufiks, wlasne, oczekiwane):
+    """Mail z własnym adresem odpowiedzi (np. do zgłaszającego) go zachowuje."""
+    wiadomosc = mail.EmailMessage("t", "x", OGOLNY, ["do@example.org"], **wlasne)
+    with (
+        override_settings(EMAIL_REPLY_TO=ustawienie, POCZTA_UCZELNI=POCZTA),
+        mock.patch("smtplib.SMTP") as smtp,
+    ):
+        poczta.SMTPUczelniBackend(bpp_sufiks=sufiks).send_messages([wiadomosc])
+    assert smtp.return_value.sendmail.called or smtp.return_value.send_message.called
+    assert wiadomosc.reply_to == oczekiwane

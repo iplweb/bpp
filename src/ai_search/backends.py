@@ -26,7 +26,7 @@ import hashlib
 import json
 import logging
 from dataclasses import dataclass, field
-from typing import Union
+from typing import Literal, Union
 
 import anthropic
 from django.conf import settings
@@ -35,6 +35,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 
 from ai_search import ustawienia
 from ai_search.funkcje import FUNKCJE, wszystkie_pola_wymagane
+from bpp.views.zapytanie import MODELS
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +45,9 @@ class DSLQuery(BaseModel):
 
     model_config = ConfigDict(extra="forbid", json_schema_extra=wszystkie_pola_wymagane)
     # Pominięte pole = null: modele bez JSON schema opuszczają puste pola.
+    #: Od czego zaczyna się ``query``: lista prac czy lista osób. Przed ``query``,
+    #: bo model pisze pola po kolei i najpierw ma wybrać.
+    model: Literal[tuple(MODELS)] | None = None
     query: str | None = None
     error: str | None = None
     #: Gotowa strona BPP zamiast zapytania.
@@ -53,9 +57,10 @@ class DSLQuery(BaseModel):
 #: Kształt odpowiedzi dla modeli, które nie przyjmują JSON schema. Przykład
 #: wziął się z pomiaru: DeepSeek pomijał warunki, których funkcja nie zna.
 OPIS_JSON = (
-    'Odpowiedz obiektem JSON: {"query": string|null, "error": string|null, '
-    '"funkcja": object|null}.\n'
-    '"ranking autorów, którzy nie mają ORCID" -> {"query": null, "error": '
+    'Odpowiedz obiektem JSON: {"model": "rekord"|"autor"|null, '
+    '"query": string|null, "error": string|null, "funkcja": object|null}.\n'
+    '"ranking autorów, którzy nie mają ORCID" -> {"model": null, '
+    '"query": null, "error": '
     '"Ranking autorów nie umie wybrać tylko autorów bez ORCID.", '
     '"funkcja": null}'
 )

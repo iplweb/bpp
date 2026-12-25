@@ -600,7 +600,6 @@ INSTALLED_APPS = [
     "celery",
     "django_celery_results",
     "flexible_reports",
-    "static_sitemaps",
     "cookielaw",
     "taggit",
     "columns",
@@ -614,6 +613,8 @@ INSTALLED_APPS = [
     # dal 3.3.0-release, musi być naprawiony o ten błąd:
     # https://github.com/yourlabs/django-autocomplete-light/issues/981
     "bpp",
+    # Po "bpp" — komenda refresh_sitemap z bpp zastępuje tę z biblioteki.
+    "static_sitemaps",
     "ai_search",
     "crossref_bpp",
     "pbn_api",
@@ -1924,6 +1925,9 @@ EMAIL_CONFIG = env.email("EMAIL_URL")
 vars().update(EMAIL_CONFIG)
 SERVER_EMAIL = env("SERVER_EMAIL")
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL")
+# Dokąd idą odpowiedzi na maile z BPP, gdy nadawca to skrzynka, której nikt nie
+# czyta (``bpp.poczta.SMTPUczelniBackend``). Puste: odpowiedź do nadawcy.
+EMAIL_REPLY_TO = env.str("EMAIL_REPLY_TO", default="").strip()
 
 # Per uczelnia (FD#672): DEFAULT_FROM_EMAIL_<SKROT>, SERVER_EMAIL_<SKROT>,
 # EMAIL_URL_<SKROT> — patrz ``bpp.poczta`` i ``django_bpp.poczta_env``.
@@ -2082,9 +2086,8 @@ TINYMCE_DEFAULT_CONFIG = {
 
 #
 # django-static-sitemaps
-# W trybie multi-hosted można wyłączyć sitemaps ustawiając
-# DJANGO_BPP_ENABLE_SITEMAPS=False, ponieważ static-sitemaps
-# generuje sitemapę tylko dla jednej domeny (SITE_ID).
+# Przy kilku uczelniach każda ma własną mapę w swojej domenie
+# (django_bpp.mapy_strony). DJANGO_BPP_ENABLE_SITEMAPS=False wyłącza mapy.
 #
 
 ENABLE_SITEMAPS = env("DJANGO_BPP_ENABLE_SITEMAPS", default=True, cast=bool)
