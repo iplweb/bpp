@@ -206,6 +206,18 @@ class UstawieniaAI(models.Model):
     tryb = models.CharField(
         "Wyszukiwanie AI", max_length=10, choices=Tryb, default=Tryb.SERWER
     )
+    wyszukiwanie = models.BooleanField(
+        "Szukanie własnymi słowami",
+        default=True,
+        help_text="Odznaczone: pozycja „własnymi słowami (AI)” znika z menu "
+        "„szukaj”, a jej strona nie działa.",
+    )
+    czat = models.BooleanField(
+        "Czat z bazą (BETA)",
+        default=True,
+        help_text="Odznaczone: pozycja „czatem z bazą” znika z menu „szukaj”, "
+        "a jej strona nie działa. Zapisane rozmowy zostają w bazie.",
+    )
     zestaw = models.CharField(
         "Model AI",
         max_length=30,

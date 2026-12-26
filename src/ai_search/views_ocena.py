@@ -11,7 +11,7 @@ from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views import View
 
-from ai_search import czat, zglaszanie
+from ai_search import czat, ustawienia, zglaszanie
 from ai_search.models import AISearchQuery, Rozmowa
 from ai_search.postep import Postep
 from bpp.models import Uczelnia
@@ -31,6 +31,8 @@ class OcenaView(WprowadzanieDanychOrSuperuserMixin, View):
 
     def post(self, request, pk):
         uczelnia = Uczelnia.objects.get_for_request(request)
+        if not ustawienia.oblicz(uczelnia).czat:
+            raise Http404("Uczelnia wyłączyła czat.")
         with transaction.atomic():
             # Blokada: podwójne kliknięcie nie wyśle dwóch zgłoszeń.
             rozmowa = get_object_or_404(

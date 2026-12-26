@@ -75,7 +75,8 @@ def _opis_trybu():
         "pomijane, a limit serwera jest wspólny dla wszystkich uczelni<br><br>"
         "• <b>własny klucz uczelni</b> — model wybrany niżej, na klucz i koszt "
         "tej uczelni<br><br>"
-        "• <b>wyłączone</b> — nikt w tej uczelni nie korzysta z wyszukiwania AI",
+        "• <b>wyłączone</b> — nikt w tej uczelni nie korzysta z AI, a obie pozycje "
+        "znikają z menu „szukaj”. Żeby wyłączyć tylko jedną, odznacz ją niżej",
         stan,
     )
 
@@ -85,6 +86,8 @@ class UstawieniaAIForm(forms.ModelForm):
         model = UstawieniaAI
         fields = [
             "tryb",
+            "wyszukiwanie",
+            "czat",
             "zestaw",
             "klucz_api",
             "limit_dzienny_pln",

@@ -47,6 +47,7 @@ class CzatView(AIView):
 
     template_name = "ai_search/czat.html"
     form_class = CzatForm
+    funkcja = "czat"
 
     def dispatch(self, request, *args, **kwargs):
         self.uczelnia = Uczelnia.objects.get_for_request(request)
