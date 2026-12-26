@@ -261,6 +261,9 @@ Uczelnia → zakładka „AI” (tylko superużytkownik) ma trzy tryby:
   nie może trafić do drugiego;
 - **wyłączone**.
 
+Osobno można wyłączyć samo szukanie własnymi słowami albo sam czat (pola
+`wyszukiwanie` i `czat`). Wyłączonej funkcji nie ma w menu, a jej adres daje 404.
+
 | Klucz | Limit serwera (`BPP_AI_*_BUDGET_PLN`) | Limit uczelni |
 |---|---|---|
 | serwera | wspólny dla wszystkich uczelni | może tylko zaostrzyć |

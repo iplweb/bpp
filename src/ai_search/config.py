@@ -6,7 +6,7 @@ tylko dostępna jako ekran instrukcji konfiguracji. Używane przez:
 
 - widok ``ZapytanieAIView`` — formularz (skonfigurowane) vs instrukcja
   (nieskonfigurowane),
-- context processor ``ai_search_flags`` — pozycja menu + dopisek
+- context processor ``ai_search_flags`` — pozycje menu + dopisek
   „(konfiguracja)".
 
 Czyta ustawienia bieżącej uczelni (``ai_search.ustawienia``), bez efektów

@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 
 import rollbar
 from django.contrib import messages
-from django.http import HttpResponseRedirect, JsonResponse
+from django.http import Http404, HttpResponseRedirect, JsonResponse
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
@@ -32,6 +32,7 @@ from bpp.models import Uczelnia
 from bpp.views.zapytanie import (
     SESJA_ZAPYTANIE_AI,
     WprowadzanieDanychOrSuperuserMixin,
+    user_can_use_query_editor,
 )
 
 logger = logging.getLogger(__name__)
@@ -42,9 +43,15 @@ class AIView(WprowadzanieDanychOrSuperuserMixin, FormView):
     instrukcja włączenia i dziennik kosztów."""
 
     raise_exception = False  # niezalogowany -> formularz logowania
+    #: Pole ``Ustawienia``, którym uczelnia wyłącza tę stronę.
+    funkcja = "wyszukiwanie"
 
     def dispatch(self, request, *args, **kwargs):
         with ustawienia.dla_uczelni(Uczelnia.objects.get_for_request(request)):
+            if user_can_use_query_editor(request.user) and not getattr(
+                ustawienia.biezace(), self.funkcja
+            ):
+                raise Http404("Uczelnia wyłączyła tę funkcję.")
             return super().dispatch(request, *args, **kwargs)
 
     def get(self, request, *args, **kwargs):

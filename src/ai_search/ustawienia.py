@@ -35,6 +35,9 @@ class Ustawienia:
     wlasny_klucz: bool = False
     #: Uczelnia sama wyłączyła funkcję (choć serwer może ją mieć włączoną).
     wylaczone_przez_uczelnie: bool = False
+    #: Które funkcje uczelnia udostępnia; wyłączonej nie ma w menu ani pod adresem.
+    wyszukiwanie: bool = True
+    czat: bool = True
     #: Limity uczelni w PLN; ``None`` = nie ustawiła.
     limit_dzienny: Decimal | None = None
     limit_miesieczny: Decimal | None = None
@@ -74,8 +77,10 @@ def oblicz(uczelnia) -> Ustawienia:
     wlasne = UstawieniaAI.objects.filter(uczelnia=uczelnia).first()
     if wlasne is None:
         return replace(z_serwera(), uczelnia_id=uczelnia.pk)
-    limity = {
+    wspolne = {
         "uczelnia_id": uczelnia.pk,
+        "wyszukiwanie": wlasne.wyszukiwanie,
+        "czat": wlasne.czat,
         "limit_dzienny": wlasne.limit_dzienny_pln,
         "limit_miesieczny": wlasne.limit_miesieczny_pln,
         "limit_osoby": wlasne.limit_osoby_pln,
@@ -86,9 +91,9 @@ def oblicz(uczelnia) -> Ustawienia:
             api_key=wlasne.klucz_api,
             **wlasne.polaczenie(),
             wlasny_klucz=True,
-            **limity,
+            **wspolne,
         )
-    ustawienia = replace(z_serwera(), **limity)
+    ustawienia = replace(z_serwera(), **wspolne)
     if wlasne.tryb == UstawieniaAI.Tryb.WYLACZONE:
         return replace(ustawienia, wlaczone=False, wylaczone_przez_uczelnie=True)
     return ustawienia

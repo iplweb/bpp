@@ -96,6 +96,11 @@ Model, klucz API i limity ustawia superużytkownik:
 **Uczelnia → zakładka „AI” → „Wyszukiwanie AI”**. Bez skonfigurowanego modelu
 w miejscu czatu widać instrukcję konfiguracji.
 
+W tym samym miejscu są dwa pola wyboru: **„Szukanie własnymi słowami”**
+i **„Czat z bazą (BETA)”**. Odznaczona funkcja znika z menu „szukaj” w tej uczelni,
+a druga działa dalej. Zapisane rozmowy zostają i wracają po ponownym włączeniu.
+Ustawienie **„Wyszukiwanie AI” → „wyłączone”** ukrywa obie.
+
 ### Limity kosztów {#limity}
 
 BPP sprawdza limity przed każdym pytaniem do modelu. Pytania jednej osoby idą po

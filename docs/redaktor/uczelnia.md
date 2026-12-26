@@ -38,7 +38,7 @@ jest podzielony na **zakładki**, a każda zakładka na sekcje:
 | **Redakcja** | „Opcje edycji”, „Podpowiadanie dyscyplin”, „Zgłaszanie publikacji” |
 | **Ewaluacja** | przydzielanie slotów, liczby N uczelni |
 | **PBN** | „PBN API” |
-| **AI** | „Wyszukiwanie AI” (tylko superużytkownik): model, klucz API i limity kosztów, także [dzienny na osobę](rozmowa-z-baza-ai.md#limity); „Serwer MCP dla asystentów AI (/mcp)” |
+| **AI** | „Wyszukiwanie AI” (tylko superużytkownik): [włączanie osobno wyszukiwania i czatu](rozmowa-z-baza-ai.md#wlaczanie), model, klucz API i limity kosztów, także [dzienny na osobę](rozmowa-z-baza-ai.md#limity); „Serwer MCP dla asystentów AI (/mcp)” |
 | **DSpace** | „Repozytorium DSpace (eksport i linki)”, „Mapowanie pól BPP → DSpace” |
 | **Udostępnianie danych** | „REST API (/api/v1/)”, „OAI-PMH dla Primo (/oai/)”, „Eksport CERIF / OpenAIRE (/cerif-oai/)” |
 | **Integracje** | „Scopus”, „Clarivate Analytics API”, „ORCID”, „Integracje Google”, „Statystyki odwiedzin” |
