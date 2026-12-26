@@ -38,6 +38,8 @@ class Ustawienia:
     #: Limity uczelni w PLN; ``None`` = nie ustawiła.
     limit_dzienny: Decimal | None = None
     limit_miesieczny: Decimal | None = None
+    #: Dzienny limit jednej osoby.
+    limit_osoby: Decimal | None = None
 
     def __repr__(self):
         return (
@@ -76,6 +78,7 @@ def oblicz(uczelnia) -> Ustawienia:
         "uczelnia_id": uczelnia.pk,
         "limit_dzienny": wlasne.limit_dzienny_pln,
         "limit_miesieczny": wlasne.limit_miesieczny_pln,
+        "limit_osoby": wlasne.limit_osoby_pln,
     }
     if wlasne.tryb == UstawieniaAI.Tryb.WLASNY:
         return Ustawienia(

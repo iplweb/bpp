@@ -1,9 +1,9 @@
 {
-  "git_sha": "27f8094015204d8f9e229bc5269b44aae58fc988",
+  "git_sha": "4e46a49fe1b2f8c4b48b4d3ae0d8e8fd04fd7087",
   "last_migration": {
     "admin": "0003_logentry_add_action_flag_choices",
     "admin_dashboard": "0002_fd527_menu_typy_mnisw",
-    "ai_search": "0004_funkcja_w_dzienniku",
+    "ai_search": "0008_limit_osoby",
     "auth": "0012_alter_user_first_name_max_length",
     "axes": "0010_accessattemptexpiration",
     "bpp": "0599_google_verification_code_opis",

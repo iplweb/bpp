@@ -1,0 +1,15 @@
+{% load i18n %}
+{% if historia %}
+  <ul>
+    {% for wpis in historia %}
+      <li>
+        <a href="{% url "ai_search:czat" wpis.pk %}"{% if wpis.pk == rozmowa.pk %} aria-current="page"{% endif %}>
+          <span class="ai-czat__tytul">{{ wpis.tytul|default:"…" }}</span>
+          <small>{{ wpis.zmieniona|date:"j.m.Y, H:i" }}</small>
+        </a>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p>{% translate "Tu pojawią się Twoje rozmowy." %}</p>
+{% endif %}

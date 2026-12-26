@@ -9,6 +9,45 @@ loguje każde zapytanie wraz z kosztem w `ai_search.models.AISearchQuery`
 
 Funkcja jest domyślnie wyłączona.
 
+## Czat z bazą (BETA)
+
+`/ai-search/czat/` (`ai_search.views_czat.CzatView`) to rozmowa zamiast
+jednego pytania. Korzysta z tej samej konfiguracji, limitów kosztów i dziennika.
+Tłumaczy ten sam `translator.translate`, wołany z `czat=czat.Kontekst(…)`; bez
+tego parametru formularz działa jak dotąd.
+
+- **Akceptacja informacji** (`AkceptacjaCzatu`): bez niej nic nie idzie do
+  modelu, także przy bezpośrednim POST. Pytamy ponownie po zmianie dostawcy AI
+  albo po zwiększeniu `views_czat.WERSJA_INFORMACJI` (zrób to przy istotnej
+  zmianie `_informacja.html`).
+- **Historia**: 100 ostatnich własnych rozmów z bieżącej uczelni; tytułem jest
+  pierwsze pytanie.
+- **Zużycie** (`czat.zuzycie`): tokeny i koszt z dziennika, zapisane w turze.
+  Na żywo licznik i podgląd odpowiedzi idą przez websocket (`Postep`).
+- **Nadużycia**: model wypełnia `naduzycie` (wulgaryzmy, inny temat); czat
+  odmawia, oznacza rozmowę i wysyła alert do GlitchTipa/Rollbara
+  (`zglaszanie.zglos_naduzycie`), jeden na rozmowę.
+- **Ocena i zgłoszenia** (`views_ocena.OcenaView`): łapka w dół trafia też do
+  dziennika (`zla_ocena`), zgłoszenie idzie mailem na `BPP_AI_ZGLOSZENIA_EMAIL`
+  (domyślnie `support@iplweb.pl`, puste wyłącza) z `Reply-To` użytkownika.
+- **Admin → Rozmowy z AI**: wszystkie rozmowy, z wyszukiwaniem w treści, filtrem
+  „co poszło źle” i pobieraniem JSON-a. Mówi o tym użytkownikom `_informacja.html`.
+- **Koszt** widzi tylko superużytkownik (czat, licznik na żywo, admin, JSON);
+  tokeny widzą wszyscy.
+- **Wysokość**: przewija się rozmowa, nie strona; układ jest w samym CSS
+  (`body:has(.ai-czat)`), bez pomiarów w skrypcie.
+- **Format odpowiedzi modelu** (`czat.OdpowiedzCzatu`) ma dodatkowo `osoby`
+  (kogo ustalić) i `dopytaj` z `opcje` (pytanie do użytkownika). Reguły są
+  w `czat.OPIS_DLA_MODELU`, doklejane na końcu wspólnego promptu.
+- **Osoby** (`osoby.py`) wyszukuje BPP. Jedna o dokładnie takim nazwisku trafia
+  do modelu od razu; kilka albo tylko podobne wskazuje użytkownik. Model
+  dostaje wyłącznie numer (`autorzy.autor.id = 12`), nigdy danych osób z bazy.
+- **Kontekst** (`Kontekst.tresc`): ostatnie 8 tur jako tekst — wiadomość,
+  zapytanie i liczba wyników — oraz ustalone osoby. Bez znalezionych prac.
+- **Rozmowa** (`models.Rozmowa`) zapisuje tury i numery pierwszych pozycji;
+  opisy są czytane z bazy przy każdym wyświetleniu. Otwiera ją tylko jej autor.
+- Każde pytanie do modelu ma wpis w dzienniku z polem `rozmowa`.
+
 ## Włączenie krok po kroku (Mistral)
 
 Zalecanym i domyślnym dostawcą jest [Mistral](https://mistral.ai/) — firma
@@ -68,6 +107,8 @@ Co warto wiedzieć o Mistralu (stan na 24.12.2026):
 | `BPP_AI_MODEL` | `""` | Pusty = model domyślny: `mistral-5-flash`, `deepseek-flash` albo `claude-sonnet-5`. Dla `openai` wymagany (np. `qwen3:8b`). |
 | `BPP_AI_PRICE_INPUT` / `BPP_AI_PRICE_OUTPUT` | `""` | Cena modelu w dolarach za milion tokenów wejścia i wyjścia. Potrzebna dla modeli spoza cennika `BPP_AI_PRICING`; `0` i `0` = model darmowy. |
 | `BPP_AI_DAILY_BUDGET_PLN` / `BPP_AI_MONTHLY_BUDGET_PLN` | `10` / `50` | Twarde limity kosztu (PLN); po przekroczeniu `ai_search.budget.check_budget()` blokuje kolejne zapytania (widok zwraca 200 z komunikatem, nic nie loguje). |
+| `BPP_AI_USER_DAILY_BUDGET_PLN` | `2` | Dzienny limit kosztu (PLN) jednej osoby w uczelni; uczelnia zmienia go w zakładce „AI”. |
+| `BPP_AI_ZGLOSZENIA_EMAIL` | `support@iplweb.pl` | Dokąd idą zgłoszenia z czatu; puste wyłącza zgłoszenia. |
 | `BPP_AI_MAX_RETRIES` | `1` | Ile razy `translator.translate` ponawia zapytanie do modelu po błędzie składni DjangoQL (z konkretnym komunikatem błędu, linia/kolumna). |
 | `BPP_AI_LLM_TIMEOUT` | `30` | Limit czasu (s) odpowiedzi modelu. |
 | `BPP_AI_SCHEMA_CACHE_TTL` | `86400` | TTL (s) cache'a compact-schematu (`ai_search.schema_export`) wysyłanego jako część system prompta. |

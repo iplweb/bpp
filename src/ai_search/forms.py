@@ -84,3 +84,65 @@ class AISearchForm(forms.Form):
             }
         ),
     )
+
+
+#: Przykłady na pustej stronie czatu: (nagłówek, opis, pytanie). Kliknięcie
+#: wstawia pytanie do pola, nie wysyła go.
+PRZYKLADY_CZATU = [
+    (
+        _("Znajdź prace osoby"),
+        _("Gdy kilka osób ma to samo nazwisko, zapytamy, o którą chodzi."),
+        _("znajdź prace Kowalskiego"),
+    ),
+    (
+        _("Szukaj według tematu"),
+        _("Potem możesz zawęzić: „tylko z ostatnich 3 lat”."),
+        _("prace o cukrzycy po angielsku"),
+    ),
+    (
+        _("Znajdź braki do uzupełnienia"),
+        _("Lista prac lub osób, którym czegoś brakuje."),
+        _("publikacje z 2024 roku bez DOI"),
+    ),
+    (
+        _("Znajdź osoby"),
+        _("Wyniki to nie tylko prace, ale też autorzy."),
+        _("autorzy bez ORCID, którzy opublikowali coś w 2024 roku"),
+    ),
+    (
+        _("Zobacz ranking"),
+        _("Otworzymy gotowy ranking autorów."),
+        _("najczęściej cytowani autorzy od 2022 roku"),
+    ),
+    (
+        _("Policz i porównaj"),
+        _("Otworzymy tabelę z podziałem, o który prosisz."),
+        _("ile prac miał każdy wydział w latach 2021–2024"),
+    ),
+]
+
+
+class CzatForm(forms.Form):
+    """Wiadomość albo kliknięta osoba z listy (``osoba``)."""
+
+    pytanie = forms.CharField(
+        label=_("Twoja wiadomość"),
+        required=False,
+        max_length=MAKS_PYTANIE,
+        widget=forms.Textarea(
+            attrs={
+                "rows": 2,
+                "required": True,
+                "placeholder": _("Napisz, czego szukasz…"),
+                "autocomplete": "off",
+                "aria-describedby": "ai-czat-podpowiedz",
+            }
+        ),
+    )
+    osoba = forms.CharField(required=False, max_length=20, widget=forms.HiddenInput)
+
+    def clean(self):
+        dane = super().clean()
+        if not self.errors and not dane["pytanie"] and not dane["osoba"]:
+            raise forms.ValidationError(_("Napisz wiadomość."))
+        return dane

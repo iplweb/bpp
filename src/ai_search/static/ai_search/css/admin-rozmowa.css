@@ -1,0 +1,62 @@
+/* Transkrypt rozmowy i odpowiedzi modelu w adminie (ai_search.admin). */
+.ai-transkrypt {
+    max-width: 60rem;
+    font-weight: normal;
+    font-size: 13px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.ai-transkrypt__pytanie,
+.ai-transkrypt__odpowiedz {
+    margin: 0 0 10px;
+    padding: 10px 14px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    background: #fff;
+    color: #333;
+}
+
+.ai-transkrypt__pytanie {
+    margin-left: 15%;
+    background: #e3f0fa;
+}
+
+.ai-transkrypt__odpowiedz {
+    margin-bottom: 24px;
+}
+
+.ai-transkrypt__kto {
+    display: block;
+    margin-bottom: 4px;
+    font-weight: bold;
+}
+
+.ai-transkrypt p {
+    margin: 0 0 6px;
+}
+
+.ai-transkrypt ol,
+.ai-transkrypt ul {
+    margin: 0 0 6px 24px;
+}
+
+.ai-transkrypt ol li {
+    list-style: decimal;
+}
+
+.ai-transkrypt ul li {
+    list-style: disc;
+}
+
+.ai-transkrypt__tresc,
+.ai-odpowiedzi-modelu {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.ai-transkrypt__uwaga {
+    padding: 6px 10px;
+    border-left: 4px solid #b94a00;
+    background: #fff4e5;
+}

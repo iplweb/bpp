@@ -5,8 +5,13 @@ funkcji albo wskazówki dla modelu. Awarie usługi AI i wyczerpany limit kosztó
 to inna sprawa i tu nie trafiają.
 """
 
+from email.utils import formataddr, parseaddr
+
+from django.conf import settings
+from django.core.mail import EmailMessage
 from django.urls import reverse
 
+from bpp import poczta
 from bpp.zglaszanie_bledow import (
     capture_message,
     rollbar_skonfigurowany,
@@ -20,6 +25,10 @@ BLEDNE_ZAPYTANIE = "błędne zapytanie"
 #: Model wybrał gotową stronę, a BPP nie mogło jej otworzyć (np. nie ma
 #: takiej jednostki).
 STRONA = "nieotwarta strona"
+
+
+#: AI odmówiło w czacie, bo wiadomość była wulgarna albo nie na temat.
+NADUZYCIE = "nadużycie czatu"
 
 
 def wlaczone() -> bool:
@@ -54,3 +63,55 @@ def zglos_brak_odpowiedzi(request, wpis) -> None:
         request=request,
         fingerprint=["ai-search", rodzaj, " ".join(wpis.pytanie.lower().split())],
     )
+
+
+def _adres_rozmowy(request, rozmowa) -> str:
+    """Podgląd w adminie: czat otwiera rozmowę tylko jej autorowi."""
+    return request.build_absolute_uri(
+        reverse("admin:ai_search_rozmowa_change", args=[rozmowa.pk])
+    )
+
+
+def zglos_naduzycie(request, rozmowa, wpis) -> None:
+    """Alert o rozmowie oznaczonej przez AI; jedna rozmowa to jedno zgłoszenie."""
+    capture_message(
+        f"Nadużycie czatu z bazą ({wpis.naduzycie}): {request.user}",
+        level="warning",
+        extra={
+            "wiadomosc": wpis.pytanie,
+            "rozmowa": _adres_rozmowy(request, rozmowa),
+        },
+        tags={"ai_search": NADUZYCIE, "ai_model": wpis.model},
+        request=request,
+        fingerprint=["ai-search", NADUZYCIE, str(rozmowa.pk)],
+    )
+
+
+def wyslij_do_pomocy(request, rozmowa, tura, tresc) -> None:
+    """Zgłoszenie użytkownika mailem do pomocy BPP.
+
+    Nadawcą jest serwer, z nazwiskiem użytkownika: maile „z” jego adresu
+    odrzucałyby zabezpieczenia poczty (SPF, DMARC). Odpowiedź trafia do niego."""
+    user = request.user
+    kto = " ".join((user.get_full_name() or user.get_username()).split())
+    uczelnia = rozmowa.uczelnia
+    linie = [
+        tresc,
+        "",
+        "---",
+        f"Zgłoszenie z czatu z bazą (BETA), {uczelnia or 'BPP'}",
+        f"Użytkownik: {kto} (login: {user.get_username()}, "
+        f"e-mail: {user.email or 'brak w BPP'})",
+        f"Wiadomość: {tura['pytanie']}",
+    ]
+    if tura.get("query"):
+        linie.append(f"Zapytanie: {tura['query']}")
+    linie.append(f"Rozmowa: {_adres_rozmowy(request, rozmowa)}")
+    EmailMessage(
+        subject=f"Czat z bazą: zgłoszenie ({kto})",
+        body="\n".join(linie),
+        from_email=formataddr((kto, parseaddr(poczta.nadawca(uczelnia))[1])),
+        to=[settings.BPP_AI_ZGLOSZENIA_EMAIL],
+        reply_to=[user.email] if user.email else None,
+        connection=poczta.polaczenie(uczelnia),
+    ).send()

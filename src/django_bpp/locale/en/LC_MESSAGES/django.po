@@ -16878,10 +16878,6 @@ msgid "tokeny: ok. [odebrane]"
 msgstr "tokens: approx. [odebrane]"
 
 #: ai_search/templates/ai_search/zapytanie_ai.html
-msgid "tokeny: odebrane [odebrane], wysłane [wyslane]"
-msgstr "tokens: received [odebrane], sent [wyslane]"
-
-#: ai_search/templates/ai_search/zapytanie_ai.html
 msgid "AI układa zapytanie o prace:"
 msgstr "The AI is writing a query about publications:"
 
@@ -17585,3 +17581,384 @@ msgstr "Copied."
 #: bpp/templates/bpp/zapytanie.html
 msgid "Nie udało się skopiować. Naciśnij Ctrl+C."
 msgstr "Copying failed. Press Ctrl+C."
+
+#: ai_search/templates/ai_search/czat.html
+msgid "Czat z bazą (BETA)"
+msgstr "Chat with the database (BETA)"
+
+#: ai_search/templates/ai_search/czat.html
+msgid "Nie udało się wysłać wiadomości albo odebrać odpowiedzi. Spróbuj ponownie."
+msgstr "Your message could not be sent or the answer could not be received. Try again."
+
+#: ai_search/templates/ai_search/czat.html
+msgid "Wysyłam wiadomość"
+msgstr "Sending your message"
+
+#: ai_search/templates/ai_search/czat.html
+msgid "Czekam na odpowiedź AI"
+msgstr "Waiting for the AI"
+
+#: ai_search/templates/ai_search/czat.html
+msgid "AI odpowiada"
+msgstr "The AI is answering"
+
+#: ai_search/templates/ai_search/czat.html
+msgid "Szukam osoby w BPP"
+msgstr "Looking up the person in BPP"
+
+#: ai_search/templates/ai_search/czat.html
+msgid "Sprawdzam nazwy w BPP"
+msgstr "Checking names in BPP"
+
+#: ai_search/templates/ai_search/czat.html
+msgid "Sprawdzam zapytanie"
+msgstr "Checking the query"
+
+#: ai_search/templates/ai_search/czat.html
+msgid "AI poprawia zapytanie"
+msgstr "The AI is correcting the query"
+
+#: ai_search/templates/ai_search/czat.html
+msgid "Zbieram wyniki"
+msgstr "Collecting results"
+
+#: ai_search/templates/ai_search/czat.html
+msgid "Czat z bazą"
+msgstr "Chat with the database"
+
+#: ai_search/templates/ai_search/czat.html
+msgid "Nowa rozmowa"
+msgstr "New conversation"
+
+#: ai_search/templates/ai_search/czat.html
+msgid "Napisz po polsku, czego szukasz. Jeśli czegoś nie będzie wiadomo, dopytamy, a wyniki możesz potem zawężać kolejnymi wiadomościami."
+msgstr "Write what you are looking for. If something is unclear, we will ask, and you can then narrow the results with further messages."
+
+#: ai_search/templates/ai_search/czat.html
+msgid "Na przykład"
+msgstr "For example"
+
+#: ai_search/templates/ai_search/czat.html
+msgid "Rozmowa"
+msgstr "Conversation"
+
+#: ai_search/templates/ai_search/czat.html
+msgid "Enter wysyła, Shift+Enter zaczyna nowy wiersz. AI może się pomylić: sprawdź „Jak szukano”."
+msgstr "Enter sends, Shift+Enter starts a new line. The AI can make mistakes: check “How we searched”."
+
+#: ai_search/templates/ai_search/czat.html
+msgid "Co wysyłamy do AI i co zapisujemy"
+msgstr "What we send to the AI and what we store"
+
+#: ai_search/templates/ai_search/czat.html
+#, python-format
+msgid "Odpowiada model AI: <strong>%(model)s</strong>. Układa zapytania i pytania do Ciebie; liczby, prace i osoby pochodzą zawsze z BPP."
+msgstr "Answers come from the AI model <strong>%(model)s</strong>. It writes the queries and the questions to you; numbers, publications and people always come from BPP."
+
+#: ai_search/templates/ai_search/czat.html
+msgid "Wysyłamy Twoje wiadomości z tej rozmowy, zapytania ułożone przez AI, liczbę wyników i opis budowy bazy (nazwy pól i wartości list, np. języki, konferencje, tytuły książek). Możemy dosłać podobne nazwy czasopism, jednostek, wydawców i konferencji z BPP. Zamiast osoby, którą wskażesz, wysyłamy jej numer w bazie. Nie wysyłamy Twojego loginu, znalezionych prac ani listy osób do wyboru."
+msgstr "We send your messages from this conversation, the queries written by the AI, the number of results and a description of the database structure (field names and list values, e.g. languages, conferences, book titles). We may also send similar names of journals, units, publishers and conferences from BPP. Instead of the person you choose, we send their number in the database. We do not send your login, the publications found or the list of people to choose from."
+
+#: ai_search/templates/ai_search/_tura.html
+msgid "Ty:"
+msgstr "You:"
+
+#: ai_search/templates/ai_search/_tura.html
+msgid "BPP:"
+msgstr "BPP:"
+
+#: ai_search/templates/ai_search/_tura.html
+msgid "Mam zapytanie, ale policzenie wyników trwa zbyt długo, żeby pokazać je tutaj."
+msgstr "The query is ready, but counting the results takes too long to show them here."
+
+#: ai_search/templates/ai_search/_tura.html
+msgid "Nic nie znaleziono. Możesz zmienić lub usunąć któryś warunek."
+msgstr "Nothing found. You can change or remove one of the conditions."
+
+#: ai_search/templates/ai_search/_tura.html
+#, python-format
+msgid "Znaleziono %(n)s pracę."
+msgid_plural "Znaleziono prac: %(n)s."
+msgstr[0] "Found %(n)s publication."
+msgstr[1] "Publications found: %(n)s."
+
+#: ai_search/templates/ai_search/_tura.html
+#, python-format
+msgid "Najnowsze %(n)s:"
+msgstr "The latest %(n)s:"
+
+#: ai_search/templates/ai_search/_tura.html
+#, python-format
+msgid "Znaleziono %(n)s osobę."
+msgid_plural "Znaleziono osób: %(n)s."
+msgstr[0] "Found %(n)s person."
+msgstr[1] "People found: %(n)s."
+
+#: ai_search/templates/ai_search/_tura.html
+#, python-format
+msgid "Pierwsze %(n)s alfabetycznie:"
+msgstr "The first %(n)s alphabetically:"
+
+#: ai_search/templates/ai_search/_tura.html
+msgid "Pokaż wyniki"
+msgstr "Show results"
+
+#: ai_search/templates/ai_search/_tura.html
+#, python-format
+msgid "Pokaż wszystkie (%(n)s)"
+msgstr "Show all (%(n)s)"
+
+#: ai_search/templates/ai_search/_tura.html
+msgid "Jak szukano"
+msgstr "How we searched"
+
+#: ai_search/templates/ai_search/_tura.html
+#, python-format
+msgid "Nie mam pewności, kto to jest „%(nazwa)s”. Czy chodzi o tę osobę?"
+msgstr "I am not sure who “%(nazwa)s” is. Do you mean this person?"
+
+#: ai_search/templates/ai_search/_tura.html
+#, python-format
+msgid "Do „%(nazwa)s” pasuje kilka osób. O którą chodzi?"
+msgstr "Several people match “%(nazwa)s”. Which one do you mean?"
+
+#: ai_search/templates/ai_search/_tura.html
+msgid "Wybierz osobę"
+msgstr "Choose a person"
+
+#: ai_search/templates/ai_search/_tura.html
+#, python-format
+msgid "prac: %(n)s"
+msgstr "publications: %(n)s"
+
+#: ai_search/templates/ai_search/_tura.html
+msgid "Wszystkie te osoby"
+msgstr "All of these people"
+
+#: ai_search/templates/ai_search/_tura.html
+#, python-format
+msgid "To %(n)s osób z największą liczbą prac. Jeśli nie ma wśród nich tej właściwej, napisz jej imię i nazwisko."
+msgstr "These are the %(n)s people with the most publications. If the right one is not here, write their first and last name."
+
+#: ai_search/templates/ai_search/_tura.html
+msgid "Wybierz odpowiedź"
+msgstr "Choose an answer"
+
+#: ai_search/templates/ai_search/_tura.html
+msgid "Możesz też odpowiedzieć własnymi słowami."
+msgstr "You can also answer in your own words."
+
+#: ai_search/forms.py
+msgid "Znajdź prace osoby"
+msgstr "Find a person's publications"
+
+#: ai_search/forms.py
+msgid "Gdy kilka osób ma to samo nazwisko, zapytamy, o którą chodzi."
+msgstr "If several people share a surname, we will ask which one you mean."
+
+#: ai_search/forms.py
+msgid "znajdź prace Kowalskiego"
+msgstr "find publications by Kowalski"
+
+#: ai_search/forms.py
+msgid "Szukaj według tematu"
+msgstr "Search by topic"
+
+#: ai_search/forms.py
+msgid "Potem możesz zawęzić: „tylko z ostatnich 3 lat”."
+msgstr "You can narrow it later: “only the last 3 years”."
+
+#: ai_search/forms.py
+msgid "Znajdź braki do uzupełnienia"
+msgstr "Find missing data"
+
+#: ai_search/forms.py
+msgid "Lista prac lub osób, którym czegoś brakuje."
+msgstr "A list of publications or people with something missing."
+
+#: ai_search/forms.py
+msgid "publikacje z 2024 roku bez DOI"
+msgstr "publications from 2024 without a DOI"
+
+#: ai_search/forms.py
+msgid "Znajdź osoby"
+msgstr "Find people"
+
+#: ai_search/forms.py
+msgid "Wyniki to nie tylko prace, ale też autorzy."
+msgstr "Results can be authors, not only publications."
+
+#: ai_search/forms.py
+msgid "autorzy bez ORCID, którzy opublikowali coś w 2024 roku"
+msgstr "authors without an ORCID who published something in 2024"
+
+#: ai_search/forms.py
+msgid "Zobacz ranking"
+msgstr "See a ranking"
+
+#: ai_search/forms.py
+msgid "Otworzymy gotowy ranking autorów."
+msgstr "We will open the author ranking."
+
+#: ai_search/forms.py
+msgid "Policz i porównaj"
+msgstr "Count and compare"
+
+#: ai_search/forms.py
+msgid "Otworzymy tabelę z podziałem, o który prosisz."
+msgstr "We will open a table with the breakdown you ask for."
+
+#: ai_search/forms.py
+msgid "Twoja wiadomość"
+msgstr "Your message"
+
+#: ai_search/forms.py
+msgid "Napisz, czego szukasz…"
+msgstr "Write what you are looking for…"
+
+#: ai_search/forms.py
+msgid "Napisz wiadomość."
+msgstr "Write a message."
+
+#: ai_search/views_czat.py
+msgid "Tej osoby nie można już wybrać. Zapytaj jeszcze raz."
+msgstr "This person can no longer be chosen. Ask again."
+
+#: ai_search/views_czat.py
+msgid "Ta rozmowa jest już bardzo długa. Zacznij nową."
+msgstr "This conversation is already very long. Start a new one."
+
+#: ai_search/views_czat.py
+msgid "Wybrana osoba"
+msgstr "The chosen person"
+
+#: ai_search/views_czat.py
+msgid "Usługa AI jest chwilowo niedostępna. Spróbuj jeszcze raz później."
+msgstr "The AI service is temporarily unavailable. Try again later."
+
+#: django_bpp/templates/top_bar.html
+msgid "czatem z bazą (BETA)"
+msgstr "by chatting with the database (BETA)"
+
+#: ai_search/templates/ai_search/czat.html
+msgid "Twoje rozmowy"
+msgstr "Your conversations"
+
+#: ai_search/templates/ai_search/_tura.html
+#, python-format
+msgid "Tokeny: wysłane %(we)s, odebrane %(wy)s. Koszt: %(koszt)s zł"
+msgstr "Tokens: sent %(we)s, received %(wy)s. Cost: PLN %(koszt)s"
+
+#: ai_search/templates/ai_search/_historia.html
+msgid "Tu pojawią się Twoje rozmowy."
+msgstr "Your conversations will appear here."
+
+#: ai_search/templates/ai_search/czat_informacja.html
+msgid "Zanim zaczniesz, przeczytaj, co dzieje się z Twoimi wiadomościami."
+msgstr "Before you start, read what happens to your messages."
+
+#: ai_search/templates/ai_search/czat_informacja.html
+msgid "Wróć do czatu"
+msgstr "Back to the chat"
+
+#: ai_search/templates/ai_search/czat_informacja.html
+msgid "Akceptuję i przechodzę do czatu"
+msgstr "I accept, take me to the chat"
+
+#: ai_search/templates/ai_search/czat_informacja.html
+msgid "Nie teraz"
+msgstr "Not now"
+
+#: ai_search/templates/ai_search/czat.html
+msgid "Ukryj tokeny i koszt"
+msgstr "Hide tokens and cost"
+
+#: ai_search/templates/ai_search/czat.html
+msgid "Pokaż tokeny i koszt"
+msgstr "Show tokens and cost"
+
+#: ai_search/templates/ai_search/_tura.html
+msgid "Oto zgłoszenie do pomocy BPP. Nic nie zostało jeszcze wysłane: sprawdź je i wyślij."
+msgstr "Here is a report for BPP support. Nothing has been sent yet: check it and send it."
+
+#: ai_search/templates/ai_search/_tura.html
+msgid "Zgłoszenie wysłane do pomocy BPP."
+msgstr "Report sent to BPP support."
+
+#: ai_search/templates/ai_search/_tura.html
+#, python-format
+msgid "Odpowiedź przyjdzie na %(adres)s."
+msgstr "The reply will be sent to %(adres)s."
+
+#: ai_search/templates/ai_search/_tura.html
+msgid "Treść zgłoszenia (możesz ją poprawić)"
+msgstr "Report text (you can edit it)"
+
+#: ai_search/templates/ai_search/_tura.html
+msgid "Dziękujemy za ocenę. Jeśli chcesz, napisz, co było nie tak:"
+msgstr "Thank you for the rating. If you like, tell us what was wrong:"
+
+#: ai_search/templates/ai_search/_tura.html
+msgid "Wyślemy e-mail do pomocy BPP: tę treść, Twoją wiadomość z czatu z ułożonym zapytaniem, imię, nazwisko, login i adres e-mail oraz link do rozmowy."
+msgstr "We will e-mail BPP support: this text, your chat message with the generated query, your name, login and e-mail address, and a link to the conversation."
+
+#: ai_search/templates/ai_search/_tura.html
+msgid "Wyślij zgłoszenie"
+msgstr "Send report"
+
+#: ai_search/templates/ai_search/_tura.html
+msgid "Zła odpowiedź"
+msgstr "Bad answer"
+
+#: ai_search/czat.py
+msgid "Na takie wiadomości nie odpowiadam."
+msgstr "I do not answer messages like this."
+
+#: ai_search/czat.py
+msgid "To nie jest pytanie o dane w BPP, więc nie odpowiem."
+msgstr "This is not a question about data in BPP, so I will not answer it."
+
+#: ai_search/czat.py
+msgid "Zgłoszenia z czatu są wyłączone na tym serwerze."
+msgstr "Reports from the chat are disabled on this server."
+
+#: ai_search/views_ocena.py
+msgid "Napisz, co było nie tak."
+msgstr "Tell us what was wrong."
+
+#: ai_search/views_ocena.py
+msgid "Nie udało się wysłać zgłoszenia. Spróbuj jeszcze raz później."
+msgstr "The report could not be sent. Please try again later."
+
+#: ai_search/templates/ai_search/czat.html
+msgid "tokeny: odebrane [odebrane], wysłane [wyslane]"
+msgstr "tokens: received [odebrane], sent [wyslane]"
+
+#: ai_search/templates/ai_search/czat.html
+msgid ", koszt: [koszt] zł"
+msgstr ", cost: PLN [koszt]"
+
+#: ai_search/templates/ai_search/czat.html
+msgid "Ukryj tokeny"
+msgstr "Hide tokens"
+
+#: ai_search/templates/ai_search/czat.html
+msgid "Pokaż tokeny"
+msgstr "Show tokens"
+
+#: ai_search/templates/ai_search/_tura.html
+msgid "Rozmowa została oznaczona jako nadużycie. Jeśli to pomyłka, kliknij „Zła odpowiedź”."
+msgstr "This conversation has been flagged as abuse. If this is a mistake, click “Bad answer”."
+
+#: ai_search/templates/ai_search/_tura.html
+#, python-format
+msgid "Tokeny: wysłane %(we)s, odebrane %(wy)s"
+msgstr "Tokens: sent %(we)s, received %(wy)s"
+
+#: ai_search/templates/ai_search/_informacja.html
+msgid "Zapisujemy rozmowę, odpowiedzi modelu, koszt, datę i Twój login. Wszystkie rozmowy widzą administratorzy BPP, żeby poprawiać czat; inni użytkownicy ich nie widzą. Gdy AI oznaczy rozmowę jako nadużycie (wulgaryzmy, sprawy niezwiązane z BPP), administratorzy dostają powiadomienie."
+msgstr "We store the conversation, the model’s answers, the cost, the date and your login. BPP administrators can see all conversations in order to improve the chat; other users cannot. If the AI flags a conversation as abuse (profanity, matters unrelated to BPP), administrators are notified."
+
+#: ai_search/budget.py
+msgid "Twój dzienny limit pytań do AI został osiągnięty. Spróbuj jutro lub użyj „szukaj zapytaniem”."
+msgstr "You have reached your daily limit of AI questions. Try again tomorrow or use “search with a query”."

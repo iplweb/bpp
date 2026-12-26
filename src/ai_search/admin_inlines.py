@@ -89,6 +89,7 @@ class UstawieniaAIForm(forms.ModelForm):
             "klucz_api",
             "limit_dzienny_pln",
             "limit_miesieczny_pln",
+            "limit_osoby_pln",
             *POLA_INNEGO,
         ]
         widgets = {
@@ -122,6 +123,7 @@ class UstawieniaAIForm(forms.ModelForm):
         for nazwa, domyslny in (
             ("limit_dzienny_pln", settings.BPP_AI_DAILY_BUDGET_PLN),
             ("limit_miesieczny_pln", settings.BPP_AI_MONTHLY_BUDGET_PLN),
+            ("limit_osoby_pln", settings.BPP_AI_USER_DAILY_BUDGET_PLN),
         ):
             self.fields[nazwa].help_text = _opis_limitu(
                 getattr(self.instance, nazwa), Decimal(str(domyslny)), kurs, wybrany

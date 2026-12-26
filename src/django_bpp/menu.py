@@ -255,6 +255,7 @@ WYMOG_2FA = ("Wymóg logowania dwuskładnikowego", "/admin/dwuskladnikowe/wymog2
 
 # Pytania, odpowiedzi modelu i koszty (``ai_search``).
 DZIENNIK_AI = ("Dziennik zapytań AI", "/admin/ai_search/aisearchquery/")
+ROZMOWY_AI = ("Rozmowy z AI", "/admin/ai_search/rozmowa/")
 
 # Integracja z API POL-on 2 — tylko superużytkownik (dane osobowe pracowników).
 POLON_API_MENU = [
@@ -479,6 +480,7 @@ def _add_group_submenus(menu, user, groups, request):
     if user.is_superuser:
         menu.children[-1].children.append(items.MenuItem(*WYMOG_2FA))
         menu.children[-1].children.append(items.MenuItem(*DZIENNIK_AI))
+        menu.children[-1].children.append(items.MenuItem(*ROZMOWY_AI))
         uslugi = DOCKER_SERVICES_MENU + ([UMAMI_MENU] if _jest_panel_umami() else [])
         for label, url in uslugi:
             menu.children[-1].children.append(items.MenuItem(label, url))

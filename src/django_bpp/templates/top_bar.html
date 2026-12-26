@@ -78,6 +78,12 @@
                                 {% translate "własnymi słowami (AI)" %}{% if not BPP_AI_SEARCH_CONFIGURED %} {% translate "(konfiguracja)" %}{% endif %}
                             </a>
                         </li>
+                        <li role="menuitem">
+                            <a href="{% url "ai_search:czat" %}">
+                                <i class="fi-comments" aria-hidden="true"></i>
+                                {% translate "czatem z bazą (BETA)" %}
+                            </a>
+                        </li>
                     {% endif %}
                 </ul>
             </li>

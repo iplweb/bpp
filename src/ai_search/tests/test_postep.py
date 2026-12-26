@@ -2,6 +2,7 @@
 
 import json
 import uuid
+from decimal import Decimal
 from types import SimpleNamespace
 from unittest import mock
 
@@ -48,6 +49,10 @@ def wyslane(monkeypatch):
         (
             '{"model": "autor", "query": "orcid',
             {"kierunek": "autor", "tekst": "orcid"},
+        ),
+        (
+            '{"osoby": null, "dopytaj": "Według cz',
+            {"kierunek": "pytanie", "tekst": "Według cz"},
         ),
         (
             '{"model": null, "query": null, "error": "Nie um',
@@ -260,3 +265,18 @@ def test_wiadomosc_niesie_numer_pytania(rf, admin_user, monkeypatch):
     request.user = admin_user
     postep.Postep.z_zadania(request).etap("czekanie")
     assert wysylka.call_args.args[1]["ai_postep"]["pytanie"] == "7"
+
+
+def test_koncowy_licznik_ma_koszt(settings, wyslane, monkeypatch):
+    settings.BPP_AI_BACKEND = "mistral"
+    settings.BPP_AI_MODEL = "mistral-5-flash"
+    monkeypatch.setattr(postep.fx, "usd_to_pln_rate", lambda: Decimal("4"))
+    monkeypatch.setattr(
+        postep.pricing, "cost_usd_from_usage", lambda *a: Decimal("0.001")
+    )
+    zuzycie = {"input_tokens": 9, "output_tokens": 3}
+    postep.Postep("k").koniec_odpowiedzi(zuzycie, "")
+    assert "koszt" not in wyslane.pop()[1]  # tylko dla superużytkownika
+    postep.Postep("k", pokaz_koszt=True).koniec_odpowiedzi(zuzycie, "")
+    [(_kanal, dane)] = wyslane
+    assert (dane["tokeny"], dane["wyslane"], dane["koszt"]) == (3, 9, "0.004")

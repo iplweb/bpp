@@ -43,6 +43,16 @@ class TranslationResult:
     attempts: int = 0
     retried: bool = False
     budget_blocked: bool = False
+    #: Tylko w czacie: pytanie modelu do użytkownika i podpowiedziane odpowiedzi.
+    dopytanie: str = ""
+    opcje: list = field(default_factory=list)
+    #: Tylko w czacie: powód odmowy, gdy wiadomość jest wulgarna lub nie na temat.
+    naduzycie: str = ""
+    #: Tylko w czacie: treść zgłoszenia do pomocy BPP, do zatwierdzenia.
+    zgloszenie: str = ""
+    #: Tylko w czacie: osoba, której nie da się wskazać bez użytkownika
+    #: (``ai_search.osoby.Wybor``).
+    wybor_osoby: object | None = None
     #: Każda odpowiedź modelu z tokenami i powodem odrzucenia — do dziennika.
     odpowiedzi: list = field(default_factory=list)
 
@@ -85,11 +95,13 @@ def validate_query(query: str, model_key: str):
     return None, None
 
 
-def _call_model(system, messages, postep=None) -> backends.LLMResult:
+def _call_model(
+    system, messages, postep=None, format=backends.DSLQuery
+) -> backends.LLMResult:
     """Pojedyncze wywołanie modelu (wydzielone dla testowalności).
 
     Deleguje do backendu wybranego przez ``settings.BPP_AI_BACKEND``."""
-    return backends.get_backend().call(system, messages, postep)
+    return backends.get_backend().call(system, messages, postep, format)
 
 
 def _accumulate(total: dict, part: dict):
@@ -123,7 +135,7 @@ def tresc_poprawki(
 
 
 def translate(
-    pytanie: str, budget_check=None, postep=None, uczelnia=None
+    pytanie: str, budget_check=None, postep=None, uczelnia=None, czat=None
 ) -> TranslationResult:
     """NL (polski) -> DjangoQL. Model językowy sam wybiera, czy szukać prac,
     czy autorów (``TranslationResult.model``). Waliduje i, przy błędzie
@@ -141,20 +153,25 @@ def translate(
 
     ``postep`` (``ai_search.postep.Postep``) dostaje kolejne etapy pracy.
 
+    ``czat`` (``ai_search.czat.Kontekst``): ``pytanie`` jest częścią rozmowy, więc
+    model może też dopytać i poprosić o wskazanie osoby.
+
     Wyjątek (sieć, SDK) wychodzi jako ``AwariaTlumaczenia``."""
     result = TranslationResult()
     try:
-        _tlumacz(result, pytanie, budget_check, postep or Postep(), uczelnia)
+        _tlumacz(result, pytanie, budget_check, postep or Postep(), uczelnia, czat)
     except Exception as exc:
         raise AwariaTlumaczenia(result, exc) from exc
     return result
 
 
-def _zapytaj(result, system, content, postep):
+def _zapytaj(result, system, content, postep, format):
     """Jedno wywołanie modelu, dopisane do dziennika i zużycia w ``result``."""
     result.attempts += 1
     postep.proba(powod=result.error)
-    odpowiedz = _call_model(system, [{"role": "user", "content": content}], postep)
+    odpowiedz = _call_model(
+        system, [{"role": "user", "content": content}], postep, format
+    )
     postep.koniec_odpowiedzi(odpowiedz.usage, odpowiedz.raw)
     _accumulate(result.usage, odpowiedz.usage)
     result.odpowiedzi.append({"odpowiedz": odpowiedz.raw, "tokeny": odpowiedz.usage})
@@ -173,12 +190,69 @@ def _brak_budzetu(result, budget_check) -> bool:
     return True
 
 
-def _tlumacz(result, pytanie, budget_check, postep, uczelnia):
+def _sprawdz_nazwy(result, parsed, postep, uczelnia, czat) -> list[str] | None:
+    """Szuka w BPP tego, o co prosi model; ``None``, gdy o nic nie prosi.
+
+    Osobę, której nie da się wskazać jednoznacznie, zapisuje
+    w ``result.wybor_osoby``."""
+    if czat and parsed.osoby:
+        postep.etap("osoby", tekst=czat.opis_osob(parsed.osoby))
+        linie, result.wybor_osoby = czat.sprawdz_osoby(parsed.osoby, uczelnia)
+    elif parsed.sprawdz:
+        prosby = parsed.sprawdz[: slowniki.MAKS_NAZW]
+        postep.etap("slowniki", tekst=slowniki.opis_prosby(prosby))
+        linie = slowniki.sprawdz(prosby, uczelnia)
+    else:
+        return None
+    result.odpowiedzi[-1]["sprawdzono"] = linie
+    return linie
+
+
+def _odpowiada_slowami(result, parsed, czat) -> bool:
+    """Tylko w czacie model może odmówić z powodu nadużycia, przygotować
+    zgłoszenie albo dopytać."""
+    if not czat:
+        return False
+    if parsed.naduzycie:
+        result.naduzycie = parsed.naduzycie
+    elif (parsed.zgloszenie or "").strip():
+        result.zgloszenie = parsed.zgloszenie.strip()
+    elif (parsed.dopytaj or "").strip():
+        result.dopytanie, result.opcje = parsed.dopytaj.strip(), parsed.opcje or []
+    else:
+        return False
+    return True
+
+
+def _przyjmij(result, parsed) -> tuple[str | None, dict | None]:
+    """Zapisuje w ``result`` zapytanie, stronę BPP albo odmowę.
+
+    Zwraca błąd zapytania i jego miejsce, gdy model ma je poprawić."""
+    zapytanie = do_sprawdzenia(parsed)
+    if zapytanie is None and parsed.funkcja is None:
+        result.error = parsed.error or "Nie można wyrazić pytania w DSL."
+        return None, None
+    if zapytanie is not None:
+        model_zapytania, tresc = zapytanie
+        err, loc = validate_query(tresc, model_zapytania)
+        if err is not None:
+            return err, loc
+    if (parsed.query or "").strip():
+        result.model, result.query = zapytanie
+    else:
+        result.funkcja = parsed.funkcja
+    return None, None
+
+
+def _tlumacz(result, pytanie, budget_check, postep, uczelnia, czat):
     """Rozmowa z modelem; uzupełnia ``result``.
 
     Każda odpowiedź to prośba o sprawdzenie nazw, zapytanie do kontroli albo
     odmowa. Sprawdzenia i poprawki mają osobne limity."""
-    system = prompts.build_system(schema_export.schema_for_llm())
+    system = prompts.build_system(
+        schema_export.schema_for_llm(), czat.opis_dla_modelu() if czat else ""
+    )
+    format = czat.format if czat else backends.DSLQuery
     # cap 2 per spec (domyślnie 1, ale niezależnie od ustawienia max. 2 retry)
     poprawki = min(settings.BPP_AI_MAX_RETRIES, 2)
     sprawdzenia = slowniki.MAKS_RUND
@@ -188,7 +262,7 @@ def _tlumacz(result, pytanie, budget_check, postep, uczelnia):
     while True:
         if _brak_budzetu(result, budget_check):
             return
-        odpowiedz = _zapytaj(result, system, content, postep)
+        odpowiedz = _zapytaj(result, system, content, postep, format)
         result.error = None
         parsed = odpowiedz.parsed
 
@@ -196,33 +270,25 @@ def _tlumacz(result, pytanie, budget_check, postep, uczelnia):
             result.error = "Model odmówił odpowiedzi na to pytanie."
             return
 
-        if parsed.sprawdz and sprawdzenia:
+        linie = (
+            _sprawdz_nazwy(result, parsed, postep, uczelnia, czat)
+            if sprawdzenia
+            else None
+        )
+        if linie is not None:
             sprawdzenia -= 1
-            prosby = parsed.sprawdz[: slowniki.MAKS_NAZW]
-            postep.etap("slowniki", tekst=slowniki.opis_prosby(prosby))
-            linie = slowniki.sprawdz(prosby, uczelnia)
-            result.odpowiedzi[-1]["sprawdzono"] = linie
             znalezione += linie
             content = slowniki.dopisz_wyniki(
                 pytanie, znalezione, ostatnia=not sprawdzenia
             )
-            continue
-
-        postep.etap("sprawdzanie")
-        zapytanie = do_sprawdzenia(parsed)
-        if zapytanie is None and parsed.funkcja is None:
-            result.error = parsed.error or "Nie można wyrazić pytania w DSL."
+            if result.wybor_osoby is None:
+                continue
+        if result.wybor_osoby or _odpowiada_slowami(result, parsed, czat):
             return
 
-        err = loc = None
-        if zapytanie is not None:
-            model_zapytania, tresc = zapytanie
-            err, loc = validate_query(tresc, model_zapytania)
+        postep.etap("sprawdzanie")
+        err, loc = _przyjmij(result, parsed)
         if err is None:
-            if (parsed.query or "").strip():
-                result.model, result.query = zapytanie
-            else:
-                result.funkcja = parsed.funkcja
             return
 
         # Błąd składni — feedback do modelu i ponowienie, póki są próby.
@@ -234,8 +300,7 @@ def _tlumacz(result, pytanie, budget_check, postep, uczelnia):
         result.retried = True
         content = tresc_poprawki(
             slowniki.dopisz_wyniki(pytanie, znalezione, ostatnia=not sprawdzenia),
-            model_zapytania,
-            tresc,
+            *do_sprawdzenia(parsed),
             err,
             loc,
         )
