@@ -1,5 +1,11 @@
+import logging
+
 from django import forms
 from django.utils.translation import gettext_lazy as _
+
+from bpp.sentry_config import zamaz_w_tekscie
+
+logger = logging.getLogger(__name__)
 
 MAKS_PYTANIE = 500
 
@@ -69,7 +75,33 @@ PRZYKLADY = [
 ]
 
 
-class AISearchForm(forms.Form):
+class BezDanychOsobowychMixin:
+    """Zasłania w pytaniu PESEL, e-maile, numery kont itp. (``[pesel]``).
+
+    Tutaj, a nie przed samym wywołaniem modelu, żeby oryginał nie trafił też do
+    rozmowy, dziennika ani zgłoszeń. Gdy filtr nie działa, nic nie wysyłamy."""
+
+    def clean_pytanie(self):
+        pytanie = self.cleaned_data["pytanie"]
+        if not pytanie:
+            return pytanie
+        try:
+            return zamaz_w_tekscie(pytanie)
+        except Exception as exc:  # biblioteka w Ruście rzuca własne wyjątki
+            # Bez tracebacku: zmienne lokalne ramek zawierają niezasłonięte pytanie.
+            logger.error(
+                "Nie usunięto danych osobowych z pytania do AI: %s",
+                type(exc).__name__,
+            )
+            raise forms.ValidationError(
+                _(
+                    "Nie udało się sprawdzić, czy wiadomość zawiera dane osobowe, "
+                    "więc jej nie wysłano. Powiadom administratora BPP."
+                )
+            ) from exc
+
+
+class AISearchForm(BezDanychOsobowychMixin, forms.Form):
     pytanie = forms.CharField(
         label=_("Zadaj pytanie po polsku"),
         # Wystarcza na każde sensowne pytanie, a wklejony artykuł odpada
@@ -122,7 +154,7 @@ PRZYKLADY_CZATU = [
 ]
 
 
-class CzatForm(forms.Form):
+class CzatForm(BezDanychOsobowychMixin, forms.Form):
     """Wiadomość albo kliknięta osoba z listy (``osoba``)."""
 
     pytanie = forms.CharField(
