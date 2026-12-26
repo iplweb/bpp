@@ -72,6 +72,7 @@ from .helpers.wyszukiwanie import (
     WyszukiwanieTrygramoweMixin,
 )
 from .helpers.zdjecie import ZdjecieAutoraAdminInput
+from .przypisz_do_jednostki import przypisz_do_jednostki
 from .xlsx_export import resources
 from .xlsx_export.mixins import EksportDanychMixin
 
@@ -538,6 +539,7 @@ class AutorAdmin(
         ustaw_pokazuj_false,
         pokaz_autorow_wszedzie,
         ukryj_autorow_wszedzie,
+        przypisz_do_jednostki,
         pobierz_odpowiedniki_autorow_z_pbn_w_tle,
     ]
 
