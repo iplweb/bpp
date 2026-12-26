@@ -98,7 +98,9 @@ w miejscu czatu widać instrukcję konfiguracji.
 
 ### Limity kosztów {#limity}
 
-BPP sprawdza limity przed każdym pytaniem do modelu.
+BPP sprawdza limity przed każdym pytaniem do modelu. Pytania jednej osoby idą po
+kolei: gdy poprzednie jeszcze trwa, następne czeka na nie do 15 sekund, a potem
+BPP prosi, żeby spróbować ponownie.
 
 | Limit | Domyślnie | Kogo zatrzymuje |
 |---|---|---|
