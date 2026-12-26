@@ -19316,6 +19316,27 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
 127	bpp	0047_merge	2000-01-01 00:00:00+00
+1190	bpp	0515_drop_kronika_views	2000-01-01 00:00:00+00
+1322	bpp	0587_wersja_angielska_slowniki_uczelni	2000-01-01 00:00:00+00
+1319	bpp	0586_wersja_angielska_slowniki_dane	2000-01-01 00:00:00+00
+397	bpp	0304_auto_20211010_2247	2000-01-01 00:00:00+00
+640	easyaudit	0007_auto_20180105_0838	2000-01-01 00:00:00+00
+1178	ewaluacja_metryki	0013_metrykaautora_okres_notnull	2000-01-01 00:00:00+00
+1179	ewaluacja_optymalizacja	0017_okres_ewaluacji	2000-01-01 00:00:00+00
+1180	ewaluacja_optymalizacja	0018_okres_ewaluacji_dane	2000-01-01 00:00:00+00
+1181	ewaluacja_optymalizacja	0019_okres_ewaluacji_wymagany	2000-01-01 00:00:00+00
+401	bpp	0307_streszczenia	2000-01-01 00:00:00+00
+1182	ewaluacja_common	0007_wybrany_okres_ewaluacji	2000-01-01 00:00:00+00
+1185	pbn_export_queue	0011_pbn_export_queue_operacja	2000-01-01 00:00:00+00
+1186	bpp	0511_publikacje_soft_delete_fields	2000-01-01 00:00:00+00
+1187	bpp	0512_soft_delete_rekord_views	2000-01-01 00:00:00+00
+1188	bpp	0513_soft_delete_autorzy_przez_publikacje	2000-01-01 00:00:00+00
+1189	bpp	0514_nowe_sumy_bez_skasowanych_publikacji	2000-01-01 00:00:00+00
+348	bpp	0256_auto_20210407_1151	2000-01-01 00:00:00+00
+1191	bpp	0516_praca_habilitacyjna_warunkowy_unique_autora	2000-01-01 00:00:00+00
+1192	bpp	0517_soft_delete_protect_fk	2000-01-01 00:00:00+00
+1194	bpp	0519_softdeletelog	2000-01-01 00:00:00+00
+1345	bpp	0597_wymog_2fa	2000-01-01 00:00:00+00
 155	bpp	0074_django110	2000-01-01 00:00:00+00
 1321	siteblog	0002_languages	2000-01-01 00:00:00+00
 497	bpp	0390_add_filters_to_sumy_view	2000-01-01 00:00:00+00
@@ -19602,7 +19623,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 669	ewaluacja2021	0017_alter_liczbandlauczelni_dyscyplina_naukowa_and_more	2000-01-01 00:00:00+00
 670	ewaluacja2021	0018_move_files_to_protected	2000-01-01 00:00:00+00
 1298	dspace_api	0015_senttodspace_konflikt	2000-01-01 00:00:00+00
-1190	bpp	0515_drop_kronika_views	2000-01-01 00:00:00+00
 671	ewaluacja2021	0019_remove_null_from_string_fields	2000-01-01 00:00:00+00
 672	ewaluacja2021	0020_delete_ewaluacja2021_models	2000-01-01 00:00:00+00
 700	ewaluacja_optymalizacja	0013_add_status_przegladarka_recalc	2000-01-01 00:00:00+00
@@ -19803,6 +19823,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 31	ewaluacja_common	0001_initial	2000-01-01 00:00:00+00
 32	ewaluacja_common	0002_populate_rodzaje_autorow	2000-01-01 00:00:00+00
 33	ewaluacja_common	0003_add_sort_field	2000-01-01 00:00:00+00
+1307	bpp	0578_merge_0577	2000-01-01 00:00:00+00
 34	ewaluacja_common	0004_alter_rodzaj_autora_options	2000-01-01 00:00:00+00
 37	pbn_api	0003_conference	2000-01-01 00:00:00+00
 38	pbn_api	0004_journal	2000-01-01 00:00:00+00
@@ -20023,7 +20044,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 277	bpp	0190_auto_20191030_0532	2000-01-01 00:00:00+00
 1225	historia_zmian	0003_archiwum_plikow	2000-01-01 00:00:00+00
 278	bpp	0191_wydawnictwo_zwarte_zewnetrzna_baza_danych	2000-01-01 00:00:00+00
-1307	bpp	0578_merge_0577	2000-01-01 00:00:00+00
 280	bpp	0193_jednostka_dla_punktacji_dyscyplin	2000-01-01 00:00:00+00
 359	bpp	0266_auto_20210519_0236	2000-01-01 00:00:00+00
 550	bpp	0432_cache_trigger_plpgsql	2000-01-01 00:00:00+00
@@ -20408,7 +20428,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 743	import_dyscyplin	0014_auto_20190324_1906	2000-01-01 00:00:00+00
 299	bpp	0211_oznaczenie_wydania	2000-01-01 00:00:00+00
 745	import_dyscyplin	0016_auto_20190327_0129	2000-01-01 00:00:00+00
-1322	bpp	0587_wersja_angielska_slowniki_uczelni	2000-01-01 00:00:00+00
 929	snapshot_odpiec	0001_initial	2000-01-01 00:00:00+00
 282	bpp	0195_cc0	2000-01-01 00:00:00+00
 746	import_dyscyplin	0017_auto_20190327_2246	2000-01-01 00:00:00+00
@@ -20590,24 +20609,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1316	bpp	0583_tlumaczenie	2000-01-01 00:00:00+00
 1317	bpp	0584_wersja_angielska_opisy_komunikat	2000-01-01 00:00:00+00
 1318	bpp	0585_wersja_angielska_slowniki_oa_tytuly	2000-01-01 00:00:00+00
-1319	bpp	0586_wersja_angielska_slowniki_dane	2000-01-01 00:00:00+00
-397	bpp	0304_auto_20211010_2247	2000-01-01 00:00:00+00
-640	easyaudit	0007_auto_20180105_0838	2000-01-01 00:00:00+00
-1178	ewaluacja_metryki	0013_metrykaautora_okres_notnull	2000-01-01 00:00:00+00
-1179	ewaluacja_optymalizacja	0017_okres_ewaluacji	2000-01-01 00:00:00+00
-1180	ewaluacja_optymalizacja	0018_okres_ewaluacji_dane	2000-01-01 00:00:00+00
-1181	ewaluacja_optymalizacja	0019_okres_ewaluacji_wymagany	2000-01-01 00:00:00+00
-401	bpp	0307_streszczenia	2000-01-01 00:00:00+00
-1182	ewaluacja_common	0007_wybrany_okres_ewaluacji	2000-01-01 00:00:00+00
-1185	pbn_export_queue	0011_pbn_export_queue_operacja	2000-01-01 00:00:00+00
-1186	bpp	0511_publikacje_soft_delete_fields	2000-01-01 00:00:00+00
-1187	bpp	0512_soft_delete_rekord_views	2000-01-01 00:00:00+00
-1188	bpp	0513_soft_delete_autorzy_przez_publikacje	2000-01-01 00:00:00+00
-1189	bpp	0514_nowe_sumy_bez_skasowanych_publikacji	2000-01-01 00:00:00+00
-348	bpp	0256_auto_20210407_1151	2000-01-01 00:00:00+00
-1191	bpp	0516_praca_habilitacyjna_warunkowy_unique_autora	2000-01-01 00:00:00+00
-1192	bpp	0517_soft_delete_protect_fk	2000-01-01 00:00:00+00
-1194	bpp	0519_softdeletelog	2000-01-01 00:00:00+00
 1195	bpp	0520_soft_delete_struktura_i_slowniki	2000-01-01 00:00:00+00
 1196	bpp	0521_slug_unikalny_razem_z_koszem	2000-01-01 00:00:00+00
 1197	bpp	0522_kasowanie_prac_dyplomowych_z_autorzy_mat	2000-01-01 00:00:00+00
@@ -20654,7 +20655,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1342	bpp	0595_uczelnia_licz_odslony	2000-01-01 00:00:00+00
 1343	bpp	0596_merge_20261222	2000-01-01 00:00:00+00
 1344	dwuskladnikowe	0001_initial	2000-01-01 00:00:00+00
-1345	bpp	0597_wymog_2fa	2000-01-01 00:00:00+00
 1346	dwuskladnikowe	0002_wymog_2fa	2000-01-01 00:00:00+00
 1347	import_polon	0021_wiersz_stan_i_zmiany	2000-01-01 00:00:00+00
 1348	import_polon	0022_zapis_wybranych_osob	2000-01-01 00:00:00+00
