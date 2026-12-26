@@ -141,9 +141,18 @@ class ZapytanieAIView(AIView):
 
     def form_valid(self, form):
         pytanie = form.cleaned_data["pytanie"].strip()
-        platny = not pricing.is_free()
         self.postep = Postep.z_zadania(self.request)
+        if pricing.is_free():
+            return self._zapytaj(form, pytanie, platny=False)
+        try:
+            with budget.jedno_pytanie_naraz(self.request.user):
+                return self._zapytaj(form, pytanie, platny=True)
+        except budget.InnePytanieTrwa as exc:
+            return self.render_to_response(
+                self.get_context_data(form=form, blad=str(exc))
+            )
 
+    def _zapytaj(self, form, pytanie, platny):
         if platny:
             status = budget.check_budget(self.request.user)
             if not status.ok:

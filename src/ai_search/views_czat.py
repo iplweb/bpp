@@ -181,7 +181,15 @@ class CzatView(AIView):
     def _odpowiedz(self, tresc: str) -> dict:
         """Pyta model i zamienia jego odpowiedź na turę rozmowy."""
         self.rozmowa.czeka = None
-        platny = not pricing.is_free()
+        if pricing.is_free():
+            return self._zapytaj(tresc, platny=False)
+        try:
+            with budget.jedno_pytanie_naraz(self.request.user):
+                return self._zapytaj(tresc, platny=True)
+        except budget.InnePytanieTrwa as exc:
+            return czat.blad(str(exc))
+
+    def _zapytaj(self, tresc: str, platny: bool) -> dict:
         if platny:
             status = budget.check_budget(self.request.user)
             if not status.ok:

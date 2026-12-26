@@ -17964,5 +17964,9 @@ msgid "Zapisujemy rozmowę, odpowiedzi modelu, koszt, datę i Twój login. Wszys
 msgstr "We store the conversation, the model’s answers, the cost, the date and your login. BPP administrators can see all conversations in order to improve the chat; other users cannot. If the AI flags a conversation as abuse (profanity, matters unrelated to BPP), administrators are notified."
 
 #: ai_search/budget.py
+msgid "Poprzednie pytanie do AI jeszcze trwa. Poczekaj na odpowiedź i spróbuj ponownie."
+msgstr "Your previous AI question is still in progress. Wait for the answer and try again."
+
+#: ai_search/budget.py
 msgid "Twój dzienny limit pytań do AI został osiągnięty. Spróbuj jutro lub użyj „szukaj zapytaniem”."
 msgstr "You have reached your daily limit of AI questions. Try again tomorrow or use “search with a query”."
