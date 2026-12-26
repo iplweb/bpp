@@ -1,0 +1,135 @@
+{% load i18n %}
+{# Jedna tura rozmowy: wiadomość użytkownika i odpowiedź (ai_search.czat). #}
+{# ostatnia: tylko pod ostatnią odpowiedzią działają przyciski. #}
+<li class="ai-czat__tura" data-ai-tura>
+  <div class="ai-czat__pytanie">
+    <span class="show-for-sr">{% translate "Ty:" %}</span>
+    <span class="ai-czat__tekst">{{ tura.pytanie }}</span>
+  </div>
+  <div class="ai-czat__odpowiedz" data-ai-odpowiedz tabindex="-1">
+    <span class="show-for-sr">{% translate "BPP:" %}</span>
+    {% if tura.rodzaj == "wynik" %}
+      {% if tura.liczba is None %}
+        <p>{% translate "Mam zapytanie, ale policzenie wyników trwa zbyt długo, żeby pokazać je tutaj." %}</p>
+      {% elif not tura.liczba %}
+        <p>{% translate "Nic nie znaleziono. Możesz zmienić lub usunąć któryś warunek." %}</p>
+      {% elif tura.o_prace %}
+        <p><strong>{% blocktranslate count n=tura.liczba %}Znaleziono {{ n }} pracę.{% plural %}Znaleziono prac: {{ n }}.{% endblocktranslate %}</strong>
+          {% if tura.liczba > tura.pozycje|length %}{% blocktranslate with n=tura.pozycje|length %}Najnowsze {{ n }}:{% endblocktranslate %}{% endif %}</p>
+      {% else %}
+        <p><strong>{% blocktranslate count n=tura.liczba %}Znaleziono {{ n }} osobę.{% plural %}Znaleziono osób: {{ n }}.{% endblocktranslate %}</strong>
+          {% if tura.liczba > tura.pozycje|length %}{% blocktranslate with n=tura.pozycje|length %}Pierwsze {{ n }} alfabetycznie:{% endblocktranslate %}{% endif %}</p>
+      {% endif %}
+      {% if tura.pozycje %}
+        <ol class="ai-czat__wyniki">
+          {% for pozycja in tura.pozycje %}
+            {% if tura.o_prace %}
+              {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
+              <li><a href="{% url "bpp:browse_praca" pozycja.id.0 pozycja.id.1 %}">{{ pozycja.opis_bibliograficzny_cache|safe }}</a></li>
+            {% else %}
+              <li><a href="{{ pozycja.get_absolute_url }}">{{ pozycja }}</a>{% if pozycja.aktualna_jednostka %}, {{ pozycja.aktualna_jednostka }}{% endif %}</li>
+            {% endif %}
+          {% endfor %}
+        </ol>
+      {% endif %}
+      <p class="ai-czat__akcje">
+        {% if tura.liczba != 0 %}
+          <a class="button" href="{{ tura.adres_listy }}">
+            <span class="fi-list" aria-hidden="true"></span>
+            {% if tura.liczba is None %}{% translate "Pokaż wyniki" %}{% else %}{% blocktranslate with n=tura.liczba %}Pokaż wszystkie ({{ n }}){% endblocktranslate %}{% endif %}
+          </a>
+        {% endif %}
+        {% if tura.adres_edytora %}
+          <a class="button secondary" href="{{ tura.adres_edytora }}">
+            <span class="fi-database" aria-hidden="true"></span>
+            {% translate "Otwórz w edytorze zapytań" %}
+          </a>
+        {% endif %}
+      </p>
+      <details class="ai-czat__zapytanie">
+        <summary>{% translate "Jak szukano" %}</summary>
+        <code>{{ tura.query }}</code>
+      </details>
+    {% elif tura.rodzaj == "strona" %}
+      <p>{{ tura.opis }}{% if tura.wybor %} <strong>{% translate "Pasuje kilka jednostek, wybierz jedną:" %}</strong>{% endif %}</p>
+      {% if tura.wybor %}
+        <ul>
+          {% for nazwa, adres_strony in tura.wybor %}
+            <li><a href="{{ adres_strony }}">{{ nazwa }}</a></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="ai-czat__akcje"><a class="button" href="{{ tura.adres }}">{% translate "Otwórz" %}</a></p>
+      {% endif %}
+    {% elif tura.rodzaj == "osoby" %}
+      {% if tura.osoby|length == 1 %}
+        <p>{% blocktranslate with nazwa=tura.nazwa %}Nie mam pewności, kto to jest „{{ nazwa }}”. Czy chodzi o tę osobę?{% endblocktranslate %}</p>
+      {% else %}
+        <p>{% blocktranslate with nazwa=tura.nazwa %}Do „{{ nazwa }}” pasuje kilka osób. O którą chodzi?{% endblocktranslate %}</p>
+      {% endif %}
+      <form method="post" action="{{ adres }}" data-ai-czat-form>
+        {% csrf_token %}
+        <fieldset class="ai-czat__wybor" data-ai-wybor{% if not ostatnia %} disabled{% endif %}>
+          <legend class="show-for-sr">{% translate "Wybierz osobę" %}</legend>
+          {% for osoba in tura.osoby %}
+            <button type="submit" class="button secondary" name="osoba" value="{{ osoba.pk|stringformat:"d" }}">
+              <strong>{{ osoba }}</strong>
+              <span>{% if osoba.aktualna_jednostka %}{{ osoba.aktualna_jednostka }}, {% endif %}{% blocktranslate with n=osoba.ile_prac %}prac: {{ n }}{% endblocktranslate %}</span>
+            </button>
+          {% endfor %}
+          {% if tura.osoby|length > 1 and not tura.wiecej %}
+            <button type="submit" class="button secondary" name="osoba" value="wszyscy"><strong>{% translate "Wszystkie te osoby" %}</strong></button>
+          {% endif %}
+        </fieldset>
+      </form>
+      {% if tura.wiecej %}
+        <p>{% blocktranslate with n=tura.osoby|length %}To {{ n }} osób z największą liczbą prac. Jeśli nie ma wśród nich tej właściwej, napisz jej imię i nazwisko.{% endblocktranslate %}</p>
+      {% endif %}
+    {% elif tura.rodzaj == "dopytanie" %}
+      <p>{{ tura.tekst }}</p>
+      {% if tura.opcje %}
+        <form method="post" action="{{ adres }}" data-ai-czat-form>
+          {% csrf_token %}
+          <fieldset class="ai-czat__wybor" data-ai-wybor{% if not ostatnia %} disabled{% endif %}>
+            <legend class="show-for-sr">{% translate "Wybierz odpowiedź" %}</legend>
+            {% for opcja in tura.opcje %}
+              <button type="submit" class="button secondary" name="pytanie" value="{{ opcja }}">{{ opcja }}</button>
+            {% endfor %}
+          </fieldset>
+        </form>
+        <p>{% translate "Możesz też odpowiedzieć własnymi słowami." %}</p>
+      {% endif %}
+    {% elif tura.rodzaj == "zgloszenie" %}
+      {% if not tura.zgloszono %}<p>{% translate "Oto zgłoszenie do pomocy BPP. Nic nie zostało jeszcze wysłane: sprawdź je i wyślij." %}</p>{% endif %}
+    {% else %}
+      <p>{{ tura.tekst }}</p>
+      {% if tura.rodzaj == "naduzycie" %}<p>{% translate "Rozmowa została oznaczona jako nadużycie. Jeśli to pomyłka, kliknij „Zła odpowiedź”." %}</p>{% endif %}
+    {% endif %}
+    {% if tura.zgloszono %}
+      <p class="ai-czat__wyslane" role="status"><span class="fi-check" aria-hidden="true"></span> {% translate "Zgłoszenie wysłane do pomocy BPP." %}{% if user.email %} {% blocktranslate with adres=user.email %}Odpowiedź przyjdzie na {{ adres }}.{% endblocktranslate %}{% endif %}</p>
+    {% elif tura.zgloszenia and tura.zla or tura.rodzaj == "zgloszenie" %}
+      <form class="ai-czat__zgloszenie" method="post" action="{{ adres_oceny }}" data-ai-ocena-form>
+        {% csrf_token %}
+        <input type="hidden" name="nr" value="{{ tura.nr }}">
+        <label for="ai-zgloszenie-{{ tura.nr }}">{% if tura.rodzaj == "zgloszenie" %}{% translate "Treść zgłoszenia (możesz ją poprawić)" %}{% else %}{% translate "Dziękujemy za ocenę. Jeśli chcesz, napisz, co było nie tak:" %}{% endif %}</label>
+        <textarea id="ai-zgloszenie-{{ tura.nr }}" name="zgloszenie" rows="4" maxlength="5000" required aria-describedby="ai-zgloszenie-opis-{{ tura.nr }}">{% if tura.rodzaj == "zgloszenie" %}{{ tura.tekst }}{% endif %}</textarea>
+        <p id="ai-zgloszenie-opis-{{ tura.nr }}">{% translate "Wyślemy e-mail do pomocy BPP: tę treść, Twoją wiadomość z czatu z ułożonym zapytaniem, imię, nazwisko, login i adres e-mail oraz link do rozmowy." %}</p>
+        <button type="submit" class="button"><span class="fi-mail" aria-hidden="true"></span> {% translate "Wyślij zgłoszenie" %}</button>
+      </form>
+    {% endif %}
+    <div class="ai-czat__stopka">
+      {% if tura.rodzaj != "zgloszenie" and not tura.zgloszono %}
+        <form method="post" action="{{ adres_oceny }}" data-ai-ocena-form>
+          {% csrf_token %}
+          <input type="hidden" name="nr" value="{{ tura.nr }}">
+          <button type="submit" class="button {% if not tura.zla %}hollow {% endif %}secondary" name="ocena" value="{% if tura.zla %}0{% else %}1{% endif %}" aria-pressed="{% if tura.zla %}true{% else %}false{% endif %}">
+            <span class="fi-dislike" aria-hidden="true"></span> {% translate "Zła odpowiedź" %}
+          </button>
+        </form>
+      {% endif %}
+      {% if tura.zuzycie %}
+        <p class="ai-czat__zuzycie">{% if user.is_superuser %}{% blocktranslate trimmed with we=tura.zuzycie.wyslane|floatformat:"0g" wy=tura.zuzycie.odebrane|floatformat:"0g" koszt=tura.zuzycie.koszt|floatformat:"-4" %}Tokeny: wysłane {{ we }}, odebrane {{ wy }}. Koszt: {{ koszt }} zł{% endblocktranslate %}{% else %}{% blocktranslate trimmed with we=tura.zuzycie.wyslane|floatformat:"0g" wy=tura.zuzycie.odebrane|floatformat:"0g" %}Tokeny: wysłane {{ we }}, odebrane {{ wy }}{% endblocktranslate %}{% endif %}</p>
+      {% endif %}
+    </div>
+  </div>
+</li>

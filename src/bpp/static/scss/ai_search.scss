@@ -114,3 +114,379 @@
 .ai-postep__etap--odmowa .ai-postep__kierunek {
     font-weight: bold;
 }
+
+// Czat z bazą (ai_search/czat.html).
+// Zajmuje dokładnie resztę okna: przewija się rozmowa w środku, a nie strona.
+.ai-czat {
+    display: grid;
+    grid-template-columns: 17rem minmax(0, 1fr);
+    gap: 1.5rem;
+    min-height: 22rem;
+
+    // „.button” ustawia display i odsłaniałby ukryty przycisk.
+    [hidden] {
+        display: none;
+    }
+}
+
+// Strona ma wysokość okna, a czat dostaje wszystko, co zostaje pod menu
+// i komunikatami. Bez pomiarów w skrypcie: zmiana menu nic nie psuje.
+@media screen {
+    body:has(.ai-czat) {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        height: 100dvh;
+
+        .footer-container {
+            display: none;
+        }
+
+        > .grid-container-fluid[data-sticky-container],
+        > [data-sticky-container] > .grid-container,
+        > [data-sticky-container] > .grid-container > .grid-x,
+        > [data-sticky-container] > .grid-container > .grid-x > .cell,
+        #main-content {
+            display: flex;
+            flex: 1 1 0;
+            flex-flow: column nowrap;
+            width: 100%;
+            min-height: 0;
+        }
+
+        .ai-czat {
+            flex: 1 1 0;
+        }
+    }
+}
+
+.ai-czat__glowna {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 64rem;
+    min-height: 0;
+    margin: 0 auto;
+}
+
+.ai-czat__przewijane {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0 0.5rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.ai-czat__historia {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 0.75rem 1rem 0.75rem 0;
+    border-right: 1px solid var(--bpp-ramka, #cacaca);
+
+    .button {
+        flex: none;
+        margin-bottom: 1rem;
+    }
+
+    > div {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+    }
+
+    ul {
+        margin: 0;
+        list-style: none;
+    }
+
+    li a {
+        display: block;
+        padding: 0.5rem 0.75rem;
+        border-radius: 8px;
+        color: inherit;
+        line-height: 1.35;
+
+        &:hover {
+            background: var(--bpp-tlo-hover, #f1f1f1);
+        }
+
+        &[aria-current] {
+            background: var(--bpp-tlo-info, #e3f0fa);
+            font-weight: bold;
+        }
+    }
+
+    small {
+        color: var(--bpp-tekst-przygaszony, #5f6368);
+        font-weight: normal;
+    }
+}
+
+.ai-czat__tytul {
+    display: -webkit-box;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.button.ai-czat__przelacznik {
+    display: none;
+}
+
+@media (max-width: 63.99em) {
+    .ai-czat {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+    }
+
+    .ai-czat__historia {
+        display: none;
+    }
+
+    .button.ai-czat__przelacznik {
+        display: inline-block;
+    }
+
+    .ai-czat--historia {
+        grid-template-rows: minmax(0, 2fr) minmax(0, 3fr);
+
+        .ai-czat__historia {
+            display: flex;
+            border-right: 0;
+            border-bottom: 1px solid var(--bpp-ramka, #cacaca);
+        }
+    }
+}
+
+// Licznik na żywo zostaje.
+.ai-czat--bez-kosztu .ai-czat__zuzycie {
+    display: none;
+}
+
+.ai-czat__stopka {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 0.75rem;
+
+    .button {
+        margin: 0;
+    }
+}
+
+.ai-czat__zgloszenie {
+    margin-top: 1rem;
+
+    .button {
+        margin: 0;
+    }
+}
+
+.ai-czat__zuzycie {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--bpp-tekst-przygaszony, #5f6368);
+    font-variant-numeric: tabular-nums;
+}
+
+.ai-czat-informacja {
+    max-width: 48rem;
+    margin: 0 auto;
+    padding: 1rem 0;
+}
+
+.ai-czat__naglowek {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 3.5rem;
+
+    h1,
+    .button {
+        margin: 0;
+    }
+
+    .label {
+        vertical-align: middle;
+    }
+}
+
+.ai-czat__przyklady {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+    gap: 1rem;
+    margin: 0;
+    list-style: none;
+
+    button {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        width: 100%;
+        height: 100%;
+        padding: 1rem;
+        border: 1px solid var(--bpp-ramka, #cacaca);
+        border-radius: 8px;
+        color: inherit;
+        text-align: left;
+        line-height: 1.4;
+        cursor: pointer;
+
+        &:hover {
+            background: var(--bpp-tlo-hover, #f1f1f1);
+        }
+    }
+
+    small {
+        color: var(--bpp-tekst-przygaszony, #5f6368);
+    }
+}
+
+.ai-czat__rozmowa {
+    margin: 0;
+    list-style: none;
+}
+
+.ai-czat__tura {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 1.25rem 0;
+}
+
+.ai-czat__pytanie,
+.ai-czat__odpowiedz {
+    padding: 0.75rem 1rem;
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+}
+
+.ai-czat__pytanie {
+    align-self: flex-end;
+    max-width: 80%;
+    background: var(--bpp-tlo-info, #e3f0fa);
+}
+
+// Nowe wiersze wpisane przez użytkownika, bez wcięć z szablonu.
+.ai-czat__tekst {
+    white-space: pre-line;
+}
+
+.ai-czat__odpowiedz {
+    border: 1px solid var(--bpp-ramka, #cacaca);
+
+    // Fokus ustawia skrypt dla czytnika ekranu, to nie jest cel klawiatury.
+    &:focus {
+        outline: none;
+    }
+
+    > :last-child {
+        margin-bottom: 0;
+    }
+}
+
+.ai-czat__wyniki li {
+    margin-bottom: 0.5rem;
+}
+
+.ai-czat__akcje {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+
+    .button {
+        margin: 0;
+    }
+}
+
+.ai-czat__zapytanie summary {
+    min-height: 24px;
+    cursor: pointer;
+}
+
+.ai-czat__wybor {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin: 0 0 1rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+
+    .button {
+        margin: 0;
+        text-align: left;
+        line-height: 1.4;
+    }
+
+    strong,
+    span {
+        display: block;
+    }
+}
+
+.ai-czat__postep p {
+    margin-bottom: 0.25rem;
+}
+
+.ai-czat__licznik {
+    margin-left: 0.75rem;
+    color: var(--bpp-tekst-przygaszony, #5f6368);
+    font-variant-numeric: tabular-nums;
+}
+
+.ai-czat__podglad {
+    min-height: 1.5rem;
+    color: var(--bpp-tekst-przygaszony, #5f6368);
+    overflow-wrap: anywhere;
+}
+
+.ai-czat__kolko {
+    display: inline-block;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+    border-radius: 50%;
+    vertical-align: middle;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html:not([data-dostepnosc-ruch]) .ai-czat__kolko {
+        animation: ai-postep-kolko 0.9s linear infinite;
+    }
+}
+
+.ai-czat__pole {
+    flex: none;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.5rem 0.75rem;
+    padding: 0.75rem 0;
+    background: var(--bpp-tlo-pow, #fff);
+
+    textarea,
+    .button {
+        margin: 0;
+    }
+
+    p {
+        grid-column: 1 / -1;
+
+        a {
+            text-decoration: underline;
+        }
+
+        margin: 0;
+        font-size: 0.875rem;
+        color: var(--bpp-tekst-przygaszony, #5f6368);
+    }
+}

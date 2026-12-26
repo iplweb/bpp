@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block extratitle %}{% translate "Czat z bazą (BETA)" %}{% endblock %}
+{% block content %}
+<div class="ai-czat-informacja" data-ai-informacja>
+  <h1 class="h3">
+    <span class="fi-comments" aria-hidden="true"></span>
+    {% translate "Czat z bazą" %}
+    <span class="label warning">BETA</span>
+  </h1>
+  {% if not zaakceptowano %}<p>{% translate "Zanim zaczniesz, przeczytaj, co dzieje się z Twoimi wiadomościami." %}</p>{% endif %}
+  <div class="callout {% if informacja.poza_ue %}warning{% else %}secondary{% endif %}">
+    <h2 class="h5">{% translate "Co wysyłamy do AI i co zapisujemy" %}</h2>
+    {% include "ai_search/_informacja.html" %}
+  </div>
+  {% if zaakceptowano %}
+    <a class="button" href="{{ adres }}">{% translate "Wróć do czatu" %}</a>
+  {% else %}
+    <form method="post" action="{{ adres }}">
+      {% csrf_token %}
+      <button type="submit" class="button" name="akceptuje" value="1">{% translate "Akceptuję i przechodzę do czatu" %}</button>
+      <a class="button secondary" href="/">{% translate "Nie teraz" %}</a>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

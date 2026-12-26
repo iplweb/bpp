@@ -1,7 +1,7 @@
 """Backendy LLM dla tłumacza pytań PL -> DjangoQL.
 
 Cztery backendy za wspólnym kontraktem
-``call(system, messages, postep=None) -> LLMResult``:
+``call(system, messages, postep=None, format=DSLQuery) -> LLMResult``:
 
 - ``MistralBackend`` — domyślny: płatny model firmy Mistral (Francja) przez
   jej API zgodne z OpenAI, domyślnie z serwera w Unii Europejskiej.
@@ -25,6 +25,9 @@ dotychczasowe wywołanie w ``translator.py``.
 Gdy ktoś patrzy na postęp (``ai_search.postep.Postep``), odpowiedź jest
 odbierana strumieniowo, żeby licznik tokenów rósł na żywo. Treść żądania i wynik
 są takie same.
+
+``format`` to klasa odpowiedzi: ``DSLQuery`` dla formularza,
+``ai_search.czat.OdpowiedzCzatu`` dla czatu.
 """
 
 import hashlib
@@ -124,7 +127,7 @@ class AnthropicBackend:
                     postep.odebrano(len(zdarzenie.thinking))
             return strumien.get_final_message()
 
-    def call(self, system, messages, postep=None) -> LLMResult:
+    def call(self, system, messages, postep=None, format=DSLQuery) -> LLMResult:
         model = active_model()
         # Sonnet 5.6 odrzuca jawne wyłączenie rozumowania; domyślnie nie rozumuje.
         params = (
@@ -137,7 +140,7 @@ class AnthropicBackend:
             "max_tokens": 500,
             "system": system,
             "messages": messages,
-            "output_format": DSLQuery,
+            "output_format": format,
         }
         resp = self._wywolaj(params, postep)
         return LLMResult(
@@ -171,12 +174,12 @@ class OpenAICompatibleBackend:
         """Parametry żądania właściwe dla danego dostawcy (nadpisują domyślne)."""
         return {}
 
-    def _response_format(self) -> dict:
+    def _response_format(self, format=DSLQuery) -> dict:
         return {
             "type": "json_schema",
             "json_schema": {
                 "name": "dsl_query",
-                "schema": DSLQuery.model_json_schema(),
+                "schema": format.model_json_schema(),
                 "strict": True,
             },
         }
@@ -248,8 +251,11 @@ class OpenAICompatibleBackend:
             )
         return "".join(tresc), usage, powod
 
-    def call(self, system, messages, postep=None) -> LLMResult:
-        system_text = self._flatten_system(system)
+    def _instrukcja(self, system, format) -> str:
+        return self._flatten_system(system)
+
+    def call(self, system, messages, postep=None, format=DSLQuery) -> LLMResult:
+        system_text = self._instrukcja(system, format)
         user_content = messages[-1]["content"]
         params = {
             "model": active_model(),
@@ -259,16 +265,16 @@ class OpenAICompatibleBackend:
                 {"role": "system", "content": system_text},
                 {"role": "user", "content": user_content},
             ],
-            "response_format": self._response_format(),
+            "response_format": self._response_format(format),
             **self._extra_params(system_text),
         }
         raw, usage, stop_reason = self._wywolaj(params, postep)
         try:
             data = json.loads(raw)
-            parsed = DSLQuery(**data)
+            parsed = format(**data)
         except (json.JSONDecodeError, TypeError, ValidationError):
             logger.warning("Model AI zwrócił niepoprawny JSON: %r", raw)
-            parsed = DSLQuery(query=None, error="Model AI zwrócił niepoprawny JSON.")
+            parsed = format(query=None, error="Model AI zwrócił niepoprawny JSON.")
         return LLMResult(
             parsed=parsed,
             usage=self._extract_usage(usage),
@@ -328,14 +334,15 @@ class DeepSeekBackend(CloudBackend):
 
     BASE_URL = "https://api.deepseek.com"
 
-    def _response_format(self) -> dict:
+    def _response_format(self, format=DSLQuery) -> dict:
         # Dokumentacja DeepSeeka zna tylko ``json_object``; kształt odpowiedzi
         # opisujemy w prompcie (niżej).
         return {"type": "json_object"}
 
-    @staticmethod
-    def _flatten_system(system) -> str:
-        return OpenAICompatibleBackend._flatten_system(system) + "\n" + OPIS_JSON
+    def _instrukcja(self, system, format) -> str:
+        instrukcja = self._flatten_system(system)
+        # Inne formaty opisują swój kształt same, w prompcie.
+        return f"{instrukcja}\n{OPIS_JSON}" if format is DSLQuery else instrukcja
 
     def _extra_params(self, system_text: str) -> dict:
         # Rozumowanie jest domyślnie włączone i zjadłoby max_tokens.

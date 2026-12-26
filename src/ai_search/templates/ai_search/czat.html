@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block extratitle %}{% translate "Czat z bazą (BETA)" %}{% endblock %}
+{% block klasa_kontenera_tresci %} fluid{% endblock %}
+{% block content %}
+<div class="ai-czat" data-ai-czat
+     data-strona="{{ strona }}"
+     data-blad="{% translate "Nie udało się wysłać wiadomości albo odebrać odpowiedzi. Spróbuj ponownie." %}"
+     data-tokeny="{% translate "tokeny: ok. [odebrane]" %}"
+     data-tokeny-razem="{% translate "tokeny: odebrane [odebrane], wysłane [wyslane]" %}"{% if user.is_superuser %}
+     data-koszt="{% translate ", koszt: [koszt] zł" %}"{% endif %}
+     data-etap-wysylanie="{% translate "Wysyłam wiadomość" %}"
+     data-etap-czekanie="{% translate "Czekam na odpowiedź AI" %}"
+     data-etap-odbieranie="{% translate "AI odpowiada" %}"
+     data-etap-osoby="{% translate "Szukam osoby w BPP" %}"
+     data-etap-slowniki="{% translate "Sprawdzam nazwy w BPP" %}"
+     data-etap-sprawdzanie="{% translate "Sprawdzam zapytanie" %}"
+     data-etap-poprawianie="{% translate "AI poprawia zapytanie" %}"
+     data-etap-otwieranie="{% translate "Zbieram wyniki" %}">
+  <nav class="ai-czat__historia" id="ai-czat-historia" aria-labelledby="ai-czat-historia-tytul" data-ai-historia-panel>
+    <a class="button" href="{% url "ai_search:czat" %}">
+      <span class="fi-plus" aria-hidden="true"></span>
+      {% translate "Nowa rozmowa" %}
+    </a>
+    <h2 class="h6" id="ai-czat-historia-tytul">{% translate "Twoje rozmowy" %}</h2>
+    <div data-ai-historia>{% include "ai_search/_historia.html" %}</div>
+  </nav>
+
+  <div class="ai-czat__glowna">
+  <header class="ai-czat__naglowek">
+    <h1 class="h3">
+      <span class="fi-comments" aria-hidden="true"></span>
+      {% translate "Czat z bazą" %}
+      <span class="label warning">BETA</span>
+    </h1>
+    <button type="button" class="button hollow secondary" data-ai-koszt {% if user.is_superuser %}data-ukryj="{% translate "Ukryj tokeny i koszt" %}" data-pokaz="{% translate "Pokaż tokeny i koszt" %}"{% else %}data-ukryj="{% translate "Ukryj tokeny" %}" data-pokaz="{% translate "Pokaż tokeny" %}"{% endif %} hidden></button>
+    <button type="button" class="button secondary ai-czat__przelacznik" aria-expanded="false" aria-controls="ai-czat-historia" data-ai-historia-przelacz>
+      <span class="fi-list" aria-hidden="true"></span>
+      {% translate "Twoje rozmowy" %}
+    </button>
+  </header>
+
+  {# Przewija się tylko ten obszar; tabindex pozwala przewijać klawiaturą. #}
+  <div class="ai-czat__przewijane" tabindex="0" role="region" aria-label="{% translate "Rozmowa" %}" data-ai-przewijane>
+  {% if not tury %}
+    <section class="ai-czat__start" data-ai-start>
+      <p>{% translate "Napisz po polsku, czego szukasz. Jeśli czegoś nie będzie wiadomo, dopytamy, a wyniki możesz potem zawężać kolejnymi wiadomościami." %}</p>
+      <h2 class="h5">{% translate "Na przykład" %}</h2>
+      <ul class="ai-czat__przyklady">
+        {% for naglowek, opis, pytanie in przyklady %}
+          <li>
+            <button type="button" data-ai-przyklad="{{ pytanie }}">
+              <strong>{{ naglowek }}</strong>
+              <span>„{{ pytanie }}”</span>
+              <small>{{ opis }}</small>
+            </button>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  <ol class="ai-czat__rozmowa" data-ai-rozmowa>
+    {% for tura in tury %}
+      {% include "ai_search/_tura.html" with ostatnia=forloop.last %}
+    {% endfor %}
+  </ol>
+  {# Licznik i podgląd są poza role="status": czytnik ekranu słyszy same etapy. #}
+  <div class="ai-czat__postep" data-ai-postep hidden>
+    <p><span class="ai-czat__kolko" aria-hidden="true"></span> <span role="status" data-ai-etap></span> <span data-ai-szczegoly></span> <span class="ai-czat__licznik" data-ai-licznik></span></p>
+    <p class="ai-czat__podglad" data-ai-podglad></p>
+  </div>
+  <p class="callout alert" role="alert" data-ai-blad hidden></p>
+  {% for blad in form.non_field_errors %}<p class="callout alert" role="alert">{{ blad }}</p>{% endfor %}
+  {% for blad in form.pytanie.errors %}<p class="callout alert" role="alert">{{ blad }}</p>{% endfor %}
+
+  <span id="koniec"></span>
+  </div>
+
+  <form class="ai-czat__pole" method="post" action="{{ adres }}" data-ai-czat-form data-ai-pole>
+    {% csrf_token %}
+    <label class="show-for-sr" for="{{ form.pytanie.id_for_label }}">{{ form.pytanie.label }}</label>
+    {{ form.pytanie }}
+    <button type="submit" class="button">
+      <span class="fi-arrow-up" aria-hidden="true"></span>
+      {% translate "Wyślij" %}
+    </button>
+    <p id="ai-czat-podpowiedz">{% translate "Enter wysyła, Shift+Enter zaczyna nowy wiersz. AI może się pomylić: sprawdź „Jak szukano”." %}
+      <a href="?informacja=1">{% translate "Co wysyłamy do AI i co zapisujemy" %}</a></p>
+  </form>
+  </div>
+
+</div>
+<script src="{% static 'ai_search/js/czat.js' %}" defer></script>
+{% endblock %}
