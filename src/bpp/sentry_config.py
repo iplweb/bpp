@@ -222,6 +222,20 @@ def wyczysc_dane_osobowe(event, konfiguracja=None):
     return wynik
 
 
+def zamaz_w_tekscie(tekst):
+    """Tekst bez danych osobowych, wg tych samych reguł co zdarzenia Sentry.
+
+    Dla treści wysyłanych poza BPP (np. pytanie do modelu AI). Inaczej niż
+    :func:`wyczysc_dane_osobowe` nie przepuszcza tekstu, gdy Relay nie działa:
+    rzuca wyjątek, a wywołujący ma wtedy nic nie wysyłać.
+    """
+    if pii_strip_event is None:
+        raise RuntimeError("Brak pakietu sentry-relay: nie można usunąć danych.")
+    return pii_strip_event(KONFIGURACJA_PII, {"extra": {"tekst": tekst}})["extra"][
+        "tekst"
+    ]
+
+
 def _oznacz(event, stan):
     tagi = event.setdefault("tags", {})
     if isinstance(tagi, dict):

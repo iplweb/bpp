@@ -16765,8 +16765,8 @@ msgid "Pytanie, na które nie ma odpowiedzi, trafia też do twórców BPP, żeby
 msgstr "A question that gets no answer is also sent to the developers of BPP so that they can improve the search."
 
 #: ai_search/templates/ai_search/zapytanie_ai.html
-msgid "Nie wpisuj danych poufnych, np. numeru PESEL ani informacji o zdrowiu."
-msgstr "Do not enter confidential data, such as national ID numbers or health information."
+msgid "Numery PESEL, numery kont i kart oraz adresy e-mail zasłaniamy przed wysłaniem. Innych danych poufnych, np. informacji o zdrowiu, nie rozpoznajemy, więc ich nie wpisuj."
+msgstr "National ID (PESEL), bank account and card numbers and e-mail addresses are masked before sending. Other confidential data, such as health information, is not recognised, so do not enter it."
 
 #: ai_search/informacja.py
 msgid "Pytanie jest wysyłane do firmy Anthropic (USA), poza Unię Europejską."
@@ -17815,6 +17815,10 @@ msgstr "Your message"
 #: ai_search/forms.py
 msgid "Napisz, czego szukasz…"
 msgstr "Write what you are looking for…"
+
+#: ai_search/forms.py
+msgid "Nie udało się sprawdzić, czy wiadomość zawiera dane osobowe, więc jej nie wysłano. Powiadom administratora BPP."
+msgstr "The message could not be checked for personal data, so it was not sent. Notify the BPP administrator."
 
 #: ai_search/forms.py
 msgid "Napisz wiadomość."

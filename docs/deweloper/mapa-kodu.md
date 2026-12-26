@@ -615,6 +615,8 @@ przypadek w `test_sentry_dane_osobowe.py` (tam też lista identyfikatorów,
 które muszą przejść nietknięte: ORCID, DOI, ISBN, ISSN, id PBN). Gdy Relay
 się wysypie, zdarzenie i tak idzie (oczyszczone samą warstwą 1) z tagiem
 `bpp_pii_relay=blad` — szukaj go w GlitchTipie po aktualizacji pakietu.
+Tych samych reguł używają pytania do AI (`zamaz_w_tekscie`, wołane w formularzach
+`ai_search`): tam awaria Relaya blokuje wysłanie pytania.
 
 **Sprawdzenie na żywo** (po aktualizacji sentry-sdk, zmianie
 `sentry_config.py` albo GlitchTipa): `python src/manage.py test_sentry`

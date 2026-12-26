@@ -82,7 +82,11 @@ BPP **nie wysyła** Twojego loginu, znalezionych prac ani listy osób do wyboru.
 Model nie loguje się do BPP i nie ma dostępu do jego API: zwraca tylko tekst,
 a szuka BPP.
 
-Nie wpisuj danych poufnych, np. numeru PESEL ani informacji o zdrowiu.
+Numery PESEL, numery kont i kart, adresy e-mail i adresy IP BPP zasłania przed
+wysłaniem: w rozmowie zobaczysz np. `[pesel]`. Oryginał nie jest też zapisywany.
+Tak samo działa zwykłe wyszukiwanie AI. Pracy ani osoby nie da się więc szukać
+po adresie e-mail. Filtr rozpoznaje PESEL wpisany jako 11 cyfr bez odstępów.
+Informacji o zdrowiu i innych danych poufnych nie rozpozna, więc ich nie wpisuj.
 
 ## Dla administratora
 
