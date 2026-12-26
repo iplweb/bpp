@@ -38,6 +38,12 @@ nich jednostkę i liczbę prac.
 Następną wiadomością możesz zawęzić wynik, np. „tylko od 2022”, a potem
 „a po angielsku?”. Nie trzeba powtarzać całego pytania.
 
+![Dialog w czacie: trzy kolejne pytania o wydziały, po lewej lista rozmów](../images/redaktor/rozmowa-z-baza/05-dialog-tabele.png)
+
+O rzeczy ocenne, np. „najlepsze prace”, BPP dopyta: według czego wybrać.
+
+![Dialog w czacie: dopytanie o najlepsze prace i wynik po wyborze](../images/redaktor/rozmowa-z-baza/06-dialog-dopytanie.png)
+
 ## Wyniki
 
 ![Wyniki rozmowy: liczba prac, najnowsze pięć, przycisk do pełnej listy i zapytanie](../images/redaktor/rozmowa-z-baza/03-wyniki.png)
