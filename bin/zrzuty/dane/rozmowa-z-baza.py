@@ -4,16 +4,22 @@
 
 Zrzuty powstają bez sieci, więc rozmowa jest wpisana do bazy: pytania,
 zapytania i zużycie tokenów pochodzą z prawdziwej rozmowy z Mistral 5 Flash na
-danych demo, a osoby, liczby i prace liczymy tu z bazy. Klucz API jest zmyślony:
+danych demo, a osoby, liczby i prace liczymy tu z bazy. Wyjątek: w rozmowach
+z listy ``dialogi`` tokeny i koszt są przybliżone, a zapytania ułożone ręcznie na
+wzór odpowiedzi modelu. Klucz API jest zmyślony:
 bez niego BPP zamiast czatu pokazuje instrukcję konfiguracji.
 
 Uruchom po ``asystent-ai.py`` (konto superużytkownika ``zagloba``).
 """
 
+from datetime import timedelta
+
 from django.contrib.auth.models import Group
+from django.db.models import F
+from django.test import RequestFactory
 from password_policies.models import PasswordHistory
 
-from ai_search import czat
+from ai_search import czat, funkcje
 from ai_search.models import AISearchQuery, Rozmowa, UstawieniaAI
 from bpp.models import Autor, BppUser, Rekord, Uczelnia
 
@@ -65,6 +71,107 @@ def wynik(pytanie, query, wyslane, odebrane, koszt):
 
 
 Rozmowa.objects.filter(user=redaktor).delete()
+
+
+def zuzycie(wyslane, odebrane, koszt):
+    return {"wyslane": wyslane, "odebrane": odebrane, "koszt": koszt}
+
+
+def policzone(pytanie, query, tokeny, model="rekord"):
+    """Odpowiedź z listą: BPP wykonuje zapytanie tak jak w czacie."""
+    tura = czat._wynik(model, query, uczelnia)
+    assert tura["liczba"], f"puste: {query}"
+    return tura | {"pytanie": pytanie, "tresc": pytanie, "zuzycie": zuzycie(*tokeny)}
+
+
+zadanie = RequestFactory(headers={"host": "localhost"}).get("/")
+zadanie.user = redaktor
+
+
+def strona(pytanie, parametry, tokeny):
+    """Odpowiedź z przyciskiem „Otwórz”: ranking albo tabela krzyżowa."""
+    cel = funkcje.otworz(zadanie, parametry)
+    assert not cel.blad, cel.blad
+    return {
+        "rodzaj": "strona",
+        "pytanie": pytanie,
+        "tresc": pytanie,
+        "opis": str(cel.opis),
+        "adres": cel.adres,
+        "wybor": cel.wybor,
+        "zuzycie": zuzycie(*tokeny),
+    }
+
+
+def wydzialy(pytanie, licz, tokeny):
+    return strona(
+        pytanie,
+        funkcje.ParametryZestawienia(
+            nazwa="zestawienie",
+            wiersze="wydzial",
+            kolumny="rok",
+            licz=licz,
+            warunek="rok >= 2021 and rok <= 2024",
+        ),
+        tokeny,
+    )
+
+
+# Od najstarszej. Wypełniają listę „Twoje rozmowy”, a dwie ostatnie są na
+# zrzutach 05 i 06 (kilka wiadomości w jednym oknie).
+dialogi = [
+    [
+        policzone(
+            "autorzy bez ORCID, którzy opublikowali coś w 2024 roku",
+            "orcid = None and autorzy.rekord.rok = 2024",
+            (25140, 44, "0.0041"),
+            model="autor",
+        )
+    ],
+    [
+        strona(
+            "najczęściej cytowani autorzy od 2022 roku",
+            funkcje.ParametryRankinguAutorow(
+                nazwa="ranking_autorow", od_roku=2022, wedlug="cytowania"
+            ),
+            (25133, 52, "0.0042"),
+        )
+    ],
+    [policzone("publikacje z 2024 roku", "rok = 2024", (25128, 29, "0.0041"))],
+    [
+        {
+            "rodzaj": "dopytanie",
+            "pytanie": "pokaż najlepsze prace",
+            "tresc": "pokaż najlepsze prace",
+            "tekst": "Według czego wybrać najlepsze prace?",
+            "opcje": [
+                "prace za co najmniej 100 punktów",
+                "prace z Impact Factor powyżej 5",
+                "prace cytowane ponad 50 razy",
+            ],
+            "zuzycie": zuzycie(25119, 71, "0.0042"),
+        },
+        policzone(
+            "prace za co najmniej 100 punktów",
+            "punkty_kbn >= 100",
+            (25236, 31, "0.0041"),
+        ),
+    ],
+    [
+        wydzialy(
+            "ile prac miał każdy wydział w latach 2021–2024",
+            "liczba",
+            (25142, 63, "0.0042"),
+        ),
+        wydzialy("a impactu ile mieli?", "impact_factor", (25260, 64, "0.0042")),
+        wydzialy("a punkty MNiSW?", "punkty_kbn", (25371, 64, "0.0043")),
+    ],
+]
+for ile_dni, tury in zip((9, 6, 5, 2, 1), dialogi, strict=True):
+    dawna = Rozmowa.objects.create(user=redaktor, uczelnia=uczelnia, tury=tury)
+    Rozmowa.objects.filter(pk=dawna.pk).update(
+        zmieniona=F("zmieniona") - timedelta(days=ile_dni, minutes=37 * ile_dni)
+    )
 Rozmowa.objects.create(
     user=redaktor,
     uczelnia=uczelnia,

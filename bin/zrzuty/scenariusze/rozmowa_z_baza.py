@@ -6,7 +6,7 @@ from pathlib import Path
 
 from narzedzia.dane_demo import DEMO_USER_ADMIN, DEMO_USER_REDAKTOR
 from narzedzia.oznaczenia import mark
-from narzedzia.przegladarka import close_cookie_banner, new_session
+from narzedzia.przegladarka import VIEWPORT, close_cookie_banner, new_session
 from playwright.sync_api import Page
 
 CZAT = "/ai-search/czat/"
@@ -48,7 +48,7 @@ def rozmowa_z_baza(page: Page, base: str, out: Path) -> None:
 
     rozmowy = red.locator("[data-ai-historia] a")
     adresy = [rozmowy.nth(n).get_attribute("href") for n in range(rozmowy.count())]
-    wyniki, osoby = adresy[:2]  # od najnowszej
+    wyniki, osoby, wydzialy, najlepsze = adresy[:4]  # od najnowszej
 
     _otworz(red, base + osoby)
     _zrzut(red, out / "02-ktora-osoba.png")
@@ -59,6 +59,17 @@ def rozmowa_z_baza(page: Page, base: str, out: Path) -> None:
     red.locator("[data-ai-przewijane]").evaluate("e => { e.scrollTop = 1e6 }")
     red.wait_for_timeout(400)
     _zrzut(red, out / "03-wyniki.png")
+
+    # Kilka wiadomości naraz: po lewej lista rozmów, po prawej cały dialog.
+    red.set_viewport_size({"width": VIEWPORT["width"], "height": 1010})
+    for adres, nazwa in (
+        (wydzialy, "05-dialog-tabele.png"),
+        (najlepsze, "06-dialog-dopytanie.png"),
+    ):
+        _otworz(red, base + adres)
+        red.locator("[data-ai-przewijane]").evaluate("e => { e.scrollTop = 0 }")
+        red.wait_for_timeout(300)
+        _zrzut(red, out / nazwa)
     red.context.close()
 
     adm = new_session(page, base, DEMO_USER_ADMIN)
