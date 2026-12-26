@@ -34,7 +34,7 @@ from django.utils import timezone
 from djangoql.queryset import apply_search
 from model_bakery import baker
 
-from ai_search import funkcje, prompts, schema_export, translator
+from ai_search import funkcje, prompts, schema_export, slowniki, translator
 from ai_search.backends import (
     OPIS_JSON,
     AnthropicBackend,
@@ -542,6 +542,56 @@ PYTANIA = [
     ("wybór modelu", "rekord", "co napisał Kowalski", KOW),
     ("wybór modelu", "rekord", "Nowak 2023", f"{NOW} and rok = 2023"),
     ("wybór modelu", "rekord", "dorobek Kliniki Kardiologii", KARDIO),
+    (
+        "nazwy ze słowników",
+        "rekord",
+        "prace z New England Journal",
+        'zrodlo.nazwa = "The New England journal of medicine"',
+    ),
+    (
+        "nazwy ze słowników",
+        "rekord",
+        "prace w NEJM",
+        'zrodlo.nazwa = "The New England journal of medicine"',
+    ),
+    (
+        "nazwy ze słowników",
+        "rekord",
+        "artykuły w Lancecie, ale nie w Lancet Oncology",
+        'zrodlo.nazwa = "Lancet (London, England)"',
+    ),
+    (
+        "nazwy ze słowników",
+        "rekord",
+        "prace z czasopisma Postepy Higjeny",
+        'zrodlo.nazwa = "Postępy Higieny i Medycyny Doświadczalnej"',
+    ),
+    (
+        "nazwy ze słowników",
+        "rekord",
+        "książki wydane przez Wydawnictwo Lekarskie PZWL",
+        'wydawca.nazwa = "PZWL Wydawnictwo Lekarskie"',
+    ),
+    (
+        "nazwy ze słowników",
+        "rekord",
+        "książki z PWN",
+        'wydawca.nazwa = "Wydawnictwo Naukowe PWN"',
+    ),
+    (
+        "nazwy ze słowników",
+        "rekord",
+        "prace pracowników OIT",
+        'autorzy.jednostka.nazwa = "Oddział Anestezjologii i Intensywnej Terapii"',
+    ),
+    (
+        "nazwy ze słowników",
+        "rekord",
+        "ile prac w kolejnych latach w New England Journal of Medicine",
+        zestawienie(
+            "rok", warunek='zrodlo.nazwa = "The New England journal of medicine"'
+        ),
+    ),
 ]
 
 
@@ -720,7 +770,59 @@ def biblioteka(standard_data, jednostka, denorms):
         type(praca).objects.filter(pk=praca.pk).update(
             utworzono=timezone.make_aware(datetime(*dodano.timetuple()[:3], 0, 5))
         )
+    _prace_o_trudnych_nazwach(jednostka.uczelnia)
     denorms.flush()
+
+
+def _prace_o_trudnych_nazwach(uczelnia):
+    """Nazwy zapisane w bazie inaczej, niż ludzie o nie pytają. Rok 1990
+    i brak innych cech, żeby prace nie pasowały do pozostałych pytań."""
+    wspolne = {
+        "rok": 1990,
+        "jezyk": Jezyk.objects.get(skrot="fr."),
+        "typ_kbn": Typ_KBN.objects.get(skrot="PO"),
+        "doi": "10.5555/nazwy",
+        "punkty_kbn": 0,
+        "impact_factor": 0,
+        "liczba_cytowan": 0,
+    }
+    oit = baker.make(
+        Jednostka,
+        nazwa="Oddział Anestezjologii i Intensywnej Terapii",
+        skrot="OIT",
+        uczelnia=uczelnia,
+    )
+    prace = []
+    for nr, (nazwa, skrot) in enumerate(
+        [
+            ("The New England journal of medicine", "N Engl J Med"),
+            ("Lancet (London, England)", "Lancet"),
+            ("The Lancet. Oncology", "Lancet Oncol"),
+            ("Postępy Higieny i Medycyny Doświadczalnej", "Postępy Hig Med Dośw"),
+        ]
+    ):
+        prace.append(
+            any_ciagle(
+                tytul_oryginalny=f"Zdarzenie {nr}",
+                zrodlo=baker.make("bpp.Zrodlo", nazwa=nazwa, skrot=skrot),
+                charakter_formalny=Charakter_Formalny.objects.get(skrot="AC"),
+                **wspolne,
+            )
+        )
+    for nazwa in ("PZWL Wydawnictwo Lekarskie", "Wydawnictwo Naukowe PWN"):
+        prace.append(
+            any_zwarte(
+                tytul_oryginalny=f"Tom {nazwa[:4]}",
+                wydawca=baker.make("bpp.Wydawca", nazwa=nazwa),
+                charakter_formalny=Charakter_Formalny.objects.get(skrot="KSP"),
+                **wspolne,
+            )
+        )
+    autor = baker.make(
+        Autor, imiona="Zofia", nazwisko="Oitowa", orcid="0000-0000-0000-0009"
+    )
+    autor.dodaj_jednostke(oit)
+    prace[0].dodaj_autora(autor, oit)
 
 
 def _znalezione(model_key, query):
@@ -799,6 +901,10 @@ class Przebieg:
     koszt: float = 0
     tokeny: int = 0
     wynik: str = ""
+    #: Prośba o nazwy z ostatniej odpowiedzi i wszystko, co dotąd znaleziono.
+    sprawdz: list | None = None
+    znalezione: list = field(default_factory=list)
+    rundy: int = 0
 
 
 def _odpowiedz(klient, model: Model, system, tresc):
@@ -870,6 +976,7 @@ def _zapytaj(klient, system, p: Przebieg):
     """Wywołanie w wątku — bez dotykania bazy."""
     if p.model.na_minute:
         _czekaj_na_kolej(p.model)
+    p.sprawdz = None
     start = time.monotonic()
     try:
         odp, usage = _odpowiedz(klient, p.model, system, p.tresc)
@@ -888,6 +995,7 @@ def _zapytaj(klient, system, p: Przebieg):
     ) / 1e6
     p.tokeny = sum(usage.values())
     p.zapytania.append(odp.query)
+    p.sprawdz = odp.sprawdz
     p.model_danych = odp.model
     p.funkcja = None if odp.query else odp.funkcja
     p.komunikat = odp.error or ""
@@ -912,9 +1020,24 @@ def _ocen_funkcje(p: Przebieg, wzorzec) -> None:
         p.wynik = "złe parametry funkcji"
 
 
+def _sprawdza_nazwy(p: Przebieg) -> bool:
+    """Model prosi o nazwy ze słowników: jak w aplikacji, z tym samym limitem."""
+    if not p.sprawdz or p.rundy >= slowniki.MAKS_RUND:
+        return False
+    p.rundy += 1
+    p.znalezione += slowniki.sprawdz(p.sprawdz)
+    p.tresc = _pytanie_z_nazwami(p)
+    return True
+
+
+def _pytanie_z_nazwami(p: Przebieg) -> str:
+    return slowniki.dopisz_wyniki(
+        PYTANIA[p.nr][2], p.znalezione, ostatnia=p.rundy >= slowniki.MAKS_RUND
+    )
+
+
 def _zla_skladnia(p: Przebieg) -> bool:
     """Ta sama kontrola, co w aplikacji: zapytanie albo warunek funkcji."""
-    pytanie = PYTANIA[p.nr][2]
     sprawdzane = translator.do_sprawdzenia(
         DSLQuery(model=p.model_danych, query=p.zapytania[-1], funkcja=p.funkcja)
     )
@@ -926,7 +1049,7 @@ def _zla_skladnia(p: Przebieg) -> bool:
         p.bledy_skladni.append(blad)
         p.wynik = "zła składnia"
         p.tresc = translator.tresc_poprawki(
-            pytanie, model_zapytania, tresc, blad, gdzie
+            _pytanie_z_nazwami(p), model_zapytania, tresc, blad, gdzie
         )
     return bool(blad)
 
@@ -1050,7 +1173,7 @@ def test_porownanie_modeli(biblioteka, settings):
         ]
         for praca in prace:
             praca.result()
-        return [p for p in lista if _ocen(p)]
+        return [p for p in lista if _sprawdza_nazwy(p) or _ocen(p)]
 
     # Najpierw jedno pytanie, żeby reszta trafiła już w cache.
     pierwsze = przebiegi[0].nr
@@ -1078,6 +1201,8 @@ def test_porownanie_modeli(biblioteka, settings):
                     "funkcja": p.funkcja and p.funkcja.model_dump(),
                     "bledy_skladni": p.bledy_skladni,
                     "komunikat": p.komunikat,
+                    "rundy": p.rundy,
+                    "znalezione": p.znalezione,
                     "wynik": p.wynik,
                     "awaria": p.awaria,
                     "czas": round(p.czas, 2),

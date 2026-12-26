@@ -7,7 +7,7 @@ zadania: co model ma zrobić, jak zwrócić wynik, i krótkie przypomnienie
 o braku samodzielnego `not`.
 """
 
-from ai_search import funkcje
+from ai_search import funkcje, slowniki
 
 HARD_RULES = """\
 Tłumaczysz pytania w języku polskim na zapytania DSL DjangoQL dla systemu
@@ -142,6 +142,7 @@ def build_system(schema_text: str) -> list:
         f"{HARD_RULES}\n"
         f"SCHEMAT:\n{schema_text}\n"
         f"{WSKAZOWKI}\n"
+        f"{slowniki.opis_dla_modelu()}\n"
         f"{_few_shot_text()}\n\n"
         f"{funkcje.opis_dla_modelu()}"
     )

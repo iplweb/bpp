@@ -551,7 +551,9 @@ Skan staging tagu. Polityka:
 Feature branche NIE sa skanowane — to +3.5 min na pipeline, a ich tagi
 sa jawnie tymczasowe (nie release).
 
-**Faza 3 — Promote staging → canonical**
+**Faza 3 — Promote staging → canonical** (`publish-docker-images.yml`)
+W `release-candidate.yml` obrazy budują się i skanują równolegle z testami, a ta
+faza czeka na wszystko: zielone testy, skan zależności i Trivy.
 `docker buildx imagetools create -t <canonical> <staging>` kopiuje
 manifest w rejestrze. Nie rebuilduje, nie re-pushuje warstw — tylko
 zapisuje metadane z referencja do istniejacych layers. ~sek per obraz.

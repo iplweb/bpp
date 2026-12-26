@@ -2,6 +2,19 @@
 
 <!-- towncrier release notes start -->
 
+## bpp 202612.1438 (2026-12-26)
+
+### Usprawnienie
+
+- Szukaj własnymi słowami (AI): po kliknięciu „Szukaj” okienko pokazuje na żywo,
+  co się dzieje — wysyłanie pytania, czekanie na AI, odbieranie odpowiedzi
+  z licznikiem tokenów, sprawdzanie i otwieranie wyników — razem z czasem każdego
+  etapu. Widać też układane przez AI zapytanie albo powód, dla którego AI nie umie
+  odpowiedzieć. Pytanie można anulować. ([#ai-postep-na-zywo](https://github.com/iplweb/bpp/issues/ai-postep-na-zywo))
+- „Szukaj własnymi słowami”: AI może przed odpowiedzią sprawdzić, jak w BPP zapisano nazwę czasopisma, jednostki, wydawcy lub konferencji. Dzięki temu rozumie skróty i niedokładne nazwy, np. „prace w NEJM” albo „prace pracowników OIT”. ([#ai-slowniki](https://github.com/iplweb/bpp/issues/ai-slowniki))
+- „Szukaj zapytaniem”: gdy zapytanie ułożyła AI, nad wynikami jest ramka z przyciskiem „Skopiuj zapytanie”. Zachowane zapytanie można potem wkleić od razu, bez ponownego pytania AI. ([#ai-zachowaj-zapytanie](https://github.com/iplweb/bpp/issues/ai-zachowaj-zapytanie))
+
+
 ## bpp 202612.1437 (2026-12-25)
 
 ### Naprawione

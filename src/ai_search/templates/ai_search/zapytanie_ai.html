@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static %}
 {% block extratitle %}{% translate "Szukaj własnymi słowami (AI)" %}{% endblock %}
 {% block content %}
 <div class="row">
@@ -10,6 +10,7 @@
     </h1>
     <p>{% translate "Zadaj pytanie po polsku — zamienimy je na zapytanie i pokażemy wyniki. Na pytanie o najlepszych autorów otworzymy ranking autorów, a na pytanie „ile” w podziale na wydziały, lata czy języki: tabelę krzyżową." %}</p>
 
+    <div data-ai-wynik>
     {% if blad %}
       <div class="callout alert" role="alert">{{ blad }}</div>
     {% endif %}
@@ -28,13 +29,14 @@
         {% translate "Wygenerowane zapytanie:" %} <code>{{ wygenerowany_query }}</code>
       </div>
     {% endif %}
+    </div>
 
     <div class="callout {% if informacja.poza_ue %}warning{% else %}secondary{% endif %}" role="note" data-ai-informacja>
       <p><strong>{% translate "Zanim zapytasz" %}</strong></p>
       <ul>
         <li>{% blocktranslate trimmed with model=informacja.model %}Odpowiada model AI: <strong>{{ model }}</strong>. Może się pomylić — sprawdź wygenerowane zapytanie nad wynikami, a w rankingu autorów lata, jednostkę i kolejność.{% endblocktranslate %}</li>
         <li>{{ informacja.dokad }}</li>
-        <li>{% translate "Razem z pytaniem wysyłamy opis budowy bazy (nazwy pól i wartości list, np. języki, konferencje, tytuły książek). Nie wysyłamy Twojego loginu ani wyników wyszukiwania." %}</li>
+        <li>{% translate "Razem z pytaniem wysyłamy opis budowy bazy (nazwy pól i wartości list, np. języki, konferencje, tytuły książek). Gdy pytasz o czasopismo, jednostkę, wydawcę lub konferencję, możemy dosłać ich podobne nazwy z BPP. Nie wysyłamy Twojego loginu ani wyników wyszukiwania." %}</li>
         <li>{% translate "Zapisujemy pytanie, odpowiedź modelu, koszt, datę i Twój login. Ten dziennik widzą administratorzy BPP." %}{% if pytania_do_oceny %} {% translate "Pytanie, na które nie ma odpowiedzi, trafia też do twórców BPP, żeby mogli poprawić wyszukiwanie." %}{% endif %}</li>
         <li>{% translate "Nie wpisuj danych poufnych, np. numeru PESEL ani informacji o zdrowiu." %}</li>
       </ul>
@@ -67,12 +69,40 @@
 
     <form method="post" action="{% url "ai_search:index" %}" data-ai-search-form>
       {% csrf_token %}
-      {{ form.as_p }}
+      <div data-ai-pola>{{ form.as_p }}</div>
       <button type="submit" class="button">
         <span class="fi-magnifying-glass" aria-hidden="true"></span>
         {% translate "Szukaj" %}
       </button>
     </form>
+
+    {# Postęp na żywo — ai_search/js/postep.js; etapy przysyła ai_search/postep.py. #}
+    <dialog class="ai-postep" aria-labelledby="ai-postep-tytul" data-ai-postep
+         data-strona="{{ strona }}"
+         data-blad="{% translate "Nie udało się wysłać pytania albo odebrać odpowiedzi. Spróbuj ponownie." %}">
+      <h2 class="h4" id="ai-postep-tytul">{% translate "Pytanie do AI" %}</h2>
+      <p class="ai-postep__pytanie" data-ai-pytanie></p>
+      <p class="show-for-sr" role="status" data-ai-ogloszenie></p>
+      <ol data-ai-etapy
+          data-etap-wysylanie="{% translate "Wysyłanie pytania do AI" %}"
+          data-etap-czekanie="{% translate "Czekanie na odpowiedź AI" %}"
+          data-etap-odbieranie="{% translate "Odbieranie odpowiedzi AI" %}"
+          data-etap-slowniki="{% translate "AI sprawdza nazwy w BPP" %}"
+          data-etap-sprawdzanie="{% translate "Sprawdzanie odpowiedzi w BPP" %}"
+          data-etap-poprawianie="{% translate "Zapytanie ma błąd, AI je poprawia" %}"
+          data-etap-otwieranie="{% translate "Otwieranie wyników" %}"
+          data-tokeny="{% translate "tokeny: ok. [odebrane]" %}"
+          data-tokeny-razem="{% translate "tokeny: odebrane [odebrane], wysłane [wyslane]" %}"
+          data-kierunek-rekord="{% translate "AI układa zapytanie o prace:" %}"
+          data-kierunek-autor="{% translate "AI układa zapytanie o osoby:" %}"
+          data-kierunek-strona="{% translate "AI wybiera gotowe zestawienie" %}"
+          data-kierunek-odmowa="{% translate "AI nie umie odpowiedzieć:" %}"></ol>
+      <div data-ai-odpowiedz></div>
+      <button type="button" class="button secondary" data-ai-zamknij
+              data-anuluj="{% translate "Anuluj" %}"
+              data-popraw="{% translate "Wróć do pytania" %}"></button>
+    </dialog>
   </div>
 </div>
+<script src="{% static 'ai_search/js/postep.js' %}" defer></script>
 {% endblock %}

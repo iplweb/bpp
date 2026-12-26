@@ -120,11 +120,52 @@ cytowań w Klinice Kardiologii od 2021 do 2023”).
 - „Najlepsi autorzy” z dodatkowym warunkiem (np. „książek”) to zestawienie według
   autorów, bo ranking autorów takich warunków nie zna.
 
+## Sprawdzanie nazw w słownikach
+
+Nazw czasopism, jednostek, wydawców i konferencji jest za dużo, żeby zmieściły
+się w opisie bazy, a w BPP bywają zapisane inaczej, niż pyta użytkownik
+(„NEJM”, „OIT”). Zamiast odpowiedzi model może więc poprosić o sprawdzenie nazw:
+pole `sprawdz`, np. `[{"slownik": "czasopismo", "nazwa": "Lancet"}]`.
+
+- Szuka nasz serwer (`ai_search.slowniki`, podobieństwo trigramowe) i dosyła do
+  10 podobnych nazw w kolejnym pytaniu. Model nie łączy się z BPP, nie ma tu
+  API, MCP ani logowania.
+- Model decyduje, czy i ile razy sprawdzać: najwyżej 8 rund po 3 nazwy
+  (`MAKS_RUND`, `MAKS_NAZW`). Każda runda to płatne wywołanie, więc przed każdą
+  sprawdzany jest limit kosztów. Poprawki składni mają osobny limit.
+- To pole odpowiedzi, a nie „tools” dostawcy, dzięki czemu działa tak samo
+  u każdego dostawcy i na serwerze lokalnym.
+- Jednostki tylko widoczne, udostępnione w API i ze swojej uczelni. Osób i
+  tytułów prac sprawdzić się nie da.
+- Dziennik zapisuje, co znaleziono (`sprawdzono` w „odpowiedziach modelu”).
+
 ## Kto utworzył i kto ostatnio zmienił rekord
 
 Pola `utworzyl` i `ostatnio_zmienil` modelu „rekord” nie są kolumnami:
 `bpp.kto_zmienil` czyta je z historii admina (`django_admin_log`). Nazwisk
 pracowników nie ma w opisie bazy wysyłanym do modelu.
+
+## Postęp na żywo
+
+Po kliknięciu „Szukaj” okienko pokazuje etapy pracy, ich czas, liczbę tokenów
+i to, do czego zmierza odpowiedź.
+
+- Każde wyświetlenie formularza ma losowy identyfikator i kanał gniazda
+  `ai_search.<użytkownik>.<identyfikator>` (`extraChannels`). Słuchać go może tylko
+  ten użytkownik (`ai_search.postep.authorize_ai_channel`).
+- Pytanie wysyła `ai_search/js/postep.js` z nagłówkiem `X-BPP-AI-Strona`. Widok
+  odpowiada wtedy JSON-em z adresem zamiast przekierowania. Bez JavaScriptu
+  formularz działa po staremu, tylko bez postępu.
+- Odpowiedź modelu jest odbierana strumieniowo. Licznik na żywo to przybliżenie
+  (4 znaki na token, z rozumowaniem); dokładne liczby dostawca podaje na końcu
+  i one trafiają do dziennika. Gdy serwer ich nie poda, koszt jest szacowany
+  z długości tekstu, w górę.
+- Kierunek („układa zapytanie o prace”, „nie umie odpowiedzieć”…) czyta
+  `postep.kierunek` z niedokończonego JSON-a. To podgląd: o wyniku decyduje
+  sprawdzenie całej odpowiedzi.
+- „Anuluj” (albo Esc) zamyka okienko, ale serwer kończy pytanie i zapisuje jego
+  koszt. `X-BPP-AI-Pytanie` odróżnia jego wiadomości od następnego pytania.
+- Awaria gniazda lub Redisa nie przerywa pytania.
 
 ## Dane wysyłane do dostawcy modelu
 
@@ -134,8 +175,11 @@ Do modelu trafia (jako część system prompta, patrz `ai_search.prompts` +
 - **treść pytania użytkownika** (pole `pytanie`),
 - **opis pól** prac, autorów i powiązanych tabel — nazwy, typy oraz wartości
   standardowych słowników (np. charaktery formalne, języki, dyscypliny),
-  ograniczone przez `BPP_AI_MAX_FK_OPTIONS`. Nazwiska autorów, tytuły prac,
-  nazwy jednostek i źródeł z bazy **nie** są wysyłane.
+  ograniczone przez `BPP_AI_MAX_FK_OPTIONS`. Nazwiska autorów i tytuły prac
+  z bazy **nie** są wysyłane,
+- **nazwy podobne do tych, o które prosi model**, gdy pytanie dotyczy
+  czasopisma, jednostki, wydawcy albo konferencji (patrz „Sprawdzanie nazw
+  w słownikach”).
 
 Nazwiska trafiają do dostawcy tylko wtedy, gdy użytkownik wpisze je w pytaniu.
 
