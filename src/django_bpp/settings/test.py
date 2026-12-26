@@ -202,3 +202,7 @@ DATABASES["default"].setdefault("OPTIONS", {}).update(  # noqa: F405
 # POL-on API: szczegóły pracowników po jednym (atrapy sesji HTTP w testach
 # zakładają kolejność zapytań); pobieranie równoległe ma osobne testy.
 POLON_API_ROWNOLEGLE_ZAPYTANIA = 1
+
+# Serwer z testów przeglądarkowych (Daphne) to osobny proces i nie widzi
+# skrzynki w pamięci, którą podstawia pytest. Bez tego łączyłby się z SMTP.
+EMAIL_BACKEND = "django.core.mail.backends.dummy.EmailBackend"
