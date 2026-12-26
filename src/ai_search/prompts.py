@@ -128,7 +128,7 @@ def _few_shot_text() -> str:
     return "\n".join(lines)
 
 
-def build_system(schema_text: str) -> list:
+def build_system(schema_text: str, dodatek: str = "") -> list:
     """Bloki `system` dla SDK anthropic.
 
     ``schema_text`` to gotowy, compact string ze ``schema_export.schema_for_llm``
@@ -137,6 +137,8 @@ def build_system(schema_text: str) -> list:
     z cache przy kolejnych/ponawianych zapytaniach. Pytanie użytkownika NIE
     jest tu zawarte — dokłada je wołający (translator.py) jako osobną
     wiadomość ``user``.
+
+    ``dodatek``: reguły na końcu, ważniejsze od poprzednich (czat).
     """
     text = (
         f"{HARD_RULES}\n"
@@ -146,4 +148,6 @@ def build_system(schema_text: str) -> list:
         f"{_few_shot_text()}\n\n"
         f"{funkcje.opis_dla_modelu()}"
     )
+    if dodatek:
+        text += f"\n\n{dodatek}"
     return [{"type": "text", "text": text, "cache_control": {"type": "ephemeral"}}]

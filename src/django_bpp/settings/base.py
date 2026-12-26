@@ -2569,7 +2569,13 @@ BPP_AI_API_KEY = env("BPP_AI_API_KEY", default="")
 BPP_AI_PRICE_INPUT = env("BPP_AI_PRICE_INPUT", default="", cast=str)
 BPP_AI_PRICE_OUTPUT = env("BPP_AI_PRICE_OUTPUT", default="", cast=str)
 BPP_AI_DAILY_BUDGET_PLN = env("BPP_AI_DAILY_BUDGET_PLN", default="10", cast=str)
+# Dzienny limit jednej osoby, żeby nie wyczerpała wspólnego limitu wszystkim.
+BPP_AI_USER_DAILY_BUDGET_PLN = env(
+    "BPP_AI_USER_DAILY_BUDGET_PLN", default="2", cast=str
+)
 BPP_AI_MONTHLY_BUDGET_PLN = env("BPP_AI_MONTHLY_BUDGET_PLN", default="50", cast=str)
+# Dokąd idą zgłoszenia użytkowników z czatu z bazą. Puste = bez zgłoszeń.
+BPP_AI_ZGLOSZENIA_EMAIL = env("BPP_AI_ZGLOSZENIA_EMAIL", default="support@iplweb.pl")
 BPP_AI_MAX_RETRIES = env("BPP_AI_MAX_RETRIES", default=1, cast=int)
 BPP_AI_LLM_TIMEOUT = env("BPP_AI_LLM_TIMEOUT", default=30, cast=int)
 BPP_AI_SCHEMA_CACHE_TTL = env("BPP_AI_SCHEMA_CACHE_TTL", default=86400, cast=int)

@@ -50,11 +50,29 @@ def _limity(u) -> list[tuple[dict, Decimal | None, Decimal | None]]:
     ]
 
 
-def check_budget() -> BudgetStatus:
-    """Twardy blok, gdy dzienny lub miesięczny budżet PLN jest wyczerpany."""
+def _limit_osoby(u) -> Decimal:
+    if u.limit_osoby is not None:
+        return u.limit_osoby
+    return Decimal(str(settings.BPP_AI_USER_DAILY_BUDGET_PLN))
+
+
+def check_budget(user=None) -> BudgetStatus:
+    """Twardy blok, gdy budżet PLN jest wyczerpany: dzienny lub miesięczny
+    wspólny albo dzienny osoby ``user`` (liczony w bieżącej uczelni)."""
     dzis = _poczatek_dnia()
+    u = ustawienia.biezace()
+    if user is not None and (
+        _wydano(dzis, user=user, uczelnia_id=u.uczelnia_id) >= _limit_osoby(u)
+    ):
+        return BudgetStatus(
+            ok=False,
+            reason=_(
+                "Twój dzienny limit pytań do AI został osiągnięty. "
+                "Spróbuj jutro lub użyj „szukaj zapytaniem”."
+            ),
+        )
     miesiac = dzis.replace(day=1)
-    for filtr, dzienny, miesieczny in _limity(ustawienia.biezace()):
+    for filtr, dzienny, miesieczny in _limity(u):
         if dzienny is not None and _wydano(dzis, **filtr) >= dzienny:
             return BudgetStatus(
                 ok=False,

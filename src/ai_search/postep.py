@@ -13,7 +13,10 @@ import uuid
 
 import redis
 from channels_broadcast.core import _send
+from django.utils import timezone
 from pydantic_core import from_json
+
+from ai_search import fx, pricing
 
 logger = logging.getLogger(__name__)
 
@@ -27,6 +30,19 @@ ODSTEP_LICZNIKA_S = 0.2
 def nazwa_kanalu(user, strona) -> str:
     """Kanał strony. Numer użytkownika w nazwie: patrz ``authorize_ai_channel``."""
     return f"ai_search.{user.pk}.{strona}"
+
+
+def _koszt(usage: dict) -> dict:
+    """Koszt odpowiedzi w złotych albo nic, gdy cena modelu jest nieznana."""
+    try:
+        if pricing.is_free():
+            return {"koszt": "0"}
+        usd = pricing.cost_usd_from_usage(
+            usage, pricing.active_prices(), timezone.localdate()
+        )
+    except pricing.UnknownPriceError:
+        return {}  # licznik to dodatek; brak ceny zgłasza kontrola limitów
+    return {"koszt": str(usd * fx.usd_to_pln_rate())}
 
 
 def authorize_ai_channel(user, channel_name) -> bool:
@@ -46,7 +62,7 @@ def kierunek(tresc: str) -> dict:
     """Do czego zmierza odpowiedź modelu, odczytane z urwanego jeszcze JSON-a.
 
     ``kierunek``: ``rekord`` albo ``autor`` (układa zapytanie o prace lub osoby),
-    ``strona`` (otwiera ranking lub tabelę) albo ``odmowa``; ``tekst``: dotychczas
+    ``strona`` (otwiera ranking lub tabelę), ``pytanie`` (dopytuje) albo ``odmowa``; ``tekst``: dotychczas
     napisane zapytanie lub wyjaśnienie. Pusty słownik = jeszcze nie wiadomo."""
     try:
         dane = from_json(tresc, allow_partial="trailing-strings")
@@ -54,6 +70,8 @@ def kierunek(tresc: str) -> dict:
         return {}  # jeszcze nic nie ma albo to nie JSON — oceni to backend
     if not isinstance(dane, dict):
         return {}
+    if pytanie := _tekst(dane.get("dopytaj")):  # tylko w czacie
+        return {"kierunek": "pytanie", "tekst": pytanie}
     if zapytanie := _tekst(dane.get("query")):
         # Pominięty model danych to rekord, jak w ``translator.do_sprawdzenia``.
         model = "autor" if dane.get("model") == "autor" else "rekord"
@@ -68,13 +86,15 @@ def kierunek(tresc: str) -> dict:
 class Postep:
     """Nadawca postępu; bez kanału (przeglądarka bez JavaScriptu) milczy."""
 
-    def __init__(self, kanal: str | None = None, pytanie: str = ""):
+    def __init__(self, kanal=None, pytanie: str = "", pokaz_koszt=False):
         #: Numer pytania na stronie: po „Anuluj” i zadaniu następnego stare jeszcze
         #: chwilę pracuje, a jego wiadomości nie mogą się mieszać z nowymi.
         self.pytanie = pytanie
         #: Pytanie wysłał nasz skrypt (oczekuje JSON-a, nie przekierowania).
         self.ze_skryptu = kanal is not None
         self.kanal = kanal
+        #: Koszt widzi tylko superużytkownik.
+        self.pokaz_koszt = pokaz_koszt
         self._zeruj()
 
     def _zeruj(self):
@@ -89,7 +109,11 @@ class Postep:
         except ValueError:
             return cls()  # zwykłe wysłanie formularza, bez skryptu
         numer = request.headers.get("X-BPP-AI-Pytanie", "")[:10]
-        return cls(nazwa_kanalu(request.user, strona), numer)
+        return cls(
+            nazwa_kanalu(request.user, strona),
+            numer,
+            pokaz_koszt=request.user.is_superuser,
+        )
 
     def _wyslij(self, **dane):
         if self.kanal is None:
@@ -131,6 +155,8 @@ class Postep:
 
     def koniec_odpowiedzi(self, usage: dict, tresc: str):
         """Cała odpowiedź i dokładne liczby od dostawcy."""
+        if self.kanal is None:
+            return
         self._wyslij(
             etap="odbieranie",
             tokeny=usage.get("output_tokens", 0),
@@ -138,5 +164,6 @@ class Postep:
                 usage.get(k, 0)
                 for k in ("input_tokens", "cache_read_tokens", "cache_write_tokens")
             ),
+            **(_koszt(usage) if self.pokaz_koszt else {}),
             **kierunek(tresc),
         )

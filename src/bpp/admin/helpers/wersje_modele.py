@@ -128,6 +128,7 @@ MODELE_BEZ_HISTORII = {
     # Logi i dzienniki (same są historią).
     "admin_dashboard.menuclick": "statystyka kliknięć menu",
     "ai_search.aisearchquery": "log pytań do AI z kosztem (tylko do odczytu)",
+    "ai_search.rozmowa": "rozmowy z AI (tylko do odczytu)",
     "axes.accessattempt": "log logowań",
     "axes.accessfailurelog": "log logowań",
     "axes.accesslog": "log logowań",

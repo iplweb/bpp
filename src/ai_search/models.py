@@ -1,10 +1,82 @@
+import uuid
 from decimal import Decimal
 
 from django.conf import settings
 from django.core.validators import MinValueValidator, RegexValidator
 from django.db import models
+from django.utils import timezone
 
 from bpp.fields import EncryptedTextField
+
+
+class Rozmowa(models.Model):
+    """Rozmowa w czacie z bazą (``ai_search.czat``). Widzi ją jej autor
+    i administratorzy (admin)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    uczelnia = models.ForeignKey(
+        "bpp.Uczelnia",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="+",
+    )
+    created = models.DateTimeField("rozpoczęta", auto_now_add=True)
+    zmieniona = models.DateTimeField("ostatnia wiadomość", auto_now=True)
+    tury = models.JSONField(
+        default=list,
+        blank=True,
+        help_text="Wiadomości i odpowiedzi po kolei (ai_search.czat.tura_z_wyniku).",
+    )
+    ustalone = models.JSONField(
+        "ustalone osoby",
+        default=dict,
+        blank=True,
+        help_text="Kogo użytkownik miał na myśli, podając nazwisko.",
+    )
+    czeka = models.JSONField(
+        "czeka na wybór osoby",
+        null=True,
+        blank=True,
+        help_text="Pytanie wstrzymane do wskazania osoby i osoby do wyboru.",
+    )
+    oznaczona = models.BooleanField(
+        "oznaczona przez AI",
+        default=False,
+        help_text="AI odmówiło odpowiedzi: wulgaryzmy albo temat spoza BPP.",
+    )
+    zgloszona = models.BooleanField(
+        "zgłoszona przez użytkownika",
+        default=False,
+        help_text="Użytkownik wysłał zgłoszenie do pomocy BPP.",
+    )
+
+    class Meta:
+        verbose_name = "rozmowa z AI"
+        verbose_name_plural = "rozmowy z AI"
+        ordering = ("-zmieniona",)
+
+    def __str__(self):
+        return f"{timezone.localtime(self.created):%Y-%m-%d %H:%M} ({len(self.tury)})"
+
+
+class AkceptacjaCzatu(models.Model):
+    """Użytkownik przeczytał, co czat wysyła do AI i co zapisuje."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    zakres = models.CharField(
+        max_length=100,
+        help_text="Wersja informacji i dostawca AI. Po zmianie pytamy ponownie.",
+    )
+    kiedy = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "akceptacja informacji o czacie z AI"
+        verbose_name_plural = "akceptacje informacji o czacie z AI"
+
+    def __str__(self):
+        return f"{self.user} ({self.zakres})"
 
 
 class AISearchQuery(models.Model):
@@ -27,6 +99,13 @@ class AISearchQuery(models.Model):
         "własny klucz uczelni",
         default=False,
         help_text="Koszt poniosła uczelnia (jej klucz), a nie klucz serwera.",
+    )
+    rozmowa = models.ForeignKey(
+        Rozmowa,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        help_text="Tylko pytania z czatu.",
     )
     pytanie = models.TextField()
     wygenerowany_query = models.TextField(blank=True, default="")
@@ -60,6 +139,18 @@ class AISearchQuery(models.Model):
     success = models.BooleanField(default=False)
     error = models.TextField(null=True, blank=True)  # noqa: DJ001
     retried = models.BooleanField(default=False)
+    zla_ocena = models.BooleanField(
+        "zła odpowiedź",
+        default=False,
+        help_text="Tak ocenił ją użytkownik czatu.",
+    )
+    naduzycie = models.CharField(
+        "nadużycie",
+        max_length=20,
+        blank=True,
+        default="",
+        help_text="Powód odmowy, gdy AI oznaczyło wiadomość w czacie.",
+    )
 
     class Meta:
         verbose_name = "zapytanie AI"
@@ -142,6 +233,16 @@ class UstawieniaAI(models.Model):
         blank=True,
         validators=[MinValueValidator(0)],
         help_text="Puste = limit z konfiguracji serwera.",
+    )
+    limit_osoby_pln = models.DecimalField(
+        "Limit dzienny na osobę (zł)",
+        max_digits=8,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(0)],
+        help_text="Żeby jedna osoba nie wyczerpała wspólnego limitu. "
+        "Puste = limit z konfiguracji serwera.",
     )
     # Tylko dla zestawu „inny”.
     rodzaj_api = models.CharField(

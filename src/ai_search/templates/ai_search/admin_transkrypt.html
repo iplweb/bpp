@@ -1,0 +1,43 @@
+{# Cała rozmowa dla administratora (ai_search.admin.RozmowaAdmin). #}
+<div class="ai-transkrypt">
+  {% for tura in tury %}
+    <div class="ai-transkrypt__pytanie">
+      <span class="ai-transkrypt__kto">👤 {{ rozmowa.user }}</span>
+      <div class="ai-transkrypt__tresc">{{ tura.pytanie }}</div>
+    </div>
+    <div class="ai-transkrypt__odpowiedz">
+      <span class="ai-transkrypt__kto">🤖 BPP</span>
+      {% if tura.rodzaj == "wynik" %}
+        <p>{% if tura.liczba is None %}Nie policzono wyników (trwało za długo).{% else %}Znaleziono {% if tura.o_prace %}prac{% else %}osób{% endif %}: {{ tura.liczba }}.{% endif %}
+          {% if tura.pozycje %}Użytkownik widział:{% endif %}</p>
+        {% if tura.pozycje %}
+          <ol>
+            {% for pozycja in tura.pozycje %}
+              {# xss-ok: opis_bibliograficzny_cache sanityzowany przez nh3 (safe_opis_bibliograficzny_html) #}
+              <li>{% if tura.o_prace %}{{ pozycja.opis_bibliograficzny_cache|safe }}{% else %}{{ pozycja }}{% endif %}</li>
+            {% endfor %}
+          </ol>
+        {% endif %}
+        <p>Zapytanie: <code>{{ tura.query }}</code></p>
+        <p><a href="{{ tura.adres_listy }}">Pokaż wyniki</a></p>
+      {% elif tura.rodzaj == "osoby" %}
+        <p>Do „{{ tura.nazwa }}” pasuje kilka osób. O którą chodzi?</p>
+        <ul>{% for osoba in tura.osoby %}<li>{{ osoba }}{% if osoba.aktualna_jednostka %}, {{ osoba.aktualna_jednostka }}{% endif %}, prac: {{ osoba.ile_prac }}</li>{% endfor %}</ul>
+      {% elif tura.rodzaj == "strona" %}
+        <p>{{ tura.opis }}{% if tura.adres %} <a href="{{ tura.adres }}">Otwórz</a>{% endif %}</p>
+      {% elif tura.rodzaj == "zgloszenie" %}
+        <p>Przygotowany szkic zgłoszenia:</p>
+        <div class="ai-transkrypt__tresc">{{ tura.tekst }}</div>
+      {% else %}
+        {% if tura.rodzaj == "naduzycie" %}<p class="ai-transkrypt__uwaga">🚩 AI oznaczyło tę wiadomość jako nadużycie.</p>{% endif %}
+        <div class="ai-transkrypt__tresc">{{ tura.tekst }}</div>
+        {% if tura.opcje %}<ul>{% for opcja in tura.opcje %}<li>{{ opcja }}</li>{% endfor %}</ul>{% endif %}
+      {% endif %}
+      {% if tura.zla %}<p class="ai-transkrypt__uwaga">👎 Użytkownik ocenił: zła odpowiedź.</p>{% endif %}
+      {% if tura.zgloszono %}
+        <div class="ai-transkrypt__uwaga">✉️ Zgłoszenie wysłane do pomocy BPP{% if tura.tresc_zgloszenia %}:<div class="ai-transkrypt__tresc">{{ tura.tresc_zgloszenia }}</div>{% else %}.{% endif %}</div>
+      {% endif %}
+      {% if tura.zuzycie %}<p>Tokeny: wysłane {{ tura.zuzycie.wyslane|floatformat:"0g" }}, odebrane {{ tura.zuzycie.odebrane|floatformat:"0g" }}.{% if tura.wpis %} <a href="{% url "admin:ai_search_aisearchquery_change" tura.wpis %}">Wpis w dzienniku</a>{% endif %}</p>{% endif %}
+    </div>
+  {% endfor %}
+</div>
