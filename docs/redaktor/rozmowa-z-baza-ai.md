@@ -79,8 +79,7 @@ tytuły książek). Może też dosłać podobne nazwy czasopism, jednostek, wyda
 i konferencji.
 
 BPP **nie wysyła** Twojego loginu, znalezionych prac ani listy osób do wyboru.
-Model nie loguje się do BPP i nie ma dostępu do jego API: zwraca tylko tekst,
-a szuka BPP.
+Czat niczego w bazie nie doda, nie zmieni ani nie usunie.
 
 Numery PESEL, numery kont i kart, adresy e-mail i adresy IP BPP zasłania przed
 wysłaniem: w rozmowie zobaczysz np. `[pesel]`. Oryginał nie jest też zapisywany.
