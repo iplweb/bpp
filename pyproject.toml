@@ -694,7 +694,7 @@ build-backend = "setuptools.build_meta"
 dev = [
     "bumpver>=2026.1132",
     "pytest-recording>=0.15.0",
-    "vcrpy>=9.4.2,<10",
+    "vcrpy>=10.0.0,<11",
     "towncrier>=26.9.0",
     # pytest-tqdm: jeden zagregowany pasek postepu na kontrolerze xdist
     # (zamiast rozjezdzajacych sie paskow pytest-sugar). Auto-on tylko w TTY
