@@ -32,9 +32,9 @@
 
         {# Bez „action”: POST idzie pod ten sam adres (z parametrami raportu), #}
         {# a odpowiedzią na niego jest raport albo plik eksportu. #}
-        <form method="post">
+        <form method="post" class="raport-captcha">
             {% csrf_token %}
-            <div class="autor-eksport__captcha">
+            <div class="raport-captcha__widget">
                 {{ form.captcha }}
                 {% if form.captcha.errors %}
                     <div class="callout alert">

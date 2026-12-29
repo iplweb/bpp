@@ -63,3 +63,24 @@ input[type="button"]:active {
 [data-czeka-na-altcha][hidden] {
   display: none !important;
 }
+
+// Strona weryfikacji przed raportem: widget ALTCHA, przycisk i objaśnienie
+// na środku, jedno pod drugim. Odstęp nad objaśnieniem znosi ujemny margines
+// `.help-text` z Foundation — bez niego tekst nachodził na widget.
+.raport-captcha {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+
+  .raport-captcha__widget {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+
+  .help-text {
+    margin-top: 1rem;
+  }
+}
