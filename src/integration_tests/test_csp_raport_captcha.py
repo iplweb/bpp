@@ -44,8 +44,17 @@ def test_captcha_raportu_pod_ostra_polityka(
 
     przycisk.click()
 
-    # Serwer przyjął rozwiązanie: ten sam adres pokazuje teraz raport.
+    # Serwer przyjął rozwiązanie: odpowiedzią jest raport.
     expect(page.get_by_text("pobierz jako XLSX")).to_be_visible()
     expect(page.locator("altcha-widget")).to_have_count(0)
     assert page.url == url
+    _sprawdz_brak_naruszen(page, bledy)
+
+    # Eksport z raportu to nowe żądanie — znów weryfikacja, a po niej plik.
+    page.get_by_text("pobierz jako XLSX").click()
+    przycisk = page.locator("[data-czeka-na-altcha]")
+    expect(przycisk).to_be_visible(timeout=30000)
+    with page.expect_download() as pobranie:
+        przycisk.click()
+    assert pobranie.value.suggested_filename.endswith(".xlsx")
     _sprawdz_brak_naruszen(page, bledy)

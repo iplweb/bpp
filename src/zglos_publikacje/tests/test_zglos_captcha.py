@@ -223,6 +223,123 @@ def test_pelny_przebieg_weryfikator_wolany_raz(
 
 
 # ---------------------------------------------------------------------------
+# Ważność weryfikacji (ZGLOS_CAPTCHA_WAZNOSC_MIN): po upływie czasu anonim
+#   musi przejść ALTCHA ponownie — ciasteczko sesji z zaliczoną weryfikacją
+#   nie działa bez końca.
+# ---------------------------------------------------------------------------
+def _krok0_zaliczony(webtest_app, challenge):
+    form = webtest_app.get(_url()).forms[0]
+    form["0-rodzaj"] = "POZOSTALE"
+    form["0-captcha"] = _fake_payload(challenge)
+    with _verify_ok():
+        return form.submit()
+
+
+def _za(sekundy):
+    from zglos_publikacje import views
+
+    return mock.patch.object(
+        views.time, "time", return_value=views.time.time() + sekundy
+    )
+
+
+def _cofnij_na_krok0(webtest_app, strona):
+    fields = list(strona.forms[0].submit_fields())
+    fields.append(("wizard_goto_step", "0"))
+    return webtest_app.post(_url(), params=fields)
+
+
+@pytest.mark.django_db
+@override_settings(ZGLOS_CAPTCHA_ENABLED=True)
+def test_domyslna_waznosc_weryfikacji_10_minut(webtest_app, uczelnia):
+    from zglos_publikacje.views import captcha_waznosc_s
+
+    assert captcha_waznosc_s() == 10 * 60
+    page1 = _krok0_zaliczony(webtest_app, "waznosc-1")
+    with _za(9 * 60):
+        assert b"<altcha-widget" not in _cofnij_na_krok0(webtest_app, page1).content
+    with _za(10 * 60 + 5):
+        assert b"<altcha-widget" in _cofnij_na_krok0(webtest_app, page1).content
+
+
+@pytest.mark.parametrize(
+    "ustawienie, oczekiwane_min", [(5, 5), (20, 20), (60, 20), (0, 1), (-3, 1)]
+)
+def test_waznosc_weryfikacji_przycinana_do_20_minut(
+    settings, ustawienie, oczekiwane_min
+):
+    from zglos_publikacje.views import captcha_waznosc_s
+
+    settings.ZGLOS_CAPTCHA_WAZNOSC_MIN = ustawienie
+    assert captcha_waznosc_s() == oczekiwane_min * 60
+
+
+@pytest.mark.django_db
+@override_settings(ZGLOS_CAPTCHA_ENABLED=True)
+def test_krok0_bez_captchy_nie_przedluza_waznosci(webtest_app, uczelnia):
+    page1 = _krok0_zaliczony(webtest_app, "waznosc-2")
+    with _za(9 * 60):
+        # Krok 0 wysłany ponownie w trakcie ważności — bez pola captcha.
+        krok0 = _cofnij_na_krok0(webtest_app, page1)
+        form = krok0.forms[0]
+        form["0-rodzaj"] = "POZOSTALE"
+        assert b"1-forma_dostepu" in form.submit().content
+    # 11 minut od ROZWIĄZANIA (2 od ponownego wysłania kroku 0) — wygasła.
+    with _za(11 * 60):
+        assert b"<altcha-widget" in _cofnij_na_krok0(webtest_app, page1).content
+
+
+@pytest.mark.django_db
+@override_settings(ZGLOS_CAPTCHA_ENABLED=True)
+def test_wygasla_weryfikacja_blokuje_wyslanie_zgloszenia(
+    webtest_app,
+    uczelnia,
+    typy_odpowiedzialnosci,
+    autor_jan_kowalski,
+    aktualna_jednostka,
+):
+    page1 = _krok0_zaliczony(webtest_app, "waznosc-3")
+    page1.forms[0]["1-forma_dostepu"] = "OTWARTY"
+    page2 = page1.forms[0].submit()
+
+    f2 = page2.forms[0]
+    f2["2-tytul_oryginalny"] = "Publikacja po terminie"
+    f2["2-rok"] = "2020"
+    if "2-email" in f2.fields:
+        f2["2-email"] = "zglaszajacy@test.pl"
+    if "2-strona_www" in f2.fields:
+        f2["2-strona_www"] = "https://example.com/"
+    if "2-zgoda_na_publikacje_pelnego_tekstu" in f2.fields:
+        f2["2-zgoda_na_publikacje_pelnego_tekstu"] = "True"
+    page3 = f2.submit()
+
+    f3 = page3.forms[0]
+    f3["3-0-autor"].force_value(autor_jan_kowalski.pk)
+    f3["3-0-jednostka"].force_value(aktualna_jednostka.pk)
+    with _za(11 * 60):
+        resp = f3.submit()
+        # Zgłoszenie nie powstało; kreator wrócił na krok 0 z weryfikacją.
+        assert Zgloszenie_Publikacji.objects.count() == 0
+        assert b"<altcha-widget" in resp.content
+        assert "Weryfikacja straciła ważność" in resp.text
+
+        # Ponowna weryfikacja; dane kroków zostały — wystarczy je potwierdzić.
+        form = resp.forms[0]
+        form["0-rodzaj"] = "POZOSTALE"
+        form["0-captcha"] = _fake_payload("waznosc-3b")
+        with _verify_ok():
+            strona = form.submit()
+        assert "Publikacja po terminie" not in strona.text  # krok 1
+        strona = strona.forms[0].submit()  # krok 1 → 2 (forma zapamiętana)
+        assert "Publikacja po terminie" in strona.text
+        strona = strona.forms[0].submit()  # krok 2 → 3
+        koniec = strona.forms[0].submit()  # krok 3 → done()
+
+    assert koniec.status_code == 200
+    assert Zgloszenie_Publikacji.objects.count() == 1
+
+
+# ---------------------------------------------------------------------------
 # Test 6: replay-protection na poziomie pola + LocMemCache. To samo rozwiązanie
 #   w dwóch niezależnych AltchaField → drugie odrzucone jako „already used".
 # ---------------------------------------------------------------------------

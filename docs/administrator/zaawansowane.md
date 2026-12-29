@@ -264,27 +264,32 @@ dwóm limitom, które ustawia się zmiennymi środowiskowymi:
 Raport z menu **raporty** może wymagać od niezalogowanych przejścia
 weryfikacji ALTCHA — włącza się to w definicji raportu (zob.
 [Weryfikacja (captcha) dla niezalogowanych](../redaktor/raporty-tabele-i-zrodla-danych.md#captcha-dla-niezalogowanych)).
-Po poprawnej weryfikacji serwer zapisuje w sesji przepustkę; jej zakres
-ustawia się zmiennymi środowiskowymi:
 
-| Zmienna | Domyślnie | Znaczenie |
-|---|---|---|
-| `DJANGO_BPP_NOWE_RAPORTY_CAPTCHA_WAZNOSC_MIN` | `30` | ile minut ważne jest jedno przejście weryfikacji |
-| `DJANGO_BPP_NOWE_RAPORTY_CAPTCHA_LIMIT_POBRAN` | `30` | ile pobrań (wyświetlenie raportu, sortowanie, eksport) obejmuje jedno przejście weryfikacji |
-
-- Po upływie czasu albo wyczerpaniu limitu pobrań niezalogowany
-  przechodzi weryfikację od nowa. Limit pobrań sprawia, że jednego
-  rozwiązania (jednego ciasteczka sesji) nie da się używać bez końca,
-  także z wielu adresów IP.
-- Licznik pobrań trzymany jest w cache (Redis), a każde rozwiązanie
-  weryfikacji można wykorzystać tylko raz.
+- Weryfikacja jest wymagana przy **każdym** wygenerowaniu raportu i każdym
+  eksporcie. Serwer nie zapisuje jej wyniku w sesji — nie ma ciasteczka,
+  które automat mógłby zdobyć raz i używać z wielu adresów IP.
+- Każde rozwiązanie działa tylko raz: użyte wyzwanie jest zapamiętywane
+  w cache (Redis) do końca jego ważności (20 minut).
 - Wymagany jest klucz `ALTCHA_HMAC_KEY` (ten sam co dla formularza zgłoszeń
   publikacji; `bpp-deploy` generuje go sam, ręcznie: `openssl rand -hex 32`).
   Bez klucza panel nie pozwoli włączyć opcji w definicji raportu.
 - Weryfikacja to dowód pracy liczony w przeglądarce: zatrzymuje automaty,
-  które nie wykonują JavaScriptu, a pozostałym podnosi koszt każdej paczki
-  pobrań. Nie zastępuje limitów ruchu na serwerze WWW przy ataku
-  wymierzonym w konkretną instalację.
+  które nie wykonują JavaScriptu, a pozostałym każe wykonać obliczenie przed
+  każdym raportem i każdym plikiem. Nie zastępuje limitów ruchu na serwerze
+  WWW przy ataku wymierzonym w konkretną instalację.
+
+## Weryfikacja (captcha) w formularzu zgłoszeń publikacji {#captcha-zgloszen}
+
+| Zmienna | Domyślnie | Znaczenie |
+|---|---|---|
+| `ZGLOS_CAPTCHA_ENABLED` | `False` | czy niezalogowany przechodzi weryfikację ALTCHA na początku formularza zgłoszenia publikacji |
+| `ZGLOS_CAPTCHA_WAZNOSC_MIN` | `10` | ile minut od przejścia weryfikacji niezalogowany może wysłać zgłoszenie; zakres 1–20 (wartości spoza zakresu są przycinane) |
+
+- Czas liczy się od rozwiązania weryfikacji. Gdy upłynie przed wysłaniem
+  zgłoszenia, formularz wraca do pierwszego kroku z komunikatem i prosi
+  o ponowną weryfikację; wpisane dane zostają — wystarczy potwierdzić
+  kolejne kroki.
+- Zalogowani nie przechodzą weryfikacji.
 
 ### Adres IP klienta za reverse proxy
 

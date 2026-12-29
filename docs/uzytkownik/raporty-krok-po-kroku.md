@@ -64,9 +64,10 @@ rocznego.
 
 !!! note "Weryfikacja dla niezalogowanych"
     Uczelnia może włączyć dla raportu weryfikację chroniącą przed automatami.
-    Osoba niezalogowana widzi wtedy przed raportem (i przed pobraniem pliku)
-    krótką weryfikację — liczy się sama, wystarczy poczekać kilka sekund
-    i kliknąć **„Pokaż raport”**. Po zalogowaniu weryfikacji nie ma.
+    Osoba niezalogowana widzi wtedy przed każdym raportem (i przed każdym
+    pobraniem pliku) krótką weryfikację — liczy się sama, wystarczy poczekać
+    kilka sekund i kliknąć **„Pokaż raport”** albo **„Pobierz plik”**.
+    Po zalogowaniu weryfikacji nie ma.
 
 !!! tip "Raport jednej osoby — szybciej ze strony autora"
     Na stronie autora, w sekcji **„Raport autora”**, są gotowe odnośniki:

@@ -2,7 +2,9 @@
 
 Tło: robot pobierał publiczny „Raport autorów” razem z sortowaniami
 i eksportami (``_export=xlsx/docx``) z tysięcy adresów IP. Z włączoną opcją
-niezalogowany najpierw przechodzi ALTCHA; zalogowany — bez zmian.
+niezalogowany przechodzi ALTCHA przed KAŻDYM raportem i eksportem (serwer
+niczego nie pamięta w sesji, rozwiązanie jest jednorazowe); zalogowany —
+bez zmian.
 
 Weryfikację PoW mockujemy jak w ``bpp/tests/test_profil/test_eksport_captcha``.
 """
@@ -18,7 +20,6 @@ from django.urls import reverse
 from model_bakery import baker
 
 from bpp.models.autor import Autor
-from nowe_raporty import captcha
 from nowe_raporty.admin import DefinicjaRaportuForm
 from nowe_raporty.models import DefinicjaRaportu
 from nowe_raporty.seeding import seed_default_reports
@@ -103,87 +104,98 @@ def test_post_bez_rozwiazania_odrzucony(z_captcha, client, url_raportu):
     resp = client.post(url_raportu)
     assert resp.status_code == 200
     assert "<altcha-widget" in resp.content.decode()
-    assert TRESC_RAPORTU not in client.get(url_raportu).content.decode()
+    assert TRESC_RAPORTU not in resp.content.decode()
 
 
 def test_post_z_blednym_rozwiazaniem_odrzucony(z_captcha, client, url_raportu):
     with mock.patch(VERIFY_TARGET, return_value=(False, "zły PoW")):
         resp = client.post(url_raportu, {"captcha": _fake_payload()})
     assert resp.status_code == 200
-    assert TRESC_RAPORTU not in client.get(url_raportu).content.decode()
+    assert TRESC_RAPORTU not in resp.content.decode()
 
 
 def test_podrobione_rozwiazanie_odrzuca_prawdziwa_weryfikacja(
     z_captcha, client, url_raportu
 ):
     # Bez mocka: payload bez poprawnego podpisu HMAC nie przechodzi.
-    resp = client.post(url_raportu, {"captcha": _fake_payload()})
+    resp = client.post(url_raportu + "?_export=xlsx", {"captcha": _fake_payload()})
     assert resp.status_code == 200
-    assert TRESC_RAPORTU not in client.get(url_raportu).content.decode()
+    assert "Content-Disposition" not in resp
+    assert TRESC_RAPORTU not in resp.content.decode()
 
 
-def test_po_weryfikacji_raport_sortowanie_i_eksporty(z_captcha, client, url_raportu):
-    adres = url_raportu + "?sortowanie=tytul"
-    resp = _rozwiaz(client, adres)
-    # Powrót pod ten sam adres, razem z parametrami.
-    assert resp.status_code == 302
-    assert resp["Location"] == adres
-
-    assert TRESC_RAPORTU in client.get(adres).content.decode()
-    # Kolejne żądania (eksporty) — bez ponownej weryfikacji.
-    for format in ("xlsx", "docx"):
-        resp = client.get(url_raportu, {"_export": format})
-        assert resp["Content-Disposition"].startswith("attachment")
+def test_poprawne_rozwiazanie_zwraca_raport(z_captcha, client, url_raportu):
+    resp = _rozwiaz(client, url_raportu + "?sortowanie=tytul")
+    # Raport jest odpowiedzią na ten POST — bez przekierowania.
+    assert resp.status_code == 200
+    assert TRESC_RAPORTU in resp.content.decode()
+    assert resp["Cache-Control"] == "no-store"
 
 
-def test_przepustka_nie_przenosi_sie_na_inna_sesje(z_captcha, client, url_raportu):
-    from django.test import Client
+@pytest.mark.parametrize("format", ["xlsx", "docx"])
+def test_poprawne_rozwiazanie_zwraca_eksport(z_captcha, client, url_raportu, format):
+    resp = _rozwiaz(client, f"{url_raportu}?_export={format}")
+    assert resp.status_code == 200
+    assert resp["Content-Disposition"].startswith("attachment")
+    assert f".{format}" in resp["Content-Disposition"]
 
+
+def test_kazde_zadanie_wymaga_nowej_weryfikacji(z_captcha, client, url_raportu):
+    # Po poprawnej weryfikacji serwer niczego nie pamięta: kolejne wejście,
+    # sortowanie i eksport — tą samą sesją — znów trafiają na weryfikację.
+    assert TRESC_RAPORTU in _rozwiaz(client, url_raportu).content.decode()
+
+    for parametry in ({}, {"sortowanie": "tytul"}, {"_export": "xlsx"}):
+        resp = client.get(url_raportu, parametry)
+        tresc = resp.content.decode()
+        assert "<altcha-widget" in tresc
+        assert TRESC_RAPORTU not in tresc
+        assert "Content-Disposition" not in resp
+
+
+def test_weryfikacja_nie_zostawia_sladu_w_sesji(z_captcha, client, url_raportu):
     _rozwiaz(client, url_raportu)
-    assert TRESC_RAPORTU in client.get(url_raportu).content.decode()
-    assert "<altcha-widget" in Client().get(url_raportu).content.decode()
-
-
-def test_przepustka_wygasa_po_czasie(z_captcha, client, url_raportu):
-    _rozwiaz(client, url_raportu)
-    assert TRESC_RAPORTU in client.get(url_raportu).content.decode()
-
-    pozniej = captcha.time.time() + captcha.waznosc_s() + 1
-    with mock.patch.object(captcha.time, "time", return_value=pozniej):
-        tresc = client.get(url_raportu).content.decode()
-    assert "<altcha-widget" in tresc
-    assert TRESC_RAPORTU not in tresc
-
-
-@pytest.mark.parametrize("cache_z_licznikami", [True, False])
-def test_przepustka_wygasa_po_limicie_pobran(
-    z_captcha, client, url_raportu, settings, cache_z_licznikami
-):
-    # Z cache'em z licznikami (produkcja: Redis) i bez (DummyCache w dev).
-    if cache_z_licznikami:
-        settings.CACHES = LOCMEM
-    settings.NOWE_RAPORTY_CAPTCHA_LIMIT_POBRAN = 3
-    _rozwiaz(client, url_raportu)
-    for _nr in range(3):
-        assert TRESC_RAPORTU in client.get(url_raportu).content.decode()
-    tresc = client.get(url_raportu, {"_export": "xlsx"}).content.decode()
-    assert "<altcha-widget" in tresc
-
-    # Nowa weryfikacja = nowa przepustka z pełnym limitem.
-    _rozwiaz(client, url_raportu)
-    assert TRESC_RAPORTU in client.get(url_raportu).content.decode()
+    assert [k for k in client.session.keys() if "captcha" in k.lower()] == []
 
 
 @override_settings(CACHES=LOCMEM)
-def test_rozwiazania_nie_da_sie_uzyc_dwa_razy(z_captcha, url_raportu):
+def test_rozwiazania_nie_da_sie_uzyc_dwa_razy(z_captcha, client, url_raportu):
     from django.test import Client
 
     with mock.patch(VERIFY_TARGET, return_value=(True, None)):
-        pierwszy = Client().post(url_raportu, {"captcha": _fake_payload("raz")})
-        drugi = Client().post(url_raportu, {"captcha": _fake_payload("raz")})
-    assert pierwszy.status_code == 302
-    assert drugi.status_code == 200
-    assert "<altcha-widget" in drugi.content.decode()
+        pierwszy = client.post(url_raportu, {"captcha": _fake_payload("raz")})
+        # Ta sama sesja i zupełnie inny klient (inny adres IP, to samo
+        # rozwiązanie) — oba odrzucone.
+        drugi = client.post(
+            url_raportu + "?_export=xlsx", {"captcha": _fake_payload("raz")}
+        )
+        trzeci = Client().post(url_raportu, {"captcha": _fake_payload("raz")})
+    assert TRESC_RAPORTU in pierwszy.content.decode()
+    for resp in (drugi, trzeci):
+        assert "Content-Disposition" not in resp
+        tresc = resp.content.decode()
+        assert "<altcha-widget" in tresc
+        assert TRESC_RAPORTU not in tresc
+
+
+@override_settings(CACHES=LOCMEM)
+def test_rozwiazanie_z_raportu_nie_dziala_w_innym_formularzu(
+    z_captcha, client, url_raportu
+):
+    # Wspólna pamięć użytych wyzwań z django-altcha (eksport autora, zgłoszenia).
+    from django_altcha import is_challenge_used
+
+    with mock.patch(VERIFY_TARGET, return_value=(True, None)):
+        client.post(url_raportu, {"captcha": _fake_payload("wspolne")})
+    assert is_challenge_used("wspolne")
+
+
+@pytest.mark.parametrize("payload", ["to-nie-base64!", "e30=", "WzFd"])
+def test_uszkodzone_rozwiazanie_odrzucone(z_captcha, client, url_raportu, payload):
+    with mock.patch(VERIFY_TARGET, return_value=(True, None)):
+        resp = client.post(url_raportu, {"captcha": payload})
+    assert resp.status_code == 200
+    assert TRESC_RAPORTU not in resp.content.decode()
 
 
 def test_zalogowany_bez_weryfikacji(z_captcha, client, url_raportu, normal_django_user):

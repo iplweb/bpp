@@ -31,14 +31,14 @@
         </div>
 
         {# Bez „action”: POST idzie pod ten sam adres (z parametrami raportu), #}
-        {# a po weryfikacji serwer przekierowuje z powrotem na raport. #}
+        {# a odpowiedzią na niego jest raport albo plik eksportu. #}
         <form method="post">
             {% csrf_token %}
             <div class="autor-eksport__captcha">
                 {{ form.captcha }}
                 {% if form.captcha.errors %}
                     <div class="callout alert">
-                        {% translate "Weryfikacja nie powiodła się — poczekaj, aż się zakończy, i spróbuj ponownie." %}
+                        {% translate "Weryfikacja nie powiodła się albo została już wykorzystana — poczekaj, aż zakończy się nowa, i spróbuj ponownie." %}
                     </div>
                 {% endif %}
             </div>
@@ -51,6 +51,13 @@
                     <span class="fi-graph-trend"></span> {% translate "Pokaż raport" %}
                 {% endif %}
             </button>
+            <p class="help-text">
+                {% if eksport %}
+                    {% translate "Każde pobranie pliku wymaga osobnej weryfikacji." %}
+                {% else %}
+                    {% translate "Każde wyświetlenie raportu i każde pobranie pliku wymaga osobnej weryfikacji." %}
+                {% endif %}
+            </p>
             <noscript>
                 <div class="callout warning">
                     {% translate "Weryfikacja wymaga włączonej obsługi JavaScript w przeglądarce." %}

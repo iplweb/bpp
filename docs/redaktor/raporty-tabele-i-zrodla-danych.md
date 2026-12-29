@@ -211,12 +211,13 @@ Co się zmienia po włączeniu:
   „sprawdzamy, czy po drugiej stronie jest człowiek”. Weryfikacja liczy się
   sama w przeglądarce (zwykle kilka sekund), po czym pojawia się przycisk
   **„Pokaż raport”** (albo **„Pobierz plik”**, gdy weszła odnośnikiem do
-  eksportu). To samo dotyczy eksportów do Worda i XLSX oraz wejścia wprost
-  z adresu lub zakładki.
-- Jedno przejście weryfikacji wystarcza na **30 minut i 30 pobrań**
-  (wyświetlenie raportu, zmiana sortowania i każdy eksport liczą się
-  osobno) — w tym czasie można oglądać raporty kolejnych osób bez ponownej
-  weryfikacji. Potem strona weryfikacji pokaże się ponownie.
+  eksportu).
+- Weryfikacja jest wymagana **za każdym razem**: każde wyświetlenie raportu,
+  każda zmiana sortowania i każdy eksport do Worda lub XLSX to osobna
+  weryfikacja — także przy wejściu wprost z adresu lub zakładki. Serwer nie
+  zapamiętuje, że ktoś już ją przeszedł, a jedno rozwiązanie działa tylko
+  raz; dzięki temu automat nie może przejść weryfikacji raz i korzystać
+  z niej z tysięcy adresów.
 - **Osoby zalogowane** nie przechodzą weryfikacji — dla nich nic się nie
   zmienia.
 - Formularz raportu (wybór autora i lat) pozostaje dostępny bez weryfikacji.
