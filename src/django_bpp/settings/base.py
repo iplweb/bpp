@@ -143,6 +143,10 @@ env = environ.Env(
     # limit startów na IP na godzinę i limit zadań w kolejce (0 = brak).
     DJANGO_BPP_EKSPORT_AUTORA_LIMIT_ANON_IP_NA_GODZINE=(int, 10),
     DJANGO_BPP_EKSPORT_AUTORA_LIMIT_ANON_W_KOLEJCE=(int, 20),
+    # Raporty z weryfikacją (captcha) dla niezalogowanych: jak długo ważne
+    # jest jedno przejście weryfikacji (minuty) i na ile pobrań raportu.
+    DJANGO_BPP_NOWE_RAPORTY_CAPTCHA_WAZNOSC_MIN=(int, 30),
+    DJANGO_BPP_NOWE_RAPORTY_CAPTCHA_LIMIT_POBRAN=(int, 30),
     #
     # Widget wsparcia Freshdesk (Freshworks) — patrz
     # docs/administrator/widget-wsparcia-freshdesk.md
@@ -1250,6 +1254,12 @@ EKSPORT_AUTORA_LIMIT_ANON_IP_NA_GODZINE = env(
 EKSPORT_AUTORA_LIMIT_ANON_W_KOLEJCE = env(
     "DJANGO_BPP_EKSPORT_AUTORA_LIMIT_ANON_W_KOLEJCE"
 )
+# Raporty z włączoną opcją „Weryfikacja (captcha) dla niezalogowanych”
+# (``DefinicjaRaportu``): jedno przejście weryfikacji jest ważne tyle minut
+# i na tyle pobrań (wyświetlenie, sortowanie, eksport) — patrz
+# ``nowe_raporty/captcha.py``.
+NOWE_RAPORTY_CAPTCHA_WAZNOSC_MIN = env("DJANGO_BPP_NOWE_RAPORTY_CAPTCHA_WAZNOSC_MIN")
+NOWE_RAPORTY_CAPTCHA_LIMIT_POBRAN = env("DJANGO_BPP_NOWE_RAPORTY_CAPTCHA_LIMIT_POBRAN")
 INSTALLED_APPS += ["django_altcha"]
 
 # Widget wsparcia Freshdesk: osobne widgety dla zalogowanych i anonimów.

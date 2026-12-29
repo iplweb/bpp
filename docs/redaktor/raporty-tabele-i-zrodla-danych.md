@@ -190,3 +190,41 @@ więc efekt zmiany widać od razu. W formularzu źródła danych jest też odno�
 
 Przycisk **„otwórz do edycji”** nad raportem, jak dotąd, otwiera w nowej
 karcie definicję raportu (szablon i sekcje).
+
+## Weryfikacja (captcha) dla niezalogowanych {#captcha-dla-niezalogowanych}
+
+Raport z poziomem dostępu **„Wszyscy (także niezalogowani)”** może pobrać
+każdy — także automat, który w krótkim czasie generuje tysiące raportów,
+sortowań i eksportów, obciążając serwer. Żeby zostawić raport publicznym,
+a zatrzymać automaty, włącz weryfikację:
+
+1. Moduł redagowania → **Raporty** → **Raporty w menu strony** → wybierz
+   raport (np. „Raport autorów”).
+2. W sekcji **„Uprawnienia i widoczność”** zaznacz **„Weryfikacja (captcha)
+   dla niezalogowanych”** i zapisz.
+
+Opcja jest domyślnie wyłączona i ustawia się ją osobno dla każdego raportu.
+
+Co się zmienia po włączeniu:
+
+- **Osoba niezalogowana** — zamiast raportu widzi najpierw stronę
+  „sprawdzamy, czy po drugiej stronie jest człowiek”. Weryfikacja liczy się
+  sama w przeglądarce (zwykle kilka sekund), po czym pojawia się przycisk
+  **„Pokaż raport”** (albo **„Pobierz plik”**, gdy weszła odnośnikiem do
+  eksportu). To samo dotyczy eksportów do Worda i XLSX oraz wejścia wprost
+  z adresu lub zakładki.
+- Jedno przejście weryfikacji wystarcza na **30 minut i 30 pobrań**
+  (wyświetlenie raportu, zmiana sortowania i każdy eksport liczą się
+  osobno) — w tym czasie można oglądać raporty kolejnych osób bez ponownej
+  weryfikacji. Potem strona weryfikacji pokaże się ponownie.
+- **Osoby zalogowane** nie przechodzą weryfikacji — dla nich nic się nie
+  zmienia.
+- Formularz raportu (wybór autora i lat) pozostaje dostępny bez weryfikacji.
+
+Weryfikacja (ALTCHA) działa w całości na serwerze BPP i w przeglądarce
+użytkownika: nie korzysta z usług firm trzecich i nie wysyła nigdzie danych
+użytkownika. Wymaga włączonej obsługi JavaScript.
+
+Jeśli przy zapisie pojawi się komunikat o braku klucza `ALTCHA_HMAC_KEY`,
+zgłoś to administratorowi serwera — zob.
+[Konfiguracja zaawansowana](../administrator/zaawansowane.md#captcha-raportow).

@@ -50,6 +50,15 @@ class DefinicjaRaportu(models.Model):
         choices=DOSTEP_CHOICES,
         default=DOSTEP_ZALOGOWANI,
     )
+    captcha_dla_niezalogowanych = models.BooleanField(
+        "Weryfikacja (captcha) dla niezalogowanych",
+        default=False,
+        help_text="Osoba niezalogowana, zanim zobaczy raport i pobierze jego "
+        "eksporty (Word, XLSX), musi przejść weryfikację chroniącą przed "
+        "automatami. Weryfikacja odbywa się w przeglądarce, bez usług firm "
+        "trzecich; zalogowani jej nie przechodzą. Ma znaczenie tylko przy "
+        "poziomie dostępu „Wszyscy”.",
+    )
     wymagane_grupy = models.ManyToManyField(
         Group,
         verbose_name="Wymagane grupy",

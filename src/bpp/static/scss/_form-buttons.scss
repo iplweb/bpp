@@ -55,3 +55,11 @@ input[type="button"]:active {
     text-decoration: none;
   }
 }
+
+// Przycisk czekający na weryfikację ALTCHA (eksport publikacji autora, raport
+// z captchą dla niezalogowanych) startuje z atrybutem `hidden`. Klasa `.button`
+// ustawia `display: inline-block` i wygrywa z domyślnym stylem `[hidden]`,
+// więc bez tej reguły przycisk byłby widoczny przed końcem weryfikacji.
+[data-czeka-na-altcha][hidden] {
+  display: none !important;
+}

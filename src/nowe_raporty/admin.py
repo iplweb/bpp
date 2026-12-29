@@ -12,6 +12,7 @@ from bpp.admin.helpers.djangoql import (
 )
 
 from . import ikony
+from .captcha import klucz_altcha_jest_placeholderem
 from .models import DefinicjaRaportu, utworz_definicje_dla
 from .powrot import adres_powrotu
 
@@ -45,6 +46,18 @@ class DefinicjaRaportuForm(forms.ModelForm):
         model = DefinicjaRaportu
         # Admin i tak bierze listę pól z ``fieldsets``; tu tylko pole własne.
         fields = ["ikona"]
+
+    def clean_captcha_dla_niezalogowanych(self):
+        wlaczona = self.cleaned_data.get("captcha_dla_niezalogowanych")
+        if wlaczona and klucz_altcha_jest_placeholderem():
+            # Ze znanym kluczem rozwiązanie da się podrobić bez liczenia —
+            # opcja wyglądałaby na włączoną, a nie chroniłaby przed niczym.
+            raise forms.ValidationError(
+                "Nie można włączyć weryfikacji: na serwerze nie ustawiono "
+                "klucza ALTCHA_HMAC_KEY. Poproś administratora serwera "
+                "o jego ustawienie."
+            )
+        return wlaczona
 
 
 class BppReportAdmin(ReportAdmin):
@@ -124,6 +137,7 @@ class DefinicjaRaportuAdmin(admin.ModelAdmin):
         "poziom",
         "report",
         "poziom_dostepu",
+        "captcha_dla_niezalogowanych",
         "aktywny",
         "kolejnosc",
     ]
@@ -150,7 +164,12 @@ class DefinicjaRaportuAdmin(admin.ModelAdmin):
         (
             "Uprawnienia i widoczność",
             {
-                "fields": ["poziom_dostepu", "wymagane_grupy", "uczelnie"],
+                "fields": [
+                    "poziom_dostepu",
+                    "captcha_dla_niezalogowanych",
+                    "wymagane_grupy",
+                    "uczelnie",
+                ],
                 "description": "Kto widzi raport (poziom dostępu + opcjonalne "
                 "grupy) i na stronach których uczelni się pojawia "
                 "(puste = wszędzie).",
