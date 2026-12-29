@@ -1,6 +1,7 @@
 """Captcha (ALTCHA) przed raportem dla osób niezalogowanych — jako opcja.
 
-Włącza ją pole ``DefinicjaRaportu.captcha_dla_niezalogowanych``. Mechanizm
+Włącza ją poziom dostępu ``DefinicjaRaportu.DOSTEP_WSZYSCY_CAPTCHA``
+(domyślny dla raportów publicznych). Mechanizm
 ten sam co przy eksporcie publikacji autora (``bpp.views.eksport_autora``):
 ALTCHA liczona w przeglądarce, weryfikowana na serwerze, bez usług firm
 trzecich.
@@ -94,10 +95,14 @@ class CaptchaDlaNiezalogowanychMixin:
     captcha_template_name = "nowe_raporty/captcha.html"
 
     def captcha_wymagana(self, request) -> bool:
-        return (
-            self.definicja.captcha_dla_niezalogowanych
-            and not request.user.is_authenticated
-        )
+        if request.user.is_authenticated:
+            return False
+        if self.definicja.poziom_dostepu != self.definicja.DOSTEP_WSZYSCY_CAPTCHA:
+            return False
+        # Bez prawdziwego klucza rozwiązanie da się podrobić bez liczenia:
+        # weryfikacja byłaby pozorna, więc jej nie pokazujemy (raport działa
+        # jak przy poziomie „bez weryfikacji”).
+        return not klucz_altcha_jest_placeholderem()
 
     def dispatch(self, request, *args, **kwargs):
         if not self.captcha_wymagana(request):

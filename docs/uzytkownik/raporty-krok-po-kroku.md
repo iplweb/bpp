@@ -63,8 +63,9 @@ rocznego.
     ![Wynik raportu jednostki z przyciskami „pobierz jako MS Word” i „pobierz jako XLSX”](../images/uzytkownik/raporty/03-raport-jednostek-wynik.png)
 
 !!! note "Weryfikacja dla niezalogowanych"
-    Uczelnia może włączyć dla raportu weryfikację chroniącą przed automatami.
-    Osoba niezalogowana widzi wtedy przed każdym raportem (i przed każdym
+    Raport dostępny bez logowania jest zwykle chroniony weryfikacją przed
+    automatami (uczelnia może ją wyłączyć). Osoba niezalogowana widzi przed
+    każdym raportem (i przed każdym
     pobraniem pliku) krótką weryfikację — liczy się sama, wystarczy poczekać
     kilka sekund i kliknąć **„Pokaż raport”** albo **„Pobierz plik”**.
     Po zalogowaniu weryfikacji nie ma.

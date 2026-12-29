@@ -261,8 +261,9 @@ dwóm limitom, które ustawia się zmiennymi środowiskowymi:
 
 ## Weryfikacja (captcha) raportów dla niezalogowanych {#captcha-raportow}
 
-Raport z menu **raporty** może wymagać od niezalogowanych przejścia
-weryfikacji ALTCHA — włącza się to w definicji raportu (zob.
+Raport z menu **raporty** dostępny dla wszystkich domyślnie wymaga od
+niezalogowanych przejścia weryfikacji ALTCHA — ustawia się to poziomem
+dostępu w definicji raportu (zob.
 [Weryfikacja (captcha) dla niezalogowanych](../redaktor/raporty-tabele-i-zrodla-danych.md#captcha-dla-niezalogowanych)).
 
 - Weryfikacja jest wymagana przy **każdym** wygenerowaniu raportu i każdym
@@ -272,7 +273,12 @@ weryfikacji ALTCHA — włącza się to w definicji raportu (zob.
   w cache (Redis) do końca jego ważności (20 minut).
 - Wymagany jest klucz `ALTCHA_HMAC_KEY` (ten sam co dla formularza zgłoszeń
   publikacji; `bpp-deploy` generuje go sam, ręcznie: `openssl rand -hex 32`).
-  Bez klucza panel nie pozwoli włączyć opcji w definicji raportu.
+  Bez klucza weryfikacja **nie wyświetla się** (raport z poziomem „po
+  weryfikacji” jest wtedy dostępny od razu), a panel nie pozwoli wybrać
+  tego poziomu w definicji raportu.
+- Weryfikacja działa tylko na stronie serwowanej przez **https** (wymóg
+  przeglądarek) — na stronie po zwykłym http niezalogowany nie przejdzie
+  weryfikacji; ustaw wtedy raportowi poziom „bez weryfikacji”.
 - Weryfikacja to dowód pracy liczony w przeglądarce: zatrzymuje automaty,
   które nie wykonują JavaScriptu, a pozostałym każe wykonać obliczenie przed
   każdym raportem i każdym plikiem. Nie zastępuje limitów ruchu na serwerze

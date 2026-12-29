@@ -392,7 +392,11 @@ def tracker(trujace_dane):
 
 @pytest.fixture
 def raporty_domyslne(db):
-    """Domyślne definicje nowych raportów (m.in. „raport-autorow”)."""
-    from nowe_raporty.seeding import seed_default_reports
+    """Domyślne definicje nowych raportów (m.in. „raport-autorow”).
 
-    seed_default_reports()
+    Bez weryfikacji (captcha): test ma dostać jako anonim wynik raportu,
+    a nie stronę weryfikacji, na której nie ma danych do sprawdzenia.
+    """
+    from nowe_raporty.tests.pomocnicze import seed_raporty_bez_weryfikacji
+
+    seed_raporty_bez_weryfikacji()

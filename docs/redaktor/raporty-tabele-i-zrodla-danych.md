@@ -193,19 +193,28 @@ karcie definicję raportu (szablon i sekcje).
 
 ## Weryfikacja (captcha) dla niezalogowanych {#captcha-dla-niezalogowanych}
 
-Raport z poziomem dostępu **„Wszyscy (także niezalogowani)”** może pobrać
-każdy — także automat, który w krótkim czasie generuje tysiące raportów,
-sortowań i eksportów, obciążając serwer. Żeby zostawić raport publicznym,
-a zatrzymać automaty, włącz weryfikację:
+Raport dostępny dla wszystkich może pobrać każdy — także automat, który
+w krótkim czasie generuje tysiące raportów, sortowań i eksportów, obciążając
+serwer. Dlatego pole **„Poziom dostępu”** raportu ma dwa warianty dostępu
+publicznego:
+
+| Poziom dostępu | Osoba niezalogowana |
+|---|---|
+| **Wszyscy — niezalogowani po weryfikacji (captcha)** | widzi raport i pobiera eksport po krótkiej weryfikacji |
+| **Wszyscy — niezalogowani bez weryfikacji** | widzi raport od razu |
+
+Raport publiczny jest domyślnie **za weryfikacją**: tak zakłada się „Raport
+autorów” w nowej instalacji, a przy aktualizacji wszystkie raporty dostępne
+dotąd dla wszystkich przeszły na ten poziom. Żeby to zmienić:
 
 1. Moduł redagowania → **Raporty** → **Raporty w menu strony** → wybierz
    raport (np. „Raport autorów”).
-2. W sekcji **„Uprawnienia i widoczność”** zaznacz **„Weryfikacja (captcha)
-   dla niezalogowanych”** i zapisz.
+2. W sekcji **„Uprawnienia i widoczność”** wybierz **„Poziom dostępu”**
+   i zapisz.
 
-Opcja jest domyślnie wyłączona i ustawia się ją osobno dla każdego raportu.
+Poziom ustawia się osobno dla każdego raportu.
 
-Co się zmienia po włączeniu:
+Jak działa poziom „po weryfikacji”:
 
 - **Osoba niezalogowana** — zamiast raportu widzi najpierw stronę
   „sprawdzamy, czy po drugiej stronie jest człowiek”. Weryfikacja liczy się
@@ -226,6 +235,8 @@ Weryfikacja (ALTCHA) działa w całości na serwerze BPP i w przeglądarce
 użytkownika: nie korzysta z usług firm trzecich i nie wysyła nigdzie danych
 użytkownika. Wymaga włączonej obsługi JavaScript.
 
-Jeśli przy zapisie pojawi się komunikat o braku klucza `ALTCHA_HMAC_KEY`,
-zgłoś to administratorowi serwera — zob.
+Weryfikacja wymaga klucza `ALTCHA_HMAC_KEY` ustawionego na serwerze. Bez
+niego weryfikacja się nie wyświetla (raport działa jak „bez weryfikacji”),
+a panel nie pozwoli wybrać poziomu „po weryfikacji” — pojawi się komunikat
+o braku klucza. Zgłoś to wtedy administratorowi serwera — zob.
 [Konfiguracja zaawansowana](../administrator/zaawansowane.md#captcha-raportow).

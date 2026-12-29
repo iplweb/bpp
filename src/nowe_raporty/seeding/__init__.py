@@ -36,8 +36,10 @@ from . import definicje as d
 # uprawnienia DefinicjaRaportu: (poziom_dostepu, nazwa_grupy_lub_None, aktywny).
 # Zachowuje 1:1 semantykę Uczelnia.sprawdz_uprawnienie (patrz test parytetu).
 _OPCJA_NA_DOSTEP = {
+    # Raport publiczny zakładamy od razu za weryfikacją (captcha): chroni
+    # przed robotami masowo pobierającymi raport i jego eksporty.
     OpcjaWyswietlaniaField.POKAZUJ_ZAWSZE: (
-        DefinicjaRaportu.DOSTEP_WSZYSCY,
+        DefinicjaRaportu.DOSTEP_WSZYSCY_CAPTCHA,
         None,
         True,
     ),

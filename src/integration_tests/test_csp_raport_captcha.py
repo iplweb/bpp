@@ -26,7 +26,7 @@ def test_captcha_raportu_pod_ostra_polityka(
     from nowe_raporty.models import DefinicjaRaportu
 
     DefinicjaRaportu.objects.filter(slug="raport-autorow").update(
-        captcha_dla_niezalogowanych=True
+        poziom_dostepu=DefinicjaRaportu.DOSTEP_WSZYSCY_CAPTCHA
     )
     bledy = _wymus_ostra_polityke(page)
     url = channels_live_server.url + reverse(

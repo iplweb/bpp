@@ -1,7 +1,7 @@
-"""Opcja „Weryfikacja (captcha) dla niezalogowanych” na raporcie.
+"""Poziom dostępu „Wszyscy — niezalogowani po weryfikacji (captcha)”.
 
 Tło: robot pobierał publiczny „Raport autorów” razem z sortowaniami
-i eksportami (``_export=xlsx/docx``) z tysięcy adresów IP. Z włączoną opcją
+i eksportami (``_export=xlsx/docx``) z tysięcy adresów IP. Przy tym poziomie
 niezalogowany przechodzi ALTCHA przed KAŻDYM raportem i eksportem (serwer
 niczego nie pamięta w sesji, rozwiązanie jest jednorazowe); zalogowany —
 bez zmian.
@@ -40,13 +40,17 @@ def _fake_payload(challenge=None):
 
 @pytest.fixture
 def definicja(typy_odpowiedzialnosci):
-    seed_default_reports()  # raport-autorow -> WSZYSCY (anonim widzi)
-    return DefinicjaRaportu.objects.get(slug="raport-autorow")
+    """Raport autorów przestawiony na dostęp BEZ weryfikacji."""
+    seed_default_reports()
+    definicja = DefinicjaRaportu.objects.get(slug="raport-autorow")
+    definicja.poziom_dostepu = DefinicjaRaportu.DOSTEP_WSZYSCY
+    definicja.save()
+    return definicja
 
 
 @pytest.fixture
 def z_captcha(definicja):
-    definicja.captcha_dla_niezalogowanych = True
+    definicja.poziom_dostepu = DefinicjaRaportu.DOSTEP_WSZYSCY_CAPTCHA
     definicja.save()
     return definicja
 
@@ -64,8 +68,13 @@ def _rozwiaz(client, url):
         return client.post(url, {"captcha": _fake_payload()})
 
 
-def test_domyslnie_wylaczona(definicja, client, url_raportu):
-    assert definicja.captcha_dla_niezalogowanych is False
+def test_raport_publiczny_zaklada_sie_za_weryfikacja(typy_odpowiedzialnosci):
+    seed_default_reports()
+    definicja = DefinicjaRaportu.objects.get(slug="raport-autorow")
+    assert definicja.poziom_dostepu == DefinicjaRaportu.DOSTEP_WSZYSCY_CAPTCHA
+
+
+def test_bez_weryfikacji_anonim_widzi_raport_od_razu(definicja, client, url_raportu):
     tresc = client.get(url_raportu).content.decode()
     assert TRESC_RAPORTU in tresc
     assert "<altcha-widget" not in tresc
@@ -243,16 +252,56 @@ def _formularz_admina(definicja, **zmiany):
     return klasa(_dane_formularza(definicja, **zmiany), instance=definicja)
 
 
-def test_admin_wlacza_opcje(definicja):
-    form = _formularz_admina(definicja, captcha_dla_niezalogowanych="on")
+Z_CAPTCHA = DefinicjaRaportu.DOSTEP_WSZYSCY_CAPTCHA
+
+
+def test_admin_wlacza_weryfikacje(definicja):
+    form = _formularz_admina(definicja, poziom_dostepu=Z_CAPTCHA)
     assert form.is_valid(), form.errors
-    assert form.save().captcha_dla_niezalogowanych is True
+    assert form.save().poziom_dostepu == Z_CAPTCHA
 
 
-def test_admin_nie_wlacza_opcji_bez_klucza(definicja, settings):
+def test_admin_nie_wlacza_weryfikacji_bez_klucza(definicja, settings):
     settings.ALTCHA_HMAC_KEY = settings.ALTCHA_HMAC_KEY_UNSET
-    form = _formularz_admina(definicja, captcha_dla_niezalogowanych="on")
+    form = _formularz_admina(definicja, poziom_dostepu=Z_CAPTCHA)
     assert not form.is_valid()
-    assert "ALTCHA_HMAC_KEY" in str(form.errors["captcha_dla_niezalogowanych"])
-    # Wyłączoną opcję da się zapisać także bez klucza.
+    assert "ALTCHA_HMAC_KEY" in str(form.errors["poziom_dostepu"])
+    # Pozostałe poziomy da się zapisać także bez klucza.
     assert _formularz_admina(definicja).is_valid()
+
+
+def test_admin_bez_klucza_zapisuje_raport_juz_za_weryfikacja(z_captcha, settings):
+    # Po migracji raport ma ten poziom także tam, gdzie klucza nie ma —
+    # zmiana innych pól nie może być przez to zablokowana.
+    settings.ALTCHA_HMAC_KEY = settings.ALTCHA_HMAC_KEY_UNSET
+    assert _formularz_admina(z_captcha, nazwa="Inna nazwa").is_valid()
+
+
+def test_bez_klucza_weryfikacja_sie_nie_wyswietla(
+    z_captcha, client, url_raportu, settings
+):
+    settings.ALTCHA_HMAC_KEY = settings.ALTCHA_HMAC_KEY_UNSET
+    tresc = client.get(url_raportu).content.decode()
+    assert TRESC_RAPORTU in tresc
+    assert "<altcha-widget" not in tresc
+
+
+def test_migracja_przestawia_raporty_publiczne_na_weryfikacje(definicja):
+    from importlib import import_module
+
+    from django.apps import apps
+
+    migracja = import_module("nowe_raporty.migrations.0005_dostep_wszyscy_za_captcha")
+    zalogowani = baker.make(
+        DefinicjaRaportu, poziom_dostepu=DefinicjaRaportu.DOSTEP_ZALOGOWANI
+    )
+
+    migracja.wszyscy_za_captcha(apps, None)
+    definicja.refresh_from_db()
+    zalogowani.refresh_from_db()
+    assert definicja.poziom_dostepu == Z_CAPTCHA
+    assert zalogowani.poziom_dostepu == DefinicjaRaportu.DOSTEP_ZALOGOWANI
+
+    migracja.captcha_na_wszyscy(apps, None)
+    definicja.refresh_from_db()
+    assert definicja.poziom_dostepu == DefinicjaRaportu.DOSTEP_WSZYSCY

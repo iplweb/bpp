@@ -22,12 +22,17 @@ class DefinicjaRaportu(models.Model):
         (POZIOM_AUTOR, "Autor"),
     ]
 
+    DOSTEP_WSZYSCY_CAPTCHA = "wszyscy_captcha"
     DOSTEP_WSZYSCY = "wszyscy"
     DOSTEP_ZALOGOWANI = "zalogowani"
     DOSTEP_STAFF = "staff"
     DOSTEP_SUPERUSER = "superuser"
     DOSTEP_CHOICES = [
-        (DOSTEP_WSZYSCY, "Wszyscy (także niezalogowani)"),
+        (
+            DOSTEP_WSZYSCY_CAPTCHA,
+            "Wszyscy — niezalogowani po weryfikacji (captcha)",
+        ),
+        (DOSTEP_WSZYSCY, "Wszyscy — niezalogowani bez weryfikacji"),
         (DOSTEP_ZALOGOWANI, "Zalogowani"),
         (DOSTEP_STAFF, "Redagujący (is_staff)"),
         (DOSTEP_SUPERUSER, "Superużytkownicy"),
@@ -49,15 +54,11 @@ class DefinicjaRaportu(models.Model):
         max_length=20,
         choices=DOSTEP_CHOICES,
         default=DOSTEP_ZALOGOWANI,
-    )
-    captcha_dla_niezalogowanych = models.BooleanField(
-        "Weryfikacja (captcha) dla niezalogowanych",
-        default=False,
-        help_text="Osoba niezalogowana, zanim zobaczy raport i pobierze jego "
-        "eksporty (Word, XLSX), musi przejść weryfikację chroniącą przed "
-        "automatami. Weryfikacja odbywa się w przeglądarce, bez usług firm "
-        "trzecich; zalogowani jej nie przechodzą. Ma znaczenie tylko przy "
-        "poziomie dostępu „Wszyscy”.",
+        help_text="„Po weryfikacji (captcha)”: osoba niezalogowana, zanim "
+        "zobaczy raport albo pobierze jego eksport (Word, XLSX), przechodzi "
+        "za każdym razem weryfikację chroniącą przed automatami — "
+        "w przeglądarce, bez usług firm trzecich. Zalogowani jej nie "
+        "przechodzą.",
     )
     wymagane_grupy = models.ManyToManyField(
         Group,
@@ -112,7 +113,10 @@ class DefinicjaRaportu(models.Model):
         return self.ikona or self.IKONY.get(self.poziom, "fi-graph-trend")
 
     def _poziom_dostepu_ok(self, user):
-        if self.poziom_dostepu == self.DOSTEP_WSZYSCY:
+        if self.poziom_dostepu in (
+            self.DOSTEP_WSZYSCY,
+            self.DOSTEP_WSZYSCY_CAPTCHA,
+        ):
             return True
         if self.poziom_dostepu == self.DOSTEP_ZALOGOWANI:
             return user.is_authenticated

@@ -11,7 +11,9 @@ from model_bakery import baker
 from bpp.models import Jednostka
 from nowe_raporty.models import DefinicjaRaportu
 from nowe_raporty.poziomy import POZIOMY
-from nowe_raporty.seeding import seed_default_reports
+from nowe_raporty.tests.pomocnicze import (
+    seed_raporty_bez_weryfikacji as seed_default_reports,
+)
 
 
 def _url(slug, jednostka):
