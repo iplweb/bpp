@@ -35,7 +35,7 @@ punktacji ani opisu bibliograficznego: wystarczy tytuł, rok i link albo plik.
     Jeśli nie jesteś zalogowany, nad kafelkami pojawi się krótka
     automatyczna weryfikacja „czy nie jesteś robotem” — nie trzeba niczego
     przepisywać, wystarczy chwilę poczekać. Weryfikacja jest ważna
-    kilka minut (zwykle 10): jeśli wypełnianie potrwa dłużej, przy wysyłaniu
+    przez ograniczony czas (zwykle 30 minut): jeśli wypełnianie potrwa dłużej, przy wysyłaniu
     formularz poprosi o nią ponownie — wpisane dane zostaną, wystarczy
     potwierdzić kolejne kroki.
 

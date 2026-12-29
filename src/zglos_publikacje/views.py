@@ -279,7 +279,7 @@ MODEL_FORMA_DOSTEPU_TO_FORM = {
 ZGLOS_CAPTCHA_OK_KEY = "captcha_ok"
 
 #: Górna granica ``ZGLOS_CAPTCHA_WAZNOSC_MIN`` (minuty).
-ZGLOS_CAPTCHA_WAZNOSC_MAX_MIN = 20
+ZGLOS_CAPTCHA_WAZNOSC_MAX_MIN = 60
 
 KOMUNIKAT_CAPTCHA_WYGASLA = gettext_lazy(
     "Weryfikacja straciła ważność. Przejdź ją ponownie i wybierz rodzaj"
@@ -289,8 +289,8 @@ KOMUNIKAT_CAPTCHA_WYGASLA = gettext_lazy(
 
 
 def captcha_waznosc_s() -> int:
-    """Ważność przejścia weryfikacji w sekundach (1–20 minut)."""
-    minuty = int(getattr(settings, "ZGLOS_CAPTCHA_WAZNOSC_MIN", 10))
+    """Ważność przejścia weryfikacji w sekundach (1–60 minut)."""
+    minuty = int(getattr(settings, "ZGLOS_CAPTCHA_WAZNOSC_MIN", 30))
     return max(1, min(minuty, ZGLOS_CAPTCHA_WAZNOSC_MAX_MIN)) * 60
 
 

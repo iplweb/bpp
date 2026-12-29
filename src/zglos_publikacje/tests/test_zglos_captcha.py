@@ -251,21 +251,21 @@ def _cofnij_na_krok0(webtest_app, strona):
 
 @pytest.mark.django_db
 @override_settings(ZGLOS_CAPTCHA_ENABLED=True)
-def test_domyslna_waznosc_weryfikacji_10_minut(webtest_app, uczelnia):
+def test_domyslna_waznosc_weryfikacji_30_minut(webtest_app, uczelnia):
     from zglos_publikacje.views import captcha_waznosc_s
 
-    assert captcha_waznosc_s() == 10 * 60
+    assert captcha_waznosc_s() == 30 * 60
     page1 = _krok0_zaliczony(webtest_app, "waznosc-1")
-    with _za(9 * 60):
+    with _za(29 * 60):
         assert b"<altcha-widget" not in _cofnij_na_krok0(webtest_app, page1).content
-    with _za(10 * 60 + 5):
+    with _za(30 * 60 + 5):
         assert b"<altcha-widget" in _cofnij_na_krok0(webtest_app, page1).content
 
 
 @pytest.mark.parametrize(
-    "ustawienie, oczekiwane_min", [(5, 5), (20, 20), (60, 20), (0, 1), (-3, 1)]
+    "ustawienie, oczekiwane_min", [(5, 5), (60, 60), (240, 60), (0, 1), (-3, 1)]
 )
-def test_waznosc_weryfikacji_przycinana_do_20_minut(
+def test_waznosc_weryfikacji_przycinana_do_60_minut(
     settings, ustawienie, oczekiwane_min
 ):
     from zglos_publikacje.views import captcha_waznosc_s
@@ -278,14 +278,14 @@ def test_waznosc_weryfikacji_przycinana_do_20_minut(
 @override_settings(ZGLOS_CAPTCHA_ENABLED=True)
 def test_krok0_bez_captchy_nie_przedluza_waznosci(webtest_app, uczelnia):
     page1 = _krok0_zaliczony(webtest_app, "waznosc-2")
-    with _za(9 * 60):
+    with _za(29 * 60):
         # Krok 0 wysłany ponownie w trakcie ważności — bez pola captcha.
         krok0 = _cofnij_na_krok0(webtest_app, page1)
         form = krok0.forms[0]
         form["0-rodzaj"] = "POZOSTALE"
         assert b"1-forma_dostepu" in form.submit().content
-    # 11 minut od ROZWIĄZANIA (2 od ponownego wysłania kroku 0) — wygasła.
-    with _za(11 * 60):
+    # 31 minut od ROZWIĄZANIA (2 od ponownego wysłania kroku 0) — wygasła.
+    with _za(31 * 60):
         assert b"<altcha-widget" in _cofnij_na_krok0(webtest_app, page1).content
 
 
@@ -316,7 +316,7 @@ def test_wygasla_weryfikacja_blokuje_wyslanie_zgloszenia(
     f3 = page3.forms[0]
     f3["3-0-autor"].force_value(autor_jan_kowalski.pk)
     f3["3-0-jednostka"].force_value(aktualna_jednostka.pk)
-    with _za(11 * 60):
+    with _za(31 * 60):
         resp = f3.submit()
         # Zgłoszenie nie powstało; kreator wrócił na krok 0 z weryfikacją.
         assert Zgloszenie_Publikacji.objects.count() == 0

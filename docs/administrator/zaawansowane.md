@@ -283,7 +283,7 @@ weryfikacji ALTCHA — włącza się to w definicji raportu (zob.
 | Zmienna | Domyślnie | Znaczenie |
 |---|---|---|
 | `ZGLOS_CAPTCHA_ENABLED` | `False` | czy niezalogowany przechodzi weryfikację ALTCHA na początku formularza zgłoszenia publikacji |
-| `ZGLOS_CAPTCHA_WAZNOSC_MIN` | `10` | ile minut od przejścia weryfikacji niezalogowany może wysłać zgłoszenie; zakres 1–20 (wartości spoza zakresu są przycinane) |
+| `ZGLOS_CAPTCHA_WAZNOSC_MIN` | `30` | ile minut od przejścia weryfikacji niezalogowany może wysłać zgłoszenie; zakres 1–60 (wartości spoza zakresu są przycinane) |
 
 - Czas liczy się od rozwiązania weryfikacji. Gdy upłynie przed wysłaniem
   zgłoszenia, formularz wraca do pierwszego kroku z komunikatem i prosi
