@@ -12,7 +12,7 @@ from formdefaults.models import FormFieldRepresentation
 from model_bakery import baker
 
 from bpp.models.autor import Autor
-from nowe_raporty.seeding import seed_default_reports
+from nowe_raporty.tests.pomocnicze import seed_raporty_bez_weryfikacji
 
 
 def _pobierz(client, url, jezyk):
@@ -24,7 +24,7 @@ def _pobierz(client, url, jezyk):
 @pytest.fixture
 def raporty(db, uczelnia, settings):
     settings.ENABLE_NEW_REPORTS = True
-    seed_default_reports()
+    seed_raporty_bez_weryfikacji()
 
 
 @pytest.mark.django_db

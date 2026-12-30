@@ -1,5 +1,6 @@
 from django.urls import re_path as url
 from django.views.generic.base import TemplateView
+from django_altcha import AltchaChallengeView
 
 from .views import RaportFormView, RaportGenerujView
 
@@ -14,6 +15,13 @@ urlpatterns = [
         r"^index/$",
         TemplateView.as_view(template_name="nowe_raporty/index.html"),
         name="index",
+    ),
+    # Wyzwanie ALTCHA dla raportów z weryfikacją niezalogowanych (self-host).
+    # Przed trasami ze slugiem — inaczej złapałby je ``raport_form``.
+    url(
+        r"^captcha/wyzwanie/$",
+        AltchaChallengeView.as_view(),
+        name="captcha_wyzwanie",
     ),
     # Generyczne trasy data-driven (matchują slug DefinicjaRaportu).
     url(

@@ -1,0 +1,1 @@
+Na stronie eksportu publikacji autora (BibTeX, RIS, XLSX) przycisk „Generuj plik” był u osób niezalogowanych widoczny od razu, choć miał się pojawiać dopiero po zakończeniu weryfikacji ALTCHA — kliknięty za wcześnie nic nie robił. Teraz pojawia się po zakończeniu weryfikacji.

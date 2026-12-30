@@ -62,6 +62,14 @@ rocznego.
 
     ![Wynik raportu jednostki z przyciskami „pobierz jako MS Word” i „pobierz jako XLSX”](../images/uzytkownik/raporty/03-raport-jednostek-wynik.png)
 
+!!! note "Weryfikacja dla niezalogowanych"
+    Raport dostępny bez logowania jest zwykle chroniony weryfikacją przed
+    automatami (uczelnia może ją wyłączyć). Osoba niezalogowana widzi przed
+    każdym raportem (i przed każdym
+    pobraniem pliku) krótką weryfikację — liczy się sama, wystarczy poczekać
+    kilka sekund i kliknąć **„Pokaż raport”** albo **„Pobierz plik”**.
+    Po zalogowaniu weryfikacji nie ma.
+
 !!! tip "Raport jednej osoby — szybciej ze strony autora"
     Na stronie autora, w sekcji **„Raport autora”**, są gotowe odnośniki:
     **raport za bieżący rok**, **za ostatnie 4 lata** i **raport

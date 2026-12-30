@@ -190,3 +190,53 @@ więc efekt zmiany widać od razu. W formularzu źródła danych jest też odno�
 
 Przycisk **„otwórz do edycji”** nad raportem, jak dotąd, otwiera w nowej
 karcie definicję raportu (szablon i sekcje).
+
+## Weryfikacja (captcha) dla niezalogowanych {#captcha-dla-niezalogowanych}
+
+Raport dostępny dla wszystkich może pobrać każdy — także automat, który
+w krótkim czasie generuje tysiące raportów, sortowań i eksportów, obciążając
+serwer. Dlatego pole **„Poziom dostępu”** raportu ma dwa warianty dostępu
+publicznego:
+
+| Poziom dostępu | Osoba niezalogowana |
+|---|---|
+| **Wszyscy — niezalogowani po weryfikacji (captcha)** | widzi raport i pobiera eksport po krótkiej weryfikacji |
+| **Wszyscy — niezalogowani bez weryfikacji** | widzi raport od razu |
+
+Raport publiczny jest domyślnie **za weryfikacją**: tak zakłada się „Raport
+autorów” w nowej instalacji, a przy aktualizacji wszystkie raporty dostępne
+dotąd dla wszystkich przeszły na ten poziom. Żeby to zmienić:
+
+1. Moduł redagowania → **Raporty** → **Raporty w menu strony** → wybierz
+   raport (np. „Raport autorów”).
+2. W sekcji **„Uprawnienia i widoczność”** wybierz **„Poziom dostępu”**
+   i zapisz.
+
+Poziom ustawia się osobno dla każdego raportu.
+
+Jak działa poziom „po weryfikacji”:
+
+- **Osoba niezalogowana** — zamiast raportu widzi najpierw stronę
+  „sprawdzamy, czy po drugiej stronie jest człowiek”. Weryfikacja liczy się
+  sama w przeglądarce (zwykle kilka sekund), po czym pojawia się przycisk
+  **„Pokaż raport”** (albo **„Pobierz plik”**, gdy weszła odnośnikiem do
+  eksportu).
+- Weryfikacja jest wymagana **za każdym razem**: każde wyświetlenie raportu,
+  każda zmiana sortowania i każdy eksport do Worda lub XLSX to osobna
+  weryfikacja — także przy wejściu wprost z adresu lub zakładki. Serwer nie
+  zapamiętuje, że ktoś już ją przeszedł, a jedno rozwiązanie działa tylko
+  raz; dzięki temu automat nie może przejść weryfikacji raz i korzystać
+  z niej z tysięcy adresów.
+- **Osoby zalogowane** nie przechodzą weryfikacji — dla nich nic się nie
+  zmienia.
+- Formularz raportu (wybór autora i lat) pozostaje dostępny bez weryfikacji.
+
+Weryfikacja (ALTCHA) działa w całości na serwerze BPP i w przeglądarce
+użytkownika: nie korzysta z usług firm trzecich i nie wysyła nigdzie danych
+użytkownika. Wymaga włączonej obsługi JavaScript.
+
+Weryfikacja wymaga klucza `ALTCHA_HMAC_KEY` ustawionego na serwerze. Bez
+niego weryfikacja się nie wyświetla (raport działa jak „bez weryfikacji”),
+a panel nie pozwoli wybrać poziomu „po weryfikacji” — pojawi się komunikat
+o braku klucza. Zgłoś to wtedy administratorowi serwera — zob.
+[Konfiguracja zaawansowana](../administrator/zaawansowane.md#captcha-raportow).

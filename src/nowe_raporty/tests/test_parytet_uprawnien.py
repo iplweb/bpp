@@ -18,8 +18,9 @@ from nowe_raporty.seeding import seed_default_reports
 @pytest.mark.parametrize(
     "slug,poziom_dostepu,aktywny,wymaga_grupy",
     [
-        # raport-autorow: dawny default POKAZUJ_ZAWSZE -> WSZYSCY, bez grupy.
-        ("raport-autorow", DefinicjaRaportu.DOSTEP_WSZYSCY, True, False),
+        # raport-autorow: dawny default POKAZUJ_ZAWSZE -> dla wszystkich,
+        # niezalogowani po weryfikacji (captcha); bez grupy.
+        ("raport-autorow", DefinicjaRaportu.DOSTEP_WSZYSCY_CAPTCHA, True, False),
         # jednostki/wydzialy: POKAZUJ_ZALOGOWANYM -> ZALOGOWANI + grupa raporty.
         ("raport-jednostek", DefinicjaRaportu.DOSTEP_ZALOGOWANI, True, True),
         ("raport-wydzialow", DefinicjaRaportu.DOSTEP_ZALOGOWANI, True, True),
