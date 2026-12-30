@@ -93,6 +93,7 @@ class CreateView(ImporterPermissionMixin, View):
         )
         from ..publikacja import (
             waliduj_afiliacje_sesji,
+            waliduj_jednostki_sesji,
             waliduj_zdublowanych_autorow_sesji,
         )
         from ..steps import _render_review_full, _render_review_step
@@ -102,6 +103,8 @@ class CreateView(ImporterPermissionMixin, View):
             waliduj_zdublowanych_autorow_sesji(session)
             waliduj_afiliacje_sesji(session)
             waliduj_pbn_uid_sesji(session)
+            # FD#749: jednostka zdjęta autorowi po kroku „Autorzy”.
+            waliduj_jednostki_sesji(session)
             # FD#640: autor spoza uczelni z dyscypliną ze zgłoszenia (np.
             # redakcja odpięła go od jednostek uczelni po kroku „Autorzy”).
             waliduj_dyscypliny_autorow_spoza_uczelni(session)

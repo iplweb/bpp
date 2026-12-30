@@ -346,6 +346,49 @@ def waliduj_zdublowanych_autorow_sesji(session):
         raise ValidationError(komunikat_zdublowanych_autorow(grupy))
 
 
+def autorzy_bez_jednostki(session):
+    """FD#749: pozycje listy dopasowane do osoby w BPP, ale bez jednostki.
+
+    Rekord przyjmuje autora tylko z jednostką, więc taka pozycja nie trafiłaby
+    do utworzonej pracy. Zwraca listę ``ImportedAuthor`` w kolejności listy;
+    pusta == brak problemu.
+    """
+    return list(
+        session.authors.exclude(match_status=ImportedAuthor.MatchStatus.UNMATCHED)
+        .filter(matched_autor__isnull=False, matched_jednostka__isnull=True)
+        .select_related("matched_autor")
+        .order_by("order")
+    )
+
+
+def komunikat_autorow_bez_jednostki(wiersze):
+    """Komunikat dla redaktora: kto i na której pozycji listy (numeracja jak
+    w kolumnie „#” kroku „Autorzy”)."""
+    opisy = [
+        _("%(autor)s (pozycja %(pozycja)s)")
+        % {"autor": ia.matched_autor, "pozycja": ia.order + 1}
+        for ia in wiersze
+    ]
+    return _(
+        "Autorzy bez jednostki: %(opisy)s. Autor bez jednostki nie trafiłby "
+        "do utworzonej pracy. Wskaż jednostkę przyciskiem „Edytuj” w kroku "
+        "„Autorzy” (autorowi spoza uczelni — jednostkę obcą) albo usuń "
+        "tę pozycję z listy."
+    ) % {"opisy": ", ".join(opisy)}
+
+
+def waliduj_jednostki_sesji(session):
+    """Guard FD#749: rzuca ``ValidationError``, gdy dopasowany autor nie ma
+    jednostki — zamiast tworzyć pracę bez niego.
+
+    Wołany w kroku „Autorzy” (``AuthorsConfirmView``), przed zleceniem
+    utworzenia pracy (``CreateView.post``) i na początku
+    ``_create_publication`` (ponowienia, sesje zatwierdzone wcześniej)."""
+    wiersze = autorzy_bez_jednostki(session)
+    if wiersze:
+        raise ValidationError(komunikat_autorow_bez_jednostki(wiersze))
+
+
 def _add_authors_to_record(session, record, uczelnia=None):
     """Dodaj dopasowanych autorów do rekordu.
 
@@ -717,6 +760,9 @@ def _create_publication(session, user=None):
     waliduj_dyscypliny_sesji(session)
     # FD#512: autor z innym PBN UID tylko za zgodą redaktora.
     waliduj_pbn_uid_sesji(session)
+    # FD#749: dopasowany autor bez jednostki nie trafiłby do rekordu —
+    # odmawiamy zamiast tworzyć pracę z niepełną listą autorów.
+    waliduj_jednostki_sesji(session)
 
     normalized_data = session.normalized_data
 
