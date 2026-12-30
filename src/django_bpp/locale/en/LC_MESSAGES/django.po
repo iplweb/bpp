@@ -15131,6 +15131,19 @@ msgstr "from the local copy of PBN data"
 msgid "%(autor)s (%(typ)s) — pozycje %(lista)s"
 msgstr "%(autor)s (%(typ)s) — positions %(lista)s"
 
+msgid "%(autor)s (pozycja %(pozycja)s)"
+msgstr "%(autor)s (position %(pozycja)s)"
+
+msgid ""
+"Autorzy bez jednostki: %(opisy)s. Bez jednostki autor nie trafi do pracy — "
+"wskaż ją w kroku „Autorzy” przyciskiem „Edytuj” (autorowi spoza uczelni: "
+"jednostkę obcą) albo usuń pozycję z listy."
+msgstr ""
+"Authors without a unit: %(opisy)s. An author without a unit will not be "
+"added to the work — choose one in the “Authors” step with the “Edit” button "
+"(for an author from outside the institution: the external unit) or remove "
+"the entry from the list."
+
 msgid "%(poczatek)s i %(ostatnia)s"
 msgstr "%(poczatek)s and %(ostatnia)s"
 
@@ -16235,6 +16248,9 @@ msgstr "Authors with a different PBN UID than in the work data"
 
 msgid "Ta sama osoba na kilku pozycjach listy"
 msgstr "The same person in several places on the list"
+
+msgid "Autorzy bez jednostki"
+msgstr "Authors without a unit"
 
 msgid "Tworzenie pracy nie powiodło się"
 msgstr "Creating the work failed"

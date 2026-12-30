@@ -370,10 +370,9 @@ def komunikat_autorow_bez_jednostki(wiersze):
         for ia in wiersze
     ]
     return _(
-        "Autorzy bez jednostki: %(opisy)s. Autor bez jednostki nie trafiłby "
-        "do utworzonej pracy. Wskaż jednostkę przyciskiem „Edytuj” w kroku "
-        "„Autorzy” (autorowi spoza uczelni — jednostkę obcą) albo usuń "
-        "tę pozycję z listy."
+        "Autorzy bez jednostki: %(opisy)s. Bez jednostki autor nie trafi "
+        "do pracy — wskaż ją w kroku „Autorzy” przyciskiem „Edytuj” "
+        "(autorowi spoza uczelni: jednostkę obcą) albo usuń pozycję z listy."
     ) % {"opisy": ", ".join(opisy)}
 
 
