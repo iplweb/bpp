@@ -154,7 +154,7 @@ def test_budzet_sprawdzany_przed_kazda_runda(lancet, model):
     tresci = model(_prosba(), _prosba())
     stany = iter([True, False])
 
-    def budzet():
+    def budzet(usage):
         return SimpleNamespace(ok=next(stany), reason="Limit wyczerpany")
 
     wynik = translator.translate("pytanie", budget_check=budzet)

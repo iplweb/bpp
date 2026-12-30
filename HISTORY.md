@@ -2,6 +2,42 @@
 
 <!-- towncrier release notes start -->
 
+## bpp 202612.1440 (2026-12-30)
+
+### Naprawione
+
+- Limitu kosztów AI nie da się już przekroczyć, wysyłając wiele pytań naraz.
+  Pytania jednej osoby do płatnego modelu idą po kolei, a gdy odpowiedź wymaga
+  kilku wywołań modelu, BPP przed każdym kolejnym dolicza koszt poprzednich. ([#ai-limit-kosztow](https://github.com/iplweb/bpp/issues/ai-limit-kosztow))
+- Importer publikacji znów sprawdza repozytorium DSpace uczelni w kroku
+  „Sprawdź w innych źródłach”. Przez błąd w obliczaniu limitu czasu zapytanie
+  o DOI nie było w ogóle wysyłane, a ramka „Źródła danych” pokazywała przy
+  repozytorium „Nieoczekiwany błąd podczas sprawdzania tego źródła.” — praca
+  powstawała bez odnośnika „Repozytorium DSpace”. Sam import na tym nie
+  cierpiał; odpowiednik w repozytorium można było wskazać ręcznie w formularzu
+  pracy. ([#importer-dspace-limit-czasu](https://github.com/iplweb/bpp/issues/importer-dspace-limit-czasu))
+- Importer publikacji nie gubi już autora, któremu nie wskazano jednostki.
+  Wcześniej autor dopasowany do osoby w BPP, ale z czerwonym znacznikiem
+  „wybierz jednostkę” w kolumnie „Jednostka” kroku „Autorzy” (np. osoba bez
+  żadnej jednostki w BPP), nie blokował przejścia dalej, a utworzona praca
+  powstawała bez niego i bez żadnego ostrzeżenia. Teraz przycisk „Dalej”
+  w kroku „Autorzy” i przycisk „Utwórz pracę” zatrzymują import z komunikatem,
+  który wymienia takich autorów z numerem pozycji na liście; zakładka „Autorzy”
+  dostaje czerwony znacznik „Autorzy bez jednostki”. Wystarczy wskazać
+  jednostkę przyciskiem „Edytuj” (autorowi spoza uczelni — obcą jednostkę) albo
+  usunąć pozycję z listy. Prace utworzone wcześniej nie są zmieniane —
+  brakującego autora trzeba w nich dopisać ręcznie albo przyciskiem „Wzbogać z CrossRef”. ([#fd749](https://github.com/iplweb/bpp/issues/fd749))
+
+### Usprawnienie
+
+- Czat z bazą i wyszukiwanie AI zasłaniają dane osobowe, zanim pytanie trafi do
+  dostawcy modelu: numery PESEL, numery kont i kart, adresy e-mail i adresy IP.
+  W rozmowie widać wtedy np. ``[pesel]``, a oryginał nie jest zapisywany w BPP. ([#ai-dane-osobowe](https://github.com/iplweb/bpp/issues/ai-dane-osobowe))
+- Uczelnia może osobno wyłączyć szukanie własnymi słowami (AI) i czat z bazą:
+  Uczelnia → zakładka „AI” → „Wyszukiwanie AI”. Wyłączona funkcja znika z menu
+  „szukaj”. Ustawienie „wyłączone” ukrywa teraz w menu obie. ([#ai-przelaczniki-uczelni](https://github.com/iplweb/bpp/issues/ai-przelaczniki-uczelni))
+
+
 ## bpp 202612.1439 (2026-12-26)
 
 ### Usprawnienie

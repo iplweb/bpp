@@ -14,6 +14,8 @@ Asercje sprawdzają TREŚĆ odpowiedzi, nie sam kod 200: szablon, który się
 renderuje, ale niczego nie pokazuje, jest tak samo zepsuty jak wyjątek.
 """
 
+import re
+
 import pytest
 from django.contrib.auth.models import Group
 from django.urls import reverse
@@ -470,7 +472,8 @@ def test_nieustalona_gorna_granica_nie_wycieka_do_strony(admin_client):
 
     tresc = _tresc(admin_client.get(reverse("kompletnosc_polon:lista")))
 
-    assert "None" not in tresc
+    # Całe słowo: baker losuje tytuły z liter i trafiało się w nich „None”.
+    assert not re.search(r"\bNone\b", tresc)
     assert f"lata <strong>{ZAKRES_LAT}</strong>" in tresc
 
 
@@ -489,7 +492,7 @@ def test_szczegoly_podaja_zakres_lat(admin_client):
     )
 
     assert ZAKRES_LAT in tresc
-    assert "None" not in tresc
+    assert not re.search(r"\bNone\b", tresc)
 
 
 def test_opis_okna_dla_otwartej_gornej_granicy():

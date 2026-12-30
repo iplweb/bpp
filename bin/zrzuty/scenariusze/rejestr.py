@@ -44,6 +44,7 @@ from scenariusze.redaktor_wyszukiwanie_redagowanie import (
 )
 from scenariusze.rest_api import rest_api
 from scenariusze.rozbieznosci_dyscyplin import rozbieznosci_dyscyplin
+from scenariusze.rozmowa_z_baza import rozmowa_z_baza
 from scenariusze.tabela_krzyzowa import tabela_krzyzowa
 from scenariusze.widget_publikacji import widget_publikacji
 from scenariusze.wyszukiwanie import wyszukiwanie
@@ -123,6 +124,7 @@ SCENARIOS = {
     "import-pracownikow": ("administrator/import-pracownikow", import_pracownikow),
     "tabela-krzyzowa": ("uzytkownik/tabela-krzyzowa", tabela_krzyzowa),
     "asystent-ai": ("uzytkownik/asystent-ai", asystent_ai),
+    "rozmowa-z-baza": ("redaktor/rozmowa-z-baza", rozmowa_z_baza),
     "panel-administracyjny": (
         "administrator/panel-administracyjny",
         panel_administracyjny,

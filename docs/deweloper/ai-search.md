@@ -261,6 +261,9 @@ Uczelnia → zakładka „AI” (tylko superużytkownik) ma trzy tryby:
   nie może trafić do drugiego;
 - **wyłączone**.
 
+Osobno można wyłączyć samo szukanie własnymi słowami albo sam czat (pola
+`wyszukiwanie` i `czat`). Wyłączonej funkcji nie ma w menu, a jej adres daje 404.
+
 | Klucz | Limit serwera (`BPP_AI_*_BUDGET_PLN`) | Limit uczelni |
 |---|---|---|
 | serwera | wspólny dla wszystkich uczelni | może tylko zaostrzyć |
@@ -320,7 +323,11 @@ serwerze stoi pośrednik do płatnej chmury, podaj ceny ręcznie.
 
 Dla każdego płatnego modelu koszt trafia do dziennika zapytań (w dolarach
 i w złotych po kursie NBP), a limity `BPP_AI_DAILY_BUDGET_PLN`
-i `BPP_AI_MONTHLY_BUDGET_PLN` są sprawdzane przed każdym wywołaniem.
+i `BPP_AI_MONTHLY_BUDGET_PLN` są sprawdzane przed każdym wywołaniem,
+razem z kosztem dotychczasowych wywołań tego samego pytania. Pytania jednej osoby
+do płatnego modelu idą po kolei (`budget.jedno_pytanie_naraz`), bo koszt trafia do
+dziennika dopiero po odpowiedzi. Pytania różnych osób mogą się nałożyć i nieznacznie
+przekroczyć limit wspólny.
 
 Tokeny odczytane z pamięci podręcznej dostawcy są zapisywane i wyceniane
 osobno. Gdy cena ma warianty, w cenniku jest wyższy (`deepseek-flash`: stawka

@@ -4129,7 +4129,9 @@ CREATE TABLE public.ai_search_ustawieniaai (
     cena_wejscia_usd numeric(10,4),
     cena_wyjscia_usd numeric(10,4),
     uczelnia_id integer NOT NULL,
-    limit_osoby_pln numeric(8,2)
+    limit_osoby_pln numeric(8,2),
+    czat boolean NOT NULL,
+    wyszukiwanie boolean NOT NULL
 );
 
 
@@ -15750,7 +15752,7 @@ COPY public.ai_search_rozmowa (id, created, tury, ustalone, czeka, uczelnia_id, 
 -- Data for Name: ai_search_ustawieniaai; Type: TABLE DATA; Schema: public; Owner: -
 --
 
-COPY public.ai_search_ustawieniaai (id, tryb, zestaw, klucz_api, limit_dzienny_pln, limit_miesieczny_pln, rodzaj_api, model, adres_api, cena_wejscia_usd, cena_wyjscia_usd, uczelnia_id, limit_osoby_pln) FROM stdin;
+COPY public.ai_search_ustawieniaai (id, tryb, zestaw, klucz_api, limit_dzienny_pln, limit_miesieczny_pln, rodzaj_api, model, adres_api, cena_wejscia_usd, cena_wyjscia_usd, uczelnia_id, limit_osoby_pln, czat, wyszukiwanie) FROM stdin;
 \.
 
 
@@ -19315,6 +19317,30 @@ COPY public.django_countdown_sitecountdown (id, countdown_time, message, long_de
 --
 
 COPY public.django_migrations (id, app, name, applied) FROM stdin;
+20	axes	0001_initial	2000-01-01 00:00:00+00
+407	bpp	0313_meta_zewn_baza	2000-01-01 00:00:00+00
+264	bpp	0178_auto_20190905_2020	2000-01-01 00:00:00+00
+1163	bpp	0503_charakter_ogolny_rozdzialy_ksiazki	2000-01-01 00:00:00+00
+1164	taggit	0007_alter_taggeditem_options	2000-01-01 00:00:00+00
+1206	zglos_publikacje	0031_zgloszenie_kosz_zamrozony_trigger	2000-01-01 00:00:00+00
+744	import_dyscyplin	0015_auto_20190326_0553	2000-01-01 00:00:00+00
+1166	bpp	0505_wydawca_slug_dane	2000-01-01 00:00:00+00
+1167	bpp	0506_wydawca_slug_unique	2000-01-01 00:00:00+00
+1169	bpp	0508_uczelnia_help_texty_pbn_profil	2000-01-01 00:00:00+00
+1170	zglos_publikacje	0028_obslugujacy_verbose_name	2000-01-01 00:00:00+00
+1171	nowe_raporty	0003_opis_bibliograficzny_link	2000-01-01 00:00:00+00
+1172	bpp	0509_uczelnia_kafel_wydzialy	2000-01-01 00:00:00+00
+1173	ewaluacja_common	0005_okres_ewaluacji	2000-01-01 00:00:00+00
+1174	ewaluacja_common	0006_okresy_ewaluacji_dane	2000-01-01 00:00:00+00
+1175	ewaluacja_liczba_n	0011_okres_ewaluacji	2000-01-01 00:00:00+00
+1315	bpp	0582_nazwa_en_jednostki_uczelni	2000-01-01 00:00:00+00
+1316	bpp	0583_tlumaczenie	2000-01-01 00:00:00+00
+1317	bpp	0584_wersja_angielska_opisy_komunikat	2000-01-01 00:00:00+00
+1318	bpp	0585_wersja_angielska_slowniki_oa_tytuly	2000-01-01 00:00:00+00
+1195	bpp	0520_soft_delete_struktura_i_slowniki	2000-01-01 00:00:00+00
+1196	bpp	0521_slug_unikalny_razem_z_koszem	2000-01-01 00:00:00+00
+1197	bpp	0522_kasowanie_prac_dyplomowych_z_autorzy_mat	2000-01-01 00:00:00+00
+1198	bpp	0523_kosz_zamrozony_trigger	2000-01-01 00:00:00+00
 127	bpp	0047_merge	2000-01-01 00:00:00+00
 1190	bpp	0515_drop_kronika_views	2000-01-01 00:00:00+00
 1322	bpp	0587_wersja_angielska_slowniki_uczelni	2000-01-01 00:00:00+00
@@ -19409,6 +19435,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 913	rozbieznosci_dyscyplin	0012_rozbieznosci_dyscyplin_zrodel	2000-01-01 00:00:00+00
 914	rozbieznosci_dyscyplin	0013_rozbieznoscizrodelview	2000-01-01 00:00:00+00
 930	snapshot_odpiec	0002_alter_snapshotodpiec_owner	2000-01-01 00:00:00+00
+120	bpp	0043_auto_20160817_1151	2000-01-01 00:00:00+00
 931	taggit	0006_rename_taggeditem_content_type_object_id_taggit_tagg_content_8fc721_idx	2000-01-01 00:00:00+00
 1233	bpp	0534_patent_pierwszenstwo_fd449	2000-01-01 00:00:00+00
 932	test_bpp	0001_initial	2000-01-01 00:00:00+00
@@ -19506,7 +19533,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1019	ewaluacja_metryki	0007_statusgenerowania_uczelnia	2000-01-01 00:00:00+00
 1020	ewaluacja_metryki	0008_metrykaautora_uczelnia_notnull	2000-01-01 00:00:00+00
 198	bpp	0117_auto_20180221_2327	2000-01-01 00:00:00+00
-20	axes	0001_initial	2000-01-01 00:00:00+00
 584	deduplikator_autorow	0007_add_duplicate_scan_models	2000-01-01 00:00:00+00
 79	bpp	0002_auto_20141020_1738	2000-01-01 00:00:00+00
 1022	import_dyscyplin	0024_faza_b_ii2_repoint_wydzial	2000-01-01 00:00:00+00
@@ -19909,7 +19935,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 117	bpp	0040_auto_20160802_2209	2000-01-01 00:00:00+00
 118	bpp	0041_auto_20160802_2211	2000-01-01 00:00:00+00
 119	bpp	0042_auto_20160802_2346	2000-01-01 00:00:00+00
-120	bpp	0043_auto_20160817_1151	2000-01-01 00:00:00+00
 121	bpp	0044_zaktualizuj_obce_archiwalne	2000-01-01 00:00:00+00
 123	bpp	0046_ostatnia_jednostka_trigger	2000-01-01 00:00:00+00
 124	bpp	0038_autor_pesel_md5	2000-01-01 00:00:00+00
@@ -20131,7 +20156,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 403	bpp	0309_auto_20211110_0000	2000-01-01 00:00:00+00
 404	bpp	0310_fix_refresh_cache_deadlocks	2000-01-01 00:00:00+00
 405	bpp	0311_wyd_ciagle_kwartyle	2000-01-01 00:00:00+00
-407	bpp	0313_meta_zewn_baza	2000-01-01 00:00:00+00
 408	bpp	0314_punktacja_zrodla_kwarty	2000-01-01 00:00:00+00
 409	bpp	0315_aktualna_jednostka_ostatnia_przypisana	2000-01-01 00:00:00+00
 410	bpp	0316_uczelnia_jednostek_na_strone	2000-01-01 00:00:00+00
@@ -20500,7 +20524,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 828	miniblog	0002_auto_20180101_2017	2000-01-01 00:00:00+00
 830	miniblog	0004_migrate_to_siteblog_and_delete	2000-01-01 00:00:00+00
 832	oswiadczenia	0001_add_export_task_model	2000-01-01 00:00:00+00
-264	bpp	0178_auto_20190905_2020	2000-01-01 00:00:00+00
 727	formdefaults	0005_unique_field_system	2000-01-01 00:00:00+00
 834	oswiadczenia	0003_fix_export_format_max_length	2000-01-01 00:00:00+00
 835	oswiadczenia	0004_add_przypieta_filter	2000-01-01 00:00:00+00
@@ -20592,27 +20615,6 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1158	bpp	0498_autoreksporttask_tylko_dla_redakcji	2000-01-01 00:00:00+00
 1160	bpp	0500_autor_flagi_widocznosci	2000-01-01 00:00:00+00
 1162	bpp	0502_autoreksporttask_xlsx	2000-01-01 00:00:00+00
-1163	bpp	0503_charakter_ogolny_rozdzialy_ksiazki	2000-01-01 00:00:00+00
-1164	taggit	0007_alter_taggeditem_options	2000-01-01 00:00:00+00
-1206	zglos_publikacje	0031_zgloszenie_kosz_zamrozony_trigger	2000-01-01 00:00:00+00
-744	import_dyscyplin	0015_auto_20190326_0553	2000-01-01 00:00:00+00
-1166	bpp	0505_wydawca_slug_dane	2000-01-01 00:00:00+00
-1167	bpp	0506_wydawca_slug_unique	2000-01-01 00:00:00+00
-1169	bpp	0508_uczelnia_help_texty_pbn_profil	2000-01-01 00:00:00+00
-1170	zglos_publikacje	0028_obslugujacy_verbose_name	2000-01-01 00:00:00+00
-1171	nowe_raporty	0003_opis_bibliograficzny_link	2000-01-01 00:00:00+00
-1172	bpp	0509_uczelnia_kafel_wydzialy	2000-01-01 00:00:00+00
-1173	ewaluacja_common	0005_okres_ewaluacji	2000-01-01 00:00:00+00
-1174	ewaluacja_common	0006_okresy_ewaluacji_dane	2000-01-01 00:00:00+00
-1175	ewaluacja_liczba_n	0011_okres_ewaluacji	2000-01-01 00:00:00+00
-1315	bpp	0582_nazwa_en_jednostki_uczelni	2000-01-01 00:00:00+00
-1316	bpp	0583_tlumaczenie	2000-01-01 00:00:00+00
-1317	bpp	0584_wersja_angielska_opisy_komunikat	2000-01-01 00:00:00+00
-1318	bpp	0585_wersja_angielska_slowniki_oa_tytuly	2000-01-01 00:00:00+00
-1195	bpp	0520_soft_delete_struktura_i_slowniki	2000-01-01 00:00:00+00
-1196	bpp	0521_slug_unikalny_razem_z_koszem	2000-01-01 00:00:00+00
-1197	bpp	0522_kasowanie_prac_dyplomowych_z_autorzy_mat	2000-01-01 00:00:00+00
-1198	bpp	0523_kosz_zamrozony_trigger	2000-01-01 00:00:00+00
 1199	cerif_export	0001_odpieta_przynaleznosc	2000-01-01 00:00:00+00
 1200	pbn_api	0080_sentdata_withdrawn_at	2000-01-01 00:00:00+00
 863	pbn_komparator_zrodel	0002_add_brakujaca_dyscyplina_pbn	2000-01-01 00:00:00+00
@@ -20671,6 +20673,7 @@ COPY public.django_migrations (id, app, name, applied) FROM stdin;
 1359	ai_search	0006_historia_i_akceptacja	2000-01-01 00:00:00+00
 1360	ai_search	0007_oceny_i_zgloszenia	2000-01-01 00:00:00+00
 1361	ai_search	0008_limit_osoby	2000-01-01 00:00:00+00
+1362	ai_search	0009_wylaczanie_funkcji	2000-01-01 00:00:00+00
 \.
 
 
@@ -23724,7 +23727,7 @@ SELECT pg_catalog.setval('public.django_countdown_sitecountdown_id_seq', 1, fals
 -- Name: django_migrations_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
-SELECT pg_catalog.setval('public.django_migrations_id_seq', 1361, true);
+SELECT pg_catalog.setval('public.django_migrations_id_seq', 1362, true);
 
 
 --

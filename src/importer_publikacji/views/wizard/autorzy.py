@@ -363,10 +363,23 @@ class AuthorsConfirmView(ImporterPermissionMixin, View):
                 request, session, error=komunikat_zdublowanych_autorow(zdublowani)
             )
 
+        # FD#749: dopasowany autor bez jednostki nie trafiłby do rekordu.
+        # Sesja dodająca autorów do istniejącego rekordu (FD#517) sprawdza
+        # to sama, razem z resztą swoich warunków.
+        from ...wzbogacanie import dodawanie_autorow
+        from ..publikacja import autorzy_bez_jednostki, komunikat_autorow_bez_jednostki
+
+        if not dodawanie_autorow.jest_sesja_wzbogacania(session):
+            bez_jednostki = autorzy_bez_jednostki(session)
+            if bez_jednostki:
+                return _render_authors_step(
+                    request,
+                    session,
+                    error=komunikat_autorow_bez_jednostki(bez_jednostki),
+                )
+
         # FD#517: sesja dodająca autorów do istniejącego rekordu kończy się
         # tutaj — nie przechodzi do punktacji ani tworzenia rekordu.
-        from ...wzbogacanie import dodawanie_autorow
-
         if dodawanie_autorow.jest_sesja_wzbogacania(session):
             return dodawanie_autorow.potwierdz(request, session, _render_authors_step)
 

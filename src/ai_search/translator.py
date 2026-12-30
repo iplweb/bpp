@@ -145,7 +145,8 @@ def translate(
     Model może też najpierw poprosić o sprawdzenie nazw w słownikach BPP
     (``ai_search.slowniki``), w granicach ``uczelnia``.
 
-    ``budget_check`` (opcjonalnie) to callable bez argumentów zwracający
+    ``budget_check`` (opcjonalnie) to callable, który dostaje tokeny zużyte
+    dotąd przez to pytanie (``result.usage``) i zwraca
     obiekt z atrybutami ``.ok``/``.reason`` (np. ``budget.check_budget``).
     Jest sprawdzany na POCZĄTKU każdej iteracji pętli — także przed każdym
     retry — żeby budżet wyczerpany W TRAKCIE bounded-retry przerwał dalsze
@@ -180,7 +181,7 @@ def _zapytaj(result, system, content, postep, format):
 
 def _brak_budzetu(result, budget_check) -> bool:
     """Limit kosztów sprawdzany przed każdym wywołaniem modelu."""
-    status = budget_check() if budget_check is not None else None
+    status = budget_check(result.usage) if budget_check is not None else None
     if status is None or status.ok:
         return False
     result.budget_blocked = True

@@ -112,7 +112,7 @@ def test_budget_check_blocks_before_first_call():
     with mock.patch.object(translator, "_call_model") as call:
         res = translator.translate(
             "prace z 2024",
-            budget_check=lambda: budget.BudgetStatus(ok=False, reason="limit"),
+            budget_check=lambda usage: budget.BudgetStatus(ok=False, reason="limit"),
         )
     call.assert_not_called()
     assert res.budget_blocked is True

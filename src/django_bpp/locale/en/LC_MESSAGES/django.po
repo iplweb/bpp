@@ -15131,6 +15131,19 @@ msgstr "from the local copy of PBN data"
 msgid "%(autor)s (%(typ)s) — pozycje %(lista)s"
 msgstr "%(autor)s (%(typ)s) — positions %(lista)s"
 
+msgid "%(autor)s (pozycja %(pozycja)s)"
+msgstr "%(autor)s (position %(pozycja)s)"
+
+msgid ""
+"Autorzy bez jednostki: %(opisy)s. Bez jednostki autor nie trafi do pracy — "
+"wskaż ją w kroku „Autorzy” przyciskiem „Edytuj” (autorowi spoza uczelni: "
+"jednostkę obcą) albo usuń pozycję z listy."
+msgstr ""
+"Authors without a unit: %(opisy)s. An author without a unit will not be "
+"added to the work — choose one in the “Authors” step with the “Edit” button "
+"(for an author from outside the institution: the external unit) or remove "
+"the entry from the list."
+
 msgid "%(poczatek)s i %(ostatnia)s"
 msgstr "%(poczatek)s and %(ostatnia)s"
 
@@ -16236,6 +16249,9 @@ msgstr "Authors with a different PBN UID than in the work data"
 msgid "Ta sama osoba na kilku pozycjach listy"
 msgstr "The same person in several places on the list"
 
+msgid "Autorzy bez jednostki"
+msgstr "Authors without a unit"
+
 msgid "Tworzenie pracy nie powiodło się"
 msgstr "Creating the work failed"
 
@@ -16765,8 +16781,8 @@ msgid "Pytanie, na które nie ma odpowiedzi, trafia też do twórców BPP, żeby
 msgstr "A question that gets no answer is also sent to the developers of BPP so that they can improve the search."
 
 #: ai_search/templates/ai_search/zapytanie_ai.html
-msgid "Nie wpisuj danych poufnych, np. numeru PESEL ani informacji o zdrowiu."
-msgstr "Do not enter confidential data, such as national ID numbers or health information."
+msgid "Numery PESEL, numery kont i kart oraz adresy e-mail zasłaniamy przed wysłaniem. Innych danych poufnych, np. informacji o zdrowiu, nie rozpoznajemy, więc ich nie wpisuj."
+msgstr "National ID (PESEL), bank account and card numbers and e-mail addresses are masked before sending. Other confidential data, such as health information, is not recognised, so do not enter it."
 
 #: ai_search/informacja.py
 msgid "Pytanie jest wysyłane do firmy Anthropic (USA), poza Unię Europejską."
@@ -17817,6 +17833,10 @@ msgid "Napisz, czego szukasz…"
 msgstr "Write what you are looking for…"
 
 #: ai_search/forms.py
+msgid "Nie udało się sprawdzić, czy wiadomość zawiera dane osobowe, więc jej nie wysłano. Powiadom administratora BPP."
+msgstr "The message could not be checked for personal data, so it was not sent. Notify the BPP administrator."
+
+#: ai_search/forms.py
 msgid "Napisz wiadomość."
 msgstr "Write a message."
 
@@ -17958,6 +17978,10 @@ msgstr "Tokens: sent %(we)s, received %(wy)s"
 #: ai_search/templates/ai_search/_informacja.html
 msgid "Zapisujemy rozmowę, odpowiedzi modelu, koszt, datę i Twój login. Wszystkie rozmowy widzą administratorzy BPP, żeby poprawiać czat; inni użytkownicy ich nie widzą. Gdy AI oznaczy rozmowę jako nadużycie (wulgaryzmy, sprawy niezwiązane z BPP), administratorzy dostają powiadomienie."
 msgstr "We store the conversation, the model’s answers, the cost, the date and your login. BPP administrators can see all conversations in order to improve the chat; other users cannot. If the AI flags a conversation as abuse (profanity, matters unrelated to BPP), administrators are notified."
+
+#: ai_search/budget.py
+msgid "Poprzednie pytanie do AI jeszcze trwa. Poczekaj na odpowiedź i spróbuj ponownie."
+msgstr "Your previous AI question is still in progress. Wait for the answer and try again."
 
 #: ai_search/budget.py
 msgid "Twój dzienny limit pytań do AI został osiągnięty. Spróbuj jutro lub użyj „szukaj zapytaniem”."

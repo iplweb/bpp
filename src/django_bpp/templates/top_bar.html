@@ -69,21 +69,27 @@
                     {% endif %}
                     {% load query_editor %}
                     {% if request.user|can_use_query_editor %}
-                        {# Widoczne dla personelu zawsze; gdy AI nie jest #}
-                        {# skonfigurowane, prowadzi do ekranu instrukcji #}
-                        {# (dopisek „konfiguracja”). #}
+                        {# Uczelnia może wyłączyć każdą z tych pozycji. Gdy AI #}
+                        {# nie jest skonfigurowane, prowadzą do ekranu #}
+                        {# instrukcji (dopisek „konfiguracja”). #}
+                        {% with ai=AI_MENU %}
+                        {% if ai.wyszukiwanie %}
                         <li role="menuitem">
                             <a href="{% url "ai_search:index" %}">
                                 <i class="fi-lightbulb" aria-hidden="true"></i>
-                                {% translate "własnymi słowami (AI)" %}{% if not BPP_AI_SEARCH_CONFIGURED %} {% translate "(konfiguracja)" %}{% endif %}
+                                {% translate "własnymi słowami (AI)" %}{% if not ai.skonfigurowane %} {% translate "(konfiguracja)" %}{% endif %}
                             </a>
                         </li>
+                        {% endif %}
+                        {% if ai.czat %}
                         <li role="menuitem">
                             <a href="{% url "ai_search:czat" %}">
                                 <i class="fi-comments" aria-hidden="true"></i>
                                 {% translate "czatem z bazą (BETA)" %}
                             </a>
                         </li>
+                        {% endif %}
+                        {% endwith %}
                     {% endif %}
                 </ul>
             </li>
