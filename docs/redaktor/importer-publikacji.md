@@ -286,9 +286,15 @@ DOI z adresu jest już wpisany w pole.
     dopiero przy **„Utwórz publikację”** (w Twoim imieniu). Autorowi spoza
     uczelni importer nie podpowiada ze zgłoszenia ani dyscypliny, ani
     żadnej jednostki poza obcą jednostką uczelni — w zamian wpisuje obcą
-    jednostkę (praca zapisze go bez afiliacji). Gdy uczelnia nie ma
-    ustawionej obcej jednostki, kolumna „Jednostka” pokazuje **„wybierz
-    jednostkę”** — autor bez jednostki nie trafi do pracy. Autorowi, który
+    jednostkę (praca zapisze go bez afiliacji). Gdy importer nie umie
+    podpowiedzieć jednostki — autor nie ma w BPP żadnej jednostki albo
+    uczelnia nie ma ustawionej obcej jednostki — kolumna „Jednostka”
+    pokazuje czerwony znacznik **„wybierz jednostkę”**. Rekord przyjmuje
+    autora tylko z jednostką, dlatego **„Dalej”** i **„Utwórz
+    pracę”** nie przepuszczą takiej listy: komunikat wymienia
+    autorów bez jednostki z numerem pozycji. Wskaż jednostkę przyciskiem
+    **„Edytuj”** (autorowi spoza uczelni — obcą jednostkę) albo usuń
+    pozycję z listy. Autorowi, który
     w chwili tworzenia pracy nie jest autorem uczelni (np. po odpięciu go od
     jednostek uczelni), importer nie założy przypisania do dyscypliny ze
     zgłoszenia — **„Utwórz publikację”** pokaże komunikat; usuń wtedy jego

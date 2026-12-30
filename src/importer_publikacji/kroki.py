@@ -128,7 +128,7 @@ def _klucz_kroku_do_kontynuacji(session, klucze):
 def _problem_autorow(session):
     """Opis problemu blokującego przejście dalej z kroku „Autorzy” albo ``""``."""
     from .inny_pbn_uid import wiersze_bez_zgody
-    from .views.publikacja import zdublowani_autorzy
+    from .views.publikacja import autorzy_bez_jednostki, zdublowani_autorzy
 
     if session.authors.filter(matched_autor=None).exists():
         return _("Są niedopasowani autorzy")
@@ -136,6 +136,8 @@ def _problem_autorow(session):
         return _("Autorzy z innym PBN UID niż w danych pracy")
     if zdublowani_autorzy(session):
         return _("Ta sama osoba na kilku pozycjach listy")
+    if autorzy_bez_jednostki(session):
+        return _("Autorzy bez jednostki")
     return ""
 
 

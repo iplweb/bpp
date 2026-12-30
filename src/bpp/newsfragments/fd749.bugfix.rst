@@ -1,0 +1,11 @@
+Importer publikacji nie gubi już autora, któremu nie wskazano jednostki.
+Wcześniej autor dopasowany do osoby w BPP, ale z czerwonym znacznikiem
+„wybierz jednostkę” w kolumnie „Jednostka” kroku „Autorzy” (np. osoba bez
+żadnej jednostki w BPP), nie blokował przejścia dalej, a utworzona praca
+powstawała bez niego i bez żadnego ostrzeżenia. Teraz przycisk „Dalej”
+w kroku „Autorzy” i przycisk „Utwórz pracę” zatrzymują import z komunikatem,
+który wymienia takich autorów z numerem pozycji na liście; zakładka „Autorzy”
+dostaje czerwony znacznik „Autorzy bez jednostki”. Wystarczy wskazać
+jednostkę przyciskiem „Edytuj” (autorowi spoza uczelni — obcą jednostkę) albo
+usunąć pozycję z listy. Prace utworzone wcześniej nie są zmieniane —
+brakującego autora trzeba w nich dopisać ręcznie albo przyciskiem „Wzbogać z CrossRef”.

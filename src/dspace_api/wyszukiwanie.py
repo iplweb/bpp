@@ -91,6 +91,15 @@ class Kandydat:
     pewnosc: str
 
 
+def _termin_zapytania(timeout) -> float:
+    """Twardy termin całego zapytania: dwukrotność limitu czasu. ``timeout``
+    to liczba sekund albo para ``(połączenie, odczyt)`` — taką podaje importer
+    publikacji (``IMPORTER_DRUGIE_ZRODLO_TIMEOUT``)."""
+    if isinstance(timeout, (tuple, list)):
+        return 2 * sum(t for t in timeout if t)
+    return 2 * timeout
+
+
 def _pobierz_json(session, url, *, params=None, timeout, adres_ip=""):
     """GET do repozytorium przez bezpieczny klient (``bpp.util.bezpieczny_http``):
     tylko https na 443, adres z DNS sprawdzany przy każdym zapytaniu
@@ -104,7 +113,7 @@ def _pobierz_json(session, url, *, params=None, timeout, adres_ip=""):
         params=params,
         headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
         timeout=timeout,
-        deadline=2 * timeout,
+        deadline=_termin_zapytania(timeout),
         # Wyszukiwarka nie przekierowuje; przekierowanie ominęłoby
         # walidację adresu repozytorium.
         max_przekierowan=0,
