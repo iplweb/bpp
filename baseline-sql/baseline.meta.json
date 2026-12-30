@@ -1,5 +1,5 @@
 {
-  "git_sha": "c38bd713b576cdd34a374d5dfe5002efa63a2262",
+  "git_sha": "4541d9305dacbb346f1fca4096fc06ff031b34c0",
   "last_migration": {
     "admin": "0003_logentry_add_action_flag_choices",
     "admin_dashboard": "0002_fd527_menu_typy_mnisw",
@@ -52,7 +52,7 @@
     "messages_extends": "0001_initial",
     "miniblog": "0004_migrate_to_siteblog_and_delete",
     "multiseek": "0001_initial",
-    "nowe_raporty": "0004_fd527_etykiety_kbn_na_mnisw",
+    "nowe_raporty": "0005_dostep_wszyscy_za_captcha",
     "oauth2_provider": "0022_refreshtoken_token_family_index",
     "oidc_integration": "0001_initial",
     "orcid_integration": "0001_initial",
