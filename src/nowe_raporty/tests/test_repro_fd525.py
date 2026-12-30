@@ -13,7 +13,9 @@ from model_bakery import baker
 
 from bpp.models import Autor, Jednostka, Wydawnictwo_Ciagle
 from bpp.models.cache import Rekord
-from nowe_raporty.seeding import seed_default_reports
+from nowe_raporty.tests.pomocnicze import (
+    seed_raporty_bez_weryfikacji as seed_default_reports,
+)
 
 STARY = "{{ record.opis_bibliograficzny_cache|safe }}"
 

@@ -55,3 +55,32 @@ input[type="button"]:active {
     text-decoration: none;
   }
 }
+
+// Przycisk czekający na weryfikację ALTCHA (eksport publikacji autora, raport
+// z captchą dla niezalogowanych) startuje z atrybutem `hidden`. Klasa `.button`
+// ustawia `display: inline-block` i wygrywa z domyślnym stylem `[hidden]`,
+// więc bez tej reguły przycisk byłby widoczny przed końcem weryfikacji.
+[data-czeka-na-altcha][hidden] {
+  display: none !important;
+}
+
+// Strona weryfikacji przed raportem: widget ALTCHA, przycisk i objaśnienie
+// na środku, jedno pod drugim. Odstęp nad objaśnieniem znosi ujemny margines
+// `.help-text` z Foundation — bez niego tekst nachodził na widget.
+.raport-captcha {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+
+  .raport-captcha__widget {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+
+  .help-text {
+    margin-top: 1rem;
+  }
+}

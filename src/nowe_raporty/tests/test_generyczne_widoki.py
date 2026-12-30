@@ -7,7 +7,9 @@ from model_bakery import baker
 from bpp.models.autor import Autor
 from nowe_raporty.forms import form_class_dla
 from nowe_raporty.models import DefinicjaRaportu
-from nowe_raporty.seeding import seed_default_reports
+from nowe_raporty.tests.pomocnicze import (
+    seed_raporty_bez_weryfikacji as seed_default_reports,
+)
 
 
 @pytest.mark.django_db

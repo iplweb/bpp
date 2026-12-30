@@ -162,9 +162,11 @@ def _sprawdz_brak_naruszen(page: Page, bledy: list):
 @pytest.fixture
 def dane_stron(transactional_db, uczelnia, jednostka, typy_odpowiedzialnosci):
     from bpp.models import Autor, Wydawnictwo_Ciagle, Zrodlo
-    from nowe_raporty.seeding import seed_default_reports
+    from nowe_raporty.tests.pomocnicze import seed_raporty_bez_weryfikacji
 
-    seed_default_reports()
+    # Bez weryfikacji (captcha): testy oglądają wynik raportu jako anonim.
+    # Stronę weryfikacji sprawdza test_csp_raport_captcha.py.
+    seed_raporty_bez_weryfikacji()
     autor = baker.make(Autor, nazwisko="Cspowski", imiona="Jan")
     zrodlo = baker.make(Zrodlo, nazwa="Czasopismo CSP")
     praca = baker.make(
@@ -248,6 +250,8 @@ def test_raport_autorow_pod_ostra_polityka(
         "nowe_raporty:raport_generuj", args=("raport-autorow", autor.pk, 2024, 2024)
     )
     _otworz(page, channels_live_server.url + url)
+    # To ma być raport, a nie strona weryfikacji (captcha) przed nim.
+    expect(page.get_by_text("pobierz jako XLSX")).to_be_visible()
     _sprawdz_brak_naruszen(page, bledy)
 
 

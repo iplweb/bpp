@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block extratitle %}
+    {{ title }}
+{% endblock %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <meta name="robots" content="noindex, nofollow">
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="medium-8 medium-centered columns">
+        <h2>{{ title }}</h2>
+
+        <div class="callout">
+            <p>
+                {% blocktranslate trimmed %}
+                    Zanim pokażemy raport, sprawdzamy, czy po drugiej stronie
+                    jest człowiek, a nie automat. Weryfikacja odbywa się
+                    w Twojej przeglądarce i trwa zwykle kilka sekund — żadne
+                    dane nie są wysyłane do zewnętrznych usług.
+                {% endblocktranslate %}
+            </p>
+            <p>
+                {% translate "Osoby zalogowane nie przechodzą weryfikacji." %}
+                <a href="{% url "login_form" %}?next={{ request.get_full_path|urlencode }}">{% translate "Zaloguj się" %}</a>
+            </p>
+        </div>
+
+        {# Bez „action”: POST idzie pod ten sam adres (z parametrami raportu), #}
+        {# a odpowiedzią na niego jest raport albo plik eksportu. #}
+        <form method="post" class="raport-captcha">
+            {% csrf_token %}
+            <div class="raport-captcha__widget">
+                {{ form.captcha }}
+                {% if form.captcha.errors %}
+                    <div class="callout alert">
+                        {% translate "Weryfikacja nie powiodła się albo została już wykorzystana — poczekaj, aż zakończy się nowa, i spróbuj ponownie." %}
+                    </div>
+                {% endif %}
+            </div>
+            {# Przycisk startuje ukryty — eksport-autora-altcha.js pokazuje go #}
+            {# dopiero po zakończonej weryfikacji ALTCHA. #}
+            <button type="submit" class="button primary" hidden data-czeka-na-altcha>
+                {% if eksport %}
+                    <span class="fi-download"></span> {% translate "Pobierz plik" %}
+                {% else %}
+                    <span class="fi-graph-trend"></span> {% translate "Pokaż raport" %}
+                {% endif %}
+            </button>
+            <p class="help-text">
+                {% if eksport %}
+                    {% translate "Każde pobranie pliku wymaga osobnej weryfikacji." %}
+                {% else %}
+                    {% translate "Każde wyświetlenie raportu i każde pobranie pliku wymaga osobnej weryfikacji." %}
+                {% endif %}
+            </p>
+            <noscript>
+                <div class="callout warning">
+                    {% translate "Weryfikacja wymaga włączonej obsługi JavaScript w przeglądarce." %}
+                </div>
+            </noscript>
+        </form>
+    </div>
+</div>
+{% endblock %}

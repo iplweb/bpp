@@ -259,6 +259,44 @@ dwóm limitom, które ustawia się zmiennymi środowiskowymi:
 - Limity nie dotyczą zalogowanych użytkowników — mają one własny,
   stały limit startów, a redakcja nie ma limitu.
 
+## Weryfikacja (captcha) raportów dla niezalogowanych {#captcha-raportow}
+
+Raport z menu **raporty** dostępny dla wszystkich domyślnie wymaga od
+niezalogowanych przejścia weryfikacji ALTCHA — ustawia się to poziomem
+dostępu w definicji raportu (zob.
+[Weryfikacja (captcha) dla niezalogowanych](../redaktor/raporty-tabele-i-zrodla-danych.md#captcha-dla-niezalogowanych)).
+
+- Weryfikacja jest wymagana przy **każdym** wygenerowaniu raportu i każdym
+  eksporcie. Serwer nie zapisuje jej wyniku w sesji — nie ma ciasteczka,
+  które automat mógłby zdobyć raz i używać z wielu adresów IP.
+- Każde rozwiązanie działa tylko raz: użyte wyzwanie jest zapamiętywane
+  w cache (Redis) do końca jego ważności (20 minut).
+- Wymagany jest klucz `ALTCHA_HMAC_KEY` (ten sam co dla formularza zgłoszeń
+  publikacji; `bpp-deploy` generuje go sam, ręcznie: `openssl rand -hex 32`).
+  Bez klucza weryfikacja **nie wyświetla się** (raport z poziomem „po
+  weryfikacji” jest wtedy dostępny od razu), a panel nie pozwoli wybrać
+  tego poziomu w definicji raportu.
+- Weryfikacja działa tylko na stronie serwowanej przez **https** (wymóg
+  przeglądarek) — na stronie po zwykłym http niezalogowany nie przejdzie
+  weryfikacji; ustaw wtedy raportowi poziom „bez weryfikacji”.
+- Weryfikacja to dowód pracy liczony w przeglądarce: zatrzymuje automaty,
+  które nie wykonują JavaScriptu, a pozostałym każe wykonać obliczenie przed
+  każdym raportem i każdym plikiem. Nie zastępuje limitów ruchu na serwerze
+  WWW przy ataku wymierzonym w konkretną instalację.
+
+## Weryfikacja (captcha) w formularzu zgłoszeń publikacji {#captcha-zgloszen}
+
+| Zmienna | Domyślnie | Znaczenie |
+|---|---|---|
+| `ZGLOS_CAPTCHA_ENABLED` | `False` | czy niezalogowany przechodzi weryfikację ALTCHA na początku formularza zgłoszenia publikacji |
+| `ZGLOS_CAPTCHA_WAZNOSC_MIN` | `30` | ile minut od przejścia weryfikacji niezalogowany może wysłać zgłoszenie; zakres 1–60 (wartości spoza zakresu są przycinane) |
+
+- Czas liczy się od rozwiązania weryfikacji. Gdy upłynie przed wysłaniem
+  zgłoszenia, formularz wraca do pierwszego kroku z komunikatem i prosi
+  o ponowną weryfikację; wpisane dane zostają — wystarczy potwierdzić
+  kolejne kroki.
+- Zalogowani nie przechodzą weryfikacji.
+
 ### Adres IP klienta za reverse proxy
 
 Blokada logowania, limity formularzy i limit wyszukiwania w API ustalają

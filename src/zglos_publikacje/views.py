@@ -1,5 +1,6 @@
 import logging
 import sys
+import time
 import unicodedata
 import uuid
 
@@ -272,7 +273,26 @@ MODEL_FORMA_DOSTEPU_TO_FORM = {
 # przy rewalidacji w render_done pole captcha nie powstaje (unik re-solve /
 # replay-block). Trzymany w extra_data (NIE w sesji) — render_done po done()
 # i GET-restart robią storage.reset() → 1 PoW = 1 przebieg wizardu (sekcja B).
+# Wartość to czas weryfikacji (epoch): przejście jest ważne
+# ``ZGLOS_CAPTCHA_WAZNOSC_MIN`` minut, żeby ciasteczka sesji z zaliczoną
+# weryfikacją nie dało się używać bez końca (np. rozdane wielu adresom IP).
 ZGLOS_CAPTCHA_OK_KEY = "captcha_ok"
+
+#: Górna granica ``ZGLOS_CAPTCHA_WAZNOSC_MIN`` (minuty).
+ZGLOS_CAPTCHA_WAZNOSC_MAX_MIN = 60
+
+KOMUNIKAT_CAPTCHA_WYGASLA = gettext_lazy(
+    "Weryfikacja straciła ważność. Przejdź ją ponownie i wybierz rodzaj"
+    " publikacji — wpisane dotąd dane zostały zachowane, wystarczy potwierdzić"
+    " kolejne kroki."
+)
+
+
+def captcha_waznosc_s() -> int:
+    """Ważność przejścia weryfikacji w sekundach (1–60 minut)."""
+    minuty = int(getattr(settings, "ZGLOS_CAPTCHA_WAZNOSC_MIN", 30))
+    return max(1, min(minuty, ZGLOS_CAPTCHA_WAZNOSC_MAX_MIN)) * 60
+
 
 # Identyfikator jednego przebiegu kreatora (extra_data, nadawany w kroku 0).
 # Po nim drugie, równoległe wysłanie ostatniego kroku rozpoznaje, że zgłoszenie
@@ -359,6 +379,23 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
 
         return super().dispatch(request, *args, **kwargs)
 
+    def _captcha_dotyczy(self):
+        """Czy to żądanie w ogóle podlega weryfikacji (captcha ON + anonim)."""
+        return settings.ZGLOS_CAPTCHA_ENABLED and not self.request.user.is_authenticated
+
+    def _captcha_zaliczona(self):
+        """Czy w tym przebiegu kreatora przeszła weryfikacja (także dawniej)."""
+        return bool(self.storage.extra_data.get(ZGLOS_CAPTCHA_OK_KEY))
+
+    def _captcha_wazna(self):
+        """Czy weryfikacja z tego przebiegu jest jeszcze ważna."""
+        kiedy = self.storage.extra_data.get(ZGLOS_CAPTCHA_OK_KEY)
+        # ``True`` to marker sprzed wprowadzenia ważności — traktujemy jak
+        # wygasły (ponowna weryfikacja), nie jak czas „1”.
+        if isinstance(kiedy, bool) or not isinstance(kiedy, (int, float)):
+            return False
+        return time.time() - kiedy <= captcha_waznosc_s()
+
     def get_form_kwargs(self, step=None):
         kwargs = super().get_form_kwargs(step)
         if step == "0":
@@ -367,9 +404,7 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
             # działał. Marker w extra_data → po zaliczonym PoW pole znika, więc
             # rewalidacja w render_done nie wymusza re-solve.
             kwargs["captcha_wymagany"] = (
-                settings.ZGLOS_CAPTCHA_ENABLED
-                and not self.request.user.is_authenticated
-                and not self.storage.extra_data.get(ZGLOS_CAPTCHA_OK_KEY)
+                self._captcha_dotyczy() and not self._captcha_wazna()
             )
             kwargs["z_pdf"] = self._tryb_pdf()
         if step == "2":
@@ -591,7 +626,10 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
             # więc ALTCHA — jeśli pole było obecne — jest zweryfikowane. Marker
             # w extra_data zdejmuje pole przy rewalidacji w render_done.
             extra = self.storage.extra_data
-            extra[ZGLOS_CAPTCHA_OK_KEY] = True
+            # Czas liczymy od rozwiązania: krok 0 wysłany bez pola captcha
+            # (weryfikacja jeszcze ważna) nie przedłuża jej ważności.
+            if "captcha" in form.fields:
+                extra[ZGLOS_CAPTCHA_OK_KEY] = int(time.time())
             extra.setdefault(ZGLOS_PRZEBIEG_KEY, uuid.uuid4().hex)
             self.storage.extra_data = extra
             forma = form.cleaned_data.get("forma_dostepu")
@@ -652,12 +690,11 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
         # management-form `current_step` i przeskoczyć do kroku 2 z pominięciem
         # kroku 0; bez tej bramki bot mógłby utrwalić pliki (disk-exhaustion)
         # nie rozwiązując PoW. Marker jest server-side (extra_data) — nie da
-        # się go podrobić z klienta.
-        if (
-            settings.ZGLOS_CAPTCHA_ENABLED
-            and not self.request.user.is_authenticated
-            and not self.storage.extra_data.get(ZGLOS_CAPTCHA_OK_KEY)
-        ):
+        # się go podrobić z klienta. Tu liczy się samo zaliczenie, nie jego
+        # ważność: po upływie czasu nie gubimy po cichu plików człowieka,
+        # a zgłoszenia i tak nie da się wysłać bez ponownej weryfikacji
+        # (``render_done`` rewaliduje krok 0).
+        if self._captcha_dotyczy() and not self._captcha_zaliczona():
             return {}
 
         # Bez pola `pliki` plików nie oczekujemy — wyczyść ew. tmp
@@ -902,6 +939,13 @@ class Zgloszenie_PublikacjiWizard(UczelniaSettingRequiredMixin, SessionWizardVie
                 gettext("Wgrane pliki wygasły — wgraj ponownie."),
             )
             return self.render(self.get_form("2", data=self.storage.get_step_data("2")))
+        if self._captcha_dotyczy() and not self._captcha_wazna():
+            # Weryfikacja wygasła w trakcie wypełniania. Rewalidacja kroku 0
+            # i tak by nie przeszła (pole captcha bez rozwiązania) — wracamy
+            # na krok 0 z czytelnym komunikatem; dane kroków zostają w sesji.
+            self.storage.current_step = "0"
+            messages.warning(self.request, KOMUNIKAT_CAPTCHA_WYGASLA)
+            return self.render(self.get_form("0"))
         return super().render_done(form, **kwargs)
 
     RODZAJ_ETYKIETY = {

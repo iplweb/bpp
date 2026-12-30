@@ -143,6 +143,9 @@ env = environ.Env(
     # limit startów na IP na godzinę i limit zadań w kolejce (0 = brak).
     DJANGO_BPP_EKSPORT_AUTORA_LIMIT_ANON_IP_NA_GODZINE=(int, 10),
     DJANGO_BPP_EKSPORT_AUTORA_LIMIT_ANON_W_KOLEJCE=(int, 20),
+    # Formularz zgłoszeń publikacji: ile minut ważne jest przejście
+    # weryfikacji ALTCHA przez niezalogowanego (1–60).
+    ZGLOS_CAPTCHA_WAZNOSC_MIN=(int, 30),
     #
     # Widget wsparcia Freshdesk (Freshworks) — patrz
     # docs/administrator/widget-wsparcia-freshdesk.md
@@ -1228,6 +1231,9 @@ SECRET_KEY = env("DJANGO_BPP_SECRET_KEY")
 # system-check WARNING (zglos_publikacje/checks.py) sygnalizuje placeholder.
 ALTCHA_HMAC_KEY = env("ALTCHA_HMAC_KEY")
 ZGLOS_CAPTCHA_ENABLED = env("ZGLOS_CAPTCHA_ENABLED")
+# Ile minut po przejściu weryfikacji niezalogowany może wysłać zgłoszenie
+# bez ponownej weryfikacji. Zakres 1–60 (wartości spoza niego są przycinane).
+ZGLOS_CAPTCHA_WAZNOSC_MIN = env("ZGLOS_CAPTCHA_WAZNOSC_MIN")
 # Formularz zgłoszeń publikacji: limit zakończonych zgłoszeń na godzinę
 # (anonim — per IP klienta, zalogowany — per konto; 0 = brak limitu) oraz
 # łączny limit rozmiaru załączników jednego zgłoszenia (MB).

@@ -34,7 +34,10 @@ punktacji ani opisu bibliograficznego: wystarczy tytuł, rok i link albo plik.
 
     Jeśli nie jesteś zalogowany, nad kafelkami pojawi się krótka
     automatyczna weryfikacja „czy nie jesteś robotem” — nie trzeba niczego
-    przepisywać, wystarczy chwilę poczekać.
+    przepisywać, wystarczy chwilę poczekać. Weryfikacja jest ważna
+    przez ograniczony czas (zwykle 30 minut): jeśli wypełnianie potrwa dłużej, przy wysyłaniu
+    formularz poprosi o nią ponownie — wpisane dane zostaną, wystarczy
+    potwierdzić kolejne kroki.
 
 3. **Dostęp** — czy pełny tekst jest w internecie?
     - **Otwarty dostęp** — tak; w następnym kroku podasz link albo DOI,

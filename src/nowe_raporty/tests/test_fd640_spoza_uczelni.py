@@ -5,7 +5,9 @@ from django.urls import reverse
 from model_bakery import baker
 
 from bpp.models import Autor, Autor_Jednostka
-from nowe_raporty.seeding import seed_default_reports
+from nowe_raporty.tests.pomocnicze import (
+    seed_raporty_bez_weryfikacji as seed_default_reports,
+)
 
 KOMUNIKAT = "jest autorem spoza uczelni"
 
