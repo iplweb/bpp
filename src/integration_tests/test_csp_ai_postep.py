@@ -159,6 +159,31 @@ def test_postep_odmowa_zostaje_na_stronie(
     _sprawdz_brak_naruszen(admin_page, bledy)
 
 
+def test_postep_wskazowka_zostaje_na_stronie(
+    channels_live_server, admin_page: Page, atrapa
+):
+    """Pytanie o obsługę BPP: odpowiedź w okienku, z linkiem dopisanym przez BPP."""
+    atrapa.czesci = [
+        '{"wskazowka": {"tekst": "Ranking jest ',
+        'w menu raporty.", "strony": ["ranking_autorow"], "warunek": null}}',
+    ]
+    bledy = _zapytaj(admin_page, channels_live_server.url)
+    etap = admin_page.locator(".ai-postep__etap--trwa")
+    expect(etap).to_contain_text("AI podpowiada: Ranking jest")
+    expect(etap.locator("code")).to_have_count(0)
+
+    atrapa.dalej.set()
+    wskazowka = admin_page.locator("[data-ai-odpowiedz] [data-ai-wskazowka]")
+    expect(wskazowka).to_contain_text("Ranking jest w menu raporty.")
+    expect(wskazowka.get_by_role("link", name="Ranking autorów")).to_have_attribute(
+        "href", reverse("bpp:ranking_autorow_formularz")
+    )
+    expect(admin_page.locator(".ai-postep__etap--odmowa")).to_have_count(0)
+    expect(admin_page.locator(".ai-postep__podglad:not(:empty)")).to_have_count(0)
+    _sprawdz_brak_naruszen(admin_page, bledy)
+    assert AISearchQuery.objects.get().success
+
+
 def test_panel_postepu_dostepny(channels_live_server, admin_page: Page, atrapa):
     """Bez ostrej polityki: axe wstrzykuje swój skrypt do strony."""
     atrapa.czesci = ['{"query": null, "error": "Nie znam ', 'odpowiedzi."}']

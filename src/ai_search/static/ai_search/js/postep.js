@@ -90,15 +90,19 @@
                 dodaj(etap.podglad, "span", "ai-postep__kierunek").textContent =
                     lista.getAttribute("data-kierunek-" + dane.kierunek);
             }
+            // Odmowa, wskazówka i hasła do dokumentacji to zdania do człowieka;
+            // reszta to zapytanie, które pokazujemy jak kod.
+            var slowa = ["odmowa", "pomoc", "dokumentacja"]
+                .indexOf(dane.kierunek) !== -1;
             if (dane.tekst) {
-                // Wyjaśnienie to zdanie, zapytanie to kod.
-                var kod = dane.kierunek && dane.kierunek !== "odmowa";
+                var kod = dane.kierunek && !slowa;
                 dodaj(etap.podglad, kod ? "code" : "span", "ai-postep__tekst")
                     .textContent = dane.tekst;
             }
             etap.element.classList.toggle(
                 "ai-postep__etap--odmowa", dane.kierunek === "odmowa"
             );
+            etap.element.classList.toggle("ai-postep__etap--slowa", slowa);
         }
     }
 
@@ -134,8 +138,8 @@
         }
         zakoncz();
         if (wynik.children.length) {
-            // Powód odmowy jest w komunikacie — podgląd by go powtarzał.
-            lista.querySelectorAll(".ai-postep__etap--odmowa .ai-postep__podglad")
+            // Odmowa i wskazówka są w komunikacie — podgląd by je powtarzał.
+            lista.querySelectorAll(".ai-postep__etap--slowa .ai-postep__podglad")
                 .forEach(function (podglad) { podglad.remove(); });
             odpowiedzAI.replaceChildren.apply(odpowiedzAI, wynik.childNodes);
         } else { // błąd przy polu, np. pytanie z samych spacji

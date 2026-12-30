@@ -59,7 +59,7 @@ class OcenaView(WprowadzanieDanychOrSuperuserMixin, View):
         html = render_to_string(
             "ai_search/_tura.html",
             {
-                "tura": czat.do_pokazania(tura, uczelnia, nr),
+                "tura": czat.do_pokazania(tura, uczelnia, nr, request),
                 "adres": reverse("ai_search:czat", args=[rozmowa.pk]),
                 "adres_oceny": request.path,
                 "ostatnia": nr == len(rozmowa.tury) - 1,

@@ -70,14 +70,25 @@ def kierunek(tresc: str) -> dict:
         return {}  # jeszcze nic nie ma albo to nie JSON — oceni to backend
     if not isinstance(dane, dict):
         return {}
-    if pytanie := _tekst(dane.get("dopytaj")):  # tylko w czacie
-        return {"kierunek": "pytanie", "tekst": pytanie}
+    # Kolejność jak w ``translator``: zapytanie i strona BPP wygrywają
+    # ze wskazówką i z dokumentacją.
     if zapytanie := _tekst(dane.get("query")):
         # Pominięty model danych to rekord, jak w ``translator.do_sprawdzenia``.
         model = "autor" if dane.get("model") == "autor" else "rekord"
         return {"kierunek": model, "tekst": zapytanie}
     if isinstance(funkcja := dane.get("funkcja"), dict):
         return {"kierunek": "strona", "tekst": _tekst(funkcja.get("warunek"))}
+    if pytanie := _tekst(dane.get("dopytaj")):  # tylko w czacie
+        return {"kierunek": "pytanie", "tekst": pytanie}
+    if isinstance(prosba := dane.get("pomoc"), dict):
+        return {"kierunek": "dokumentacja", "tekst": _tekst(prosba.get("hasla"))}
+    wskazowka = dane.get("wskazowka")
+    # Samo ``tekst``: odpowiedź ułożona z dokumentacji (``dokumentacja.Porada``).
+    porada = (
+        wskazowka.get("tekst") if isinstance(wskazowka, dict) else dane.get("tekst")
+    )
+    if porada := _tekst(porada):
+        return {"kierunek": "pomoc", "tekst": porada}
     if blad := _tekst(dane.get("error")):
         return {"kierunek": "odmowa", "tekst": blad}
     return {}

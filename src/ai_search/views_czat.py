@@ -18,6 +18,7 @@ from ai_search import (
     budget,
     config,
     czat,
+    dokumentacja,
     osoby,
     pricing,
     translator,
@@ -116,7 +117,10 @@ class CzatView(AIView):
         return super().get_context_data(
             strona=strona,
             extraChannels=[nazwa_kanalu(self.request.user, strona)],
-            tury=[czat.do_pokazania(t, self.uczelnia, nr) for nr, t in enumerate(tury)],
+            tury=[
+                czat.do_pokazania(t, self.uczelnia, nr, self.request)
+                for nr, t in enumerate(tury)
+            ],
             adres=self._adres(),
             adres_oceny=self._adres_oceny(),
             rozmowa=self.rozmowa,
@@ -194,7 +198,10 @@ class CzatView(AIView):
         if platny:
             status = budget.check_budget(self.request.user)
             if not status.ok:
-                return czat.blad(status.reason)
+                # Instrukcje z dokumentacji nie kosztują: zostają mimo limitu.
+                return czat.blad(status.reason) | {
+                    "zrodla": dokumentacja.podpowiedzi(tresc)
+                }
 
         kontekst = czat.Kontekst(self.rozmowa.tury, self.rozmowa.ustalone)
         try:
@@ -228,8 +235,12 @@ class CzatView(AIView):
         if tura["rodzaj"] == "naduzycie":
             self.rozmowa.oznaczona = True
             zglaszanie.zglos_naduzycie(self.request, self.rozmowa, wpis)
-        if tura["rodzaj"] == "blad" and not result.budget_blocked:
-            zglaszanie.zglos_brak_odpowiedzi(self.request, wpis)
+        if tura["rodzaj"] == "blad":
+            tura["zrodla"] = dokumentacja.podpowiedzi(tresc)
+            # Wyłączone zgłoszenia to ustawienie serwera, a nie pytanie bez
+            # odpowiedzi.
+            if not result.budget_blocked and not result.zgloszenie:
+                zglaszanie.zglos_brak_odpowiedzi(self.request, wpis)
         if tura["rodzaj"] == "osoby":
             wybor = result.wybor_osoby
             self.rozmowa.czeka = {
@@ -280,7 +291,7 @@ class CzatView(AIView):
             "ai_search/_tura.html",
             {
                 "tura": czat.do_pokazania(
-                    tura, self.uczelnia, len(self.rozmowa.tury) - 1
+                    tura, self.uczelnia, len(self.rozmowa.tury) - 1, self.request
                 ),
                 "adres": self._adres(),
                 "adres_oceny": self._adres_oceny(),

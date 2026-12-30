@@ -53,11 +53,13 @@ def test_pasek_porad_linki_w_nowym_oknie():
 def test_porady_linkuja_do_dokumentacji_ze_spisu():
     """Każda porada wskazuje na istniejącą stronę dokumentacji (i kotwicę),
     obecną w nawigacji mkdocs."""
-    if not KATALOG_DOCS.is_dir():
-        # Obraz test-runnera na CI nie zawiera docs/ (.dockerignore).
-        pytest.skip("brak katalogu docs/ w tym środowisku")
+    spis = KATALOG_REPO / "mkdocs.yml"
+    if not spis.is_file():
+        # Obraz test-runnera na CI ma z dokumentacji tylko strony dla
+        # użytkownika i redaktora (indeks pomocy AI), bez spisu mkdocs.
+        pytest.skip("brak mkdocs.yml w tym środowisku")
 
-    mkdocs = (KATALOG_REPO / "mkdocs.yml").read_text()
+    mkdocs = spis.read_text()
     assert f"site_url: {DOKUMENTACJA_URL}" in mkdocs
 
     for porada in PORADY:
