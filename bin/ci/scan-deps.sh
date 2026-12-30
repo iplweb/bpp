@@ -363,6 +363,10 @@ if $RUN_PIPAUDIT; then
         # nie ma. Uzasadnienie w dependency-audit.yml.
         --ignore-vuln CVE-2026-137940
         --ignore-vuln GHSA-rr9w-vmjp-9cg9
+        # GHSA-g75f-g53v-794x: bleach.linkify(parse_email=True), zajecie
+        # procesora dlugim tekstem (MODERATE) — nie wolamy linkify, fixu nie
+        # ma w zadnym wydaniu. Uzasadnienie w dependency-audit.yml.
+        --ignore-vuln GHSA-g75f-g53v-794x
     )
     # NIE tłumimy stderr: pip-audit odpytuje serwis podatności PyPI dla
     # każdego z ~270 pakietów (stąd potrafi „wisieć" parę–kilkanaście s) i
