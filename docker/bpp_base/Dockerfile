@@ -517,6 +517,10 @@ WORKDIR /src
 COPY src/ /src/src/
 COPY --from=test-assets / /src/src/
 COPY baseline-sql/ /src/baseline-sql/
+# Z dokumentacji powstaje indeks, z którego AI odpowiada na pytania o obsługę
+# BPP (src/ai_search/indeks_pomocy.py); testy ai_search szukają w prawdziwej.
+COPY docs/uzytkownik/ /src/docs/uzytkownik/
+COPY docs/redaktor/ /src/docs/redaktor/
 COPY conftest.py pytest.ini Makefile pyproject.toml uv.lock docker-bake.hcl /src/
 COPY docker/bpp_base/Dockerfile /src/docker/bpp_base/Dockerfile
 # test_gunicorn_conf.py laduje prawdziwy config appservera (limit_concurrency).
