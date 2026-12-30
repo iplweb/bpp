@@ -20,8 +20,10 @@ from bpp.zglaszanie_bledow import (
 
 #: Model uznał, że pytania nie da się zamienić na zapytanie.
 ODMOWA = "odmowa"
-#: Model napisał zapytanie, ale BPP odrzuciło je mimo poprawek.
+#: Model napisał zapytanie, ale BPP je odrzuciło, a poprawka nie pomogła.
 BLEDNE_ZAPYTANIE = "błędne zapytanie"
+#: Odpowiedzi modelu nie dało się odczytać: zły JSON albo ucięta.
+NIECZYTELNA = "nieczytelna odpowiedź"
 #: Model wybrał gotową stronę, a BPP nie mogło jej otworzyć (np. nie ma
 #: takiej jednostki).
 STRONA = "nieotwarta strona"
@@ -36,11 +38,19 @@ def wlaczone() -> bool:
 
 
 def _rodzaj(wpis) -> str:
+    """Stały kod przyczyny: od niego zależy, do którego zgłoszenia trafi pytanie."""
     if wpis.funkcja:
         return STRONA
-    if wpis.odpowiedzi and "odrzucono" in wpis.odpowiedzi[-1]:
+    if wpis.odpowiedzi and wpis.odpowiedzi[-1].get("nieczytelna"):
+        return NIECZYTELNA
+    # Także gdy po odrzuconym zapytaniu model się poddał: zaczęło się od błędu.
+    if any("odrzucono" in odpowiedz for odpowiedz in wpis.odpowiedzi):
         return BLEDNE_ZAPYTANIE
     return ODMOWA
+
+
+def _kanal(wpis) -> str:
+    return "czat" if wpis.rozmowa_id else "formularz"
 
 
 def zglos_brak_odpowiedzi(request, wpis) -> None:
@@ -61,7 +71,7 @@ def zglos_brak_odpowiedzi(request, wpis) -> None:
             "odrzucono": [o.get("odrzucono") for o in wpis.odpowiedzi],
             "dziennik": request.build_absolute_uri(adres),
         },
-        tags={"ai_search": rodzaj, "ai_model": wpis.model},
+        tags={"ai_search": rodzaj, "ai_model": wpis.model, "ai_kanal": _kanal(wpis)},
         request=request,
         fingerprint=["ai-search", rodzaj],
     )

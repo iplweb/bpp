@@ -25,6 +25,12 @@
         <ul>{% for osoba in tura.osoby %}<li>{{ osoba }}{% if osoba.aktualna_jednostka %}, {{ osoba.aktualna_jednostka }}{% endif %}, prac: {{ osoba.ile_prac }}</li>{% endfor %}</ul>
       {% elif tura.rodzaj == "strona" %}
         <p>{{ tura.opis }}{% if tura.adres %} <a href="{{ tura.adres }}">Otwórz</a>{% endif %}</p>
+      {% elif tura.rodzaj == "wskazowka" %}
+        <p>💡 Wskazówka:</p>
+        <div class="ai-transkrypt__tresc">{{ tura.tekst|linebreaksbr }}</div>
+        {% if tura.wskazowka.strony %}<p>Strony BPP: {% for strona in tura.wskazowka.strony %}{{ strona.tytul }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+        {% if tura.warunek %}<p>Warunek: <code>{{ tura.warunek }}</code></p>{% endif %}
+        {% if tura.zrodla %}<p>Dokumentacja: {% for zrodlo in tura.zrodla %}<a href="{{ zrodlo.adres }}">{{ zrodlo.tytul }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
       {% elif tura.rodzaj == "zgloszenie" %}
         <p>Przygotowany szkic zgłoszenia:</p>
         <div class="ai-transkrypt__tresc">{{ tura.tekst }}</div>

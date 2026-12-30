@@ -15,7 +15,14 @@ from django.conf import settings
 from django.core.exceptions import FieldDoesNotExist, FieldError, ValidationError
 from django.db import DatabaseError, OperationalError
 
-from ai_search import backends, prompts, schema_export, slowniki
+from ai_search import (
+    backends,
+    dokumentacja,
+    prompts,
+    schema_export,
+    slowniki,
+    wskazowki,
+)
 from ai_search.funkcje import Parametry
 from ai_search.postep import Postep
 from bpp.djangoql_errors import format_error_text
@@ -53,6 +60,8 @@ class TranslationResult:
     #: Tylko w czacie: osoba, której nie da się wskazać bez użytkownika
     #: (``ai_search.osoby.Wybor``).
     wybor_osoby: object | None = None
+    #: Odpowiedź na pytanie o obsługę BPP (``ai_search.wskazowki.Wskazowka``).
+    wskazowka: object | None = None
     #: Każda odpowiedź modelu z tokenami i powodem odrzucenia — do dziennika.
     odpowiedzi: list = field(default_factory=list)
 
@@ -66,7 +75,19 @@ class AwariaTlumaczenia(Exception):
         self.result = result
 
 
-def validate_query(query: str, model_key: str):
+#: Dopisek dla modelu, gdy w dokumentacji nie było odpowiedzi.
+BEZ_DOKUMENTACJI = (
+    "W dokumentacji BPP nie znaleziono odpowiedzi (pomoc=null). Odpowiedz "
+    "w `wskazowka` tym, co wynika ze STRON BPP i SŁOWNICZKA, albo napisz w `error`, "
+    "że tego nie wiesz."
+)
+BLAD_UCIETA = (
+    "Model AI nie dokończył odpowiedzi. Zadaj pytanie krócej albo podziel je na części."
+)
+BLAD_POMOCY = "Nie znalazłem odpowiedzi na to pytanie w dokumentacji BPP."
+
+
+def validate_query(query: str, model_key: str, uczelnia=None):
     """Weryfikuje zapytanie od modelu, zanim zobaczy je użytkownik.
 
     Parsuje je i sprawdza tym samym schematem, co edytor zapytań (nieznane
@@ -76,7 +97,7 @@ def validate_query(query: str, model_key: str):
     if len(query) > MAX_QUERY_LENGTH:
         return f"Zapytanie jest za długie (limit {MAX_QUERY_LENGTH} znaków).", None
     try:
-        wynik = wykonaj_zapytanie(model_key, query)
+        wynik = wykonaj_zapytanie(model_key, query, uczelnia)
         if wynik.error:
             return wynik.error, wynik.error_location
         with statement_timeout(TRIAL_TIMEOUT_MS):
@@ -110,14 +131,17 @@ def _accumulate(total: dict, part: dict):
 
 
 def do_sprawdzenia(parsed) -> tuple[str, str] | None:
-    """(model danych, zapytanie) z odpowiedzi modelu: samo zapytanie albo
-    warunek w parametrach funkcji. ``None``, gdy żadnego nie ma.
+    """(model danych, zapytanie) z odpowiedzi modelu: samo zapytanie, warunek
+    w parametrach funkcji albo warunek wskazówki. ``None``, gdy żadnego nie ma.
 
     Pominięty model danych to rekord: gdy zapytanie jest o autorów, nie
     przejdzie kontroli pól i wróci do poprawy."""
     if (parsed.query or "").strip():
         return parsed.model or MODEL_REKORD, parsed.query
-    return parsed.funkcja.zapytanie() if parsed.funkcja is not None else None
+    if parsed.funkcja is not None:
+        return parsed.funkcja.zapytanie()
+    warunek = (getattr(parsed.wskazowka, "warunek", None) or "").strip()
+    return (MODEL_REKORD, warunek) if warunek else None
 
 
 def tresc_poprawki(
@@ -166,16 +190,19 @@ def translate(
     return result
 
 
-def _zapytaj(result, system, content, postep, format):
+def _zapytaj(result, system, content, postep, format, powod=None):
     """Jedno wywołanie modelu, dopisane do dziennika i zużycia w ``result``."""
     result.attempts += 1
-    postep.proba(powod=result.error)
+    postep.proba(powod=powod)
     odpowiedz = _call_model(
         system, [{"role": "user", "content": content}], postep, format
     )
     postep.koniec_odpowiedzi(odpowiedz.usage, odpowiedz.raw)
     _accumulate(result.usage, odpowiedz.usage)
     result.odpowiedzi.append({"odpowiedz": odpowiedz.raw, "tokeny": odpowiedz.usage})
+    if odpowiedz.nieczytelna or odpowiedz.stop_reason in backends.UCIETA:
+        # Dla ``zglaszanie``: to nie odmowa modelu, tylko zepsuta odpowiedź.
+        result.odpowiedzi[-1]["nieczytelna"] = True
     return odpowiedz
 
 
@@ -225,83 +252,168 @@ def _odpowiada_slowami(result, parsed, czat) -> bool:
     return True
 
 
-def _przyjmij(result, parsed) -> tuple[str | None, dict | None]:
-    """Zapisuje w ``result`` zapytanie, stronę BPP albo odmowę.
+def _odpowiedz_z_dokumentacji(result, prosba, pytanie, budget_check, postep) -> bool:
+    """Szuka w dokumentacji i pyta model o odpowiedź z samych fragmentów.
 
-    Zwraca błąd zapytania i jego miejsce, gdy model ma je poprawić."""
+    Osobne, małe wywołanie: bez opisu bazy, a model może zwrócić tylko tekst
+    porady i numery fragmentów. ``False``: dokumentacja nie odpowiada na pytanie
+    (``True`` także wtedy, gdy skończył się limit kosztów)."""
+    fragmenty = dokumentacja.fragmenty_dla_modelu(prosba.hasla, prosba.strony or ())
+    if not fragmenty:
+        return False
+    postep.etap("pomoc", tekst=", ".join(dict.fromkeys(f.tytul for f in fragmenty)))
+    if _brak_budzetu(result, budget_check):
+        return True
+    odpowiedz = _zapytaj(
+        result,
+        [{"type": "text", "text": dokumentacja.INSTRUKCJA}],
+        dokumentacja.tresc_dla_modelu(pytanie, fragmenty),
+        postep,
+        dokumentacja.Porada,
+    )
+    result.odpowiedzi[-1]["dokumentacja"] = [f.adres for f in fragmenty]
+    porada = odpowiedz.parsed
+    tekst = wskazowki.czysty_tekst(porada.tekst)
+    if not tekst:
+        return False
+    result.wskazowka = wskazowki.Wskazowka(
+        tekst=tekst, zrodla=dokumentacja.zrodla(fragmenty, porada.zrodla)
+    )
+    return True
+
+
+def _przyjmij(result, parsed, uczelnia) -> tuple[str | None, dict | None]:
+    """Zapisuje w ``result`` zapytanie, stronę BPP, wskazówkę albo odmowę.
+
+    Zwraca błąd zapytania i jego miejsce, gdy model ma je poprawić. Zapytanie
+    wygrywa ze wskazówką: wskazówka nie zastępuje wyników."""
     zapytanie = do_sprawdzenia(parsed)
-    if zapytanie is None and parsed.funkcja is None:
+    wskazowka = (
+        wskazowki.z_modelu(parsed.wskazowka) if parsed.wskazowka is not None else None
+    )
+    if zapytanie is None and parsed.funkcja is None and wskazowka is None:
         result.error = parsed.error or "Nie można wyrazić pytania w DSL."
         return None, None
     if zapytanie is not None:
         model_zapytania, tresc = zapytanie
-        err, loc = validate_query(tresc, model_zapytania)
+        err, loc = validate_query(tresc, model_zapytania, uczelnia)
         if err is not None:
             return err, loc
     if (parsed.query or "").strip():
         result.model, result.query = zapytanie
-    else:
+    elif parsed.funkcja is not None:
         result.funkcja = parsed.funkcja
+    else:
+        result.wskazowka = wskazowka
     return None, None
+
+
+def _bez_odpowiedzi(result, odpowiedz) -> str | None:
+    """Komunikat, gdy model odmówił albo odpowiedzi nie da się odczytać."""
+    if odpowiedz.stop_reason == "refusal":
+        return "Model odmówił odpowiedzi na to pytanie."
+    if "nieczytelna" not in result.odpowiedzi[-1]:
+        return None
+    if odpowiedz.stop_reason in backends.UCIETA:
+        return BLAD_UCIETA
+    return backends.BLAD_FORMATU
+
+
+@dataclass
+class _Stan:
+    """Co już ustalono w rozmowie z modelem i ile prób zostało."""
+
+    pytanie: str
+    poprawki: int
+    sprawdzenia: int = slowniki.MAKS_RUND
+    #: W dokumentacji szukamy raz na pytanie.
+    pomoc: bool = True
+    znalezione: list[str] = field(default_factory=list)
+    dopisek: str = ""
+
+    def tresc(self) -> str:
+        """Pytanie z tym, co dotąd ustalono: nic nie ginie między próbami."""
+        calosc = slowniki.dopisz_wyniki(
+            self.pytanie, self.znalezione, ostatnia=not self.sprawdzenia
+        )
+        return f"{calosc}\n\n{self.dopisek}" if self.dopisek else calosc
+
+
+def _siega_do_dokumentacji(result, prosba, stan, budget_check, postep) -> bool:
+    """Zwraca True, gdy to koniec: jest odpowiedź albo błąd."""
+    if not stan.pomoc:
+        result.error = BLAD_POMOCY
+        return True
+    stan.pomoc = False
+    if _odpowiedz_z_dokumentacji(result, prosba, stan.pytanie, budget_check, postep):
+        return True
+    stan.dopisek = BEZ_DOKUMENTACJI
+    return False
+
+
+def _dostaje_nazwy(result, parsed, stan, postep, uczelnia, czat) -> bool:
+    """Zwraca True, gdy model dostał nazwy z bazy i ma odpowiedzieć jeszcze raz."""
+    if not stan.sprawdzenia:
+        return False
+    linie = _sprawdz_nazwy(result, parsed, postep, uczelnia, czat)
+    if linie is None:
+        return False
+    stan.sprawdzenia -= 1
+    stan.znalezione += linie
+    return result.wybor_osoby is None
+
+
+def _do_poprawy(result, parsed, stan, err, loc) -> str | None:
+    """Treść z informacją o błędzie zapytania albo None, gdy prób już nie ma."""
+    result.odpowiedzi[-1]["odrzucono"] = err
+    result.error = err
+    if not stan.poprawki:
+        return None
+    stan.poprawki -= 1
+    result.retried = True
+    return tresc_poprawki(stan.tresc(), *do_sprawdzenia(parsed), err, loc)
 
 
 def _tlumacz(result, pytanie, budget_check, postep, uczelnia, czat):
     """Rozmowa z modelem; uzupełnia ``result``.
 
-    Każda odpowiedź to prośba o sprawdzenie nazw, zapytanie do kontroli albo
-    odmowa. Sprawdzenia i poprawki mają osobne limity."""
+    Każda odpowiedź to prośba o sprawdzenie nazw albo o dokumentację, zapytanie
+    do kontroli, wskazówka albo odmowa. Sprawdzenia i poprawki mają osobne
+    limity."""
     system = prompts.build_system(
         schema_export.schema_for_llm(), czat.opis_dla_modelu() if czat else ""
     )
     format = czat.format if czat else backends.DSLQuery
     # cap 2 per spec (domyślnie 1, ale niezależnie od ustawienia max. 2 retry)
-    poprawki = min(settings.BPP_AI_MAX_RETRIES, 2)
-    sprawdzenia = slowniki.MAKS_RUND
-    znalezione: list[str] = []
+    stan = _Stan(pytanie, poprawki=min(settings.BPP_AI_MAX_RETRIES, 2))
     content = pytanie
 
-    while True:
+    while content is not None:
         if _brak_budzetu(result, budget_check):
             return
-        odpowiedz = _zapytaj(result, system, content, postep, format)
+        odpowiedz = _zapytaj(result, system, content, postep, format, result.error)
         result.error = None
         parsed = odpowiedz.parsed
 
-        if odpowiedz.stop_reason == "refusal":
-            result.error = "Model odmówił odpowiedzi na to pytanie."
+        if blad := _bez_odpowiedzi(result, odpowiedz):
+            result.error = blad
             return
 
-        linie = (
-            _sprawdz_nazwy(result, parsed, postep, uczelnia, czat)
-            if sprawdzenia
-            else None
-        )
-        if linie is not None:
-            sprawdzenia -= 1
-            znalezione += linie
-            content = slowniki.dopisz_wyniki(
-                pytanie, znalezione, ostatnia=not sprawdzenia
-            )
-            if result.wybor_osoby is None:
-                continue
+        if parsed.pomoc is not None:
+            if _siega_do_dokumentacji(result, parsed.pomoc, stan, budget_check, postep):
+                return
+            content = stan.tresc()
+            continue
+
+        if _dostaje_nazwy(result, parsed, stan, postep, uczelnia, czat):
+            content = stan.tresc()
+            continue
         if result.wybor_osoby or _odpowiada_slowami(result, parsed, czat):
             return
 
         postep.etap("sprawdzanie")
-        err, loc = _przyjmij(result, parsed)
+        err, loc = _przyjmij(result, parsed, uczelnia)
         if err is None:
             return
-
         # Błąd składni — feedback do modelu i ponowienie, póki są próby.
-        result.odpowiedzi[-1]["odrzucono"] = err
-        result.error = err
-        if not poprawki:
-            return
-        poprawki -= 1
-        result.retried = True
-        content = tresc_poprawki(
-            slowniki.dopisz_wyniki(pytanie, znalezione, ostatnia=not sprawdzenia),
-            *do_sprawdzenia(parsed),
-            err,
-            loc,
-        )
+        content = _do_poprawy(result, parsed, stan, err, loc)

@@ -45,6 +45,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from ai_search import ustawienia
 from ai_search.funkcje import FUNKCJE, wszystkie_pola_wymagane
 from ai_search.slowniki import Sprawdzenie
+from ai_search.wskazowki import ProsbaOPomoc, WskazowkaModelu
 from bpp.views.zapytanie import MODELS
 
 logger = logging.getLogger(__name__)
@@ -58,6 +59,10 @@ class DSLQuery(BaseModel):
     #: Nazwy do sprawdzenia przed odpowiedzią. Pierwsze, bo model pisze pola po
     #: kolei i najpierw ma zdecydować, czy zna nazwę.
     sprawdz: list[Sprawdzenie] | None = None
+    #: Pytanie o obsługę BPP: czego szukać w dokumentacji (``ai_search.dokumentacja``).
+    pomoc: ProsbaOPomoc | None = None
+    #: Pytanie o obsługę BPP: gotowa odpowiedź (``ai_search.wskazowki``).
+    wskazowka: WskazowkaModelu | None = None
     #: Od czego zaczyna się ``query``: lista prac czy lista osób. Przed ``query``,
     #: bo model pisze pola po kolei i najpierw ma wybrać.
     model: Literal[tuple(MODELS)] | None = None
@@ -66,12 +71,29 @@ class DSLQuery(BaseModel):
     #: Gotowa strona BPP zamiast zapytania.
     funkcja: Union[tuple(f.parametry for f in FUNKCJE.values())] | None = None  # noqa: UP007
 
+    @classmethod
+    def blad_formatu(cls) -> "DSLQuery":
+        """Odpowiedź w miejsce takiej, której nie dało się odczytać."""
+        return cls(error=BLAD_FORMATU)
+
+
+#: Odpowiedź modelu nie była poprawnym JSON-em albo została ucięta.
+BLAD_FORMATU = "Model AI zwrócił odpowiedź, której nie da się odczytać."
+#: Powody zakończenia, które znaczą „zabrakło miejsca na odpowiedź”.
+UCIETA = frozenset({"length", "max_tokens"})
+#: Limit długości odpowiedzi. Wskazówka i kilka nazw do sprawdzenia mieszczą się
+#: z zapasem; zapytanie zajmuje zwykle 100–200 tokenów.
+MAKS_TOKENOW = 1000
+
 
 #: Kształt odpowiedzi dla modeli, które nie przyjmują JSON schema. Przykład
 #: wziął się z pomiaru: DeepSeek pomijał warunki, których funkcja nie zna.
 OPIS_JSON = (
     'Odpowiedz obiektem JSON: {"sprawdz": [{"slownik": string, '
-    '"nazwa": string}]|null, "model": "rekord"|"autor"|null, '
+    '"nazwa": string}]|null, "pomoc": {"strony": [string]|null, '
+    '"hasla": string}|null, "wskazowka": {"tekst": string, '
+    '"strony": [string]|null, "warunek": string|null}|null, '
+    '"model": "rekord"|"autor"|null, '
     '"query": string|null, "error": string|null, "funkcja": object|null}.\n'
     '"ranking autorów, którzy nie mają ORCID" -> {"model": null, '
     '"query": null, "error": '
@@ -89,6 +111,9 @@ class LLMResult:
     stop_reason: str | None = None
     #: Dosłowna odpowiedź modelu — do dziennika.
     raw: str = ""
+    #: Odpowiedzi nie dało się odczytać (zły JSON, ucięta); ``parsed`` to
+    #: wtedy ``format.blad_formatu()``.
+    nieczytelna: bool = False
 
 
 BEZ_PARAMETRU_THINKING = frozenset({"claude-sonnet-5-6"})
@@ -137,17 +162,20 @@ class AnthropicBackend:
         )
         params |= {
             "model": model,
-            "max_tokens": 500,
+            "max_tokens": MAKS_TOKENOW,
             "system": system,
             "messages": messages,
             "output_format": format,
         }
         resp = self._wywolaj(params, postep)
+        # Ucięta odpowiedź nie przechodzi przez schemat: SDK oddaje ``None``.
+        parsed = resp.parsed_output
         return LLMResult(
-            parsed=resp.parsed_output,
+            parsed=parsed or format.blad_formatu(),
             usage=self._extract_usage(resp),
             stop_reason=getattr(resp, "stop_reason", None),
-            raw=resp.parsed_output.model_dump_json() if resp.parsed_output else "",
+            raw=parsed.model_dump_json() if parsed else "",
+            nieczytelna=parsed is None,
         )
 
 
@@ -259,7 +287,7 @@ class OpenAICompatibleBackend:
         user_content = messages[-1]["content"]
         params = {
             "model": active_model(),
-            "max_tokens": 500,
+            "max_tokens": MAKS_TOKENOW,
             "temperature": 0,
             "messages": [
                 {"role": "system", "content": system_text},
@@ -269,17 +297,19 @@ class OpenAICompatibleBackend:
             **self._extra_params(system_text),
         }
         raw, usage, stop_reason = self._wywolaj(params, postep)
+        nieczytelna = False
         try:
             data = json.loads(raw)
             parsed = format(**data)
         except (json.JSONDecodeError, TypeError, ValidationError):
             logger.warning("Model AI zwrócił niepoprawny JSON: %r", raw)
-            parsed = format(query=None, error="Model AI zwrócił niepoprawny JSON.")
+            parsed, nieczytelna = format.blad_formatu(), True
         return LLMResult(
             parsed=parsed,
             usage=self._extract_usage(usage),
             stop_reason=stop_reason,
             raw=raw or "",
+            nieczytelna=nieczytelna,
         )
 
 
@@ -324,7 +354,7 @@ class MistralBackend(CloudBackend):
                 "max_tokens": 4000,
             }
         elif not active_model().startswith("ministral"):  # te nie znają parametru
-            # Bez rozumowania: przy max_tokens=500 zjadłoby miejsce na odpowiedź.
+            # Bez rozumowania: zjadłoby miejsce na odpowiedź (``MAKS_TOKENOW``).
             params["reasoning_effort"] = "none"
         return params
 

@@ -8,6 +8,9 @@ from bpp.sentry_config import zamaz_w_tekscie
 logger = logging.getLogger(__name__)
 
 MAKS_PYTANIE = 500
+#: W czacie ludzie wklejają całe listy życzeń (np. dziewięć liczb do
+#: sprawozdania): 500 znaków ucinało je w połowie.
+MAKS_WIADOMOSC = 1500
 
 #: Przykłady nad formularzem: (nagłówek, pytania). Pierwszych pięć
 #: widać od razu, resztę po rozwinięciu „więcej”. Każdy został sprawdzony
@@ -160,7 +163,7 @@ class CzatForm(BezDanychOsobowychMixin, forms.Form):
     pytanie = forms.CharField(
         label=_("Twoja wiadomość"),
         required=False,
-        max_length=MAKS_PYTANIE,
+        max_length=MAKS_WIADOMOSC,
         widget=forms.Textarea(
             attrs={
                 "rows": 2,

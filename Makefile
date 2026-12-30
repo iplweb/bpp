@@ -772,6 +772,10 @@ sleep-3: ## `sleep 3` (helper używany w pipeline release)
 generate-500-page: ## Wygeneruj statyczną stronę 500.html z szablonu 50x.html
 	uv run python src/manage.py generate_500_page
 
+.PHONY: pomoc-ai
+pomoc-ai: ## Odśwież indeks dokumentacji dla pytań do AI (po zmianie docs/)
+	python3 bin/zbuduj-indeks-pomocy.py
+
 .PHONY: third-party-licenses
 third-party-licenses: $(NODE_MODULES) ## Wygeneruj THIRD_PARTY_LICENSES.txt i stronę licencji w docs/
 	uv sync --frozen --extra ldap --extra office365 --inexact

@@ -108,6 +108,9 @@ dump-*.dump
 
 .env
 *.gz
+# Indeks dokumentacji dla pytań do AI (make pomoc-ai): docs/ nie trafia
+# do obrazu Dockera, więc indeks jest w repo.
+!src/ai_search/data/pomoc.json.gz
 /src/bpp/static/scss/.sass-cache/
 *.psql
 pbn_json_data

@@ -19,6 +19,8 @@ on:
       - mkdocs.yml
       - .readthedocs.yaml
       - .github/workflows/docs.yml
+      - bin/zbuduj-indeks-pomocy.py
+      - src/ai_search/data/**
   pull_request:
     branches:
       - dev
@@ -27,6 +29,8 @@ on:
       - mkdocs.yml
       - .readthedocs.yaml
       - .github/workflows/docs.yml
+      - bin/zbuduj-indeks-pomocy.py
+      - src/ai_search/data/**
   # Reczne odpalenie — potrzebne, gdy commit dokumentacyjny mial w tytule
   # `[ci skip]`. GitHub Actions honoruje ten marker globalnie (pomija CALY
   # run dla push/pull_request, niezaleznie od path-filtrow), wiec Pages
@@ -60,6 +64,12 @@ jobs:
 
       - name: Install MkDocs + plugins
         run: pip install -r docs/requirements.txt
+
+      # AI w BPP odpowiada na pytania „jak to zrobić” z indeksu zbudowanego
+      # z docs/ (docs/ nie trafia do obrazu Dockera). Lokalnie odświeża go
+      # hook pre-commit `pomoc-ai`; tu łapiemy commit zrobiony bez hooków.
+      - name: Indeks dokumentacji dla AI jest aktualny (make pomoc-ai)
+        run: python bin/zbuduj-indeks-pomocy.py --check
 
       - name: Build docs (strict mode)
         run: mkdocs build --strict --verbose

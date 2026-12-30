@@ -103,7 +103,7 @@ def test_anthropic_backend_call_maps_usage_and_stop_reason(settings):
     call_kwargs = fake_client.messages.parse.call_args.kwargs
     assert call_kwargs["model"] == "claude-sonnet-5"
     assert call_kwargs["thinking"] == {"type": "disabled"}
-    assert call_kwargs["max_tokens"] == 500
+    assert call_kwargs["max_tokens"] == backends.MAKS_TOKENOW
     assert call_kwargs["output_format"] is backends.DSLQuery
 
 
@@ -228,7 +228,8 @@ def test_openai_backend_call_invalid_json_returns_meaningful_error(
         )
 
     assert result.parsed.query is None
-    assert "niepoprawny JSON" in result.parsed.error
+    assert result.parsed.error == backends.BLAD_FORMATU
+    assert result.nieczytelna
 
 
 def _call_mistral(settings, **resp_kwargs):

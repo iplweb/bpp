@@ -11,7 +11,7 @@ from django.utils import timezone
 from model_bakery import baker
 from pydantic import ValidationError
 
-from ai_search import backends, funkcje, prompts, translator
+from ai_search import backends, czat, dokumentacja, funkcje, prompts, translator
 from ai_search.models import AISearchQuery
 from bpp.models import Jednostka, OpcjaWyswietlaniaField, Uczelnia
 from bpp.models.uczelnia import do_roku_default
@@ -174,10 +174,13 @@ def test_odpowiedz_bez_pustych_pol_dziala(odpowiedz):
     )
 
 
-def test_schemat_odpowiedzi_jest_scisly():
+@pytest.mark.parametrize(
+    "format", [backends.DSLQuery, czat.OdpowiedzCzatu, dokumentacja.Porada]
+)
+def test_schemat_odpowiedzi_jest_scisly(format):
     """Tryb ``strict``: każde pole wymagane, bez ``default`` i dodatków."""
-    schemat = backends.DSLQuery.model_json_schema()
-    for obiekt in (schemat, *schemat["$defs"].values()):
+    schemat = format.model_json_schema()
+    for obiekt in (schemat, *schemat.get("$defs", {}).values()):
         assert obiekt["additionalProperties"] is False
         assert obiekt["required"] == list(obiekt["properties"])
         assert not any("default" in p for p in obiekt["properties"].values())
