@@ -46,11 +46,13 @@ def _rodzaj(wpis) -> str:
 def zglos_brak_odpowiedzi(request, wpis) -> None:
     """``wpis``: nieudane pytanie z dziennika (``AISearchQuery``).
 
-    To samo pytanie, choćby inną wielkością liter, to jedno zgłoszenie."""
+    Jedno zgłoszenie na rodzaj niepowodzenia, a nie na pytanie: treść pytania
+    jest w danych zdarzenia, więc kolejne pytania dopisują się do tego samego
+    zgłoszenia, zamiast otwierać nowe."""
     rodzaj = _rodzaj(wpis)
     adres = reverse("admin:ai_search_aisearchquery_change", args=[wpis.pk])
     capture_message(
-        f"Pytanie do AI bez odpowiedzi ({rodzaj}): {wpis.pytanie}",
+        f"Pytanie do AI bez odpowiedzi ({rodzaj})",
         level="warning",
         extra={
             "pytanie": wpis.pytanie,
@@ -61,7 +63,7 @@ def zglos_brak_odpowiedzi(request, wpis) -> None:
         },
         tags={"ai_search": rodzaj, "ai_model": wpis.model},
         request=request,
-        fingerprint=["ai-search", rodzaj, " ".join(wpis.pytanie.lower().split())],
+        fingerprint=["ai-search", rodzaj],
     )
 
 
