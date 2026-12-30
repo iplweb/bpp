@@ -6,6 +6,7 @@ import pytest
 from django.contrib.auth.models import Group
 from django.test import RequestFactory
 from django.urls import reverse
+from django.utils import translation
 from model_bakery import baker
 
 from ai_search import wskazowki
@@ -107,6 +108,22 @@ def test_przyklady_w_prompcie_uzywaja_istniejacych_kluczy():
         assert f"- {klucz}: " in prompt
 
 
-def test_prompt_nie_zalezy_od_uzytkownika():
-    """Inaczej każdy użytkownik miałby własny wpis w cache dostawcy."""
-    assert wskazowki.opis_dla_modelu() == wskazowki.opis_dla_modelu()
+def test_prompt_nie_zalezy_od_jezyka_interfejsu():
+    """Tytuły stron są tłumaczone: bez tego angielski interfejs dawałby inny
+    prompt, czyli drugi wpis w cache dostawcy."""
+    po_polsku = wskazowki.opis_dla_modelu()
+    with translation.override("en"):
+        assert wskazowki.opis_dla_modelu() == po_polsku
+
+
+def test_strona_dokumentacji_wpisana_jako_strona_bpp_zostaje_linkiem():
+    wskazowka = wskazowki.z_modelu(
+        wskazowki.WskazowkaModelu(
+            tekst="Tam.",
+            strony=["redaktor/duplikaty", "ranking_autorow", "zmyslona/strona"],
+        )
+    )
+    assert wskazowka.strony == ["ranking_autorow"]
+    [zrodlo] = wskazowka.zrodla
+    assert zrodlo["adres"] == "https://iplweb.github.io/bpp/redaktor/duplikaty/"
+    assert "Duplikaty" in zrodlo["tytul"]

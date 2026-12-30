@@ -47,6 +47,21 @@ def wyslane(monkeypatch):
         ),
         ('{"query": "rok', {"kierunek": "rekord", "tekst": "rok"}),
         (
+            '{"wskazowka": {"tekst": "Slot to ud',
+            {"kierunek": "pomoc", "tekst": "Slot to ud"},
+        ),
+        (
+            '{"pomoc": {"strony": ["redaktor/duplikaty"], "hasla": "scalanie au',
+            {"kierunek": "dokumentacja", "tekst": "scalanie au"},
+        ),
+        # Odpowiedź ułożona z dokumentacji (``dokumentacja.Porada``).
+        ('{"tekst": "Otwórz dedu', {"kierunek": "pomoc", "tekst": "Otwórz dedu"}),
+        # Zapytanie obok pustej wskazówki to nadal zapytanie.
+        (
+            '{"wskazowka": null, "query": "rok = 20',
+            {"kierunek": "rekord", "tekst": "rok = 20"},
+        ),
+        (
             '{"model": "autor", "query": "orcid',
             {"kierunek": "autor", "tekst": "orcid"},
         ),

@@ -127,17 +127,6 @@ repos:
               | src/bpp/static/500\.html$
             )
 
-        # AI odpowiada na pytania „jak to zrobić” z indeksu dokumentacji
-        # (src/ai_search/data/pomoc.json.gz). docs/ nie trafia do obrazu
-        # Dockera, więc indeks jest w repo; hook odświeża go po zmianie
-        # docs/ i przerywa commit, żeby dodać zmieniony plik.
-        - id: pomoc-ai
-          name: Indeks dokumentacji dla pytań do AI
-          entry: python bin/zbuduj-indeks-pomocy.py
-          language: python
-          pass_filenames: false
-          files: ^(docs/(uzytkownik|redaktor)/[^/]+\.md|bin/zbuduj-indeks-pomocy\.py)$
-
         # Nowe miejsca, w których dane mogą trafić do strony jako HTML
         # (innerHTML, .html(), |safe, mark_safe...). Istniejące wystąpienia
         # są w bin/ci/xss-sinki-baseline.json; świadomy wyjątek: komentarz

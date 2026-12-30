@@ -1,6 +1,7 @@
 """Pytania o obsługę BPP: wskazówka albo odpowiedź z dokumentacji zamiast odmowy,
 w czacie i w wyszukiwaniu własnymi słowami."""
 
+import uuid
 from unittest import mock
 
 import pytest
@@ -13,6 +14,7 @@ from ai_search.models import AISearchQuery, Rozmowa
 from bpp.const import GR_RAPORTY_WYSWIETLANIE, GR_WPROWADZANIE_DANYCH
 
 SLOT = {"tekst": "Slot to udział autora w pracy.", "strony": ["raport_slotow_autor"]}
+SKRYPT = {"X-BPP-AI-Strona": str(uuid.uuid4()), "X-BPP-AI-Pytanie": "1"}
 DUPLIKATY = {"strony": ["redaktor/duplikaty"], "hasla": "scalanie duplikatów autorów"}
 # Pytania właściciela, od których zaczęła się ta funkcja, z parafrazami.
 PROSTE_PYTANIA = [
@@ -32,6 +34,11 @@ def _wynik(format, **pola):
     return backends.LLMResult(
         parsed=parsed, usage={"input_tokens": 1}, raw=parsed.model_dump_json()
     )
+
+
+def _strony(html: str) -> str:
+    """Lista stron BPP pod wskazówką, bez reszty strony."""
+    return html.split('class="ai-wskazowka__strony"')[1].split("</ul>")[0]
 
 
 def _porada(tekst="Otwórz deduplikator autorów i kliknij „Scal”.", zrodla=(1,)):
@@ -99,9 +106,11 @@ def test_proste_pytanie_dostaje_odpowiedz_a_nie_odmowe(
     model(_wynik(zapytaj.format, wskazowka=SLOT))
     html = zapytaj(pytanie)
     assert "Slot to udział autora w pracy." in html
-    # Drogę w menu i adres dopisuje BPP, nie model.
-    assert "raport slotów - autor" in html
-    assert reverse("raport_slotow:index") in html
+    # Drogę w menu i adres dopisuje BPP, nie model. Tylko lista pod wskazówką:
+    # ten sam adres jest też w menu strony.
+    strony = _strony(html)
+    assert "raport slotów - autor" in strony
+    assert f'href="{reverse("raport_slotow:index")}"' in strony
     assert zgloszenia.call_args_list == []
     wpis = AISearchQuery.objects.get()
     assert wpis.success and wpis.funkcja == "wskazowka" and not wpis.error
@@ -210,9 +219,9 @@ def test_strona_niedostepna_jest_opisana_bez_linku(zapytaj, model, uczelnia):
     uczelnia.pokazuj_raport_slotow_autor = "never"
     uczelnia.save()
     model(_wynik(zapytaj.format, wskazowka=SLOT))
-    html = zapytaj()
-    assert "Nie masz dostępu do tej strony" in html
-    assert reverse("raport_slotow:index") not in html
+    strony = _strony(zapytaj())
+    assert "Nie masz dostępu do tej strony" in strony
+    assert reverse("raport_slotow:index") not in strony
 
 
 def test_tekst_modelu_nie_jest_htmlem(zapytaj, model):
@@ -308,3 +317,99 @@ def test_prompt_nie_kaze_odmawiac_pytan_o_obsluge():
     # Dawna reguła, przez którą takie pytania kończyły się odmową.
     assert "Zwracasz tylko wyszukiwanie" not in tekst
     assert "pytanie o obsługę\n  BPP lub o pojęcie" in tekst
+
+
+def test_zapytanie_wygrywa_z_prosba_o_dokumentacje(redaktor, model):
+    wywolania = model(
+        _wynik(backends.DSLQuery, model="rekord", query="rok = 2024", pomoc=DUPLIKATY)
+    )
+    r = redaktor.post(reverse("ai_search:index"), {"pytanie": "prace z 2024"})
+    assert r.status_code == 302 and "query=rok" in r["Location"]
+    assert wywolania.call_count == 1
+
+
+def test_naduzycie_wygrywa_z_prosba_o_dokumentacje(redaktor, model):
+    wywolania = model(
+        _wynik(czat.OdpowiedzCzatu, naduzycie="wulgaryzmy", pomoc=DUPLIKATY)
+    )
+    redaktor.post(reverse("ai_search:czat"), {"pytanie": "jak to k… scalić"})
+    assert wywolania.call_count == 1
+    assert Rozmowa.objects.get().oznaczona
+
+
+def test_wskazowka_bez_tekstu_to_odmowa_a_nie_pusta_strona(zapytaj, model):
+    model(
+        _wynik(
+            zapytaj.format,
+            wskazowka={"tekst": " ", "warunek": "rok = 2024"},
+            error="Nie umiem tego policzyć.",
+        )
+    )
+    assert "Nie umiem tego policzyć." in zapytaj()
+    assert not AISearchQuery.objects.get().success
+
+
+def test_dokumentacja_dostaje_samo_pytanie_bez_rozmowy(redaktor, model):
+    wywolania = model(
+        _wynik(czat.OdpowiedzCzatu, wskazowka=SLOT),
+        _wynik(czat.OdpowiedzCzatu, pomoc=DUPLIKATY),
+        _porada(),
+    )
+    r = redaktor.post(reverse("ai_search:czat"), {"pytanie": "co to jest slot"})
+    redaktor.post(r["Location"].split("#")[0], {"pytanie": "jak scalić autorów"})
+    glowne, z_dokumentacja = (
+        w.args[1][0]["content"] for w in wywolania.call_args_list[1:]
+    )
+    assert "ROZMOWA:" in glowne and "co to jest slot" in glowne
+    assert z_dokumentacja.startswith("PYTANIE:\njak scalić autorów\n")
+    assert "ROZMOWA:" not in z_dokumentacja
+
+
+def test_limit_kosztow_miedzy_pytaniem_a_dokumentacja(model, uczelnia):
+    """Limit wyczerpany pierwszym wywołaniem: drugiego, z fragmentami, nie ma."""
+    wywolania = model(_wynik(backends.DSLQuery, pomoc=DUPLIKATY), _porada())
+    statusy = iter([mock.Mock(ok=True), mock.Mock(ok=False, reason="Koniec limitu.")])
+    result = translator.translate(
+        "jak scalić autorów", budget_check=lambda _zuzycie: next(statusy)
+    )
+    assert wywolania.call_count == 1
+    assert result.budget_blocked and result.error == "Koniec limitu."
+    assert result.wskazowka is None
+
+
+@pytest.mark.parametrize("powod", ["length", "stop"])
+def test_nieczytelna_porada_konczy_bez_trzeciego_wywolania(
+    zapytaj, model, zgloszenia, powod
+):
+    urwana = backends.LLMResult(
+        parsed=dokumentacja.Porada.blad_formatu(),
+        raw='{"tekst": "Otwórz',
+        stop_reason=powod,
+        nieczytelna=True,
+    )
+    wywolania = model(_wynik(zapytaj.format, pomoc=DUPLIKATY), urwana)
+    komunikat = translator.BLAD_UCIETA if powod == "length" else backends.BLAD_FORMATU
+    assert komunikat in zapytaj("jak scalić autorów")
+    assert wywolania.call_count == 2
+    [zgloszenie] = zgloszenia.call_args_list
+    assert zgloszenie.kwargs["tags"]["ai_search"] == zglaszanie.NIECZYTELNA
+
+
+def test_ujemny_limit_poprawek_to_zero(model, settings, uczelnia):
+    settings.BPP_AI_MAX_RETRIES = -1
+    zle = _wynik(backends.DSLQuery, wskazowka=SLOT | {"warunek": "nie_ma_pola = 1"})
+    wywolania = model(zle, zle, zle)
+    result = translator.translate("sprawozdanie", uczelnia=uczelnia)
+    assert wywolania.call_count == 1
+    assert result.error and result.wskazowka is None
+
+
+def test_po_ocenie_wskazowka_zachowuje_linki(redaktor, model):
+    model(_wynik(czat.OdpowiedzCzatu, wskazowka=SLOT))
+    redaktor.post(reverse("ai_search:czat"), {"pytanie": "co to jest slot"})
+    rozmowa = Rozmowa.objects.get()
+    adres = reverse("ai_search:czat_ocena", args=[rozmowa.pk])
+    odpowiedz = redaktor.post(adres, {"nr": "0", "ocena": "1"}, headers=SKRYPT)
+    assert odpowiedz.status_code == 200, odpowiedz.content
+    strony = _strony(odpowiedz.json()["html"])
+    assert f'href="{reverse("raport_slotow:index")}"' in strony

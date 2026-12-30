@@ -167,15 +167,27 @@ class AnthropicBackend:
             "messages": messages,
             "output_format": format,
         }
-        resp = self._wywolaj(params, postep)
-        # Ucięta odpowiedź nie przechodzi przez schemat: SDK oddaje ``None``.
+        try:
+            resp = self._wywolaj(params, postep)
+        except ValidationError:
+            # Odpowiedź urwana na limicie tokenów nie jest poprawnym JSON-em,
+            # a SDK sprawdza ją schematem i podnosi wyjątek zamiast oddać
+            # odpowiedź. Razem z nią przepada licznik tokenów tego wywołania.
+            logger.warning("Model AI zwrócił odpowiedź niezgodną ze schematem.")
+            return LLMResult(
+                parsed=format.blad_formatu(),
+                stop_reason="max_tokens",
+                nieczytelna=True,
+            )
         parsed = resp.parsed_output
+        stop_reason = getattr(resp, "stop_reason", None)
         return LLMResult(
             parsed=parsed or format.blad_formatu(),
             usage=self._extract_usage(resp),
-            stop_reason=getattr(resp, "stop_reason", None),
+            stop_reason=stop_reason,
             raw=parsed.model_dump_json() if parsed else "",
-            nieczytelna=parsed is None,
+            # Odmowa modelu też nie ma treści, ale to nie błąd formatu.
+            nieczytelna=parsed is None and stop_reason != "refusal",
         )
 
 

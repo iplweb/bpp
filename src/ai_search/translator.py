@@ -262,7 +262,10 @@ def _odpowiedz_z_dokumentacji(result, prosba, pytanie, budget_check, postep) -> 
     if not fragmenty:
         return False
     postep.etap("pomoc", tekst=", ".join(dict.fromkeys(f.tytul for f in fragmenty)))
+    poprawiano = result.retried
     if _brak_budzetu(result, budget_check):
+        # To nie jest odwołana poprawka zapytania: jeśli była, to się odbyła.
+        result.retried = poprawiano
         return True
     odpowiedz = _zapytaj(
         result,
@@ -272,6 +275,11 @@ def _odpowiedz_z_dokumentacji(result, prosba, pytanie, budget_check, postep) -> 
         dokumentacja.Porada,
     )
     result.odpowiedzi[-1]["dokumentacja"] = [f.adres for f in fragmenty]
+    # Urwana albo nieczytelna porada to koniec, a nie „dokumentacja milczy”:
+    # inaczej szłoby jeszcze jedno, pełne i płatne wywołanie.
+    if blad := _bez_odpowiedzi(result, odpowiedz):
+        result.error = blad
+        return True
     porada = odpowiedz.parsed
     tekst = wskazowki.czysty_tekst(porada.tekst)
     if not tekst:
@@ -291,7 +299,9 @@ def _przyjmij(result, parsed, uczelnia) -> tuple[str | None, dict | None]:
     wskazowka = (
         wskazowki.z_modelu(parsed.wskazowka) if parsed.wskazowka is not None else None
     )
-    if zapytanie is None and parsed.funkcja is None and wskazowka is None:
+    # Sam warunek bez tekstu to nie wskazówka: nie byłoby czego pokazać.
+    bez_wynikow = not (parsed.query or "").strip() and parsed.funkcja is None
+    if bez_wynikow and wskazowka is None:
         result.error = parsed.error or "Nie można wyrazić pytania w DSL."
         return None, None
     if zapytanie is not None:
@@ -325,6 +335,9 @@ class _Stan:
 
     pytanie: str
     poprawki: int
+    #: Samo pytanie użytkownika, bez przebiegu rozmowy: tyle dostaje wywołanie
+    #: z fragmentami dokumentacji.
+    wiadomosc: str = ""
     sprawdzenia: int = slowniki.MAKS_RUND
     #: W dokumentacji szukamy raz na pytanie.
     pomoc: bool = True
@@ -339,13 +352,26 @@ class _Stan:
         return f"{calosc}\n\n{self.dopisek}" if self.dopisek else calosc
 
 
+def _prosi_o_dokumentacje(parsed) -> bool:
+    """Dokumentacja jest na końcu kolejki: zapytanie, strona BPP, sprawdzenie
+    nazw i oznaczenie nadużycia z tej samej odpowiedzi mają pierwszeństwo."""
+    return parsed.pomoc is not None and not (
+        (parsed.query or "").strip()
+        or parsed.funkcja is not None
+        or parsed.sprawdz
+        or getattr(parsed, "osoby", None)
+        or getattr(parsed, "naduzycie", None)
+    )
+
+
 def _siega_do_dokumentacji(result, prosba, stan, budget_check, postep) -> bool:
     """Zwraca True, gdy to koniec: jest odpowiedź albo błąd."""
     if not stan.pomoc:
         result.error = BLAD_POMOCY
         return True
     stan.pomoc = False
-    if _odpowiedz_z_dokumentacji(result, prosba, stan.pytanie, budget_check, postep):
+    pytanie = stan.wiadomosc or stan.pytanie
+    if _odpowiedz_z_dokumentacji(result, prosba, pytanie, budget_check, postep):
         return True
     stan.dopisek = BEZ_DOKUMENTACJI
     return False
@@ -385,7 +411,11 @@ def _tlumacz(result, pytanie, budget_check, postep, uczelnia, czat):
     )
     format = czat.format if czat else backends.DSLQuery
     # cap 2 per spec (domyślnie 1, ale niezależnie od ustawienia max. 2 retry)
-    stan = _Stan(pytanie, poprawki=min(settings.BPP_AI_MAX_RETRIES, 2))
+    stan = _Stan(
+        pytanie,
+        poprawki=max(0, min(settings.BPP_AI_MAX_RETRIES, 2)),
+        wiadomosc=czat.wiadomosc if czat else "",
+    )
     content = pytanie
 
     while content is not None:
@@ -399,7 +429,7 @@ def _tlumacz(result, pytanie, budget_check, postep, uczelnia, czat):
             result.error = blad
             return
 
-        if parsed.pomoc is not None:
+        if _prosi_o_dokumentacje(parsed):
             if _siega_do_dokumentacji(result, parsed.pomoc, stan, budget_check, postep):
                 return
             content = stan.tresc()

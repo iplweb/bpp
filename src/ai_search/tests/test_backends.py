@@ -338,3 +338,42 @@ def test_deepseek(settings):
     assert kwargs["response_format"] == {"type": "json_object"}
     assert kwargs["extra_body"] == {"thinking": {"type": "disabled"}}
     assert "JSON" in kwargs["messages"][0]["content"]
+
+
+def _anthropic(settings, **odpowiedz):
+    settings.BPP_AI_MODEL = "claude-haiku-5-5"
+    settings.BPP_AI_API_KEY = "test-" + "anthropic-key"
+    klient = mock.Mock()
+    if "wyjatek" in odpowiedz:
+        klient.messages.parse.side_effect = odpowiedz["wyjatek"]
+    else:
+        klient.messages.parse.return_value = mock.Mock(
+            usage=mock.Mock(
+                input_tokens=1,
+                output_tokens=2,
+                cache_read_input_tokens=0,
+                cache_creation_input_tokens=0,
+            ),
+            **odpowiedz,
+        )
+    with mock.patch("anthropic.Anthropic", return_value=klient):
+        return backends.AnthropicBackend().call(
+            _system_blocks(), [{"role": "user", "content": "pytanie"}]
+        )
+
+
+def test_anthropic_ucieta_odpowiedz_to_nie_awaria(settings):
+    """SDK sprawdza urwany JSON schematem i podnosi wyjątek: bez obsługi
+    użytkownik widział „usługa AI niedostępna”."""
+    with pytest.raises(backends.ValidationError) as urwana:
+        backends.DSLQuery.model_validate_json('{"wskazowka": {"tekst": "Slot to')
+    result = _anthropic(settings, wyjatek=urwana.value)
+    assert result.nieczytelna
+    assert result.stop_reason in backends.UCIETA
+    assert result.parsed.error == backends.BLAD_FORMATU
+
+
+def test_anthropic_odmowa_modelu_to_nie_blad_formatu(settings):
+    result = _anthropic(settings, parsed_output=None, stop_reason="refusal")
+    assert not result.nieczytelna
+    assert result.stop_reason == "refusal"

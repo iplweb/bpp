@@ -199,6 +199,10 @@ RUN echo "Building from git commit: ${GIT_SHA}"
 
 COPY . .
 
+# Indeks dokumentacji, z którego AI odpowiada na pytania o obsługę BPP: obraz
+# produkcyjny nie zawiera docs/, więc fragmenty zapisujemy tu do src/.
+RUN /app/.venv/bin/python bin/zbuduj-indeks-pomocy.py
+
 RUN /app/.venv/bin/python src/manage.py compilemessages -v0 -l pl -l en --traceback
 
 # R5: collectstatic wymaga `node_modules` przez YarnFinder — uruchamiamy

@@ -13,6 +13,7 @@ from urllib.parse import urlencode
 
 from django.conf import settings
 from django.urls import reverse
+from django.utils import translation
 from django.utils.translation import gettext_lazy as _
 from pydantic import BaseModel, ConfigDict
 
@@ -393,7 +394,7 @@ STRONY = {
             "moj_profil",
             _("Mój profil"),
             "ustawienia konta, powiązany autor, edycja własnej strony autora "
-            "(zdjęcie, biogram); zmiana hasła jest obok, w tym samym menu",
+            "(zdjęcie, biogram)",
             _("menu „konto” → „mój profil”"),
             "bpp:profil-uzytkownika",
             dok="uzytkownik/moj-profil-autora/",
@@ -409,8 +410,9 @@ SLOWNICZEK = """\
   w dyscyplinie; zależy od liczby współautorów.
 - slot: udział autora w pracy liczony do ewaluacji (1 = cała praca, 0,5 = połowa);
   BPP liczy go tylko dla prac z przypisaną dyscypliną.
-- liczba N: liczba pracowników prowadzących działalność naukową w dyscyplinie;
-  od niej zależy limit slotów uczelni.
+- liczba N: średnia z okresu ewaluacji liczba pracowników prowadzących działalność
+  naukową w dyscyplinie, w przeliczeniu na pełne etaty i udział dyscypliny (dwie
+  osoby na pół etatu to 1); od niej zależy limit slotów uczelni.
 - dyscyplina: dyscyplina naukowa przypisana autorowi na dany rok i pracy autora.
 - charakter formalny: rodzaj pracy (artykuł, książka, rozdział, streszczenie
   zjazdowe…); słownik ustala uczelnia.
@@ -427,7 +429,11 @@ SLOWNICZEK = """\
 def opis_dla_modelu() -> str:
     """Sekcja promptu. Bez zależności od użytkownika, żeby dostawca mógł trzymać
     ją w cache: dostępność stron dopisuje BPP przy wyświetlaniu."""
-    strony = "\n".join(f"- {s.klucz}: {s.tytul} ({s.opis})" for s in STRONY.values())
+    # Zawsze po polsku: język interfejsu nie może zmieniać promptu.
+    with translation.override("pl"):
+        strony = "\n".join(
+            f"- {s.klucz}: {s.tytul} ({s.opis})" for s in STRONY.values()
+        )
     return f"""\
 POMOC — pytania o obsługę BPP:
 Pytanie „jak coś zrobić w BPP”, „gdzie to jest”, „co to znaczy”, „czym się różni”
@@ -476,11 +482,16 @@ def z_modelu(parsed: WskazowkaModelu) -> Wskazowka | None:
     tekst = czysty_tekst(parsed.tekst)
     if not tekst:
         return None
-    strony = [k for k in dict.fromkeys(parsed.strony or []) if k in STRONY]
+    podane = list(dict.fromkeys(parsed.strony or []))
+    strony = [k for k in podane if k in STRONY]
+    # Modele wpisują tu czasem stronę dokumentacji zamiast strony BPP:
+    # to też dobra wskazówka, więc zostaje jako link do dokumentacji.
+    zrodla = dokumentacja.zrodla_stron(k for k in podane if k not in STRONY)
     return Wskazowka(
         tekst=tekst,
         strony=strony[:MAKS_STRON],
         warunek=(parsed.warunek or "").strip(),
+        zrodla=zrodla[:MAKS_STRON],
     )
 
 

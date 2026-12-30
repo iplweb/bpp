@@ -131,6 +131,8 @@ class Kontekst:
         self.tury = tury
         #: Osoby wskazane w tej rozmowie; ``sprawdz_osoby`` dopisuje kolejne.
         self.ustalone = ustalone
+        #: Ostatnia wiadomość użytkownika, bez przebiegu rozmowy.
+        self.wiadomosc = ""
 
     def opis_dla_modelu(self) -> str:
         return OPIS_DLA_MODELU
@@ -145,6 +147,7 @@ class Kontekst:
 
     def tresc(self, wiadomosc: str) -> str:
         """Nowa wiadomość razem z tym, co model ma wiedzieć o rozmowie."""
+        self.wiadomosc = wiadomosc
         czesci = []
         if tury := [t for t in self.tury if t["rodzaj"] != "osoby"][-TUR_DLA_MODELU:]:
             czesci.append("ROZMOWA:\n" + "\n".join(map(_streszczenie, tury)))

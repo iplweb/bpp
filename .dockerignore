@@ -70,6 +70,10 @@ coverage.xml
 # Documentation
 docs/
 *.md
+# Wyjątek: z tych dwóch katalogów powstaje indeks, z którego AI odpowiada na
+# pytania o obsługę BPP (src/ai_search/indeks_pomocy.py). Same teksty, bez obrazków.
+!docs/uzytkownik/*.md
+!docs/redaktor/*.md
 README*
 CHANGELOG*
 AUTHORS

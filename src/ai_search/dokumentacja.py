@@ -1,29 +1,24 @@
 """Wyszukiwanie w dokumentacji BPP dla pytań „jak to zrobić”.
 
-Indeks (``data/pomoc.json.gz``) buduje ``bin/zbuduj-indeks-pomocy.py``
-z ``docs/uzytkownik`` i ``docs/redaktor``; jest w repozytorium, bo ``docs/`` nie
-trafia do obrazu Dockera. Szukamy w pamięci, rankingiem BM25: bez bazy, bez
-usług i bez modelu językowego.
+Fragmenty ``docs/uzytkownik`` i ``docs/redaktor`` daje ``indeks_pomocy``
+(z ``docs/`` albo z pliku zapisanego przy budowie obrazu). Szukamy w pamięci,
+rankingiem BM25: bez bazy, bez usług i bez modelu językowego.
 
 Model nie pisze adresów: wskazuje numery fragmentów, a adres bierzemy z indeksu.
 """
 
-import gzip
-import json
 import math
 import re
 import unicodedata
 from collections import Counter
 from dataclasses import dataclass
 from functools import lru_cache
-from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
 
+from ai_search import indeks_pomocy
 from ai_search.funkcje import wszystkie_pola_wymagane
 from bpp.porady import DOKUMENTACJA_URL
-
-PLIK = Path(__file__).parent / "data" / "pomoc.json.gz"
 
 #: Ile fragmentów dostaje model i ile znaków razem (ok. 1500 tokenów).
 MAKS_FRAGMENTOW = 3
@@ -38,12 +33,16 @@ PROG = 6.0
 #: Linki pod odmową pokazujemy tylko przy wyraźnym trafieniu.
 PROG_PODPOWIEDZI = 9.0
 MAKS_PODPOWIEDZI = 2
+#: Po tym poznajemy pytanie o obsługę (tekst już bez polskich znaków).
+PYTANIE_O_OBSLUGE = re.compile(
+    r"\b(jak|gdzie|dlaczego|czemu|czym|co to|co znaczy|co oznacza|nie moge|"
+    r"nie dziala|nie da sie)\b"
+)
 #: Strona o samym czacie: jej przykłady pytań pasują do każdego pytania o dane.
 BEZ_PODPOWIEDZI = frozenset({"redaktor/rozmowa-z-baza-ai"})
 #: Słowo z tytułu strony lub nagłówka liczy się jak tyle wystąpień w treści.
 WAGA_NAGLOWKA = 3
 WAGA_TYTULU = 2
-#: Strona wskazana przez model jest tyle razy ważniejsza.
 K1, B = 1.4, 0.75
 #: Tyle pierwszych liter słowa porównujemy: polska odmiana zmienia końcówki.
 RDZEN = 6
@@ -198,12 +197,9 @@ class Indeks:
 
 @lru_cache(maxsize=1)
 def indeks() -> Indeks:
-    """Indeks w pamięci procesu; pusty, gdy pliku nie ma."""
-    try:
-        dane = json.loads(gzip.decompress(PLIK.read_bytes()))
-    except FileNotFoundError:
-        dane = []  # obraz bez pliku: pomoc z dokumentacji po prostu nie działa
-    fragmenty = tuple(Fragment(**f) for f in dane)
+    """Indeks w pamięci procesu; pusty, gdy nie ma ani ``docs/``, ani pliku
+    z budowy obrazu: pomoc z dokumentacji wtedy po prostu nie działa."""
+    fragmenty = tuple(Fragment(**f) for f in indeks_pomocy.wczytaj())
     liczniki, naglowki = [], []
     for f in fragmenty:
         naglowki.append(frozenset(_slowa(f"{f.naglowek} {f.tytul}")))
@@ -292,8 +288,7 @@ def fragmenty_dla_modelu(tekst: str, strony=()) -> list[Fragment]:
     for fragment in znajdz(tekst, strony):
         if zostalo < 300:
             break
-        # Jeden długi fragment nie może zabrać miejsca pozostałym.
-        tresc = fragment.tresc[: min(zostalo, MAKS_ZNAKOW // 3)]
+        tresc = fragment.tresc[:zostalo]
         wynik.append(
             Fragment(
                 fragment.strona,
@@ -330,11 +325,24 @@ def zrodla(fragmenty: list[Fragment], numery) -> list[dict]:
     return wynik
 
 
+def zrodla_stron(strony) -> list[dict]:
+    """Linki do całych stron dokumentacji; nieznane identyfikatory pomijamy."""
+    znane = indeks().strony
+    return [
+        {"tytul": znane[s], "adres": f"{DOKUMENTACJA_URL}{s}/"}
+        for s in (str(strona).strip().strip("/") for strona in strony)
+        if s in znane
+    ]
+
+
 def podpowiedzi(pytanie: str) -> list[dict]:
     """Linki do dokumentacji pokazywane pod odmową albo gdy skończył się limit
-    kosztów. Bez modelu, więc tylko przy wyraźnym trafieniu: wysoki wynik
-    i co najmniej dwa słowa pytania w nagłówku albo tytule strony (jedno, gdy
-    pytanie ma jedno słowo)."""
+    kosztów. Bez modelu, więc tylko gdy pytanie brzmi jak pytanie o obsługę
+    („jak…”, „gdzie…”) i trafienie jest wyraźne: wysoki wynik i co najmniej dwa
+    słowa pytania w nagłówku albo tytule strony (jedno, gdy pytanie ma jedno
+    słowo). Pytanie o dane pasuje słowami do przypadkowych stron."""
+    if not PYTANIE_O_OBSLUGE.search(_bez_znakow(pytanie)):
+        return []
     ix = indeks()
     slowa = set(_slowa(pytanie))
     trzeba = min(2, len(slowa))

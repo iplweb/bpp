@@ -1,13 +1,8 @@
 """Wyszukiwanie w dokumentacji dla pytań o obsługę BPP: bez modelu językowego."""
 
-import importlib.util
-from pathlib import Path
-
 import pytest
 
-from ai_search import dokumentacja, wskazowki
-
-REPO = Path(__file__).resolve().parents[3]
+from ai_search import dokumentacja, indeks_pomocy, wskazowki
 
 # Pytania użytkowników i strona, w której jest odpowiedź. Bez wskazania strony
 # przez model: sprawdza samo dopasowanie słów (odmiana, brak polskich znaków,
@@ -68,6 +63,9 @@ def test_nieznana_strona_nie_zaweza():
         "ile prac ma Kowalski",
         "publikacje z 2024 roku",
         "prace o cukrzycy po angielsku",
+        # Bez „jak/gdzie” słowa pytania o dane pasowały do przypadkowych stron.
+        "publikacje autora Nowak w czasopismach za 200 punktów",
+        "prace z impact factor powyżej 5",
     ],
 )
 def test_pytanie_o_dane_lub_spoza_bpp_nie_dostaje_linkow(pytanie):
@@ -92,27 +90,58 @@ def test_zrodla_tylko_z_dosłanych_fragmentow():
     assert dokumentacja.zrodla(fragmenty, [1, 1]) == [fragmenty[0].zrodlo()]
 
 
-def test_brak_pliku_indeksu_wylacza_pomoc(monkeypatch, tmp_path):
-    monkeypatch.setattr(dokumentacja, "PLIK", tmp_path / "nie-ma.json.gz")
+@pytest.fixture
+def bez_docs(monkeypatch, tmp_path):
+    """Jak w obrazie produkcyjnym: ``docs/`` nie ma, jest najwyżej plik."""
+    monkeypatch.setattr(indeks_pomocy, "DOCS", tmp_path / "docs")
+    monkeypatch.setattr(indeks_pomocy, "PLIK", tmp_path / "data" / "pomoc.json.gz")
     dokumentacja.indeks.cache_clear()
-    try:
-        assert dokumentacja.znajdz("jak scalić autorów") == []
-        assert dokumentacja.podpowiedzi("jak scalić autorów") == []
-        assert dokumentacja.strony_dla_modelu() == ""
-    finally:
-        dokumentacja.indeks.cache_clear()
+    yield
+    dokumentacja.indeks.cache_clear()
 
 
-def test_indeks_jest_aktualny():
-    """Po zmianie w docs/ trzeba uruchomić ``make pomoc-ai``."""
-    if not (REPO / "docs" / "uzytkownik").is_dir():
-        pytest.skip("obraz testowy nie zawiera docs/ (.dockerignore)")
-    spec = importlib.util.spec_from_file_location(
-        "zbuduj_indeks_pomocy", REPO / "bin" / "zbuduj-indeks-pomocy.py"
+def test_bez_dokumentacji_i_pliku_pomoc_jest_wylaczona(bez_docs):
+    assert dokumentacja.znajdz("jak scalić autorów") == []
+    assert dokumentacja.podpowiedzi("jak scalić autorów") == []
+    assert dokumentacja.strony_dla_modelu() == ""
+
+
+def test_obraz_bez_docs_czyta_plik_z_budowy(bez_docs, monkeypatch):
+    """To robi ``bin/zbuduj-indeks-pomocy.py`` przy budowie obrazu."""
+    fragmenty = indeks_pomocy.fragmenty_strony(
+        "redaktor/duplikaty", "# Duplikaty\n\nOtwórz deduplikator autorów."
     )
-    skrypt = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(skrypt)
-    assert skrypt.zapisany() == skrypt.zbuduj()
+    indeks_pomocy.zapisz(fragmenty)
+    [znaleziony] = dokumentacja.znajdz("deduplikator", ["redaktor/duplikaty"])
+    assert "Otwórz deduplikator autorów." in znaleziony.tresc
+    assert znaleziony.strona == "redaktor/duplikaty"
+
+
+def test_dluga_tabela_jest_dzielona_z_naglowkiem():
+    """Model dostaje fragment w całości: wiersz z końca długiej tabeli nie może
+    wypaść (tak ginął opis błędu HTTP 423 przy wysyłce do PBN)."""
+    naglowek = "| Komunikat | Co zrobić |\n|---|---|"
+    wiersze = [f"| błąd {n} | {'opis ' * 60}|" for n in range(30)]
+    tekst = "# Strona\n\n" + naglowek + "\n" + "\n".join(wiersze)
+    fragmenty = indeks_pomocy.fragmenty_strony("redaktor/x", tekst)
+    assert len(fragmenty) > 1
+    for fragment in fragmenty:
+        assert len(fragment["tresc"]) <= indeks_pomocy.MAKS_ZNAKOW
+        assert fragment["tresc"].startswith(naglowek)
+    assert sum(f["tresc"].count("| błąd ") for f in fragmenty) == 30
+
+
+def test_fragmenty_dokumentacji_mieszcza_sie_w_limicie():
+    for fragment in dokumentacja.indeks().fragmenty:
+        assert len(fragment.tresc) <= indeks_pomocy.MAKS_ZNAKOW, fragment.nazwa
+    [tabela] = [
+        f
+        for f in dokumentacja.fragmenty_dla_modelu(
+            "HTTP 423", ["redaktor/pbn-wysylka-i-synchronizacja"]
+        )
+        if "423" in f.tresc
+    ][:1]
+    assert "423" in tabela.tresc
 
 
 def test_strony_dokumentacji_z_promptu_istnieja():
