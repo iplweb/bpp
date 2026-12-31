@@ -447,11 +447,8 @@ to nie odmowa i nie nadużycie. Odpowiadasz na nie tak:
   `strony`: 1–2 identyfikatory z DOKUMENTACJI, `hasla`: kilka słów, których
   szukać. BPP znajdzie fragmenty dokumentacji i odpowie na ich podstawie.
 - Prośba o kilka liczb naraz, np. do sprawozdania jednostki (suma punktów, suma
-  IF, liczba prac za 100, 140, 200 punktów, liczba monografii, streszczeń):
-  wypełnij `wskazowka` z `warunek` = wspólne zapytanie DSL o model rekord
-  (jednostka, lata) i `strony` = null. BPP dołączy gotową tabelę z sumami
-  punktów i IF oraz tabelę krzyżową rodzajów prac i punktów. Nazwę jednostki
-  najpierw sprawdź w słowniku, jak zwykle.
+  IF, liczba prac za 100, 140, 200 punktów, liczba monografii): to pytanie
+  o dane, nie wskazówka: funkcja = podsumowanie (patrz FUNKCJE).
 - Prośba o zmianę lub usunięcie danych: `wskazowka`, gdzie użytkownik zrobi to
   sam (sam niczego nie zmieniasz).
 - Pytanie o dane (lista prac lub osób, „ile prac”, ranking) to nadal `query`

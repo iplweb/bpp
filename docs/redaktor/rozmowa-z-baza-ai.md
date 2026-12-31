@@ -29,7 +29,7 @@ kolejnymi wiadomościami.
 | osoby | „autorzy bez ORCID, którzy opublikowali coś w 2024 roku” | listę osób |
 | ranking | „najczęściej cytowani autorzy od 2022 roku” | przycisk otwierający ranking autorów |
 | zestawienie | „ile prac miał każdy wydział w latach 2021–2024” | przycisk otwierający tabelę krzyżową |
-| kilka liczb naraz | „suma punktów, suma IF i liczba prac za 100, 140 i 200 punktów dla Kliniki Kardiologii z lat 2021–2026” | linki do tabeli z sumami i do tabeli krzyżowej dla tego warunku |
+| kilka liczb naraz | „suma punktów, suma IF i liczba prac za 100, 140 i 200 punktów dla Kliniki Kardiologii z lat 2021–2026” | gotowe liczby policzone przez BPP (każda praca raz) oraz linki do listy tych prac i do tabeli krzyżowej |
 | jak coś zrobić w BPP | „jak scalić zdublowanych autorów”, „gdzie jest ranking autorów”, „co to jest slot” | krótką wskazówkę z drogą w menu i linkiem do dokumentacji |
 
 Gdy do nazwiska pasuje kilka osób, wybierz właściwą z listy. BPP pokazuje przy
