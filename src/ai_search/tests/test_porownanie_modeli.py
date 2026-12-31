@@ -884,7 +884,9 @@ def _adres(parametry) -> str:
     """Adres, na który BPP odesłałoby superużytkownika."""
     request = RequestFactory().get("/")
     request.user = get_user_model()(is_superuser=True)
-    return funkcje.otworz(request, parametry).adres
+    cel = funkcje.otworz(request, parametry)
+    # Podsumowanie nie ma adresu: wynik to liczby pokazane na stronie.
+    return cel.adres or repr(cel.liczby)
 
 
 @pytest.mark.django_db
