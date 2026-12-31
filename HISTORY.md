@@ -2,6 +2,38 @@
 
 <!-- towncrier release notes start -->
 
+## bpp 202612.1441 (2026-12-31)
+
+### Naprawione
+
+- Importer publikacji: identyfikator, którego źródło nie zna, nie jest już
+  pokazywany jak awaria. Wcześniej taki import miał na liście „Sesje
+  importu” czerwoną etykietę „Błąd importu” i nagłówek „Import publikacji
+  nie powiódł się”, choć importer zadziałał poprawnie, a zły był numer. Teraz
+  ma szarą etykietę „Nie znaleziono w źródle” i nagłówek „Źródło nie zna tego
+  identyfikatora” (CrossRef, DataCite, PubMed, PBN, EPO); na liście „Import
+  wielu DOI” zamiast „Błąd pobierania” jest „Nie znaleziono w źródle”.
+  Przyciski „Spróbuj ponownie” i „Popraw i pobierz ponownie” zostają. Błędy
+  połączenia i inne awarie wyglądają jak dotąd; filtr „Tylko błędy importu”
+  nadal pokazuje także importy nieznalezione w źródle.
+
+  Gdy CrossRef nie zna numeru DOI, importer sprawdza go w rejestrze doi.org
+  i nie każe szukać literówki tam, gdzie jej nie ma: dla numeru, którego
+  wydawca nie zarejestrował (choć podaje go na stronie artykułu), pisze, że
+  DOI nie jest zarejestrowany, i radzi import ze strony WWW albo z BibTeX-a;
+  dla numeru nadanego przez DataCite wskazuje źródło DataCite, a dla innej
+  agencji podaje jej nazwę. Gdy rejestr nie odpowiada, zostaje dotychczasowy
+  komunikat. ([#importer-nieznany-identyfikator](https://github.com/iplweb/bpp/issues/importer-nieznany-identyfikator))
+- Na stronie eksportu publikacji autora (BibTeX, RIS, XLSX) przycisk „Generuj plik” był u osób niezalogowanych widoczny od razu, choć miał się pojawiać dopiero po zakończeniu weryfikacji ALTCHA — kliknięty za wcześnie nic nie robił. Teraz pojawia się po zakończeniu weryfikacji. ([#przycisk-eksportu-przed-weryfikacja](https://github.com/iplweb/bpp/issues/przycisk-eksportu-przed-weryfikacja))
+
+### Usprawnienie
+
+- Wyszukiwanie „własnymi słowami” i czat z bazą odpowiadają gotowymi liczbami na pytanie o kilka liczb naraz, np. do sprawozdania jednostki: liczba prac, suma punktów, liczba prac z Impact Factor, suma Impact Factor, suma cytowań, liczba artykułów, monografii i rozdziałów oraz liczba prac za wskazane wartości punktów (np. 100, 140 i 200). Każda praca jest liczona raz, a pod liczbami są linki do listy tych prac i do tabeli krzyżowej. ([#ai-podsumowanie](https://github.com/iplweb/bpp/issues/ai-podsumowanie))
+- Wyszukiwanie „własnymi słowami” i czat z bazą (AI) odpowiadają teraz także na pytania o obsługę BPP, zamiast odmawiać. Na pytanie „co to jest slot”, „gdzie jest ranking autorów” albo „jak wyeksportować wyniki do Excela” AI odpowiada krótką wskazówką, a BPP dopisuje do niej drogę w menu i link do właściwej strony (z informacją, gdy strona jest wyłączona albo wymaga uprawnień). Na pytanie o kolejne kroki, np. „jak scalić zdublowanych autorów”, odpowiedź powstaje z dokumentacji BPP i ma link „Więcej w dokumentacji”. Prośba o kilka liczb naraz (np. do sprawozdania jednostki: suma punktów, suma Impact Factor, liczba prac za 100, 140 i 200 punktów) dostaje gotowe linki do tabeli z sumami i do tabeli krzyżowej. „Publikacje bez streszczeń” są rozumiane jako prace niebędące streszczeniami zjazdowymi. Wiadomość w czacie może mieć do 1500 znaków (było 500). ([#ai-pomoc-zamiast-odmowy](https://github.com/iplweb/bpp/issues/ai-pomoc-zamiast-odmowy))
+- Raporty z menu „raporty” dostępne dla wszystkich (np. „Raport autorów”) są teraz domyślnie chronione weryfikacją (captcha): osoba niezalogowana przed każdym wyświetleniem raportu i przed każdym pobraniem eksportu (Word, XLSX) przechodzi krótką weryfikację chroniącą przed automatami; serwer nie zapamiętuje jej wyniku, a jedno rozwiązanie działa tylko raz. Zalogowani nie przechodzą weryfikacji. **Zmiana przy aktualizacji:** wszystkie raporty z poziomem dostępu „Wszyscy” przechodzą na nowy poziom „Wszyscy — niezalogowani po weryfikacji (captcha)”. Dostęp bez weryfikacji przywraca się w module redagowania → Raporty → Raporty w menu strony → „Poziom dostępu” → „Wszyscy — niezalogowani bez weryfikacji”. Weryfikacja (ALTCHA) działa na serwerze BPP i w przeglądarce, bez usług firm trzecich; wymaga strony po https i klucza ``ALTCHA_HMAC_KEY`` na serwerze (bez klucza się nie wyświetla). ([#raport-captcha-niezalogowani](https://github.com/iplweb/bpp/issues/raport-captcha-niezalogowani))
+- Formularz zgłoszenia publikacji: weryfikacja (captcha) przechodzona przez osobę niezalogowaną jest teraz ważna 30 minut (ustawienie ``ZGLOS_CAPTCHA_WAZNOSC_MIN``, od 1 do 60 minut) — wcześniej do końca wypełniania formularza, bez ograniczenia czasu. Gdy czas upłynie przed wysłaniem zgłoszenia, formularz wraca do pierwszego kroku i prosi o ponowną weryfikację; wpisane dane zostają zachowane. ([#zglos-captcha-waznosc](https://github.com/iplweb/bpp/issues/zglos-captcha-waznosc))
+
+
 ## bpp 202612.1440 (2026-12-30)
 
 ### Naprawione
