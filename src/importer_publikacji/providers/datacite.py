@@ -548,6 +548,7 @@ class DataCiteProvider(DataProvider):
             return None
 
         if dane is None:
+            self.nieznany_identyfikator = True
             self.komunikat_braku = self._komunikat_nieznany(identifier, doi)
             return None
 

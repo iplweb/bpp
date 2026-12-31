@@ -202,7 +202,7 @@
                         <td>
                             <span class="label {{ s.status_badge_class }}"
                                   {% if s.last_error_message %}title="{{ s.last_error_message }}"{% endif %}>
-                                {{ s.get_status_display }}
+                                {{ s.etykieta_statusu }}
                             </span>
                             {% if s.last_failed_stage %}
                                 <br><small class="session-etap-bledu">{% translate "etap:" %}

@@ -12,6 +12,7 @@ from . import (
     dolacz_redaktorow,
     register_provider,
 )
+from .rejestr_doi import NIE_ISTNIEJE, agencja_doi
 
 CC_HOST = "creativecommons.org"
 
@@ -156,16 +157,25 @@ class CrossRefProvider(DataProvider):
         else:
             data = CrossrefAPICache.objects.get_by_doi(doi, timeout=self.timeout)
         if data is None:
-            self.komunikat_braku = _komunikat_nieznanego_doi(doi)
+            self.nieznany_identyfikator = True
+            # Rejestr DOI pytamy tylko, gdy CrossRef jest źródłem importu;
+            # jako dodatek do innego źródła (krótki limit czasu) komunikat
+            # i tak nie trafia do redaktora.
+            agencja = agencja_doi(doi) if self.timeout is None else None
+            self.komunikat_braku = _komunikat_nieznanego_doi(doi, agencja)
             return None
 
         return publikacja_z_danych_crossref(data)
 
 
-def _komunikat_nieznanego_doi(doi: str) -> str:
+def _komunikat_nieznanego_doi(doi: str, agencja: str | None = None) -> str:
     """Komunikat „CrossRef nie zna DOI”. Dla DOI z prefiksu repozytorium
     rejestrującego w DataCite (arXiv, Zenodo, RepOD…) — takich CrossRef nie
-    zna nigdy — podpowiada źródło DataCite zamiast szukania literówki."""
+    zna nigdy — podpowiada źródło DataCite zamiast szukania literówki.
+
+    ``agencja`` to odpowiedź rejestru doi.org (``rejestr_doi.agencja_doi``):
+    numer spoza rejestru albo nadany przez inną agencję nie jest literówką.
+    Komunikaty mieszczą się w 255 znakach pola sesji."""
     from .datacite import repozytorium_datacite
 
     repozytorium = repozytorium_datacite(doi)
@@ -174,6 +184,23 @@ def _komunikat_nieznanego_doi(doi: str) -> str:
             f"CrossRef nie zna numeru DOI „{doi[:120]}”. Ten DOI nadało "
             f"repozytorium {repozytorium}, które rejestruje numery w DataCite "
             "— wybierz źródło DataCite."
+        )
+    if agencja == NIE_ISTNIEJE:
+        return (
+            f"Numer DOI „{doi[:80]}” nie jest zarejestrowany w systemie DOI — "
+            "wydawca mógł podać go na stronie, ale nie zgłosić. Zaimportuj "
+            "pracę ze strony WWW albo z BibTeX-a."
+        )
+    if agencja and agencja.lower() == "datacite":
+        return (
+            f"CrossRef nie zna numeru DOI „{doi[:120]}”. Ten DOI "
+            "zarejestrowano w DataCite — wybierz źródło DataCite."
+        )
+    if agencja and agencja.lower() != "crossref":
+        return (
+            f"CrossRef nie zna numeru DOI „{doi[:80]}”. Zarejestrowała go "
+            f"agencja {agencja[:40]}, której BPP nie odpytuje — zaimportuj "
+            "pracę ze strony WWW albo z BibTeX-a."
         )
     return (
         f"CrossRef nie zna numeru DOI „{doi[:120]}”. Sprawdź, czy jest "

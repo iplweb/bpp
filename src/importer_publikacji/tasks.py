@@ -155,6 +155,14 @@ def _odmowa_wyniku(provider, result) -> str | None:
     return None
 
 
+def _rodzaj_odmowy(provider, result) -> str:
+    """Rodzaj błędu sesji, gdy dostawca nie dał danych do importu: źródło
+    odpowiedziało, że nie zna identyfikatora, albo cokolwiek innego."""
+    if result is None and getattr(provider, "nieznany_identyfikator", False) is True:
+        return ImportSession.RodzajBledu.NIEZNANY
+    return ImportSession.RodzajBledu.INNY
+
+
 @shared_task(
     bind=True,
     soft_time_limit=LIMIT_POBIERANIA,
@@ -240,7 +248,7 @@ def fetch_session_task(self, session_id, request_user_id):
                     # w PBN) — to lepsze niż ogólne „sprawdź identyfikator”.
                     :255
                 ]
-                session.last_error_kind = ImportSession.RodzajBledu.INNY
+                session.last_error_kind = _rodzaj_odmowy(provider, result)
                 session.celery_task_id = ""
                 session.save(update_fields=_POLA_BLEDU)
             return
