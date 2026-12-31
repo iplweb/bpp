@@ -12,6 +12,7 @@ from bpp.admin.helpers.djangoql import (
 )
 
 from . import ikony
+from .captcha import klucz_altcha_jest_placeholderem
 from .models import DefinicjaRaportu, utworz_definicje_dla
 from .powrot import adres_powrotu
 
@@ -45,6 +46,22 @@ class DefinicjaRaportuForm(forms.ModelForm):
         model = DefinicjaRaportu
         # Admin i tak bierze listę pól z ``fieldsets``; tu tylko pole własne.
         fields = ["ikona"]
+
+    def clean_poziom_dostepu(self):
+        poziom = self.cleaned_data.get("poziom_dostepu")
+        z_captcha = DefinicjaRaportu.DOSTEP_WSZYSCY_CAPTCHA
+        # Raport, który już ma ten poziom (np. po migracji), da się zapisać
+        # bez zmian — odrzucamy tylko włączenie weryfikacji.
+        wlaczenie = poziom == z_captcha and self.instance.poziom_dostepu != z_captcha
+        if wlaczenie and klucz_altcha_jest_placeholderem():
+            # Ze znanym kluczem rozwiązanie da się podrobić bez liczenia —
+            # opcja wyglądałaby na włączoną, a nie chroniłaby przed niczym.
+            raise forms.ValidationError(
+                "Nie można włączyć weryfikacji (captcha): na serwerze nie "
+                "ustawiono klucza ALTCHA_HMAC_KEY. Poproś administratora "
+                "serwera o jego ustawienie albo wybierz inny poziom dostępu."
+            )
+        return poziom
 
 
 class BppReportAdmin(ReportAdmin):
@@ -150,7 +167,11 @@ class DefinicjaRaportuAdmin(admin.ModelAdmin):
         (
             "Uprawnienia i widoczność",
             {
-                "fields": ["poziom_dostepu", "wymagane_grupy", "uczelnie"],
+                "fields": [
+                    "poziom_dostepu",
+                    "wymagane_grupy",
+                    "uczelnie",
+                ],
                 "description": "Kto widzi raport (poziom dostępu + opcjonalne "
                 "grupy) i na stronach których uczelni się pojawia "
                 "(puste = wszędzie).",

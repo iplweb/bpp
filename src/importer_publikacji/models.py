@@ -3,7 +3,7 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 from django.db import models
 from django.utils import timezone
-from django.utils.translation import gettext_lazy
+from django.utils.translation import gettext, gettext_lazy
 
 from bpp import const
 
@@ -262,6 +262,7 @@ class ImportSession(models.Model):
     class RodzajBledu(models.TextChoices):
         INNY = "", gettext_lazy("inny")
         POLACZENIE = "polaczenie", gettext_lazy("brak połączenia ze źródłem")
+        NIEZNANY = "nieznany", gettext_lazy("źródło nie zna identyfikatora")
 
     last_error_kind = models.CharField(
         "Rodzaj ostatniego błędu",
@@ -270,7 +271,9 @@ class ImportSession(models.Model):
         default=RodzajBledu.INNY,
         choices=RodzajBledu.choices,
         help_text="„brak połączenia ze źródłem” — identyfikator jest dobry, "
-        "serwer źródła nie odpowiadał; wystarczy spróbować ponownie.",
+        "serwer źródła nie odpowiadał; wystarczy spróbować ponownie. "
+        "„źródło nie zna identyfikatora” — źródło odpowiedziało, ale takiej "
+        "pracy w nim nie ma; to nie awaria importu.",
     )
 
     class Meta:
@@ -440,18 +443,39 @@ class ImportSession(models.Model):
         )
 
     @property
+    def nie_znaleziono_w_zrodle(self) -> bool:
+        """Źródło odpowiedziało, ale nie zna identyfikatora. Sesja ma wtedy
+        status ``IMPORT_FAILED`` (da się ją ponowić i poprawić numer), ale
+        to nie awaria — nie pokazujemy jej na czerwono jako błędu importu."""
+        return (
+            self.status == self.Status.IMPORT_FAILED
+            and self.last_failed_stage == "fetch"
+            and self.last_error_kind == self.RodzajBledu.NIEZNANY
+        )
+
+    @property
+    def etykieta_statusu(self) -> str:
+        """Status sesji do pokazania redaktorowi (lista sesji)."""
+        if self.nie_znaleziono_w_zrodle:
+            return gettext("Nie znaleziono w źródle")
+        return self.get_status_display()
+
+    @property
     def status_badge_class(self) -> str:
         """Klasa koloru Foundation dla etykiety statusu na liście sesji.
 
         Semantyka kolorów (żeby operator nie brał stanów w toku za sukces):
         - ``success`` (zielony) — TYLKO ``COMPLETED`` („Zakończono"),
         - ``alert`` (czerwony) — ``IMPORT_FAILED`` (błąd, wymaga akcji),
+          poza „źródło nie zna identyfikatora” (szary — to nie awaria),
         - ``warning`` (pomarańcz) — aktywne przetwarzanie (FETCHING/CREATING),
         - ``secondary`` (szary) — pozostałe stany w toku (dane pobrane, ale
           wizard niedokończony: czeka na operatora).
         """
         if self.status == self.Status.COMPLETED:
             return "success"
+        if self.nie_znaleziono_w_zrodle:
+            return "secondary"
         if self.status == self.Status.IMPORT_FAILED:
             return "alert"
         if self.status in (self.Status.FETCHING, self.Status.CREATING):

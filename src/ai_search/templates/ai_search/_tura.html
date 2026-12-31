@@ -52,7 +52,9 @@
       </details>
     {% elif tura.rodzaj == "strona" %}
       <p>{{ tura.opis }}{% if tura.wybor %} <strong>{% translate "Pasuje kilka jednostek, wybierz jedną:" %}</strong>{% endif %}</p>
-      {% if tura.wybor %}
+      {% if tura.liczby %}
+        {% include "ai_search/_podsumowanie.html" with cel=tura %}
+      {% elif tura.wybor %}
         <ul>
           {% for nazwa, adres_strony in tura.wybor %}
             <li><a href="{{ adres_strony }}">{{ nazwa }}</a></li>
@@ -99,10 +101,17 @@
         </form>
         <p>{% translate "Możesz też odpowiedzieć własnymi słowami." %}</p>
       {% endif %}
+    {% elif tura.rodzaj == "wskazowka" %}
+      {% include "ai_search/_wskazowka.html" with wskazowka=tura.wskazowka %}
     {% elif tura.rodzaj == "zgloszenie" %}
       {% if not tura.zgloszono %}<p>{% translate "Oto zgłoszenie do pomocy BPP. Nic nie zostało jeszcze wysłane: sprawdź je i wyślij." %}</p>{% endif %}
     {% else %}
       <p>{{ tura.tekst }}</p>
+      {% if tura.zrodla %}
+        <p class="ai-wskazowka__zrodla">{% translate "Może pomoże dokumentacja:" %}
+          {% for zrodlo in tura.zrodla %}<a href="{{ zrodlo.adres }}" target="_blank" rel="noopener">{{ zrodlo.tytul }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
+        </p>
+      {% endif %}
       {% if tura.rodzaj == "naduzycie" %}<p>{% translate "Rozmowa została oznaczona jako nadużycie. Jeśli to pomyłka, kliknij „Zła odpowiedź”." %}</p>{% endif %}
     {% endif %}
     {% if tura.zgloszono %}

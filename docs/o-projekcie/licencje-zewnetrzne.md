@@ -16,7 +16,7 @@ Listę i plik odświeża co tydzień workflow „Third-party licenses” (pull
 request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-licenses`.
 
 
-## Pakiety Pythona (282)
+## Pakiety Pythona (287)
 
 | Nazwa | Wersja | Licencja |
 |---|---|---|
@@ -24,10 +24,11 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | altcha | 1.0.0 | MIT License |
 | amqp | 5.3.1 | BSD |
 | annotated-types | 0.8.0 | MIT |
+| anthropic | 2.25.0 | Apache-2.0 |
 | anyio | 4.14.2 | MIT |
 | arabic-reshaper | 3.0.0 | MIT |
 | arrow | 1.4.0 | Apache Software License |
-| asgiref | 3.10.0 | BSD-3-Clause |
+| asgiref | 3.14.0 | BSD-3-Clause |
 | asttokens | 3.0.0 | Apache 2.0 |
 | attrs | 25.4.0 | MIT |
 | autobahn | 26.10.1 | MIT |
@@ -66,7 +67,7 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | decorator | 5.2.1 | BSD-2-Clause |
 | diff-match-patch | 20241021 | Apache Software License |
 | dj-pagination | 2.5.0 | BSD |
-| Django | 5.2.20 | BSD-3-Clause |
+| Django | 6.1.4 | BSD-3-Clause |
 | django-admin-sortable2 | 2.4 | MIT |
 | django-admin-tools | 0.9.4 | MIT License |
 | django-altcha | 1.0.0 | MIT |
@@ -78,7 +79,7 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | django-braces | 1.17.0 | BSD |
 | django-cacheops | 7.2 | BSD |
 | django-celery-email | 3.0.0 | BSD |
-| django-channels-broadcast | 0.3.1 | MIT |
+| django-channels-broadcast | 0.4.0 | MIT |
 | django-classy-tags | 4.1.0 | BSD |
 | django-columns | 0.1.0 | BSD |
 | django-constance | 4.5.0 | BSD |
@@ -108,18 +109,17 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | django-loginas | 0.3.14 | BSD |
 | django-messages-extends | 0.6.3 | MIT |
 | django-microsoft-auth | 3.0.1 | MIT License |
-| django-minify-html | 1.14.0 | MIT |
+| django-minify-html | 1.15.1 | MIT |
 | django-model-utils | 5.0.0 | BSD |
-| django-mptt | 0.22.0 | MIT-License |
+| django-mptt | 0.23.1 | MIT-License |
 | django-multiseek | 0.11.3 | MIT |
 | django-oauth-toolkit | 3.4.2 | BSD License |
 | django-password-policies-iplweb | 0.9.5 | BSD-3-Clause |
-| django-pbn-client | 0.2.2 | MIT |
+| django-pbn-client | 0.2.3 | MIT |
 | django-pg-baseline | 0.3.2 | MIT |
 | django-polish-inflection | 0.1.1 | BSD-2-Clause |
-| django-prometheus | 2.5.0 | Apache |
 | django-querysetsequence | 0.19 | ISC |
-| django-redis-iplweb | 6.0.2 | BSD-3-Clause |
+| django-redis | 7.0.0 | BSD-3-Clause |
 | django-render-block | 0.11 | ISC |
 | django-reversion | 6.5.2 | BSD |
 | django-reversion-compare | 0.19.2 | GPL-3.0-or-later |
@@ -140,9 +140,11 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | djangoql-iplweb | 0.31.3 | MIT |
 | djangorestframework | 3.18.3 | BSD-3-Clause |
 | docker | 7.1.0 | Apache-2.0 |
+| docstring_parser | 0.18.0 | MIT |
 | dspace-rest-client | 0.1.14 | BSD-3-Clause |
 | et_xmlfile | 2.0.0 | MIT |
 | executing | 2.2.1 | MIT |
+| fido2 | 2.3.0 | BSD License, Apache Software License, Mozilla Public License 2.0 (MPL 2.0) |
 | fonttools | 4.62.1 | MIT |
 | funcy | 2.0 | BSD |
 | greenlet | 3.2.4 | MIT AND Python-2.0 |
@@ -165,6 +167,7 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | ipython | 8.37.0 | BSD-3-Clause |
 | isbnlib2 | 3.11.26 | LGPL-3.0-or-later |
 | jedi | 0.19.2 | MIT |
+| jiter | 0.21.0 | MIT |
 | jsonschema | 4.26.0 | MIT |
 | jsonschema-specifications | 2025.9.1 | MIT |
 | jwcrypto | 1.5.8 | LGPL-3.0-or-later |
@@ -184,12 +187,13 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | MOAI-iplweb | 2.0.4 | BSD-3-Clause |
 | mozilla-django-oidc | 5.0.2 | MPL-2.0 |
 | msgpack | 1.2.3 | Apache-2.0 |
-| msoffcrypto-tool | 6.1.0 | MIT |
+| msoffcrypto-tool | 6.1.2 | MIT |
 | nh3 | 0.3.8 | MIT |
 | numpy | 2.4.6 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 |
 | oaipmh | 3.2.0 | BSD-3-Clause |
 | oauthlib | 4.0.1 | BSD-3-Clause |
 | olefile | 0.47 | BSD |
+| openai | 3.76.1 | Apache-2.0 |
 | openpyxl | 3.1.5 | MIT |
 | opentelemetry-api | 1.45.2 | Apache-2.0 |
 | ortools | 9.15.6755 | Apache 2.0 |
@@ -200,15 +204,14 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | PasteDeploy | 3.1.0 | MIT |
 | PasteScript | 3.7.0 | MIT |
 | pathspec | 1.1.1 | Mozilla Public License 2.0 (MPL 2.0) |
-| pbn-client | 0.2.6 | MIT |
+| pbn-client | 0.2.7 | MIT |
 | pexpect | 4.9.0 | ISC license |
 | pillow | 13.0.0 | MIT-CMU |
 | ply | 3.11 | BSD |
-| polish-inflection | 0.7.3 | BSD-2-Clause |
+| polish-inflection | 0.7.5 | BSD-2-Clause |
 | polish-inflection-data | 2026.6.28 | BSD-2-Clause |
-| polon2-client | 0.2.0 | MIT |
+| polon2-client | 0.3.1 | MIT |
 | priority | 1.3.0 | MIT License |
-| prometheus_client | 0.23.1 | Apache-2.0 AND BSD-2-Clause |
 | prompt_toolkit | 3.0.52 | BSD License |
 | protobuf | 6.33.6 | 3-Clause BSD License |
 | psycopg | 3.3.10 | LGPL-3.0-only |
@@ -229,7 +232,7 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | pymed-iplweb | 0.8.11 | MIT |
 | pyOpenSSL | 26.5.1 | Apache-2.0 |
 | pypandoc | 1.17 | MIT |
-| pypdf | 6.21.4 | BSD-3-Clause |
+| pypdf | 7.2.0 | BSD-3-Clause |
 | pyphen | 0.17.2 | GNU General Public License v2 or later (GPLv2+), GNU Lesser General Public License v2 or later (LGPLv2+), Mozilla Public License 1.1 (MPL 1.1) |
 | PySocks | 1.7.1 | BSD |
 | pysolr | 3.11.0 | BSD |
@@ -251,27 +254,29 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | rjsmin | 1.3.0 | Apache-2.0 |
 | rollbar | 1.5.0 | MIT License |
 | rpds-py | 2026.6.3 | MIT |
+| segno | 1.6.6 | BSD License |
 | sentry-relay | 0.10.4 | FSL-1.0-Apache-2.0 |
 | sentry-sdk | 3.1.0 | MIT |
 | service-identity | 24.2.0 | MIT |
 | setuptools | 84.2.1 | MIT |
 | simplejson | 4.3.0 | MIT OR AFL-2.1 |
 | six | 1.17.0 | MIT |
+| sniffio | 1.3.1 | MIT OR Apache-2.0 |
 | soupsieve | 4.1 | MIT |
 | SQLAlchemy | 1.4.54 | MIT |
 | sqlparse | 0.6.1 | BSD License |
 | sse-starlette | 3.4.11 | BSD-3-Clause |
 | stack-data | 0.6.3 | MIT |
 | starlette | 1.6.0 | BSD-3-Clause |
-| svglib | 2.3.1 | LGPL-3.0-or-later |
+| svglib | 2.5.0 | LGPL-3.0-or-later |
 | tablib | 3.10.0 | MIT License |
 | testcontainers | 4.15.0 | Apache-2.0 |
 | thefuzz | 0.22.1 | MIT |
 | tinycss2 | 1.5.1 | BSD License |
 | tinyhtml5 | 2.0.0 | MIT License |
-| tqdm | 4.70.1 | MPL-2.0 AND MIT |
+| tqdm | 4.70.2 | MPL-2.0 AND MIT |
 | traitlets | 5.14.3 | BSD License |
-| truststore | 0.10.4 | MIT |
+| truststore | 0.10.5 | MIT |
 | Twisted | 26.10.0 | MIT |
 | txaio | 26.6.1 | MIT |
 | typing-inspection | 0.4.4 | MIT |
@@ -280,10 +285,10 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | tzlocal | 5.3.1 | MIT |
 | ujson | 6.0.0 | BSD-3-Clause AND TCL |
 | Unidecode | 1.4.0 | GPL |
-| urllib3 | 2.8.0 | MIT |
+| urllib3 | 2.8.1 | MIT |
 | uvicorn | 0.58.0 | BSD-3-Clause |
 | uvicorn-worker | 0.4.0 | BSD-3-Clause |
-| uvloop | 0.21.0 | MIT License |
+| uvloop | 0.24.0 | MIT License |
 | vine | 5.1.0 | BSD |
 | watchdog | 7.1.1 | Apache-2.0 |
 | watchfiles | 1.1.1 | MIT |
@@ -303,7 +308,7 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | zxcvbn | 4.5.0 | MIT |
 | zxcvbn-pl | 0.3.0 | MIT |
 
-## Pakiety JavaScript/CSS (npm) (322)
+## Pakiety JavaScript/CSS (npm) (319)
 
 | Nazwa | Wersja | Licencja |
 |---|---|---|
@@ -423,7 +428,6 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | datatables.net | 1.13.11 | MIT |
 | datatables.net-dt | 1.13.11 | MIT |
 | datatables.net-zf | 1.13.11 | MIT |
-| debug | 2.6.9 | MIT |
 | debug | 3.2.7 | MIT |
 | defined | 1.0.1 | MIT |
 | detect-kerning | 2.1.2 | MIT |
@@ -523,7 +527,6 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | minimist | 1.2.8 | MIT |
 | mitt | 3.0.1 | MIT |
 | mouse-event-offset | 3.0.2 | MIT |
-| ms | 2.0.0 | MIT |
 | ms | 2.1.3 | MIT |
 | murmurhash-js | 1.0.0 | MIT |
 | nanoid | 3.3.18 | MIT |
@@ -558,7 +561,7 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | postcss | 8.5.25 | MIT |
 | potpack | 2.1.0 | ISC |
 | preact | 10.29.2 | MIT |
-| probe-image-size | 7.4.0 | MIT |
+| probe-image-size | 7.5.0 | MIT |
 | process-nextick-args | 2.0.1 | MIT |
 | protocol-buffers-schema | 3.6.1 | MIT |
 | quickselect | 3.0.0 | ISC |
@@ -593,7 +596,6 @@ request z gałęzi `bot/third-party-licenses`); lokalnie: `make third-party-lice
 | source-map-js | 1.2.2 | BSD-3-Clause |
 | stack-trace | 0.0.9 | UNKNOWN |
 | static-eval | 2.1.1 | MIT |
-| stream-parser | 0.3.1 | MIT |
 | stream-shift | 1.0.3 | MIT |
 | string-split-by | 1.0.0 | MIT |
 | string_decoder | 0.10.31 | MIT |

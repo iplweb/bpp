@@ -28,6 +28,16 @@ def _crossref_jako_drugie_zrodlo_bez_sieci(monkeypatch):
     )
 
 
+@pytest.fixture(autouse=True)
+def _rejestr_doi_bez_sieci(monkeypatch):
+    """Po „CrossRef nie zna DOI” importer pyta rejestr doi.org, czy numer
+    w ogóle istnieje. W testach domyślnie „nie udało się ustalić” — testy
+    rejestru podstawiają własną odpowiedź."""
+    monkeypatch.setattr(
+        "importer_publikacji.providers.crossref.agencja_doi", lambda doi: None
+    )
+
+
 @pytest.fixture
 def importer_bez_zgloszen_user(db):
     """Użytkownik z dostępem do importera (grupa „wprowadzanie danych”),

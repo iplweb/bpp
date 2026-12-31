@@ -563,7 +563,8 @@ importu po DOI) otwiera ekran z jednym polem **„Lista numerów DOI”**.
 
 3. **Przeczytaj statusy.** Dla każdego DOI widać:
     - kolumna **„Pobieranie”**: *W kolejce*, *Trwa pobieranie*, **Pobrano**
-      albo **Błąd pobierania** (z opisem — np. CrossRef nie zna tego DOI);
+      **Nie znaleziono w źródle** (szara etykieta z opisem — np. CrossRef
+      nie zna tego DOI) albo **Błąd pobierania**;
       po rozpoczęciu pracy w kreatorze: *Pobrano — Zweryfikowano*,
       *Pobrano — Dopasowano autorów* itd., a na końcu **Utworzono rekord**,
     - kolumna **„W BPP”**: czerwona etykieta **„już jest w BPP”**
@@ -611,7 +612,7 @@ listę z filtrem **„Nr paczki”**, który można łączyć z pozostałymi fil
 
 !!! note "Co warto wiedzieć"
     - Dane pochodzą z CrossRef. DOI zarejestrowane w innej agencji (np.
-      część DOI nadawanych przez DataCite) skończą się „Błędem
+      część DOI nadawanych przez DataCite) skończą się szarą etykietą „Nie znaleziono w źródle” albo „Błędem
       pobierania” — taką pracę zaimportuj osobno przez **Pozostałe strony
       WWW**, **BibTeX** albo, jeśli jest w PBN, odnośnikiem „importuj
       z PBN”.
@@ -641,7 +642,11 @@ Nad tabelą są filtry: **„Data od”**, **„Data do”**, **„Tytuł”**, 
 - **„Etap błędu”** — „Pobieranie danych” albo „Tworzenie rekordu”, czyli
   etap, na którym import się nie powiódł (ten sam etap widać w tabeli pod
   czerwoną etykietą „Błąd importu”; po najechaniu na etykietę widać treść
-  błędu);
+  błędu). Import, w którym źródło odpowiedziało, ale nie zna podanego
+  identyfikatora (np. DOI, którego nie ma w CrossRef), ma szarą etykietę
+  **„Nie znaleziono w źródle”** — to nie awaria, tylko zły albo
+  niezarejestrowany numer; filtr „Tylko błędy importu” pokazuje także
+  takie importy;
 - **„Rekord wynikowy”** — „Z rekordem” (import utworzył publikację)
   albo „Bez rekordu”. W kolumnie **„Rekord”** są odnośniki **„Pokaż”**
   (strona publikacji w BPP) i **„Edytuj”** (moduł redagowania). Jeśli
@@ -700,10 +705,25 @@ Wielkość liter nie ma znaczenia. **Nie zadziała** natomiast:
 
 W tych przypadkach importer nie zgłosi błędu od razu — dopiero po próbie
 pobrania zobaczysz: *„Problem dostawcy: nie udało się pobrać danych.
-Sprawdź poprawność identyfikatora i spróbuj ponownie.”* Ten sam komunikat
-dostaniesz, gdy DOI jest poprawny, ale CrossRef go nie zna (część
-wydawców rejestruje DOI w innych agencjach) — wtedy użyj kafelka
-**Pozostałe strony WWW** z adresem strony artykułu albo BibTeX-a.
+Sprawdź poprawność identyfikatora i spróbuj ponownie.”*
+
+### CrossRef nie zna numeru DOI
+
+Gdy DOI jest poprawnie zapisany, ale CrossRef go nie zna, ekran ma
+nagłówek **„Źródło nie zna tego identyfikatora”** (żółta ramka, nie
+czerwony błąd). Importer sprawdza wtedy numer w rejestrze DOI (doi.org)
+i mówi, co się stało:
+
+- *„Numer DOI … nie jest zarejestrowany w systemie DOI”* — wydawca podał
+  numer na stronie artykułu, ale go nie zgłosił (albo jeszcze nie
+  zgłosił). Ponawianie nic nie da: użyj kafelka **Pozostałe strony WWW**
+  z adresem strony artykułu albo **BibTeX**-a;
+- *„Ten DOI zarejestrowano w DataCite”* — wybierz źródło **DataCite**;
+- *„Zarejestrowała go agencja …, której BPP nie odpytuje”* — jak wyżej,
+  strona WWW albo BibTeX;
+- *„Sprawdź, czy jest wpisany w całości — często brakuje ostatniego
+  znaku”* — rejestr nie rozstrzygnął; najczęściej to literówka. Przycisk
+  **„Popraw i pobierz ponownie”** wraca do formularza z wpisanym numerem.
 
 ### Zły identyfikator PBN
 

@@ -29,6 +29,8 @@ kolejnymi wiadomościami.
 | osoby | „autorzy bez ORCID, którzy opublikowali coś w 2024 roku” | listę osób |
 | ranking | „najczęściej cytowani autorzy od 2022 roku” | przycisk otwierający ranking autorów |
 | zestawienie | „ile prac miał każdy wydział w latach 2021–2024” | przycisk otwierający tabelę krzyżową |
+| kilka liczb naraz | „suma punktów, suma IF i liczba prac za 100, 140 i 200 punktów dla Kliniki Kardiologii z lat 2021–2026” | gotowe liczby policzone przez BPP (każda praca raz) oraz linki do listy tych prac i do tabeli krzyżowej |
+| jak coś zrobić w BPP | „jak scalić zdublowanych autorów”, „gdzie jest ranking autorów”, „co to jest slot” | krótką wskazówkę z drogą w menu i linkiem do dokumentacji |
 
 Gdy do nazwiska pasuje kilka osób, wybierz właściwą z listy. BPP pokazuje przy
 nich jednostkę i liczbę prac.
@@ -43,6 +45,18 @@ Następną wiadomością możesz zawęzić wynik, np. „tylko od 2022”, a pot
 O rzeczy ocenne, np. „najlepsze prace”, BPP dopyta: według czego wybrać.
 
 ![Dialog w czacie: dopytanie o najlepsze prace i wynik po wyborze](../images/redaktor/rozmowa-z-baza/06-dialog-dopytanie.png)
+
+### Pytania o obsługę BPP {#pomoc}
+
+Czat odpowiada też na pytania, jak coś zrobić w BPP i co znaczy dane pojęcie.
+Odpowiedź to krótka wskazówka; pod nią BPP dopisuje drogę w menu i link
+do właściwej strony, a przy opisach kolejnych kroków link **„Więcej
+w dokumentacji”**. Gdy strona jest na Twojej uczelni wyłączona albo wymaga
+uprawnień, których nie masz, BPP napisze to zamiast linku.
+
+Tak samo działa to w wyszukiwaniu **„własnymi słowami”**. Wskazówka powstaje
+z dokumentacji BPP i nie pochodzi z bazy, więc nie ma przy niej wyników ani
+przycisku „Jak szukano”.
 
 ## Wyniki
 

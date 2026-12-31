@@ -145,11 +145,14 @@ def _oznacz_problemy(session, zakladki, klucz_granicy):
     """Czerwone znaczniki: nieudane pobranie/tworzenie pracy na zakładce
     etapu, który padł, oraz problemy blokujące krok „Autorzy”."""
     if session.status == ImportSession.Status.IMPORT_FAILED:
+        nieznany = session.nie_znaleziono_w_zrodle
         for zakladka in zakladki:
             if zakladka.klucz == klucz_granicy:
                 zakladka.problem = (
                     _("Tworzenie pracy nie powiodło się")
                     if zakladka.klucz == "tworzenie"
+                    else _("Źródło nie zna tego identyfikatora")
+                    if nieznany
                     else _("Pobieranie danych nie powiodło się")
                 )
 

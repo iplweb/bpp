@@ -13,7 +13,7 @@
 <div class="row" id="importer-publikacji-status">
     <div class="large-12 columns">
         {% include "importer_publikacji/partials/_zakladki_statusu.html" %}
-        <h1 id="naglowek-importu">{% if session.status == 'import_failed' %}{% translate "Import publikacji nie powiódł się" %}{% elif session.status == 'creating' %}{% translate "Trwa tworzenie pracy" %}{% else %}{% translate "Trwa import publikacji" %}{% endif %}</h1>
+        <h1 id="naglowek-importu">{% if session.nie_znaleziono_w_zrodle %}{% translate "Źródło nie zna tego identyfikatora" %}{% elif session.status == 'import_failed' %}{% translate "Import publikacji nie powiódł się" %}{% elif session.status == 'creating' %}{% translate "Trwa tworzenie pracy" %}{% else %}{% translate "Trwa import publikacji" %}{% endif %}</h1>
 
         <div class="callout secondary">
             <p><strong>{% translate "Identyfikator:" %}</strong> {{ session.identifier }}</p>

@@ -26,6 +26,7 @@ from bpp.util.autor_spoza_uczelni import KOMUNIKAT_RAPORT_AUTORA_SPOZA_UCZELNI
 from bpp.util.uczelnia_scope import scope_rekord_do_uczelni
 from bpp.views.mixins import UczelniaSettingRequiredMixin
 
+from .captcha import CaptchaDlaNiezalogowanychMixin
 from .docx_export import as_docx
 from .forms import form_class_dla
 from .models import DefinicjaRaportu
@@ -439,7 +440,9 @@ class RaportFormView(RaportDostepMixin, FormDefaultsMixin, FormView):
         return super().get_context_data(**kwargs)
 
 
-class RaportGenerujView(RaportDostepMixin, GenerujRaportBase):
+class RaportGenerujView(
+    RaportDostepMixin, CaptchaDlaNiezalogowanychMixin, GenerujRaportBase
+):
     def get_report(self):
         return self.definicja.report
 

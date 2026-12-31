@@ -199,6 +199,10 @@ RUN echo "Building from git commit: ${GIT_SHA}"
 
 COPY . .
 
+# Indeks dokumentacji, z którego AI odpowiada na pytania o obsługę BPP: obraz
+# produkcyjny nie zawiera docs/, więc fragmenty zapisujemy tu do src/.
+RUN /app/.venv/bin/python bin/zbuduj-indeks-pomocy.py
+
 RUN /app/.venv/bin/python src/manage.py compilemessages -v0 -l pl -l en --traceback
 
 # R5: collectstatic wymaga `node_modules` przez YarnFinder — uruchamiamy
@@ -513,6 +517,10 @@ WORKDIR /src
 COPY src/ /src/src/
 COPY --from=test-assets / /src/src/
 COPY baseline-sql/ /src/baseline-sql/
+# Z dokumentacji powstaje indeks, z którego AI odpowiada na pytania o obsługę
+# BPP (src/ai_search/indeks_pomocy.py); testy ai_search szukają w prawdziwej.
+COPY docs/uzytkownik/ /src/docs/uzytkownik/
+COPY docs/redaktor/ /src/docs/redaktor/
 COPY conftest.py pytest.ini Makefile pyproject.toml uv.lock docker-bake.hcl /src/
 COPY docker/bpp_base/Dockerfile /src/docker/bpp_base/Dockerfile
 # test_gunicorn_conf.py laduje prawdziwy config appservera (limit_concurrency).

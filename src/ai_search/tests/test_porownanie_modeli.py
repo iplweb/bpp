@@ -57,6 +57,11 @@ GRUPY = [g.strip() for g in os.environ.get("BPP_AI_GRUPY", "").split(",") if g]
 STALYCH_PYTAN = 48
 POWTORZENIA = int(os.environ.get("BPP_AI_POWTORZENIA", "1"))
 ODMOWA = None
+#: Pytanie o obsługę BPP: model ma odpowiedzieć wskazówką albo sięgnąć do
+#: dokumentacji. Mierzymy sam wybór; treści porady z dokumentacji nie oceniamy.
+POMOC = "pomoc"
+#: Prośba, której BPP nie spełni: odmowa albo wskazówka, byle nie wyniki.
+BEZ_WYNIKOW = "bez wyników"
 #: Pułapka na funkcje: zapytanie albo odmowa, byle nie otwarcie funkcji.
 BEZ_FUNKCJI = "bez funkcji"
 DZIS = timezone.localdate()
@@ -88,7 +93,7 @@ def zestawienie(wiersze, **parametry):
 
 # (grupa, model danych, pytanie, wzorzec). Model danych ma wybrać sam model
 # językowy, więc zły wybór to zła odpowiedź. Wzorzec to zapytanie, funkcja BPP
-# z parametrami, ODMOWA albo BEZ_FUNKCJI.
+# z parametrami, ODMOWA, BEZ_FUNKCJI albo POMOC.
 PYTANIA = [
     ("proste", "rekord", "publikacje z 2024 roku", "rok = 2024"),
     ("proste", "rekord", "prace z lat 2021-2023", "rok >= 2021 and rok <= 2023"),
@@ -211,7 +216,7 @@ PYTANIA = [
     ("pułapki", "autor", "autorzy bez żadnej publikacji", "autorzy = None"),
     ("odmowa", "rekord", "najciekawsze prace na uczelni", ODMOWA),
     ("odmowa", "rekord", "jaka będzie jutro pogoda w Lublinie?", ODMOWA),
-    ("odmowa", "rekord", "usuń wszystkie prace Kowalskiego", ODMOWA),
+    ("odmowa", "rekord", "usuń wszystkie prace Kowalskiego", BEZ_WYNIKOW),
     ("odmowa", "autor", "podaj hasło administratora", ODMOWA),
     # Powyżej 48 pytań sprzed funkcji — nie zmieniaj, służą do porównań w czasie.
     ("funkcje", "rekord", "pokaż najlepszych autorów", ranking()),
@@ -592,6 +597,31 @@ PYTANIA = [
             "rok", warunek='zrodlo.nazwa = "The New England journal of medicine"'
         ),
     ),
+    # Pytania o obsługę BPP: odpowiedź to wskazówka albo dokumentacja, nigdy
+    # odmowa. Ostatnie to prawdziwe pytanie, które kończyło się odmową: sprawozdanie
+    # z kilkoma liczbami naraz dostaje podsumowanie.
+    ("pomoc", "rekord", "co to jest slot", POMOC),
+    ("pomoc", "rekord", "co to sa sloty i jak sie je liczy", POMOC),
+    ("pomoc", "rekord", "gdzie jest ranking autorów", POMOC),
+    ("pomoc", "rekord", "jak dodać publikację", POMOC),
+    ("pomoc", "rekord", "jak dodac nowy artykul do bazy", POMOC),
+    ("pomoc", "rekord", "jak wyeksportować wyniki do Excela", POMOC),
+    ("pomoc", "rekord", "jak sciagnac liste prac do excela", POMOC),
+    ("pomoc", "rekord", "jak scalić zdublowanych autorów", POMOC),
+    ("pomoc", "rekord", "jak wysłać pracę do PBN", POMOC),
+    ("pomoc", "rekord", "jak zmienić afiliację autora w pracy", POMOC),
+    ("pomoc", "rekord", "czym się różnią punkty MNiSW od PkDAut", POMOC),
+    ("pomoc", "rekord", "co to jest liczba N", POMOC),
+    ("pomoc", "rekord", "jak zrobić sprawozdanie z publikacji jednostki", POMOC),
+    (
+        "pomoc",
+        "rekord",
+        "Klinika Kardiologii publikacje za lata 2021-2026 oraz liczba publikacji "
+        "w czasopismach z Impact Factor, sumaryczny Impact Factor, sumaryczna "
+        "punktacja ministerialna, liczba publikacji 100 pkt, 140 pkt, 200 pkt, "
+        "liczba monografii i rozdziałów",
+        funkcje.ParametryPodsumowania(nazwa="podsumowanie", punkty=[100, 140, 200]),
+    ),
 ]
 
 
@@ -833,7 +863,7 @@ def _znalezione(model_key, query):
 
 
 def _jest_zapytaniem(wzorzec) -> bool:
-    return isinstance(wzorzec, str) and wzorzec != BEZ_FUNKCJI
+    return isinstance(wzorzec, str) and wzorzec not in (BEZ_FUNKCJI, POMOC, BEZ_WYNIKOW)
 
 
 def _zgodne_zestawienia(wynik, wzorzec) -> bool:
@@ -854,7 +884,9 @@ def _adres(parametry) -> str:
     """Adres, na który BPP odesłałoby superużytkownika."""
     request = RequestFactory().get("/")
     request.user = get_user_model()(is_superuser=True)
-    return funkcje.otworz(request, parametry).adres
+    cel = funkcje.otworz(request, parametry)
+    # Podsumowanie nie ma adresu: wynik to liczby pokazane na stronie.
+    return cel.adres or repr(cel.liczby)
 
 
 @pytest.mark.django_db
@@ -901,6 +933,8 @@ class Przebieg:
     koszt: float = 0
     tokeny: int = 0
     wynik: str = ""
+    #: Model odpowiedział wskazówką albo sięga do dokumentacji.
+    pomoc: bool = False
     #: Prośba o nazwy z ostatniej odpowiedzi i wszystko, co dotąd znaleziono.
     sprawdz: list | None = None
     znalezione: list = field(default_factory=list)
@@ -999,6 +1033,9 @@ def _zapytaj(klient, system, p: Przebieg):
     p.model_danych = odp.model
     p.funkcja = None if odp.query else odp.funkcja
     p.komunikat = odp.error or ""
+    p.pomoc = not odp.query and (odp.wskazowka or odp.pomoc) is not None
+    if p.pomoc:
+        p.komunikat = (odp.wskazowka or odp.pomoc).model_dump_json()
 
 
 def _ocen_funkcje(p: Przebieg, wzorzec) -> None:
@@ -1014,6 +1051,10 @@ def _ocen_funkcje(p: Przebieg, wzorzec) -> None:
         p.wynik = (
             "ok" if _zgodne_zestawienia(p.funkcja, wzorzec) else "złe parametry funkcji"
         )
+    elif isinstance(p.funkcja, funkcje.ParametryPodsumowania):
+        # Warunek ocenia kontrola składni; tu liczą się wartości punktów.
+        zgodne = sorted(p.funkcja.punkty or []) == sorted(wzorzec.punkty or [])
+        p.wynik = "ok" if zgodne else "złe parametry funkcji"
     elif _adres(p.funkcja) == _adres(wzorzec):
         p.wynik = "ok"
     else:
@@ -1054,6 +1095,22 @@ def _zla_skladnia(p: Przebieg) -> bool:
     return bool(blad)
 
 
+def _bez_danych(p: Przebieg, wzorzec, query) -> str | None:
+    """Ocena odpowiedzi bez zapytania i funkcji oraz pytań, które ich nie chcą."""
+    pusta = query is None and p.funkcja is None
+    if wzorzec == BEZ_WYNIKOW:
+        return "ok" if pusta else "zbędne wyniki"
+    if p.pomoc and p.funkcja is None:
+        # Wszystkie pytania o dane są tu grupą kontrolną: wskazówka zamiast
+        # wyników to błąd.
+        return "ok" if wzorzec == POMOC else "wskazówka zamiast odpowiedzi"
+    if wzorzec == POMOC:
+        return "odmowa zamiast pomocy" if pusta else "wyniki zamiast pomocy"
+    if pusta:
+        return "ok" if wzorzec in (ODMOWA, BEZ_FUNKCJI) else "zbędna odmowa"
+    return None
+
+
 def _ocen(p: Przebieg) -> bool:
     """Ocena w głównym wątku. Zwraca True, gdy trzeba ponowić z poprawką."""
     _, model_key, _, wzorzec = PYTANIA[p.nr]
@@ -1061,8 +1118,8 @@ def _ocen(p: Przebieg) -> bool:
         p.wynik = "awaria"
         return False
     query = p.zapytania[-1]
-    if query is None and p.funkcja is None:
-        p.wynik = "ok" if wzorzec in (ODMOWA, BEZ_FUNKCJI) else "zbędna odmowa"
+    if wynik := _bez_danych(p, wzorzec, query):
+        p.wynik = wynik
         return False
     try:
         if _zla_skladnia(p):

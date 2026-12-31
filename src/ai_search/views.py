@@ -17,11 +17,13 @@ from ai_search import (
     backends,
     budget,
     config,
+    dokumentacja,
     funkcje,
     fx,
     pricing,
     translator,
     ustawienia,
+    wskazowki,
     zglaszanie,
 )
 from ai_search.forms import MAKS_PYTANIE, PRZYKLADY, AISearchForm
@@ -36,6 +38,9 @@ from bpp.views.zapytanie import (
 )
 
 logger = logging.getLogger(__name__)
+
+#: ``AISearchQuery.funkcja`` odpowiedzi, która jest wskazówką, a nie stroną BPP.
+WSKAZOWKA = "wskazowka"
 
 
 class AIView(WprowadzanieDanychOrSuperuserMixin, FormView):
@@ -94,9 +99,19 @@ class AIView(WprowadzanieDanychOrSuperuserMixin, FormView):
             model=backends.active_model(),
             pytanie=pytanie,
             wygenerowany_query=result.query or "",
-            funkcja=result.funkcja.nazwa if result.funkcja else "",
+            funkcja=(
+                result.funkcja.nazwa
+                if result.funkcja
+                else WSKAZOWKA
+                if result.wskazowka
+                else ""
+            ),
             parametry_funkcji=(
-                result.funkcja.model_dump(exclude={"nazwa"}) if result.funkcja else {}
+                result.funkcja.model_dump(exclude={"nazwa"})
+                if result.funkcja
+                else result.wskazowka.jako_dane()
+                if result.wskazowka
+                else {}
             ),
             wybrany_model_danych=result.model,
             input_tokens=result.usage.get("input_tokens", 0),
@@ -106,7 +121,7 @@ class AIView(WprowadzanieDanychOrSuperuserMixin, FormView):
             cost_usd=cost_usd,
             fx_rate=rate,
             cost_pln=(cost_usd * rate).quantize(Decimal("0.0001")),
-            success=bool(result.query),
+            success=bool(result.query or result.wskazowka),
             error=result.error,
             retried=result.retried,
         )
@@ -163,9 +178,8 @@ class ZapytanieAIView(AIView):
         if platny:
             status = budget.check_budget(self.request.user)
             if not status.ok:
-                return self.render_to_response(
-                    self.get_context_data(form=form, blad=status.reason)
-                )
+                # Instrukcje z dokumentacji nie kosztują: zostają mimo limitu.
+                return self._odmowa(form, status.reason, pytanie)
 
         try:
             result = translator.translate(
@@ -216,11 +230,26 @@ class ZapytanieAIView(AIView):
         if result.funkcja is not None:
             return self._otworz_funkcje(form, result.funkcja, wpis)
 
+        if result.wskazowka is not None:
+            return self.render_to_response(
+                self.get_context_data(
+                    form=form,
+                    wskazowka=wskazowki.do_pokazania(
+                        result.wskazowka.jako_dane(), self.request
+                    ),
+                )
+            )
+
         zglaszanie.zglos_brak_odpowiedzi(self.request, wpis)
+        return self._odmowa(
+            form, result.error or _("Nie udało się przetłumaczyć pytania."), pytanie
+        )
+
+    def _odmowa(self, form, blad, pytanie):
+        """Komunikat i, jeśli coś pasuje, linki do dokumentacji (bez modelu)."""
         return self.render_to_response(
             self.get_context_data(
-                form=form,
-                blad=result.error or _("Nie udało się przetłumaczyć pytania."),
+                form=form, blad=blad, podpowiedzi=dokumentacja.podpowiedzi(pytanie)
             )
         )
 

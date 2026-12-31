@@ -8,11 +8,29 @@
       <span class="fi-lightbulb" aria-hidden="true"></span>
       {% translate "Szukaj własnymi słowami (AI)" %}
     </h1>
-    <p>{% translate "Zadaj pytanie po polsku — zamienimy je na zapytanie i pokażemy wyniki. Na pytanie o najlepszych autorów otworzymy ranking autorów, a na pytanie „ile” w podziale na wydziały, lata czy języki: tabelę krzyżową." %}</p>
+    <p>{% translate "Zadaj pytanie po polsku — zamienimy je na zapytanie i pokażemy wyniki. Na pytanie o najlepszych autorów otworzymy ranking autorów, a na pytanie „ile” w podziale na wydziały, lata czy języki: tabelę krzyżową. Możesz też zapytać, jak coś zrobić w BPP albo gdzie coś jest." %}</p>
 
     <div data-ai-wynik>
     {% if blad %}
-      <div class="callout alert" role="alert">{{ blad }}</div>
+      <div class="callout alert" role="alert">
+        <p>{{ blad }}</p>
+        {% if podpowiedzi %}
+          <p class="ai-wskazowka__zrodla">{% translate "Może pomoże dokumentacja:" %}
+            {% for zrodlo in podpowiedzi %}<a href="{{ zrodlo.adres }}" target="_blank" rel="noopener">{{ zrodlo.tytul }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
+          </p>
+        {% endif %}
+      </div>
+    {% endif %}
+    {% if wskazowka %}
+      <div class="callout primary" role="status" data-ai-wskazowka>
+        {% include "ai_search/_wskazowka.html" %}
+      </div>
+    {% endif %}
+    {% if cel.liczby %}
+      <div class="callout primary" role="status" data-ai-podsumowanie>
+        <p>{{ cel.opis }}</p>
+        {% include "ai_search/_podsumowanie.html" %}
+      </div>
     {% endif %}
     {% if cel.wybor %}
       <div class="callout primary" role="status" data-ai-wybor>
@@ -88,6 +106,7 @@
           data-etap-czekanie="{% translate "Czekanie na odpowiedź AI" %}"
           data-etap-odbieranie="{% translate "Odbieranie odpowiedzi AI" %}"
           data-etap-slowniki="{% translate "AI sprawdza nazwy w BPP" %}"
+          data-etap-pomoc="{% translate "Szukanie w dokumentacji BPP" %}"
           data-etap-sprawdzanie="{% translate "Sprawdzanie odpowiedzi w BPP" %}"
           data-etap-poprawianie="{% translate "Zapytanie ma błąd, AI je poprawia" %}"
           data-etap-otwieranie="{% translate "Otwieranie wyników" %}"
@@ -96,6 +115,8 @@
           data-kierunek-rekord="{% translate "AI układa zapytanie o prace:" %}"
           data-kierunek-autor="{% translate "AI układa zapytanie o osoby:" %}"
           data-kierunek-strona="{% translate "AI wybiera gotowe zestawienie" %}"
+          data-kierunek-pomoc="{% translate "AI podpowiada:" %}"
+          data-kierunek-dokumentacja="{% translate "AI szuka w dokumentacji:" %}"
           data-kierunek-odmowa="{% translate "AI nie umie odpowiedzieć:" %}"></ol>
       <div data-ai-odpowiedz></div>
       <button type="button" class="button secondary" data-ai-zamknij

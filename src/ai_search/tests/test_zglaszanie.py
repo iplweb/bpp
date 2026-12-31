@@ -48,10 +48,13 @@ def zapytaj(settings, uczelnia, admin_client, mocker):
 )
 def test_pytanie_bez_odpowiedzi_jest_zglaszane(zapytaj, rodzaj, pola, powod):
     [zgloszenie] = zapytaj(**pola)
-    assert zgloszenie.args == (f"Pytanie do AI bez odpowiedzi ({rodzaj}): Prace  Lisa",)
+    # Pytanie jest w danych zdarzenia, nie w tytule: inaczej każde pytanie
+    # otwierałoby w GlitchTipie osobne zgłoszenie.
+    assert zgloszenie.args == (f"Pytanie do AI bez odpowiedzi ({rodzaj})",)
     assert zgloszenie.kwargs["tags"]["ai_search"] == rodzaj
-    assert zgloszenie.kwargs["fingerprint"] == ["ai-search", rodzaj, "prace lisa"]
+    assert zgloszenie.kwargs["fingerprint"] == ["ai-search", rodzaj]
     extra = zgloszenie.kwargs["extra"]
+    assert extra["pytanie"] == "Prace  Lisa"
     assert powod in extra["powod"]
     assert extra["dziennik"].endswith(f"/{AISearchQuery.objects.get().pk}/change/")
 

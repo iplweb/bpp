@@ -276,7 +276,7 @@
         if (!dane) {
             addMessage.call(kanaly, wiadomosc);
         } else if (trwa && dane.pytanie === String(numer)) {
-            var nazwy = dane.etap === "osoby" || dane.etap === "slowniki";
+            var nazwy = ["osoby", "slowniki", "pomoc"].indexOf(dane.etap) !== -1;
             pokazEtap(dane.etap, nazwy ? dane.tekst : "");
             if (dane.tokeny !== undefined) { // zostaje też w następnych etapach
                 pokazLicznik(dane);

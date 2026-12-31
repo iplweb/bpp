@@ -1,0 +1,33 @@
+{% load i18n %}
+{# Odpowiedź na pytanie o obsługę BPP (ai_search.wskazowki.do_pokazania). #}
+{# Tekst pisze model językowy, więc idzie przez autoescape; reszta jest z BPP. #}
+<p>{{ wskazowka.tekst|linebreaksbr }}</p>
+{% if wskazowka.strony %}
+  <ul class="ai-wskazowka__strony">
+    {% for strona in wskazowka.strony %}
+      <li>
+        {% if strona.adres %}<a href="{{ strona.adres }}"><strong>{{ strona.tytul }}</strong></a>{% else %}<strong>{{ strona.tytul }}</strong>{% endif %}:
+        {{ strona.menu }}.
+        {% if strona.niedostepna %}<em>{% translate "Nie masz dostępu do tej strony albo uczelnia ją wyłączyła; o dostęp poproś administratora BPP." %}</em>{% endif %}
+        {% if strona.dokumentacja %}<a href="{{ strona.dokumentacja }}" target="_blank" rel="noopener">{% translate "Opis w dokumentacji" %}</a>{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% endif %}
+{% if wskazowka.tabele %}
+  <p>{% translate "Przygotowane dla Twojego warunku:" %}</p>
+  <ul class="ai-wskazowka__tabele">
+    {% for tabela in wskazowka.tabele %}
+      <li><a href="{{ tabela.adres }}"><strong>{{ tabela.tytul }}</strong></a>. {{ tabela.opis }}</li>
+    {% endfor %}
+  </ul>
+  <details class="ai-czat__zapytanie">
+    <summary>{% translate "Jak szukano" %}</summary>
+    <code>{{ wskazowka.warunek }}</code>
+  </details>
+{% endif %}
+{% if wskazowka.zrodla %}
+  <p class="ai-wskazowka__zrodla">{% translate "Więcej w dokumentacji:" %}
+    {% for zrodlo in wskazowka.zrodla %}<a href="{{ zrodlo.adres }}" target="_blank" rel="noopener">{{ zrodlo.tytul }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
+  </p>
+{% endif %}
