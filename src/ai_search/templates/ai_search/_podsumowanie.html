@@ -1,0 +1,20 @@
+{% load i18n %}
+{# Liczby policzone przez BPP (ai_search.funkcje.otworz_podsumowanie). #}
+{# cel: obiekt Cel albo tura rozmowy; oba mają liczby, linki i warunek. #}
+<table class="ai-podsumowanie">
+  <caption class="show-for-sr">{% translate "Podsumowanie prac" %}</caption>
+  <tbody>
+    {% for nazwa, wartosc in cel.liczby %}
+      <tr><th scope="row">{{ nazwa }}</th><td>{{ wartosc }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+<p class="ai-czat__akcje">
+  {% for nazwa, adres_strony in cel.linki %}
+    <a class="button{% if not forloop.first %} secondary{% endif %}" href="{{ adres_strony }}">{{ nazwa }}</a>
+  {% endfor %}
+</p>
+<details class="ai-czat__zapytanie">
+  <summary>{% translate "Jak szukano" %}</summary>
+  <code>{{ cel.warunek }}</code>
+</details>

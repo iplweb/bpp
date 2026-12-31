@@ -15,20 +15,30 @@ from dataclasses import dataclass, field
 from typing import Literal, get_args
 from urllib.parse import urlencode
 
+from django.db import OperationalError
+from django.db.models import Count, Q, Sum
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import number_format
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 from pydantic import BaseModel, ConfigDict
 
+from bpp import const
 from bpp.models import Jednostka, Rekord, Uczelnia
 from bpp.models.uczelnia import do_roku_default
 from bpp.pivot import core as pivot_core
 from bpp.pivot import rekord_redakcja as pivot
+from bpp.util.statement_timeout import statement_timeout
 from bpp.util.uczelnia_scope import scope_jednostki_do_uczelni
+from bpp.views.zapytanie import MODEL_REKORD, wykonaj_zapytanie
 from ranking_autorow.views import RankingAutorow
 
 PIERWSZY_ROK = 1900
+#: Tyle wartości punktów naraz liczy podsumowanie („za 100, 140 i 200”).
+MAKS_PROGOW = 8
+#: Limit czasu podsumowania: jedno zapytanie do bazy.
+LIMIT_PODSUMOWANIA_MS = 8000
 #: Dłuższej listy jednostek nie da się sensownie przejrzeć.
 MAKS_WYBOR = 20
 
@@ -76,15 +86,32 @@ class ParametryZestawienia(Parametry):
         return "rekord", (self.warunek or "").strip() or "rok > 0"
 
 
+class ParametryPodsumowania(Parametry):
+    nazwa: Literal["podsumowanie"]
+    warunek: str | None = None
+    #: Wartości punktów, dla których policzyć prace osobno.
+    punkty: list[int] | None = None
+
+    def zapytanie(self):
+        return MODEL_REKORD, (self.warunek or "").strip() or "rok > 0"
+
+
 @dataclass
 class Cel:
-    """Dokąd odesłać użytkownika: adres, wybór kilku adresów albo błąd."""
+    """Dokąd odesłać użytkownika: adres, wybór kilku adresów, gotowe liczby
+    albo błąd."""
 
     #: Co otwieramy i z jakimi parametrami — całe zdanie dla użytkownika.
     opis: str = ""
     adres: str = ""
     #: Pary (nazwa, adres), gdy pytanie pasuje do kilku jednostek.
     wybor: list = field(default_factory=list)
+    #: Pary (nazwa, wartość) policzone przez BPP: odpowiedź bez otwierania strony.
+    liczby: list = field(default_factory=list)
+    #: Pary (nazwa, adres) stron, na których widać prace stojące za liczbami.
+    linki: list = field(default_factory=list)
+    #: Zapytanie, którym wybrano prace do ``liczby``.
+    warunek: str = ""
     blad: str = ""
 
 
@@ -253,6 +280,85 @@ def otworz_zestawienie(request, parametry: ParametryZestawienia) -> Cel:
     return Cel(opis=opis, adres=f"{reverse('bpp:zapytanie')}?{urlencode(adres)}")
 
 
+def _liczba(wartosc, miejsca=0) -> str:
+    return number_format(
+        wartosc or 0, decimal_pos=miejsca, use_l10n=True, force_grouping=True
+    )
+
+
+def otworz_podsumowanie(request, parametry: ParametryPodsumowania) -> Cel:
+    """Liczy wszystko jednym zapytaniem do bazy, na unikalnych pracach."""
+    __, warunek = parametry.zapytanie()
+    uczelnia = Uczelnia.objects.get_for_request(request)
+    wynik = wykonaj_zapytanie(MODEL_REKORD, warunek, uczelnia)
+    if wynik.queryset is None:
+        # Sprawdzone chwilę wcześniej przez translator.
+        return Cel(blad=_("Nie udało się wykonać zapytania: %s") % wynik.error)
+    progi = list(dict.fromkeys(p for p in parametry.punkty or [] if p > 0))
+    progi = sorted(progi)[:MAKS_PROGOW]
+    ogolny = "charakter_formalny__charakter_ogolny"
+    miary = {
+        "prace": Count("id"),
+        "z_if": Count("id", filter=Q(impact_factor__gt=0)),
+        "suma_if": Sum("impact_factor"),
+        "suma_punktow": Sum("punkty_kbn"),
+        "cytowania": Sum("liczba_cytowan"),
+        "artykuly": Count("id", filter=Q(**{ogolny: const.CHARAKTER_OGOLNY_ARTYKUL})),
+        "ksiazki": Count("id", filter=Q(**{ogolny: const.CHARAKTER_OGOLNY_KSIAZKA})),
+        "rozdzialy": Count("id", filter=Q(**{ogolny: const.CHARAKTER_OGOLNY_ROZDZIAL})),
+    } | {f"pkt_{p}": Count("id", filter=Q(punkty_kbn=p)) for p in progi}
+    # Filtr po autorach powtarza pracę raz na autora; liczymy po numerach prac.
+    prace = Rekord.objects.filter(pk__in=wynik.queryset.order_by().values("pk"))
+    try:
+        with statement_timeout(LIMIT_PODSUMOWANIA_MS):
+            w = prace.aggregate(**miary)
+    except OperationalError:
+        return Cel(
+            blad=_(
+                "Policzenie podsumowania trwa zbyt długo. Zawęź pytanie, "
+                "np. do krótszego zakresu lat."
+            )
+        )
+    liczby = [
+        (_("Liczba prac"), _liczba(w["prace"])),
+        (_("Suma punktów MNiSW"), _liczba(w["suma_punktow"], 2)),
+        (_("Prace z Impact Factor"), _liczba(w["z_if"])),
+        (_("Suma Impact Factor"), _liczba(w["suma_if"], 3)),
+        (_("Suma cytowań"), _liczba(w["cytowania"])),
+        (_("Artykuły"), _liczba(w["artykuly"])),
+        (_("Książki i monografie"), _liczba(w["ksiazki"])),
+        (_("Rozdziały"), _liczba(w["rozdzialy"])),
+    ] + [
+        (_("Prace za %(punkty)s pkt") % {"punkty": p}, _liczba(w[f"pkt_{p}"]))
+        for p in progi
+    ]
+
+    def adres(**dodatki):
+        dane = {"model": MODEL_REKORD, "query": warunek, **dodatki}
+        return f"{reverse('bpp:zapytanie')}?{urlencode(dane)}"
+
+    return Cel(
+        opis=_(
+            "Podsumowanie prac spełniających warunek. Każda praca jest liczona "
+            "raz, także gdy ma kilku autorów z tej samej jednostki."
+        ),
+        liczby=liczby,
+        linki=[
+            (_("Pokaż te prace"), adres(postac="list")),
+            (
+                _("Rodzaje prac i punkty w tabeli krzyżowej"),
+                adres(
+                    postac="pivot",
+                    pivot_row="charakter_formalny",
+                    pivot_col="koszyk_pk",
+                    pivot_val="liczba",
+                ),
+            ),
+        ],
+        warunek=warunek,
+    )
+
+
 FUNKCJE = {
     f.nazwa: f
     for f in [
@@ -318,6 +424,32 @@ FUNKCJE = {
             ),
             uprawnienie="",
             otworz=otworz_zestawienie,
+        ),
+        Funkcja(
+            parametry=ParametryPodsumowania,
+            tytul=gettext_lazy("Podsumowanie"),
+            opis=(
+                "kilka liczb naraz o jednym zbiorze prac, np. do sprawozdania "
+                "jednostki. BPP samo policzy: liczbę prac, sumę punktów, liczbę "
+                "prac z IF, sumę IF, sumę cytowań, liczbę artykułów, monografii "
+                "i rozdziałów. `warunek` jak w zestawieniu (jednostka, lata; "
+                "nazwę jednostki najpierw sprawdź w słowniku). `punkty` = "
+                "wartości punktów, dla których policzyć prace osobno, inaczej "
+                "null. Jedna liczba (samo „ile prac”) to zwykłe zapytanie, "
+                "a podział na grupy to zestawienie."
+            ),
+            przyklady=(
+                (
+                    "do sprawozdania: prace z lat 2021-2026, ile z IF, suma IF, "
+                    "suma punktów, ile za 100, 140 i 200 pkt, monografie",
+                    {
+                        "warunek": "rok >= 2021 and rok <= 2026",
+                        "punkty": [100, 140, 200],
+                    },
+                ),
+            ),
+            uprawnienie="",
+            otworz=otworz_podsumowanie,
         ),
     ]
 }

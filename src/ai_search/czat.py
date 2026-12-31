@@ -172,6 +172,8 @@ def _streszczenie(tura: dict) -> str:
             odpowiedz = f"szkic zgłoszenia: {tura['tekst']}"
         case "strona":
             odpowiedz = f"strona BPP: {tura['opis']}"
+            if tura.get("warunek"):
+                odpowiedz += f" | zapytanie (model=rekord) {tura['warunek']}"
         case "wskazowka":
             odpowiedz = f"wskazówka: {tura['tekst'][:MAKS_WSKAZOWKA_W_ROZMOWIE]}"
         case _:
@@ -257,6 +259,9 @@ def tura_z_wyniku(request, result, uczelnia) -> dict:
             "opis": cel.opis,
             "adres": cel.adres,
             "wybor": cel.wybor,
+            "liczby": cel.liczby,
+            "linki": cel.linki,
+            "warunek": cel.warunek,
         }
     return blad(result.error or _("Nie udało się przetłumaczyć pytania."))
 
