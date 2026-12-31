@@ -666,6 +666,7 @@ class PubMedProvider(DataProvider):
                 else:
                     pmidy = pmid_po_pmcid(wartosc)
                 if not pmidy:
+                    self.nieznany_identyfikator = True
                     nazwa = "DOI" if rodzaj == "doi" else "PMCID"
                     self.komunikat_braku = (
                         f"PubMed nie zna pracy o {nazwa} „{wartosc[:120]}”. "
@@ -695,6 +696,7 @@ class PubMedProvider(DataProvider):
             return None
 
         if wynik is None:
+            self.nieznany_identyfikator = True
             self.komunikat_braku = (
                 f"PubMed nie zna numeru PMID „{pmid}”. Sprawdź, czy jest "
                 "wpisany w całości."

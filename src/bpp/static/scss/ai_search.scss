@@ -490,3 +490,21 @@
         color: var(--bpp-tekst-przygaszony, #5f6368);
     }
 }
+
+// Liczby policzone przez BPP na pytanie o kilka naraz (sprawozdanie).
+.ai-podsumowanie {
+    width: auto;
+    margin-bottom: 1rem;
+
+    th {
+        text-align: left;
+        font-weight: normal;
+        padding-right: 2rem;
+    }
+
+    td {
+        text-align: right;
+        font-weight: bold;
+        font-variant-numeric: tabular-nums;
+    }
+}

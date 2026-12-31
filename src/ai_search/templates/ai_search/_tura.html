@@ -52,7 +52,9 @@
       </details>
     {% elif tura.rodzaj == "strona" %}
       <p>{{ tura.opis }}{% if tura.wybor %} <strong>{% translate "Pasuje kilka jednostek, wybierz jedną:" %}</strong>{% endif %}</p>
-      {% if tura.wybor %}
+      {% if tura.liczby %}
+        {% include "ai_search/_podsumowanie.html" with cel=tura %}
+      {% elif tura.wybor %}
         <ul>
           {% for nazwa, adres_strony in tura.wybor %}
             <li><a href="{{ adres_strony }}">{{ nazwa }}</a></li>

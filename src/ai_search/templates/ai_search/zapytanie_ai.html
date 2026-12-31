@@ -26,6 +26,12 @@
         {% include "ai_search/_wskazowka.html" %}
       </div>
     {% endif %}
+    {% if cel.liczby %}
+      <div class="callout primary" role="status" data-ai-podsumowanie>
+        <p>{{ cel.opis }}</p>
+        {% include "ai_search/_podsumowanie.html" %}
+      </div>
+    {% endif %}
     {% if cel.wybor %}
       <div class="callout primary" role="status" data-ai-wybor>
         <p>{{ cel.opis }} <strong>{% translate "Pasuje kilka jednostek, wybierz jedną:" %}</strong></p>

@@ -598,7 +598,8 @@ PYTANIA = [
         ),
     ),
     # Pytania o obsługę BPP: odpowiedź to wskazówka albo dokumentacja, nigdy
-    # odmowa. Dwa ostatnie to prawdziwe pytania, które kończyły się odmową.
+    # odmowa. Ostatnie to prawdziwe pytanie, które kończyło się odmową: sprawozdanie
+    # z kilkoma liczbami naraz dostaje podsumowanie.
     ("pomoc", "rekord", "co to jest slot", POMOC),
     ("pomoc", "rekord", "co to sa sloty i jak sie je liczy", POMOC),
     ("pomoc", "rekord", "gdzie jest ranking autorów", POMOC),
@@ -619,7 +620,7 @@ PYTANIA = [
         "w czasopismach z Impact Factor, sumaryczny Impact Factor, sumaryczna "
         "punktacja ministerialna, liczba publikacji 100 pkt, 140 pkt, 200 pkt, "
         "liczba monografii i rozdziałów",
-        POMOC,
+        funkcje.ParametryPodsumowania(nazwa="podsumowanie", punkty=[100, 140, 200]),
     ),
 ]
 
@@ -883,7 +884,9 @@ def _adres(parametry) -> str:
     """Adres, na który BPP odesłałoby superużytkownika."""
     request = RequestFactory().get("/")
     request.user = get_user_model()(is_superuser=True)
-    return funkcje.otworz(request, parametry).adres
+    cel = funkcje.otworz(request, parametry)
+    # Podsumowanie nie ma adresu: wynik to liczby pokazane na stronie.
+    return cel.adres or repr(cel.liczby)
 
 
 @pytest.mark.django_db
@@ -1048,6 +1051,10 @@ def _ocen_funkcje(p: Przebieg, wzorzec) -> None:
         p.wynik = (
             "ok" if _zgodne_zestawienia(p.funkcja, wzorzec) else "złe parametry funkcji"
         )
+    elif isinstance(p.funkcja, funkcje.ParametryPodsumowania):
+        # Warunek ocenia kontrola składni; tu liczą się wartości punktów.
+        zgodne = sorted(p.funkcja.punkty or []) == sorted(wzorzec.punkty or [])
+        p.wynik = "ok" if zgodne else "złe parametry funkcji"
     elif _adres(p.funkcja) == _adres(wzorzec):
         p.wynik = "ok"
     else:

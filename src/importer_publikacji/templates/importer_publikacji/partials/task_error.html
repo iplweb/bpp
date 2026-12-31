@@ -1,9 +1,14 @@
-{% load i18n %}{% if naglowek_oob %}<h1 id="naglowek-importu" hx-swap-oob="true">{% translate "Import publikacji nie powiódł się" %}</h1>{% endif %}
+{% load i18n %}{% if naglowek_oob %}<h1 id="naglowek-importu" hx-swap-oob="true">{% if session.nie_znaleziono_w_zrodle %}{% translate "Źródło nie zna tego identyfikatora" %}{% else %}{% translate "Import publikacji nie powiódł się" %}{% endif %}</h1>{% endif %}
 {% if naglowek_oob %}{% include "importer_publikacji/partials/_zakladki_statusu.html" with oob=True %}{% endif %}
 {% load importer_tags %}
-<div class="callout alert">
+{# Źródło nie zna identyfikatora: to nie awaria — żółta ramka, bez „błędu”. #}
+<div class="callout {% if session.nie_znaleziono_w_zrodle %}warning{% else %}alert{% endif %}">
     {# Naglowek bledu importu - polski komunikat dla usera #}
-    <h4><span class="fi-x"></span> {% translate "Wystąpił błąd" %}</h4>
+    {% if session.nie_znaleziono_w_zrodle %}
+        <h4><span class="fi-magnifying-glass"></span> {% translate "Nie znaleziono pracy w źródle" %}</h4>
+    {% else %}
+        <h4><span class="fi-x"></span> {% translate "Wystąpił błąd" %}</h4>
+    {% endif %}
 
     {# komunikat_bledu: zapisany po polsku komunikat w języku strony (task_status.py). #}
     <p>{{ komunikat_bledu|default:session.last_error_message|wyroznij_identyfikatory }}</p>

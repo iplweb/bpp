@@ -6,6 +6,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from django.contrib.messages import get_messages
+from django.db import OperationalError
 from django.urls import reverse
 from django.utils import timezone
 from model_bakery import baker
@@ -13,7 +14,13 @@ from pydantic import ValidationError
 
 from ai_search import backends, czat, dokumentacja, funkcje, prompts, translator
 from ai_search.models import AISearchQuery
-from bpp.models import Jednostka, OpcjaWyswietlaniaField, Uczelnia
+from bpp import const
+from bpp.models import (
+    Charakter_Formalny,
+    Jednostka,
+    OpcjaWyswietlaniaField,
+    Uczelnia,
+)
 from bpp.models.uczelnia import do_roku_default
 from bpp.tests.util import any_autor, any_ciagle
 
@@ -410,3 +417,100 @@ def test_widok_otwiera_liste_autorow_gdy_wybral_ja_model(admin_client, zapytaj):
     assert strona.context["form"]["model"].value() == "autor"
     assert str(autor.nazwisko) in strona.content.decode()
     assert AISearchQuery.objects.get().wybrany_model_danych == "autor"
+
+
+def podsumowanie(**parametry):
+    return funkcje.ParametryPodsumowania(nazwa="podsumowanie", **parametry)
+
+
+@pytest.fixture
+def prace_kliniki(jednostki, denorms):
+    """Trzy prace kliniki z 2022; pierwsza ma dwóch autorów z tej kliniki."""
+    kardio = Jednostka.objects.get(nazwa="Klinika Kardiologii")
+    wspolna = any_ciagle(rok=2022, punkty_kbn=140, impact_factor=3.5)
+    wspolna.dodaj_autora(any_autor(), kardio)
+    wspolna.dodaj_autora(any_autor(), kardio)
+    any_ciagle(rok=2022, punkty_kbn=100, impact_factor=0).dodaj_autora(
+        any_autor(), kardio
+    )
+    any_ciagle(rok=2022, punkty_kbn=20, impact_factor=1.25).dodaj_autora(
+        any_autor(), kardio
+    )
+    any_ciagle(rok=2019, punkty_kbn=200, impact_factor=9).dodaj_autora(
+        any_autor(), kardio
+    )
+    Charakter_Formalny.objects.filter(pk=wspolna.charakter_formalny_id).update(
+        charakter_ogolny=const.CHARAKTER_OGOLNY_ARTYKUL
+    )
+    denorms.flush()
+    return 'autorzy.jednostka.nazwa ~ "Kardiologii" and rok = 2022'
+
+
+@pytest.mark.django_db
+def test_podsumowanie_liczy_kazda_prace_raz(request_admina, prace_kliniki):
+    cel = funkcje.otworz(
+        request_admina, podsumowanie(warunek=prace_kliniki, punkty=[140, 100, 200])
+    )
+    assert cel.blad == "" and cel.adres == ""
+    liczby = dict(cel.liczby)
+    assert liczby["Liczba prac"] == "3"
+    assert liczby["Suma punktów MNiSW"] == "260,00"
+    assert liczby["Prace z Impact Factor"] == "2"
+    assert liczby["Suma Impact Factor"] == "4,750"
+    assert int(liczby["Artykuły"]) >= 1
+    assert [liczby[f"Prace za {p} pkt"] for p in (100, 140, 200)] == ["1", "1", "0"]
+    assert cel.warunek == prace_kliniki
+    sciezka, parametry = _rozbij(cel.linki[0][1])
+    assert sciezka == reverse("bpp:zapytanie")
+    assert parametry == {"model": "rekord", "query": prace_kliniki, "postac": "list"}
+
+
+@pytest.mark.django_db
+def test_podsumowanie_bez_warunku_i_progow(request_admina, prace_kliniki):
+    liczby = dict(funkcje.otworz(request_admina, podsumowanie()).liczby)
+    assert liczby["Liczba prac"] == "4"
+    assert not [nazwa for nazwa in liczby if nazwa.startswith("Prace za")]
+
+
+@pytest.mark.django_db
+def test_podsumowanie_za_wolne_to_blad(request_admina, monkeypatch):
+    def za_wolno(self, **miary):
+        raise OperationalError("statement timeout")
+
+    monkeypatch.setattr("bpp.models.cache.rekord.RekordQuerySet.aggregate", za_wolno)
+    cel = funkcje.otworz(request_admina, podsumowanie(warunek="rok = 2022"))
+    assert "trwa zbyt długo" in cel.blad and cel.liczby == []
+
+
+@pytest.mark.django_db
+def test_widok_pokazuje_podsumowanie(admin_client, zapytaj, prace_kliniki):
+    odp = _odpowiedz(
+        funkcja={"nazwa": "podsumowanie", "warunek": prace_kliniki, "punkty": [140]}
+    )
+    odpowiedz = zapytaj(admin_client, odp)
+    assert odpowiedz.status_code == 200
+    tresc = odpowiedz.content.decode()
+    assert "data-ai-podsumowanie" in tresc
+    assert '<th scope="row">Prace za 140 pkt</th><td>1</td>' in tresc
+    assert "Pokaż te prace" in tresc
+    wpis = AISearchQuery.objects.get()
+    assert (wpis.funkcja, wpis.success) == ("podsumowanie", True)
+    assert wpis.parametry_funkcji == {"warunek": prace_kliniki, "punkty": [140]}
+
+
+@pytest.mark.django_db
+def test_podsumowanie_w_rozmowie(request_admina, uczelnia, prace_kliniki):
+    result = translator.TranslationResult(funkcja=podsumowanie(warunek=prace_kliniki))
+    tura = czat.tura_z_wyniku(request_admina, result, uczelnia)
+    assert tura["rodzaj"] == "strona" and tura["adres"] == ""
+    assert ["Liczba prac", "3"] in [list(para) for para in tura["liczby"]]
+    # Tura idzie do JSON-a w ``Rozmowa.tury``.
+    assert json.loads(json.dumps(tura))["warunek"] == prace_kliniki
+    streszczenie = czat._streszczenie(tura | {"tresc": "sprawozdanie kliniki"})
+    assert prace_kliniki in streszczenie
+
+
+def test_prompt_kieruje_sprawozdanie_do_podsumowania():
+    tresc = prompts.build_system("S")[0]["text"]
+    assert "funkcja = podsumowanie" in tresc
+    assert '"nazwa": "podsumowanie"' in tresc

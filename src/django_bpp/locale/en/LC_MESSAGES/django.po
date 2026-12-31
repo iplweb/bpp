@@ -17986,3 +17986,19 @@ msgstr "Your previous AI question is still in progress. Wait for the answer and 
 #: ai_search/budget.py
 msgid "Twój dzienny limit pytań do AI został osiągnięty. Spróbuj jutro lub użyj „szukaj zapytaniem”."
 msgstr "You have reached your daily limit of AI questions. Try again tomorrow or use “search with a query”."
+
+#. importer_publikacji: źródło odpowiedziało, ale nie zna identyfikatora.
+msgid "źródło nie zna identyfikatora"
+msgstr "the source does not know the identifier"
+
+#. importer_publikacji: źródło odpowiedziało, ale nie zna identyfikatora.
+msgid "Nie znaleziono w źródle"
+msgstr "Not found in the source"
+
+#. importer_publikacji: źródło odpowiedziało, ale nie zna identyfikatora.
+msgid "Źródło nie zna tego identyfikatora"
+msgstr "The source does not know this identifier"
+
+#. importer_publikacji: źródło odpowiedziało, ale nie zna identyfikatora.
+msgid "Nie znaleziono pracy w źródle"
+msgstr "The work was not found in the source"

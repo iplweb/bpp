@@ -125,6 +125,9 @@ MODELE_Z_HISTORIA = frozenset(
 MODELE_BEZ_HISTORII = {
     "bpp.profilautora": "proxy Autora — historia jest w bpp.autor",
     "bpp.tlumaczenie": "własne tłumaczenia interfejsu (FD 669), wpis z datami",
+    # Od django-constance 4.6 „Config” to model proxy; admin constance sam
+    # zapisuje zmiany w dzienniku admina i pokazuje je na stronie historii.
+    "constance.config": "strona ustawień, własna historia zmian constance",
     # Logi i dzienniki (same są historią).
     "admin_dashboard.menuclick": "statystyka kliknięć menu",
     "ai_search.aisearchquery": "log pytań do AI z kosztem (tylko do odczytu)",
