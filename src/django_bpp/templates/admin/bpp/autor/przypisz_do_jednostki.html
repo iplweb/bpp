@@ -1,0 +1,130 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls %}
+
+{# FD 728: strona pośrednia akcji „Przypisz wybranych autorów do jednostki”. #}
+{# Krok 1 — formularz (jednostka, data, zakończenie dotychczasowych). #}
+{# Krok 2 — podgląd zmian dla każdego autora; zapis dopiero po zatwierdzeniu. #}
+{# Markup Grappelli jak w ukryj_nieuzywane_podglad.html. #}
+
+{% block bodyclass %}grp-delete-confirmation{% endblock %}
+{% block content-class %}{% endblock %}
+
+{% block breadcrumbs %}
+  <ul class="grp-horizontal-list">
+    <li><a href="{% url 'admin:index' %}">{% trans "Home" %}</a></li>
+    <li><a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a></li>
+    <li><a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a></li>
+    <li>{{ title }}</li>
+  </ul>
+{% endblock %}
+
+{% block content %}
+<div class="g-d-c">
+  <form method="post" novalidate>{% csrf_token %}
+    <fieldset class="module grp-module">
+      <h2>🏢 {{ title }} (wybrano: {{ liczba_wybranych }})</h2>
+      <div class="grp-row">
+        <p class="grp-description">Każdy wybrany autor dostanie przypisanie do wskazanej jednostki jako podstawowe miejsce pracy — stanie się ona jego aktualną jednostką. Najpierw zobaczysz podgląd zmian dla każdego autora; nic nie zostanie zapisane, dopóki go nie zatwierdzisz. Zmiana trafia do historii każdego autora.</p>
+      </div>
+      {% if form.non_field_errors %}<div class="grp-row grp-errors">{{ form.non_field_errors }}</div>{% endif %}
+      {% for pole in form %}
+        <div class="grp-row{% if pole.errors %} grp-errors{% endif %}">
+          {% if podglad %}
+            {# W podglądzie wartości są zablokowane — zmiana wymaga powrotu do formularza. #}
+            <div class="c-1"><label>{{ pole.label }}</label></div>
+            <div class="c-2">
+              {% if pole.name == "zakoncz_dotychczasowe" %}{% if pole.value %}tak{% else %}nie{% endif %}{% elif pole.name == "jednostka" %}{{ form.cleaned_data.jednostka.nazwa }} ({{ form.cleaned_data.jednostka.uczelnia.skrot }}){% else %}{{ pole.value }}{% endif %}
+              {{ pole.as_hidden }}
+            </div>
+          {% else %}
+            <div class="c-1">{{ pole.label_tag }}</div>
+            <div class="c-2">
+              {{ pole }}
+              {{ pole.errors }}
+              {% if pole.help_text %}<p class="grp-help">{{ pole.help_text }}</p>{% endif %}
+            </div>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </fieldset>
+
+    {% if podglad %}
+      {% if zmieniani %}
+        <div class="grp-module">
+          <h2>Zostaną przypisani: {{ zmieniani|length }}</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Autor</th>
+                <th>Aktualna jednostka teraz</th>
+                <th>Przypisanie</th>
+                <th>Zostaną zakończone dzień przed datą rozpoczęcia</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for plan in zmieniani %}
+                <tr>
+                  <td>{{ plan.autor }} (ID {{ plan.autor.pk }})</td>
+                  <td>{% if plan.autor.aktualna_jednostka %}{{ plan.autor.aktualna_jednostka.nazwa }} ({{ plan.autor.aktualna_jednostka.uczelnia.skrot }}){% else %}—{% endif %}</td>
+                  <td>{% if plan.istniejace %}istniejące (od {{ plan.istniejace.rozpoczal_prace|date:"Y-m-d"|default:"—" }}) — będzie podstawowym miejscem pracy{% else %}nowe, od {{ form.cleaned_data.rozpoczal_prace|date:"Y-m-d" }}{% endif %}</td>
+                  <td>
+                    {% for aj in plan.do_zakonczenia %}
+                      {{ aj.jednostka.nazwa }} (od {{ aj.rozpoczal_prace|date:"Y-m-d"|default:"—" }}){% if not forloop.last %}<br>{% endif %}
+                    {% empty %}—{% endfor %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="grp-module">
+          <h2>Nie ma nic do zmiany</h2>
+          <div class="grp-row"><p class="grp-description">Żadnego z wybranych autorów nie można przypisać albo wszyscy są już przypisani do tej jednostki.</p></div>
+        </div>
+      {% endif %}
+
+      {% if pominieci %}
+        <div class="grp-module">
+          <h2>⚠️ Zostaną pominięci: {{ pominieci|length }}</h2>
+          {% for plan in pominieci %}
+            <div class="grp-row">{{ plan.autor }} (ID {{ plan.autor.pk }}): {{ plan.pominiety }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% if bez_zmian %}
+        <div class="grp-module">
+          <h2>Już przypisani do tej jednostki (bez zmian): {{ bez_zmian|length }}</h2>
+          {% for plan in bez_zmian %}
+            <div class="grp-row">{{ plan.autor }} (ID {{ plan.autor.pk }})</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endif %}
+
+    <div class="grp-module grp-submit-row grp-fixed-footer">
+      {% for pk in wybrane_pk %}
+        <input type="hidden" name="{{ action_checkbox_name }}" value="{{ pk }}">
+      {% endfor %}
+      {% for plan in zmieniani %}
+        <input type="hidden" name="{{ pole_pk_z_podgladu }}" value="{{ plan.autor.pk }}">
+      {% endfor %}
+      <input type="hidden" name="action" value="{{ akcja }}">
+      <input type="hidden" name="index" value="0">
+      <input type="hidden" name="select_across" value="{{ select_across }}">
+      <ul>
+        <li class="grp-float-left"><a href="{% url opts|admin_urlname:'changelist' %}" class="grp-button grp-cancel-link">{% trans "Cancel" %}</a></li>
+        {% if podglad %}
+          <li><button type="submit" name="{{ pole_kroku }}" value="{{ krok_formularz }}" class="grp-button">Wróć do formularza</button></li>
+          {% if zmieniani %}
+            <li><button type="submit" name="{{ pole_kroku }}" value="{{ krok_zapisz }}" class="grp-button grp-default">🏢 Tak, przypisz {{ zmieniani|length }}</button></li>
+          {% endif %}
+        {% else %}
+          <li><button type="submit" name="{{ pole_kroku }}" value="{{ krok_podglad }}" class="grp-button grp-default">Pokaż podgląd zmian</button></li>
+        {% endif %}
+      </ul>
+    </div>
+  </form>
+</div>
+{% endblock %}
