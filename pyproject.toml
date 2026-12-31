@@ -202,8 +202,8 @@ dependencies = [
     "psycopg[binary,pool]>=3.3.11",
     "python-docx>=1.1.0", # Post-processing DOCX dla page breaks
     "questionary>=2.0.0", # Interactive CLI menus
-    "bibtexparser>=2.1.0", # BibTeX import
-    "pylatexenc>=2.11", # LaTeX -> Unicode in BibTeX import (FD#458)
+    "bibtexparser>=2.1.1", # BibTeX import
+    "pylatexenc>=2.12", # LaTeX -> Unicode in BibTeX import (FD#458)
     "langdetect>=1.0.9", # Language detection for imports
     "beautifulsoup4>=4.15.0", # importer_publikacji.providers.www imports at app-ready time
     "gunicorn>=27.0.1", # authserver WSGI runner (moved from docker/authserver build-time uv pip install)
@@ -733,7 +733,7 @@ dev = [
     # source of truth); this `==` pin only keeps ad-hoc `uv run ruff`
     # producing identical output. Bump both together, never one alone.
     "ruff==0.17.8",
-    "djlint>=1.54.14,<2",
+    "djlint>=1.54.21,<2",
     "pre-commit>=4.7.0",
     "twine>=7.0.0",
     "ipdb>=0.13.9",
