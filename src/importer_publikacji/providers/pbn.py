@@ -483,6 +483,7 @@ class PBNProvider(DataProvider):
         try:
             data = client.get_publication_by_id(uid)
         except PublicationNotFound:
+            self.nieznany_identyfikator = True
             self.komunikat_braku = (
                 f"W PBN nie ma pracy o identyfikatorze „{uid}”. Sprawdź, czy jest "
                 "wpisany w całości."

@@ -614,6 +614,7 @@ class EpoProvider(DataProvider):
         try:
             xml = pobierz_xml_biblio(nr)
             if xml is None:
+                self.nieznany_identyfikator = True
                 self.komunikat_braku = (
                     f"Europejski Urząd Patentowy nie zna publikacji {nr}. "
                     "Sprawdź kod kraju, numer i kod rodzaju (np. B1 zamiast A1) "

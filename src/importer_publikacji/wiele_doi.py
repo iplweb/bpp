@@ -217,6 +217,9 @@ def _stan_sesji(session):
     if session.status == ImportSession.Status.IMPORT_FAILED:
         if session.last_failed_stage == "create":
             return "blad", gettext("Błąd tworzenia rekordu"), "alert"
+        if session.nie_znaleziono_w_zrodle:
+            # Kod zostaje „blad” (licznik, przycisk „Ponów”), ale bez czerwieni.
+            return "blad", gettext("Nie znaleziono w źródle"), "secondary"
         return "blad", gettext("Błąd pobierania"), "alert"
     # Pozostałe statusy to kolejne kroki kreatora.
     etykieta = gettext("Pobrano — %(status)s") % {

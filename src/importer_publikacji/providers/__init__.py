@@ -112,6 +112,10 @@ class DataProvider(ABC):
     #: dostawca nie zna identyfikatora (zwykle literówka) — zamiast ogólnego
     #: „Problem dostawcy”, który sugeruje awarię serwera.
     komunikat_braku = None
+    #: ``True``, gdy ``fetch`` zwrócił ``None``, bo źródło odpowiedziało, ale
+    #: nie ma pracy o takim identyfikatorze. To nie awaria importu — sesja
+    #: dostaje rodzaj błędu „źródło nie zna identyfikatora”.
+    nieznany_identyfikator = False
 
     @property
     @abstractmethod
