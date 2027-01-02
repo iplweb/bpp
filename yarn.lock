@@ -2526,6 +2526,13 @@ jquery-plugin@^0.0.0-ignored:
   resolved "https://registry.yarnpkg.com/jquery-plugin/-/jquery-plugin-0.0.0-ignored.tgz#9608347aad6a973f7b0818b91bc50553f33e2158"
   integrity sha512-pOSIgP1MtA76Y++lfeeTzxoreea4TmUcfGXjTTrKMXOgGT6f9pnGF3eMKkDdVzIUuMvGBdPRJOcoyTPYJhimlg==
 
+jquery-ui@1.14.2:
+  version "1.14.2"
+  resolved "https://registry.yarnpkg.com/jquery-ui/-/jquery-ui-1.14.2.tgz#515288b5c730b720acca6e53a0366827ad834053"
+  integrity sha512-1gSl7PUjyipa2adSr780Ujk16faicrV7PjPPzPtvWk7tTqBnsqp67NNV9jZK2+BIxUPXWSnIUU/LBCgwgGZE+Q==
+  dependencies:
+    jquery ">=1.12.0 <5.0.0"
+
 jquery-untouched@>=1.7:
   version "1.10.2"
   resolved "https://registry.yarnpkg.com/jquery-untouched/-/jquery-untouched-1.10.2.tgz#3974a4dfe15595f164c745e11fd9331674355cce"
@@ -2536,15 +2543,10 @@ jquery.cookie@1.4.1:
   resolved "https://registry.yarnpkg.com/jquery.cookie/-/jquery.cookie-1.4.1.tgz#d63dce209eab691fe63316db08ca9e47e0f9385b"
   integrity sha512-c/hZOOL+8VSw/FkTVH637gS1/6YzMSCROpTZ2qBYwJ7s7sHajU7uBkSSiE5+GXWwrfCCyO+jsYjUQ7Hs2rIxAA==
 
-jquery@*, "jquery@1.8 - 4", jquery@^3.4.0, jquery@^3.7.1:
+jquery@*, "jquery@1.8 - 4", "jquery@>=1.12.0 <5.0.0", jquery@^3.4.0, jquery@^3.7.1:
   version "3.7.1"
   resolved "https://registry.yarnpkg.com/jquery/-/jquery-3.7.1.tgz#083ef98927c9a6a74d05a6af02806566d16274de"
   integrity sha512-m4avr8yL8kmFN8psrbFFFmB/If14iN5o9nw/NgnnM+kybDJpRsAynV2BsfpTYrTRysYUdADVD7CkUUizgkpLfg==
-
-jqueryui@1.11.1:
-  version "1.11.1"
-  resolved "https://registry.yarnpkg.com/jqueryui/-/jqueryui-1.11.1.tgz#8718550705f5568d1199196169094db73b2291bc"
-  integrity sha512-w3k80seYwcirTMG7fhd1MfqYx2dMO9fEi+I0vUN5hbX5+y7YIWySJkFsCBj4UBNuFcYOfUk6I63sUG/hCawdZA==
 
 js-yaml@^4.3.2, js-yaml@~3.14.0:
   version "4.3.2"

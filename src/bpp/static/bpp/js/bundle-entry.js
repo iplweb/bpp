@@ -8,7 +8,7 @@
 
 // ===== 2. JQUERY PLUGINS =====
 import 'jquery.cookie';
-import 'jqueryui/jquery-ui.min.js';
+import 'jquery-ui/dist/jquery-ui.js';
 import 'jinplace/js/jinplace.js';
 import 'jquery-circle-progress';
 
