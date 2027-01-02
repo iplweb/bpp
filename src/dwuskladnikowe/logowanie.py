@@ -7,7 +7,7 @@ więc wiedzieć o stanie „zalogowany połowicznie”.
 
 Miejsca, które przyjmują hasło (nowe trzeba podpiąć tak samo):
 
-- formularz BPP i formularz authservera — :class:`DrugiKrokMixin`,
+- formularze BPP, przeglądarki API i authservera — :class:`DrugiKrokMixin`,
 - ``/admin/login/`` — ``bpp.admin_site.BppAdminSite.login``,
 - ORCID — ``orcid_integration.views.orcid_callback``,
 - HTTP Basic w API — ``api_v1.authentication`` (odmowa).

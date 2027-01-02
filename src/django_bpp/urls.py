@@ -195,7 +195,7 @@ urlpatterns = (
         ),
         url(
             r"^api/v1/api-auth/",
-            include("rest_framework.urls", namespace="rest_framework"),
+            include("api_v1.auth_urls", namespace="rest_framework"),
         ),
         # Endpoint OAI-PMH z profilem OpenAIRE CRIS 1.2. Osobny od
         # `bpp:oai`, który serwuje oai_dc dla Primo — tamten zostaje bez

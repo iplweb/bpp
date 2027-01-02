@@ -4,6 +4,10 @@ BPP wystawia publiczne REST API pod adresem `/api/v1/`. Domyślnie działa
 w całości — ta strona opisuje, jak wyłączyć jego części, gdy z jakiegoś
 powodu nie chcesz ich udostępniać.
 
+Instrukcja [logowania do REST API i 2FA](../api/uwierzytelnianie.md) opisuje
+rejestrację aplikacji OAuth, konfigurację klienta oraz obsługę tokenów.
+REST API korzysta ze wspólnego z MCP serwera autoryzacji.
+
 Ustawienia znajdziesz w panelu administracyjnym (konto z prawem edycji uczelni):
 
 1. Przejdź do **Redagowanie → Struktura → Uczelnia** i kliknij nazwę swojej uczelni.
