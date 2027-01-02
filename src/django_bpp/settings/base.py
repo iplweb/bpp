@@ -1428,7 +1428,11 @@ BPP_DODAWAJ_JEDNOSTKE_PRZY_ZAPISIE_PRACY = True
 
 YARN_FILE_PATTERNS = {
     "jquery": ["dist/jquery.min.js"],
-    "jqueryui": ["jquery-ui.min.js", "jquery-ui.css"],
+    "jquery-ui": [
+        "dist/jquery-ui.min.js",
+        "dist/themes/base/jquery-ui.css",
+        "dist/themes/base/images/*.png",
+    ],
     "what-input": ["dist/what-input.js"],
     "jquery.cookie": ["jquery.cookie.js"],
     "foundation-sites": [
