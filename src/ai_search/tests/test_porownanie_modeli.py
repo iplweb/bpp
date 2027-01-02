@@ -890,8 +890,11 @@ def _adres(parametry) -> str:
 
 
 @pytest.mark.django_db
-def test_wzorce_funkcji_otwieraja_rozne_strony(biblioteka):
+def test_wzorce_funkcji_otwieraja_rozne_strony(biblioteka, monkeypatch):
     """Bez modelu: każdy wzorzec funkcji daje adres, a „2024” inny niż reszta."""
+    # W styczniu domyślny ranking celowo obejmuje zeszły rok. Tutaj
+    # sprawdzamy rozróżnianie wzorców przy domyślnym bieżącym roku.
+    monkeypatch.setattr(funkcje, "do_roku_default", lambda request=None: DZIS.year)
     # Pytania po angielsku celowo powtarzają polskie.
     adresy = [
         _adres(w)
