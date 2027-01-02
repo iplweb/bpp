@@ -11,6 +11,11 @@ całe API lub jego części albo udostępnić je tylko zalogowanym — zobacz
 Dla asystentów AI (Claude, ChatGPT i inne programy obsługujące MCP) zobacz
 [Bibliografia w asystencie AI](../uzytkownik/asystent-ai.md).
 
+Programy korzystające bezpośrednio z REST API mogą używać tego samego
+mechanizmu OAuth, także na kontach z 2FA. Konfigurację klienta, rejestrację,
+odświeżanie i odwoływanie tokenów opisuje
+[Logowanie do REST API i 2FA](uwierzytelnianie.md).
+
 API dostępne jest w formie „przyjaznej developerom”: po wejściu pod adres `/api/v1/`
 w zwykłej przeglądarce WWW zobaczymy listę dostępnych zasobów, pogrupowanych tematycznie.
 Klikając adres (1) przejdziemy do danych, a z menu przy przycisku **GET** (2) przełączymy
@@ -24,6 +29,13 @@ BPP umożliwia tworzenie i pobieranie raportu slotów - uczelnia za pomocą API.
 wymaga jednak zalogowania jako użytkownik będący członkiem grupy „generowanie raportów”
 (albo jako superużytkownik). Te adresy przyjmują wyłącznie logowanie loginem i hasłem
 (HTTP Basic) — samo zalogowanie się na stronie BPP nie wystarczy.
+
+!!! warning "Raporty slotów a konta z 2FA"
+
+    Te dwa endpointy nie przyjmują tokenów OAuth. HTTP Basic jest odrzucane
+    dla kont z aktywnym lub administracyjnie wymaganym 2FA. Takie konto może
+    generować raporty w interfejsie WWW po zwykłym logowaniu do BPP.
+    Pozostałe API udostępnia [logowanie OAuth](uwierzytelnianie.md).
 
 1.  Aby utworzyć raport slotów - uczelnia przez API, należy wejść w przeglądarce na stronę:
 
